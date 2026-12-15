@@ -94,7 +94,8 @@ private def collision : Ideal.Port I [Core.send.key] Unit Unit where
     exact ⟨(), rfl⟩
 
 private def invalid : Assembly whole :=
-  ⟨library, sampling, [.oracle cache charge [{ direct with operation := Core.send.key }] collision]⟩
+  ⟨library, sampling, [.oracle cache charge [{ direct with operation := Core.send.key }] collision],
+    []⟩
 
 example : invalid.resolve invalid.names = none := by
   have bad : invalid.valid = false := by decide +kernel

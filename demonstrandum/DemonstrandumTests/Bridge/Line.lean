@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Bridge.Line
+import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Assembly
 import Demonstrandum.Bridge.Total
@@ -27,7 +28,8 @@ input and every cache, so it has the bound, and a player that asks nothing attai
 Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
 a cache, does not reject exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
-of the table. The verifier is a straight line
+of the table, by the deployed route at the trivial provider (over two holes: the entry at a
+table of one service and the transfer of the trivial provider). The verifier is a straight line
 of code and its line is the meaning of one function: it exercises every hypothesis of the
 theorem from a verifier's run to a goal's statement, and it is no verifier that reads frames
 under a package. The same code with a stop in place of its first rejection does not have the
@@ -131,15 +133,20 @@ def goal : Goal Resolved where
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
     (.ratio (.literal 1) (.literal 2))
 
-def scheme : CheckedScheme :=
-  fixedScheme vocabulary .bytes linkedVerify linkedProve linkedRelation [] [goal]
+def scheme : CheckedScheme := fixedScheme vocabulary .bytes linkedRelation [] [goal]
+
+/-- The registry of the tests at the verifier and the prover written by hand: the registry of
+deployments of the assembly of the table below, whose units supply the reader of the tests. -/
+def deployments : Deployments := fixedDeployments linkedVerify linkedProve
 
 example : verify.check = .ok () := by decide +kernel
 example : relation.check = .ok () := by decide +kernel
 example : prove.check = .ok () := by decide +kernel
-example : scheme.admitted vocabulary = true := by decide +kernel
-theorem inputs : scheme.inputs vocabulary = some ⟨.bytes, .bytes, .tuple []⟩ := by decide +kernel
-theorem generated : scheme.verifier vocabulary = some linkedVerify := by decide +kernel
+example : scheme.admitted vocabulary deployments = true := by decide +kernel
+theorem inputs : scheme.inputs vocabulary deployments = some ⟨.bytes, .bytes, .tuple []⟩ := by
+  decide +kernel
+theorem generated : scheme.verifier vocabulary deployments = some linkedVerify := by
+  decide +kernel
 
 /-! ## The meanings -/
 
@@ -182,9 +189,12 @@ def port : Ideal.Port I [hash.key] ByteArray Bool where
     exact ⟨(show ByteArray × Unit from args).1, rfl⟩
 
 def table : OracleTable vocabulary ByteArray Bool :=
-  ⟨library, sampling, key% "cache", queries, [⟨declarations.name, hash.key, key% "identity"⟩], port⟩
+  ⟨library, sampling, key% "cache", queries, [⟨declarations.name, hash.key, key% "identity"⟩], port,
+    [fixedReader linkedVerify linkedProve]⟩
 
 theorem installed : table.assembly.valid = true := rfl
+
+example : table.assembly.deployments = deployments := rfl
 
 def asks (line : ByteArray) : Operation I := ⟨hash, [], [], rfl, (line, ())⟩
 
@@ -495,7 +505,7 @@ theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes 
     (fun _ _ => le_rfl) line line_injective reading related reads
 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
-theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
+theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
     generated rfl inputs
     guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
@@ -507,7 +517,8 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
 
 /-- Soundness of the scheme at the assembly of the table: the statement over the registry of
 its one model, which covers the goal. -/
-theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+theorem goalStated :
+    table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, by decide +kernel, by decide +kernel, goalHolds⟩
 
@@ -530,8 +541,7 @@ def linkedStop : Resolved := .mk verifyStop 0 [] [] [] []
 
 -- The scheme with that verifier is covered at the model of the table: the check of code and
 -- the coverage of a goal do not exclude a stop.
-example : table.model.covers
-    (fixedScheme vocabulary .bytes linkedStop linkedProve linkedRelation [] [goal])
+example : table.model.covers (fixedDeployments linkedStop linkedProve) scheme
     ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
 
 example : verifyStop.check = .ok () := by decide +kernel

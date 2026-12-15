@@ -31,20 +31,22 @@ theorem approved : (assembly F).resolve request = some (model F) :=
   Assembly.resolve_iff.mpr ⟨(names F).symm, valid F, rfl⟩
 
 /-- The registry of the assembly denotes its one model at the request. -/
-theorem denotes : (assembly F).registry.denotes (.ofNames request) = some {model F} :=
+theorem denotes :
+    (assembly F).registry.denotes (.ofNames request) = some {model F} :=
   (Assembly.denotes_ofNames (distinct F) request).trans (ite_eq_left ⟨(names F).symm, valid F⟩)
 
 /-- The calling convention of the games at the scheme: a tag, the claim, the transcript, and
 a field element as the witness. -/
 theorem inputs (size : Nat) :
-    (scheme size).inputs vocabulary = some ⟨claimG, transcriptG, fieldG⟩ := by
+    (scheme size).inputs vocabulary .transcriptAndChannel = some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.inputs
   rw [verifier_generated]
   rfl
 
 /-- The calling convention of the prover at the scheme. -/
 theorem proverInputs (size : Nat) :
-    (scheme size).proverInputs vocabulary = some ⟨claimG, transcriptG, fieldG⟩ := by
+    (scheme size).proverInputs vocabulary Deployments.transcriptAndChannel =
+      some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.proverInputs
   rw [inputs, prover_generated]
   rfl
@@ -52,7 +54,7 @@ theorem proverInputs (size : Nat) :
 variable [Fintype F]
 
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (model F).covers (scheme (Fintype.card F)) position = true := by
+    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) position = true := by
   change Fin 2 at position
   unfold Model.covers
   rw [verifier_generated, prover_generated, inputs, proverInputs]
@@ -64,10 +66,12 @@ theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
 theorem statement_iff (candidate : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) :
     statement F candidate position ↔
-      candidate = request ∧ GoalStatement (model F) (scheme (Fintype.card F)) position := by
+      candidate = request ∧
+        GoalStatement .transcriptAndChannel (model F) (scheme (Fintype.card F)) position := by
   unfold statement
   rw [Assembly.statement_iff (distinct F), names, valid,
-    show (assembly F).model = model F from rfl, admitted, covered]
+    show (assembly F).model = model F from rfl,
+    show (assembly F).deployments = .transcriptAndChannel from rfl, admitted, covered]
   simp
 
 end

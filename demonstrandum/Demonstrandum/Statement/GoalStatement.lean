@@ -5,11 +5,12 @@ public import Demonstrandum.Statement.Games
 /-!
 # The statement of a goal
 
-One function gives the proposition that a goal claims of a checked scheme. It takes the model,
-the scheme and the position of the goal among the scheme's goals. The meanings in the
-proposition are the interpreter's on the generated programs, and a cost is the code's; so a
-statement cannot be about a verifier other than the one that the scheme's stages and its
-deployment give, nor about a goal that the scheme does not hold.
+One function gives the proposition that a goal claims of a checked scheme. It takes the
+registry of deployments, the model, the scheme and the position of the goal among the scheme's
+goals. The meanings in the proposition are the interpreter's on the generated programs, and a
+cost is the code's; so a statement cannot be about a verifier other than the one that the
+registry reads the scheme's deployment into over its stages, nor about a goal that the scheme
+does not hold.
 
 Every property has one shape. The goal names its property by key, and the theory gives the
 template of that key (`property`), which gives the game at the scheme, the goal's
@@ -116,17 +117,19 @@ noncomputable def Model.solve (model : Model vocabulary) (naturals : List Nat) (
     | none => none
   | none => none
 
-/-- The proposition that the goal at `position` claims of `scheme` in `model`: the theory has
-the template of the goal's property, and at every budget the template gives the game at the
-scheme and the goal's constructed algorithm, which is within its stated counts; for every
-player of the game within the budget the goal's reductions build solvers from the player, each
-within its stated counts, the goal's error has a value at the budget and at the advantages of
-those solvers, and the player's advantage is not above it. -/
-def GoalStatement (model : Model vocabulary) (scheme : CheckedScheme)
+/-- The proposition that the goal at `position` claims of `scheme` in `model`, at a registry of
+deployments: the theory has the template of the goal's property, and at every budget the
+template gives the game at the registry, the scheme and the goal's constructed algorithm, which
+is within its stated counts; for every player of the game within the budget the goal's
+reductions build solvers from the player, each within its stated counts, the goal's error has
+a value at the budget and at the advantages of those solvers, and the player's advantage is not
+above it. -/
+def GoalStatement (deployments : Deployments) (model : Model vocabulary) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
   let goal := scheme.goals[position]
   ∃ template, property goal.property = some template ∧
-    ∀ budget : Budget, ∃ game, template model scheme goal.construction budget = some game ∧
+    ∀ budget : Budget, ∃ game, template deployments model scheme goal.construction budget =
+        some game ∧
       (∀ constructed ∈ goal.construction, constructed.within scheme.naturals budget) ∧
       ∀ player : game.Player, game.within budget player →
         ∃ solved, goal.reductions.mapM (model.solve scheme.naturals game budget player) =

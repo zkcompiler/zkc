@@ -17,9 +17,9 @@ value or a rejection (`endsByVerdict_of_safe`): the program that hears ends with
 the line asks of it.
 
 A process that performs no operation ends at once, with its value or an end
-(`eq_orEnd_of_only`); read as deciding, with what it asks answered, it gives its value, and
-nothing at an end (`answeredBy_orEnd`). So a decision that performs nothing, ends with no fault
-and no stop, and does not reject, gives its value (`answeredBy_of_not_reject`).
+(`Demonstrandum.Effects.orEnd_of_only`); read as deciding, with what it asks answered, it gives
+its value, and nothing at an end (`answeredBy_orEnd`). So a decision that performs nothing, ends
+with no fault and no stop, and does not reject, gives its value (`answeredBy_of_not_reject`).
 
 A process whose values are good, read as a hearing at any reader, ends every path that it
 follows to an end with a good transcript (`Safe.done_of_advance`): a transcript that the
@@ -57,17 +57,6 @@ theorem endsByVerdict_of_safe {α : Type} {allowed : Operation I → Prop} {good
 
 /-! ## A process that performs nothing -/
 
-/-- A process that performs no operation is its value or an end. -/
-theorem eq_orEnd_of_only {α : Type} {process : Process I α} (only : Effects.Only [] process) :
-    ∃ outcome, process = orEnd outcome := by
-  induction process using OracleComp.inductionOn with
-  | pure value => exact ⟨.ok value, rfl⟩
-  | query_bind asked rest _ =>
-    cases asked with
-    | inl operation => exact absurd only.1 (List.not_mem_nil)
-    | inr which =>
-      exact ⟨.error which, eq_exit_of_exitAt rfl⟩
-
 /-- Read as deciding, with what it asks answered, a value or an end is its value, and nothing
 at an end. -/
 theorem answeredBy_orEnd (answers : QueryImpl (Asks I) Id) {α : Type}
@@ -84,7 +73,7 @@ theorem answeredBy_of_not_reject (answers : QueryImpl (Asks I) Id) {α : Type}
     (only : Effects.Only [] process) (safe : Safe I allowed good process)
     (never : NeverStops process) (accepted : process ≠ exit .reject) :
     ∃ value, answeredBy I answers process = some value ∧ good value := by
-  obtain ⟨outcome, rfl⟩ := eq_orEnd_of_only only
+  obtain ⟨outcome, rfl⟩ := Effects.orEnd_of_only only
   cases outcome with
   | ok value => exact ⟨value, answeredBy_pure value, safe⟩
   | error which =>

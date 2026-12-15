@@ -9,8 +9,10 @@ public import Quod.Datum.Equality
 Projection of the protocol gives three programs: the hearer, which receives the proof; the
 decision, which takes the proof out of the transcript and runs the check of a proof on it;
 and the prover's program, which draws, asks and says the proof. Each is written out here, and
-the kernel decides that projection gives it. The scheme's verifier and prover are the direct
-deployment's wrappers over them, and the scheme is admitted.
+the kernel decides that projection gives it. The scheme's verifier and prover are the wrappers
+over them that the statement layer's reader of the transcript reads the deployment with no coin
+into, and the scheme is admitted at the registry of the statement layer's readers, which is the
+registry of its assembly.
 -/
 
 namespace QuodSchemes.EqualRatio
@@ -117,25 +119,30 @@ theorem speaker_generated : stage.roleProgram? vocabulary (.live [0]) = some lin
 
 /-! ## The scheme's programs -/
 
-/-- The scheme's verifier is the direct deployment's, over the generated decision. -/
+/-- The scheme's verifier is the one that the reader of the transcript reads the deployment with
+no coin into, over the generated decision. -/
 theorem verifier_generated (size : Nat) :
-    (scheme size).verifier vocabulary = some linkedVerify := by
+    (scheme size).verifier vocabulary Deployments.transcriptAndChannel = some linkedVerify := by
   simp only [CheckedScheme.verifier, CheckedScheme.hearer, CheckedScheme.decision,
     CheckedScheme.claimStage, scheme, List.getLast?_singleton, Option.bind_some,
     decision_generated, hearer_generated]
   rfl
 
-/-- The scheme's prover is the direct deployment's, over the generated prover's program. -/
-theorem prover_generated (size : Nat) : (scheme size).prover vocabulary = some linkedProve := by
+/-- The scheme's prover is the one that the reader of the transcript reads the deployment with
+no coin into, over the generated prover's program. -/
+theorem prover_generated (size : Nat) :
+    (scheme size).prover vocabulary Deployments.transcriptAndChannel = some linkedProve := by
   simp only [CheckedScheme.prover, CheckedScheme.speaker, CheckedScheme.claimStage, scheme,
     List.getLast?_singleton, Option.bind_some]
   rw [show CheckedScheme.speakers stage.source.signature = [0] from rfl, speaker_generated]
   rfl
 
 /-- The scheme is admitted: its one stage is typed and erasing, and it has the shape of the
-direct deployment's games. -/
-theorem admitted (size : Nat) : (scheme size).admitted vocabulary = true := by
-  change (CheckedScheme.mk [stage] linkedRelation .direct [] []).admitted vocabulary = true
+games of the deployment with no coin. -/
+theorem admitted (size : Nat) :
+    (scheme size).admitted vocabulary Deployments.transcriptAndChannel = true := by
+  change (CheckedScheme.mk [stage] linkedRelation .direct [] []).admitted vocabulary
+    Deployments.transcriptAndChannel = true
   decide +kernel
 
 end

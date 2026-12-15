@@ -2,6 +2,7 @@ module
 
 import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
+import QuodLibraryTests.Transport.Table
 import QuodLibraryTests.Transport.Programs
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Assembly
@@ -15,25 +16,25 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! The goal of soundness of a scheme whose verifier is the wrapper of the line, concluded from
 the reads of the wrapper with every hypothesis discharged, and the statement of the goal at the
-assembly of the table. The programs are written by hand, so the scheme's deployment gives the
-wrapper over them whatever its stage, and the proof takes the steps of `goal_of_line` after the
-generation: the record of the programs carried to the chunks, and the reads of the wrapper. Then
-a scheme whose programs are generated, the silent protocol deployed over the line, whose goal
-follows from `goal_of_line`.
+assembly of the table. The programs are written by hand, so the goal is stated at a registry of
+the tests that reads the scheme's deployment into the wrapper over them whatever its stage, and
+the proof takes the steps of `goal_of_line` after the generation: the record of the programs
+carried to the chunks, and the reads of the wrapper. The schemes whose programs are generated
+are in `QuodLibraryTests.Transport.Generated`.
 
-The library is the transport unit alone, one slot of one byte (`wide`, of the test of the
-meanings). A claim is a Boolean, and the claim `true` holds. The hearing program hears a guess, draws a Boolean
-coin and hears a second Boolean only where the coin is true; the decision accepts where the
-claim is `true` or the guess is the coin, and rejects otherwise. So a false claim is accepted
-only by a guess of the coin: the error is one half at the one block.
+The table is that of `QuodLibraryTests.Transport.Table`: the transport unit alone, one slot of
+one byte. A claim is a Boolean, and the claim `true` holds. The hearing program hears a guess,
+draws a Boolean coin and hears a second Boolean only where the coin is true; the decision
+accepts where the claim is `true` or the guess is the coin, and rejects otherwise. So a false
+claim is accepted only by a guess of the coin: the error is one half at the one block.
 
 The record of soundness is written over universal values, with the program's hearing in
 closed form at any reader; the decision asks nothing at any transcript, ill-typed ones too;
 the coins are drawn by the uniform sampler of every coin type from the library's sampling;
 and the bias of a slot is the open statement of slots at the ratio one. The root of the line
 is computed from what the wrapper links, with the canonical bytes of code in hand. The
-conclusion rests on two open statements: the bias of a slot and the draw of slots within a
-ratio.
+conclusion rests on four open statements: the bias of a slot, the draw of slots within a
+ratio, the entry at a table of one service and the transfer of the trivial provider.
 
 The controls: the stated error at no query is one half, the chance with which a player with
 no query wins against the interaction at the false claim; and the decision of the run, which
@@ -45,60 +46,10 @@ namespace QuodLibraryTests.Transport.Line
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Programs (heardType hearing decision claimDecision accept)
-open DemonstrandumTests (fixedScheme fixedScheme_verifier silentStage)
-
-/-! ## The library and the table of the line -/
-
-abbrev L := QuodLibraryTests.Transport.Spec.wide.interpretation
-
-/-- The coin types of the vocabulary. -/
-abbrev Coins := CoinTypeOf (vocabulary 1 1)
-
-/-- The vocabulary declares no primitive type, so no primitive coin type. -/
-theorem plain (key : Key) : (vocabulary 1 1).coinType key = false := by
-  simp [Vocabulary.coinType, Vocabulary.type?, vocabulary]
-
-def sampling : Sampling L := ⟨fun key declared => absurd declared (by simp [plain])⟩
-
-/-- The coins are drawn by the uniform sampler of every coin type. -/
-instance coins (type : Coins) : SampleableType (CoinOf L type) := sampling.uniform type
-
-/-- The class of the queries of the hash. -/
-def queries : Key := key% "line.queries"
-
-/-- The table of the line: the hash, one slot of one byte, is the one random function. -/
-def table : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
-  lineTable QuodLibraryTests.Transport.Spec.wide sampling (key% "line") queries
-    QuodLibraryTests.Transport.Spec.found
-
-theorem installed : table.assembly.valid = true := by decide +kernel
-
-/-- What the installation of the unit in the table gives. -/
-theorem lineInstalled : LineTable table :=
-  lineTable_installs table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _)
-
-/-- The control of the installation: the table with its port named for an owner that is not the
-unit is not valid, so it gives nothing. -/
-def elsewhere : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
-  ⟨QuodLibraryTests.Transport.Spec.wide, sampling, key% "line", queries,
-    [{ port 1 1 with owner := ⟨key% "elsewhere", 1⟩ }],
-    linePort QuodLibraryTests.Transport.Spec.wide.interpretation
-      QuodLibraryTests.Transport.Spec.found⟩
-
-example : elsewhere.assembly.valid = false := by decide +kernel
+open DemonstrandumTests (fixedDeployments fixedReader fixedScheme fixedScheme_verifier)
+open QuodLibraryTests.Transport.Table
 
 /-! ## The scheme -/
-
-/-- The relation: the claim, of a witness of the unit type. -/
-def relation : Def where
-  vocabulary := ⟨[], [], [], []⟩
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [.bool, .tuple []], .bool, ⟨[], []⟩⟩
-  body := .mk [] 1
 
 /-- A prover of no bytes: soundness reads no prover. -/
 def prove : Def where
@@ -112,11 +63,7 @@ def prove : Def where
 
 def hearingR : Resolved := .mk hearing 0 [] [] [] []
 def decisionR : Resolved := .mk claimDecision 0 [] [] [] []
-def relationR : Resolved := .mk relation 0 [] [] [] []
 def proveR : Resolved := .mk prove 0 [] [] [] []
-
-/-- The purpose of the scheme, in the root of its line. -/
-def purpose : List UInt8 := [1]
 
 /-- The verifier: the wrapper of the line at one slot of one byte, profile zero. -/
 def verify : Resolved :=
@@ -130,26 +77,25 @@ def goal : Goal Resolved where
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
     (.ratio (.literal 1) (.literal 2))
 
-/-- The scheme: its deployment gives the wrapper over the programs written by hand. -/
-def scheme : CheckedScheme := fixedScheme (vocabulary 1 1) .bool verify proveR relationR [] [goal]
+/-- The scheme of the programs written by hand. -/
+def scheme : CheckedScheme := fixedScheme (vocabulary 1 1) .bool relationR [] [goal]
 
-example : relation.check = .ok () := by decide +kernel
+/-- The registry of the tests that reads its deployment into the wrapper over those programs. -/
+def deployments : Deployments := fixedDeployments verify proveR
+
 example : prove.check = .ok () := by decide +kernel
 
 theorem checked : verify.checked (vocabulary 1 1) = true := by decide +kernel
 
-theorem admitted : scheme.admitted (vocabulary 1 1) = true := by decide +kernel
+theorem admitted : scheme.admitted (vocabulary 1 1) deployments = true := by decide +kernel
 
-theorem generated : scheme.verifier (vocabulary 1 1) = some verify :=
+theorem generated : scheme.verifier (vocabulary 1 1) deployments = some verify :=
   fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 
-theorem inputs : scheme.inputs (vocabulary 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
+theorem inputs : scheme.inputs (vocabulary 1 1) deployments = some ⟨.bool, .bytes, .tuple []⟩ := by
   decide +kernel
 
 /-! ## The hearing program at any reader, in closed form -/
-
-/-- The coin type of a Boolean. -/
-def boolCoin : Coins := ⟨.bool, rfl⟩
 
 /-- The hearing of the program after a guess, at the coin: where the coin is true a second
 Boolean is heard, and a message that does not read is a rejection. -/
@@ -447,12 +393,6 @@ theorem block_afterCoin {Message : Type} (read : Reader L Message) (guess : El L
 
 /-! ## The record of soundness over universal values -/
 
-/-- A universal value that reads as a Boolean is that Boolean. -/
-theorem decode_bool {value : Val L.carrier} {bit : Bool}
-    (read : decode L.carrier .bool value = some bit) : value = .bool bit := by
-  cases value
-  all_goals first | exact congrArg Val.bool (Option.some.inj read) | cases read
-
 /-- The predicate of the record: the claim holds, or the path starts with a guess of the
 coin. -/
 def guessed (stated : El L.carrier .bool) (path : Path (Val L.carrier) Coins (CoinOf L))
@@ -522,22 +462,6 @@ noncomputable def sound :
 
 /-! ## The goal -/
 
-/-- The relation's meaning is the claim. -/
-theorem relation_meaning (stated : El L.carrier .bool) (witness : Val L.carrier) :
-    meaning L relationR [] [.bool stated, witness] = pure (.bool stated) := rfl
-
-/-- The claim holds exactly where the relation holds of it and the unit. -/
-theorem related (stated : El L.carrier .bool) :
-    stated = true ↔ ∃ witnessed : El L.carrier (.tuple []),
-      relates L relationR [] [encode L.carrier .bool stated,
-        encode L.carrier (.tuple []) witnessed] := by
-  refine ⟨fun held => ⟨(), ?_⟩, fun ⟨_, held⟩ => ?_⟩
-  · show meaning L relationR [] [.bool stated, _] = pure (.bool true)
-    rw [relation_meaning, held]
-  · have same : meaning L relationR [] [.bool stated, _] = pure (.bool true) := held
-    rw [relation_meaning, OracleComp.pure_inj] at same
-    exact Val.bool.inj same
-
 /-- The error of the goal at every budget is at least what the record gives: the queries of
 the hash and the one proof, each at one half. -/
 theorem stated (budget : Budget) :
@@ -547,10 +471,6 @@ theorem stated (budget : Budget) :
     by simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
       simp⟩
-
-/-- The bias of a slot of one byte is within the ratio one: the open statement of the bias of
-a slot, at a vocabulary with no primitive coin type. -/
-theorem each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) 1 := slotCoin_within L 1 plain
 
 /-- The hearing program ends with a verdict on every path: it hears, draws and hears, and
 computes nothing that can stop. -/
@@ -573,13 +493,8 @@ theorem atMost (stated : El L.carrier .bool) :
   rw [value_hearing]
   exact heardBy_blocks _
 
-/-- A Boolean claim is written injectively: one byte, zero or one. -/
-theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
-  intro first second same
-  cases first <;> cases second <;> first | rfl | simp [writeValue] at same
-
 /-- The goal of soundness of the scheme whose verifier is the wrapper of the line. -/
-theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ := by
+theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ := by
   classical
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   have reads := fun stated => hearingOfBy_reads L (chunkReader L 0)
@@ -603,139 +518,18 @@ theorem goalHolds : GoalStatement table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
     purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only total decides
     given cache
 
-/-- The goal of soundness at the assembly of the table: the statement over the registry of its
+/-- The table of the tests whose units supply the reader of the tests in place of the line's:
+the registry of its assembly reads the scheme of the tests into the wrapper written by hand.
+Its model is the table's. -/
+def handTable : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
+  { table with deploymentReaders := [fixedReader verify proveR] }
+
+/-- The goal of soundness at the assembly of that table: the statement over the registry of its
 one model, which covers the goal, of a scheme with one relation. -/
-theorem goalStated : table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
-    ⟨rfl, installed, admitted, by decide +kernel, goalHolds⟩
-
-/-! ## A scheme generated over the line
-
-The silent protocol at a Boolean claim, deployed over the line: its hearer and its decision are
-the programs that projection gives of its stage, and its verifier is the line's wrapper over
-them by construction. Every claim is related, so the record of soundness has no error, and the
-goal follows from `goal_of_line` with every hypothesis discharged. -/
-
-/-- A relation that holds of every claim. -/
-def everything : Def where
-  vocabulary := ⟨[], [], [], []⟩
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [.bool, .tuple []], .bool, ⟨[], []⟩⟩
-  body := .mk [.compute .bool (.boolean true)] 0
-
-def everythingR : Resolved := .mk everything 0 [] [] [] []
-
-/-- Soundness at no error. -/
-def silentGoal : Goal Resolved := ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩
-
-/-- The silent protocol at a Boolean claim. -/
-def silentClaim : ResolvedDescription := silentStage (vocabulary 1 1) 0 .bool
-
-/-- The silent protocol deployed over the line. -/
-def lined : CheckedScheme :=
-  ⟨[silentClaim], everythingR, lineDeployment purpose 0 1 1, [], [silentGoal]⟩
-
-/-- The hearer that projection gives: it hears nothing. -/
-def silentHearer : Def where
-  vocabulary := vocabulary 1 1
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [.bool], .tuple [], ⟨[], []⟩⟩
-  body := .mk [.compute (.tuple []) (.tuple [])] 0
-
-/-- The decision that projection gives: it accepts. -/
-def silentDecision : Def where
-  vocabulary := vocabulary 1 1
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [.bool, .tuple []], .tuple [], ⟨[], []⟩⟩
-  body := .mk [.compute (.tuple []) (.tuple [])] 0
-
-def silentHearerR : Resolved := .mk silentHearer 0 [] [] [] []
-def silentDecisionR : Resolved := .mk silentDecision 0 [] [] [] []
-
-theorem lined_admitted : lined.admitted (vocabulary 1 1) = true := by decide +kernel
-theorem lined_heard : lined.hearer (vocabulary 1 1) = some silentHearerR := by decide +kernel
-theorem lined_decided : lined.decision (vocabulary 1 1) = some silentDecisionR := by decide +kernel
-theorem lined_inputs : lined.inputs (vocabulary 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
-  decide +kernel
-
-theorem silent_hears (stated : El L.carrier .bool) :
-    meaning L silentHearerR [] [encode L.carrier .bool stated] = pure (.tuple []) := rfl
-
-theorem silent_decides (stated : El L.carrier .bool) (transcript : Val L.carrier) :
-    meaning L silentDecisionR [] [encode L.carrier .bool stated, transcript] =
-      pure (.tuple []) := by
-  rfl
-
-/-- The record of soundness of the silent protocol: every claim is valid, so nothing is
-extracted and no block can lose the witness. -/
-noncomputable def silentRecord :
-    RoundByRound (valueInteraction L silentHearerR silentDecisionR [] .bool)
-      (fun _ (_ : Unit) => True) (fun _ (_ : Unit) => True)
-      (Backward.unit (Val L.carrier) Coins (CoinOf L) (El L.carrier .bool)) (fun _ _ => 0) where
-  holds _ _ _ := True
-  start _ _ _ := ⟨(), rfl, trivial⟩
-  heard _ _ _ _ _ := ⟨(), rfl, trivial⟩
-  finish _ _ _ _ _ _ _ _ := ⟨(), rfl, trivial⟩
-  bound claim path hearing _ _ := by
-    refine le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ fun drawn _ lost => ?_)
-    obtain ⟨_, _, kept⟩ := lost
-    exact kept ⟨(), Backward.unit_along _ _ _ _, trivial⟩
-
-theorem silent_only (stated : El L.carrier .bool) :
-    Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
-  rw [silent_hears]
-  exact Effects.Only.done
-
-theorem silent_total (stated : El L.carrier .bool) :
-    EndsByVerdict (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
-  rw [silent_hears]
-  trivial
-
-theorem silent_atMost (stated : El L.carrier .bool) :
-    ((valueInteraction L silentHearerR silentDecisionR [] .bool).hearing stated).blocksAtMost
-      0 := by
-  show (hearingOf L (meaning L silentHearerR [] [encode L.carrier .bool stated])).blocksAtMost 0
-  rw [silent_hears]
-  trivial
-
-theorem silent_related (stated : El L.carrier .bool) :
-    True ↔ ∃ witnessed : El L.carrier (.tuple []),
-      relates L everythingR [] [encode L.carrier .bool stated,
-        encode L.carrier (.tuple []) witnessed] :=
-  ⟨fun _ => ⟨(), rfl⟩, fun _ => trivial⟩
-
-theorem lined_holds : GoalStatement table.model lined ⟨0, Nat.zero_lt_one⟩ := by
-  let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) 1 le_rfl each lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
-    purpose 0 rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
-    silent_only silent_total
-    (fun stated transcript => ⟨.ok (.tuple []), (silent_decides stated transcript).trans rfl⟩)
-    (fun _ => True) silentRecord 0 silent_atMost 0 (fun _ _ => le_rfl) silent_related
-    (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
-
--- The verifier is the line's wrapper over the generated programs, by construction.
-example : lined.verifier (vocabulary 1 1) = some (lineEntry purpose 0 1 1 silentHearerR
-    silentDecisionR 0 [.bool, .tuple [], .tuple []] []) := by
-  unfold CheckedScheme.verifier
-  rw [lined_heard, lined_decided]
-  rfl
-
--- The control: with a setup stage before the claim's, the line gives no verifier, since the
--- wrapper has no frame for the setup's output.
-example :
-    { lined with stages := [silentStage (vocabulary 1 1) 0 (.tuple []), silentClaim] }.verifier
-      (vocabulary 1 1) = none := by decide +kernel
+theorem goalStated :
+    handTable.assembly.statement handTable.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+  (Assembly.statement_iff (show handTable.assembly.names.units.Nodup from
+    List.nodup_singleton _)).mpr ⟨rfl, installed, admitted, by decide +kernel, goalHolds⟩
 
 /-! ## Controls
 

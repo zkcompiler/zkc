@@ -33,7 +33,7 @@ def library : Library vocabulary where
 
 def install : Assembly vocabulary :=
   ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    []⟩
+    [], []⟩
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -77,18 +77,21 @@ def signer : Resolved := code [.bytes, .bool, .bytes, .bool] .bool (.mk [] 0)
 def unforgeable : Goal Resolved :=
   ⟨Property.unforgeability, none, [], .mul (.count Property.signingClass) (.ratio (.literal 0) (.literal 1))⟩
 
-/-- The scheme of a verifier, after the key generation. -/
-def signing (verify : Resolved) : CheckedScheme :=
-  ⟨[keyStage, silentStage vocabulary 0 signedClaim], related, fixedDeployment verify signer, [],
-    [unforgeable]⟩
+/-- The scheme after the key generation, deployed by the deployment of the tests. -/
+def signing : CheckedScheme :=
+  ⟨[keyStage, silentStage vocabulary 0 signedClaim], related, fixedDeployment, [], [unforgeable]⟩
 
-def first : Fin (signing acceptsAll).goals.length := ⟨0, Nat.zero_lt_one⟩
+/-- The registry of a verifier, with the signer as its prover. -/
+def signedBy (verify : Resolved) : Deployments := fixedDeployments verify signer
 
-example : (signing acceptsAll).admitted vocabulary = true := by decide +kernel
-example : (signing acceptsAll).signingInputs vocabulary = some (⟨.bytes, .bool, .bool⟩, 0) := by
+def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
+
+example : signing.admitted vocabulary (signedBy acceptsAll) = true := by decide +kernel
+example : signing.signingInputs vocabulary (signedBy acceptsAll) =
+    some (⟨.bytes, .bool, .bool⟩, 0) := by
   decide +kernel
 -- The goal is covered: its error counts the signing oracle's queries, a class of the game.
-example : install.model.covers (signing acceptsAll) first = true := by decide +kernel
+example : install.model.covers (signedBy acceptsAll) signing first = true := by decide +kernel
 -- Without the game's own class the count is refused.
 example : Model.coversError [] (install.model.classes.map (·.1)) 0 (.count Property.signingClass) = false :=
   by decide +kernel
@@ -109,43 +112,43 @@ example : errorAt [] (fun _ => 0) [] (.squareRoot (.ratio (.literal 4) (.literal
 example : Model.coversError [] [] 0 (.squareRoot (.advantage 0)) = false := by decide
 example : Model.coversError [] [] 1 (.squareRoot (.advantage 0)) = true := by decide
 -- A scheme with no setup has no signer: no game, and no coverage.
-example : install.model.covers { signing acceptsAll with stages := [silentStage vocabulary 0 .bytes] }
-    first = false := by decide +kernel
+example : install.model.covers (signedBy acceptsAll)
+    { signing with stages := [silentStage vocabulary 0 .bytes] } first = false := by
+  decide +kernel
 
 /-- The generated keys. -/
-def keys : Resolved := ((signing acceptsAll).keys vocabulary).get (by decide +kernel)
+def keys : Resolved := (signing.keys vocabulary).get (by decide +kernel)
 
-theorem keyed (verify : Resolved) : (signing verify).keys vocabulary = some keys :=
+theorem keyed : signing.keys vocabulary = some keys :=
   (Option.some_get _).symm
 
 /-- The honest run of the keys: the public key false, and the signer's secret true. -/
 theorem setup_run : install.model.setup keys [] 2 =
     pure (some (.bool false, .tuple [.bool true, .tuple []])) := rfl
 
-theorem generated (verify : Resolved) : (signing verify).verifier vocabulary = some verify := by
+theorem generated (verify : Resolved) :
+    signing.verifier vocabulary (signedBy verify) = some verify := by
   unfold CheckedScheme.verifier
-  rw [show (signing verify).hearer vocabulary = (signing acceptsAll).hearer vocabulary from rfl,
-    show (signing verify).decision vocabulary = (signing acceptsAll).decision vocabulary from rfl]
   obtain ⟨hearer, heard⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : ((signing acceptsAll).hearer vocabulary).isSome = true)
+    (by decide +kernel : (signing.hearer vocabulary).isSome = true)
   obtain ⟨decision, decided⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : ((signing acceptsAll).decision vocabulary).isSome = true)
+    (by decide +kernel : (signing.decision vocabulary).isSome = true)
   rw [heard, decided]
   rfl
 
-theorem signed (verify : Resolved) : (signing verify).prover vocabulary = some signer := by
+theorem signed (verify : Resolved) : signing.prover vocabulary (signedBy verify) = some signer := by
   unfold CheckedScheme.prover
   obtain ⟨speaker, spoken⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : ((signing acceptsAll).speaker vocabulary).isSome = true)
-  rw [show (signing verify).speaker vocabulary = (signing acceptsAll).speaker vocabulary from rfl,
-    spoken]
+    (by decide +kernel : (signing.speaker vocabulary).isSome = true)
+  rw [spoken]
   rfl
 
 /-- The template of unforgeability gives the game of forgery of the generated programs. -/
 theorem played (verify : Resolved)
-    (convention : (signing verify).signingInputs vocabulary = some (⟨.bytes, .bool, .bool⟩, 0))
+    (convention : signing.signingInputs vocabulary (signedBy verify) =
+      some (⟨.bytes, .bool, .bool⟩, 0))
     (budget : Budget) :
-    unforgeability install.model (signing verify) none budget =
+    unforgeability (signedBy verify) install.model signing none budget =
       some (install.model.forgery keys verify signer [] 2 0 .bytes .bool) := by
   unfold unforgeability
   rw [convention, generated, signed, keyed]
@@ -169,7 +172,7 @@ theorem forger_wins :
 open Classical in
 /-- The goal of unforgeability with the error zero is false at the verifier that accepts every
 proof: the forger asks nothing and wins. -/
-theorem forged_false : ¬ GoalStatement install.model (signing acceptsAll) first := by
+theorem forged_false : ¬ GoalStatement (signedBy acceptsAll) install.model signing first := by
   rintro ⟨maker, known, claim⟩
   obtain rfl : maker = unforgeability := (Option.some.inj known).symm
   obtain ⟨game, plays, -, claim⟩ := claim (fun _ => 0)

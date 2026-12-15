@@ -38,7 +38,7 @@ noncomputable def game : Game :=
 omit [Fintype F] in
 /-- The theory's template of soundness at the scheme gives that game. -/
 theorem plays (size : Nat) (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    soundness (model F) (scheme size) constructed budget = some (game F) :=
+    soundness .transcriptAndChannel (model F) (scheme size) constructed budget = some (game F) :=
   soundness_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
     constructed budget
 
@@ -59,7 +59,7 @@ def cellOf (asked : Asked F) : Claim F × List (Said F) :=
 
 /-- The installation's random oracle of the challenge, as a table of seeds at what is asked. -/
 def table : OracleTable vocabulary (Asked F) F :=
-  ⟨library F, sampling F, cache, oracle, [QuodLibrary.Hash.typed], port F⟩
+  ⟨library F, sampling F, cache, oracle, [QuodLibrary.Hash.typed], port F, []⟩
 
 /-- The state of the model's world that a table of cells is: the random oracle of the challenge
 holds what the cells after a commitment hold, and nothing was said or sent. -/

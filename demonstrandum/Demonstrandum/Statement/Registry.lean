@@ -24,13 +24,17 @@ and one of them is refused before any model is consulted. The set of models depe
 request alone (`Registry.denotes`): no goal can discard a model that does not cover it.
 
 The registry is the one constant that gives names their meaning, and it is a parameter of the
-statement, so it is visible in it. A set of whole models fixes every part that a statement
-reads (the interpretation, the formats, the draws, the services and the problems); a set
-that leaves a part free holds the models that differ there, and the goal has to hold at each.
+statement, so it is visible in it. It also holds the registry of deployments of its units
+(`Registry.deployments`), which reads a scheme's deployment into its generated programs: the
+scheme is admitted, its programs are covered and its goal is stated at the programs that this
+registry gives. A set of whole models fixes every part that a statement reads (the
+interpretation, the formats, the draws, the services and the problems); a set that leaves a
+part free holds the models that differ there, and the goal has to hold at each.
 
 The statement of a goal over a registry (`Stated`) asks four things, whose failures stay apart:
 
-- the scheme is admitted (`CheckedScheme.admitted`); else it is **malformed**;
+- the scheme is admitted at the registry's deployments (`CheckedScheme.admitted`); else it is
+  **malformed**;
 - the registry accepts the request and has a set of models for it, which is inhabited; else
   the request is **refused**;
 - every model in the set covers the goal (`Model.covers`): the model's services answer the
@@ -45,8 +49,9 @@ Admission and coverage say nothing of security (`Admits`); the statement without
 (`stated_iff_admits`).
 
 An approved assembly is a registry of one model: its own, at the request of its names with no
-argument, where the assembly is valid (`Assembly.registry`). The statement of a goal at an
-assembly is the statement over that registry (`Assembly.statement`).
+argument, where the assembly is valid, with the assembly's registry of deployments: the
+statement layer's readers and those that its units supply (`Assembly.registry`). The statement
+of a goal at an assembly is the statement over that registry (`Assembly.statement`).
 -/
 
 namespace Demonstrandum
@@ -81,11 +86,13 @@ def ArgumentRequest.ofNames (request : ModelRequest) : ArgumentRequest :=
   ⟨request.units.map fun name => ⟨name, []⟩, request.services, request.problems⟩
 
 /-- A registry: of each unit that it knows, by name, the bound of each argument that it reads;
-and the set of whole models that a request denotes, or none for a request that it does not
-know. -/
+the set of whole models that a request denotes, or none for a request that it does not know;
+and the registry of deployments of its units, which reads a scheme's deployment into its
+generated programs. -/
 structure Registry (v : Vocabulary) where
   arguments : UnitName → Option (List Nat)
   models : ArgumentRequest → Option (Set (Model v))
+  deployments : Deployments
 
 namespace Registry
 
@@ -133,28 +140,30 @@ def runsCode (statement : Bool) (naturals : List Nat) (code : Resolved) : Bool :
   code.checked v statement && naturals.length == code.signature.naturals &&
     Execution.covers v m.serviceKeys code
 
-/-- **Coverage** of a goal by a model: the theory has the template of the goal's property, and
-the signing oracle of unforgeability runs a prover that the model runs, with the signer's
-convention; the generated verifier, the relation and the keys are code that the model runs at
-the scheme's naturals (the keys after them at the addresses of the setup's roles); the scheme
-has the calling convention of the games, and of the prover where the property runs it; a
-property that takes an algorithm has one; the goal's constructed algorithms name parts of the
-theory's registry and its problems are the model's; and the goal's error has a value, counting
-the model's classes and the game's own. A goal over a channel is not covered: the verifier is
-asked to run alone in the model's world, which does not answer what it hears. -/
-def covers (scheme : CheckedScheme) (position : Fin scheme.goals.length) : Bool :=
+/-- **Coverage** of a goal by a model, at a registry of deployments: the theory has the
+template of the goal's property, and the signing oracle of unforgeability runs a prover that
+the model runs, with the signer's convention; the generated verifier, the relation and the keys
+are code that the model runs at the scheme's naturals (the keys after them at the addresses of
+the setup's roles); the scheme has the calling convention of the games, and of the prover where
+the property runs it; a property that takes an algorithm has one; the goal's constructed
+algorithms name parts of the theory's registry and its problems are the model's; and the goal's
+error has a value, counting the model's classes and the game's own. A goal over a channel is
+not covered: the verifier is asked to run alone in the model's world, which does not answer
+what it hears. -/
+def covers (deployments : Deployments) (scheme : CheckedScheme)
+    (position : Fin scheme.goals.length) : Bool :=
   let goal := scheme.goals[position]
   (templated.contains goal.property &&
       (goal.property != Property.unforgeability ||
-        ((scheme.signingInputs v).isSome &&
-          (scheme.prover v).any (m.runsCode false scheme.naturals)))) &&
-    (scheme.verifier v).any (m.runsCode false scheme.naturals) &&
+        ((scheme.signingInputs v deployments).isSome &&
+          (scheme.prover v deployments).any (m.runsCode false scheme.naturals)))) &&
+    (scheme.verifier v deployments).any (m.runsCode false scheme.naturals) &&
     m.runsCode true scheme.naturals scheme.relation &&
     (scheme.keys v).all (m.runsCode false (scheme.naturals ++ List.range scheme.setupRoles)) &&
-    (scheme.inputs v).isSome &&
+    (scheme.inputs v deployments).isSome &&
     (goal.property != Property.completeness ||
-      ((scheme.proverInputs v).isSome &&
-        (scheme.prover v).any (m.runsCode false scheme.naturals))) &&
+      ((scheme.proverInputs v deployments).isSome &&
+        (scheme.prover v deployments).any (m.runsCode false scheme.naturals))) &&
     (goal.property != Property.knowledge || goal.construction.isSome) &&
     goal.construction.all (fun constructed => genericKeys.contains constructed.generic) &&
     goal.reductions.all (fun reduction =>
@@ -173,32 +182,36 @@ it. -/
 def Registered (registry : Registry v) (request : ArgumentRequest) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
   ∃ models, registry.denotes request = some models ∧ models.Nonempty ∧
-    ∀ model ∈ models, GoalStatement model scheme position
+    ∀ model ∈ models, GoalStatement registry.deployments model scheme position
 
 /-- Admission of a goal over a registry, which says nothing of security: the scheme is
 admitted, the registry denotes a set of models at the request, the set is inhabited, and every
 model in it covers the goal. -/
 def Admits (registry : Registry v) (request : ArgumentRequest) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
-  scheme.admitted v = true ∧ ∃ models, registry.denotes request = some models ∧
-    models.Nonempty ∧ ∀ model ∈ models, model.covers scheme position = true
+  scheme.admitted v registry.deployments = true ∧ ∃ models,
+    registry.denotes request = some models ∧ models.Nonempty ∧
+      ∀ model ∈ models, model.covers registry.deployments scheme position = true
 
 /-- **The statement of a goal over a registry**: the scheme is admitted, the registry denotes
 a set of models at the request, the set is inhabited, and at every model in it the model covers
 the goal and the goal's statement holds. -/
 def Stated (registry : Registry v) (request : ArgumentRequest) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
-  scheme.admitted v = true ∧ ∃ models, registry.denotes request = some models ∧
-    models.Nonempty ∧ ∀ model ∈ models, model.covers scheme position = true ∧
-      GoalStatement model scheme position
+  scheme.admitted v registry.deployments = true ∧ ∃ models,
+    registry.denotes request = some models ∧ models.Nonempty ∧
+      ∀ model ∈ models, model.covers registry.deployments scheme position = true ∧
+        GoalStatement registry.deployments model scheme position
 
 /-- The registry of an approved assembly: it knows the units of the assembly's names and reads
 no argument of them; its one model, at the request of its names with no argument, where the
-assembly is valid; it knows no other request. -/
+assembly is valid; it knows no other request; and its registry of deployments is the
+assembly's. -/
 def Assembly.registry (a : Assembly v) : Registry v where
   arguments := fun name => if a.names.units.contains name then some [] else none
   models := fun request =>
     if request = .ofNames a.names ∧ a.valid = true then some {a.model} else none
+  deployments := a.deployments
 
 /-- The statement of a goal at an approved assembly and a request of names: the statement over
 the registry of the assembly, at the names with no argument. -/
@@ -258,7 +271,8 @@ theorem stated_iff_admits :
 inhabited and the goal's statement holds at every model in it. -/
 theorem registered_iff (found : registry.denotes request = some models) :
     Registered registry request scheme position ↔
-      models.Nonempty ∧ ∀ model ∈ models, GoalStatement model scheme position := by
+      models.Nonempty ∧
+        ∀ model ∈ models, GoalStatement registry.deployments model scheme position := by
   constructor
   · rintro ⟨given, same, inhabited, holds⟩
     rw [found, Option.some.injEq] at same
@@ -271,8 +285,9 @@ theorem registered_iff (found : registry.denotes request = some models) :
 admitted, the set is inhabited, and every model in it covers the goal and states it. -/
 theorem stated_iff (found : registry.denotes request = some models) :
     Stated registry request scheme position ↔
-      scheme.admitted v = true ∧ models.Nonempty ∧ ∀ model ∈ models,
-        model.covers scheme position = true ∧ GoalStatement model scheme position := by
+      scheme.admitted v registry.deployments = true ∧ models.Nonempty ∧ ∀ model ∈ models,
+        model.covers registry.deployments scheme position = true ∧
+          GoalStatement registry.deployments model scheme position := by
   constructor
   · rintro ⟨admitted, given, same, inhabited, holds⟩
     rw [found, Option.some.injEq] at same
@@ -282,7 +297,7 @@ theorem stated_iff (found : registry.denotes request = some models) :
     exact ⟨admitted, models, found, inhabited, holds⟩
 
 /-- **A malformed scheme** states no goal. -/
-theorem not_stated_of_malformed (malformed : scheme.admitted v = false) :
+theorem not_stated_of_malformed (malformed : scheme.admitted v registry.deployments = false) :
     ¬ Stated registry request scheme position := fun stated => by
   rw [stated.1] at malformed
   cases malformed
@@ -301,20 +316,22 @@ theorem not_stated_of_refused (refused : registry.denotes request = none) :
 
 /-- **A model that does not cover** the goal, in the set, refutes the goal. -/
 theorem not_stated_of_uncovered (found : registry.denotes request = some models) {model : Model v}
-    (member : model ∈ models) (uncovered : model.covers scheme position = false) :
+    (member : model ∈ models)
+    (uncovered : model.covers registry.deployments scheme position = false) :
     ¬ Stated registry request scheme position := fun stated => by
   rw [((stated_iff found).mp stated).2.2 model member |>.1] at uncovered
   cases uncovered
 
 /-- **A goal that is false** at a model in the set is not registered. -/
 theorem not_registered_of_false (found : registry.denotes request = some models)
-    {model : Model v} (member : model ∈ models) (fails : ¬ GoalStatement model scheme position) :
+    {model : Model v} (member : model ∈ models)
+    (fails : ¬ GoalStatement registry.deployments model scheme position) :
     ¬ Registered registry request scheme position :=
   fun registered => fails (((registered_iff found).mp registered).2 model member)
 
 /-- A goal that is false at a model in the set is not stated. -/
 theorem not_stated_of_false (found : registry.denotes request = some models) {model : Model v}
-    (member : model ∈ models) (fails : ¬ GoalStatement model scheme position) :
+    (member : model ∈ models) (fails : ¬ GoalStatement registry.deployments model scheme position) :
     ¬ Stated registry request scheme position :=
   fun stated => not_registered_of_false found member fails stated.registered
 
@@ -322,7 +339,8 @@ theorem not_stated_of_false (found : registry.denotes request = some models) {mo
 holds at that model. -/
 theorem registered_singleton_iff {model : Model v}
     (found : registry.denotes request = some {model}) :
-    Registered registry request scheme position ↔ GoalStatement model scheme position := by
+    Registered registry request scheme position ↔
+      GoalStatement registry.deployments model scheme position := by
   rw [registered_iff found]
   constructor
   · rintro ⟨_, holds⟩
@@ -334,8 +352,9 @@ theorem registered_singleton_iff {model : Model v}
 admitted, the model covers the goal, and the goal's statement holds at the model. -/
 theorem stated_singleton_iff {model : Model v} (found : registry.denotes request = some {model}) :
     Stated registry request scheme position ↔
-      scheme.admitted v = true ∧ model.covers scheme position = true ∧
-        GoalStatement model scheme position := by
+      scheme.admitted v registry.deployments = true ∧
+        model.covers registry.deployments scheme position = true ∧
+          GoalStatement registry.deployments model scheme position := by
   rw [stated_iff found]
   constructor
   · rintro ⟨admitted, _, holds⟩

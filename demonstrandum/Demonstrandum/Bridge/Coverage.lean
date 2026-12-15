@@ -23,6 +23,7 @@ open Quod.Datum OracleSpec OracleComp
 public section
 
 variable {v : Vocabulary} {scheme : CheckedScheme} {position : Fin scheme.goals.length}
+  {deployments : Deployments}
 
 /-- A run of code that the model runs at the naturals, at values that read at its parameters
 and hold no handle, ends with a value of its result type or a verdict. -/
@@ -49,12 +50,13 @@ theorem Model.no_fault_of_runsCode (m : Model v) {statement : Bool} {naturals : 
   fun hit => m.valid_of_runsCode runs args types plain initial hit rfl
 
 /-- The parts of the coverage of a goal that the laws below read. -/
-private theorem parts_of_covers (m : Model v) (covered : m.covers scheme position = true) :
-    (scheme.verifier v).any (m.runsCode false scheme.naturals) = true ∧
-      (scheme.inputs v).isSome = true ∧
+private theorem parts_of_covers (m : Model v)
+    (covered : m.covers deployments scheme position = true) :
+    (scheme.verifier v deployments).any (m.runsCode false scheme.naturals) = true ∧
+      (scheme.inputs v deployments).isSome = true ∧
       (scheme.goals[position].property != Property.completeness ||
-        ((scheme.proverInputs v).isSome &&
-          (scheme.prover v).any (m.runsCode false scheme.naturals))) = true := by
+        ((scheme.proverInputs v deployments).isSome &&
+          (scheme.prover v deployments).any (m.runsCode false scheme.naturals))) = true := by
   simp only [Model.covers, Bool.and_eq_true] at covered
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_, verifying⟩, _⟩, _⟩, inputs⟩, proving⟩, _⟩, _⟩, _⟩, _⟩ := covered
   exact ⟨verifying, inputs, proving⟩
@@ -62,8 +64,9 @@ private theorem parts_of_covers (m : Model v) (covered : m.covers scheme positio
 /-- **The verifier of a covered goal does not fault**: the generated verifier is code that the
 model runs, so no run of it at values that read at its parameters and hold no handle ends with
 a fault, in any state of the world. -/
-theorem Model.verifier_safe_of_covered (m : Model v) (covered : m.covers scheme position = true) :
-    ∃ verify, scheme.verifier v = some verify ∧
+theorem Model.verifier_safe_of_covered (m : Model v)
+    (covered : m.covers deployments scheme position = true) :
+    ∃ verify, scheme.verifier v deployments = some verify ∧
       ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt verify scheme.naturals) args →
         Val.anyHoldsHandle args = false → ∀ initial final : m.world.State,
@@ -76,9 +79,10 @@ theorem Model.verifier_safe_of_covered (m : Model v) (covered : m.covers scheme 
 /-- **The prover of a covered goal of completeness does not fault**: the generated prover is
 code that the model runs, so a run of it at values that read at its parameters and hold no
 handle ends with a value of its result type or a verdict. -/
-theorem Model.honest_safe_of_covered (m : Model v) (covered : m.covers scheme position = true)
+theorem Model.honest_safe_of_covered (m : Model v)
+    (covered : m.covers deployments scheme position = true)
     (complete : scheme.goals[position].property = Property.completeness) :
-    ∃ prove, scheme.prover v = some prove ∧
+    ∃ prove, scheme.prover v deployments = some prove ∧
       ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt prove scheme.naturals) args →
         Val.anyHoldsHandle args = false → ∀ (initial next : m.world.State)

@@ -69,9 +69,11 @@ noncomputable def game : Game :=
 omit [Fintype F] in
 /-- The theory's template of completeness at the scheme gives that game. -/
 theorem plays (size : Nat) (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    completeness (model F) (scheme size) constructed budget = some (game F) :=
+    completeness .transcriptAndChannel (model F) (scheme size) constructed budget =
+      some (game F) :=
   completeness_of_generated (model F) (scheme size) (verifier_generated size)
-    (prover_generated size) rfl (proverInputs size) constructed budget
+    (prover_generated size) rfl (by simp [scheme, Deployment.direct]) (proverInputs size)
+    constructed budget
 
 /-! ## The honest run -/
 

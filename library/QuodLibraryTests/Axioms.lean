@@ -18,7 +18,9 @@ import DemonstrandumTests.Support.RestsOn
 /-! Check the definitions of the approved units, including their input projections.
 
 No hole is open in the units. The goal of a scheme deployed over the line (`goal_of_line`)
-rests on the bias of a block of slots, a hole of the formal library. -/
+is the deployed route at the trivial provider, and rests on three holes of the formal library:
+the bias of a block of slots, the entry at a table of one service and the transfer of the
+trivial provider. -/
 
 /--
 info: [QuodLibrary.Transport.goal_of_line]

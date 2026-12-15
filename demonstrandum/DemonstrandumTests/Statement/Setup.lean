@@ -32,7 +32,7 @@ def library : Library vocabulary where
 
 def install : Assembly vocabulary :=
   ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    []⟩
+    [], []⟩
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -92,24 +92,27 @@ def proving : Resolved :=
 
 def soundGoal : Goal Resolved := ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩
 
-/-- The scheme of a verifier after the setup. -/
-def afterSetup (verify : Resolved) : CheckedScheme :=
-  ⟨[setupStage, silentStage vocabulary 0 pairClaim], sameAsOutput,
-    fixedDeployment verify proving, [], [soundGoal]⟩
+/-- The scheme after the setup, deployed by the deployment of the tests. -/
+def afterSetup : CheckedScheme :=
+  ⟨[setupStage, silentStage vocabulary 0 pairClaim], sameAsOutput, fixedDeployment, [],
+    [soundGoal]⟩
 
-def first : Fin (afterSetup readsOutput).goals.length := ⟨0, Nat.zero_lt_one⟩
+/-- The registry of a verifier after the setup, with its prover. -/
+def setupBy (verify : Resolved) : Deployments := fixedDeployments verify proving
 
-example : (afterSetup readsOutput).admitted vocabulary = true := by decide +kernel
-example : (afterSetup readsTrue).admitted vocabulary = true := by decide +kernel
-example : (afterSetup readsOutput).contextAt = [.bool] := by decide +kernel
-example : install.model.covers (afterSetup readsOutput) first = true := by decide +kernel
-example : install.model.covers (afterSetup readsTrue) first = true := by decide +kernel
+def first : Fin afterSetup.goals.length := ⟨0, Nat.zero_lt_one⟩
 
-/-- The generated keys. -/
-def keys : Resolved := ((afterSetup readsOutput).keys vocabulary).get (by decide +kernel)
+example : afterSetup.admitted vocabulary (setupBy readsOutput) = true := by decide +kernel
+example : afterSetup.admitted vocabulary (setupBy readsTrue) = true := by decide +kernel
+example : afterSetup.contextAt = [.bool] := by decide +kernel
+example : install.model.covers (setupBy readsOutput) afterSetup first = true := by decide +kernel
+example : install.model.covers (setupBy readsTrue) afterSetup first = true := by decide +kernel
 
-/-- The keys are the program of the setup's role, whatever the verifier. -/
-theorem keyed (verify : Resolved) : (afterSetup verify).keys vocabulary = some keys :=
+/-- The generated keys: the program of the setup's role, whatever the registry. -/
+def keys : Resolved := (afterSetup.keys vocabulary).get (by decide +kernel)
+
+/-- The keys are the program of the setup's role. -/
+theorem keyed : afterSetup.keys vocabulary = some keys :=
   (Option.some_get _).symm
 
 /-- The honest run of the keys gives the Boolean false as the public output. -/
@@ -118,37 +121,36 @@ theorem setup_run : install.model.setup keys [] 1 = pure (some (.bool false, .tu
 
 /-- The template of soundness runs the keys before the player chooses the statement, and gives
 the verifier their public output. -/
-theorem played (verify : Resolved) (generated : (afterSetup verify).verifier vocabulary = some verify)
-    (convention : (afterSetup verify).inputs vocabulary = some ⟨.bool, .bool, .bool⟩)
+theorem played (verify : Resolved)
+    (generated : afterSetup.verifier vocabulary (setupBy verify) = some verify)
+    (convention : afterSetup.inputs vocabulary (setupBy verify) = some ⟨.bool, .bool, .bool⟩)
     (budget : Budget) :
-    soundness install.model (afterSetup verify) none budget =
+    soundness (setupBy verify) install.model afterSetup none budget =
       some (install.model.soundAfter keys verify sameAsOutput [] 1 .bool .bool .bool) :=
-  soundness_after_setup install.model (afterSetup verify) generated rfl (keyed verify) convention
-    none budget
+  soundness_after_setup install.model afterSetup generated rfl keyed convention none budget
 
 theorem generated (verify : Resolved) :
-    (afterSetup verify).verifier vocabulary = some verify := by
+    afterSetup.verifier vocabulary (setupBy verify) = some verify := by
   unfold CheckedScheme.verifier
-  rw [show (afterSetup verify).hearer vocabulary = (afterSetup readsOutput).hearer vocabulary
-      from rfl, show (afterSetup verify).decision vocabulary =
-      (afterSetup readsOutput).decision vocabulary from rfl]
   obtain ⟨hearer, heard⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : ((afterSetup readsOutput).hearer vocabulary).isSome = true)
+    (by decide +kernel : (afterSetup.hearer vocabulary).isSome = true)
   obtain ⟨decision, decided⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : ((afterSetup readsOutput).decision vocabulary).isSome = true)
+    (by decide +kernel : (afterSetup.decision vocabulary).isSome = true)
   rw [heard, decided]
   rfl
 
 theorem convention_reads :
-    (afterSetup readsOutput).inputs vocabulary = some ⟨.bool, .bool, .bool⟩ := by decide +kernel
+    afterSetup.inputs vocabulary (setupBy readsOutput) = some ⟨.bool, .bool, .bool⟩ := by
+  decide +kernel
 theorem convention_true :
-    (afterSetup readsTrue).inputs vocabulary = some ⟨.bool, .bool, .bool⟩ := by decide +kernel
+    afterSetup.inputs vocabulary (setupBy readsTrue) = some ⟨.bool, .bool, .bool⟩ := by
+  decide +kernel
 
 open Classical in
 /-- **Soundness after the setup**: the verifier accepts where the statement is the setup's
 output, which the relation relates, so no player wins. -/
-theorem reads_sound : GoalStatement install.model (afterSetup readsOutput) first :=
-  goalStatement_of_route install.model (afterSetup readsOutput) first (template := soundness) rfl
+theorem reads_sound : GoalStatement (setupBy readsOutput) install.model afterSetup first :=
+  goalStatement_of_route install.model afterSetup first (template := soundness) rfl
     (played readsOutput (generated _) convention_reads)
     (fun _ _ absent => nomatch absent)
     (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (by
@@ -186,7 +188,7 @@ open Classical in
 /-- **The control**: the verifier that reads true where the setup gave false accepts the
 statement true, which is not the setup's output; the player that states it wins, above the
 error, zero. -/
-theorem reads_true_false : ¬ GoalStatement install.model (afterSetup readsTrue) first := by
+theorem reads_true_false : ¬ GoalStatement (setupBy readsTrue) install.model afterSetup first := by
   rintro ⟨maker, known, claim⟩
   obtain rfl : maker = soundness := (Option.some.inj known).symm
   obtain ⟨game, plays, -, claim⟩ := claim (fun _ => 0)

@@ -66,7 +66,8 @@ example : line.toStateRestoration (rest := noOracle) (fun _ => (fun _ => ()) <$>
 -- A goal with no reduction and no constructed algorithm, whose property's template gives a
 -- game with a route with no target: the goal's statement holds where its error has a value that
 -- is not below the route's bound.
-example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : CheckedScheme)
+example {vocabulary : Vocabulary} {deployments : Deployments} (model : Model vocabulary)
+    (scheme : CheckedScheme)
     (position : Fin scheme.goals.length)
     (direct : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
@@ -74,12 +75,12 @@ example {vocabulary : Vocabulary} (model : Model vocabulary) (scheme : CheckedSc
     (found : property scheme.goals[position].property = some template)
     {played : Game}
     (plays : ∀ budget,
-      template model scheme scheme.goals[position].construction budget = some played)
+      template deployments model scheme scheme.goals[position].construction budget = some played)
     (route : Route played [])
     (valued : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         route.error budget [] ≤ bound) :
-    GoalStatement model scheme position :=
+    GoalStatement deployments model scheme position :=
   goalStatement_of_route model scheme position found plays
     (fun _ => by rw [unconstructed]; simp) route
     (fun _ _ => by rw [direct]; rfl) (fun _ => by rw [direct]; exact .nil)

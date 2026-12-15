@@ -58,6 +58,16 @@ theorem Only.mono (hp : Only keys p) (sub : keys ⊆ more) : Only more p := by
     | inl a => exact ⟨sub hp.1, fun r => ih r (hp.2 r)⟩
     | inr => exact trivial
 
+/-- A process that performs no operation is how it ends: a value, or an exit. -/
+theorem orEnd_of_only (only : Only [] p) : ∃ outcome, p = Demonstrandum.orEnd outcome := by
+  induction p using OracleComp.inductionOn with
+  | pure value => exact ⟨.ok value, rfl⟩
+  | query_bind node rest _ =>
+    cases node with
+    | inl operation => exact absurd only.1 List.not_mem_nil
+    | inr which =>
+      exact ⟨.error which, congrArg _ (funext fun impossible => nomatch (impossible : Empty))⟩
+
 end
 
 /- Preserve a bound on operations across arbitrary loop bodies and searches. -/

@@ -2,25 +2,33 @@ module
 
 public import QuodLibrary.Transport.Datum
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.Line
+public import Demonstrandum.Bridge.Deployed
 public import Demonstrandum.Bridge.Transport
 public import QuodLibrary.Transport.Law
 import Demonstrandum.Bridge.RandomOracle
+import Demonstrandum.Bridge.Restrict
 
 /-!
 # The goal of a verifier deployed over the line
 
-A scheme deployed over the line (`lineDeployment`), whose generated verifier is then the wrapper
-of the line around the program that hears and draws and the decision of its claim's stage
-(`lineEntry`), meets its goal of soundness where its author has a round-by-round record of
-soundness of the two programs heard over universal values (`goal_of_line`). The
-record and the bound on the blocks are stated over universal values, and that the hearing
-program ends with a verdict on every path is stated of the program, with nothing about chunks,
-a hash or a seed. Two hypotheses
-are about bytes: that the claim is written injectively, which formats that read back what
-they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
-of a slot of the seed against a uniform coin, which is owed for a vocabulary with no
-primitive coin type (`Demonstrandum.slotCoin_within`) and not stated for one with.
+A scheme deployed over the line (`lineDeployment`, data that the reader of the line's unit
+`lineReader` reads), at an assembly whose units supply that reader (the table of the line,
+`lineTable`, whose registry of deployments is `lineDeployments`), and whose generated verifier
+is then the wrapper of the line around the program that hears and draws and the decision of
+its claim's stage (`lineEntry`), meets its goal of soundness where its author has a
+round-by-round record of soundness of the two programs heard over universal values
+(`goal_of_line`). Admission at that registry compares what the claim's hearer needs, read off
+its demand of coins, with the profile: its widest block within the capacity of the seed, and
+each coin type that it draws within the bytes of a slot (`lineSupports`); the line supports no
+primitive coin type. The record and the bound on the blocks are stated over universal values,
+that the hearing program ends with a verdict on every path is stated of the program, and the
+decision asks nothing: projection gives checked code, which the restriction keeps the meaning
+and the signature of, so a decision with an empty interface ends with a value or an exit
+(`Demonstrandum.Effects.orEnd_of_only`); nothing is stated about chunks, a hash or a seed. Two
+hypotheses are about bytes: that the claim is written injectively, which formats that read back
+what they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
+of a slot of the seed against a uniform coin, which is owed for a vocabulary with no primitive
+coin type (`Demonstrandum.slotCoin_within`).
 
 The claim of the line is the tag with the claim, and the record is carried to it through the
 second projection (`Demonstrandum.RoundByRound.comap`). The line is written injectively: the
@@ -34,13 +42,18 @@ over chunks, since the program heard over chunks is the program over values read
 The run of the wrapper against the random function of the hash is the acceptance of the line of
 that interaction over chunks, with the coins of a block drawn from the slots of one seed
 (`lineEntry_reads`): it follows from the wrapper's equation, the fusion of the reader with the
-stream of the hearing, and the world's answer to a cell. The bound of a goal from one equation
-of the verifier's run then gives the goal.
+stream of the hearing, and the world's answer to a cell. The goal then follows from that one
+equation of the verifier's run by the deployed route at the trivial provider
+(`Demonstrandum.OracleTable.goal_of_reads`): the line is the instance of the theory's route at
+the provider of no oracle message, not a route beside it.
 
-SKELETON: the composition is real and rests on a body that is owed: the bias of a block of
-slots, in the theory of slots. Owed and not stated: the
-same for completeness, which needs the package of the sender; and a format of proofs other than
-chunks by length.
+SKELETON: the composition is real and rests on bodies that are owed: the bias of a block of
+slots, in the theory of slots; the entry of the game of soundness at a table of one service
+into the non-interactive game at the trivial provider; and the transfer of the trivial
+provider. Owed and not stated: the same for completeness, which needs the package of the
+sender; a decoder of a primitive coin type at a width that the deployment's format names, with
+the bias of a slot stated for it, without which the line refuses a primitive coin type; and a
+format of proofs other than chunks by length.
 -/
 
 namespace QuodLibrary.Transport
@@ -51,13 +64,80 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {width capacity : Nat}
 
+/-- The deployment over the line at a purpose and a profile, as data: the coins of a block are
+drawn from the slots of a seed of `capacity` slots of `width` bytes, frames are written in the
+format of `profile`, and no kind of oracle message is given a provider. -/
+def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) :
+    Deployment :=
+  { coins := .line purpose ⟨profile, width, capacity⟩ }
+
+mutual
+
+/-- The bytes of one slot that the line's reader of coins (`Demonstrandum.slotCoin`) takes for
+a coin of a type, where the type fixes them: a byte for a Boolean, the bytes of the bits below
+a positive bound, the sum over a sequence or a tuple. None where the reader reads no coin of
+the type (a natural, bytes, a variant, a handle and a bound of zero), and at a primitive coin
+type, which the reader reads by its format: the model fixes the format, and the deployment
+names no width of it, so the line does not support it. -/
+def slotBytes : GroundTy → Option Nat
+  | .bool => some 1
+  | .bounded bound => if bound = 0 then none else some ((bitLength (bound - 1) + 7) / 8)
+  | .sequence length item =>
+    (List.finRange length).foldr
+      (fun position total => do pure ((← slotBytes (item position)) + (← total))) (some 0)
+  | .tuple items => slotBytesAll items
+  | .nat | .bytes | .primitive _ | .variant _ | .handle _ _ _ => none
+termination_by structural type => type
+
+/-- The bytes of one slot that the line's reader takes for a tuple of coins, one after another. -/
+def slotBytesAll : List GroundTy → Option Nat
+  | [] => some 0
+  | type :: rest => do pure ((← slotBytes type) + (← slotBytesAll rest))
+termination_by structural types => types
+
+end
+
+/-- The coin types that the line supports at a width of slot: those of which the reader takes
+at most the bytes of one slot. -/
+def lineSupports (width : Nat) (type : GroundTy) : Bool :=
+  (slotBytes type).any (· ≤ width)
+
+/-- **The reader of the line's unit.** It reads a deployment over the line with no provider into
+the wrapper of the line around the hearer and the decision of a stage with no context, at the
+stage's naturals and its types of claim, transcript and output, the decision asking nothing
+besides; it has no sender for it (the package of the sender is owed); and its decoder draws the
+coin types that the line supports at the width of its slots (`lineSupports`). -/
+def lineReader : DeploymentReader where
+  reads := fun deployment =>
+    match deployment with
+    | ⟨.line .., []⟩ => true
+    | _ => false
+  verifier := fun deployment context signature hearing decision =>
+    match deployment with
+    | ⟨.line purpose ⟨profile, width, capacity⟩, []⟩ =>
+      if context.isEmpty then
+        some (lineEntry purpose profile width capacity hearing decision signature.naturals
+          [signature.claim, signature.transcript, signature.output] [])
+      else none
+    | _ => none
+  prover := fun _ _ _ _ => none
+  decodes := fun deployment type =>
+    match deployment with
+    | ⟨.line _ ⟨_, width, _⟩, []⟩ => lineSupports width type
+    | _ => false
+
+/-- The registry of deployments of an assembly whose units supply the reader of the line: the
+statement layer's readers and the line's. -/
+def lineDeployments : Deployments := .ofReaders [lineReader]
+
 /-- The table of the line: a library with the hash of the line as its one random function,
-asked at the bytes of a line. -/
+asked at the bytes of a line, whose units supply the reader of the line. -/
 def lineTable (library : Library v) (sampling : Sampling library.interpretation)
     (name charge : Key)
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity)) :
     OracleTable v ByteArray (Seed width capacity) :=
-  ⟨library, sampling, name, charge, [port width capacity], linePort library.interpretation found⟩
+  ⟨library, sampling, name, charge, [port width capacity], linePort library.interpretation found,
+    [lineReader]⟩
 
 end
 
@@ -365,24 +445,9 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
       exact congrArg (pure : Bool → ProbComp Bool)
         (Bool.eq_iff_iff.mpr ((notRejected_iff outcome).trans decide_eq_true_iff.symm))
 
-/-- The deployment of the line: the verifier of a stage with no context is the wrapper of the
-line around its hearer and its decision, at the stage's naturals and its types of claim,
-transcript and output, and the decision asks nothing besides. The line draws every coin from
-the slots of a seed. It has no prover (the package of the sender is owed) and provides no kind
-of oracle message. -/
-@[expose] def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) :
-    Deployment where
-  verifier := fun context signature hearing decision =>
-    if context.isEmpty then
-      some (lineEntry purpose profile width capacity hearing decision signature.naturals
-        [signature.claim, signature.transcript, signature.output] [])
-    else none
-  prover := fun _ _ _ => none
-  kinds := []
-  decodes := fun _ => true
-
 /-- The goal of soundness of a scheme deployed over the line, from a round-by-round record of
-the two programs that projection gives of its claim's stage, heard over universal values.
+the two programs that projection gives of its claim's stage, heard over universal values, where
+the decision asks nothing.
 
 The record is of the claim; the line's claim is the tag with the claim, and the record is
 carried to it through the second projection. The error of the goal is at least the charge of
@@ -408,7 +473,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     {hearing decision : Resolved} (heard : scheme.hearer v = some hearing)
     (decided : scheme.decision v = some decision)
     {claim witness : GroundTy}
-    (inputs : scheme.inputs v = some ⟨claim, .bytes, witness⟩)
+    (inputs : scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩)
     (typed : claim = stage.source.signature.claim.eval scheme.naturals [] [])
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
     (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
@@ -417,10 +482,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (total : ∀ stated, EndsByVerdict
       (meaning a.model.interpretation hearing scheme.naturals
         [encode a.model.interpretation.carrier claim stated]))
-    (decides : ∀ stated transcript,
-      ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
-        meaning a.model.interpretation decision scheme.naturals
-          [encode a.model.interpretation.carrier claim stated, transcript] = orEnd outcome)
+    (quiet : decision.signature.interface.keys = [])
     (valid : El a.model.interpretation.carrier claim → Prop)
     {error : El a.model.interpretation.carrier claim →
       Path (Val a.model.interpretation.carrier) (CoinTypeOf v)
@@ -442,14 +504,37 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         ((budget a.charge + blocks : Nat) : ENNReal) * (ratio ^ capacity * largest) ≤ bound) :
-    GoalStatement a.model scheme position := by
+    GoalStatement a.assembly.deployments a.model scheme position := by
   classical
-  have generated : scheme.verifier v = some (lineEntry purpose profile width capacity
-      hearing decision scheme.naturals.length
+  have registry : a.assembly.deployments = lineDeployments :=
+    congrArg (fun table => table.assembly.deployments) line
+  have read : lineDeployments.reader? scheme.deployment = some lineReader := by
+    rw [lineDeployments, Deployments.reader?_ofReaders _ _
+      (by simp [deployed, lineDeployment, Deployment.direct])
+      (by simp [deployed, lineDeployment, Deployment.channel])]
+    simp [deployed, lineDeployment, lineReader]
+  have generated : scheme.verifier v a.assembly.deployments =
+      some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
       [stage.source.signature.claim, stage.source.signature.transcript,
         stage.source.signature.output] []) := by
-    simp [CheckedScheme.verifier, last, heard, decided, deployed, CheckedScheme.context, bare,
-      lineDeployment, counted]
+    rw [registry]
+    unfold CheckedScheme.verifier Deployments.verifier
+    rw [read]
+    simp [last, heard, decided, deployed, CheckedScheme.context, bare, lineReader, lineDeployment,
+      counted]
+  obtain ⟨projected, projects, restricted⟩ :
+      ∃ projected, stage.program? v .decide = some projected ∧ decision = projected.restrict :=
+    ResolvedDescription.roleProgram_spec.mp (by simpa [CheckedScheme.decision, last] using decided)
+  have checked := (ResolvedDescription.program_spec.mp projects).2
+  have decides : ∀ stated transcript, ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
+      meaning a.model.interpretation decision scheme.naturals
+        [encode a.model.interpretation.carrier claim stated, transcript] = orEnd outcome := by
+    intro stated transcript
+    rw [restricted, meaning_restrict a.model.interpretation checked]
+    exact Effects.orEnd_of_only (by
+      have bound := Effects.of_checked a.model.interpretation false projected checked
+        scheme.naturals [encode a.model.interpretation.carrier claim stated, transcript]
+      rwa [← Resolved.signature_restrict projected, ← restricted, quiet] at bound)
   have reads := fun stated => hearingOfBy_reads a.model.interpretation
     (chunkReader a.model.interpretation profile)
     (meaning a.model.interpretation hearing scheme.naturals

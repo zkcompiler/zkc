@@ -27,30 +27,37 @@ abbrev messageG : GroundTy := .bytes
 abbrev transcriptG : GroundTy := .tuple [.tuple [.primitive key% "group", .primitive key% "field"]]
 abbrev secretG : GroundTy := .primitive key% "field"
 
-example (order : Nat) : (scheme order).admitted vocabulary = true := by
+/-- The registry of deployments of the scheme's assembly: the statement layer's readers. -/
+abbrev registry : Deployments := .transcriptAndChannel
+
+example (order : Nat) : (scheme order).admitted vocabulary registry = true := by
   change (CheckedScheme.mk [keyStage, signingStage] linkedRelation .direct [] []).admitted
-    vocabulary = true
+    vocabulary registry = true
   decide +kernel
 
 theorem signingInputs (order : Nat) :
-    (scheme order).signingInputs vocabulary = some (⟨messageG, transcriptG, secretG⟩, 0) := by
+    (scheme order).signingInputs vocabulary registry =
+      some (⟨messageG, transcriptG, secretG⟩, 0) := by
   change (CheckedScheme.mk [keyStage, signingStage] linkedRelation .direct [] []).signingInputs
-    vocabulary = some (⟨messageG, transcriptG, secretG⟩, 0)
+    vocabulary registry = some (⟨messageG, transcriptG, secretG⟩, 0)
   decide +kernel
 
 /-- The generated keys, verifier and prover, which are the same at every order of the group. -/
 def keys : Resolved := ((scheme 0).keys vocabulary).get (by decide +kernel)
-def verify : Resolved := ((scheme 0).verifier vocabulary).get (by decide +kernel)
-def prove : Resolved := ((scheme 0).prover vocabulary).get (by decide +kernel)
+def verify : Resolved := ((scheme 0).verifier vocabulary registry).get (by decide +kernel)
+def prove : Resolved := ((scheme 0).prover vocabulary registry).get (by decide +kernel)
 
 theorem keyed (order : Nat) : (scheme order).keys vocabulary = some keys := (Option.some_get _).symm
-theorem verified (order : Nat) : (scheme order).verifier vocabulary = some verify :=
+theorem verified (order : Nat) : (scheme order).verifier vocabulary registry = some verify :=
   (Option.some_get _).symm
-theorem proved (order : Nat) : (scheme order).prover vocabulary = some prove :=
+theorem proved (order : Nat) : (scheme order).prover vocabulary registry = some prove :=
   (Option.some_get _).symm
 
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G] [SampleableType F] (generator : G)
+
+/-- The registry of deployments of the scheme's assembly is the statement layer's readers. -/
+example : (assembly F G generator).deployments = registry := rfl
 
 /-! The code computes what the scheme is: the check, the relation and the extraction of the
 logarithm, each at values that it names, by its meaning in the interpretation. -/
@@ -87,7 +94,7 @@ example (challenged challenged' response response' : F) :
 oracle runs the generated prover at the signer's secret, and the referee the generated
 verifier. -/
 theorem played (order : Nat) (budget : Budget) :
-    unforgeability (model F G generator) (scheme order) none budget =
+    unforgeability registry (model F G generator) (scheme order) none budget =
       some ((model F G generator).forgery keys verify prove [] 2 0 messageG transcriptG) := by
   unfold unforgeability
   rw [signingInputs, verified, proved, keyed]
@@ -108,7 +115,7 @@ theorem unsolved (model : Model vocabulary) (naturals : List Nat) (game : Game) 
 
 /-- No model covers the goal: its reduction names a part that the registry does not have. -/
 theorem uncovered (model : Model vocabulary) (order : Nat) :
-    model.covers (scheme order) (first order) = false := by
+    model.covers registry (scheme order) (first order) = false := by
   simp [Model.covers, scheme, goal, first, reduction, genericKeys, forking,
     GenericPart.identityKey, GenericPart.straightLineKey]
 
@@ -133,7 +140,7 @@ theorem problem :
 model runs the keys, the verifier, the prover and the relation, has the problem, and gives the
 error a value at a positive order. So the goal is refused for the missing part alone. -/
 theorem registered_covered :
-    (model F G generator).covers (registered 7) ⟨0, Nat.zero_lt_one⟩ = true := by
+    (model F G generator).covers registry (registered 7) ⟨0, Nat.zero_lt_one⟩ = true := by
   unfold Model.covers Model.runsCode
   rw [serviceKeys, classes]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
@@ -142,7 +149,7 @@ theorem registered_covered :
 
 /-- At the order zero the error's ratios have no value, and the goal is not covered. -/
 theorem registered_order_zero :
-    (model F G generator).covers (registered 0) ⟨0, Nat.zero_lt_one⟩ = false := by
+    (model F G generator).covers registry (registered 0) ⟨0, Nat.zero_lt_one⟩ = false := by
   unfold Model.covers Model.runsCode
   rw [serviceKeys, classes]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
@@ -152,7 +159,7 @@ theorem registered_order_zero :
 /-- **The goal as worded is false**: at every budget, a player that asks nothing is within it,
 and no solver is built for the reduction. -/
 theorem goal_false (order : Nat) :
-    ¬ GoalStatement (model F G generator) (scheme order) (first order) := by
+    ¬ GoalStatement registry (model F G generator) (scheme order) (first order) := by
   rintro ⟨maker, known, claim⟩
   obtain rfl : maker = unforgeability := (Option.some.inj known).symm
   obtain ⟨game, plays, -, claim⟩ := claim (fun _ => 0)

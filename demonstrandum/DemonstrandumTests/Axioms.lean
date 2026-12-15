@@ -46,7 +46,7 @@ import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Scheme
-import Demonstrandum.Statement.Channel
+import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hears
 import Demonstrandum.Source.Decides
@@ -63,6 +63,7 @@ import Demonstrandum.Bridge.Restoration
 import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
+import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Assembly
@@ -212,13 +213,17 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Nine holes are open in the two libraries, and the list is the nine and what is over them.
+Ten holes are open in the two libraries, and the list is the ten and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
 (`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
-interaction with no oracle message over it. One is the bound of the transfer of a provider
+interaction with no oracle message over it. One is the entry at a table of one service of the
+game of soundness of a verifier on hashed lines into the non-interactive game at the trivial
+provider (`OracleTable.trivial_entry_le`), with the entry over it; the deployed route of a
+verifier on hashed lines, its bound and the statement of its goal rest on it and on the
+transfer of the trivial provider. One is the bound of the transfer of a provider
 all of whose labels extract (`Provider.extracting_committed_le`), with its route and the
 transfer over it. One is the bound of the game of the provider of a binary hash tree at one
 opening (`Provider.tree_bounded`), with the provider's theorem over it. Three are about
@@ -239,6 +244,12 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Drawing.slots,
  Demonstrandum.Model.runs_no_stop,
  Demonstrandum.Model.total_of_stopFree,
+ Demonstrandum.OracleTable.goal_of_reads,
+ Demonstrandum.OracleTable.lineDeployed,
+ Demonstrandum.OracleTable.lineDeployed_error,
+ Demonstrandum.OracleTable.sound_of_reads,
+ Demonstrandum.OracleTable.trivialEntry,
+ Demonstrandum.OracleTable.trivial_entry_le,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,
