@@ -237,6 +237,8 @@ APPROVED = {
 INDEPENDENT_PROOFS = {
     "QuodSchemes.EqualRatio.Spec": (
         "QuodSchemes.EqualRatio.Soundness", "QuodSchemes.EqualRatio.Completeness"),
+    "QuodSchemes.RepeatedRound.Spec": (
+        "QuodSchemes.RepeatedRound.Soundness", "QuodSchemes.RepeatedRound.Completeness"),
 }
 AUDITS = {
     "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),

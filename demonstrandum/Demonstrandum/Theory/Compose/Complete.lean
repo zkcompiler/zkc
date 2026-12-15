@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Compose.Iterate
+public import Demonstrandum.Theory.Compose.Acceptance
 import Demonstrandum.Theory.StateRestoration.Replay
 import VCVio.EvalDist.Monad.Disagreement.Measure
 
@@ -27,7 +28,16 @@ that the first part carries to its end. The honest run of a sequence is the hone
 first part followed by that of the second (`Hearing.honest_bind`), the first prover is never
 asked past its seam (`Hearing.honest_congr`), and a union bound over the two parts gives the
 error. Rounds of a body give the record of the iteration with the number of rounds times the
-error of a round (`Complete.iterate`), round by round.
+error of a round (`Complete.iterate`), round by round. What the prover of a sequence or of rounds
+says is what the prover of one of the parts says (`Complete.speak_seq`, `Complete.speak_iterate`).
+
+A record carries as the soundness records do. The interaction that accepts only an output that
+passes a check is complete wherever every output with a witness passes it
+(`Complete.acceptedWhere`); a transcript through a function with a left inverse
+(`Complete.throughTranscript`) and claims read through a map (`Complete.comap`) keep the prover
+and the error. A record carries to an interaction that hears alike and accepts at least where it
+does, at the transcripts that the hearing reaches, at an input relation that gives the record's
+(`Complete.ofMore`): the completeness side of `RoundByRound.ofFewer`.
 -/
 
 namespace Demonstrandum
@@ -276,6 +286,147 @@ theorem Complete.passes_of_zero
   have zero := nonpos_iff_eq_zero.mp (complete.fails claim witness related)
   exact not_not.mp ((prEvent_eq_zero_iff _ _).mp zero ended inside)
 
+/-- A run with a chooser of coins from a path so far is an end of the honest run of the prover
+told that path, with the path put in front. -/
+theorem Hearing.spokenPath_mem_honest_from
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
+    (hearing : Hearing Message CoinType Coin Transcript) →
+    (speak : Path Message CoinType Coin → Option Message) →
+    (before : Path Message CoinType Coin) →
+      hearing.spokenPath speak choose before ∈
+        support ((Option.map fun ended => (before ++ ended.1, ended.2)) <$>
+          hearing.honest fun path => speak (before ++ path))
+  | .done _, _, before => by simp [Hearing.spokenPath, honest]
+  | .reject, _, _ => by simp [Hearing.spokenPath, honest]
+  | .hear next, speak, before => by
+    simp only [Hearing.spokenPath, honest, List.append_nil]
+    cases speak before with
+    | none => simp
+    | some message =>
+      dsimp only
+      have inside := Hearing.spokenPath_mem_honest_from choose (next message) speak
+        (before ++ [.heard message])
+      simp only [List.append_assoc, List.singleton_append] at inside
+      rw [Functor.map_map]
+      convert inside using 3
+      funext ended
+      cases ended <;> simp
+  | .coin type next, speak, before => by
+    simp only [Hearing.spokenPath, honest, _root_.map_bind, support_bind, Set.mem_iUnion]
+    refine ⟨choose before type, mem_support_uniformSample _, ?_⟩
+    have inside := Hearing.spokenPath_mem_honest_from choose (next (choose before type)) speak
+      (before ++ [.coin type (choose before type)])
+    simp only [List.append_assoc, List.singleton_append] at inside
+    rw [Functor.map_map]
+    convert inside using 3
+    funext ended
+    cases ended <;> simp
+
+/-- **A run with a chooser of coins is an end of the honest run**: the honest run draws each coin
+uniformly, and every coin is a possible draw. -/
+theorem Hearing.spokenPath_mem_honest
+    (speak : Path Message CoinType Coin → Option Message)
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
+    (hearing : Hearing Message CoinType Coin Transcript) :
+    hearing.spokenPath speak choose [] ∈ support (hearing.honest speak) := by
+  simpa using Hearing.spokenPath_mem_honest_from choose hearing speak []
+
+omit [∀ type, SampleableType (Coin type)] in
+/-- A value heard along a path is heard at a step of it. -/
+theorem Path.mem_messages_split {message : Message} :
+    {path : Path Message CoinType Coin} → message ∈ Path.messages path →
+      ∃ earlier rest, path = earlier ++ .heard message :: rest
+  | [], inside => by simp [Path.messages] at inside
+  | .heard other :: path, inside => by
+    simp only [Path.messages, List.mem_cons] at inside
+    rcases inside with rfl | inside
+    · exact ⟨[], path, rfl⟩
+    · obtain ⟨earlier, rest, rfl⟩ := Path.mem_messages_split inside
+      exact ⟨.heard other :: earlier, rest, rfl⟩
+  | .coin type value :: path, inside => by
+    simp only [Path.messages] at inside
+    obtain ⟨earlier, rest, rfl⟩ := Path.mem_messages_split inside
+    exact ⟨.coin type value :: earlier, rest, rfl⟩
+
+omit [∀ type, SampleableType (Coin type)] in
+/-- **Where a run with a chooser of coins ends, the hearing process reaches its end along the
+path**, from the path so far; every value heard on the path is what the speaker says at the path
+before it, and every coin is the chooser's there. -/
+theorem Hearing.spokenPath_reaches [DecidableEq CoinType]
+    (speak : Path Message CoinType Coin → Option Message)
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
+    (hearing : Hearing Message CoinType Coin Transcript) →
+      (before path : Path Message CoinType Coin) → (transcript : Transcript) →
+      hearing.spokenPath speak choose before = some (path, transcript) →
+        ∃ own, path = before ++ own ∧ hearing.advance own = some (.done transcript) ∧
+          (∀ earlier message rest, own = earlier ++ .heard message :: rest →
+            speak (before ++ earlier) = some message) ∧
+          ∀ earlier type value rest, own = earlier ++ .coin type value :: rest →
+            value = choose (before ++ earlier) type
+  | .done _, before, path, transcript, ended => by
+    simp only [Hearing.spokenPath, Option.some.injEq, Prod.mk.injEq] at ended
+    obtain ⟨rfl, rfl⟩ := ended
+    exact ⟨[], by simp, rfl, fun earlier _ rest split => by simp at split,
+      fun earlier _ _ rest split => by simp at split⟩
+  | .reject, _, _, _, ended => by simp [Hearing.spokenPath] at ended
+  | .hear next, before, path, transcript, ended => by
+    simp only [Hearing.spokenPath] at ended
+    cases said : speak before with
+    | none => simp [said] at ended
+    | some message =>
+      simp only [said] at ended
+      obtain ⟨own, rfl, reached, heard, coins⟩ :=
+        Hearing.spokenPath_reaches speak choose (next message) _ _ _ ended
+      refine ⟨.heard message :: own, by simp, reached, fun earlier other rest split => ?_,
+        fun earlier type value rest split => ?_⟩
+      · cases earlier with
+        | nil =>
+          simp only [List.nil_append, List.cons.injEq, Path.Step.heard.injEq] at split
+          obtain ⟨rfl, -⟩ := split
+          simpa using said
+        | cons step earlier =>
+          simp only [List.cons_append, List.cons.injEq] at split
+          obtain ⟨rfl, split⟩ := split
+          simpa using heard earlier other rest split
+      · cases earlier with
+        | nil => simp at split
+        | cons step earlier =>
+          simp only [List.cons_append, List.cons.injEq] at split
+          obtain ⟨rfl, split⟩ := split
+          simpa using coins earlier type value rest split
+  | .coin type next, before, path, transcript, ended => by
+    simp only [Hearing.spokenPath] at ended
+    obtain ⟨own, rfl, reached, heard, coins⟩ :=
+      Hearing.spokenPath_reaches speak choose (next _) _ _ _ ended
+    refine ⟨.coin type (choose before type) :: own, by simp,
+      by simpa [Hearing.advance] using reached, fun earlier message rest split => ?_,
+      fun earlier said value rest split => ?_⟩
+    · cases earlier with
+      | nil => simp at split
+      | cons step earlier =>
+        simp only [List.cons_append, List.cons.injEq] at split
+        obtain ⟨rfl, split⟩ := split
+        simpa using heard earlier message rest split
+    · cases earlier with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq, Path.Step.coin.injEq] at split
+        obtain ⟨⟨rfl, same⟩, -⟩ := split
+        simpa using (eq_of_heq same).symm
+      | cons step earlier =>
+        simp only [List.cons_append, List.cons.injEq] at split
+        obtain ⟨rfl, split⟩ := split
+        simpa using coins earlier said value rest split
+
+/-- **Perfect completeness against any coins**: with the error zero, the run of the record's
+prover at a claim with a witness, against any chooser of coins, passes. -/
+theorem Complete.spoken_passes
+    (complete : Complete interaction output relationIn relationOut 0) {claim : Claim}
+    {witness : Witness} (related : relationIn claim witness)
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
+    interaction.passes output relationOut (complete.carry claim witness) claim
+      ((interaction.hearing claim).spokenPath (complete.speak claim witness) choose []) :=
+  complete.passes_of_zero related (Hearing.spokenPath_mem_honest _ choose _)
+
 /-- The record of no round, at one relation, with no error: the prover says nothing, and the
 witness of the claim is the witness of the output. -/
 def Complete.identity (relation : Claim → Witness → Prop) :
@@ -400,7 +551,150 @@ noncomputable def Complete.iterate {Claim Transcript Witness : Type}
     ((each first).seq (Complete.iterate relation each rounds (first + 1))).mono
       (le_of_eq (by push_cast; rw [add_mul, one_mul, add_comm]))
 
+/-- **What the prover of a sequence says** is what the prover of one of its parts says: where
+every value that each part's prover says passes a test, so does every value that the prover of
+the sequence says. -/
+theorem Complete.speak_seq
+    {Claim First Middle Second Output Witness MiddleWitness OutputWitness : Type}
+    {first : Interaction Message CoinType Coin Claim First Middle}
+    {second : Interaction Message CoinType Coin Middle Second Output}
+    {output : Claim → First → Middle} {secondOutput : Middle → Second → Output}
+    {relationIn : Claim → Witness → Prop} {relationMiddle : Middle → MiddleWitness → Prop}
+    {relationOut : Output → OutputWitness → Prop} {formerError latterError : ENNReal}
+    {former : Complete first output relationIn relationMiddle formerError}
+    {latter : Complete second secondOutput relationMiddle relationOut latterError}
+    {good : Message → Prop}
+    (formerGood : ∀ claim witness path message, former.speak claim witness path = some message →
+      good message)
+    (latterGood : ∀ claim witness path message, latter.speak claim witness path = some message →
+      good message)
+    (claim : Claim) (witness : Witness) (path : Path Message CoinType Coin) (message : Message)
+    (said : (former.seq latter).speak claim witness path = some message) : good message := by
+  change (match (first.hearing claim).seam path with
+    | some (front, heard, rest) =>
+      (former.carry claim witness front).bind fun middle =>
+        latter.speak (output claim heard) middle rest
+    | none => former.speak claim witness path) = some message at said
+  split at said
+  · obtain ⟨middle, -, spoken⟩ := Option.bind_eq_some_iff.mp said
+    exact latterGood _ _ _ _ spoken
+  · exact formerGood _ _ _ _ said
+
+/-- **What the prover of rounds says** is what the prover of one of the rounds says: where every
+value that the prover of each round says passes a test, so does every value that the prover of
+the rounds says. -/
+theorem Complete.speak_iterate {Claim Transcript Witness : Type}
+    {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
+    {output : Nat → Claim → Transcript → Claim} {error : ENNReal}
+    {relation : Nat → Claim → Witness → Prop}
+    {each : ∀ round, Complete (body round) (output round) (relation round) (relation (round + 1))
+      error}
+    {good : Message → Prop}
+    (eachGood : ∀ round claim witness path message,
+      (each round).speak claim witness path = some message → good message) :
+    (rounds first : Nat) → (claim : Claim) → (witness : Witness) →
+      (path : Path Message CoinType Coin) → (message : Message) →
+      (Complete.iterate relation each rounds first).speak claim witness path = some message →
+        good message
+  | 0, _, _, _, _, _, said => by cases said
+  | rounds + 1, first, claim, witness, path, message, said =>
+    Complete.speak_seq (eachGood first) (Complete.speak_iterate eachGood rounds (first + 1))
+      claim witness path message said
+
 end Compose
+
+/-! ## Transports -/
+
+section Transport
+
+variable [∀ type, SampleableType (Coin type)]
+  {Claim Transcript Output Witness OutputWitness : Type}
+  {interaction : Interaction Message CoinType Coin Claim Transcript Output}
+  {output : Claim → Transcript → Output} {relationIn : Claim → Witness → Prop}
+  {relationOut : Output → OutputWitness → Prop} {error : ENNReal}
+
+/-- **The record of completeness at a checked output.** A record of an interaction with an
+output gives the record of the interaction that accepts only an output that passes a check,
+where every output with a witness of the output relation passes it: the prover and the error are
+the same, and the output and its witness are the unit. -/
+def Complete.acceptedWhere {check : Output → Prop}
+    (complete : Complete interaction output relationIn relationOut error)
+    (checked : ∀ result witness, relationOut result witness → check result) :
+    Complete (interaction.acceptedWhere check) (fun _ _ => ()) relationIn
+      (fun _ (_ : Unit) => True) error where
+  speak := complete.speak
+  carry claim witness path := (complete.carry claim witness path).map fun _ => ()
+  fails claim witness related := by
+    refine le_trans (prEvent_mono_of_support _ _ _ fun ended _ failed => ?_)
+      (complete.fails claim witness related)
+    rcases ended with _ | ⟨path, transcript⟩
+    · simp [Interaction.passes]
+    · rintro ⟨accepted, _, carried, holds⟩
+      exact failed ⟨⟨_, accepted, checked _ _ holds⟩, (), by simp only [carried, Option.map_some],
+        trivial⟩
+
+/-- **A record of completeness carries through a function of transcripts** with a left inverse:
+the prover, the witness carried and the error are the same, and the output is read off the
+transcript that the inverse gives back. -/
+def Complete.throughTranscript {Later : Type}
+    (complete : Complete interaction output relationIn relationOut error)
+    (change : Transcript → Later) (restore : Later → Transcript)
+    (inverse : ∀ transcript, restore (change transcript) = transcript) :
+    Complete (interaction.throughTranscript change restore)
+      (fun claim later => output claim (restore later)) relationIn relationOut error where
+  speak := complete.speak
+  carry := complete.carry
+  fails claim witness related := by
+    rw [show (interaction.throughTranscript change restore).hearing claim =
+      (interaction.hearing claim).map change from rfl, Hearing.honest_map, prEvent_map]
+    refine le_trans (prEvent_mono_of_support _ _ _ fun ended _ failed => ?_)
+      (complete.fails claim witness related)
+    rcases ended with _ | ⟨path, transcript⟩
+    · simp [Interaction.passes]
+    · intro passes
+      apply failed
+      simpa [Interaction.passes, Interaction.throughTranscript, inverse] using passes
+
+/-- **A record of completeness carries to claims read through a map**: the prover at a claim is
+the record's at the claim that the map reads, at the relation read alike. -/
+def Complete.comap {Other : Type} (change : Other → Claim)
+    {interaction : Interaction Message CoinType Coin Claim Transcript Unit}
+    {output : Claim → Transcript → Unit} {relationUnit : Unit → OutputWitness → Prop}
+    (complete : Complete interaction output relationIn relationUnit error) :
+    Complete (interaction.comap change) (fun other transcript => output (change other) transcript)
+      (fun other witness => relationIn (change other) witness) relationUnit error where
+  speak other := complete.speak (change other)
+  carry other := complete.carry (change other)
+  fails other := complete.fails (change other)
+
+/-- **A record of completeness carries to an interaction that hears alike and accepts at least
+where this one does**, at the transcripts that the hearing reaches, at an input relation that
+gives the record's: the prover, the witness carried and the error are the same. What the other
+accepts at a transcript that no path reaches is not read. This is the completeness side of
+`RoundByRound.ofFewer`. -/
+def Complete.ofMore [DecidableEq CoinType]
+    {other : Interaction Message CoinType Coin Claim Transcript Output}
+    {relationOther : Claim → Witness → Prop}
+    (complete : Complete interaction output relationIn relationOut error)
+    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
+    (more : ∀ claim path transcript result,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript result → other.accepts claim transcript result)
+    (weaker : ∀ claim witness, relationOther claim witness → relationIn claim witness) :
+    Complete other output relationOther relationOut error where
+  speak := complete.speak
+  carry := complete.carry
+  fails claim witness related := by
+    rw [same claim]
+    refine le_trans (prEvent_mono_of_support _ _ _ fun ended inside failed => ?_)
+      (complete.fails claim witness (weaker claim witness related))
+    rcases ended with _ | ⟨path, transcript⟩
+    · simp [Interaction.passes]
+    · rintro ⟨accepted, carried⟩
+      exact failed ⟨more claim path transcript _
+        (Hearing.honest_reaches _ _ path transcript inside) accepted, carried⟩
+
+end Transport
 
 end
 

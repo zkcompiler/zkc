@@ -18,21 +18,38 @@ import QuodSchemes.RepeatedRound.Protocol
 import QuodSchemes.RepeatedRound.Generated
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
+import QuodSchemes.RepeatedRound.Completeness
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
 
-Equal ratio rests on no hole. The goal of the repeated round rests on the holes of projection
-(that the hearer and the decision that projection gives are the folds of the description,
+Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the holes of
+projection (that the hearer and the decision that projection gives are the folds of the description,
 `hearing_code` and `decision_code`), on the law that code the check of totality admits never
 stops (`meaning_neverStops`), and on the two holes that the goal over the line rests on: the
 line's draw of slots within a ratio and the transfer of the trivial provider; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
-open statement of the bias of a slot. The records of a round and of the loop of rounds, the
-installation of the assembly and the admission and the coverage at every count rest on none. -/
+open statement of the bias of a slot. The goal of completeness of the repeated round
+(`complete_holds`) rests on the two holes of projection, on the law that checked code never stops
+(at the decision, `decisive`), and on the tie of the speaking group's program to the record's
+prover at every count (`speaker_ties`); the line adds no hole to it. The record over the two
+programs (`record`) and what reads its prover (`readable`) rest on the hole of the hearer, through
+which the record is carried. The records of soundness and of completeness of a round and of the
+loop of rounds, the installation of the assembly and the admission and the coverage at every count
+rest on none. -/
 
 /--
-info: [QuodSchemes.RepeatedRound.Generated.hearing_same,
+info: [QuodSchemes.RepeatedRound.Completeness.accepts_more,
+ QuodSchemes.RepeatedRound.Completeness.completeHolds,
+ QuodSchemes.RepeatedRound.Completeness.complete_holds,
+ QuodSchemes.RepeatedRound.Completeness.decisive,
+ QuodSchemes.RepeatedRound.Completeness.drawn,
+ QuodSchemes.RepeatedRound.Completeness.hearer_permits,
+ QuodSchemes.RepeatedRound.Completeness.readable,
+ QuodSchemes.RepeatedRound.Completeness.record,
+ QuodSchemes.RepeatedRound.Completeness.speaker_ties,
+ QuodSchemes.RepeatedRound.Generated.decision_answered,
+ QuodSchemes.RepeatedRound.Generated.hearing_same,
  QuodSchemes.RepeatedRound.Generated.total,
  QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
  QuodSchemes.RepeatedRound.Soundness.atMost,

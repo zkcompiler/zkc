@@ -9,8 +9,9 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 | `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), the hash as a random function from the bytes of the line to a seed, and the unit's record, which supplies the reader of the line |
 | `QuodLibrary.Transport.Entry` | the root of a deployment is the root of the public specification of the theory (`Demonstrandum.Public.root`) with the same fields; two purposes give two roots, and two decisions give two roots |
 | `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, from the steps of `receive` and `coin`; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
-| `QuodLibrary.Transport.Sender` | the law of the sender in hand, in the form of the wrapper's equation with the writer of a proof of the bridge as its theory: a hole |
+| `QuodLibrary.Transport.Sender` | the law of the sender in hand, in the form of the wrapper's equation with the writer of a proof of the bridge as its theory: the writer simulates the package of the sender, from the steps of `send` and `getCoin` (whose body is the line package's `coin`), and the steps of the sender's body up to the run of its package |
 | `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line, at the registry of deployments of that table's assembly, from a round-by-round record of its two programs heard over universal values, with a decision that asks nothing. Owed and not a hole: a decoder of a primitive coin type at a width that the deployment's format names, with the bias of a slot stated for it; until then the line refuses every primitive coin type |
+| `QuodLibrary.Transport.Complete` | the goal of completeness of a scheme deployed over the line, with no error, at the registry of deployments of the table of the line, from a record of perfect completeness of its two programs heard over universal values and the tie of its speaking group's program to the record's prover: the two sides of the line at a table of answers of the hash (the speaking group's program under the writer, and the wrapper's theory side on the proof that it writes), which return a value at a related claim at every table, and the honest run at a model, every outcome of which is that of the two sides at some table; with Boolean coins, or any coin that every slot decodes, the line adds no error. A record with a positive error is not carried over the line: a player that asks the hash learns the coins before it chooses the witness |
 
 Tree supplies the hash of a binary tree, the check of a path against a root, and the provider of
 a binary hash tree as code, with the reader of its deployments over the line.
@@ -234,16 +235,18 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Simulates` | the law of a package: a theory's handler simulates a package's handler through a projection of states, one equation for each operation, lifted to every program |
 | `Demonstrandum.Bridge.Address` | the address of a cell: the root of a public specification (the version, the public semantics, the profile, the sizes, the setup and the purpose), the input of a tag, the naturals of an instance and a claim's bytes, and the cell of a root, an input and the chunks heard, injective with no assumption |
 | `Demonstrandum.Bridge.LineReader` | the reader of the line, a handler of a hearing program's operations in the program's monad (`receive` reads the next chunk, `coin` opens a block with the cell and draws from its slots), its end at the bytes left, its fusion with the stream of the program's strict hearing where the program asks only `receive` and `coin` and ends with a verdict on every path; the replay run against a world that answers each cell as another computation answers it, which is that computation's replay with every state carried; and the writer of a proof in the same form |
+| `Demonstrandum.Bridge.Speaker` | the speaker of a line: a program that says values and hears coins run against a chooser of coins, and its tie to the prover of a record of completeness, that it says the path of every honest run that ends; the bytes of a universal value, which do not depend on the type at which it is said; the line's coins at a path; the read-back law, that the writer of a proof says the chunks of a path's values and hears its coins, and the reader of the line, on those frames, hears the values back where each reads back from its chunk, which a Boolean does at every format; and that a coin that a hearing permits is drawn at an index in its block below the width |
 | `Demonstrandum.Bridge.Units` | a unit's function in a library: through the interpretation, at a key of no core function, it is the unit's meaning, in a valid library |
 | `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its assembly and model, with the registry of deployments that its library's units supply, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.ProviderEntry` | an installation with two random functions as a datum, the line's hash and the hash of a provider's primitive: its assembly and model, the state of the model's world from two caches, the player of the model's game carried onto a player of draws, the primitive and the line's table, and the budget it keeps; the acceptance of an interaction compiled by a provider, replayed on a line and decided in the world of the primitive; and the entry from the game of soundness of a verifier whose run does not reject at most as often as that acceptance to the non-interactive game of the compiled interaction, with no loss, whose bound is a hole. Owed and not stated: the law of the tree's code that gives that comparison, which reads a hearing at names over chunks of the line |
+| `Demonstrandum.Bridge.Completeness` | a search game that no player wins: at a table with one random function, where the referee says no player has won from every state of the random function, the advantage is zero |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Compose.Seq` | two interactions in sequence, the second at a claim read off the first's claim and transcript: where a path leaves the first, the backward maps, the error of a position, at which a block of the coins of both parts is charged both errors, the record of the whole from the records of the parts, a bound on its errors and its number of blocks, proved |
 | `Demonstrandum.Theory.Compose.Export` | what a protocol exports for reuse over an interaction that is computed, not stored: its backward maps, its error and its record; two exports in sequence, rounds of exports, an export through a change of transcript, of a checked output and at acceptance |
 | `Demonstrandum.Theory.Compose.Iterate` | rounds of an interaction, each round's claim the output of the round before: the iteration, its transcript of rounds, its hearing, its acceptance as a fold of a partial step, the record of the rounds from the record of each round, its error, at most the largest error of a round where no round starts at a coin, and its blocks; an interaction through a change of transcript |
 | `Demonstrandum.Theory.Compose.Acceptance` | an interaction at its acceptance and at a checked output, and the record of each from a record with an output, with the unit backward maps; a record carried to an interaction that hears alike and accepts no more at the transcripts reached; the record at acceptance of the ideal interaction at names |
-| `Demonstrandum.Theory.Compose.Complete` | completeness as its own record: the honest run of a prover over a hearing, the chance that it is not accepted with a related output, and the record of two interactions in sequence and of rounds from the records of the parts |
+| `Demonstrandum.Theory.Compose.Complete` | completeness as its own record: the honest run of a prover over a hearing, the chance that it is not accepted with a related output, and the record of two interactions in sequence and of rounds from the records of the parts, at a checked output, through a change of transcript, along a map of claims and to an interaction that hears alike and accepts at least as much; the path of the honest run against a chooser of coins, which is in the support of the honest run, passes where the record has no error, and reaches its end with the prover's messages and the chooser's coins |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its steps at a heard message and at a coin, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
 | `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; what a hearing permits, the coin types of every block allowed and no block wider than a width, under which a decoder that never misses always draws a block; the miss of a block, at most its width times the largest miss of a slot, proved; owed: the bound of a block of slots against uniform coins, and the drawing of slots built on it |
 | `Demonstrandum.Theory.Transport.Profile` | a coin profile: a chunk, a capacity, the coin types it supports and a decoder at each, with its ratio and miss; the masked decoder, at which an unsupported coin type is a miss; what a profile permits of a hearing; the miss of a block at a profile; the source of the coins of a block, the line through a profile or a channel |
@@ -341,25 +344,29 @@ one, and a protocol that calls the round in a loop over its one natural, each ro
 claim that the round before outputs, with a told check of the last claim. `Spec` fixes the
 checked scheme deployed over the line at every count of rounds, its goals, the library of the
 transport unit alone and the assembly, and the statement over the assembly's registry.
-`Protocol` gives the round's interaction and record from its folds, the record of the rounds by
-iteration, and the interaction of the loop with its record. `Generated` writes out the hearer
-and the decision that projection gives and the verifier that the line's reader gives over them;
+`Protocol` gives the round's interaction and its records of soundness and of completeness from
+its folds, the records of the rounds by iteration, and the interaction of the loop with its
+records. `Generated` writes out the hearer, the decision and the speaking group's program that
+projection gives and the verifier and the prover that the line's reader gives over them;
 `Installation` proves the installation of the assembly, and the admission of the scheme and the
-coverage of its goal of soundness at every count. `Soundness` proves the goal of soundness at
-every table of the line and at every count from that record, through the line's theorem, and
-its statement at the scheme's assembly. The line's reader gives the scheme a sender, whose
-speaking group takes a bit as its witness, while the relation takes the empty tuple, so the
-calling convention of the prover does not hold and the scheme has no game of completeness.
+coverage of its two goals at every count. `Soundness` and `Completeness` prove the two goals
+separately, at every table of the line and at every count from those records, through the
+line's theorems, and their statements at the scheme's assembly; neither imports the other. The
+line's reader gives the scheme a sender, whose speaking group takes a bit as its witness, which
+is the relation's, so the calling convention of the prover holds. The goal of completeness rests
+on the tie of that program to the prover of the record at every count, which is a hole; the tests
+prove it at one round.
 
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names eleven now: three about projection on the class of descriptions, two about coins drawn from
-slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
-provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, the bound of the entry at a table of two services, the law of the sender of the line,
-and one about totality: that no path of the meaning of code that the check of totality admits
-ends with a stop.
+holes](holes.md) names each one and gives the form and the check. It names eleven now: three
+about projection on the class of descriptions, two about coins drawn from slots, the bound of
+the transfer of the trivial provider, the bound of the transfer of a provider all of whose labels
+extract, the bound of the game of the provider of a binary hash tree, the bound of the entry at a
+table of two services, one about totality: that no path of the meaning of code that the check of
+totality admits ends with a stop, and the tie of the speaking group's program of the repeated
+round to the prover of its record of completeness at every count of rounds.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
 a decoder of a primitive coin type at a width that the deployment's format names, with the bias

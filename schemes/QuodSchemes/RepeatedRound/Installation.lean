@@ -203,6 +203,38 @@ theorem covered_sound (count : Nat) :
     List.all_nil, List.length_nil, Bool.and_true]
   exact error_covered count
 
+/-- The generated prover, which is the same at every count. -/
+@[expose] def proverCode : Resolved :=
+  senderInstance root 0 1 1 speaker 1 2 [.bool, .bool, speaker.signature.result] []
+
+/-- The model runs the generated prover at every count. -/
+theorem prover_runs (count : Nat) : model.runsCode false [count] proverCode = true :=
+  (by decide +kernel : model.runsCode false [0] proverCode = true)
+
+/-- The model covers the goal of completeness at every count: the calling convention of the
+prover holds, and the model runs the prover. -/
+theorem covered_complete (count : Nat) :
+    model.covers assembly.deployments (scheme count) ⟨1, Nat.one_lt_two⟩ = true := by
+  unfold Model.covers
+  rw [generated count read, inputs count read, proverInputs count read, proved count read,
+    show (scheme count).goals[(⟨1, Nat.one_lt_two⟩ : Fin (scheme count).goals.length)] =
+      complete from rfl,
+    show (scheme count).keys vocabulary = none from rfl,
+    show (scheme count).naturals = [count] from rfl,
+    show (scheme count).relation = relationR from rfl,
+    show lineEntry purpose 0 1 1 hearer decision 1 [repeated.signature.claim,
+      repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl,
+    show senderInstance root 0 1 1 speaker 1 2 [.bool, .bool, speaker.signature.result] [] =
+      proverCode from rfl]
+  have unforged : (complete.property != Property.unforgeability) = true := by decide
+  have unknown : (complete.property != Property.knowledge) = true := by decide
+  have templated : templated.contains complete.property = true := by decide
+  simp only [unforged, unknown, templated, Bool.true_or, Bool.true_and, Option.any_some,
+    verifier_runs, relation_runs, prover_runs, Option.all_none, Option.isSome_some,
+    show complete.reductions = [] from rfl, show complete.construction = none from rfl,
+    List.all_nil, List.length_nil, Bool.and_true, Bool.or_true]
+  simp [complete, Model.coversError, ratioTerms, NatExpr.eval?]
+
 /-! ## The statement -/
 
 theorem statement_iff (candidate : ModelRequest) (count : Nat)

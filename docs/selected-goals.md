@@ -212,7 +212,12 @@ assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, a
 of rounds) composes the record of the loop from the round's record, and it rests on open
 [holes](holes.md), of the ties between the folds and the code that projection gives, of code
 that cannot stop, of the bias of a slot and the draw of slots, and of the transfer of the
-trivial provider.
+trivial provider. Its goal of completeness is not selected either: its [statement at the scheme's
+assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean) (`complete_holds`, at every
+count of rounds) composes the record of completeness of the loop from the round's record, with
+no error, and it rests on the holes of the ties between the folds and the code that projection
+gives, of code that cannot stop, and of the tie of the speaking group's program to the prover of
+the record at every count.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
 of a binary tree, the check of a path against a root in code and the law of that check, with

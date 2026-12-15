@@ -51,15 +51,7 @@ theorem accepts_fewer (count : Nat) (stated : El I.carrier .bool)
       result) :
     ((loopInteraction noAnswers count).comap (encode I.carrier .bool)).accepts stated transcript
       result := by
-  have readsTranscript : Reads I (hearer.signature.result.eval [count] [] []) transcript := by
-    rw [← hearing_same] at reached
-    exact Safe.done_of_advance (decode I.carrier)
-      (meaning_safe I false hearer hearer_checked [count] _ hearer_shape.1.symm
-        (hearer_reads count stated)) reached
-  have readsBoth : ReadsAll I (groundAll [count] [] [] decision.signature.parameters)
-      [encode I.carrier .bool stated, transcript] := by
-    rw [decision_shape.2]
-    exact (readsAll_cons I).mpr ⟨reads_encode I _ _, (readsAll_cons I).mpr ⟨readsTranscript, rfl⟩⟩
+  have readsBoth := decision_reads (by rw [hearing_same]; exact reached)
   have only : Effects.Only []
       (meaning I decision [count] [encode I.carrier .bool stated, transcript]) := by
     have bound := Effects.of_checked I false decision decision_checked [count]
@@ -69,18 +61,12 @@ theorem accepts_fewer (count : Nat) (stated : El I.carrier .bool)
     (meaning_safe I false decision decision_checked [count] _ decision_shape.1.symm readsBoth)
     (meaning_neverStops I false decision decision_checked decision_stopFree [count] _
       decision_shape.1.symm readsBoth) accepted
-  have folded : answeredBy I noAnswers
-      (linkedDecision I repeatedLinked [count] (encode I.carrier .bool stated) transcript) =
-        some output := by
-    unfold Generated.decision at gives
-    rw [meaning_restrict_of_linked decisionCode decisionCode_linked] at gives
-    unfold answeredBy at gives ⊢
-    rwa [decision_code decisionCode_projected (sizes := [count]) rfl] at gives
+  rw [decision_answered] at gives
   obtain ⟨heard, rfl⟩ := reached_bound reached
   refine ⟨.bool true, ?_, (), rfl⟩
   show (rounds noAnswers count).accepts _ (unbound count (bound count heard)) _
   rw [unbound_bound]
-  exact rounds_accepts_true noAnswers (repeated_accepts noAnswers folded)
+  exact rounds_accepts_true noAnswers (repeated_accepts noAnswers gives)
 
 /-- **The record of soundness of the scheme's two programs**, carried from the record of the
 loop, which is computed from the record of one round. -/
