@@ -40,7 +40,10 @@ verifier reads as the description's hearer and decision is a theorem of the regi
 Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a registry: one or
 two stages, each checked (typed, its programs checked) and erasing (its public verifier's view
 has a hearer); the providers of the deployment chosen for exactly the kinds of oracle message
-that the stages declare, each once; what the claim's hearer needs of the source of its coins, read off its demand at
+that the stages declare, each once, and each served by the registry's reader of the deployment
+(`CheckedScheme.kindsServed`: the registry gives no verifier where its reader does not serve one,
+so a generated verifier says that each is served, `CheckedScheme.kindsServed_of_verifier`); what
+the claim's hearer needs of the source of its coins, read off its demand at
 the scheme's naturals, within the deployment: its widest block within the capacity of the
 source (none with the transcript, the slots of a seed on the line) and every coin type that it
 draws decoded by the registry's reader of the deployment; the claim's stage at the scheme's
@@ -135,6 +138,30 @@ def stageAdmitted (stage : ResolvedDescription) : Bool :=
 /-- The kinds of oracle message that the stages declare, each once. -/
 def declaredKinds : List Key :=
   (scheme.stages.flatMap fun stage => stage.source.vocabulary.kinds.map (·.key)).eraseDups
+
+/-- **The kinds given a provider are served** at a registry: its reader of the deployment serves
+each kind that the deployment gives a provider, as the vocabulary of the claim's decision
+declares it, so every label of the kind that the vocabulary admits is one that the provider
+serves. A kind that the decision's vocabulary does not declare is not served. -/
+def kindsServed (deployments : Deployments) : Bool :=
+  (scheme.decision v).any fun decision =>
+    deployments.serves scheme.deployment (Deployment.codeVocabulary decision)
+
+/-- A generated verifier says that the kinds given a provider are served: the registry reads the
+deployment into a verifier only where its reader serves each of them. -/
+theorem kindsServed_of_verifier {deployments : Deployments} {verify : Resolved}
+    (generated : scheme.verifier v deployments = some verify) :
+    scheme.kindsServed v deployments = true := by
+  unfold CheckedScheme.verifier at generated
+  simp only [bind, Option.bind_eq_some_iff] at generated
+  obtain ⟨stage, -, hearer, -, decision, decided, verified⟩ := generated
+  unfold Deployments.verifier at verified
+  obtain ⟨reader, read, chosen⟩ := Option.bind_eq_some_iff.mp verified
+  split at chosen
+  · rename_i served
+    simp only [kindsServed, decided, Option.any_some, Deployments.serves, read]
+    exact served
+  · cases chosen
 
 /-- The providers of the deployment are chosen for exactly the kinds of oracle message that the
 stages declare: each declared kind once, and no other. -/
