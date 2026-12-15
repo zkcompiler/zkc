@@ -44,7 +44,7 @@ open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearer decisionCode verifierCode
+attribute [local irreducible] Generated.hearer decisionCode verifierCode
 
 @[expose] public section
 
