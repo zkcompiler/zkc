@@ -93,15 +93,7 @@ def library (code : UInt8) (goodness : Bool) : Library bits where
   readers := ReadersAligned.empty rfl
   supplied := rfl
 
-def deploy (code : UInt8) (goodness : Bool := true) : Assembly bits :=
-  ⟨library code goodness,
-    ⟨fun key coin => absurd coin (by
-      by_cases same : bit = key <;> simp [Vocabulary.coinType, Vocabulary.type?, bits, same])⟩,
-    []⟩
-
-def model (code : UInt8) (goodness : Bool := true) : Model bits := (deploy code goodness).model
-
-/-! ## The scheme -/
+/-! ## The programs written by hand -/
 
 /-- Code of the unit with no slot. -/
 def unitCode (parameters : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -127,8 +119,24 @@ def verify := unitCode [.bytes, bitType, .bytes] Core.unit (.mk [
     .branch Core.unit .boolean 0 [ending .reject Core.unit,
       .mk [.compute Core.unit (.tuple [])] 0]] 0]] 0)
 
-def scheme : CheckedScheme := fixedScheme bits bitType verify prove relation []
+/-- An assembly of a library of the unit, whose units supply the reader of the tests at the
+verifier and the prover written by hand. -/
+def deploy (code : UInt8) (goodness : Bool := true) : Assembly bits :=
+  ⟨library code goodness,
+    ⟨fun key coin => absurd coin (by
+      by_cases same : bit = key <;> simp [Vocabulary.coinType, Vocabulary.type?, bits, same])⟩,
+    [], [fixedReader verify prove]⟩
+
+def model (code : UInt8) (goodness : Bool := true) : Model bits := (deploy code goodness).model
+
+/-! ## The scheme -/
+
+def scheme : CheckedScheme := fixedScheme bits bitType relation []
   [⟨Property.completeness, none, [], .ratio (.literal 0) (.literal 1)⟩]
+
+/-- The registry of deployments of every assembly of the unit: the statement layer's readers and
+the reader of the tests at the verifier and the prover written by hand. -/
+def deployments : Deployments := fixedDeployments verify prove
 
 def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 
@@ -137,9 +145,9 @@ def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 example : (deploy 1).valid = true := by decide +kernel
 example : (deploy 2).valid = true := by decide +kernel
 example : (deploy 1).names = (deploy 2).names := rfl
-example : scheme.admitted bits = true := by decide +kernel
-example : (model 1).covers scheme position = true := by decide +kernel
-example : (model 2).covers scheme position = true := by decide +kernel
+example : scheme.admitted bits deployments = true := by decide +kernel
+example : (model 1).covers deployments scheme position = true := by decide +kernel
+example : (model 2).covers deployments scheme position = true := by decide +kernel
 
 /-- The names of the assembly name the unit once. -/
 theorem distinct (code : UInt8) (goodness : Bool) : (deploy code goodness).names.units.Nodup :=
@@ -152,9 +160,10 @@ noncomputable def game (code : UInt8) (goodness : Bool) : Game :=
   (model code goodness).complete verify prove relation [] (.primitive bit) (.tuple [])
 
 theorem plays (code : UInt8) (goodness : Bool) (budget : Budget) :
-    completeness (model code goodness) scheme none budget = some (game code goodness) :=
+    completeness deployments (model code goodness) scheme none budget =
+      some (game code goodness) :=
   completeness_of_generated (model code goodness) scheme (verify := verify) (prove := prove)
-    (by decide +kernel) (by decide +kernel) rfl
+    (by decide +kernel) (by decide +kernel) rfl (by decide)
     (inputs := ⟨.primitive bit, .bytes, .tuple []⟩) (by decide +kernel) none budget
 
 /-- The honest run of a tag, the claim and the empty witness. -/
@@ -197,7 +206,7 @@ theorem related (code : UInt8) (goodness : Bool) :
 /-- Where the honest run accepts at every tag, the goal holds. -/
 theorem holds {code : UInt8} {goodness : Bool}
     (accepts : ∀ tag, honest code goodness tag = pure true) :
-    GoalStatement (model code goodness) scheme position :=
+    GoalStatement deployments (model code goodness) scheme position :=
   goalStatement_of_route (model code goodness) scheme position
     (template := completeness) rfl (plays code goodness) (fun _ _ absent => nomatch absent)
     (Route.ofBounded (error := fun _ => 0) fun _ player _ =>
@@ -228,7 +237,7 @@ theorem giver_wins {code : UInt8} {goodness : Bool}
 budget, since the model counts no class, and its advantage is one, above the error, zero. -/
 theorem fails {code : UInt8} {goodness : Bool}
     (rejects : ∀ tag, honest code goodness tag = pure false) :
-    ¬ GoalStatement (model code goodness) scheme position := by
+    ¬ GoalStatement deployments (model code goodness) scheme position := by
   rintro ⟨maker, found, claim⟩
   obtain rfl : maker = completeness := (Option.some.inj found).symm
   obtain ⟨played, played_eq, -, claim⟩ := claim (fun _ => 0)
@@ -245,12 +254,12 @@ theorem fails {code : UInt8} {goodness : Bool}
 
 /-! ## The statement over the valid assembly of some names -/
 
-theorem holds_zero : GoalStatement (model 0) scheme position := holds honest_zero
-theorem holds_one : GoalStatement (model 1) scheme position := holds honest_one
-theorem fails_two : ¬ GoalStatement (model 2) scheme position := fails honest_two
+theorem holds_zero : GoalStatement deployments (model 0) scheme position := holds honest_zero
+theorem holds_one : GoalStatement deployments (model 1) scheme position := holds honest_one
+theorem fails_two : ¬ GoalStatement deployments (model 2) scheme position := fails honest_two
 /-- Where the function says that no bit is good, the goal fails at the numbering where it holds
 otherwise. -/
-theorem fails_collapsed : ¬ GoalStatement (model 1 false) scheme position :=
+theorem fails_collapsed : ¬ GoalStatement deployments (model 1 false) scheme position :=
   fails honest_collapsed
 
 -- The approved assembly's statement at one request of names: proved at the one assembly and
@@ -290,6 +299,7 @@ def byNumbering : Registry bits where
     match asked with
     | ⟨[⟨_, [code]⟩], [], []⟩ => some {model (UInt8.ofNat code)}
     | _ => none
+  deployments := deployments
 
 theorem registered_one : Registered byNumbering (request [1]) scheme position :=
   (registered_singleton_iff rfl).mpr holds_one
@@ -342,7 +352,8 @@ example : byNumbering.denotes ⟨[⟨owner, [1]⟩, ⟨owner, [1]⟩], [], []⟩
 
 -- The registry of an approved assembly knows the request of its names with no argument, and
 -- no request whose name carries an argument.
-example : (deploy 1).registry.denotes (.ofNames (deploy 1).names) = some {model 1} :=
+example : (deploy 1).registry.denotes (.ofNames (deploy 1).names) =
+    some {model 1} :=
   ((deploy 1).registry_ofNames _ (by decide +kernel)).trans
     (ite_eq_left ⟨rfl, by decide +kernel⟩)
 example : (deploy 1).registry.denotes (request [1]) = none := by decide +kernel
@@ -354,7 +365,8 @@ example : ¬ Registered byNumbering ⟨[⟨⟨key% "other", 1⟩, [1]⟩], [], [
 /-! ## Sets of more than one model -/
 
 /-- The two numberings at which the goal holds, under one request. -/
-def bothHolding : Registry bits := ⟨fun _ => some [256], fun _ => some {model 0, model 1}⟩
+def bothHolding : Registry bits :=
+  ⟨fun _ => some [256], fun _ => some {model 0, model 1}, deployments⟩
 
 example : Registered bothHolding (request [0]) scheme position :=
   (registered_iff (show bothHolding.denotes (request [0]) = some {model 0, model 1} from rfl)).mpr
@@ -364,7 +376,8 @@ example : Registered bothHolding (request [0]) scheme position :=
       · exact holds_one⟩
 
 /-- Beside the model where the goal holds, a model where no bit is good. -/
-def withCollapsed : Registry bits := ⟨fun _ => some [256], fun _ => some {model 1, model 1 false}⟩
+def withCollapsed : Registry bits :=
+  ⟨fun _ => some [256], fun _ => some {model 1, model 1 false}, deployments⟩
 
 example : ¬ Registered withCollapsed (request [1]) scheme position :=
   not_registered_of_false
@@ -372,7 +385,7 @@ example : ¬ Registered withCollapsed (request [1]) scheme position :=
     (Or.inr rfl) fails_collapsed
 
 /-- An empty set registers nothing, though every model in it satisfies the goal. -/
-def empty : Registry bits := ⟨fun _ => some [256], fun _ => some ∅⟩
+def empty : Registry bits := ⟨fun _ => some [256], fun _ => some ∅, deployments⟩
 
 example : ¬ Registered empty (request [1]) scheme position :=
   fun registered => by

@@ -14,12 +14,13 @@ rounds. Its hearer and its decision are the programs that projection gives of th
 relation is that the claim is true.
 
 Its goal of soundness follows from `QuodLibrary.Transport.goal_of_line` at every table of the
-line and every count of rounds, with the record of the loop computed from the record of one
-round (`QuodSchemes.RepeatedRound.Protocol.loopSound`). The record carries to the interaction
-of the two programs because the hearer is the fold of the loop's hearer (`hearing_code`), and
-the decision accepts no more than the fold of the loop's decision: it performs nothing, so it
-ends at once, never with a fault (the law of checked code, at the transcript that the hearer
-reaches, which reads at the hearer's result) and never with a stop
+line and every count of rounds, at the registry of deployments of the table's assembly, which
+reads the deployment into the line's wrapper, with the record of the loop computed from the
+record of one round (`QuodSchemes.RepeatedRound.Protocol.loopSound`). The record carries to the
+interaction of the two programs because the hearer is the fold of the loop's hearer
+(`hearing_code`), and the decision accepts no more than the fold of the loop's decision: it
+performs nothing, so it ends at once, never with a fault (the law of checked code, at the
+transcript that the hearer reaches, which reads at the hearer's result) and never with a stop
 (`Demonstrandum.meaning_neverStops`); where it does not reject it gives the fold's
 output (`decision_code`), which is given only where each round's decision passes and the last
 claim is true.
@@ -142,11 +143,12 @@ theorem decided (count : Nat) : (scheme count).decision vocabulary = some decisi
     Option.bind_some, ResolvedDescription.roleProgram?, decisionCode_projected, Option.map_some,
     decision]
 
-/-- The games of the scheme take a Boolean claim, bytes of a proof and the unit witness. -/
+/-- The games of the scheme take a Boolean claim, bytes of a proof and the unit witness, at the
+registry of the line's deployments. -/
 theorem inputs (count : Nat) :
-    (scheme count).inputs vocabulary = some ⟨.bool, .bytes, .tuple []⟩ := by
-  have generated : (scheme count).verifier vocabulary = some (lineEntry purpose 0 1 1 hearer
-      decision 1 [repeated.signature.claim, repeated.signature.transcript,
+    (scheme count).inputs vocabulary lineDeployments = some ⟨.bool, .bytes, .tuple []⟩ := by
+  have generated : (scheme count).verifier vocabulary lineDeployments = some (lineEntry purpose
+      0 1 1 hearer decision 1 [repeated.signature.claim, repeated.signature.transcript,
         repeated.signature.output] []) := by
     unfold CheckedScheme.verifier
     rw [heard, decided]
@@ -268,15 +270,6 @@ theorem total (count : Nat) (stated : El I.carrier .bool) :
     (meaning_neverStops I false hearer hearer_checked hearer_stopFree [count] _
       hearer_shape.1.symm (hearer_reads count stated))
 
-/-- The decision performs nothing, so it is its value or an end. -/
-theorem decides (count : Nat) (stated : El I.carrier .bool) (transcript : Val I.carrier) :
-    ∃ outcome : Except Ending (Val I.carrier),
-      meaning I decision [count] [encode I.carrier .bool stated, transcript] = orEnd outcome := by
-  have bound := Effects.of_checked I false decision decision_checked [count]
-    [encode I.carrier .bool stated, transcript]
-  rw [decision_keys] at bound
-  exact eq_orEnd_of_only bound
-
 /-- The relation's meaning is the claim. -/
 theorem relation_meaning (count : Nat) (stated : El I.carrier .bool) (witness : Val I.carrier) :
     meaning I relationR [count] [.bool stated, witness] = pure (.bool stated) := rfl
@@ -305,9 +298,9 @@ theorem stated (count : Nat) (budget : Budget) :
 /-! ## The goal -/
 
 /-- **The goal of soundness of the repeated round**, at every table of the line with one slot
-of one byte, whose charge is the class of the queries, and at every count of rounds: a player
-that makes a false claim accepted makes at most the queries of the hash and the rounds each
-win a guess of a fair coin. -/
+of one byte, whose charge is the class of the queries, at the registry of deployments of its
+assembly, and at every count of rounds: a player that makes a false claim accepted makes at
+most the queries of the hash and the rounds each win a guess of a fair coin. -/
 theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (found : vocabulary.operationInScope? (hash 1 1).key = some (hash 1 1))
     (line : a = lineTable a.library a.sampling a.name a.charge found)
@@ -317,11 +310,14 @@ theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (each : SlotWithin (Fin 1 → Fin 256) (slotCoin a.model.interpretation 1) 1)
     (written : Function.Injective (writeValue a.model.interpretation.formats 0 .bool))
     (charged : a.charge = queries) (count : Nat) :
-    GoalStatement a.model (scheme count) ⟨0, Nat.zero_lt_one⟩ :=
+    GoalStatement a.assembly.deployments a.model (scheme count) ⟨0, Nat.zero_lt_one⟩ :=
+  have registry : a.assembly.deployments = lineDeployments :=
+    congrArg (fun table => table.assembly.deployments) line
   goal_of_line a found line installed supplied 1 le_rfl each (scheme count) ⟨0, Nat.zero_lt_one⟩
-    rfl rfl rfl purpose 0 rfl rfl rfl rfl (heard count) (decided count) (inputs count) rfl
-    written (only count) (total count) (decides count) valid (sound count) count (atMost count)
-    (1 / 2) (fun stated path => roundsError_le noAnswers count _ path) (related count)
+    rfl rfl rfl purpose 0 rfl rfl rfl rfl (heard count) (decided count)
+    (registry ▸ inputs count) rfl written (only count) (total count) decision_keys valid
+    (sound count) count (atMost count) (1 / 2)
+    (fun stated path => roundsError_le noAnswers count _ path) (related count)
     (fun budget => by rw [charged]; exact stated count budget)
 
 end

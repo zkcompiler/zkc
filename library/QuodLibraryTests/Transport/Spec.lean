@@ -139,13 +139,13 @@ noncomputable def sampling : Sampling W :=
   ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩
 
 noncomputable def assembly : Assembly (vocabulary 1 1) :=
-  ⟨wide, sampling, [oracle W found (key% "line") (key% "line.queries")]⟩
+  ⟨wide, sampling, [oracle W found (key% "line") (key% "line.queries")], []⟩
 
 example : assembly.valid = true := by decide +kernel
 
 -- Refused: a second random function on the same port, which routes the hash twice.
 example : (⟨wide, sampling, [oracle W found (key% "line") (key% "line.queries"),
-    oracle W found (key% "other") (key% "other.queries")]⟩ : Assembly _).valid = false := by
+    oracle W found (key% "other") (key% "other.queries")], []⟩ : Assembly _).valid = false := by
   decide +kernel
 
 end QuodLibraryTests.Transport.Spec

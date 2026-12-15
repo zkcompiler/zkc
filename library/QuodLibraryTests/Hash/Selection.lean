@@ -77,7 +77,7 @@ example : duplicate.resolve duplicate.names = none := by
   simp [Assembly.resolve, bad]
 
 private def limited : Assembly whole :=
-  ⟨library, sampling, [.oracle cache charge [direct] rawPort]⟩
+  ⟨library, sampling, [.oracle cache charge [direct] rawPort], []⟩
 
 example : limited.valid = true := by decide +kernel
 example : limited.model.asked = [Core.sample.key, raw.key] := rfl

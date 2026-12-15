@@ -31,6 +31,8 @@ structure OracleTable (v : Vocabulary) (X Seed : Type) where
   charge : Key
   ports : List PortName
   port : Ideal.Port library.interpretation (ports.map (·.operation)) X Seed
+  /-- The readers of deployments that the library's units supply. -/
+  deploymentReaders : List DeploymentReader := []
 
 namespace OracleTable
 
@@ -39,7 +41,7 @@ variable {v : Vocabulary} {X Seed K : Type} [DecidableEq X] [SampleableType Seed
 
 def service : Ideal.Recipe a.library.interpretation := .oracle a.name a.charge a.ports a.port
 
-def assembly : Assembly v := ⟨a.library, a.sampling, [a.service]⟩
+def assembly : Assembly v := ⟨a.library, a.sampling, [a.service], a.deploymentReaders⟩
 
 abbrev model := a.assembly.model
 

@@ -5,6 +5,7 @@ import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.Extracting
+import Demonstrandum.Bridge.Deployed
 import DemonstrandumTests.Support.Folding
 import DemonstrandumTests.Support.KernelRfl
 
@@ -536,5 +537,157 @@ noncomputable def joinDeployed {Bytes : Type} [DecidableEq Bytes]
         · split at opened
           · subst label; decide
           · omega))
+
+/-! ## The chain to the statement of a goal
+
+The statement of a goal of soundness of a scheme whose claim's stage is the description,
+deployed by the tree provider, follows from the deployed route above, the author's evidence at
+the provider's ideal game, the value of the goal's error, and an entry of the game of soundness
+of the scheme's generated verifier into the non-interactive game of the compiled description
+(`Provider.goal_of_deployed`). It has no instance yet: no deployment generates a verifier that
+reads an opening, and no model answers the tree's hash beside the line's, so no entry is given.
+The error of the deployed route is the evidence's and the tree provider's loss at the budgets
+that the transfer carries; the loss is the value of an error of a goal written with the charges
+of a model of the line's service and the tree's hash, which such a model covers, and not with
+the count of the declared roots, which no model has. -/
+
+open Classical in
+/-- The statement of a goal of soundness of a scheme whose claim's stage is the folding
+description deployed by the tree provider, from an entry of its generated verifier's game. -/
+theorem foldingGoal {v : Vocabulary} {deployments : Deployments} (model : Model v)
+    (scheme : CheckedScheme) (position : Fin scheme.goals.length)
+    (property : scheme.goals[position].property = Property.soundness)
+    (alone : scheme.goals[position].reductions = [])
+    (unconstructed : scheme.goals[position].construction = none)
+    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
+    (bare : scheme.setupStage = none)
+    {claim proof witness : GroundTy}
+    (inputs : scheme.inputs v deployments = some ⟨claim, proof, witness⟩)
+    {Bytes : Type} [DecidableEq Bytes]
+    (line : Line (El I.carrier (claimType linked []))
+      (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest) Bytes)
+    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
+    (valid : El I.carrier (claimType linked []) → Prop)
+    (entry : Route (model.sound verify scheme.relation scheme.naturals claim proof witness)
+      [joinProvider.nonInteractive joinMost named line drawing
+        (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid])
+    (evidence : Route (joinProvider.ideal named drawing valid) [])
+    (stated : ∀ budget, ∃ value,
+      errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
+        (entry.substitute (joinDeployed line drawing valid evidence)).error budget [] ≤ value) :
+    GoalStatement deployments model scheme position := by
+  classical
+  exact Provider.goal_of_deployed model scheme position property alone unconstructed
+    generated bare inputs joinProvider joinMost named line drawing
+    (TreeHash JoinLeaf JoinDigest).randomOracle ∅
+    (treeClasses JoinLeaf JoinDigest) valid JoinContext 9 1 entry
+    (joinProvider.extractingTransfer
+      (fun label root log => extractLeaves log (joinLayout.depth label) root) (fun _ => rfl) named
+      joinMost 9 joinHeardNine (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
+      (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid)
+    evidence
+    (Provider.treeTheorem joinFormat joinLayout JoinContext joinMost 9 drawing 2 2
+      (fun label => by unfold joinMost; split <;> [omega; split <;> omega])
+      (fun label opened => by
+        unfold joinMost at opened
+        split at opened
+        · subst label; decide
+        · split at opened
+          · subst label; decide
+          · omega)).route
+    stated
+
+/-- A relation of no input that gives true: code of the vocabulary that asks nothing. -/
+def anyRelation : Resolved :=
+  .mk { vocabulary
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [], .bool, ⟨[], []⟩⟩
+        body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
+
+/-- The scheme of the description deployed with the tree provider for its kind of vectors of
+Boolean leaves over the hash, with no coin source of its own. -/
+def foldingScheme : CheckedScheme :=
+  ⟨[linked], anyRelation, ⟨.transcript, [⟨key% "codeword", key% "tree", .bool, treeHashed⟩]⟩,
+    [], []⟩
+
+-- The data gives the description's one kind a provider, and without it the kind has none.
+example : foldingScheme.kindsProvided = true := by decide +kernel
+example : { foldingScheme with deployment := .direct }.kindsProvided = false := by
+  decide +kernel
+-- No reader reads a provider yet: the statement layer's give no verifier, and the scheme is not
+-- admitted.
+example : foldingScheme.verifier vocabulary .transcriptAndChannel = none := by decide +kernel
+example : foldingScheme.admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+
+open Classical in
+/-- **The error of the description's deployed route**, with evidence of no target: the
+evidence's error at the budget that the transfer carries to the provider's ideal game, and the
+tree provider's loss at the budget that it carries to the provider's game, at which each query
+of the line's cells may declare nine roots. -/
+theorem joinDeployed_error {Bytes : Type} [DecidableEq Bytes]
+    (line : Line (El I.carrier (claimType linked []))
+      (Heard (Val I.carrier) OracleLabel fun _ => JoinDigest) Bytes)
+    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
+    (valid : El I.carrier (claimType linked []) → Prop)
+    (evidence : Route (joinProvider.ideal named drawing valid) []) (budget : Budget) :
+    (joinDeployed line drawing valid evidence).error budget [] =
+      evidence.error (extractingIdealCounts 9 budget) [] +
+        treeLoss JoinDigest 9 2 2 (CommitmentPackage.extractionCounts 9 budget) := by
+  simp [joinDeployed, Provider.deployed, Route.substitute, Route.substituteSecond,
+    Provider.extractingTransfer, Provider.extractingRoute, Provider.lineRoute, Line.route,
+    Provider.treeTheorem, Route.ofBounded, Constructions.after, Constructions.append,
+    Construction.andThen]
+
+/-- The charge of a service of the line, in a model that answers the tree's hash beside it. -/
+def lineCharge : Key := key% "line"
+
+/-- The charge of the tree's hash in that model. -/
+def treeCharge : Key := key% "tree"
+
+/-- The budget that an entry at a model of the line's service and the tree's hash would carry a
+player's budget to: the tree's charge to the queries of the hash, the line's charge to the
+cells, and nothing to the roots declared. -/
+def twoServiceCounts (budget : Budget) : Budget := fun counted =>
+  if counted = treeHashed then budget treeCharge
+  else if counted = cells then budget lineCharge else 0
+
+/-- The tree provider's loss in the deployed route of the description, as an error written with
+the model's two charges: the queries of the hash are the tree's charge, and the roots declared
+are nine for each query of the line's cells. -/
+def joinLossError : Error :=
+  treeLossError (.count treeCharge) (.mul (.count lineCharge) (.ratio (.literal 9) (.literal 1)))
+    9 2 2 16
+
+/-- At the budget of such an entry, the error is the loss that the deployed route has at the
+provider's game. -/
+example (budget : Budget) :
+    errorAt [] budget [] joinLossError =
+      some (treeLoss JoinDigest 9 2 2
+        (CommitmentPackage.extractionCounts 9 (twoServiceCounts budget))) := by
+  refine treeLoss_errorAt JoinDigest 9 2 2 [] budget [] _ ?_ ?_
+  · simp [errorAt, twoServiceCounts, CommitmentPackage.extractionCounts,
+      show treeHashed ≠ CommitmentPackage.declared by decide]
+  · simp [errorAt, ratioTerms, NatExpr.eval?, twoServiceCounts,
+      CommitmentPackage.extractionCounts, show CommitmentPackage.declared ≠ treeHashed by decide,
+      show CommitmentPackage.declared ≠ cells by decide, show cells ≠ treeHashed by decide]
+
+-- A model with the two charges covers that error.
+example : Model.coversError [] [lineCharge, treeCharge] 0 joinLossError = true := by
+  decide +kernel
+
+-- The same loss written with the count of the declared roots is not covered: no model has a
+-- class of them.
+example : Model.coversError [] [lineCharge, treeCharge] 0
+    (treeLossError (.count treeCharge) (.count CommitmentPackage.declared) 9 2 2 16) = false := by
+  decide +kernel
+
+-- At digests of no size the error has no value: a ratio over zero is refused.
+example (budget : Budget) :
+    errorAt [] budget [] (treeLossError (.count treeCharge) (.count lineCharge) 9 2 2 0) =
+      none := by
+  simp [treeLossError, errorAt, ratioTerms, NatExpr.eval?]
 
 end DemonstrandumTests.Source.Folding

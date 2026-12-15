@@ -1,8 +1,9 @@
 module
 
 import QuodSchemes.RepeatedRound.Soundness
-import QuodLibraryTests.Transport.Spec
+import QuodLibraryTests.Transport.Table
 import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
@@ -10,10 +11,12 @@ import DemonstrandumTests.Support.KernelRfl
 import Demonstrandum.Semantics.Steps
 
 /-! The goal of soundness of the repeated round at a table of the line, and the statement over
-the registry of the table's model, which admits the scheme and covers its goal, at every count of
-rounds; and the controls of the record. The table is the one of the library's test of the line (the
-transport unit alone, one slot of one byte), built here again from the same parts, since that
-test publishes none of its declarations.
+the registry of the table's model, which admits the scheme at the registry of deployments of the
+table's assembly and covers its goal, at every count of rounds; and the controls of the record.
+The table is the one of the tests of schemes deployed over the line
+(`QuodLibraryTests.Transport.Table`: the transport unit alone, one slot of one byte). The
+admission asks that the widest block of coins of the hearer fits the line's capacity of one coin,
+at every count: a round hears before it draws, so each block holds the one coin of a round.
 
 The bound is not slack: at one round, a player that says the bit `true` has the false claim
 accepted exactly where the coin is `true`, which is one half, and the stated error at one round
@@ -44,50 +47,31 @@ attribute [local irreducible] QuodSchemes.RepeatedRound.Soundness.hearerCode
 
 /-! ## The table of the line -/
 
-abbrev L := QuodLibraryTests.Transport.Spec.wide.interpretation
+open QuodLibraryTests.Transport.Table (L table installed each written)
 
-/-- The vocabulary declares no primitive type, so no primitive coin type. -/
-theorem plain (key : Key) : vocabulary.coinType key = false := by
-  simp [Vocabulary.coinType, Vocabulary.type?, QuodSchemes.RepeatedRound.vocabulary,
-    QuodLibrary.Transport.vocabulary]
+/-- The queries of the table's hash are charged to the class of the scheme's goal. -/
+theorem charged : table.charge = queries := rfl
 
-def sampling : Sampling L := ⟨fun key declared => absurd declared (by simp [plain])⟩
-
-/-- The coins are drawn by the uniform sampler of every coin type. -/
-instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
-  sampling.uniform type
-
-/-- The table of the line, as the library's test of the line builds it: the hash, one slot of
-one byte, is the one random function, and its queries are charged to the class of the scheme's
-goal. -/
-def table : OracleTable vocabulary ByteArray (Seed 1 1) :=
-  lineTable QuodLibraryTests.Transport.Spec.wide sampling (key% "line") queries
-    QuodLibraryTests.Transport.Spec.found
-
-theorem installed : table.assembly.valid = true := by decide +kernel
-
-/-- The bias of a slot of one byte is within the ratio one. -/
-theorem each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) 1 := slotCoin_within L 1 plain
-
-/-- A Boolean claim is written injectively: one byte, zero or one. -/
-theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
-  intro first second same
-  cases first <;> cases second <;> first | rfl | simp [writeValue] at same
+/-- The registry of deployments of the table's assembly is the line's. -/
+example : table.assembly.deployments = lineDeployments := rfl
 
 /-! ## The goal at the table of the line -/
 
 /-- The goal of soundness of the repeated round, at every count of rounds, at the table whose
 hash is one slot of one byte. -/
 theorem goalAtTable (count : Nat) :
-    GoalStatement table.model (scheme count) ⟨0, Nat.zero_lt_one⟩ := by
-  let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
+    GoalStatement table.assembly.deployments table.model (scheme count) ⟨0, Nat.zero_lt_one⟩ := by
+  let : ∀ type, SampleableType (CoinOf table.model.interpretation type) :=
+    QuodLibraryTests.Transport.Table.coins
   exact goalHolds table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) each written rfl count
+    (List.mem_singleton_self _) each written charged count
 
 /-- The statement over the registry of the table's one model, at a count of rounds where the
 scheme is admitted and the model covers its goal. -/
-theorem registered (count : Nat) (admitted : (scheme count).admitted vocabulary = true)
-    (covered : table.model.covers (scheme count) ⟨0, Nat.zero_lt_one⟩ = true) :
+theorem registered (count : Nat)
+    (admitted : (scheme count).admitted vocabulary table.assembly.deployments = true)
+    (covered : table.model.covers table.assembly.deployments (scheme count) ⟨0, Nat.zero_lt_one⟩ =
+      true) :
     table.assembly.statement table.assembly.names (scheme count) ⟨0, Nat.zero_lt_one⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, admitted, covered, goalAtTable count⟩
@@ -95,57 +79,96 @@ theorem registered (count : Nat) (admitted : (scheme count).admitted vocabulary 
 /-! ## Admission and coverage at every count
 
 The scheme's naturals enter its admission only through the demand of coins of its hearer, which
-folds the round's demand over the rounds; the round's demand is defined at every demand before
-it, so the loop's is defined at every count, and the line decodes every coin type. Every other
-part of the admission, and the coverage of the goal, reads the naturals only through their
-number and through the value of the error at them, which the kernel computes at a count that is
-a variable. -/
+folds the round's demand over the rounds. A round hears before it draws, so at every demand
+before it, it closes the open block and then draws one Boolean coin; at every count, each block
+holds one Boolean coin, which the line's capacity of one coin admits and its slot of one byte
+decodes. Every other part of the admission, and the coverage of the goal, reads the naturals only
+through their number and through the value of the error at them, which the kernel computes at a
+count that is a variable. -/
 
-/-- The demand of coins of the round is defined at every naturals and every demand before it. -/
+/-- A round closes the open block and draws one Boolean coin, at every naturals and every demand
+before it. -/
 theorem round_demand (given : List Nat) (demand : Demand) :
-    (linkedDemand roundLinked given demand).isSome = true := by kernel_rfl
+    linkedDemand roundLinked given demand = some (demand.close.draw .bool) := by kernel_rfl
 
-/-- The demand of coins of the protocol is defined at every count: the round's demand, folded
-over the rounds. -/
-theorem repeated_demand (count : Nat) : (repeatedLinked.demand [count]).isSome = true := by
+/-- The demand of the protocol at a count is the round's, folded over the rounds. -/
+theorem repeated_demand (count : Nat) (start : Demand) :
+    linkedDemand repeatedLinked [count] start =
+      ((List.range count).foldlM (fun before (_ : Nat) => some (before.close.draw .bool))
+        start).bind some := by
   have hearer : repeated.hearer =
       .ok [.loop (.parameter 0) [.call 0 [] [0, 1] none roundTranscript]] := rfl
-  simp only [ResolvedDescription.demand, repeatedLinked, linkedDemand, hearer, Option.isSome_map,
-    Hears.demands, Hears.demandOne, List.drop_zero, List.take_zero]
   have counted : Size.at? [count] [] (Size.parameter 0) = some count := by
     simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
   have child : (linkedDemands [] [(roundLinked, [])])[0]? =
       some fun given demand => linkedDemand roundLinked given demand := by kernel_rfl
-  simp only [counted, child, Option.bind_eq_bind, Option.bind, List.mapM_nil]
-  have always : ∀ {step : Demand → Nat → Option Demand}, (∀ before round,
-      (step before round).isSome = true) → ∀ (rounds : List Nat) (start : Demand),
-      (rounds.foldlM step start).isSome = true := by
-    intro step each rounds
-    induction rounds with
-    | nil => intro; rfl
-    | cons round rest ih =>
-      intro start
-      rw [List.foldlM_cons]
-      obtain ⟨after, found⟩ := Option.isSome_iff_exists.mp (each start round)
-      rw [found]
-      exact ih after
+  simp only [repeatedLinked, linkedDemand, hearer, Hears.demands, Hears.demandOne, List.drop_zero,
+    List.take_zero, counted, child, Option.bind_eq_bind, List.mapM_nil, Option.pure_def,
+    Option.bind_some, round_demand]
+
+/-- What the demand of the rounds keeps: at most one coin in a closed block, Boolean coins only,
+and at most one Boolean coin open. -/
+def Kept (demand : Demand) : Prop :=
+  demand.widest ≤ 1 ∧ (demand.each = [] ∨ demand.each = [(.bool, 1)]) ∧
+    (demand.current = [] ∨ demand.current = [(.bool, 1)])
+
+/-- A closed demand has no coin open. -/
+theorem close_current (demand : Demand) : demand.close.current = [] := by
+  unfold Demand.close
   split
-  · rename_i none
-    revert none
-    generalize List.range count = rounds
-    intro none
-    refine absurd (none ▸ always ?_ rounds { }) (by simp)
-    intro before round
-    show (((linkedDemand roundLinked [] before).bind some).isSome = true)
-    cases found : linkedDemand roundLinked [] before
-    · have := round_demand [] before
-      rw [found] at this
-      cases this
-    · rfl
+  · assumption
   · rfl
 
-/-- The scheme is admitted at every count. -/
-theorem admitted (count : Nat) : (scheme count).admitted vocabulary = true := by
+theorem kept_close : ∀ {demand : Demand}, Kept demand → Kept demand.close
+  | ⟨current, each, widest, runs⟩, ⟨within, closed, opened⟩ => by
+    dsimp only at within closed opened
+    rcases opened with rfl | rfl
+    · exact ⟨within, closed, .inl rfl⟩
+    · refine ⟨Nat.max_le.mpr ⟨within, Nat.le_refl 1⟩, ?_, .inl rfl⟩
+      rcases closed with rfl | rfl
+      · exact .inr rfl
+      · exact .inr rfl
+
+theorem kept_step {demand : Demand} (kept : Kept demand) : Kept (demand.close.draw .bool) := by
+  obtain ⟨within, closed, -⟩ := kept_close kept
+  refine ⟨within, closed, .inr ?_⟩
+  show demand.close.current.add .bool = _
+  rw [close_current]
+  rfl
+
+theorem kept_rounds (rounds : List Nat) {start : Demand} (kept : Kept start) :
+    ∃ last, rounds.foldlM (fun before (_ : Nat) => some (before.close.draw .bool)) start =
+      some last ∧ Kept last := by
+  induction rounds generalizing start with
+  | nil => exact ⟨start, rfl, kept⟩
+  | cons _ rest ih => exact ih (kept_step kept)
+
+/-- The demand of coins of the protocol at every count: each block holds at most one coin, a
+Boolean. -/
+theorem repeated_kept (count : Nat) :
+    ∃ demand, repeatedLinked.demand [count] = some demand ∧ Kept demand := by
+  obtain ⟨last, folded, kept⟩ := kept_rounds (List.range count) (start := ⟨[], [], 0, 0⟩)
+    ⟨Nat.zero_le _, .inl rfl, .inl rfl⟩
+  refine ⟨last.close, ?_, kept_close kept⟩
+  rw [ResolvedDescription.demand, repeated_demand, folded]
+  rfl
+
+/-- The line permits the coins of the scheme's hearer at every count: its widest block fits the
+capacity of one coin, and its one coin type, the Boolean, fits a slot of one byte. -/
+theorem permitted (count : Nat) : (scheme count).coinsPermitted lineDeployments = true := by
+  obtain ⟨demand, found, within, closed, -⟩ := repeated_kept count
+  have needs : (scheme count).needs = some (demand.widest, demand.each.map (·.1)) := by
+    simp only [CheckedScheme.needs, show (scheme count).claimStage = some repeatedLinked from rfl,
+      show (scheme count).naturals = [count] from rfl, Option.bind_some, found, Option.map_some]
+  have capacity : (scheme count).deployment.coins.capacity = some 1 := rfl
+  have decodes : lineDeployments.decodes (scheme count).deployment .bool = true := by kernel_rfl
+  rw [CheckedScheme.coinsPermitted, needs]
+  dsimp only
+  rw [capacity]
+  rcases closed with closed | closed <;> simp [closed, decodes, within]
+
+/-- The scheme is admitted at the registry of the line's deployments at every count. -/
+theorem admitted (count : Nat) : (scheme count).admitted vocabulary lineDeployments = true := by
   have staged : ((scheme count).stages.length == 1 || (scheme count).stages.length == 2) =
     true := by kernel_rfl
   have stages : (scheme count).stages.all (CheckedScheme.stageAdmitted vocabulary) = true := by
@@ -154,19 +177,15 @@ theorem admitted (count : Nat) : (scheme count).admitted vocabulary = true := by
   have claimed : (scheme count).claimShaped = true := by kernel_rfl
   have setup : (scheme count).setupShaped = true := by kernel_rfl
   have related : (scheme count).relationShaped vocabulary = true := by kernel_rfl
-  have checked : ((scheme count).verifier vocabulary).any (·.checked vocabulary) = true := by
+  have checked :
+      ((scheme count).verifier vocabulary lineDeployments).any (·.checked vocabulary) = true := by
     kernel_rfl
-  have decoded : (scheme count).coinsDecoded = true := by
-    have stage : (scheme count).claimStage = some repeatedLinked := rfl
-    obtain ⟨demand, found⟩ := Option.isSome_iff_exists.mp (repeated_demand count)
-    simp only [CheckedScheme.coinsDecoded, stage, Option.bind_some]
-    rw [show (scheme count).naturals = [count] from rfl, found]
-    exact List.all_eq_true.mpr fun _ _ => rfl
-  simp only [CheckedScheme.admitted, staged, stages, kinds, decoded, claimed, setup, related,
-    checked, Bool.and_self]
+  simp only [CheckedScheme.admitted, staged, stages, kinds, permitted count, claimed, setup,
+    related, checked, Bool.and_self]
 
 /-- The table's model covers the goal at every count. -/
-theorem covered (count : Nat) : table.model.covers (scheme count) ⟨0, Nat.zero_lt_one⟩ = true := by
+theorem covered (count : Nat) :
+    table.model.covers lineDeployments (scheme count) ⟨0, Nat.zero_lt_one⟩ = true := by
   kernel_rfl
 
 /-- **The statement over the registry** of the table's one model, at every count of rounds. -/
@@ -175,8 +194,9 @@ theorem statement (count : Nat) :
   registered count (admitted count) (covered count)
 
 -- The kernel decides admission and coverage alike at a count: at two rounds.
-example : (scheme 2).admitted vocabulary = true ∧
-    table.model.covers (scheme 2) ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
+example : (scheme 2).admitted vocabulary lineDeployments = true ∧
+    table.model.covers lineDeployments (scheme 2) ⟨0, Nat.zero_lt_one⟩ = true := by
+  decide +kernel
 
 /-! ## Controls of the record -/
 
@@ -262,22 +282,22 @@ example : ¬ NeverStops (meaning L predecessorR [0] []) := by
 /-! ## Completeness
 
 The line has no prover (its deployment's sender is owed), so the scheme generates none; the
-direct deployment, which has a prover, admits no verifier whose hearer draws a coin. The
+reader of the transcript, which has a prover, admits no hearer that draws a coin. The
 template of completeness (`Demonstrandum.completeness`) runs the generated prover, so at the
 scheme it gives no game; a goal of completeness (`GoalStatement` at a goal whose property is
 completeness) asks for a game at every budget, so it does not hold of the scheme, and the
 scheme states none. -/
 
 /-- The scheme generates no prover. -/
-theorem no_prover (count : Nat) : (scheme count).prover vocabulary = none := by
-  simp [CheckedScheme.prover, scheme, lineDeployment]
+theorem no_prover (count : Nat) : (scheme count).prover vocabulary lineDeployments = none := by
+  kernel_rfl
 
--- Nor does the direct deployment, the one deployment of the tree with a prover, serve: its
--- verifier hears no coin, and the round draws one, so the scheme deployed directly generates no
+-- Nor does the deployment with no coin serve: the reader of the transcript admits no hearer that
+-- draws a coin, and the round draws one, so the scheme deployed with no coin generates no
 -- verifier at any count.
 example (count : Nat) :
-    ({ scheme count with deployment := Deployment.direct } : CheckedScheme).verifier vocabulary =
-      none := by
+    ({ scheme count with deployment := Deployment.direct } : CheckedScheme).verifier vocabulary
+      .transcriptAndChannel = none := by
   kernel_rfl
 
 /-- The scheme with a goal of completeness in place of its goal of soundness. -/
@@ -286,21 +306,21 @@ def withCompleteness (count : Nat) : CheckedScheme :=
 
 -- The control: at the scheme, the template of completeness gives no game at any budget, so the
 -- goal of completeness does not hold.
-example (count : Nat) (budget : Budget) :
-    completeness table.model (withCompleteness count) none budget = none := by
-  unfold completeness
-  rw [show (withCompleteness count).prover vocabulary = none from no_prover count]
-  split <;> simp_all
+theorem noGame (count : Nat) (budget : Budget) :
+    completeness lineDeployments table.model (withCompleteness count) none budget = none := by
+  have unproved : (withCompleteness count).prover vocabulary lineDeployments = none :=
+    no_prover count
+  exact completeness_of_refused table.model (withCompleteness count)
+    (by simp [CheckedScheme.proverInputs, unproved])
+    (by simp [CheckedScheme.channelInputs, unproved]) none budget
 
 example (count : Nat) :
-    ¬ GoalStatement table.model (withCompleteness count) ⟨0, Nat.zero_lt_one⟩ := by
+    ¬ GoalStatement lineDeployments table.model (withCompleteness count) ⟨0, Nat.zero_lt_one⟩ := by
   rintro ⟨template, found, games⟩
   have same : template = completeness := by
     simpa [withCompleteness, property] using found.symm
   obtain ⟨game, made, -⟩ := games fun _ => 0
   subst same
-  unfold completeness at made
-  rw [show (withCompleteness count).prover vocabulary = none from no_prover count] at made
-  split at made <;> simp_all
+  nomatch (noGame count fun _ => 0).symm.trans made
 
 end QuodSchemesTests.RepeatedRound.Soundness

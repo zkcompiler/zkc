@@ -72,7 +72,9 @@ example : denied F { request with services := [{ binding with ports :=
 -- A different scheme with a zero denominator is admitted and its request is the assembly's,
 -- but its model does not cover the goal: it is not stated, even at the approved request.
 omit [Fintype F] in
-theorem uncovered : (model F).covers (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by kernel_rfl
+theorem uncovered :
+    (model F).covers Deployments.transcriptAndChannel (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by
+  kernel_rfl
 
 omit [Fintype F] in
 example : ¬ (assembly F).statement request (scheme 0) ⟨0, Nat.zero_lt_two⟩ := by
@@ -87,12 +89,12 @@ example : ({ model F with ideals := [] } : Model vocabulary).runsCode false [] l
     false := by kernel_rfl
 
 omit [Fintype F] in
-example : (model F).covers { scheme 5 with goals := [
+example : (model F).covers Deployments.transcriptAndChannel { scheme 5 with goals := [
     { goal 5 with error := .count (key% "wrong") }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 
 omit [Fintype F] in
-example : (model F).covers { scheme 5 with goals := [
+example : (model F).covers Deployments.transcriptAndChannel { scheme 5 with goals := [
     { goal 5 with error := .advantage 0 }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 

@@ -84,8 +84,9 @@ def model := (assembly F).model
 
 /-- The scheme is instantiated at the actual cardinality of the field.
 There is no argument for a model, equality implementation, port or resolver. The statement is
-the statement over the registry of the assembly's one model, with admission: the scheme is
-admitted and the model covers the goal. -/
+the statement over the registry of the assembly's one model, whose registry of deployments is
+the statement layer's readers, with admission: the scheme is admitted and the model covers the
+goal. -/
 def statement [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
   (assembly F).statement names (scheme (Fintype.card F)) position

@@ -56,12 +56,14 @@ theorem denotes_ofNames (distinct : a.names.units.Nodup) (names : ModelRequest) 
   · exact a.registry_ofNames names accepted
 
 /-- The statement at an assembly whose names name no unit twice: the request is the
-assembly's names, the assembly is valid, the scheme is admitted, the assembly's model covers
-the goal, and the goal's statement holds at that model. -/
+assembly's names, the assembly is valid, the scheme is admitted at the assembly's registry of
+deployments, the assembly's model covers the goal there, and the goal's statement holds there at
+that model. -/
 theorem statement_iff (distinct : a.names.units.Nodup) :
     a.statement request scheme position ↔
-      request = a.names ∧ a.valid = true ∧ scheme.admitted v = true ∧
-        a.model.covers scheme position = true ∧ GoalStatement a.model scheme position := by
+      request = a.names ∧ a.valid = true ∧ scheme.admitted v a.deployments = true ∧
+        a.model.covers a.deployments scheme position = true ∧
+          GoalStatement a.deployments a.model scheme position := by
   unfold statement
   by_cases known : request = a.names ∧ a.valid = true
   · rw [stated_singleton_iff ((denotes_ofNames distinct request).trans (ite_eq_left known))]

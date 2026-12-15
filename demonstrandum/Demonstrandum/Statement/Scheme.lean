@@ -4,6 +4,7 @@ public import Quod.Datum.Scheme
 public import Quod.Datum.Check.Code
 public import Quod.Description.Role
 public import Quod.Description.Demand
+public import Demonstrandum.Statement.Deployment
 
 /-!
 # A checked scheme and its generated programs
@@ -11,38 +12,41 @@ public import Quod.Description.Demand
 A scheme that a statement reads is its stages, one relation, a deployment and its goals. The
 stages are resolved descriptions: a setup (a key generation) first where the scheme has one,
 and the protocol of the claim last. The scheme lists no verifier, prover or keys: they are
-generated, so the verifier that a statement reads is the one that the scheme's deployment gives
-at the programs of its description.
+generated, so the verifier that a statement reads is the one that a registry of deployments
+reads the scheme's deployment into at the programs of its description.
 
-- The verifier is the deployment's wrapper over the hearer and the decision of the claim's
-  stage, the programs that projection gives at the requests for them. Its verdict is how its
-  run ends: the claim's stage has the empty tuple as its output, so the verifier accepts
-  exactly where it returns a value.
+- The verifier is the wrapper that the registry reads the deployment into, over the hearer and
+  the decision of the claim's stage, the programs that projection gives at the requests for
+  them. Its verdict is how its run ends: the claim's stage has the empty tuple as its output,
+  so the verifier accepts exactly where it returns a value.
 - The prover is the program of the claim's speaking group (its roles that are not the public
-  verifier), under the deployment's sender.
+  verifier), under the sender that the registry reads the deployment into.
 - The keys are the program of the setup stage's roles together: its public output is what the
   verifier and the prover are given as their context, and the claim's stage reads it as the
   first of the pair that is its claim (the second is the statement that a player chooses), so
   the stage's code and the relation read it.
 
-The deployment is data that the statement layer cannot write itself: how the two programs are
-run as one verifier (over a line of hashed chunks, or over typed values), and how the speaking
-group's program is run as one prover. It is given as functions of the programs, so a library
-supplies one (the line's wrapper is such a deployment) and the scheme names it. Admission
-checks the code that a deployment gives and not that the deployment wraps the programs: that
-its verifier reads as the description's hearer and decision is a theorem of the deployment
+The deployment is data (`Demonstrandum.Deployment`): the source of the coins of a block and a
+provider for each kind of oracle message. A registry of deployments reads it into the verifier
+and the prover, and into the coin types that it decodes; the registry is an argument of the
+generated programs, of admission and of the statement of a goal, so it is visible in them. A
+registry that does not read a deployment gives no verifier, and the scheme is not admitted.
+Admission checks the code that the registry gives and not that it wraps the programs: that the
+verifier reads as the description's hearer and decision is a theorem of the registry's reader
 (of the line's, the wrapper's equation), which a proof of a goal uses.
 
-Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme alone: one or two
-stages, each checked (typed, its programs checked) and erasing (its public verifier's view has
-a hearer); every kind of oracle message that a stage declares provided by the deployment;
-every coin type that the claim's hearer reaches at the scheme's naturals decoded by the
-deployment; the claim's stage at the scheme's naturals with the empty tuple as its output; the
-setup's claim and witnesses the empty tuple; the relation checked, of the claim and a witness
-to a Boolean, asking nothing; and the verifier generated. What depends on a model (that the
-model's services answer the operations of the verifier, the prover and the relation, and that
-the goal's error has a value) is the model's coverage of a goal
-(`Demonstrandum.Statement.Registry`).
+Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a registry: one or
+two stages, each checked (typed, its programs checked) and erasing (its public verifier's view
+has a hearer); every kind of oracle message that a stage declares given a provider by the
+deployment; what the claim's hearer needs of the source of its coins, read off its demand at
+the scheme's naturals, within the deployment: its widest block within the capacity of the
+source (none with the transcript, the slots of a seed on the line) and every coin type that it
+draws decoded by the registry's reader of the deployment; the claim's stage at the scheme's
+naturals with the empty tuple as its output; the setup's claim and witnesses the empty tuple;
+the relation checked, of the claim and a witness to a Boolean, asking nothing; and the verifier
+generated. What depends on a model (that the model's services answer the operations of the
+verifier, the prover and the relation, and that the goal's error has a value) is the model's
+coverage of a goal (`Demonstrandum.Statement.Registry`).
 -/
 
 namespace Demonstrandum
@@ -50,139 +54,6 @@ namespace Demonstrandum
 open Quod.Datum
 
 @[expose] public section
-
-/-- How the programs of a scheme's stages are deployed. -/
-structure Deployment where
-  /-- The verifier: the wrapper over the hearer and the decision of the claim's stage, at the
-  types of the setup's public output (none without a setup) and the stage's signature; none
-  where the deployment does not wrap these programs. The verifier takes a tag as bytes, the
-  context, the claim and a proof, in that order. -/
-  verifier : (context : List Ty) → DescriptionSignature → (hearer decision : Resolved) →
-    Option Resolved
-  /-- The prover: the speaking group's program under the deployment's sender; none where the
-  deployment has no sender for it. The prover takes a tag as bytes, the context, the claim and
-  a witness, and gives a proof. -/
-  prover : (context : List Ty) → DescriptionSignature → (speaker : Resolved) → Option Resolved
-  /-- The kinds of oracle messages that the deployment provides. -/
-  kinds : List Key
-  /-- Whether the deployment decodes a coin of a type: draws it from what it has. -/
-  decodes : GroundTy → Bool
-
-namespace Deployment
-
-/-- The vocabulary of code in hand. -/
-def codeVocabulary : Resolved → Vocabulary
-  | .mk code .. => code.vocabulary
-
-/-- The verifier of the direct deployment: of a tag, the claim and the transcript as the proof,
-the decision of the claim and the transcript. -/
-def directVerifier (decision : Resolved) : Resolved :=
-  let signature := decision.signature
-  .mk {
-    vocabulary := codeVocabulary decision
-    families := []
-    interfaces := []
-    slots := [signature]
-    packages := []
-    signature := ⟨signature.naturals, .bytes :: signature.parameters, signature.result,
-      signature.interface⟩
-    body := .mk [.call signature.result 0 ((List.range signature.naturals).map .parameter)
-      [1, 0]] 0 } 0 [] [] [(decision, [])] []
-
-/-- The prover of the direct deployment: of a tag, the claim and the witness of the one
-speaking role, the transcript that the speaking role's program gives at the addresses of the
-roles in order. None where the program is not of one witness and a transcript. -/
-def directProver (signature : DescriptionSignature) (speaker : Resolved) : Option Resolved :=
-  match speaker.signature.parameters, speaker.signature.result with
-  | [claim, witness], .tuple [transcript, output, results] =>
-    some (.mk {
-      vocabulary := codeVocabulary speaker
-      families := []
-      interfaces := []
-      slots := [speaker.signature]
-      packages := []
-      signature := ⟨signature.naturals, [.bytes, claim, witness], transcript,
-        speaker.signature.interface⟩
-      body := .mk [
-        .call (.tuple [transcript, output, results]) 0
-          ((List.range signature.naturals).map .parameter ++
-            (List.range signature.roles.length).map .literal) [1, 0],
-        .compute transcript (.project 0 0)] 0 } 0 [] [] [(speaker, [])] [])
-  | _, _ => none
-
-/-- The statement of a stage given a context of one public output: the stage's claim is the pair
-of the output and the statement; none where it is not. -/
-def statementAfter (output claim : Ty) : Option Ty :=
-  match claim with
-  | .tuple [given, statement] => if given = output then some statement else none
-  | _ => none
-
-/-- The verifier of the direct deployment given the public output of a setup: of a tag, the
-output, the statement and the transcript as the proof, the decision of the pair of the output
-and the statement, which is the stage's claim, and the transcript. -/
-def directVerifierAfter (output statement : Ty) (decision : Resolved) : Resolved :=
-  let signature := decision.signature
-  .mk {
-    vocabulary := codeVocabulary decision
-    families := []
-    interfaces := []
-    slots := [signature]
-    packages := []
-    signature := ⟨signature.naturals, .bytes :: output :: statement :: signature.parameters.drop 1,
-      signature.result, signature.interface⟩
-    body := .mk [.compute (.tuple [output, statement]) (.tuple [2, 1]),
-      .call signature.result 0 ((List.range signature.naturals).map .parameter) [0, 1]] 0 }
-    0 [] [] [(decision, [])] []
-
-/-- The prover of the direct deployment given the public output of a setup: of a tag, the
-output, the statement and the witness of the one speaking role, the transcript that the
-speaking role's program gives at the pair of the output and the statement, which is the stage's
-claim. None where the program is not of one witness and a transcript. -/
-def directProverAfter (output statement : Ty) (signature : DescriptionSignature)
-    (speaker : Resolved) : Option Resolved :=
-  match speaker.signature.parameters, speaker.signature.result with
-  | [claim, witness], .tuple [transcript, given, results] =>
-    some (.mk {
-      vocabulary := codeVocabulary speaker
-      families := []
-      interfaces := []
-      slots := [speaker.signature]
-      packages := []
-      signature := ⟨signature.naturals, [.bytes, output, statement, witness], transcript,
-        speaker.signature.interface⟩
-      body := .mk [
-        .compute claim (.tuple [2, 1]),
-        .call (.tuple [transcript, given, results]) 0
-          ((List.range signature.naturals).map .parameter ++
-            (List.range signature.roles.length).map .literal) [0, 1],
-        .compute transcript (.project 0 0)] 0 } 0 [] [] [(speaker, [])] [])
-  | _, _ => none
-
-/-- **The direct deployment**: the proof is the transcript of the claim's stage, given whole.
-Its verifier runs the decision on it, and does not run the hearer, which it admits only where
-the hearer draws no coin (every value of the transcript is then said by the prover, so a
-transcript is what a hearer could hear). Its prover is the speaking role's program, whose sends
-the model's world records. After a setup, the verifier and the prover take the setup's public
-output before the statement and give the stage the pair of the two as its claim, so the
-stage's code reads the output. It provides no kind of oracle message and decodes no coin. -/
-def direct : Deployment where
-  verifier := fun context signature hearer decision =>
-    if hearer.signature.interface.keys.contains Core.coin.key then none
-    else match context with
-      | [] => some (directVerifier decision)
-      | [output] => (statementAfter output signature.claim).map fun statement =>
-        directVerifierAfter output statement decision
-      | _ => none
-  prover := fun context signature speaker =>
-    match context with
-    | [] => directProver signature speaker
-    | [output] => (statementAfter output signature.claim).bind fun statement =>
-      directProverAfter output statement signature speaker
-    | _ => none
-  kinds := []
-  decodes := fun _ => false
-
-end Deployment
 
 /-- A scheme as a statement reads it. -/
 structure CheckedScheme where
@@ -232,17 +103,19 @@ def speaker : Option Resolved :=
   scheme.claimStage.bind fun stage =>
     stage.roleProgram? v (.live (speakers stage.source.signature))
 
-/-- **The generated verifier**: the deployment's wrapper over the hearer and the decision of
-the claim's stage. -/
-def verifier : Option Resolved := do
+/-- **The generated verifier**: the wrapper that the registry reads the deployment into, over
+the hearer and the decision of the claim's stage. -/
+def verifier (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
-  scheme.deployment.verifier scheme.context stage.source.signature (← scheme.hearer v)
-    (← scheme.decision v)
+  deployments.verifier scheme.deployment scheme.context stage.source.signature
+    (← scheme.hearer v) (← scheme.decision v)
 
-/-- **The generated prover**: the claim's speaking group under the deployment's sender. -/
-def prover : Option Resolved := do
+/-- **The generated prover**: the claim's speaking group under the sender that the registry
+reads the deployment into. -/
+def prover (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
-  scheme.deployment.prover scheme.context stage.source.signature (← scheme.speaker v)
+  deployments.prover scheme.deployment scheme.context stage.source.signature
+    (← scheme.speaker v)
 
 /-- **The generated keys**: the program of the setup stage's roles together. Its naturals are
 the scheme's and then the addresses of the roles. -/
@@ -257,16 +130,28 @@ checked, and its public verifier's view has a hearer. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
   stage.checked v && (match stage.source.hearer with | .ok _ => true | .error _ => false)
 
-/-- Every kind of oracle message that a stage declares is provided by the deployment. -/
+/-- Every kind of oracle message that a stage declares is given a provider by the deployment.
+-/
 def kindsProvided : Bool :=
   scheme.stages.all fun stage =>
-    stage.source.vocabulary.kinds.all fun kind => scheme.deployment.kinds.contains kind.key
+    stage.source.vocabulary.kinds.all fun kind =>
+      scheme.deployment.providers.any (·.kind == kind.key)
 
-/-- Every coin type that the claim's hearer reaches at the scheme's naturals is decoded by the
-deployment. -/
-def coinsDecoded : Bool :=
-  match scheme.claimStage.bind (·.demand scheme.naturals) with
-  | some demand => demand.each.all fun (type, _) => scheme.deployment.decodes type
+/-- **What the claim's hearer needs of the source of its coins**, read off its demand at the
+scheme's naturals: the most coins of one block on any path, and the coin types it draws. None
+where the hearer does not stand at the naturals. -/
+def needs : Option (Nat × List GroundTy) :=
+  (scheme.claimStage.bind (·.demand scheme.naturals)).map fun demand =>
+    (demand.widest, demand.each.map (·.1))
+
+/-- The coins that the claim's hearer draws are permitted by the deployment: its widest block
+fits the capacity of the deployment's source of coins, and every coin type that it draws is
+decoded by the registry's reader of the deployment. -/
+def coinsPermitted (deployments : Deployments) : Bool :=
+  match scheme.needs with
+  | some (widest, types) =>
+    scheme.deployment.coins.capacity.all (widest ≤ ·) &&
+      types.all (deployments.decodes scheme.deployment)
   | none => false
 
 /-- The claim's stage is at the scheme's naturals and has the empty tuple as its output, so
@@ -302,21 +187,23 @@ def relationShaped : Bool :=
       (scheme.relation.signature.result.eval scheme.naturals [] []).same .bool
   | _, _ => false
 
-/-- **Admission** of a checked scheme: one or two stages, each checked and erasing; the kinds
-of its oracle messages provided and the coins of its hearer decoded by the deployment; the
-claim's stage, the setup and the relation of their shapes; and a verifier generated and
-checked. -/
-def admitted : Bool :=
+/-- **Admission** of a checked scheme at a registry of deployments: one or two stages, each
+checked and erasing; the kinds of its oracle messages given a provider by the deployment; the
+widest block of its hearer within the capacity of the deployment's source of coins, and every
+coin type of it decoded by the registry's reader of the deployment; the claim's stage, the setup and
+the relation of their shapes; and a verifier generated and checked. -/
+def admitted (deployments : Deployments) : Bool :=
   (scheme.stages.length == 1 || scheme.stages.length == 2) &&
     scheme.stages.all (stageAdmitted v) &&
-    scheme.kindsProvided && scheme.coinsDecoded &&
+    scheme.kindsProvided && scheme.coinsPermitted deployments &&
     scheme.claimShaped && scheme.setupShaped && scheme.relationShaped v &&
-    (scheme.verifier v).any (·.checked v)
+    (scheme.verifier v deployments).any (·.checked v)
 
 /-- The entries of the scheme as a release stores them, in hand: the generated programs, its
 naturals and its goals; none where the verifier or the prover is not generated. -/
-def entries : Option (Scheme Resolved) := do
-  pure ⟨← scheme.verifier v, ← scheme.prover v, scheme.keys v, scheme.naturals, scheme.goals⟩
+def entries (deployments : Deployments) : Option (Scheme Resolved) := do
+  pure ⟨← scheme.verifier v deployments, ← scheme.prover v deployments, scheme.keys v,
+    scheme.naturals, scheme.goals⟩
 
 end CheckedScheme
 

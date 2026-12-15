@@ -53,13 +53,13 @@ by player, of the game in which the verifier does not reject a false claim
 The templates (`property`):
 
 - soundness (`Model.sound`, and `Model.soundAfter` after a setup);
-- completeness (`completeness`), of which the deployment decides the run by the verifier that
-  it generates: offline, where the verifier takes a proof, the prover runs and then the
-  verifier on its proof (`Model.complete`, and `Model.completeAfter` after a setup); over a
-  channel, where the verifier takes no proof and hears, the two programs run against each other
-  (`Model.completeOverChannel`): the verifier, at the addresses of the public verifier's roles,
-  asks, and the prover, at those of the speaking roles, answers, by the run of two sides
-  (`Demonstrandum.link`), the verifier drawing its coins as it hears;
+- completeness (`completeness`), of which the deployment's source of coins decides the run:
+  offline, where the verifier takes a proof, the prover runs and then the verifier on its proof
+  (`Model.complete`, and `Model.completeAfter` after a setup); over a channel
+  (`BlockSource.channel`), where the verifier takes no proof and hears, the two programs run
+  against each other (`Model.completeOverChannel`): the verifier, at the addresses of the
+  public verifier's roles, asks, and the prover, at those of the speaking roles, answers, by
+  the run of two sides (`Demonstrandum.link`), the verifier drawing its coins as it hears;
 - straight-line knowledge (`Model.knows`): the extractor is the goal's constructed algorithm,
   built by the theory's registry of generic parts (`genericParts`) from the adversary around
   the code part; the player has won where the verifier accepts and the extractor, run after
@@ -499,8 +499,8 @@ and its relation: the verifier takes a tag, the context, a claim and a proof, an
 empty tuple; the relation takes the claim, with the context before it where there is one, and
 a witness, and gives a Boolean. The claim, the proof and the witness are data; the claim and
 the proof have a value. -/
-def inputs : Option GameInputs := do
-  let verify ← scheme.verifier v
+def inputs (deployments : Deployments) : Option GameInputs := do
+  let verify ← scheme.verifier v deployments
   let .bytes :: given := parametersAt verify scheme.naturals | none
   let [claim, proof] := given.drop scheme.contextAt.length | none
   let [related, witness] := parametersAt scheme.relation scheme.naturals | none
@@ -515,9 +515,9 @@ def inputs : Option GameInputs := do
 /-- The calling convention of the prover: it takes a tag, the context, the claim and a witness
 of the games' types, and gives a proof of the type that the verifier takes; the witness has a
 value. -/
-def proverInputs : Option GameInputs := do
-  let inputs ← scheme.inputs v
-  let prove ← scheme.prover v
+def proverInputs (deployments : Deployments) : Option GameInputs := do
+  let inputs ← scheme.inputs v deployments
+  let prove ← scheme.prover v deployments
   let .bytes :: given := parametersAt prove scheme.naturals | none
   let [claim, witness] := given.drop scheme.contextAt.length | none
   if GroundTy.sameAll (given.take scheme.contextAt.length) scheme.contextAt &&
@@ -535,9 +535,9 @@ verifier and prover and its relation: the verifier takes a tag and a claim, take
 (what it decides on, it hears), and returns the empty tuple; the prover takes a tag, the claim
 and a witness; the relation takes the claim and the witness and gives a Boolean. The claim and
 the witness are data and have a value. It gives the types of the claim and the witness. -/
-def channelInputs : Option (GroundTy × GroundTy) := do
-  let verify ← scheme.verifier v
-  let prove ← scheme.prover v
+def channelInputs (deployments : Deployments) : Option (GroundTy × GroundTy) := do
+  let verify ← scheme.verifier v deployments
+  let prove ← scheme.prover v deployments
   let [.bytes, claim] := parametersAt verify scheme.naturals | none
   let [.bytes, stated, witness] := parametersAt prove scheme.naturals | none
   let [related, known] := parametersAt scheme.relation scheme.naturals | none
@@ -559,8 +559,8 @@ def sides : Option (List Nat × List Nat) :=
 generation with one speaking role, the signer, whose result is of the type of the prover's
 witness, and the verifier and the prover have the calling convention of the games. It gives
 those types and the signer's place among the setup's roles. -/
-def signingInputs : Option (GameInputs × Nat) := do
-  let inputs ← scheme.proverInputs v
+def signingInputs (deployments : Deployments) : Option (GameInputs × Nat) := do
+  let inputs ← scheme.proverInputs v deployments
   let setup ← scheme.setupStage
   let [signer] := speakers setup.source.signature | none
   let role ← setup.source.signature.roles[signer]?
@@ -571,17 +571,18 @@ end CheckedScheme
 
 /-! ## The templates -/
 
-/-- A template of the game of a property: at a model, a checked scheme, the goal's constructed
-algorithm and a budget of the player, the game; none where the scheme does not give what the
-property takes. -/
+/-- A template of the game of a property: at a registry of deployments, a model, a checked
+scheme, the goal's constructed algorithm and a budget of the player, the game; none where the
+scheme does not give what the property takes. -/
 abbrev Template (vocabulary : Vocabulary) :=
-  Model vocabulary → CheckedScheme → Option (Constructed Resolved) → Budget → Option Game
+  Deployments → Model vocabulary → CheckedScheme → Option (Constructed Resolved) → Budget →
+    Option Game
 
 /-- The template of soundness: the generated verifier and the relation, after the setup where
 the scheme has one. -/
-noncomputable def soundness : Template vocabulary := fun model scheme _ _ =>
-  match scheme.inputs vocabulary, scheme.verifier vocabulary, scheme.setupStage,
-      scheme.keys vocabulary with
+noncomputable def soundness : Template vocabulary := fun deployments model scheme _ _ =>
+  match scheme.inputs vocabulary deployments, scheme.verifier vocabulary deployments,
+      scheme.setupStage, scheme.keys vocabulary with
   | some inputs, some verify, none, _ =>
     some (model.sound verify scheme.relation scheme.naturals inputs.claim inputs.proof
       inputs.witness)
@@ -591,25 +592,28 @@ noncomputable def soundness : Template vocabulary := fun model scheme _ _ =>
   | _, _, _, _ => none
 
 /-- The template of completeness: the generated prover and verifier and the relation. The run is
-the deployment's: where the generated verifier takes a proof, offline, after the setup where
-the scheme has one; where it takes none, over a channel (`CheckedScheme.channelInputs`), the
-two programs at the addresses of the two sides of the claim's stage. -/
-noncomputable def completeness : Template vocabulary := fun model scheme _ _ =>
-  match scheme.proverInputs vocabulary, scheme.verifier vocabulary, scheme.prover vocabulary,
-      scheme.setupStage, scheme.keys vocabulary with
-  | some inputs, some verify, some prove, none, _ =>
-    some (model.complete verify prove scheme.relation scheme.naturals inputs.claim
-      inputs.witness)
-  | some inputs, some verify, some prove, some _, some keys =>
-    some (model.completeAfter keys verify prove scheme.relation scheme.naturals
-      scheme.setupRoles inputs.claim inputs.witness)
-  | none, some verify, some prove, none, _ =>
-    match scheme.channelInputs vocabulary, scheme.sides with
-    | some (claim, witness), some (verifiers, speakers) =>
+the deployment's, read off its source of coins: over a channel, the two programs at the
+addresses of the two sides of the claim's stage, at the calling convention over a channel
+(`CheckedScheme.channelInputs`); otherwise offline, after the setup where the scheme has one. -/
+noncomputable def completeness : Template vocabulary := fun deployments model scheme _ _ =>
+  match scheme.deployment.coins with
+  | .channel =>
+    match scheme.channelInputs vocabulary deployments, scheme.verifier vocabulary deployments,
+        scheme.prover vocabulary deployments, scheme.sides with
+    | some (claim, witness), some verify, some prove, some (verifiers, speakers) =>
       some (model.completeOverChannel verify prove scheme.relation scheme.naturals verifiers
         speakers claim witness)
-    | _, _ => none
-  | _, _, _, _, _ => none
+    | _, _, _, _ => none
+  | _ =>
+    match scheme.proverInputs vocabulary deployments, scheme.verifier vocabulary deployments,
+        scheme.prover vocabulary deployments, scheme.setupStage, scheme.keys vocabulary with
+    | some inputs, some verify, some prove, none, _ =>
+      some (model.complete verify prove scheme.relation scheme.naturals inputs.claim
+        inputs.witness)
+    | some inputs, some verify, some prove, some _, some keys =>
+      some (model.completeAfter keys verify prove scheme.relation scheme.naturals
+        scheme.setupRoles inputs.claim inputs.witness)
+    | _, _, _, _, _ => none
 
 /-- The extractor that a constructed algorithm builds from a player, at a budget: the generic
 part of the theory's registry at the key, from the face of a prover to the face of an
@@ -626,8 +630,10 @@ noncomputable def Model.extractor (model : Model vocabulary) (naturals : List Na
 
 /-- The template of straight-line knowledge: the generated verifier, the relation, and the
 extractor that the goal's constructed algorithm builds. A scheme with a setup has none. -/
-noncomputable def knowledge : Template vocabulary := fun model scheme constructed budget =>
-  match scheme.inputs vocabulary, scheme.verifier vocabulary, scheme.setupStage, constructed with
+noncomputable def knowledge : Template vocabulary :=
+    fun deployments model scheme constructed budget =>
+  match scheme.inputs vocabulary deployments, scheme.verifier vocabulary deployments,
+      scheme.setupStage, constructed with
   | some inputs, some verify, none, some algorithm =>
     (model.extractor scheme.naturals inputs.claim inputs.proof algorithm budget).map fun extract =>
       model.knows verify scheme.relation scheme.naturals inputs.claim inputs.proof extract
@@ -636,9 +642,9 @@ noncomputable def knowledge : Template vocabulary := fun model scheme constructe
 /-- The template of existential unforgeability under chosen messages: the generated keys,
 verifier and prover, at a scheme whose setup is a key generation with one signer whose result
 is the prover's witness. A scheme with no setup, or with another, has none. -/
-noncomputable def unforgeability : Template vocabulary := fun model scheme _ _ =>
-  match scheme.signingInputs vocabulary, scheme.verifier vocabulary, scheme.prover vocabulary,
-      scheme.keys vocabulary with
+noncomputable def unforgeability : Template vocabulary := fun deployments model scheme _ _ =>
+  match scheme.signingInputs vocabulary deployments, scheme.verifier vocabulary deployments,
+      scheme.prover vocabulary deployments, scheme.keys vocabulary with
   | some (inputs, signer), some verify, some prove, some keys =>
     some (model.forgery keys verify prove scheme.naturals scheme.setupRoles signer inputs.claim
       inputs.proof)

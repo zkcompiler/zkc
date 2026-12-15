@@ -1,6 +1,5 @@
 module
 
-import Demonstrandum.Statement.Channel
 import Demonstrandum.Bridge.Assembly
 import Demonstrandum.Bridge.Goal
 import DemonstrandumTests.Support.Sources
@@ -10,10 +9,10 @@ import Demonstrandum.Bridge.Worlds
 /-!
 Completeness over a channel. The protocol: the verifier draws a coin and the prover says it
 back, and the decision is told that the two are equal. Deployed over a channel, the generated
-verifier takes no proof: it hears, draws and decides, and the template of completeness runs it
-against the generated prover by the run of two sides. Deployed directly, the verifier would
-draw a coin that no proof can answer, and the direct deployment gives it no verifier, so the
-template gives no game.
+verifier, which the statement layer's reader of the channel gives, takes no proof: it hears,
+draws and decides, and the template of completeness runs it against the generated prover by the
+run of two sides. Deployed with no coin, the verifier would draw a coin that no proof can
+answer, and the reader of the transcript gives it no verifier, so the template gives no game.
 
 The generated programs are written out and decided to be what projection gives. Their meanings
 are processes written by hand, and the run of the two sides is stepped: the verifier draws the
@@ -38,7 +37,7 @@ def library : Library vocabulary where
   supplied := rfl
 
 def install : Assembly vocabulary :=
-  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?])⟩, []⟩
+  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?])⟩, [], []⟩
 
 /-- The verifier draws a coin, the prover says it back, and the decision is told that the two
 are equal. -/
@@ -66,17 +65,21 @@ def deployed (deployment : Deployment) : CheckedScheme :=
 
 def first : Fin (deployed .channel).goals.length := ⟨0, Nat.zero_lt_one⟩
 
-example : (deployed .channel).admitted vocabulary = true := by decide +kernel
+/-- The registry of the statement layer: it reads the transcript and the channel. -/
+abbrev registry : Deployments := .transcriptAndChannel
+
+example : (deployed .channel).admitted vocabulary registry = true := by decide +kernel
 -- Over a channel the verifier takes a tag and the claim, and no proof: the convention offline
 -- refuses it, and the convention over a channel gives the claim and the witness.
-example : ((deployed .channel).inputs vocabulary).isNone = true := by decide +kernel
-example : ((deployed .channel).proverInputs vocabulary).isNone = true := by decide +kernel
-example : (deployed .channel).channelInputs vocabulary = some (.tuple [], .tuple []) := by
+example : ((deployed .channel).inputs vocabulary registry).isNone = true := by decide +kernel
+example : ((deployed .channel).proverInputs vocabulary registry).isNone = true := by
+  decide +kernel
+example : (deployed .channel).channelInputs vocabulary registry = some (.tuple [], .tuple []) := by
   decide +kernel
 example : (deployed .channel).sides = some ([1], [0]) := by decide +kernel
 -- Coverage asks the verifier to run alone in the model's world, which does not answer what it
 -- hears: a goal over a channel is not covered.
-example : install.model.covers (deployed .channel) first = false := by decide +kernel
+example : install.model.covers registry (deployed .channel) first = false := by decide +kernel
 
 /-! ## The generated programs, written out
 
@@ -161,40 +164,41 @@ theorem decision_generated : echoLinked.roleProgram? vocabulary .decide = some l
 theorem speaker_generated : echoLinked.roleProgram? vocabulary (.live [0]) = some linkedSpeaker := by
   decide +kernel
 
-theorem verifier_generated : (deployed .channel).verifier vocabulary = some verify := by
+theorem verifier_generated : (deployed .channel).verifier vocabulary registry = some verify := by
   simp only [CheckedScheme.verifier, CheckedScheme.hearer, CheckedScheme.decision,
     CheckedScheme.claimStage, deployed, List.getLast?_singleton, Option.bind_some,
     decision_generated, hearer_generated]
   rfl
 
-theorem prover_generated : (deployed .channel).prover vocabulary = some prove := by
+theorem prover_generated : (deployed .channel).prover vocabulary registry = some prove := by
   simp only [CheckedScheme.prover, CheckedScheme.speaker, CheckedScheme.claimStage, deployed,
     List.getLast?_singleton, Option.bind_some]
   rw [show CheckedScheme.speakers echoLinked.source.signature = [0] from rfl, speaker_generated]
   rfl
 
-/-- The template of completeness runs the two programs against each other. -/
+/-- The template of completeness reads the deployment's source of coins, the channel, and runs
+the two programs against each other. -/
 theorem played (budget : Budget) :
-    completeness install.model (deployed .channel) none budget =
+    completeness registry install.model (deployed .channel) none budget =
       some (install.model.completeOverChannel verify prove everything [] [1] [0] (.tuple [])
         (.tuple [])) := by
   unfold completeness
-  rw [show (deployed .channel).proverInputs vocabulary = none by decide +kernel,
-    verifier_generated, prover_generated,
-    show (deployed .channel).setupStage = none from rfl,
-    show (deployed .channel).channelInputs vocabulary = some (.tuple [], .tuple []) by
+  rw [show (deployed .channel).deployment.coins = .channel from rfl]
+  dsimp only
+  rw [show (deployed .channel).channelInputs vocabulary registry = some (.tuple [], .tuple []) by
       decide +kernel,
+    verifier_generated, prover_generated,
     show (deployed .channel).sides = some ([1], [0]) by decide +kernel]
   rfl
 
--- The control: deployed directly, the verifier draws a coin that a proof cannot carry, so the
--- direct deployment gives no verifier and the template no game; the goal is not covered.
-example : ((deployed .direct).verifier vocabulary).isNone = true := by decide +kernel
-example (budget : Budget) : (completeness install.model (deployed .direct) none budget) = none := by
-  unfold completeness
-  rw [show (deployed .direct).verifier vocabulary = none by decide +kernel]
-  split <;> simp_all
-example : install.model.covers (deployed .direct) first = false := by decide +kernel
+-- The control: deployed with no coin, the verifier draws a coin that a proof cannot carry, so
+-- the reader of the transcript gives no verifier and the template no game; the goal is not
+-- covered.
+example : ((deployed .direct).verifier vocabulary registry).isNone = true := by decide +kernel
+example (budget : Budget) : completeness registry install.model (deployed .direct) none budget =
+    none :=
+  completeness_of_refused install.model _ (by decide +kernel) (by decide +kernel) none budget
+example : install.model.covers registry (deployed .direct) first = false := by decide +kernel
 
 /-! ## The honest run over the channel -/
 
@@ -319,7 +323,7 @@ theorem complete (player : (install.model.completeOverChannel verify prove every
 
 /-- **The goal of completeness over the channel holds** at the model, with the error zero. The
 model does not cover it (coverage runs the verifier alone), so no assembly states it. -/
-theorem complete_statement : GoalStatement install.model (deployed .channel) first :=
+theorem complete_statement : GoalStatement registry install.model (deployed .channel) first :=
   goalStatement_of_route install.model (deployed .channel) first (template := completeness) rfl
     played (fun _ _ absent => nomatch absent)
     (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (complete player))

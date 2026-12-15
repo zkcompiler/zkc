@@ -67,7 +67,7 @@ example : property (vocabulary := vocabulary) Property.zeroKnowledge = none := b
 
 -- The entries of the release are the generated programs: the store tags these, and no
 -- statement reads them.
-example (size : Nat) : (scheme size).entries vocabulary =
+example (size : Nat) : (scheme size).entries vocabulary Deployments.transcriptAndChannel =
     some ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩ := by
   unfold CheckedScheme.entries
   rw [verifier_generated, prover_generated]
@@ -80,24 +80,24 @@ example : parametersAt linkedRelation [] = [claimG, fieldG] := rfl
 
 -- So both games exist at the scheme, at any model of the vocabulary: the templates read the
 -- generated verifier and prover and the scheme's one relation.
-example (budget : Budget) : soundness m (scheme size) none budget =
+example (budget : Budget) : soundness Deployments.transcriptAndChannel m (scheme size) none budget =
     some (m.sound linkedVerify linkedRelation [] claimG transcriptG fieldG) :=
   soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) none budget
 
-example (budget : Budget) : completeness m (scheme size) none budget =
+example (budget : Budget) : completeness .transcriptAndChannel m (scheme size) none budget =
     some (m.complete linkedVerify linkedProve linkedRelation [] claimG fieldG) :=
   completeness_of_generated m (scheme size) (verifier_generated size) (prover_generated size) rfl
-    (proverInputs size) none budget
+    (by simp [scheme, Deployment.direct]) (proverInputs size) none budget
 
-/-- The scheme deployed so that its verifier is the relation, which takes no tag. -/
-def untagged : CheckedScheme :=
-  { scheme 0 with deployment := { Deployment.direct with
-      verifier := fun _ _ _ _ => some linkedRelation } }
+/-- A registry of the tests whose one reader reads the deployment with no coin into the relation
+as the verifier, which takes no tag. -/
+def untagged : Deployments :=
+  ⟨[{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ => some linkedRelation }]⟩
 
 -- A verifier that takes no tag has no calling convention of the games, so no game of
 -- soundness.
-example (budget : Budget) : soundness m untagged none budget = none :=
-  soundness_of_refused m untagged (by decide +kernel) none budget
+example (budget : Budget) : soundness untagged m (scheme 0) none budget = none :=
+  soundness_of_refused m (scheme 0) (by decide +kernel) none budget
 
 -- Exercise the two runners on arbitrary submissions and initial states
 -- using only the admission checks, before either security proof.
@@ -108,7 +108,8 @@ variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 omit [Field F] [DecidableEq F] [SampleableType F] in
 /-- The verifier of the scheme is the generated one at a covered goal. -/
 theorem verify_of_covered {verify : Resolved}
-    (generated : (scheme (Fintype.card F)).verifier vocabulary = some verify) :
+    (generated :
+      (scheme (Fintype.card F)).verifier vocabulary .transcriptAndChannel = some verify) :
     verify = linkedVerify :=
   Option.some.inj (generated.symm.trans (verifier_generated _))
 
@@ -165,13 +166,15 @@ def extractor : Constructed Resolved :=
 -- The template of straight-line knowledge gives a game at the scheme, at an extractor of the
 -- registry, and none without one.
 example (size : Nat) (budget : Budget) :
-    (knowledge (model F) (scheme size) (some extractor) budget).isSome = true := by
+    (knowledge .transcriptAndChannel (model F) (scheme size) (some extractor) budget).isSome =
+      true := by
   unfold knowledge
   rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
   simp only [Option.isSome_map]
   exact (model F).extractor_straightLine _ _ _ _ budget rfl
 
-example (size : Nat) (budget : Budget) : knowledge (model F) (scheme size) none budget = none := by
+example (size : Nat) (budget : Budget) :
+    knowledge Deployments.transcriptAndChannel (model F) (scheme size) none budget = none := by
   unfold knowledge
   rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
 

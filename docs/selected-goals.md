@@ -41,15 +41,29 @@ an oracle handler as a parameter.
    arguments that a reader would read alike are two requests, and one of them
    is refused. Only then does the registry denote a set of models. The
    registry of an assembly knows only the request of the assembly's names,
-   with no argument, and only when the assembly is valid.
+   with no argument, and only when the assembly is valid. A registry also holds
+   a registry of [deployments](../demonstrandum/Demonstrandum/Statement/Deployment.lean),
+   readers that read the data of a scheme's deployment (the source of the
+   coins of a block, and a provider for each kind of oracle message) into its
+   generated verifier and prover. The registry of an assembly's deployments is
+   the assembly's own: the statement layer's readers, of the transcript and of
+   the channel, first, and then the readers that its units supply (the line's
+   unit supplies the reader of the line), so a statement at an assembly names
+   no registry of deployments, and a unit cannot change what the statement
+   layer's readers read.
 4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
-   is admitted by a Boolean check: every stage typed and erasing, every
-   declared kind of oracle message provided, every reached coin type decoded,
-   the relation of the claim's type, and the setup and the claim's protocol
-   in the shapes that the games take. A model covers a goal position: the
-   generated verifier and the relation, and also the prover for completeness
-   and for unforgeability and the keys after a setup, are checked code that it
-   runs at the scheme's naturals; the calling convention of the
+   is admitted at a registry of deployments by a Boolean check: every stage
+   typed and erasing, every declared kind of oracle message given a provider,
+   what the claim's hearer needs of its coins, read off its demand at the
+   scheme's naturals, within the deployment (its widest block within the
+   capacity of the source of coins, and every coin type that it draws decoded
+   by the registry's reader of the deployment; over the line, within the bytes
+   of a slot), the relation of the claim's type, the setup and the claim's
+   protocol in the shapes that the games take, and a verifier generated. A
+   model covers a goal position: the generated verifier and the relation, and
+   also the prover for completeness and for unforgeability and the keys after
+   a setup, are checked code that it runs at the scheme's naturals; the
+   calling convention of the
    [game](../demonstrandum/Demonstrandum/Statement/Games.lean) holds; a goal of
    knowledge has a constructed extractor; every constructed algorithm names a
    part of the theory's registry and every problem is the model's; and every
@@ -62,8 +76,10 @@ an oracle handler as a parameter.
    underflow, division by zero or an unknown counter fails coverage even
    inside a product by zero.
 5. `Assembly.statement` is the statement with admission (`Stated`) at the
-   registry of the assembly's one model. The one model must cover the goal, as
-   in step 4, and the
+   registry of the assembly's one model, with the assembly's registry of
+   deployments. The equal-ratio assembly's units supply no reader, so its
+   registry of deployments is the statement layer's. The one
+   model must cover the goal, as in step 4, and the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
    hold in it. A scheme has one relation, which every template reads, so two
    goals cannot claim two relations. Four failures stay apart: a malformed
@@ -166,7 +182,7 @@ from a reset, separate instances and a projection that discards its input.
 
 ## Scope
 
-The example uses generated code, deployed directly, and classical, typed oracle
+The example uses generated code, deployed with no coin, and classical, typed oracle
 access. The verifier and the prover take a byte tag but the oracle input omits
 it. The example uses no serialization, deployed hash, quantum queries, setup or
 reduction.
@@ -182,4 +198,5 @@ for generated programs are separate.
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
 the line, is not selected: its proof composes the record of the loop from the round's record,
 and it rests on open [holes](holes.md), of the ties between the folds and the code that
-projection gives, of code that cannot stop and of the draw of slots.
+projection gives, of code that cannot stop, of the draw of slots, of the entry at a table of
+one service and of the transfer of the trivial provider.
