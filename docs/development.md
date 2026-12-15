@@ -237,7 +237,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Theory.Line.Verifier` | the verifier of a line as a scored replay, its acceptance with no relation in it, the trivial backward map, the equation of the guarded reader's score with it, and an interaction and its round-by-round record read through a map of claims |
 | `Demonstrandum.Theory.Interaction.Reads` | a hearing process of other values that is a hearing process of values read node by node, with a reader at each node that hears; the translation of a path along the reads; the bound on blocks, the error of a block with its largest value and the round-by-round record of soundness, carried from the process of values to the process of other values; the hearing through one reader at every node as one instance |
 | `Demonstrandum.Bridge.Line` | the bound of a check on hashed lines, for every public-coin interaction with a round-by-round record, a bound on its blocks and an injective line |
-| `Demonstrandum.Bridge.Deployed` | the chain from the deployed route of a provider to the statement of a goal: the entry of the game of soundness of a generated verifier into the non-interactive game of the compiled interaction, the deployed route from it, and the statement of a goal of soundness from that route for every provider; an interaction with no oracle message as one at names with no label, whose ideal game routes to its state restoration; the entry at a table of one service (over a hole); from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of its game of soundness and the statement of its goal as the deployed route at the trivial provider; and the tree provider's loss as an error of a goal |
+| `Demonstrandum.Bridge.Deployed` | the chain from the deployed route of a provider to the statement of a goal: the entry of the game of soundness of a generated verifier into the non-interactive game of the compiled interaction, the deployed route from it, and the statement of a goal of soundness from that route for every provider; an interaction with no oracle message as one at names with no label, whose ideal game routes to its state restoration; the entry at a table of one service; from one equation of the run of a scheme's verifier with the acceptance of the line, the bound of its game of soundness and the statement of its goal as the deployed route at the trivial provider; and the tree provider's loss as an error of a goal |
 | `Demonstrandum.Bridge.Chunks` | the frames of byte chunks: a length before each chunk |
 | `Demonstrandum.Bridge.Coins` | the uniform sampler of every coin type, from the samplers of the primitive coin types: a Boolean, a bounded natural with a positive bound, a primitive type, a sequence position by position and a tuple |
 | `Demonstrandum.Source.Hears` | the hearing of a description as a fold of its hearer, strict, at the interpreter's own nodes, which takes how a heard message is read, over universal values and over chunks of bytes; the hearing of a linked description; the bound of the values heard by a hearer of heard values, handles and draws, and by the public verifier of a linked description with such a hearer |
@@ -320,12 +320,11 @@ completeness.
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, the entry at a table of one service of the game of soundness of a verifier on hashed
-lines into the non-interactive game at the trivial provider, and one about totality: that no
-path of the meaning of code that the check of totality admits ends with a stop.
+tree, and one about totality: that no path of the meaning of code that the check of totality
+admits ends with a stop.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
 a decoder of a primitive coin type at a width that the deployment's format names, with the bias

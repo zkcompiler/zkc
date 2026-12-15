@@ -38,11 +38,12 @@ trivial provider (`Provider.trivialTransfer`) carries the rest. So the statement
 verifier on hashed lines (`OracleTable.goal_of_reads`) is the deployed route at the trivial
 provider, not a route beside it.
 
-SKELETON: real but for one hole. Owed: that the player built by the entry at a table of one
-service keeps to the budget and wins as often (`OracleTable.trivial_entry_le`). The entry of a
-provider that is not trivial is not stated: it needs a model whose services answer the
-provider's primitive beside the line's hash, a unit that gives the opening check as code, and
-the equation of the run of a verifier that reads an opening, none of which exists yet.
+SKELETON: real. The bound and the goal of a verifier on hashed lines rest on the bound of the
+transfer of the trivial provider (`Provider.trivial_committed_le`), which is owed where it is
+stated. The entry of a provider that is not trivial is not stated: it needs a model whose
+services answer the provider's primitive beside the line's hash, a unit that gives the opening
+check as code, and the equation of the run of a verifier that reads an opening, none of which
+exists yet.
 -/
 
 namespace Demonstrandum
@@ -251,6 +252,53 @@ theorem Interaction.plain_accepts_ideal {Salt Payload : Empty → Type}
   · simp [Interaction.plain, accepted, NamedInteraction.ideal, NamedInteraction.acceptance,
       AskingInteraction.answered, NamedInteraction.over, decideWith]
 
+/-- A hearing process and its reading at heard values with no label, positioned with no handle
+and with a unit beside its transcript, hear alike through the plain heard value. -/
+theorem Hearing.along_plain_positioned {Handle : Empty → Type} :
+    (hearing : Hearing Message CoinType Coin Transcript) →
+    Hearing.Along (Heard.plain (Label := Empty) (Handle := Handle))
+      (fun transcript => ((transcript, ([] : Handles Empty Handle)), ())) hearing
+      (((hearing.reading fun heard =>
+          some (Heard.plainValue (Handle := Name Empty) heard)).positioned
+        ([] : Handles Empty Handle)).map fun transcript => (transcript, ()))
+  | .done transcript => .done transcript
+  | .reject => .reject
+  | .hear next => .hear fun message => Hearing.along_plain_positioned (next message)
+  | .coin type next => .coin type fun value => Hearing.along_plain_positioned (next value)
+
+/-- The hearing of an interaction and the hearing that the trivial provider compiles from the
+interaction with no label hear alike through the plain heard value: the compiled transcript
+holds no handle, and nothing is opened. -/
+theorem Interaction.trivial_along {ι : Type} {prim : OracleSpec.{0, 0} ι}
+    (interaction : Interaction Message CoinType Coin Claim Transcript Unit) (most : Empty → Nat)
+    (claim : Claim) :
+    Hearing.Along (Heard.plain (Label := Empty) (Handle := Empty.elim))
+      (fun transcript => (((transcript, []), ()) : (Transcript × Handles Empty Empty.elim) ×
+        (Provider.trivial prim Message CoinType Coin).Opened))
+      (interaction.hearing claim)
+      (((Provider.trivial prim Message CoinType Coin).compile most interaction.plain).hearing
+        claim) := by
+  rw [Provider.trivial_hearing]
+  exact Hearing.along_plain_positioned (interaction.hearing claim)
+
+open Classical in
+/-- The verdict of soundness of the interaction with no label compiled at the trivial provider,
+at a transcript with no handle and nothing opened, in any world of the primitive: the
+interaction accepts a claim that is not valid. -/
+theorem Interaction.trivial_verdict {ι τ : Type} {prim : OracleSpec.{0, 0} ι}
+    (interaction : Interaction Message CoinType Coin Claim Transcript Unit) (most : Empty → Nat)
+    (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop) (left : τ)
+    (claim : Claim) (path : Path (Heard Message Empty Empty.elim) CoinType Coin)
+    (transcript : Transcript) :
+    (Provider.trivial prim Message CoinType Coin).verdict most interaction.plain world valid left
+        claim path ((transcript, []), ()) () =
+      pure (decide (interaction.accepts claim transcript () ∧ ¬ valid claim)) := by
+  unfold Provider.verdict
+  rw [Provider.trivial_decision most _ claim _ ⟨fun asked => asked.1.elim⟩]
+  by_cases accepted : interaction.accepts claim transcript ()
+  · simp [Interaction.plain, accepted, NamedInteraction.over, decideWith]
+  · simp [Interaction.plain, accepted, NamedInteraction.over, decideWith]
+
 end
 
 @[expose] public section
@@ -363,26 +411,52 @@ end
 
 public section
 
-variable {v : Vocabulary} [DecidableEq X] [DecidableEq Message] [DecidableEq Claim]
-  [∀ type, SampleableType (Coin type)]
+/-- The line of plain heard values writes a claim and values heard as plain as the given writer
+writes the claim and the values. -/
+theorem Line.plain_write (write : Claim × List Message → X) (canonical : Function.Injective write)
+    (claim : Claim) (heard : List Message) :
+    (Line.plain write canonical).write (claim, heard.map .plain) = write (claim, heard) := by
+  simp [Line.plain, Line.ofInjective, Function.comp_def, Heard.plainValue]
 
-set_option warn.sorry false in
-/-- The entry at a table of one service keeps to the budget and wins as often. The game of
-soundness of a verifier whose run, from the state of any cache of the table and at what a
-player gives, does not reject exactly where the line accepts what is read of it, and whose
+/-- Draws and cells asked beside the primitive of nothing, in the world of a game with a table
+beside draws and that primitive, are answered as the world of the table beside draws alone
+answers them: the state of the primitive of nothing is the unit. -/
+theorem simulateQ_besidePrimitive [DecidableEq X] {Seed : Type} [SampleableType Seed]
+    (noted : X → Unit → Unit) {α : Type} (computation : OracleComp (unifSpec + Table X Seed) α) :
+    simulateQ (tableWorld (drawsAnd emptyWorld) noted)
+        (simulateQ (besidePrimitive []ₒ) computation) =
+      simulateQ (tableWorld ownDraws fun _ state => state) computation := by
+  refine QueryImpl.simulateQ_simulateQ_eq_of_apply (fun asked => ?_) computation
+  rcases asked with draw | key
+  · change simulateQ _ (liftM (((unifSpec + []ₒ) + Table X Seed).query (.inl (.inl draw)))) = _
+    rw [simulateQ_spec_query]
+    rfl
+  · change simulateQ _ (liftM (((unifSpec + []ₒ) + Table X Seed).query (.inr key))) = _
+    rw [simulateQ_spec_query]
+    rfl
+
+variable {v : Vocabulary} [DecidableEq X] [∀ type, SampleableType (Coin type)]
+
+/-- The entry at a table of one service keeps to the budget and wins at least as often. The
+game of soundness of a verifier whose run, from the state of any cache of the table and at what
+a player gives, does not reject exactly where the line accepts what is read of it, and whose
 relation holds of the claim exactly where the claim read is valid: the built player asks a cell
 for each operation of the table's service that the given player performs, and wins the
 non-interactive game of the interaction with no label, at the trivial provider over the line of
 plain heard values, at least as often.
 
-HOLE(deployed.entry): the carrying of `Route.Carried` with the table's handler and the map of
-draws and cells beside the primitive: each operation is answered alike under the projection of
-the table's cache (`OracleTable.step`), the referees agree (the verifier's run by `reads`, the
-replay of the hearing of the interaction with no label as the line's replay through the values
-of heard values, the decision by `Interaction.plain_accepts_ideal` and the relation by
-`related`), a game of soundness is won only where the verifier does not reject
-(`Model.sound_le_unrejected`); and the budget by `OracleTable.within_budget`, the map beside
-the primitive asking one cell for each cell. -/
+The game of soundness is won only where the verifier does not reject
+(`Model.sound_le_unrejected`). The game in which it does not reject is carried by the table's
+handler (`OracleTable.advantage`) onto the game over the table whose referee is the verifier of
+the line against the cache: by `reads` and `related` its referee is the line's score. Asked
+beside the primitive of nothing, the draws and cells are answered alike
+(`simulateQ_besidePrimitive`), and the non-interactive game's referee, at what a proof that
+reads as messages is heard as, is the line's score: the compiled hearing replays the values
+heard as plain values (`Interaction.trivial_along`) at the cells of their line, and its verdict
+is the interaction's acceptance of a claim that is not valid (`Interaction.trivial_verdict`).
+A proof that does not read as messages loses the first game and may win the second, so the
+second is won at least as often, not as often. The budget is the table's
+(`OracleTable.within_budget`), each cell beside the primitive asked as one cell. -/
 theorem OracleTable.trivial_entry_le (drawing : Drawing CoinType Coin)
     (a : OracleTable v X drawing.Seed) (installed : a.assembly.valid = true)
     (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
@@ -408,8 +482,87 @@ theorem OracleTable.trivial_entry_le (drawing : Drawing CoinType Coin)
       target.within (fun key => if key = cells then budget a.charge else 0)
         (a.toTrivial read player)) ∧
     ∀ budget player, source.within budget player →
-      source.advantage player ≤ target.advantage (a.toTrivial read player) :=
-  sorry
+      source.advantage player ≤ target.advantage (a.toTrivial read player) := by
+  dsimp only
+  let finish : Claim × Option (List Message) →
+      StateT (OracleTable.TableState X drawing.Seed) ProbComp Bool :=
+    fun input => StateT.mk fun state =>
+      (fun won => (won, state)) <$> lineScore interaction drawing write valid input state.2
+  refine ⟨fun budget player held => ?_, fun budget player held => ?_⟩
+  · have inner := a.within_budget id _ finish read budget player held
+    intro input entry member
+    change entry ∈ (cells, Sum.isRight) :: ([] : List (Key × _)).map _ at member
+    rcases member with _ | ⟨_, ⟨⟩⟩
+    have bounded := (isQueryBoundP_map_iff _ _ _).1 (inner input _ (List.mem_singleton_self _))
+    refine (isQueryBoundP_map_iff _ _ _).2
+      (bounded.simulateQ_of_step (fun asked counted => ?_) (fun asked uncounted => ?_))
+    · rcases asked with draw | key
+      · simp at counted
+      · exact (isQueryBoundP_query_iff _ _ _).2 fun _ => Nat.one_pos
+    · rcases asked with draw | key
+      · exact (isQueryBoundP_query_iff _ _ _).2 fun counted => by simp at counted
+      · simp at uncounted
+  · refine (a.model.sound_le_unrejected player).trans
+      (le_of_eq_of_le (a.advantage id installed Function.injective_id _ finish read ?_ _) ?_)
+    · intro given cache
+      have scored : (finish (read given)).run' ((), cache) =
+          lineScore interaction drawing write valid (read given) cache := by
+        simp [finish, StateT.run'_eq]
+      rw [scored, lineScore_eq, ← reads given cache,
+        show OracleTable.project id cache = cache from rfl]
+      simp only [StateT.run'_eq, StateT.run_bind, StateT.run_map, map_bind, Functor.map_map]
+      rw [map_eq_bind_pure_comp]
+      refine bind_congr fun ended => ?_
+      simp only [StateT.run_pure, map_pure, Function.comp_apply]
+      congr 2
+      exact decide_eq_decide.mpr (not_congr (related given).symm)
+    · refine le_of_eq_of_le (Game.search_advantage _ _ _ _ _
+        (fun u => read <$> translated (a.handler id) () player u))
+        (le_of_le_of_eq ?_ (Game.search_advantage _ _ _ _ _ (a.toTrivial read player)).symm)
+      simp only [OracleTable.toTrivial, simulateQ_map, StateT.run_map, simulateQ_besidePrimitive,
+        bind_map_left]
+      refine prEvent_bind_mono_of_forall_le _ _ _ _ _ fun played => ?_
+      obtain ⟨given, own, cache⟩ := played
+      dsimp only
+      generalize read given = input
+      obtain ⟨stated, _ | heard⟩ := input
+      · have nothing : (finish (stated, none)).run' (own, cache) = pure false := by
+          simp [finish, lineScore, StateT.run'_eq]
+        rw [nothing]
+        simp
+      · refine le_of_eq (congrArg
+          (fun computation : ProbComp Bool => Pr{let won ← computation}[won = true]) ?_)
+        have along := replay_along
+          (m := StateT (Unit × (Table X drawing.Seed).QueryCache) ProbComp) drawing.draw
+          (fun before => (tableWorld (K := X) (drawsAnd emptyWorld) fun _ state => state)
+            (.inr ((Line.plain write canonical).write (stated, before)))) heard
+          (Interaction.trivial_along (prim := []ₒ) interaction (fun label => label.elim) stated) []
+        rw [List.map_nil] at along
+        simp only [plainSubmission, Option.getD_some]
+        rw [along]
+        simp only [finish, StateT.run'_eq, StateT.run_mk, StateT.run_bind, StateT.run_get,
+          pure_bind, map_bind, bind_map_left, Functor.map_map, lineScore]
+        have tabled : Prod.map id Prod.snd <$> (replay drawing.draw (fun heard =>
+            (tableWorld (K := X) (drawsAnd emptyWorld) fun _ state => state)
+              (.inr ((Line.plain write canonical).write (stated, heard.map .plain))))
+            (interaction.hearing stated) [] heard).run (own, cache) =
+            (replay drawing.draw
+              (fun before => (X →ₒ drawing.Seed).randomOracle (write (stated, before)))
+              (interaction.hearing stated) [] heard).run cache := by
+          rw [replay_eq_simulateQ, replay_eq_simulateQ
+            (cell := fun before => (X →ₒ drawing.Seed).randomOracle (write (stated, before)))]
+          refine map_run_simulateQ_eq_of_query_map_eq _ _ Prod.snd (fun before state => ?_) _
+            (own, cache)
+          change Prod.map id Prod.snd <$> ((tableWorld (K := X) (drawsAnd emptyWorld)
+            fun _ state => state) (.inr ((Line.plain write canonical).write
+              (stated, before.map .plain)))).run state = _
+          rw [Line.plain_write, tableWorld_run_inr, Functor.map_map]
+          exact id_map _
+        rw [← tabled, Functor.map_map, map_eq_bind_pure_comp]
+        refine bind_congr fun result => ?_
+        rcases result with ⟨_ | ⟨path, transcript⟩, state⟩
+        · simp [lineOutcome]
+        · simp [Interaction.trivial_verdict, lineOutcome]
 
 end
 

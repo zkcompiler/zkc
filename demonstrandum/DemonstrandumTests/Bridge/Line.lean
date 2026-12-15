@@ -28,12 +28,12 @@ input and every cache, so it has the bound, and a player that asks nothing attai
 Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
 a cache, does not reject exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
-of the table, by the deployed route at the trivial provider (over two holes: the entry at a
-table of one service and the transfer of the trivial provider). The verifier is a straight line
-of code and its line is the meaning of one function: it exercises every hypothesis of the
-theorem from a verifier's run to a goal's statement, and it is no verifier that reads frames
-under a package. The same code with a stop in place of its first rejection does not have the
-equation: a stop is no rejection, and the verifier of the line gives nothing there.
+of the table, by the deployed route at the trivial provider (over one hole: the transfer of
+the trivial provider). The verifier is a straight line of code and its line is the meaning of
+one function: it exercises every hypothesis of the theorem from a verifier's run to a goal's
+statement, and it is no verifier that reads frames under a package. The same code with a stop
+in place of its first rejection does not have the equation: a stop is no rejection, and the
+verifier of the line gives nothing there.
 
 The verdict of a stop: the game of soundness counts a stop for no one, and the game in which
 the verifier does not reject a false claim counts it for the player. A player that gives a
@@ -495,6 +495,13 @@ theorem related (given : ElAll carrier [.bytes, .bytes, .bytes]) :
       relates I linkedRelation [] [.bytes given.2.1, encode carrier (.tuple []) witnessed] :=
   ⟨fun empty => ⟨(), (relates_iff given.2.1).mpr empty⟩,
     fun ⟨_, held⟩ => (relates_iff given.2.1).mp held⟩
+
+/-- The entry at the table, at the verifier's one equation and its relation: the built player
+keeps to the budget and wins the non-interactive game at the trivial provider at least as
+often. -/
+example := table.trivial_entry_le (Drawing.oneCoin Bool) installed linkedVerify linkedRelation []
+  .bytes .bytes (.tuple []) guess (fun claim => claim = []) line line_injective reading related
+  reads
 
 /-- The bound of the game of soundness of the scheme's verifier. -/
 theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes .bytes
