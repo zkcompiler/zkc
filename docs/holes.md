@@ -73,7 +73,7 @@ hole changes that list.
 
 ## The holes
 
-Ten holes are open. Three are about projection on the class: that it gives every program,
+Eleven holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the coupling of one play of the committed game of a provider all of
@@ -92,15 +92,19 @@ stated. One is about totality: that no path of the meaning of code that the chec
 admits ends with a stop, at any reply; a run under the model's world is one way of replying, so
 the totality of an admitted verifier rests on it, and so do the totality of the hearer and the
 reading of the decision of a scheme deployed over the line. One is the tie of the program of
-the speaking group of the repeated round, at a count of rounds that is a variable, to the
-prover of the scheme's record of completeness, on which its goal of completeness rests; at a
-count that is a number the tests prove it. The goal of soundness of a scheme deployed over the
-line rests on the draw of a block of slots; its goal of completeness does not. The transfer of
-the trivial provider, on which the deployed bound of an interaction with no oracle message and
-the goal of a verifier on hashed lines rest, is proved (`Provider.trivial_committed_le`), and
-so is the law of the sender of the line, the prover that the line's reader gives: its run is
-the speaking group's program under the writer of a proof of the theory
-(`senderInstance_process`).
+the speaking group of the repeated round, at a count of rounds and a top value of a challenge
+that are variables, to the prover of the scheme's record of completeness, on which its goal of
+completeness rests; at naturals that are numbers the tests prove it. One is the bound of a
+search game of a table whose referee, the verdict of a run at the world, wins only where the run
+leaves a missing seed and at most a number of new cells; the goal of completeness of a scheme
+deployed over the line where a slot can miss a coin rests on it, and so does the goal of
+completeness of the repeated round. The goal of soundness of a scheme deployed over the line
+rests on the draw of a block of slots; its goal of completeness where no slot misses a coin rests
+on none of these. The transfer of the trivial provider, on which the deployed bound of an
+interaction with no oracle message and the goal of a verifier on hashed lines rest, is proved
+(`Provider.trivial_committed_le`), and so is the law of the sender of the line, the prover that
+the line's reader gives: its run is the speaking group's program under the writer of a proof of
+the theory (`senderInstance_process`).
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -108,12 +112,13 @@ the speaking group's program under the writer of a proof of the theory
 | `provider.extracting` | `Provider.extracting_broken_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that after one play of the given player in the world of a package's committed game, the probability that the replay reaches a transcript of the interaction, and an opening after it, at which the check's table breaks the provider at the commitments of the transcript, seen at the logs at which the play took note of them, is at most the advantage in the provider's game at one opening of the player built for the transfer of a provider whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin: the built player declares the commitments as the play takes note of them, answers the cells of the interaction alike from a table of its own, and the cells of the opening phase alike under the map to the cells of the provider's game, which is one to one and which a later walk does not change; each walk of the built player draws cells of the interaction that the play draws later or never, so the two plays are related through the play that walks its own table before each cell |
 | `provider.tree` | `Provider.tree_bounded` | `demonstrandum/Demonstrandum/Theory/Provider/Tree.lean` | that the game of the provider of a binary hash tree at one opening, under the hash drawn as it is asked, with the depth bounded at each label that is opened, is bounded by its loss: the potential argument of the binding of a commitment package over the state of the hash, with the invariant `TreeKept` and the potential `treePotential`; a query drawn afresh keeps the invariant unless its digest is one of the log, a child of a node hashed before or a root noted, and where it holds every query of a path verified against a root is in the root's log, so the leaf answered is the leaf extracted |
 | `provider.entry` | `ProviderTable.provider_entry_le` | `demonstrandum/Demonstrandum/Bridge/ProviderEntry.lean` | that the game of soundness of a verifier whose run does not reject at most as often as an interaction compiled by a provider, replayed on the line at what is read of the proof, is accepted in the world of the provider's primitive, is carried onto the non-interactive game of the compiled interaction within the budget: as the entry at a table of one service, with the handler of the built player carrying the line's cells onto the line's table and the primitive's queries onto its random function, each operation by the step of its service, and the two verdicts compared at each proof and pair of caches that both games reach |
+| `completeness.missing` | `search_missing` | `demonstrandum/Demonstrandum/Bridge/Completeness.lean` | that a search game of a table whose referee is the verdict of a run at the world, and wins only where the run leaves a cache that holds a missing seed and at most `extra` cells that the player did not ask, is won by a player within a budget with at most the queries of the random function that the budget allows and `extra`, times the chance of a missing seed: the game is the table's search (`OracleTable.advantage`), whose player asks at most that many cells (`OracleTable.within_budget`), and a potential of the chance times the cells drawn afresh over the player's run and the referee's bounds the chance of a missing seed with at most that many cells (`OracleComp.prEvent_bind_and_le_of_potential`); a referee that asks one fresh cell and wins at a missing seed attains the bound with one cell and is above it with none, and a referee that writes a missing seed into the cache is above it, which shows that the count and the run are needed (`demonstrandum/DemonstrandumTests/Bridge/Missing.lean`) |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
 | `total.stopFree` | `meaning_neverStops` | `demonstrandum/Demonstrandum/Semantics/Checked/Stops.lean` | that no path of the meaning of checked code that the check of totality admits, at naturals of its count and values that read at its parameters, ends with a stop, at every reply: an induction over the code on the pattern of the law of checked code (`meaning_safe`), where an exit, a function and a natural stop only where the check refuses them, and an operation, a branch, a loop, a search, a call and a package stop only where the code that they reach does; that no run under a world ends with a stop follows (`Model.runs_no_stop`) |
-| `repeated.speaks` | `speaker_ties` | `schemes/QuodSchemes/RepeatedRound/Completeness.lean` | that the program that projection gives of the speaking group of the repeated round, at every count of rounds and the addresses of its two roles, run against a chooser of coins, says the path of the honest run of the hearer with the prover of the record of completeness of the loop: at each round the prover's bit said and one Boolean coin heard; an induction over the rounds with the steps of the interpreter at the loop, on the pattern of the hearer's tie to the fold of its hearer |
+| `repeated.speaks` | `speaker_ties` | `schemes/QuodSchemes/RepeatedRound/Completeness.lean` | that the program that projection gives of the speaking group of the repeated round, at every count of rounds, every top value of a challenge and the addresses of its two roles, run against a chooser of coins, says the path of the honest run of the hearer with the prover of the record of completeness of the loop: at each round the prover's value below the size said and one coin below the size heard; an induction over the rounds with the steps of the interpreter at the loop, on the pattern of the hearer's tie to the fold of its hearer |
 
 ## Bodies that stand in
 

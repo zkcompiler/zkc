@@ -222,7 +222,7 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Nine holes are open in the two libraries, and the list is the nine and what is over them.
+Ten holes are open in the two libraries, and the list is the ten and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
@@ -235,6 +235,8 @@ the player built in the ideal game is proved. One is the bound of
 the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
 the provider's theorem over it. One is the bound of the entry at a table of two services
 (`ProviderTable.provider_entry_le`), with the entry over it (`ProviderTable.providerEntry`).
+One is the bound of a search game of a table whose referee wins only where a run at the world
+leaves a missing seed (`OracleTable.search_missing`).
 Three are about projection: that the hearing and the decision
 of a description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
@@ -252,6 +254,7 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Drawing.slots,
  Demonstrandum.Model.runs_no_stop,
  Demonstrandum.Model.total_of_stopFree,
+ Demonstrandum.OracleTable.search_missing,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,

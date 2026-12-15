@@ -28,10 +28,12 @@ coins of a block alone (`Hearing.coinsAtMost`) is what is permitted where every 
 Where the width is at most the capacity and the decoder never misses, the coins of a block are
 always drawn (`Hearing.blockFrom_slotDraw_isSome_of_permits`): no block runs past the slots.
 
-The miss of a block is local (`slotDraw_failure`): where a block is permitted with a number of
-coins left within the capacity and each type that is ok misses with at most a chance, a uniform
-seed gives no coins with at most that number times the chance. A type that is not ok bounds
-nothing: a decoder may miss at it always, and a coin type wider than every slot is such a type.
+The slot at an index within the capacity of a uniform seed is a uniform chunk, so a uniform seed
+gives no coin there exactly as often as the decoder misses (`slotDraw_miss`). The miss of a block
+is local (`slotDraw_failure`): where a block is permitted with a number of coins left within the
+capacity and each type that is ok misses with at most a chance, a uniform seed gives no coins with
+at most that number times the chance. A type that is not ok bounds nothing: a decoder may miss at
+it always, and a coin type wider than every slot is such a type.
 
 SKELETON: real for the draw, the bias and the miss of a slot, the static bound and the miss of a
 block. Owed, at the end: that a block of slots is within the bias to the power of the capacity
@@ -263,6 +265,35 @@ power of the capacity. -/
 end
 
 public section
+
+/-- An event of a first draw is not changed by a second draw that it does not read. -/
+theorem prEvent_bind_unused {α β : Type} (first : ProbComp α) (second : ProbComp β)
+    (event : α → Prop) :
+    Pr{let x ← first; let _ ← second}[event x] = Pr{let x ← first}[event x] := by
+  have drop : ∀ x, Pr{let _ ← second}[event x] = Pr{let y ← (pure x : ProbComp α)}[event y] :=
+    fun x => by
+      rw [map_eq_bind_pure_comp]
+      exact OracleComp.prEvent_bind_const _ _
+  simpa only [prEvent_norm] using prEvent_bind_congr_of_forall first (fun _ => second)
+    (fun x => (pure x : ProbComp α)) (fun x _ => event x) (fun _ y => event y) drop
+
+/-- **The miss of a slot at an index within the capacity**: a uniform seed gives no coin there
+exactly as often as a uniform chunk decodes to none, since the slot at that index of a uniform
+seed is a uniform chunk, whatever the other slots are. -/
+theorem slotDraw_miss (Chunk : Type) [SampleableType Chunk] (capacity : Nat)
+    (decode : (type : CoinType) → Chunk → Option (Coin type)) {index : Nat}
+    (inside : index < capacity) (type : CoinType) :
+    Pr{let seed ← $ᵗ (Fin capacity → Chunk)}[slotDraw Chunk capacity decode index type seed = none] =
+      slotMiss Chunk decode type := by
+  obtain ⟨others, rfl⟩ : ∃ others, capacity = others + 1 := ⟨capacity - 1, by omega⟩
+  have split := SampleableType.prEvent_uniformSample_pair_of_bijective
+    (g := fun (chunk : Chunk) (rest : Fin others → Chunk) =>
+      (Fin.insertNth (⟨index, inside⟩ : Fin (others + 1)) chunk rest : Fin (others + 1) → Chunk))
+    (Fin.insertNthEquiv (fun _ : Fin (others + 1) => Chunk) ⟨index, inside⟩).bijective
+    (fun seed => slotDraw Chunk (others + 1) decode index type seed = none)
+  rw [← split]
+  simp only [slotDraw_of_lt decode type _ inside, Fin.insertNth_apply_same]
+  exact prEvent_bind_unused _ _ (fun chunk => decode type chunk = none)
 
 /-- **The miss of a block of slots.** Where a profile permits a block with a number of coins left
 within the capacity, and each type that is ok misses with at most a chance, a uniform seed gives

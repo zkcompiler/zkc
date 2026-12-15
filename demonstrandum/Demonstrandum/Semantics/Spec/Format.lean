@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Spec.Value
 public import Quod.Bytes.Natural
+public import Quod.Datum.NatExpr
 
 /-!
 # The formats of values, and a coin from bytes
@@ -188,10 +189,6 @@ termination_by structural types => types
 end
 
 /-! ## A coin from bytes -/
-
-/-- The number of bits of a natural: none for zero. -/
-def bitLength (value : Nat) : Nat :=
-  if value = 0 then 0 else value.log2 + 1
 
 /-- A natural of `count` bytes from the front of bytes, the low byte first: nothing where
 there are fewer. -/

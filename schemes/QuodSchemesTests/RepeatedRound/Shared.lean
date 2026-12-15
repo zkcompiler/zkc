@@ -10,7 +10,10 @@ decision asks a challenge of a random oracle, and the round and the loop of roun
 repeated round. Each is its linked description with its typing; its interaction is computed
 from the description, at a reader of what is heard and at the answers of what its decision asks.
 
-The control: a description whose check is not linked is not supported, so it is not an export.
+The controls: a description whose check is not linked is not supported, so it is not an export;
+and a round whose challenge's size is a bare natural does not check, since a bounded type must be
+inhabited by its form and a bare natural may be zero, while the same round at the size one more
+than a natural checks.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Shared
@@ -38,11 +41,38 @@ noncomputable def equalRatioInteraction (F : Type) [Field F] [DecidableEq F] [Sa
   Exported.interaction (QuodSchemes.EqualRatio.interpretation F)
     (decode (QuodSchemes.EqualRatio.interpretation F).carrier) answers equalRatio []
 
-/-- The interaction of the loop of rounds at a number of rounds, under any interpretation of the
-vocabulary, heard through the decoding of values. -/
+/-- The interaction of the loop of rounds at a number of rounds and a top value of a challenge,
+under any interpretation of the vocabulary, heard through the decoding of values. -/
 def repeatedInteraction (I : Interpretation QuodSchemes.RepeatedRound.vocabulary)
-    (answers : QueryImpl (Asks I) Id) (count : Nat) :=
-  Exported.interaction I (decode I.carrier) answers repeated [count]
+    (answers : QueryImpl (Asks I) Id) (count top : Nat) :=
+  Exported.interaction I (decode I.carrier) answers repeated [count, top]
+
+/-- The round at a challenge whose size is a type, with the check's signature at it. -/
+def roundAt (challenge : Ty) : Description :=
+  { QuodSchemes.RepeatedRound.round with
+    signature := { QuodSchemes.RepeatedRound.round.signature with
+      roles := [⟨false, challenge, QuodSchemes.RepeatedRound.unit, ⟨[], []⟩, [Core.send.key], []⟩,
+        QuodSchemes.RepeatedRound.verifier]
+      transcript := .tuple [challenge, challenge] }
+    slots := [⟨1, [.bool, challenge, challenge], .bool, ⟨[], []⟩⟩]
+    body := .mk [.send 0 challenge 1, .coin 1 challenge,
+      .shared (.call .bool 0 [.parameter 0] [4, 1, 0]),
+      .shared (.compute QuodSchemes.RepeatedRound.unit (.tuple []))] [1, 0, 0] }
+
+/-- Whether a description checks. -/
+def checks (description : Description) : Bool :=
+  match description.typed with
+  | .ok _ => true
+  | .error _ => false
+
+-- The round is the round at its challenge, one more than its natural, and it checks.
+example : roundAt (QuodSchemes.RepeatedRound.challenge 0) = QuodSchemes.RepeatedRound.round := rfl
+example : checks (roundAt (QuodSchemes.RepeatedRound.challenge 0)) = true := by decide +kernel
+
+-- The control at the lower edge: at a challenge whose size is the bare natural, which may be
+-- zero, the round does not check: neither the value said nor the coin is of a type inhabited by
+-- its form.
+example : checks (roundAt (.bounded (.parameter 0))) = false := by decide +kernel
 
 -- The control: the round with no check linked to its slot is not supported.
 example : ¬ Supported QuodSchemes.RepeatedRound.vocabulary

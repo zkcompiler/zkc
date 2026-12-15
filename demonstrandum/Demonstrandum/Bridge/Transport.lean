@@ -32,9 +32,17 @@ verifier's run is stated with. The claim of the line is the tag with the claim: 
 of the line is the interaction of the claim, read through the second projection. Two lists of
 naturals give no common cell (`taggedLine_naturals`).
 
+A bounded coin is read from the low bytes of a slot, as many as its bits need, kept to those
+bits, and a value not below the size is rejected. So a slot of uniform bytes misses a bounded
+coin with the share of the values of its bits that are not below the size (`slotMiss_bounded`):
+never where the size is a power of two (`slotMiss_bounded_pow`), and with a chance below one half
+(`slotMiss_bounded_lt_half`). Each value below the size has the chance of one value of the bits
+(`slotHit_bounded`), at most its chance under a uniform coin of the size.
+
 SKELETON: real, but for the bias of a slot where the vocabulary has no primitive coin type
-(`slotCoin_within`, at the end), which is owed. Owed and not stated: the bias of a slot with
-a primitive coin type, from a law of the format of its coins, and the miss of a slot.
+(`slotCoin_within`, at the end), which is owed; at a bounded coin type the chance of each value
+gives it. Owed and not stated: the bias of a slot with a primitive coin type, from a law of the
+format of its coins, and the miss of a slot at a coin type that is not bounded.
 -/
 
 namespace Demonstrandum
@@ -192,6 +200,200 @@ theorem taggedLine_naturals (I : Interpretation vocabulary) (root : ByteArray) (
       key'.2))
     bytes
   exact different (taggedInput_injective (Prod.mk.inj parts).1).2.1
+
+/-! ## The miss of a slot at a bounded coin -/
+
+/-- A natural is below two to the power of its number of bits. -/
+theorem lt_two_pow_bitLength (value : Nat) : value < 2 ^ bitLength value := by
+  unfold bitLength
+  split
+  · simp_all
+  · exact Nat.lt_log2_self
+
+/-- A natural that is not zero is at least two to the power of one less than its number of
+bits. -/
+theorem two_pow_bitLength_le {value : Nat} (positive : value ≠ 0) :
+    2 ^ (bitLength value - 1) ≤ value := by
+  unfold bitLength
+  simp only [positive, ↓reduceIte, Nat.add_sub_cancel]
+  exact Nat.log2_self_le positive
+
+/-- A natural of a number of bytes, read from the front of bytes that start with that many bytes
+of a slot, is their value with the low byte first, and the bytes after them are left. -/
+theorem readLittleEndian_ofFn (count : Nat) (low : Fin count → Fin 256) (rest : List UInt8) :
+    readLittleEndian count (List.ofFn (fun byte => (low byte).val.toUInt8) ++ rest) =
+      some ((finFunctionFinEquiv low : Nat), rest) := by
+  induction count generalizing rest with
+  | zero => simp [readLittleEndian]
+  | succ count ih =>
+    rw [List.ofFn_succ, List.cons_append, readLittleEndian, ih (fun byte => low byte.succ)]
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, and_true]
+    rw [UInt8.toNat_ofNat_of_lt' (low 0).isLt, finFunctionFinEquiv_apply, finFunctionFinEquiv_apply,
+      Fin.sum_univ_succ]
+    simp [pow_succ, Finset.mul_sum, mul_comm, mul_left_comm]
+
+/-- The bytes that a bounded coin reads span a power of two that is at least the power of two of
+its bits. -/
+private theorem range_split (bits count : Nat) (room : bits ≤ 8 * count) :
+    2 ^ (8 * count - bits) * 2 ^ bits = 256 ^ count := by
+  rw [← pow_add, Nat.sub_add_cancel room, pow_mul]
+  norm_num
+
+/-- A slot of `count` bytes and `rest` more, from the value of its first `count` bytes, split
+into its quotient and its residue below two to the power of `bits`, and the bytes after them. -/
+private def slotSplit (bits count rest : Nat) (room : bits ≤ 8 * count) :
+    (Fin (2 ^ (8 * count - bits)) × Fin (2 ^ bits)) × (Fin rest → Fin 256) ≃
+      (Fin (count + rest) → Fin 256) :=
+  (((finProdFinEquiv.trans (finCongr (range_split bits count room))).trans
+    finFunctionFinEquiv.symm).prodCongr (Equiv.refl _)).trans (Fin.appendEquiv count rest)
+
+/-- The bounded coin of a slot is the residue of the value of the bytes that it reads, below two
+to the power of its bits, where that residue is below the size, and none otherwise. -/
+private theorem slotCoin_slotSplit (I : Interpretation vocabulary) {size bits count : Nat}
+    (rest : Nat) (positive : 0 < size) (bitsIs : bitLength (size - 1) = bits)
+    (countIs : (bits + 7) / 8 = count) (room : bits ≤ 8 * count)
+    (split : (Fin (2 ^ (8 * count - bits)) × Fin (2 ^ bits)) × (Fin rest → Fin 256)) :
+    slotCoin I (count + rest)
+        (⟨.bounded size, by simpa [GroundTy.isCoin] using positive⟩ : CoinTypeOf vocabulary)
+        (slotSplit bits count rest room split) =
+      if below : split.1.2.val < size then some (⟨split.1.2.val, below⟩ : Fin size) else none := by
+  have bytes : (fun byte => (slotSplit bits count rest room split byte).val.toUInt8) =
+      Fin.append (fun byte => (finFunctionFinEquiv.symm (finCongr (range_split bits count room)
+        (finProdFinEquiv split.1)) byte).val.toUInt8) (fun byte => (split.2 byte).val.toUInt8) := by
+    funext byte
+    refine Fin.addCases (fun low => ?_) (fun high => ?_) byte
+    · simp [slotSplit, Fin.append_left]
+    · simp [slotSplit, Fin.append_right]
+  unfold slotCoin
+  rw [bytes, List.ofFn_fin_append]
+  simp only [readCoin]
+  unfold readBelow
+  simp only [bitsIs, countIs]
+  rw [readLittleEndian_ofFn, Equiv.apply_symm_apply]
+  simp only [finCongr_apply, Fin.val_cast, finProdFinEquiv_apply_val]
+  have residue : (split.1.2.val + 2 ^ bits * split.1.1.val) % 2 ^ bits = split.1.2.val := by
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt split.1.2.isLt]
+  simp only [residue]
+  split <;> rfl
+
+/-- **The miss of a slot at a bounded coin**: a slot of uniform bytes, wide enough for the bytes
+that the coin reads, misses a coin below a size with the share of the values of its bits that
+are not below the size. The value of the bytes read is uniform below a power of two that the
+power of two of the bits divides, so its residue below the latter is uniform, and a residue not
+below the size is rejected. -/
+theorem slotMiss_bounded (I : Interpretation vocabulary) (width size : Nat) (positive : 0 < size)
+    (fits : (bitLength (size - 1) + 7) / 8 ≤ width) :
+    slotMiss (Fin width → Fin 256) (slotCoin I width)
+        (⟨.bounded size, by simpa [GroundTy.isCoin] using positive⟩ : CoinTypeOf vocabulary) =
+      ((2 ^ bitLength (size - 1) - size : Nat) : ENNReal) /
+        ((2 ^ bitLength (size - 1) : Nat) : ENNReal) := by
+  obtain ⟨rest, rfl⟩ : ∃ rest, width = (bitLength (size - 1) + 7) / 8 + rest :=
+    ⟨_, (Nat.add_sub_cancel' fits).symm⟩
+  unfold slotMiss
+  rw [← SampleableType.prEvent_uniformSample_equiv (slotSplit (bitLength (size - 1))
+    ((bitLength (size - 1) + 7) / 8) rest (by omega))]
+  simp only [slotCoin_slotSplit I rest positive rfl rfl]
+  rw [prEvent_congr _ _ (fun split => size ≤ split.1.2.val) fun split => by
+    split
+    · rename_i below
+      simp only [reduceCtorEq, false_iff, not_le]
+      exact below
+    · exact ⟨fun _ => by omega, fun _ => rfl⟩]
+  rw [SampleableType.prEvent_uniformSample_prod]
+  dsimp only
+  refine (prEvent_bind_unused _ _ (fun first : Fin (2 ^ (8 * ((bitLength (size - 1) + 7) / 8) -
+    bitLength (size - 1))) × Fin (2 ^ bitLength (size - 1)) => size ≤ first.2.val)).trans ?_
+  rw [SampleableType.prEvent_uniformSample_prod]
+  dsimp only
+  erw [OracleComp.prEvent_bind_const]
+  rw [SampleableType.prEvent_uniformSample, Fintype.card_fin]
+  congr 2
+  have whole := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset (Fin (2 ^ bitLength (size - 1))))) (fun value => value.val < size)
+  rw [Fin.card_filter_val_lt, Finset.card_univ, Fintype.card_fin] at whole
+  have below := lt_two_pow_bitLength (size - 1)
+  simp only [not_lt] at whole
+  omega
+
+/-- **Each value of a slot at a bounded coin**: a slot of uniform bytes, wide enough for the
+bytes that the coin reads, gives each value below the size with the chance of one value of its
+bits. That is at most the chance of the value under a uniform coin below the size, so a slot is
+within the ratio one of a uniform coin at a bounded coin type. -/
+theorem slotHit_bounded (I : Interpretation vocabulary) (width size : Nat) (positive : 0 < size)
+    (fits : (bitLength (size - 1) + 7) / 8 ≤ width) (value : Fin size) :
+    Pr{let slot ← $ᵗ (Fin width → Fin 256)}[slotCoin I width
+        (⟨.bounded size, by simpa [GroundTy.isCoin] using positive⟩ : CoinTypeOf vocabulary) slot =
+          some value] =
+      ((2 ^ bitLength (size - 1) : Nat) : ENNReal)⁻¹ := by
+  obtain ⟨rest, rfl⟩ : ∃ rest, width = (bitLength (size - 1) + 7) / 8 + rest :=
+    ⟨_, (Nat.add_sub_cancel' fits).symm⟩
+  have fitsValue : value.val < 2 ^ bitLength (size - 1) :=
+    lt_of_lt_of_le value.isLt (by have := lt_two_pow_bitLength (size - 1); omega)
+  rw [← SampleableType.prEvent_uniformSample_equiv (slotSplit (bitLength (size - 1))
+    ((bitLength (size - 1) + 7) / 8) rest (by omega))]
+  simp only [slotCoin_slotSplit I rest positive rfl rfl]
+  rw [prEvent_congr _ _ (fun split => split.1.2 = ⟨value.val, fitsValue⟩) fun split => by
+    split
+    · rename_i below
+      simp only [Fin.ext_iff]
+      exact ⟨fun same => congrArg Fin.val (Option.some.inj same : (⟨_, below⟩ : Fin size) = value),
+        fun same => congrArg some (Fin.ext same : (⟨_, below⟩ : Fin size) = value)⟩
+    · rename_i above
+      simp only [reduceCtorEq, false_iff, Fin.ext_iff]
+      exact fun same => above (same ▸ value.isLt)]
+  rw [SampleableType.prEvent_uniformSample_prod]
+  dsimp only
+  refine (prEvent_bind_unused _ _ (fun first : Fin (2 ^ (8 * ((bitLength (size - 1) + 7) / 8) -
+    bitLength (size - 1))) × Fin (2 ^ bitLength (size - 1)) =>
+      first.2 = ⟨value.val, fitsValue⟩)).trans ?_
+  rw [SampleableType.prEvent_uniformSample_prod]
+  dsimp only
+  erw [OracleComp.prEvent_bind_const]
+  rw [SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_fin]
+
+/-- Where the size of a bounded coin is a power of two, a slot never misses it. -/
+theorem slotMiss_bounded_pow (I : Interpretation vocabulary) (width exponent : Nat)
+    (fits : (bitLength (2 ^ exponent - 1) + 7) / 8 ≤ width) :
+    slotMiss (Fin width → Fin 256) (slotCoin I width)
+        (⟨.bounded (2 ^ exponent), by simp [GroundTy.isCoin]⟩ : CoinTypeOf vocabulary) = 0 := by
+  rw [slotMiss_bounded I width (2 ^ exponent) (Nat.two_pow_pos _) fits]
+  have within : 2 ^ bitLength (2 ^ exponent - 1) ≤ 2 ^ exponent := by
+    by_cases zero : 2 ^ exponent - 1 = 0
+    · simp only [zero, bitLength, ↓reduceIte, pow_zero]
+      exact Nat.one_le_two_pow
+    · have low := two_pow_bitLength_le zero
+      have shorter : bitLength (2 ^ exponent - 1) - 1 < exponent :=
+        (Nat.pow_lt_pow_iff_right (a := 2) (by norm_num)).mp (by omega)
+      exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  simp [Nat.sub_eq_zero_of_le within]
+
+/-- A slot misses a bounded coin with a chance below one half. -/
+theorem slotMiss_bounded_lt_half (I : Interpretation vocabulary) (width size : Nat)
+    (positive : 0 < size) (fits : (bitLength (size - 1) + 7) / 8 ≤ width) :
+    slotMiss (Fin width → Fin 256) (slotCoin I width)
+        (⟨.bounded size, by simpa [GroundTy.isCoin] using positive⟩ : CoinTypeOf vocabulary) <
+      1 / 2 := by
+  rw [slotMiss_bounded I width size positive fits]
+  have twice : 2 * (2 ^ bitLength (size - 1) - size) < 2 ^ bitLength (size - 1) := by
+    by_cases one : size - 1 = 0
+    · simp only [one, bitLength, ↓reduceIte, pow_zero]
+      omega
+    · have low := two_pow_bitLength_le one
+      have high := lt_two_pow_bitLength (size - 1)
+      have double : 2 ^ bitLength (size - 1) = 2 * 2 ^ (bitLength (size - 1) - 1) := by
+        rw [← pow_succ']
+        congr 1
+        unfold bitLength
+        simp [one]
+      omega
+  have positiveRange : ((2 ^ bitLength (size - 1) : Nat) : ENNReal) ≠ 0 := by
+    norm_cast
+    exact (Nat.two_pow_pos _).ne'
+  rw [ENNReal.div_lt_iff (Or.inl positiveRange) (Or.inl (ENNReal.natCast_ne_top _)), one_div,
+    ← ENNReal.div_eq_inv_mul,
+    ENNReal.lt_div_iff_mul_lt (Or.inl (by norm_num)) (Or.inl (by norm_num))]
+  norm_cast
+  omega
 
 set_option warn.sorry false in
 /-- A slot of uniform bytes is within the ratio one of a uniform coin, at every coin type of

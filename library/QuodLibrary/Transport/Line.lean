@@ -49,11 +49,10 @@ equation of the verifier's run by the deployed route at the trivial provider
 the provider of no oracle message, not a route beside it.
 
 SKELETON: the composition is real and rests on a body that is owed: the bias of a block of
-slots, in the theory of slots. The goal of
-completeness is in `QuodLibrary.Transport.Complete`. Owed and not stated: a decoder of a
-primitive coin type at a width that the deployment's format names, with the bias of a slot
-stated for it, without which the line refuses a primitive coin type; and a format of proofs
-other than chunks by length.
+slots, in the theory of slots. The goal of completeness is in `QuodLibrary.Transport.Complete`
+and `QuodLibrary.Transport.Missing`. Owed and not stated: a decoder of a primitive coin type at a
+width that the deployment's format names, with the bias of a slot stated for it, without which
+the line refuses a primitive coin type; and a format of proofs other than chunks by length.
 -/
 
 namespace QuodLibrary.Transport

@@ -6,8 +6,8 @@ module
 A natural that code computes from the natural parameters of its definition and the public
 naturals in scope: the value of an expression of code, and a bound of a claim. It is not a
 size: a size is written in the smaller language of `Quod.Datum.Size`, in which two sizes are
-compared as data. Here there are subtraction, division and any power, and nothing is
-compared.
+compared as data. Here there are subtraction, division, any power and the number of bits of a
+natural, and nothing is compared.
 
 It has two evaluations. The strict one, `NatExpr.eval?`, has a value only where no position
 is out of range, no subtraction goes below zero and no divisor is zero; code and claims are
@@ -19,6 +19,10 @@ value, and a law is stated through it.
 namespace Quod.Datum
 
 @[expose] public section
+
+/-- The number of bits of a natural: zero at zero. -/
+def bitLength (value : Nat) : Nat :=
+  if value = 0 then 0 else value.log2 + 1
 
 /-- A natural that code computes from its static parameters. -/
 inductive NatExpr where
@@ -34,6 +38,8 @@ inductive NatExpr where
   /-- Division; zero when the divisor is zero. -/
   | div (left right : NatExpr)
   | pow (base exponent : NatExpr)
+  /-- The number of bits of a natural (`Quod.Datum.bitLength`): zero at zero. -/
+  | bitLength (value : NatExpr)
   deriving DecidableEq
 
 /-- The value of a static expression at the natural parameters `naturals` and the public
@@ -47,6 +53,7 @@ def NatExpr.eval (naturals indices : List Nat) : NatExpr → Nat
   | .mul left right => left.eval naturals indices * right.eval naturals indices
   | .div left right => left.eval naturals indices / right.eval naturals indices
   | .pow base exponent => base.eval naturals indices ^ exponent.eval naturals indices
+  | .bitLength value => Quod.Datum.bitLength (value.eval naturals indices)
 
 /-- The value of a static expression where it has one: a position out of range, a subtraction
 below zero and a division by zero have none. Where it has one, it is the value that `eval`
@@ -73,6 +80,7 @@ def NatExpr.eval? (naturals indices : List Nat) : NatExpr → Option Nat
   | .pow base exponent =>
     (base.eval? naturals indices).bind fun first =>
       (exponent.eval? naturals indices).map fun second => first ^ second
+  | .bitLength value => (value.eval? naturals indices).map Quod.Datum.bitLength
 
 /-- Whether every position in the expression is in range: among `naturals` natural parameters
 and `indices` public naturals. -/
@@ -82,6 +90,7 @@ def NatExpr.wellScoped (naturals indices : Nat) : NatExpr → Bool
   | .index depth => depth < indices
   | .add left right | .sub left right | .mul left right | .div left right | .pow left right =>
     left.wellScoped naturals indices && right.wellScoped naturals indices
+  | .bitLength value => value.wellScoped naturals indices
 
 end
 

@@ -31,12 +31,16 @@ line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
 open statement of the bias of a slot. The goal of completeness of the repeated round
 (`complete_holds`) rests on the two holes of projection, on the law that checked code never stops
-(at the decision, `decisive`), and on the tie of the speaking group's program to the record's
-prover at every count (`speaker_ties`); the line adds no hole to it. The record over the two
+(at the decision, `decisive`), on the tie of the speaking group's program to the record's prover
+at every count and top value (`speaker_ties`), and, over the line, on the bound of a search game
+whose referee wins only where a run leaves a missing seed (`OracleTable.search_missing`), through
+the statement of completeness where a slot may miss a coin (`complete_of_line_missing`). The
+chance that a slot misses a challenge (`rare`) is proved. The record over the two
 programs (`record`) and what reads its prover (`readable`) rest on the hole of the hearer, through
-which the record is carried. The records of soundness and of completeness of a round and of the
-loop of rounds, the installation of the assembly and the admission and the coverage at every count
-rest on none. -/
+which the record is carried, as does the bound of the blocks of the hearer (`atMost`). The records
+of soundness and of completeness of a round and of the loop of rounds, the installation of the
+assembly, the admission at every count and top value that a slot holds, and the coverage at every
+count and top value rest on none. -/
 
 /--
 info: [QuodSchemes.RepeatedRound.Completeness.accepts_more,
@@ -48,11 +52,11 @@ info: [QuodSchemes.RepeatedRound.Completeness.accepts_more,
  QuodSchemes.RepeatedRound.Completeness.readable,
  QuodSchemes.RepeatedRound.Completeness.record,
  QuodSchemes.RepeatedRound.Completeness.speaker_ties,
+ QuodSchemes.RepeatedRound.Generated.atMost,
  QuodSchemes.RepeatedRound.Generated.decision_answered,
  QuodSchemes.RepeatedRound.Generated.hearing_same,
  QuodSchemes.RepeatedRound.Generated.total,
  QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
- QuodSchemes.RepeatedRound.Soundness.atMost,
  QuodSchemes.RepeatedRound.Soundness.goalHolds,
  QuodSchemes.RepeatedRound.Soundness.sound,
  QuodSchemes.RepeatedRound.Soundness.sound_holds]

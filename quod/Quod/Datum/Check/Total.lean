@@ -29,6 +29,7 @@ subtraction and no division. -/
 def NatExpr.total : NatExpr → Bool
   | .literal _ | .parameter _ | .index _ => true
   | .add left right | .mul left right | .pow left right => left.total && right.total
+  | .bitLength value => value.total
   | .sub _ _ | .div _ _ => false
 
 /-- An expression that cannot stop, where `guarded` says which functions have a domain: no

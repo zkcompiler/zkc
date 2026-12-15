@@ -479,6 +479,9 @@ theorem NatExpr.eval_congr (naturalCount indexCount : Nat)
   | pow left right leftLaw rightLaw =>
     simp only [NatExpr.wellScoped, Bool.and_eq_true] at inScope
     simp only [NatExpr.eval, leftLaw inScope.1, rightLaw inScope.2]
+  | bitLength value law =>
+    simp only [NatExpr.wellScoped] at inScope
+    simp only [NatExpr.eval, law inScope]
 
 /-- A well-scoped static expression has one strict value, or none, at two lists of naturals and
 two lists of public naturals that agree within its scope. -/
@@ -501,6 +504,9 @@ theorem NatExpr.eval?_congr (naturalCount indexCount : Nat)
   | pow left right leftLaw rightLaw =>
     simp only [NatExpr.wellScoped, Bool.and_eq_true] at inScope
     simp only [NatExpr.eval?, leftLaw inScope.1, rightLaw inScope.2]
+  | bitLength value law =>
+    simp only [NatExpr.wellScoped] at inScope
+    simp only [NatExpr.eval?, law inScope]
 
 /-- A static expression that is well scoped over some naturals and public naturals does not
 depend on naturals or public naturals beyond them. -/
@@ -789,6 +795,11 @@ theorem NatExpr.eval_of_eval? (naturals indices : List Nat)
     simp only [NatExpr.eval?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at strict
     obtain ⟨first, firstIs, second, secondIs, total⟩ := strict
     simp [NatExpr.eval, baseLaw first firstIs, exponentLaw second secondIs, total]
+  | bitLength inner law =>
+    intro value strict
+    simp only [NatExpr.eval?, Option.map_eq_some_iff] at strict
+    obtain ⟨first, firstIs, total⟩ := strict
+    simp [NatExpr.eval, law first firstIs, total]
 
 
 /-! ## Instances and leading naturals -/

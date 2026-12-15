@@ -27,6 +27,7 @@ def NatExpr.write : NatExpr → List UInt8
   | .mul left right => writeNatural 5 ++ left.write ++ right.write
   | .div left right => writeNatural 6 ++ left.write ++ right.write
   | .pow base exponent => writeNatural 7 ++ base.write ++ exponent.write
+  | .bitLength value => writeNatural 8 ++ value.write
 
 /-- A static expression that is nested at most `depth` deep. -/
 def NatExpr.readWithin : (depth : Nat) → Reader NatExpr
@@ -44,6 +45,7 @@ def NatExpr.readWithin : (depth : Nat) → Reader NatExpr
     | 5 => both .mul
     | 6 => both .div
     | 7 => both .pow
+    | 8 => .bitLength <$> NatExpr.readWithin depth
     | tag => throw (.unknownTag "static expression" tag)
 
 /-- A static expression. An expression is nested less deep than it has bytes. -/
@@ -69,6 +71,12 @@ theorem NatExpr.readWithin_write :
     simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
   | .index _, depth + 1, _, rest => by
     simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+  | .bitLength value, depth + 1, within, rest => by
+    simp only [NatExpr.write, List.length_append] at within
+    have := length_writeNatural_pos 8
+    simp only [NatExpr.readWithin, NatExpr.write, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind, StateT.run_map,
+      NatExpr.readWithin_write value depth (by omega), map_ok]
   | .add left right, depth + 1, within, rest
   | .sub left right, depth + 1, within, rest
   | .mul left right, depth + 1, within, rest
