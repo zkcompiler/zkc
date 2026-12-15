@@ -708,7 +708,7 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     cases outcome with
     | ok same => simp [accepts, verdict]
     | error which => exact absurd sides.symm (exit_ne_pure which value)
-  · simp [related]
+  · simp [inRelation, related]
 
 end
 

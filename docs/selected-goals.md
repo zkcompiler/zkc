@@ -85,7 +85,16 @@ an oracle handler as a parameter.
    model must cover the goal, as in step 4, and the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
    hold in it. A scheme has one relation, which every template reads, so two
-   goals cannot claim two relations. Four failures stay apart: a malformed
+   goals cannot claim two relations. A game with no setup tests the relation
+   only at a claim and a witness that are values of their types (after a
+   setup, the claim is the pair of the setup's public output and a statement
+   of its type): the extractor of a goal of knowledge gives a witness of the
+   witness type or none, and a value that its code gives outside that type is
+   no witness. So the statement of a goal of
+   knowledge gives the statement of a goal of soundness with the same
+   reductions and error
+   ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Knowledge.lean)).
+   Four failures stay apart: a malformed
    scheme, a refused request, a model that does not cover, a goal that is
    false. Admission alone is `Admits` and claims no security.
    `Stated.registered` gives the statement over the registry without admission,

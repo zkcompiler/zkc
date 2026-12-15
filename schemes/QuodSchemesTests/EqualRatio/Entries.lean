@@ -9,6 +9,7 @@ import Demonstrandum.Semantics.Signature
 import Demonstrandum.Bridge.Coverage
 import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Knowledge
 import Demonstrandum.Bridge.Total
 
 /-!
@@ -166,14 +167,23 @@ def extractor : Constructed Resolved :=
   ⟨GenericPart.straightLineKey, linkedRelation, .natural (.literal 0), .natural (.literal 1)⟩
 
 -- The template of straight-line knowledge gives a game at the scheme, at an extractor of the
--- registry, and none without one.
+-- registry, and none without one. The game is the game of knowledge at the witness type of the
+-- calling convention, at the extractor that calls the code part once and reads what it gives at
+-- that type.
 example (size : Nat) (budget : Budget) :
-    (knowledge .transcriptAndChannel (model F) (scheme size) (some extractor) budget).isSome =
-      true := by
-  unfold knowledge
-  rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
-  simp only [Option.isSome_map]
-  exact (model F).extractor_straightLine _ _ _ _ budget rfl
+    knowledge .transcriptAndChannel (model F) (scheme size) (some extractor) budget =
+      some ((model F).knows linkedVerify linkedRelation [] claimG transcriptG fieldG fun _ =>
+        (model F).readExtractor claimG transcriptG fieldG fun values =>
+          (model F).call linkedRelation [] (model F).universalFace.oracles values) :=
+  knowledge_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
+    ((model F).extractor_straightLine _ _ _ _ _ budget rfl)
+
+-- The code part is the relation, of two parameters: called on the three values of a tag, a
+-- claim and a proof, it ends with a fault, so this extractor gives no witness.
+example (tag stated proof : Val (model F).interpretation.carrier) :
+    (model F).call linkedRelation [] (model F).universalFace.oracles [tag, stated, proof] =
+      pure none :=
+  rfl
 
 example (size : Nat) (budget : Budget) :
     knowledge Deployments.transcriptAndChannel (model F) (scheme size) none budget = none := by
