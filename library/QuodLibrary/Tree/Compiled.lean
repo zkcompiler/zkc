@@ -77,7 +77,11 @@ the stage's hearer, as it is before the receipt is under it, is checked and make
 itself and the claim is of data: a hearer that makes a handle gives a transcript naming a handle
 that the receipt never made, which the compiled hearing ends with and the read-back refuses, so
 that no reading relates the two (the tests carry such a stage), and the condition is on the
-stage's hearer, since the verifier in hand makes handles through its receipt; where
+stage's hearer, since the verifier in hand makes handles through its receipt. Two other hearers
+that the compiled hearing would hear otherwise than the wire are outside the statement by its
+checks: a hearer that hears a plain value at the type of a handle does not pass the ordinary
+check, and at a hearer that hears a commitment of another kind, which the receipt does not
+provide, the verifier in hand does not; where
 the line writes as the tagged line at the root of the verifier in hand (`providerRoot`, which is
 the root of the line in the verifier: `providerInHand_root`); where what the interaction at
 names hears at a place, a plain value, a commitment of a label or nothing more, is fixed by the
@@ -575,10 +579,11 @@ by the count, read as the commitment of the root, as the compiled hearing names 
 before; then the openings of each handle made, each chunk that the code reads at the type of an
 opening read as the chunk of the opening that its value reads as, one to one where the formats
 accept nothing but what they write and an item's format reads back; and what the hearing gives read
-back, where every handle of the transcript names a handle made: that step is proved, from the
-hearer's condition (`namesOf_recorded`), and what is owed of it is that the receipt's count is the
-count of the commitments heard. The reader of a place is fixed by the chunks before it, since
-`kindAt` fixes the kind there.
+back, where every handle of the transcript names a handle made: the lemma that this step takes
+is proved, from the hearer's condition, at the positioned hearing of the interaction at names
+(`namesOf_recorded`), and its use is owed, with the receipt's count being the count of the
+commitments heard. The reader of a place is fixed by the chunks before it, since `kindAt` fixes
+the kind there.
 
 The comparison, in three steps. The equation of the wrapper: the run of the provider's verifier
 (`providerVerifier`) on a tag, a claim and a proof is the line's process (`lineProcess`) whose
@@ -594,8 +599,8 @@ compiled decision accepts, from the law of the check of a path (`pathCheck_meani
 opening, the answers from the first opening of a root at the position as the theory's table answers,
 and the decision, which asks nothing of the world, before or after the checks alike; at a transcript
 that does not read back, the verdict rejects. The code does not look at the names of the transcript,
-so that last step is owed only at the count, the roots and the openings: the names read back by the
-hearer's condition. -/
+so that last step is owed at the count, the roots and the openings; that the names read back is
+owed from the hearer's condition, as in the reading. -/
 noncomputable def treeCodeLaw
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width))
