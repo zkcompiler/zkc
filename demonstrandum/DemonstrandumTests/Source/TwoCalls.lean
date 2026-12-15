@@ -147,18 +147,6 @@ def framed :=
 
 /-! ## The parent is its blocks -/
 
-/-- What follows one interaction, replaced by one that agrees with it. -/
-theorem seq_congr {Claim First Middle Later Other Output : Type}
-    {before : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Claim First Middle}
-    {after : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Middle Later Output}
-    {afterOther : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Middle Other Output}
-    (output : Claim → First → Middle) (later : after.Agree afterOther) :
-    (before.seq output after).Agree (before.seq output afterOther) :=
-  Interaction.Agree.seq (.refl before) later fun _ _ _ _ left right => by
-    rw [left] at right
-    cases right
-    rfl
-
 /-- The parent, its claim's frame, its hearer and its decision in hand. -/
 def whole (supported : Supported vocabulary (parent 5 first.description second.description)) :
     Exported vocabulary :=
@@ -170,14 +158,15 @@ theorem whole_agree_blocks
     ((whole first second supported).interaction I read answers []).Agree (blocks first second) := by
   refine (Exported.interaction_agree read answers (whole first second supported) []
     (hears := parentHears) (decides := parentDecides) (output := 0) (results := [])
-    parentHearer parentView).trans (seq_congr _ ?_)
+    parentHearer parentView).trans (Interaction.Agree.seq_after _ ?_)
   have split := fun (head tail : Block) (aligned : Local.reads head.decides = head.hears.length) =>
     Block.append_seq_agree (place first second) (bench first second) answers [] head tail aligned
       leave fun _ _ _ => rfl
   exact (split hearBlock (sharedBlock.append (firstCall.append (checkBlock.append secondCall)))
-    rfl).trans (seq_congr _ ((split sharedBlock (firstCall.append (checkBlock.append secondCall))
-      rfl).trans (seq_congr _ ((split firstCall (checkBlock.append secondCall) rfl).trans
-        (seq_congr _ (split checkBlock secondCall rfl))))))
+    rfl).trans (Interaction.Agree.seq_after _
+      ((split sharedBlock (firstCall.append (checkBlock.append secondCall)) rfl).trans
+        (Interaction.Agree.seq_after _ ((split firstCall (checkBlock.append secondCall) rfl).trans
+          (Interaction.Agree.seq_after _ (split checkBlock secondCall rfl))))))
 
 /-! ## The parent is the sequence of its children in frames
 

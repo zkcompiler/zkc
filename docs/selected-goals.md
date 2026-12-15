@@ -243,16 +243,16 @@ The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round
 the line, each at a challenge below a size, is not selected: its [statement at the scheme's
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
 of rounds and every top value whose bits fit a slot of one byte, with the error of the queries
-and the rounds each at one in the size) composes the record of the loop from the round's record,
-and it rests on open [holes](holes.md), of the ties between the folds and the code that
+and the rounds each at one in the size) composes the protocol's export from the round's record
+through the protocol's blocks, and it rests on open [holes](holes.md), of the ties between the folds and the code that
 projection gives, of code that cannot stop, and of the bias of a slot and the draw of slots. Its
 goal of completeness is not selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
-(`complete_holds`, at the same naturals) composes the record of completeness of the loop from the
-round's record, with no error but where a slot misses a challenge, which no slot does at a size
+(`complete_holds`, at the same naturals) composes the protocol's record of completeness from the
+round's record through the protocol's blocks, with no error but where a slot misses a challenge, which no slot does at a size
 that is a power of two, and it rests on the holes of the ties between the folds and the code that
 projection gives, of code that cannot stop, of the tie of the speaking group's program to the
-prover of the record at every count and top value, and of the bound of a search game whose
+prover of the protocol's record at every count and top value, and of the bound of a search game whose
 referee wins only where a run leaves a seed at which a slot misses.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash

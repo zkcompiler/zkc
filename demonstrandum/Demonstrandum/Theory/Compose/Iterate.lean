@@ -216,17 +216,6 @@ def Rounds.fold (step : Nat → Claim → Transcript → Option Claim) :
   | first, transcript :: rest, claim =>
     (step first claim transcript).bind (Rounds.fold step (first + 1) rest)
 
-/-- The fold of rounds whose step is the same at every round is the fold of the list. -/
-theorem Rounds.fold_same (step : Claim → Transcript → Option Claim) :
-    (first : Nat) → (transcripts : List Transcript) → (claim : Claim) →
-      Rounds.fold (fun _ => step) first transcripts claim = transcripts.foldlM step claim
-  | _, [], _ => rfl
-  | first, transcript :: rest, claim => by
-    simp only [Rounds.fold, List.foldlM_cons]
-    cases step claim transcript with
-    | none => rfl
-    | some next => exact Rounds.fold_same step (first + 1) rest next
-
 /-- Rounds whose body accepts the output that a partial step of the round gives, at an output
 function fixed by that acceptance, accept the fold of the steps, and nothing where a round gives
 none. -/

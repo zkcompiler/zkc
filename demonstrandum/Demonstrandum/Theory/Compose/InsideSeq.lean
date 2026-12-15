@@ -22,7 +22,8 @@ function of the second part fixed by acceptance gives one of the sequence
 (`Interaction.seq_assoc_agree`); for parts
 that agree, sequences that agree exactly where the second parts hear alike at every end of the
 first part at which it accepts nothing (`Interaction.Agree.seq_iff`); for output functions that
-are equal at the two ends that one path reaches, with no selection (`Interaction.Agree.seq`);
+are equal at the two ends that one path reaches, with no selection (`Interaction.Agree.seq`),
+and so one first part followed by second parts that agree (`Interaction.Agree.seq_after`);
 and rounds of bodies that agree, at output functions equal at such ends
 (`Interaction.Agree.iterate`). The shape of a sequence is the shape of its first part followed by
 the shapes of its second part (`Interaction.seq_shape`).
@@ -225,6 +226,15 @@ theorem Interaction.Agree.seq (first : before.Agree beforeOther) (last : after.A
       afterOther.accepts _ laterOther final)
   rw [same]
   exact and_congr (carries _) (holds final)
+
+/-- **One first part followed by second parts that agree**, at one output function, agree. -/
+theorem Interaction.Agree.seq_after (output : Claim → First → Middle)
+    (last : after.Agree afterOther) :
+    (before.seq output after).Agree (before.seq output afterOther) :=
+  Interaction.Agree.seq (.refl before) last fun _ _ _ _ left right => by
+    rw [left] at right
+    cases right
+    rfl
 
 /-- **Rounds of bodies that agree**, at output functions equal at the two ends that one path
 reaches, agree. -/

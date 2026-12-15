@@ -11,20 +11,21 @@ public import Demonstrandum.Bridge.Coins
 The scheme's goal of soundness follows from `QuodLibrary.Transport.goal_of_line` at every table
 of the line, every count of rounds and every top value of a challenge, at the registry of
 deployments of the table's assembly where it reads the deployment with the line's reader, with
-the record of the loop computed from the record of one round
-(`QuodSchemes.RepeatedRound.Protocol.loopSound`). The record of a round takes the law of the
-unit's equality of bytes, which the table's installation of the line gives
-(`QuodLibrary.Transport.lineTable_installs`). The record carries to
-the interaction of the two programs because the hearer is the fold of the loop's hearer
+the export of the protocol computed from the record of one round through the protocol's blocks
+(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The record of a round
+takes the law of the unit's equality of bytes, which the table's installation of the line gives
+(`QuodLibrary.Transport.lineTable_installs`). The record carries to the interaction of the two
+programs because the hearer is the fold of the protocol's hearer
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts no more than the
-fold of the loop's decision: it performs nothing, so it ends at once, never with a fault (the
+decision fold of the protocol: it performs nothing, so it ends at once, never with a fault (the
 law of checked code, at the transcript that the hearer reaches, which reads at the hearer's
 result) and never with a stop (`Demonstrandum.meaning_neverStops`); where it does not reject it
-gives the fold's output (`decision_code`), which is given only where each round's decision
-passes and the last claim is true.
+gives the fold's output (`decision_code`), so the protocol's exported interaction accepts.
 
-The error is one in the size at every position: a round hears before it draws, so no block
-holds the coins of two rounds; with as many blocks as rounds and the queries of the hash, the
+The error is one in the size at every position
+(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so
+no block holds the coins of two rounds; with as many blocks as rounds and the queries of the hash,
+the
 goal's error is the queries and the rounds, each at one in the size. At the table of the
 scheme's assembly this is the statement of the goal of soundness at every count and every top
 value that a slot of one byte holds (`sound_holds`). Where twice the queries and the rounds are
@@ -46,16 +47,18 @@ attribute [local irreducible] hearerCode decisionCode
 
 variable {I : Interpretation vocabulary}
 
-/-- **The decision accepts no more than the loop**, at a transcript that the hearing reaches. -/
+/-- **The decision accepts no more than the protocol**, at a transcript that the hearing
+reaches. -/
 theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
     (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
     (result : Unit)
-    (reached : (((loopInteraction noAnswers count top).comap (encode I.carrier .bool)).hearing
-      stated).advance path = some (.done transcript))
+    (reached : (((repeatedExport.interaction I (decode I.carrier) noAnswers
+      [count, top]).acceptance.comap (encode I.carrier .bool)).hearing stated).advance path =
+        some (.done transcript))
     (accepted : (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript
       result) :
-    ((loopInteraction noAnswers count top).comap (encode I.carrier .bool)).accepts stated
-      transcript result := by
+    ((repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).acceptance.comap
+      (encode I.carrier .bool)).accepts stated transcript result := by
   have readsBoth := decision_reads (by rw [hearing_same]; exact reached)
   have only : Effects.Only []
       (meaning I decision [count, top] [encode I.carrier .bool stated, transcript]) := by
@@ -68,22 +71,20 @@ theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
     (meaning_neverStops I false decision decision_checked decision_stopFree [count, top] _
       decision_shape.1.symm readsBoth) accepted
   rw [decision_answered] at gives
-  obtain ⟨heard, rfl⟩ := reached_bound reached
-  refine ⟨.bool true, ?_, (), rfl⟩
-  show (rounds noAnswers count top).accepts _ (unbound count (bound count heard)) _
-  rw [unbound_bound]
-  exact rounds_accepts_true noAnswers (repeated_accepts noAnswers gives)
+  exact ⟨output, gives⟩
 
-/-- **The record of soundness of the scheme's two programs**, carried from the record of the
-loop, which is computed from the record of one round, where the interpretation applies the
+/-- **The record of soundness of the scheme's two programs**, carried from the export of the
+protocol, which is computed from the record of one round, where the interpretation applies the
 unit's equality of bytes as its law. -/
 noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
     (count top : Nat) :
     RoundByRound (valueInteraction I hearer decision [count, top] .bool)
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True)
       (Backward.unit _ _ _ _)
-      (fun stated => roundsError noAnswers count top (encode I.carrier .bool stated)) :=
-  ((loopSound noAnswers same count top).comap (encode I.carrier .bool)).ofInside
+      (fun stated => (Loop.repeatedEvidence noAnswers same count top).error
+        (encode I.carrier .bool stated)) :=
+  (((Loop.repeatedEvidence noAnswers same count top).atAcceptance
+      fun _ _ _ _ => ⟨(), trivial⟩).record.comap (encode I.carrier .bool)).ofInside
     (Interaction.inside_of_fewer (hearing_same count top) (accepts_fewer count top))
 
 /-- The value of the goal's error at a budget: the queries of the hash and the rounds, each at
@@ -146,7 +147,8 @@ theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (sound (lineTable_installs a found line installed supplied).installation.functions.same
       count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
-    (fun stated path => roundsError_le noAnswers count top _ path) (related count top)
+    (fun stated path => Loop.repeatedEvidence_error_le noAnswers _ count top _ path)
+    (related count top)
     (fun budget => by rw [charged]; exact stated count top budget)
 
 /-- A Boolean claim is written injectively: one byte, zero or one. -/
