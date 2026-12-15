@@ -21,6 +21,10 @@ reaches it.
 
 The walk is written once for every kind of message: where a value of a ground type is heard,
 it asks a reader for the typed value that the message is, and keeps it in the universal form.
+
+The hearing of a description in hand is a large computation, which a statement about it names
+and does not compute: the two definitions are irreducible, and a proof opens them by their
+equations (`groupHearing_eq`, `publicHearing_eq`).
 -/
 
 namespace Demonstrandum.Source
@@ -52,18 +56,47 @@ def wireOf {carrier : Key → Type} : Val carrier → Val carrier
 the description's own) and what the group starts with, the claim and the witnesses of its
 roles: its run, where the address of each role is its position, read as a hearing; the
 transcript of the run. -/
-def groupHearing (read : Reader I Message) (root : ResolvedDescription) (group : List Nat)
-    (sizes : List Nat) (inputs : List (Val I.carrier)) :
+@[irreducible] def groupHearing (read : Reader I Message) (root : ResolvedDescription)
+    (group : List Nat) (sizes : List Nat) (inputs : List (Val I.carrier)) :
     Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) :=
   (hearingOfBy I read (root.run I group
     (sizes ++ List.range root.source.signature.roles.length) inputs)).map wireOf
 
 /-- **The hearing** of the public verifiers of a linked description at its naturals and a
 claim: the hearing of their group at the claim and no witness. -/
-def publicHearing (read : Reader I Message) (root : ResolvedDescription) (sizes : List Nat)
-    (claim : Val I.carrier) : Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) :=
+@[irreducible] def publicHearing (read : Reader I Message) (root : ResolvedDescription)
+    (sizes : List Nat) (claim : Val I.carrier) :
+    Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) :=
   groupHearing I read root root.source.signature.verifiers sizes
     (claim :: root.source.signature.verifiers.map fun _ => .tuple [])
+
+/-- The hearing of a group is the reading of its run, of which the transcript is kept. -/
+theorem groupHearing_eq (read : Reader I Message) (root : ResolvedDescription)
+    (group : List Nat) (sizes : List Nat) (inputs : List (Val I.carrier)) :
+    groupHearing I read root group sizes inputs =
+      (hearingOfBy I read (root.run I group
+        (sizes ++ List.range root.source.signature.roles.length) inputs)).map wireOf := by
+  unfold groupHearing
+  rfl
+
+/-- The hearing of a description is the hearing of the group of its public verifiers. -/
+theorem publicHearing_group (read : Reader I Message) (root : ResolvedDescription)
+    (sizes : List Nat) (claim : Val I.carrier) :
+    publicHearing I read root sizes claim =
+      groupHearing I read root root.source.signature.verifiers sizes
+        (claim :: root.source.signature.verifiers.map fun _ => .tuple []) := by
+  unfold publicHearing
+  rfl
+
+/-- The hearing of a description is the reading of the run of its public verifiers at the
+claim and no witness, of which the transcript is kept. -/
+theorem publicHearing_eq (read : Reader I Message) (root : ResolvedDescription)
+    (sizes : List Nat) (claim : Val I.carrier) :
+    publicHearing I read root sizes claim =
+      (hearingOfBy I read (root.run I root.source.signature.verifiers
+        (sizes ++ List.range root.source.signature.roles.length)
+        (claim :: root.source.signature.verifiers.map fun _ => .tuple []))).map wireOf := by
+  rw [publicHearing_group, groupHearing_eq]
 
 end
 

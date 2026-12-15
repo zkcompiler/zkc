@@ -2,7 +2,7 @@ module
 
 public import Quod.Store.Link
 public import Quod.Datum.Scheme
-public import Quod.Description.Project
+public import Quod.Description.Hearer
 import QuodTests.Support.KernelRfl
 
 /-!
@@ -161,24 +161,26 @@ def schnorrDecision : Def where
 
 example : decision schnorr = .ok schnorrDecision := by kernel_rfl
 
-/-- The hearer of the public verifier: the erasure of the verifier's view, which hears the
-commitment, draws the coin, hears the response and gives the transcript; it computes nothing
-of the decision's. -/
+/-- The hearer of the public verifier: the empty witness, the call of the verifier's program
+at the claim and the witness, where the address of each role is its position, and the
+transcript of what the program gives. Its operations are the program's. -/
 def hearerProgram : Def where
   vocabulary := vocabulary
   families := []
   interfaces := []
-  slots := [check.signature]
+  slots := [verifierProgram.signature]
   packages := []
-  signature := schnorr.signature.hearer true
+  signature := ⟨0, [group], transcript, [Core.coin.key, Core.receive.key]⟩
   body := .mk [
-    .op group Core.receive.key ⟨[], [group]⟩ [],
-    .op field Core.coin.key ⟨[], [field]⟩ [],
-    .op field Core.receive.key ⟨[], [field]⟩ [],
-    .compute transcript (.tuple [2, 1, 0])] 0
+    .compute unit (.tuple []),
+    .call result 0 [.literal 0, .literal 1] [1, 0],
+    .compute transcript (.project 0 0)] 0
 
-example : ((Request.hear true).generate schnorr).map (·.code) = .ok hearerProgram := by
-  kernel_rfl
+example : hearerCode vocabulary 2 verifierProgram.signature 1 group transcript =
+    hearerProgram := by kernel_rfl
+
+-- The verifier of the three moves only hears.
+example : schnorr.passive = .ok () := by kernel_rfl
 
 /-! ## A slot whose type mentions a family -/
 

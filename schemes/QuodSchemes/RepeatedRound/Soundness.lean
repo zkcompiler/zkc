@@ -39,7 +39,7 @@ open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode publicHearing
+attribute [local irreducible] Generated.hearer decisionCode
 
 @[expose] public section
 

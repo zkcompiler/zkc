@@ -208,7 +208,7 @@ theorem round_hearing_check {Message : Type} (top : Nat) (read : Reader I Messag
             [claim, .nat said.val, .nat drawn.val])).map fun _ =>
             .tuple [.nat said.val, .nat drawn.val] := by
   have run : publicHearing I read roundLinked [top] claim =
-      (hearingOfBy I read (roundRun I top claim)).map wireOf := rfl
+      (hearingOfBy I read (roundRun I top claim)).map wireOf := publicHearing_eq ..
   rw [run, roundRun_hearing]
   refine congrArg Hearing.hear (funext fun message => ?_)
   beta_reduce
@@ -627,7 +627,7 @@ theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Messa
     publicHearing I read roundLinked [top] claim =
       roundThen top read claim fun _ transcript => .done transcript := by
   have run : publicHearing I read roundLinked [top] claim =
-      (hearingOfBy I read (roundRun I top claim)).map wireOf := rfl
+      (hearingOfBy I read (roundRun I top claim)).map wireOf := publicHearing_eq ..
   rw [run, roundRun_heard, Hearing.map_eq_bind, roundThen_bind]
   rfl
 

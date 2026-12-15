@@ -77,7 +77,7 @@ def program (r : Request) (valid : (root.program? vocabulary r).isSome = true) :
 
 def prover := program (.live [0]) (by decide +kernel)
 def verifier := program (.live [1]) (by decide +kernel)
-def hearer := program (.hear true) (by decide +kernel)
+def hearer := (root.hearer? vocabulary).get (by decide +kernel)
 def judge := program .decide (by decide +kernel)
 
 -- Exercise the compiled store, including the hashed lookups. The proof below

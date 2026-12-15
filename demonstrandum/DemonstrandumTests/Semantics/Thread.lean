@@ -198,11 +198,16 @@ example : startOf schnorr.signature [] [] = some start := rfl
 example : (startOf { schnorr.signature with claim := .handle key% "word" [] [] } [] []).isNone =
     true := rfl
 
+/-- The hearer in hand: its one slot is the verifier's program. -/
+def linkedHearer : Resolved := .mk hearerProgram 0 [] [] [(linked verifierProgram, [])] []
+
+-- The hearer is checked code.
+example : linkedHearer.checked vocabulary = true := by decide +kernel
+
 /-- The interaction of the protocol: its hearer and its decision. Its claims are the group
 elements. -/
 def protocol :=
-  interactionOf I start (meaning I (linked hearerProgram)) (meaning I (linked schnorrDecision))
-    []
+  interactionOf I start (meaning I linkedHearer) (meaning I (linked schnorrDecision)) []
 
 -- Along a path of a commitment heard, a coin of the field said and a response heard, the
 -- hearing ends with the transcript.

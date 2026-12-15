@@ -277,8 +277,9 @@ theorem repeated_hearing {Message : Type} (read : Reader I Message) (count top :
   have run : publicHearing I read repeatedLinked [count, top] claim =
       (hearingOfBy I read (View.run (place I count top) verifierView [claim, .tuple []])).map
         wireOf :=
-    congrArg (fun process => (hearingOfBy I read process).map wireOf)
-      (repeated_run count top claim)
+    (publicHearing_eq ..).trans
+      (congrArg (fun process => (hearingOfBy I read process).map wireOf)
+        (repeated_run count top claim))
   have closed := (rounds_eq_mapM count
     (fun round state => hearingOfBy I read (loopBody I count top claim round state))
     (.tuple [claim])).trans (rounds_hearing read count top claim (List.range' 0 count) claim)

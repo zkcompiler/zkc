@@ -29,12 +29,6 @@ inductive Request where
   | decide
   deriving DecidableEq, Hashable
 
-/-- The roles of a child that a group plays, given the player of each of the child's roles:
-the inverse image of the group, in formal order. Two child roles can have the same player. In
-that case a group containing that player keeps both roles. -/
-def groupBelow (group players : List Nat) : List Nat :=
-  (players.zipIdx.filter fun (player, _) => group.contains player).map Prod.snd
-
 /-- The request of a child at a call: for a group, the roles of the child that it plays. -/
 def Request.below (request : Request) (players : List Nat) : Request :=
   match request with

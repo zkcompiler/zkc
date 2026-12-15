@@ -83,22 +83,42 @@ example : install.model.covers registry (deployed .channel) first = false := by 
 
 /-! ## The generated programs, written out
 
-Projection of `echoCoin` gives three programs, each written out here and decided to be what
-projection gives: the hearer draws the coin, hears the echo and gives the two as the
-transcript; the decision takes them out of the transcript, tells the check that they are equal
-and rejects where it fails; the prover's program gets the public coin and says it. -/
+Projection of `echoCoin` gives the programs written out here, each decided to be what
+projection gives: the verifier's program draws the coin, hears the echo and gives the two as
+the transcript, and the hearer calls it at the claim and gives its transcript; the decision
+takes them out of the transcript, tells the check that they are equal and rejects where it
+fails; the prover's program gets the public coin and says it. -/
 
-def hearer : Def where
+/-- What the program of a group of one role gives: the transcript, the output and the role's
+result. -/
+abbrev given : Ty := .tuple [.tuple [.bool, .bool], unit, .tuple [unit]]
+
+def listener : Def where
   vocabulary := vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [unit], .tuple [.bool, .bool], ⟨[Core.receive.key, Core.coin.key], []⟩⟩
+  signature := ⟨2, [unit, unit], given, ⟨[Core.coin.key, Core.receive.key], []⟩⟩
   body := .mk [
     .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
     .op .bool Core.receive.key ⟨[], [.bool]⟩ [],
-    .compute (.tuple [.bool, .bool]) (.tuple [1, 0])] 0
+    .compute unit (.tuple []),
+    .compute (.tuple [.bool, .bool]) (.tuple [2, 1]),
+    .compute (.tuple [unit]) (.tuple [1]),
+    .compute given (.tuple [1, 2, 0])] 0
+
+def hearer : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := [listener.signature]
+  packages := []
+  signature := ⟨0, [unit], .tuple [.bool, .bool], ⟨[Core.coin.key, Core.receive.key], []⟩⟩
+  body := .mk [
+    .compute unit (.tuple []),
+    .call given 0 [.literal 0, .literal 1] [1, 0],
+    .compute (.tuple [.bool, .bool]) (.project 0 0)] 0
 
 def decision : Def where
   vocabulary := vocabulary
@@ -122,18 +142,18 @@ def speaker : Def where
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨2, [unit, unit], .tuple [.tuple [.bool, .bool], unit, .tuple [unit]],
-    ⟨[Core.send.key, Core.getCoin.key], []⟩⟩
+  signature := ⟨2, [unit, unit], given, ⟨[Core.send.key, Core.getCoin.key], []⟩⟩
   body := .mk [
     .op .bool Core.getCoin.key ⟨[], [.bool]⟩ [],
     .op unit Core.send.key ⟨[], [.bool]⟩ [0],
     .compute unit (.tuple []),
     .compute (.tuple [.bool, .bool]) (.tuple [2, 2]),
     .compute (.tuple [unit]) (.tuple [1]),
-    .compute (.tuple [.tuple [.bool, .bool], unit, .tuple [unit]]) (.tuple [1, 2, 0])] 0
+    .compute given (.tuple [1, 2, 0])] 0
 
 def linkedEqual : Resolved := .mk equal 0 [] [] [] []
-def linkedHearer : Resolved := .mk hearer 0 [] [] [] []
+def linkedListener : Resolved := .mk listener 0 [] [] [] []
+def linkedHearer : Resolved := .mk hearer 0 [] [] [(linkedListener, [])] []
 def linkedDecision : Resolved := .mk decision 0 [] [] [(linkedEqual, [])] []
 def linkedSpeaker : Resolved := .mk speaker 0 [] [] [] []
 
@@ -150,12 +170,15 @@ def proveCode : Def where
   packages := []
   signature := ⟨0, [.bytes, unit, unit], .tuple [.bool, .bool], speaker.signature.interface⟩
   body := .mk [
-    .call (.tuple [.tuple [.bool, .bool], unit, .tuple [unit]]) 0 [.literal 0, .literal 1] [1, 0],
+    .call given 0 [.literal 0, .literal 1] [1, 0],
     .compute (.tuple [.bool, .bool]) (.project 0 0)] 0
 
 def prove : Resolved := .mk proveCode 0 [] [] [(linkedSpeaker, [])] []
 
-theorem hearer_generated : echoLinked.roleProgram? vocabulary (.hear true) = some linkedHearer := by
+theorem listener_generated :
+    echoLinked.roleProgram? vocabulary (.live [1]) = some linkedListener := by decide +kernel
+
+theorem hearer_generated : echoLinked.hearer? vocabulary = some linkedHearer := by
   decide +kernel
 
 theorem decision_generated : echoLinked.roleProgram? vocabulary .decide = some linkedDecision := by
@@ -165,16 +188,10 @@ theorem speaker_generated : echoLinked.roleProgram? vocabulary (.live [0]) = som
   decide +kernel
 
 theorem verifier_generated : (deployed .channel).verifier vocabulary registry = some verify := by
-  simp only [CheckedScheme.verifier, CheckedScheme.hearer, CheckedScheme.decision,
-    CheckedScheme.claimStage, deployed, List.getLast?_singleton, Option.bind_some,
-    decision_generated, hearer_generated]
-  rfl
+  decide +kernel
 
 theorem prover_generated : (deployed .channel).prover vocabulary registry = some prove := by
-  simp only [CheckedScheme.prover, CheckedScheme.speaker, CheckedScheme.claimStage, deployed,
-    List.getLast?_singleton, Option.bind_some]
-  rw [show CheckedScheme.speakers echoLinked.source.signature = [0] from rfl, speaker_generated]
-  rfl
+  decide +kernel
 
 /-- The template of completeness reads the deployment's source of coins, the channel, and runs
 the two programs against each other. -/

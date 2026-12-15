@@ -103,7 +103,7 @@ def ordered (bound : Size) (request : Request) : Bool := Id.run do
   let instructions := sites.zipIdx.map fun (site, i) =>
     let extra := match request with
       | .live _ => site.players.map Size.parameter
-      | .decide | .hear _ => []
+      | .decide => []
     (1 + i, site.naturals ++ extra)
   let ordinary := if request == .decide then [(0, [])] else []
   return result.children.map (·.site) == sites &&

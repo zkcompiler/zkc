@@ -2,6 +2,7 @@ module
 
 public import Quod.Description.Check
 public import Quod.Description.Demand
+public import Quod.Description.Hearer
 public import QuodTests.Description.Thread
 import QuodTests.Support.KernelRfl
 
@@ -247,28 +248,32 @@ def bothView : View :=
     .check 0 [] [6, 5, 3, 0],
     .shared (.compute Core.unit (.tuple []))] [0, 0, 0]⟩
 
-/-- The hearer: a handle heard, a coin drawn, a handle heard, a value heard, a coin drawn. -/
-def hearer : List Hears :=
-  [.hearHandle key% "codeword" (statics 4), .draw .bool, .hearHandle key% "codeword" (statics 2),
-    .hear .bool, .draw (position 2)]
+/-- What the verifier's program gives: the transcript, the output and the verifier's result. -/
+def given : Ty := .tuple [transcript, Core.unit, .tuple [Core.unit]]
 
-/-- The hearer's program, given the claim: a receive of a kind for each handle, a coin for each
-draw, a receive for the plain value, and the transcript. -/
+/-- The hearer's program, given the claim: the empty witness, the call of the verifier's
+program at the positions of the two roles, and the transcript of what it gives. It receives a
+handle of the kind and a plain value and draws coins, as the verifier's program does. -/
 def hearerProgram : Def where
   vocabulary := vocabulary
   families := []
   interfaces := []
-  slots := [check.signature, fold.signature]
+  slots := [⟨2, [Core.unit, Core.unit], given,
+    ⟨[Core.coin.key, .ofKind key% "codeword" .receive, Core.receive.key], []⟩⟩]
   packages := []
   signature := ⟨0, [Core.unit], transcript,
-    ⟨[.ofKind key% "codeword" .receive, Core.receive.key, Core.coin.key], []⟩⟩
+    ⟨[Core.coin.key, .ofKind key% "codeword" .receive, Core.receive.key], []⟩⟩
   body := .mk [
-    .op (handle 4) (.ofKind key% "codeword" .receive) (statics 4) [],
-    .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
-    .op (handle 2) (.ofKind key% "codeword" .receive) (statics 2) [],
-    .op .bool Core.receive.key ⟨[], [.bool]⟩ [],
-    .op (position 2) Core.coin.key ⟨[], [position 2]⟩ [],
-    .compute transcript (.tuple [4, 3, 2, 1, 0])] 0
+    .compute Core.unit (.tuple []),
+    .call given 0 [.literal 0, .literal 1] [1, 0],
+    .compute transcript (.project 0 0)] 0
+
+/-- The code of the hearer of a description of two roles, one of them the verifier, over the
+verifier's program. -/
+def hearerOf (description : Description) : Except ProjectError Def :=
+  (project description [1]).map fun live =>
+    hearerCode vocabulary 2 live.signature 1 description.signature.claim
+      description.signature.transcript
 
 /-- The decision's program, of the claim and the transcript: it reads the five entries, calls
 the check on the two handles, the challenge and the position, and rejects where it is false. -/
@@ -303,7 +308,7 @@ example : folding.check = .ok () := by decide +kernel
 example : folding.publicCoin = true := by decide +kernel
 -- The program of each group, the hearer's and the decision's are checked code.
 example : [project folding [], project folding [0], project folding [1], project folding [0, 1],
-    ((Request.hear true).generate folding).map (·.code), decision folding].map checkGiven =
+    hearerOf folding, decision folding].map checkGiven =
       List.replicate 6 (.ok ()) := by decide +kernel
 
 /-- The static arguments of the queries of a body, in order. -/
@@ -326,30 +331,15 @@ example : folding.view [0, 1] = .ok bothView := by kernel_rfl
 example : [observer, proverView, verifierView, bothView].map View.transcript =
     List.replicate 4 transcript := by kernel_rfl
 
-/-! ## The hearer and its erasure -/
+/-! ## The verifier only hears -/
 
-example : folding.hearer = .ok hearer := by kernel_rfl
-example : verifierView.erase folding.protocols = .ok hearer := by kernel_rfl
-example : Hears.transcript hearer = transcript := by kernel_rfl
--- The hearer does not read its claim.
-example : Hears.readsClaim hearer = false := by decide +kernel
+example : folding.passive = .ok () := by kernel_rfl
+example : verifierView.passive folding.protocols = .ok () := by kernel_rfl
 
 /-! ## The generated code of the hearer and of the decision -/
 
-example : ((Request.hear true).generate folding).map (·.code) = .ok hearerProgram := by
-  kernel_rfl
-example : folding.signature.hearer true = hearerProgram.signature := by kernel_rfl
+example : hearerOf folding = .ok hearerProgram := by kernel_rfl
 example : decision folding = .ok decisionProgram := by kernel_rfl
-
--- Without its claim the hearer has the same steps, of no parameter.
-example : ((Request.hear false).generate folding).map (·.code.body) =
-    .ok (.mk [
-      .op (handle 4) (.ofKind key% "codeword" .receive) (statics 4) [],
-      .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
-      .op (handle 2) (.ofKind key% "codeword" .receive) (statics 2) [],
-      .op .bool Core.receive.key ⟨[], [.bool]⟩ [],
-      .op (position 2) Core.coin.key ⟨[], [position 2]⟩ [],
-      .compute transcript (.tuple [4, 3, 2, 1, 0])] 0) := by kernel_rfl
 
 /-! ## The demand of coins
 
@@ -436,12 +426,12 @@ example : (over (ownQuery 0) (roles := [reading prover true, verifier])).typed =
 example : (over (ownQuery 0) (roles := [reading prover false, verifier])).typed =
     .error (.role "operation") := by decide +kernel
 -- So does the verifier; where its record has the query, the description is typed and the
--- verifier's own step has no hearer.
+-- verifier, with a step of its own, does not only hear.
 example : (over (ownQuery 1) (roles := [prover, reading verifier false])).typed =
     .error (.role "operation") := by decide +kernel
 example : (over (ownQuery 1) (roles := [prover, reading verifier true])).typed = .ok () := by
   decide +kernel
-example : (over (ownQuery 1) (roles := [prover, reading verifier true])).hearer =
+example : (over (ownQuery 1) (roles := [prover, reading verifier true])).passive =
     .error (.role "a step of the verifier's own") := by kernel_rfl
 
 /-! ### A position out of range
@@ -477,10 +467,12 @@ def verifierSends : Description :=
   over [.sendOracle 1 key% "codeword" (statics 4) 0, closing] (.tuple [handle 4])
     [prover, { verifier with witness := vector 4, says := [Core.coin.key, .fixed send] }]
 
--- Typed, and the verifier's view has no hearer: a hearer only hears and draws.
+-- Typed, and the verifier does not only hear: it starts with a witness, and its view says a
+-- value.
 example : verifierSends.typed = .ok () := by decide +kernel
-example : verifierSends.hearer = .error (.role "a value that the verifier says") := by
-  kernel_rfl
+example : verifierSends.passive = .error (.role "a witness of the verifier") := by kernel_rfl
+example : (verifierSends.view [1]).toOption.map (·.passive verifierSends.protocols) =
+    some (.error (.role "a value that the verifier says")) := by kernel_rfl
 
 end
 
