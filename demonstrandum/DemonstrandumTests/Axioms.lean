@@ -244,7 +244,7 @@ checks of the datum, what an item of a store reaches, the tag of a scheme and th
 are real, and two laws of the meaning of code are proved: checked code never ends with a
 fault, and code performs within its cost.
 
-Seven holes are open in the two libraries, and the list is the seven and what is over them. Two
+Eight holes are open in the two libraries, and the list is the eight and what is over them. Two
 are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of

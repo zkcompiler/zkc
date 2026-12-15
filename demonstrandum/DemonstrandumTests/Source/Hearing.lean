@@ -363,14 +363,18 @@ A view whose steps stand in a line has a bound on the values that it hears, and 
 hears at most that many; a loop, a branch and a call have no bound here. Heard at names, every
 hearing serves only the labels that the vocabulary admits. -/
 
--- The one challenge hears two bits, and its hearing no more; the path above that ends with
--- its transcript hears both, so no smaller bound holds.
+-- The one challenge hears two bits, and its hearing no more.
 theorem challenge_bound :
     heardBound challengeLinked challengeLinked.source.signature.verifiers = some 2 := by
   decide +kernel
 example (claim : Val I.carrier) :
     (publicHearing I (decode I.carrier) challengeLinked [] claim).heardAtMost 2 :=
   publicHearing_heardAtMost (decode I.carrier) challengeLinked [] claim 2 challenge_bound
+
+-- The bound is the least: after a first bit and the coin the hearing hears a second bit.
+unseal publicHearing groupHearing in
+example : ¬ (publicHearing I (decode I.carrier) challengeLinked [] (.tuple [])).heardAtMost 1 :=
+  fun bounded => bounded (.bool true) false
 
 -- A step of the verifier's own that computes hears nothing; a computation that stops ends the
 -- hearing, and the bound counts the steps all the same.

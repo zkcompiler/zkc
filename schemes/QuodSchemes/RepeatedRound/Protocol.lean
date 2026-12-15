@@ -14,15 +14,15 @@ import Quod.Bytes.Natural.Laws
 /-!
 # A round repeated: the round and its records
 
-The records of the protocol are computed from the records of one round, through the protocol's
-blocks (`QuodSchemes.RepeatedRound.Loop`); this module is the round.
+The records of the protocol are computed from the records of one round, round by round
+(`QuodSchemes.RepeatedRound.Loop`); this module is the round.
 
 A round is at a top value, and its challenge is a natural below the size, one more than the top
 value (`challengeSize`). One round, as what the scheme exports, is an interaction computed from
-its description: its hearing is the fold of its hearer, a said value and then a drawn value
-(`round_hearing`). Its decision is its check (`round_decision`): where the claim is true the
-output claim is true, and where it is false the check compares the bytes of the two values by the
-unit's equality of bytes, so where the interpretation applies that equality as its law
+its description: its hearing is the run of its public verifier, a said value and then a drawn
+value (`round_hearing`). Its decision is its check (`round_decision`): where the claim is true
+the output claim is true, and where it is false the check compares the bytes of the two values
+by the unit's equality of bytes, so where the interpretation applies that equality as its law
 (`SameBytes`), the output claim is that the claim holds or the two values are the same
 (`round_decides`, from the injectivity of the format of a natural); at a claim that is no Boolean
 it gives nothing. Its record is at the relation that the claim is true, in and out, with the
