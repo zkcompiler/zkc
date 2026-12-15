@@ -73,9 +73,13 @@ hole changes that list.
 
 ## The holes
 
-Eleven holes are open. Three are about projection on the class: that it gives every program,
+Twelve holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
-the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
+the hearing of the hearer and the decision. One is about projection of every description: that
+the live program of a group of roles means what the group's local description means, an
+equation of processes at every list of naturals and of values, with no class and no hypothesis
+on a count; the tests walk the two processes side by side at descriptions written by hand, and
+no theorem reads it yet. Two are about the coins of a block drawn from the
 slots of one seed. One is the
 bound of the game of the provider of a binary hash tree at one opening, on which its theorem
 and the deployed routes of the tree provider of the tests rest. One is the law of
@@ -129,6 +133,7 @@ proved from the package's route.
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
+| `source.program` | `ResolvedDescription.program_run` | `demonstrandum/Demonstrandum/Source/Meaning.lean` | that the meaning of the program that projection gives for a group of roles of a linked description is the meaning of the description for the group, at every list of naturals and of values: an induction over the steps of a local description in an open scope, with the code's values and the group's related by the code's scope and the calls so far filled by the children's meanings, and over the tree of a linked description, where the check of the code gives a filler for each declared slot and no other |
 | `total.stopFree` | `meaning_neverStops` | `demonstrandum/Demonstrandum/Semantics/Checked/Stops.lean` | that no path of the meaning of checked code that the check of totality admits, at naturals of its count and values that read at its parameters, ends with a stop, at every reply: an induction over the code on the pattern of the law of checked code (`meaning_safe`), where an exit, a function and a natural stop only where the check refuses them, and an operation, a branch, a loop, a search, a call and a package stop only where the code that they reach does; that no run under a world ends with a stop follows (`Model.runs_no_stop`) |
 | `repeated.speaks` | `speaker_ties` | `schemes/QuodSchemes/RepeatedRound/Completeness.lean` | that the program that projection gives of the speaking group of the repeated round, at every count of rounds, every top value of a challenge and the addresses of its two roles, run against a chooser of coins, says the path of the honest run of the hearer with the prover of the protocol's record of completeness composed from its blocks (`repeatedComplete`, the round's prover in the round's frame at each round of the loop): at each round the prover's value below the size said and one coin below the size heard; an induction over the rounds with the steps of the interpreter at the loop, on the pattern of the hearer's tie to the fold of its hearer |
 

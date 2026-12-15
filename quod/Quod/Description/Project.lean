@@ -30,12 +30,17 @@ inductive Request where
   | hear (claimed : Bool)
   deriving DecidableEq, Hashable
 
-/-- The inverse image of the group, in formal order. Two child roles can have the same
-player. In that case a group containing that player keeps both roles. A hearer's call gives
-the child's hearer its claim where `claimed`. -/
+/-- The roles of a child that a group plays, given the player of each of the child's roles:
+the inverse image of the group, in formal order. Two child roles can have the same player. In
+that case a group containing that player keeps both roles. -/
+def groupBelow (group players : List Nat) : List Nat :=
+  (players.zipIdx.filter fun (player, _) => group.contains player).map Prod.snd
+
+/-- The request of a child at a call: for a group, the roles of the child that it plays. A
+hearer's call gives the child's hearer its claim where `claimed`. -/
 def Request.below (request : Request) (players : List Nat) (claimed : Bool := true) : Request :=
   match request with
-  | .live group => .live ((players.zipIdx.filter fun (player, _) => group.contains player).map Prod.snd)
+  | .live group => .live (groupBelow group players)
   | .decide => .decide
   | .hear _ => .hear claimed
 
@@ -168,7 +173,7 @@ theorem Request.generate_canonical (d : Description) (request : Request) :
         simp only [Request.body, valid_roles normalized, valid_roles valid, roles, viewed]
       have child (site : CallSite) (claimed : Bool) :
           (live members).child d site claimed = (live group).child d site claimed := by
-        simp only [Request.child, below, same]
+        simp only [Request.child, below, groupBelow, same]
       change (live members).generate d = _
       simp only [generate, body, child, signature, roles]
     · rfl
