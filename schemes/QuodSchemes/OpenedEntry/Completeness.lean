@@ -18,8 +18,9 @@ the provider's reading, read with an output function of the view.
 
 At the scheme's table the map writes each entry in the format of the profile at its leaf
 (`witnessLeaves`), which the tree provider reads back (`witnessLeaves_readsBack`), and the record
-is `tableComplete`. The scheme states no goal of completeness yet: the law of the prover's code,
-which ties the speaking group's program to this prover, is not stated here.
+is `tableComplete`. The scheme's goal of completeness is proved from this record through the law
+of the prover's code, with the tie of the speaking group's program to this prover
+(`QuodSchemes.OpenedEntry.Prover`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Completeness

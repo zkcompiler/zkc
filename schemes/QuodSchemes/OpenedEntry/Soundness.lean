@@ -274,12 +274,12 @@ theorem stated (budget : Budget) :
 a player that makes a false claim accepted asks the lines and the tree's hash, and wins with at
 most the guess of a uniform natural below the size at the lines asked and four more, and the
 tree provider's loss. -/
-theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, Nat.zero_lt_one⟩ :=
-  treeGoal table assembly_valid scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl (generated found) rfl
+theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, by decide⟩ :=
+  treeGoal table assembly_valid scheme ⟨0, by decide⟩ rfl rfl rfl (generated found) rfl
     (inputs found) law (1 ^ 3) within 2 atMost 1 2 narrow shallow idealEvidence stated
 
 /-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly. -/
-theorem sound_holds : statement request ⟨0, Nat.zero_lt_one⟩ :=
+theorem sound_holds : statement request ⟨0, by decide⟩ :=
   (statement_iff request _).mpr ⟨rfl, covered, goalHolds⟩
 
 end

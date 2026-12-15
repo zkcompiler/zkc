@@ -8,7 +8,7 @@ public import Demonstrandum.Bridge.Goal
 /-!
 # An entry opened: the registry
 
-The installation of the assembly, the admission of the scheme and the coverage of its goal,
+The installation of the assembly, the admission of the scheme and the coverage of its goals,
 checked independently of the proof of the goal. The scheme has no naturals, so each is decided
 by the kernel at the scheme itself.
 
@@ -65,7 +65,11 @@ theorem admitted : scheme.admitted vocabulary assembly.deployments = true := by
   decide +kernel
 
 /-- The model covers the goal of soundness. -/
-theorem covered : model.covers assembly.deployments scheme ⟨0, Nat.zero_lt_one⟩ = true := by
+theorem covered : model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
+  decide +kernel
+
+/-- The model covers the goal of completeness. -/
+theorem coveredComplete : model.covers assembly.deployments scheme ⟨1, by decide⟩ = true := by
   decide +kernel
 
 /-! ## The statement -/

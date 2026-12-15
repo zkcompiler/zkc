@@ -23,9 +23,10 @@ drawn from the line's slots at a bound of their bias (`lineSlots`).
 
 A scheme's verifier generated at a registry whose first reader of its deployment is the tree's
 is the verifier in hand (`generated_providerInHand`), and the deployments of a table's assembly
-are such a registry (`table_generated`). The error of the deployed route at a budget is computed
-(`treeDeployed_error`): the evidence's error at the counts of the player that the extracting route
-builds, and the tree provider's loss at the counts of its game.
+are such a registry (`table_generated`); the prover that such a registry generates is the prover in
+hand alike (`generated_proverInHand`, `table_proved`). The error of the deployed route at a budget
+is computed (`treeDeployed_error`): the evidence's error at the counts of the player that the
+extracting route builds, and the tree provider's loss at the counts of its game.
 
 The goal (`treeGoal`) takes the law, the author's evidence and a value of the goal's error at
 least that error; it rests on the step of the tree's hash at the table of two services through
@@ -97,6 +98,65 @@ theorem table_generated {v : Vocabulary} {X Seed A D : Type} [DecidableEq X]
         stage.source.signature hearer decision kind item length :=
   generated_providerInHand scheme a.library.deploymentReaders deployed found bare last heard
     decided declared shaped
+
+/-- **The prover that a registry generates at the tree provider is the prover in hand.** Where a
+scheme's deployment is over the line with the tree provider chosen for one kind, the first of the
+registry's readers past the statement layer's that reads it is the tree's reader at the line's
+sizes, the scheme has no setup stage, and the vocabulary of the projected decision declares the
+kind as a kind of fixed vectors: the scheme's generated prover is the prover in hand at the claim
+stage's signature, the projected hearer, decision and speaking group, and the kind's item and
+length. -/
+theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
+    (readers : List DeploymentReader) {purpose : List UInt8}
+    {profile handles openings : Nat} {kindKey : Key}
+    (deployed :
+      scheme.deployment = providerDeployment purpose profile lineWidth lineCapacity kindKey)
+    (found : readers.find? (·.reads scheme.deployment) =
+      some (providerReader lineWidth lineCapacity width handles openings))
+    (bare : scheme.setupStage = none)
+    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
+    {hearer decision speaker : Resolved} (heard : scheme.hearer v = some hearer)
+    (decided : scheme.decision v = some decision) (spoke : scheme.speaker v = some speaker)
+    {kind : KindDecl} {item : Ty} {length : Nat}
+    (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
+    (shaped : vectorKind? kind = some (item, length)) :
+    scheme.prover v (.ofReaders readers) =
+      proverInHand purpose profile lineWidth lineCapacity width handles openings
+        stage.source.signature hearer decision speaker kind item length := by
+  have notDirect : scheme.deployment ≠ Deployment.direct := by
+    rw [deployed]; simp [providerDeployment, Deployment.direct]
+  have notChannel : scheme.deployment ≠ Deployment.channel := by
+    rw [deployed]; simp [providerDeployment, Deployment.channel]
+  have empty : scheme.context = [] := by simp [CheckedScheme.context, bare]
+  simp only [CheckedScheme.prover, last, heard, decided, spoke, Option.bind_eq_bind,
+    Option.bind_some, Deployments.prover,
+    Deployments.reader?_ofReaders _ _ notDirect notChannel, found, empty]
+  rw [deployed]
+  simp [providerDeployment, providerReader, declared, shaped]
+
+/-- **The prover generated at a table's registry**: where the first of its library's readers that
+reads the scheme's deployment is the tree's reader, the scheme's prover generated there is the
+prover in hand. -/
+theorem table_proved {v : Vocabulary} {X Seed A D : Type} [DecidableEq X]
+    [SampleableType Seed] [DecidableEq A] [SampleableType D] (a : ProviderTable v X Seed A D)
+    (scheme : CheckedScheme) {purpose : List UInt8} {profile handles openings : Nat}
+    {kindKey : Key}
+    (deployed :
+      scheme.deployment = providerDeployment purpose profile lineWidth lineCapacity kindKey)
+    (found : a.library.deploymentReaders.find? (·.reads scheme.deployment) =
+      some (providerReader lineWidth lineCapacity width handles openings))
+    (bare : scheme.setupStage = none)
+    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
+    {hearer decision speaker : Resolved} (heard : scheme.hearer v = some hearer)
+    (decided : scheme.decision v = some decision) (spoke : scheme.speaker v = some speaker)
+    {kind : KindDecl} {item : Ty} {length : Nat}
+    (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
+    (shaped : vectorKind? kind = some (item, length)) :
+    scheme.prover v a.assembly.deployments =
+      proverInHand purpose profile lineWidth lineCapacity width handles openings
+        stage.source.signature hearer decision speaker kind item length :=
+  generated_proverInHand scheme a.library.deploymentReaders deployed found bare last heard
+    decided spoke declared shaped
 
 /-- The context of the game of the tree provider at one opening: a tagged claim and the values
 heard. -/

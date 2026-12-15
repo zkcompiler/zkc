@@ -1,14 +1,14 @@
 module
 
-import QuodLibrary.Tree.Wrapper
-import QuodLibrary.Tree.Spec
-import QuodLibrary.Transport.Spec
-import Quod.Datum.Check.Code
-import Demonstrandum.Semantics.Spec.Eval
-import Demonstrandum.Semantics.Function
-import DemonstrandumTests.Support.Unwritten
-import Demonstrandum.Bridge.VectorLayout
-import Demonstrandum.Theory.Provider.Tree
+public import QuodLibrary.Tree.Wrapper
+public import QuodLibrary.Tree.Spec
+public import QuodLibrary.Transport.Spec
+public import Quod.Datum.Check.Code
+public import Demonstrandum.Semantics.Spec.Eval
+public import Demonstrandum.Semantics.Function
+public import DemonstrandumTests.Support.Unwritten
+public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Theory.Provider.Tree
 
 /-! The prover that the reader of the tree provider gives, run against the verifier in hand.
 
@@ -43,6 +43,8 @@ last at the fourth leaf, the root is another. -/
 namespace QuodLibraryTests.Tree.Prover
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
+
+@[expose] public section
 
 /-! ## The stage -/
 
@@ -182,14 +184,17 @@ def byteSum (offset : Nat) (bytes : List UInt8) : Nat :=
   (bytes.foldl (fun sum byte => sum + byte.toNat) offset) % 256
 
 /-- The fixed functions at an operation, the reply in the universal form: the line's hash at a
-line is the seed of one slot whose byte is the sum of the line's bytes from an offset; the hash
-of a leaf is one more than the sum of its bytes, and of a node three times the left byte, the
-right byte and seven; none for any other operation. -/
-def answer (offset : Nat) (operation : Operation J) : Option (El J.carrier operation.reply) :=
-  if operation.declaration.key = (QuodLibrary.Transport.hash 1 1).key then
+line, of a number of slots of one byte, is the seed whose slot at each place has the byte of the
+sum of the line's bytes from the offset and the place; the hash of a leaf is one more than the sum
+of its bytes, and of a node three times the left byte, the right byte and seven; none for any
+other operation. -/
+def answer (offset : Nat) (operation : Operation J) (capacity : Nat := 1) :
+    Option (El J.carrier operation.reply) :=
+  if operation.declaration.key = (QuodLibrary.Transport.hash 1 capacity).key then
     match encodeAll J.carrier _ operation.arguments with
     | [.bytes line] => decode J.carrier operation.reply
-        (.sequence #[.sequence #[.nat (byteSum offset line.data.toList)]])
+        (.sequence (Array.ofFn (n := capacity) fun place =>
+          .sequence #[.nat (byteSum (offset + place.val) line.data.toList)]))
     | _ => none
   else if operation.declaration.key = (leafHash 1).key then
     match encodeAll J.carrier _ operation.arguments with
@@ -205,17 +210,40 @@ def answer (offset : Nat) (operation : Operation J) : Option (El J.carrier opera
     | _ => none
   else none
 
-/-- A process run against the fixed functions. An exit ends the run as its outcome, and any
-other operation is a fault. -/
-def runFixed (offset : Nat) {α : Type} : Process J α → Except Ending α :=
-  OracleComp.construct (C := fun _ => Except Ending α) (fun value => .ok value)
-    fun node _ after =>
+/-- What a run leaves: the cells of the line asked, each with the byte of its seed, and the
+queries of the tree's hash, a leaf or a node each. -/
+abbrev Caches := List (List UInt8 × Nat) × List String
+
+/-- A process run against the fixed functions at an offset of the line's hash and a number of
+slots of a line, from what earlier runs left; a cell already asked is not asked again. An exit
+ends the run as its outcome, and any other operation is a fault. -/
+def runCached (offset : Nat) {α : Type} (p : Process J α) (start : Caches)
+    (capacity : Nat := 1) : Except Ending α × Caches :=
+  OracleComp.construct (C := fun _ => Caches → Except Ending α × Caches)
+    (fun value caches => (.ok value, caches))
+    (fun node _ after caches =>
       match node, after with
       | .inl operation, after =>
-        match answer J offset operation with
-        | some reply => after reply
-        | none => .error .fault
-      | .inr which, _ => .error which
+        match answer J offset operation capacity with
+        | some reply =>
+          let caches' :=
+            if operation.declaration.key = (QuodLibrary.Transport.hash 1 capacity).key then
+              match encodeAll J.carrier _ operation.arguments with
+              | [.bytes line] =>
+                let cell := line.data.toList
+                if caches.1.any (·.1 == cell) then caches
+                else (caches.1 ++ [(cell, byteSum offset cell)], caches.2)
+              | _ => caches
+            else
+              let tag := if operation.declaration.key = (leafHash 1).key then "leaf" else "node"
+              (caches.1, caches.2 ++ [tag])
+          after reply caches'
+        | none => (.error .fault, caches)
+      | .inr which, _ => (.error which, caches)) p start
+
+/-- A process run against the fixed functions, from nothing asked: the outcome of `runCached`. -/
+def runFixed (offset : Nat) {α : Type} (p : Process J α) : Except Ending α :=
+  (runCached J offset p ([], [])).1
 
 /-- The bytes of the proof that a prover gives on a vector, at an offset of the line's hash;
 none where it gives no bytes. -/
@@ -336,5 +364,7 @@ example : ((theoryTree fun position =>
     if position.val = 3 then .nat 0 else servingLeaves ![5, 9, 4] position).digest 0).val ≠
       139 := by
   decide +kernel
+
+end
 
 end QuodLibraryTests.Tree.Prover

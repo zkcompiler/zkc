@@ -8,16 +8,17 @@ public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
 
 /-!
-# What the goal of the opened entry asserts
+# What the goals of the opened entry assert
 
 The scheme is the opening of an entry deployed at the tree provider over the line: the prover's
 oracle message, a vector of four naturals, is committed as the root of a tree of hashes, and the
 entry that the decision asks is opened against it. The relation is that the claim is true and
-every entry of the vector is zero, and the one goal is soundness. Its verifier is generated: the
-registry of deployments of the assembly reads the deployment at the tree provider with the
-reader that the tree unit supplies, into the verifier in hand around the programs that
-projection gives (`QuodLibrary.Tree.providerInHand`). The reader gives a prover too
-(`QuodLibrary.Tree.proverInHand`); no goal of completeness is stated here yet.
+every entry of the vector is zero, and the goals are soundness and completeness. Its verifier is
+generated: the registry of deployments of the assembly reads the deployment at the tree provider
+with the reader that the tree unit supplies, into the verifier in hand around the programs that
+projection gives (`QuodLibrary.Tree.providerInHand`). Its prover is generated alike, the prover in
+hand around the program of the speaking group that projection gives
+(`QuodLibrary.Tree.proverInHand`).
 
 The error of soundness is the error of the deployed route at the tree provider, written with the
 counts of the model's two classes, the queries of the line's hash (`lineCharge`) and of the
@@ -30,6 +31,10 @@ the tree's hash with the hashes of the openings, and the roots noted at the line
 (`lossError`). The constants are those of the deployment: the interaction hears one commitment,
 so the compiled interaction hears at most two messages, the commitment and its one opening; the
 tree of a vector of four entries has depth two.
+
+The error of completeness is zero: a slot of one byte decodes every coin of the block, two
+positions below four and a natural below 256, so the honest prover's proof of a related claim is
+always accepted.
 
 The assembly is the library of the transport unit at one slot of one byte and three coins, the
 tree unit at digests of one byte with the reader of the tree provider at one handle and one
@@ -124,11 +129,19 @@ def goal : Goal Resolved where
   reductions := []
   error := .add guessError lossError
 
+/-- Completeness, with the error zero: the honest prover's proof of a related claim is always
+accepted. -/
+def complete : Goal Resolved where
+  property := Property.completeness
+  construction := none
+  reductions := []
+  error := .ratio (.literal 0) (.literal 1)
+
 /-- **The scheme**: the opening of an entry deployed at the tree provider over the line, at one
-slot of one byte and three coins. -/
+slot of one byte and three coins, with its two goals. -/
 def scheme : CheckedScheme :=
   ⟨[openingLinked], relationR, QuodLibrary.Tree.providerDeployment purpose 0 1 3 entries.key, [],
-    [goal]⟩
+    [goal, complete]⟩
 
 /-- The formats of the library. The vocabulary declares no primitive type, so none of these is
 ever read. -/

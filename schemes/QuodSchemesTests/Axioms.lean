@@ -29,6 +29,7 @@ import QuodSchemes.OpenedEntry.Installation
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
+import QuodSchemes.OpenedEntry.Prover
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -70,7 +71,23 @@ two holes of projection, and the decision's output there (`ideal_outputs_iff`) o
 decision. The laws that the check reads at the library's interpretation (`check_law`, with
 the position unit's sum), the meaning of the relation and its witnesses, the installation of the
 tree unit, the decision as one query, the installation of the assembly, the admission and the
-coverage rest on none. -/
+coverage rest on none.
+
+The goal of completeness of the opened entry, at its statement at the scheme's assembly
+(`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
+tree's reader gives (`treeProverLaw`), on the step of the tree's hash at a table of two services
+(`hash_step`), through the search game there that no player wins, and on the two holes of
+projection. The law at the scheme (`proverLaw`) rests on the law of the prover's code and on the
+hole of the hearer, through which the bound of commitments is read. The tie of the speaking
+group's program to the record's prover (`speaker_ties`), the payloads apart (`apart`) and the
+queries within the openings (`within`) rest on the two holes of projection, through the record
+and the closed forms of the hearing and the decision; the queries of an end (`asked`) on the hole
+of the decision; the closed hearings at leaf payloads and at payloads (`leaf_hearing`,
+`over_hearing`), the coins that the hearing draws (`permits`) and every coin drawn at every seed
+(`drawn`) on the hole of the hearer. The run of the speaking group's program at names
+(`speaker_run`), the program that projection gives written out, the slot's decoding of every coin
+that the hearing draws, the generated prover, the error and the coverage of the goal rest on
+none. -/
 
 /--
 info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
@@ -92,6 +109,17 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.OpenedEntry.Knowledge.idealKnows,
  QuodSchemes.OpenedEntry.Knowledge.knows_at_table,
  QuodSchemes.OpenedEntry.Knowledge.knows_bounded,
+ QuodSchemes.OpenedEntry.Prover.apart,
+ QuodSchemes.OpenedEntry.Prover.asked,
+ QuodSchemes.OpenedEntry.Prover.completeHolds,
+ QuodSchemes.OpenedEntry.Prover.complete_holds,
+ QuodSchemes.OpenedEntry.Prover.drawn,
+ QuodSchemes.OpenedEntry.Prover.leaf_hearing,
+ QuodSchemes.OpenedEntry.Prover.over_hearing,
+ QuodSchemes.OpenedEntry.Prover.permits,
+ QuodSchemes.OpenedEntry.Prover.proverLaw,
+ QuodSchemes.OpenedEntry.Prover.speaker_ties,
+ QuodSchemes.OpenedEntry.Prover.within,
  QuodSchemes.OpenedEntry.Soundness.atMost,
  QuodSchemes.OpenedEntry.Soundness.deployed_error,
  QuodSchemes.OpenedEntry.Soundness.goalHolds,
