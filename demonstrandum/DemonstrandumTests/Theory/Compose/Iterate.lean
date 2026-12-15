@@ -9,8 +9,9 @@ said, and the output claim is that the claim holds or the two bits are the same.
 of it, each at the output of the one before, are its iteration: the hearing hears and draws
 three times, the decision accepts the output that the rounds give, the record is that of the
 sequence round by round, a run has three blocks and not two, and the error of a position is at
-most three halves. No round accepts its claim alone, and the transcripts of rounds read back
-from their list.
+most three halves; where a round starts at a coin, the first block of two rounds holds the
+coins of both, and its error is above the bound of each. No round accepts its claim alone, and
+the transcripts of rounds read back from their list.
 -/
 
 namespace DemonstrandumTests.Theory.Compose.Iterate
@@ -102,5 +103,36 @@ noncomputable example :
   threeSound.ofInside (Interaction.throughTranscript_inside _ _ (Rounds.ofList_toList 3))
 example : (threeGuesses.throughTranscript (Rounds.toList 3) (Rounds.ofList 3)).accepts false
     [(true, false), (true, true), (false, false)] true := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- A round of one coin: it starts at a coin. -/
+def coinRound : Interaction Bool Unit Bit Bool Bool Bool where
+  hearing _ := .coin () fun said => .done said
+  accepts _ _ _ := True
+
+/-- **Control of the start of `Interaction.iterateError_le_of_start`**: where a round starts at
+a coin, the first block of two rounds holds the coins of both, and the error of the empty path is
+the two rounds' errors together, above the bound of each. -/
+theorem coinRounds_error_above :
+    ¬ Interaction.iterateError (fun _ => coinRound) (fun _ _ said => said) (fun _ _ _ => 1 / 2) 2
+      0 true [] ≤ 1 / 2 := by
+  intro bounded
+  have unseamed : (coinRound.hearing true).seam [] = none := rfl
+  have second : (1 / 2 : ENNReal) ≤ Interaction.iterateError (fun _ => coinRound)
+      (fun _ _ said => said) (fun _ _ _ => 1 / 2) 1 1 true [] := by
+    change _ ≤ Interaction.seqError _ _ _ _ _ true []
+    unfold Interaction.seqError
+    rw [unseamed]
+    exact le_self_add
+  have both : (1 / 2 + 1 / 2 : ENNReal) ≤ Interaction.iterateError (fun _ => coinRound)
+      (fun _ _ said => said) (fun _ _ _ => 1 / 2) 2 0 true [] := by
+    change _ ≤ Interaction.seqError _ _ _ _ _ true []
+    unfold Interaction.seqError
+    rw [unseamed]
+    refine add_le_add le_rfl (le_iSup₂_of_le true [.coin () true] (le_iSup_of_le ⟨rfl, rfl⟩ ?_))
+    have starts : ((Interaction.iterate (fun _ => coinRound) (fun _ _ said => said) 1 1).hearing
+        true).atCoin = true := rfl
+    simpa only [starts, ite_true] using second
+  rw [ENNReal.add_halves] at both
+  exact absurd (both.trans bounded) (by norm_num)
 
 end DemonstrandumTests.Theory.Compose.Iterate

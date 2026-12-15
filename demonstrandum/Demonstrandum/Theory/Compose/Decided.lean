@@ -21,6 +21,20 @@ so the error is zero at every position, coins or not.
 **Completeness.** An interaction that hears nothing (`Complete.ofDone`) has an honest run that is
 its one end: where the relation gives acceptance of the output read at that end and a witness of
 the output relation carried there, the record is perfect, with a prover that says nothing.
+
+**Another output relation, read at the accepted ends.** A caller that drops a child's output
+asks the child's record at an output relation that every output meets, and one that reads it
+asks another. An export changes its output relation (`Export.changeOutput`) where, at every end
+that a path reaches and every output accepted there, a witness of the new relation gives,
+through a function of the claim, the path and the output, a witness of the old: the candidates,
+the predicate and the error stay, and only the last backward map reads through the function,
+which no segment reaches (`Backward.changeLast_along`). A record of completeness changes it
+forward (`Complete.changeOutput`): where, at every end that a path reaches at which the output
+read there is accepted, a witness of the old relation gives one of the new through a function of
+the claim and the path, the prover and the error stay and the witness carried is taken through
+the function, since the honest run ends only at ends that its path reaches. Both rules read
+only the accepted ends: an output relation that some value meets and no accepted end gives
+cannot be dropped, and an export that dropped it may be false.
 -/
 
 namespace Demonstrandum
@@ -95,6 +109,117 @@ def Complete.ofDone {read : Claim → Transcript → Output} (transcriptOf : Cla
     obtain ⟨accepted, holds⟩ := passes claim witness related
     rw [done claim]
     simp [Hearing.honest, Interaction.passes, accepted, holds]
+
+/-! ## Another output relation, read at the accepted ends -/
+
+/-- The backward maps with another witness of the output: at the end, a witness of the other
+output relation is taken to one of this one through a function of the claim, the path and the
+output, and then back as before; every step and the first are the same. -/
+def Backward.changeLast {Candidate Other : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (change : Claim → Path Message CoinType Coin → Output → Other → OutputWitness) :
+    Backward Message CoinType Coin Claim Output Witness Other Candidate where
+  step := back.step
+  first := back.first
+  last claim path output witness := back.last claim path output (change claim path output witness)
+
+omit [DecidableEq CoinType] [∀ type, SampleableType (Coin type)] in
+/-- Along every segment the backward maps with another witness of the output are the same: the
+end is not on a segment. -/
+theorem Backward.changeLast_along {Candidate Other : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (change : Claim → Path Message CoinType Coin → Output → Other → OutputWitness)
+    (claim : Claim) :
+    ∀ (before segment : Path Message CoinType Coin) (candidate : Candidate),
+      (back.changeLast change).along claim before segment candidate =
+        back.along claim before segment candidate
+  | _, [], _ => rfl
+  | before, step :: rest, candidate => by
+    rw [Backward.along, Backward.along,
+      Backward.changeLast_along back change claim (before ++ [step]) rest candidate]
+    rfl
+
+/-- **An export at another output relation, read at the accepted ends.** Where, at every end
+that a path reaches and every output accepted there, a witness of the other output relation
+gives, through a function of the claim, the path and the output, a witness of this one, the
+export gives one at the other relation: the same candidates, predicate and error, and at the end
+the witness taken through the function. An output relation that some value meets and that no
+accepted end gives cannot be left out this way. -/
+def Export.changeOutput {Other : Type} {relationOther : Output → Other → Prop}
+    (evidence : Export interaction relationIn relationOut)
+    (change : Claim → Path Message CoinType Coin → Output → Other → OutputWitness)
+    (gives : ∀ claim path transcript output witness,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript output → relationOther output witness →
+        relationOut output (change claim path output witness)) :
+    Export interaction relationIn relationOther where
+  Candidate := evidence.Candidate
+  back := evidence.back.changeLast change
+  error := evidence.error
+  record := {
+    holds := evidence.record.holds
+    start := evidence.record.start
+    heard := evidence.record.heard
+    finish := fun claim path transcript output witness reached accepted related =>
+      evidence.record.finish claim path transcript output _ reached accepted
+        (gives claim path transcript output witness reached accepted related)
+    bound := fun claim path hearing reached atCoin => by
+      simp only [Backward.changeLast_along]
+      exact evidence.record.bound claim path hearing reached atCoin }
+
+/-- The export at another output relation has the error of the export. -/
+theorem Export.changeOutput_error {Other : Type} {relationOther : Output → Other → Prop}
+    (evidence : Export interaction relationIn relationOut)
+    (change : Claim → Path Message CoinType Coin → Output → Other → OutputWitness)
+    (gives : ∀ claim path transcript output witness,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript output → relationOther output witness →
+        relationOut output (change claim path output witness)) :
+    (evidence.changeOutput change gives).error = evidence.error :=
+  rfl
+
+/-- **A record of completeness at another output relation, read at the accepted ends.** Where,
+at every end that a path reaches at which the output read there is accepted, a witness of this
+output relation gives, through a function of the claim and the path, a witness of the other at
+that output, the record gives one at the other relation: the same prover and error, and the
+witness carried taken through the function. -/
+def Complete.changeOutput {read : Claim → Transcript → Output} {failure : ENNReal} {Other : Type}
+    {relationOther : Output → Other → Prop}
+    (complete : Complete interaction read relationIn relationOut failure)
+    (change : Claim → Path Message CoinType Coin → OutputWitness → Other)
+    (gives : ∀ claim path transcript witness,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript (read claim transcript) →
+      relationOut (read claim transcript) witness →
+        relationOther (read claim transcript) (change claim path witness)) :
+    Complete interaction read relationIn relationOther failure where
+  speak := complete.speak
+  carry claim witness path := (complete.carry claim witness path).map (change claim path)
+  fails claim witness related := by
+    refine le_trans (prEvent_mono_of_support _ _ _ fun ended inside failed => ?_)
+      (complete.fails claim witness related)
+    rcases ended with _ | ⟨path, transcript⟩
+    · simp [Interaction.passes]
+    rintro ⟨accepted, outputWitness, carried, holds⟩
+    exact failed ⟨accepted, change claim path outputWitness, by simp [carried],
+      gives claim path transcript outputWitness
+        (Hearing.honest_reaches _ _ path transcript inside) accepted holds⟩
+
+/-- The record at another output relation has the prover of the record, and carries the
+record's witness through the function. -/
+theorem Complete.changeOutput_speak_carry {read : Claim → Transcript → Output} {failure : ENNReal}
+    {Other : Type} {relationOther : Output → Other → Prop}
+    (complete : Complete interaction read relationIn relationOut failure)
+    (change : Claim → Path Message CoinType Coin → OutputWitness → Other)
+    (gives : ∀ claim path transcript witness,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript (read claim transcript) →
+      relationOut (read claim transcript) witness →
+        relationOther (read claim transcript) (change claim path witness)) :
+    (complete.changeOutput change gives).speak = complete.speak ∧
+      ∀ claim witness path, (complete.changeOutput change gives).carry claim witness path =
+        (complete.carry claim witness path).map (change claim path) :=
+  ⟨rfl, fun _ _ _ => rfl⟩
 
 end
 

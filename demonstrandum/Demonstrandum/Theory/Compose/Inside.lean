@@ -129,6 +129,10 @@ theorem Interaction.Agree.trans (left : first.Agree second) (right : second.Agre
     first.Agree third :=
   ⟨left.1.trans right.1, right.2.trans left.2⟩
 
+theorem Interaction.AgreeAt.trans (left : first.AgreeAt claim second)
+    (right : second.AgreeAt claim third) : first.AgreeAt claim third :=
+  ⟨left.1.trans right.1, right.2.trans left.2⟩
+
 theorem Interaction.Agree.at (agree : first.Agree second) (claim : Claim) :
     first.AgreeAt claim second :=
   ⟨agree.1 claim, agree.2 claim⟩

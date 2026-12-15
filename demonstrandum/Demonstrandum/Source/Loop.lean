@@ -19,7 +19,10 @@ the choice of the values carried after it (`Block.carry`); the rounds are the it
 rounds (`Demonstrandum.Interaction.iterate`) from the values that the decision carries into the
 loop, and the frame after them holds the sequence of the rounds' transcripts in front of the
 hearer's values, and in front of the decision's values that sequence and the last values carried
-(`Block.rounds`).
+(`Block.rounds`). The same is stated of any body between frames whose output function reads the
+frame after it (`Block.roundOf`, `Block.roundsOf`), the body's block the case of the loop; the
+rounds of another body that agrees with the body's block are in
+`Demonstrandum.Source.LoopRounds`.
 
 **The law of a loop** (`Block.loop_agreeAt`): the block of a loop agrees, at a frame, with the
 rounds, where the hearer and the decision count the same rounds, and the decision holds at the
@@ -99,16 +102,27 @@ the indices of the rounds that the loop is in. -/
 def Block.roundIndices (round : Nat) : List Nat :=
   round :: (count - round - 1) :: indices
 
+/-- **A round of a loop of a body between frames**: the body carried in the round's frame, the
+frame before the loop kept beside the frame after the body that a function reads off its
+transcript, and then the values carried after it chosen. -/
+def Block.roundOf {Transcript : Type} (round : Nat)
+    (inner : Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier) Transcript
+      (Frame I.carrier))
+    (innerAfter : Frame I.carrier → Transcript → Frame I.carrier) :
+    Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier × List (Val I.carrier))
+      (Transcript × Unit) (Frame I.carrier × List (Val I.carrier)) :=
+  (inner.inFrame (Frame.round over round) fun start _ after => (start.1, after)).seq
+    (fun start transcript => (start.1, innerAfter (Frame.round over round start) transcript))
+    (Block.carry I results)
+
 /-- **A round of a loop**: the body's block carried in the round's frame, the frame before the
 loop kept beside the frame after the body, and then the values carried after it chosen. -/
 def Block.round (round : Nat) :
     Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier × List (Val I.carrier))
       (List (Val I.carrier) × Unit) (Frame I.carrier × List (Val I.carrier)) :=
-  ((Block.interaction I place bench answers (Block.roundIndices indices count round) body).inFrame
-      (Frame.round over round) fun start _ after => (start.1, after)).seq
-    (fun start entries => (start.1, Block.after I bench answers
-      (Block.roundIndices indices count round) body (Frame.round over round start) entries))
-    (Block.carry I results)
+  Block.roundOf I over results round
+    (Block.interaction I place bench answers (Block.roundIndices indices count round) body)
+    (Block.after I bench answers (Block.roundIndices indices count round) body)
 
 /-- What the decision of a round gives: the values at the body's results of the values that the
 body's decision gives at the round's frame; none where it gives none or one is out of scope. -/
@@ -118,12 +132,27 @@ def Block.roundStep (round : Nat) (start : Frame I.carrier × List (Val I.carrie
       (Block.roundIndices indices count round) (.tuple entries) 0
       (Frame.round over round start).decision)).bind fun after => valuesAt after.2 results
 
+/-- The values carried after a round, read off the frame before the loop and the frame after
+the body: the frame before beside the values at the body's results, none where one is out of
+scope. -/
+def Block.carryOutput (ended : Frame I.carrier × Frame I.carrier) (_ : Unit) :
+    Frame I.carrier × List (Val I.carrier) :=
+  (ended.1, (valuesAt ended.2.decision results).getD [])
+
+/-- The output of a round of a body between frames: the values carried after it, read off the
+frame after the body that a function reads off the body's transcript. -/
+def Block.roundOutputOf {Transcript : Type} (round : Nat)
+    (innerAfter : Frame I.carrier → Transcript → Frame I.carrier)
+    (start : Frame I.carrier × List (Val I.carrier)) (heard : Transcript × Unit) :
+    Frame I.carrier × List (Val I.carrier) :=
+  Block.carryOutput I results (start.1, innerAfter (Frame.round over round start) heard.1) heard.2
+
 /-- The output of a round: the frame before the loop, and the values carried after the round, or
 none where the round gives none. -/
-def Block.roundOutput (round : Nat) (start : Frame I.carrier × List (Val I.carrier))
-    (heard : List (Val I.carrier) × Unit) : Frame I.carrier × List (Val I.carrier) :=
-  (start.1, (Block.roundStep I bench answers indices count over body results round start
-    heard.1).getD [])
+def Block.roundOutput (round : Nat) : Frame I.carrier × List (Val I.carrier) →
+    List (Val I.carrier) × Unit → Frame I.carrier × List (Val I.carrier) :=
+  Block.roundOutputOf I over results round
+    (Block.after I bench answers (Block.roundIndices indices count round) body)
 
 /-- The frame after the rounds: the sequence of the rounds' transcripts in front of the hearer's
 values, and in front of the decision's values that sequence and the last values carried, the
@@ -134,15 +163,41 @@ def Block.afterRounds (frame : Frame I.carrier)
   ⟨Block.sequenceOf (Rounds.toList count heard) :: frame.hearer,
     Block.sequenceOf (Rounds.toList count heard) :: last.2.reverse ++ frame.decision⟩
 
+/-- **The rounds of a loop of a body between frames**, at a frame: the iteration of the rounds of
+the body from the frame and the values that the decision carries into the loop, and the frame
+after them, with the entries of each round read off the rounds' transcripts. -/
+def Block.roundsOf {Transcript : Type} (carried : List (Ty × Nat))
+    (inner : Nat → Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier) Transcript
+      (Frame I.carrier))
+    (innerAfter : Nat → Frame I.carrier → Transcript → Frame I.carrier)
+    (entriesOf : Rounds (Transcript × Unit) count → Rounds (List (Val I.carrier) × Unit) count) :
+    Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier)
+      (Rounds (Transcript × Unit) count) (Frame I.carrier) :=
+  (Interaction.iterate (fun round => Block.roundOf I over results round (inner round)
+        (innerAfter round))
+      (fun round => Block.roundOutputOf I over results round (innerAfter round)) count 0).inFrame
+    (fun frame => (frame, (valuesAt frame.decision (carried.map (·.2))).getD []))
+    fun frame heard => Block.afterRounds I count frame (entriesOf heard)
+
 /-- **The rounds of a loop**, at a frame: the iteration of the rounds from the frame and the
 values that the decision carries into the loop, and the frame after them. -/
 def Block.rounds (carried : List (Ty × Nat)) :
     Interaction Message (CoinTypeOf v) (CoinOf I) (Frame I.carrier)
       (Rounds (List (Val I.carrier) × Unit) count) (Frame I.carrier) :=
-  (Interaction.iterate (Block.round I place bench answers indices count over body results)
-      (Block.roundOutput I bench answers indices count over body results) count 0).inFrame
-    (fun frame => (frame, (valuesAt frame.decision (carried.map (·.2))).getD []))
-    (Block.afterRounds I count)
+  Block.roundsOf I count over results carried
+    (fun round => Block.interaction I place bench answers (Block.roundIndices indices count round)
+      body)
+    (fun round => Block.after I bench answers (Block.roundIndices indices count round) body) id
+
+/-- The rounds of a loop are the iteration of its rounds, each the body's block carried in the
+round's frame. -/
+theorem Block.rounds_eq (carried : List (Ty × Nat)) :
+    Block.rounds I place bench answers indices count over body results carried =
+      (Interaction.iterate (Block.round I place bench answers indices count over body results)
+          (Block.roundOutput I bench answers indices count over body results) count 0).inFrame
+        (fun frame => (frame, (valuesAt frame.decision (carried.map (·.2))).getD []))
+        (Block.afterRounds I count) :=
+  rfl
 
 end Rounds
 
@@ -184,8 +239,8 @@ theorem Block.round_hearing (round : Nat) (start : Frame I.carrier × List (Val 
     (Block.round I place bench answers indices count over body results round).hearing start =
       (fun after => ((after.take body.hears.length).reverse, ())) <$>
         Hears.hearings place body.hears (Block.roundIndices indices count round) start.1.hearer := by
-  simp only [Block.round, Interaction.seq, Interaction.inFrame, Block.interaction, Frame.round,
-    Block.carry, Hearing.map_eq_bind, Hearing.bind_assoc]
+  simp only [Block.round, Block.roundOf, Interaction.seq, Interaction.inFrame, Block.interaction,
+    Frame.round, Block.carry, Hearing.map_eq_bind, Hearing.bind_assoc]
   rfl
 
 /-- **The hearing of a loop** is the rounds', the sequence bound for the rounds' transcripts,
@@ -228,7 +283,7 @@ theorem Block.loop_hearing {bound : Size}
     exact Hearing.bind_assoc _ _ _
   rw [perRound, mapM_stateless, mapM_map_each] at rounded
   simp only [Block.interaction, Block.loop, Hears.hearings, Hears.hearingOne, counted,
-    Hearing.bind_done, Block.rounds, Interaction.inFrame, toMap]
+    Hearing.bind_done, Block.rounds_eq, Interaction.inFrame, toMap]
   have reshaped : ∀ (rounds : Hearing Message (CoinTypeOf v) (CoinOf I)
       (Unit × ((_ : Fin count) → Val I.carrier))),
       (fun after => (List.take [Hears.loop bound body.hears].length after).reverse) <$>
@@ -327,8 +382,8 @@ theorem Block.round_accepts (round : Nat) (start : Frame I.carrier × List (Val 
       (Block.roundStep I bench answers indices count over body results round start
         heard.1).map (start.1, ·) = some next := by
   rcases next with ⟨kept, carriedAfter⟩
-  simp only [Block.round, Interaction.seq, Interaction.inFrame, Block.carry, Block.interaction,
-    Block.after, Block.roundStep, Prod.mk.injEq]
+  simp only [Block.round, Block.roundOf, Interaction.seq, Interaction.inFrame, Block.carry,
+    Block.interaction, Block.after, Block.roundStep, Prod.mk.injEq]
   cases found : answeredBy I answers (Local.decidesAll bench body.decides
     (Block.roundIndices indices count round) (.tuple heard.1) 0
     (Frame.round over round start).decision) with
@@ -460,13 +515,11 @@ theorem Block.rounds_accepts (frame : Frame I.carrier)
     (Block.round_accepts place bench answers indices)
     (fun round start entries next accepted => by
       rw [Block.round_accepts] at accepted
-      simp only [Block.roundOutput]
-      cases found : Block.roundStep I bench answers indices count over body results round start
-        entries.1 with
-      | none => simp [found] at accepted
-      | some values => simp only [found, Option.map_some, Option.some.injEq] at accepted
-                       simp [accepted])
-  simp only [Block.rounds, Interaction.inFrame, folded]
+      obtain ⟨values, stepped, rfl⟩ := Option.map_eq_some_iff.mp accepted
+      obtain ⟨decided, answered, found⟩ := Option.bind_eq_some_iff.mp stepped
+      simp only [Block.roundOutput, Block.roundOutputOf, Block.carryOutput, Block.after, answered,
+        Option.map_some, Option.getD_some, found])
+  simp only [Block.rounds_eq, Interaction.inFrame, folded]
   rw [Rounds.fold_keeps (fun kept round state (entries : List (Val I.carrier) × Unit) =>
     Block.roundStep I bench answers indices count over body results round (kept, state)
       entries.1) frame 0]
@@ -528,30 +581,6 @@ theorem Block.loop_inStep {bound : Size}
         frame) := by
   rw [Block.loop_hearing place bench answers indices counted frame]
   exact Hearing.inStep_map _ _
-
-/-- The values carried after rounds are as many as the body's results, or the values carried
-into the loop where there is no round; so as many as those where the body carries as many as
-the loop starts with. -/
-theorem Block.fold_length (frame : Frame I.carrier)
-    (same : results.length = carried.length) :
-    (first : Nat) → (transcripts : List (List (Val I.carrier) × Unit)) →
-      (state last : List (Val I.carrier)) → state.length = carried.length →
-      Rounds.fold (fun round state entries => Block.roundStep I bench answers indices count over
-        body results round (frame, state) entries.1) first transcripts state = some last →
-      last.length = carried.length
-  | _, [], _, _, length, folded => by
-    cases folded
-    exact length
-  | first, transcript :: rest, state, last, _, folded => by
-    simp only [Rounds.fold] at folded
-    cases stepped : Block.roundStep I bench answers indices count over body results first
-      (frame, state) transcript.1 with
-    | none => simp [stepped] at folded
-    | some next =>
-      rw [stepped, Option.bind_some] at folded
-      refine Block.fold_length frame same (first + 1) rest next last ?_ folded
-      obtain ⟨_, _, values⟩ := Option.bind_eq_some_iff.mp stepped
-      rw [valuesAt_length values, same]
 
 end Acceptance
 
@@ -649,7 +678,7 @@ theorem Block.rounds_call_hearing {carried : List (Ty × Nat)}
       round).hearing (start, [])) (fun _ _ => rfl) (fun _ _ _ => rfl) count 0
     (frame, (valuesAt frame.decision (carried.map (·.2))).getD [])
   simp only [Block.round_hearing] at listed
-  simp only [Block.rounds, Interaction.inFrame, listed, ← mapM_map_each]
+  simp only [Block.rounds_eq, Interaction.inFrame, listed, ← mapM_map_each]
   congr 1
   funext round
   have called := Block.call_hearing place bench answers (Block.roundIndices indices count round)

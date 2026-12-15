@@ -33,9 +33,16 @@ one coin and its decision gives an output at either (`branchComplete`); so the p
 at the true claim and the bit true (`concreteComplete`). At the false claim its honest run fails
 (`concrete_honest_false_fails`).
 
-The first child's output is not the parent's, and no step after it says anything of it: so the
-parent's export asks the first child's export at an output relation that every output meets,
-a proof and not a reduction. The second child's output relation is the parent's.
+The first child's output is not the parent's, and no step after it says anything of it. The
+parent takes the first child's export at its own output relation and closes that relation at the
+child's accepted ends (`Export.changeOutput` in `parentExport`): the check of a bit keeps its
+export at the relation that its output is the bit true (`checkerSound`), which every accepted end
+gives (`checker_gives_output`). Its record of completeness is carried forward alike
+(`Complete.changeOutput`, `checkerCompleteOut`). An output relation that some value meets and no
+accepted end gives cannot be closed so: the output the bit false (`checker_false_not_dropped`,
+`checker_read_not_false`), where an export that dropped it would be one that
+`checker_not_sound_false` refutes (`checker_false_dropped_refuted`). The second child's output
+relation is the parent's.
 -/
 
 namespace DemonstrandumTests.Source.TwoCallsRecords
@@ -110,9 +117,9 @@ noncomputable def secondFramedExport
     Export (secondInFrame second)
       (fun frame (witness : Unit × SecondWitness) => True ∧
         relationSecond (Frame.heldAt 1 frame) witness.2) (soundLeave relationSecondOut) :=
-  secondExport.inFrame (Frame.heldAt 1) Frame.afterCall (Frame.decidedAt 0) (fun _ _ _ => rfl)
-    (fun _ _ => True) (soundLeave relationSecondOut) (fun witness => ((), witness))
-    fun _ _ _ _ related => ⟨trivial, related⟩
+  secondExport.inFrame (Frame.heldAt 1) Frame.afterCall (fun _ => Frame.decidedAt 0)
+    (fun _ _ _ _ _ _ => rfl) (fun _ _ => True) (soundLeave relationSecondOut)
+    (fun witness => ((), witness)) fun _ _ _ _ _ _ _ related => ⟨trivial, related⟩
 
 /-- The told check: where it accepts, the claim is true and the frame is unchanged. -/
 noncomputable def checkExport :
@@ -140,9 +147,9 @@ noncomputable def firstFramedExport
       (fun frame (witness : (Unit × SecondWitness) × FirstWitness) =>
         soundOwed relationSecond frame witness.1 ∧ relationFirst (Frame.heldAt 0 frame) witness.2)
       (soundCheck relationSecond) :=
-  firstExport.inFrame (Frame.heldAt 0) Frame.afterCall (Frame.decidedAt 0) (fun _ _ _ => rfl)
-    (soundOwed relationSecond) (soundCheck relationSecond) (fun witness => (witness, ()))
-    fun frame transcript output witness related => by
+  firstExport.inFrame (Frame.heldAt 0) Frame.afterCall (fun _ => Frame.decidedAt 0)
+    (fun _ _ _ _ _ _ => rfl) (soundOwed relationSecond) (soundCheck relationSecond)
+    (fun witness => (witness, ())) fun frame _ transcript output witness _ _ related => by
       refine ⟨?_, trivial⟩
       simpa [soundCheck, soundOwed, Frame.heldAt, Frame.afterCall] using related
 
@@ -397,15 +404,45 @@ variable {FirstWitness SecondWitness SecondOutputWitness : Type}
 /-- **The parent's export**, from its children's exports: where the parent accepts with an
 output in the second child's output relation, its claim is true and some bit is in both
 children's relations, at the errors of the children's records in the sequence. -/
-noncomputable def parentExport
-    (firstExport : Export (first.interaction I read answers []) relationFirst
-      (fun _ (_ : Unit) => True))
+noncomputable def parentExport {FirstOutputWitness : Type}
+    {relationFirstOut : V → FirstOutputWitness → Prop}
+    (firstExport : Export (first.interaction I read answers []) relationFirst relationFirstOut)
+    (closeWith : V → Path V (CoinTypeOf vocabulary) (CoinOf I) → V → FirstOutputWitness)
+    (closes : ∀ claim path transcript output,
+      ((first.interaction I read answers []).hearing claim).advance path =
+        some (.done transcript) →
+      (first.interaction I read answers []).accepts claim transcript output →
+        relationFirstOut output (closeWith claim path output))
     (secondExport : Export (second.interaction I read answers []) relationSecond
       relationSecondOut) :
     Export ((whole first second supported).interaction I read answers [])
       (claimSound relationFirst relationSecond) relationSecondOut :=
-  (framedExport first second relationFirst relationSecond relationSecondOut firstExport
+  (framedExport first second relationFirst relationSecond relationSecondOut
+    (firstExport.changeOutput (fun claim path output _ => closeWith claim path output)
+      fun claim path transcript output _ reached accepted _ =>
+        closes claim path transcript output reached accepted)
     secondExport).ofInside (whole_agree_framed first second supported).1
+
+/-- The parent's export has the error of the sequence of its parts, the first child's error the
+one of its export at its own output relation. -/
+theorem parentExport_error {FirstOutputWitness : Type}
+    {relationFirstOut : V → FirstOutputWitness → Prop}
+    (firstExport : Export (first.interaction I read answers []) relationFirst relationFirstOut)
+    (closeWith : V → Path V (CoinTypeOf vocabulary) (CoinOf I) → V → FirstOutputWitness)
+    (closes : ∀ claim path transcript output,
+      ((first.interaction I read answers []).hearing claim).advance path =
+        some (.done transcript) →
+      (first.interaction I read answers []).accepts claim transcript output →
+        relationFirstOut output (closeWith claim path output))
+    (secondExport : Export (second.interaction I read answers []) relationSecond
+      relationSecondOut) :
+    (parentExport first second supported firstExport closeWith closes secondExport).error =
+      (framedExport first second relationFirst relationSecond relationSecondOut
+        (firstExport.changeOutput (fun claim path output _ => closeWith claim path output)
+          fun claim path transcript output _ reached accepted _ =>
+            closes claim path transcript output reached accepted)
+        secondExport).error :=
+  rfl
 
 /-- **The parent's record of completeness**, from its children's: at a true claim and a bit in
 both children's relations, the parent's honest run fails at most as often as the two children's
@@ -457,13 +494,66 @@ theorem checker_accepts_true :
     some (.bool true)
   kernel_rfl
 
-/-- **The first child's export**: where the check of a bit accepts, its claim is the bit true. -/
+/-- What the check of a bit accepts at its end: its claim and its output are the bit true. -/
+theorem checker_accepts_output {claim output : V}
+    (accepted : (checkerExport.interaction I read answers []).accepts claim (.tuple []) output) :
+    claim = .bool true ∧ output = .bool true := by
+  obtain rfl := checker_accepts accepted
+  exact ⟨rfl, Option.some_injective _ (accepted.symm.trans checker_accepts_true)⟩
+
+/-- The check of a bit at the true claim accepts the output that it reads. -/
+theorem checker_accepts_read :
+    (checkerExport.interaction I read answers []).accepts (.bool true) (.tuple [])
+      (checkerExport.output answers [] (.bool true) (.tuple [])) := by
+  show answeredBy I answers (linkedDecision I checkerExport.description [] (.bool true) (.tuple [])) =
+    some (checkerExport.output answers [] (.bool true) (.tuple []))
+  kernel_rfl
+
+/-- **The first child's export**: where the check of a bit accepts, its claim is the bit true,
+and so is its output. -/
 noncomputable def checkerSound :
     Export (checkerExport.interaction I read answers []) (fun claim (_ : Unit) => claim = .bool true)
-      (fun _ (_ : Unit) => True) :=
+      (fun output (_ : Unit) => output = .bool true) :=
   Export.ofAccepts (fun _ _ _ => ()) fun claim _ _ _ _ reached accepted _ => by
     obtain ⟨rfl, -⟩ := advance_done (show (Hearing.done (.tuple [])).advance _ = _ from reached)
     exact checker_accepts accepted
+
+/-- The first child's export has no error. -/
+theorem checkerSound_error : checkerSound.error = fun _ _ => 0 := rfl
+
+/-- At every end that the check of a bit reaches, every output accepted there is the bit true:
+where the parent drops the first child's output, it closes there the output relation of the
+first child's export. -/
+theorem checker_gives_output : ∀ claim path transcript output,
+    ((checkerExport.interaction I read answers []).hearing claim).advance path =
+      some (.done transcript) →
+    (checkerExport.interaction I read answers []).accepts claim transcript output →
+      output = .bool true := fun _ _ _ _ reached accepted => by
+  obtain ⟨rfl, -⟩ := advance_done (show (Hearing.done (.tuple [])).advance _ = _ from reached)
+  exact (checker_accepts_output accepted).2
+
+/-- An export of the check of a bit at the relation that its claim is the bit false, and its
+output too: no accepted end has the output false, so it asks nothing. -/
+noncomputable def checkerFalse :
+    Export (checkerExport.interaction I read answers []) (fun claim (_ : Unit) => claim = .bool false)
+      (fun output (_ : Unit) => output = .bool false) :=
+  Export.ofAccepts (fun _ _ _ => ()) fun _ _ _ _ _ reached accepted wrong => by
+    obtain ⟨rfl, -⟩ := advance_done (show (Hearing.done (.tuple [])).advance _ = _ from reached)
+    exact absurd ((checker_accepts_output accepted).2.symm.trans wrong) (by simp)
+
+/-- **Control**: the output relation that the output is the bit false is met by a value, and no
+accepted end of the check of a bit gives it; the rule's hypothesis fails at the true claim, whose
+end accepts the output true. Were it to hold, the export `checkerFalse` with its output dropped
+would be one at the relation that its claim is the bit false, which `checker_not_sound_false`
+refutes. -/
+theorem checker_false_not_dropped :
+    ¬ ∀ claim path transcript output (_ : Unit),
+      ((checkerExport.interaction I read answers []).hearing claim).advance path =
+        some (.done transcript) →
+      (checkerExport.interaction I read answers []).accepts claim transcript output → True →
+        output = .bool false :=
+  fun gives => absurd (gives (.bool true) [] (.tuple []) (.bool true) () rfl checker_accepts_true
+    trivial) (by simp)
 
 /-- **The second child's export**: where the branch on a claim ends, the claim is a bit. Its
 acceptance says nothing of its coin: a true claim accepts at either coin. -/
@@ -486,7 +576,8 @@ noncomputable def concreteSound :
     Export (concrete.interaction I read answers [])
       (claimSound (fun claim (_ : Unit) => claim = .bool true)
         (fun claim (_ : Unit) => ∃ bit, claim = .bool bit)) (fun _ (_ : Unit) => True) :=
-  parentExport checkerExport onClaimExport concreteSupported checkerSound branchSound
+  parentExport checkerExport onClaimExport concreteSupported checkerSound (fun _ _ _ => ())
+    checker_gives_output branchSound
 
 /-- **Control**: the first child has no export at the relation that its claim is the bit
 false. The check of a bit accepts the true claim on a path with no coin, and a record of an
@@ -499,6 +590,16 @@ theorem checker_not_sound_false :
     rfl (fun _ member => nomatch member) checker_accepts_true trivial
   exact absurd wrong (by simp)
 
+/-- The export `checkerFalse` with its output dropped would be refuted by
+`checker_not_sound_false`: so the rule's hypothesis there gives a contradiction. -/
+theorem checker_false_dropped_refuted
+    (gives : ∀ claim path transcript output (_ : Unit),
+      ((checkerExport.interaction I read answers []).hearing claim).advance path =
+        some (.done transcript) →
+      (checkerExport.interaction I read answers []).accepts claim transcript output → True →
+        output = .bool false) : False :=
+  checker_not_sound_false (checkerFalse.changeOutput (fun _ _ _ _ => ()) gives)
+
 /-! ## Completeness at the concrete children -/
 
 /-- **The first child's record of completeness**: at the true claim the check of a bit hears
@@ -508,9 +609,46 @@ noncomputable def checkerComplete :
       (fun claim (_ : Unit) => claim = .bool true) (fun _ (_ : Unit) => True) 0 :=
   Complete.ofDone (fun _ => .tuple []) (fun _ => rfl) (fun _ _ => ()) fun claim _ claimed => by
     subst claimed
-    exact ⟨show answeredBy I answers (linkedDecision I checkerExport.description [] (.bool true)
-      (.tuple [])) = some (checkerExport.output answers [] (.bool true) (.tuple [])) by kernel_rfl,
-      trivial⟩
+    exact ⟨checker_accepts_read, trivial⟩
+
+/-- At every end that the check of a bit reaches at which it accepts the output read there,
+that output is the bit true. -/
+theorem checker_read_true : ∀ claim path transcript (_ : Unit),
+    ((checkerExport.interaction I read answers []).hearing claim).advance path =
+      some (.done transcript) →
+    (checkerExport.interaction I read answers []).accepts claim transcript
+      (checkerExport.output answers [] claim transcript) → True →
+      checkerExport.output answers [] claim transcript = .bool true :=
+  fun _ _ _ _ reached accepted _ => by
+    obtain ⟨rfl, -⟩ := advance_done (show (Hearing.done (.tuple [])).advance _ = _ from reached)
+    exact (checker_accepts_output accepted).2
+
+/-- **The first child's record of completeness at its output**: the record at the output
+relation that holds of every output, carried forward at the accepted ends to the relation that
+the output is the bit true. Its prover says nothing, and it carries the empty witness. -/
+noncomputable def checkerCompleteOut :
+    Complete (checkerExport.interaction I read answers []) (checkerExport.output answers [])
+      (fun claim (_ : Unit) => claim = .bool true) (fun output (_ : Unit) => output = .bool true)
+      0 :=
+  checkerComplete.changeOutput (fun _ _ _ => ()) checker_read_true
+
+theorem checkerCompleteOut_speak_carry (claim : V) (path : Path V (CoinTypeOf vocabulary) (CoinOf I)) :
+    checkerCompleteOut.speak claim () path = none ∧ checkerCompleteOut.carry claim () path = some () :=
+  ⟨rfl, rfl⟩
+
+/-- **Control**: no accepted end of the check of a bit has the output false, so a record of
+completeness cannot be carried forward to that relation: the hypothesis fails at the true
+claim. -/
+theorem checker_read_not_false :
+    ¬ ∀ claim path transcript (_ : Unit),
+      ((checkerExport.interaction I read answers []).hearing claim).advance path =
+        some (.done transcript) →
+      (checkerExport.interaction I read answers []).accepts claim transcript
+        (checkerExport.output answers [] claim transcript) → True →
+        checkerExport.output answers [] claim transcript = .bool false := fun gives => by
+  have wrong := gives (.bool true) [] (.tuple []) () rfl checker_accepts_read trivial
+  rw [(checker_accepts_output checker_accepts_read).2] at wrong
+  exact absurd wrong (by simp)
 
 /-- The branch on a claim at the bit false hears nothing. -/
 theorem branch_false_hearing :
@@ -561,7 +699,7 @@ noncomputable def concreteComplete :
     Complete (concrete.interaction I read answers []) (concrete.output answers [])
       (claimComplete (fun claim (_ : Unit) => claim = .bool true)
         (fun claim (_ : Unit) => ∃ bit, claim = .bool bit)) (fun _ (_ : Unit) => True) 0 :=
-  (parentComplete checkerExport onClaimExport concreteSupported checkerComplete
+  (parentComplete checkerExport onClaimExport concreteSupported checkerCompleteOut
     branchComplete).mono (le_of_eq (add_zero 0))
 
 /-- The parent's prover says the bit of its witness first, at either claim. -/
