@@ -48,12 +48,11 @@ equation of the verifier's run by the deployed route at the trivial provider
 the provider of no oracle message, not a route beside it.
 
 SKELETON: the composition is real and rests on bodies that are owed: the bias of a block of
-slots, in the theory of slots; the entry of the game of soundness at a table of one service
-into the non-interactive game at the trivial provider; and the transfer of the trivial
-provider. Owed and not stated: the same for completeness, which needs the package of the
-sender; a decoder of a primitive coin type at a width that the deployment's format names, with
-the bias of a slot stated for it, without which the line refuses a primitive coin type; and a
-format of proofs other than chunks by length.
+slots, in the theory of slots, and the transfer of the trivial provider. Owed and not stated:
+the same for completeness, which needs the package of the sender; a decoder of a primitive coin
+type at a width that the deployment's format names, with the bias of a slot stated for it,
+without which the line refuses a primitive coin type; and a format of proofs other than chunks
+by length.
 -/
 
 namespace QuodLibrary.Transport

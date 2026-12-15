@@ -213,19 +213,16 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Ten holes are open in the two libraries, and the list is the ten and what is over them.
+Nine holes are open in the two libraries, and the list is the nine and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
 (`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
-interaction with no oracle message over it. One is the entry at a table of one service of the
-game of soundness of a verifier on hashed lines into the non-interactive game at the trivial
-provider (`OracleTable.trivial_entry_le`), with the entry over it; the deployed route of a
-verifier on hashed lines, its bound and the statement of its goal rest on it and on the
-transfer of the trivial provider. One is the bound of the transfer of a provider
-all of whose labels extract (`Provider.extracting_committed_le`), with its route and the
-transfer over it. One is the bound of the game of the provider of a binary hash tree at one
+interaction with no oracle message over it; the deployed route of a verifier on hashed lines,
+its bound and the statement of its goal rest on it. One is the bound of the transfer of a
+provider all of whose labels extract (`Provider.extracting_committed_le`), with its route and
+the transfer over it. One is the bound of the game of the provider of a binary hash tree at one
 opening (`Provider.tree_bounded`), with the provider's theorem over it. Three are about
 projection: that the hearing and the decision of a
 description, each a fold of one of its views, are the meanings of the code that projection
@@ -248,8 +245,6 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.OracleTable.lineDeployed,
  Demonstrandum.OracleTable.lineDeployed_error,
  Demonstrandum.OracleTable.sound_of_reads,
- Demonstrandum.OracleTable.trivialEntry,
- Demonstrandum.OracleTable.trivial_entry_le,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,

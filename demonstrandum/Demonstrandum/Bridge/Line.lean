@@ -20,8 +20,8 @@ theory's side of it for a reader of frames.
 This bounds the game of the claims beside strings that searches a check; the game of soundness
 of a scheme's verifier is not bounded here. Its bound and the statement of its goal go through
 the deployed route at the trivial provider (`Demonstrandum.Bridge.Deployed`), and the entry of
-that game at a table of one service, which is owed there, is the step that takes the cache of
-the model's service to the reads of this check (`lineScore_project`).
+that game at a table of one service there is the step that takes the cache of the model's
+service to the reads of this check (`lineScore_project`).
 
 SKELETON: real.
 -/
