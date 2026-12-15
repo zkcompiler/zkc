@@ -16,8 +16,8 @@ abbrev vocabulary : Vocabulary := ⟨[], [], [], []⟩
 
 variable (I : Interpretation vocabulary)
 
-/-- A place with no natural, no family, no slot and no package. -/
-def place : Place := ⟨vocabulary, 0, [], [], [], false⟩
+/-- A place with no natural, no family, no slot and no package, which provides no kind. -/
+def place : Place := ⟨vocabulary, 0, [], [], [], false, none⟩
 
 /-- The environment that binds nothing. -/
 def environment : Environment I := ⟨[], [], []⟩

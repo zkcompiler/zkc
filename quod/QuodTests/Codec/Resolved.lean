@@ -98,7 +98,7 @@ example : unitWitnesses 1 ≠ unitWitnesses 2 := fun same =>
 
 -- A tag that names no constructor is refused with the kind of value that was read.
 #guard refuses (Bytes.readWhole Body.read [1, 8]) (.unknownTag "statement" 8)
-#guard refuses (Bytes.readWhole Body.read [1, 0, 0, 9]) (.unknownTag "expression" 9)
+#guard refuses (Bytes.readWhole Body.read [1, 0, 0, 10]) (.unknownTag "expression" 10)
 #guard refuses (Bytes.readWhole Body.read [1, 3, 2]) (.unknownTag "exit" 2)
 -- Bytes cut short end too early, and bytes after a value are refused.
 #guard refuses (Bytes.readWhole Resolved.read []) .truncated

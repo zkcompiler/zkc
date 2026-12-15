@@ -119,7 +119,9 @@ def sized (naturals indices : List Nat) (size : Size) : Except Ending Nat :=
 /-- The value of an expression. A fault where a position is out of
 scope, a value has not the form that the expression reads, or a function has no declaration
 or is given what does not read; a stop where a guarded function has no value or a natural
-has no strict value over what is in scope. -/
+has no strict value over what is in scope. The two expressions of a provider convert between
+a handle and the natural that names it: the name of a handle, and the handle of the written
+kind at the written static arguments, read where the body runs, that a natural names. -/
 def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier)) :
     Expression → Except Ending (Val I.carrier)
@@ -138,6 +140,17 @@ def evalExpression {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     | _ => .error .fault
   | .inject position payload => .inject position <$> inScope values[payload]?
   | .sequence items => (fun found => .sequence found.toArray) <$> inScope (valuesAt values items)
+  | .handleName handle =>
+    match values[handle]? with
+    | some (.handle _ _ _ name) => .ok (.nat name)
+    | _ => .error .fault
+  | .namedHandle kind statics name => do
+    let sizes ← statics.naturals.mapM (sized naturals indices)
+    match values[name]? with
+    | some (.nat named) =>
+      .ok (.handle kind sizes (statics.families.map (·.eval naturals environment.families indices))
+        named)
+    | _ => .error .fault
 
 /-- The node of an operation of the code at static arguments and values, performed, with its
 reply in the universal form; the end of the run where there is no such node. A natural among

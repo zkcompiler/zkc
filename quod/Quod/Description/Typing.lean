@@ -70,9 +70,10 @@ def Holders.covers (holders : Holders) : Holders → Bool
     | .everyone => true
     | .roles members => readers.all members.contains
 
-/-- The original environment of declarations. A description installs no packages directly. -/
+/-- The original environment of declarations. A description installs no packages directly,
+and provides no kind. -/
 def Description.place (d : Description) : Place :=
-  ⟨d.vocabulary, d.signature.naturals, d.families, d.slots, [], false⟩
+  ⟨d.vocabulary, d.signature.naturals, d.families, d.slots, [], false, none⟩
 
 namespace Joint
 

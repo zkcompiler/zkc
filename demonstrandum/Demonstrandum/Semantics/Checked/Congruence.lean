@@ -84,6 +84,18 @@ theorem Environment.Agree.expression (agree : Environment.Agree place.families l
       · obtain ⟨meaning, typed⟩ := I.typed?_of_functionInScope? inScope
         simp [Interpretation.apply, typed, FunctionMeaning.call, Statics.fits, fits]
     simp only [evalExpression, step]
+  | namedHandle kind statics name =>
+    simp only [Place.checkExpression] at checked
+    have formed := Vocabulary.wellScoped_of_forms (holds_of_firstRefused _ checked
+      (place.scopes indices (.handle kind statics.naturals statics.families), .scope "handle")
+      (by simp))
+    simp only [Ty.wellScoped, Bool.and_eq_true] at formed
+    have same := Ty.evalAll_congr_families place.naturals place.arities indices naturals
+      left.families right.families localIndices
+      (fun position arity found => agree.families position arity found) statics.families
+      formed.2
+    rw [Ty.evalAll_eq_map, Ty.evalAll_eq_map] at same
+    simp only [evalExpression, same]
   | _ => rfl
 
 /-- Operation nodes see the same types, so they also ask for exactly the same replies. -/

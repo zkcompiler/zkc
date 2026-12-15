@@ -16,7 +16,9 @@ are written and never by their values: a size is one datum however it was built,
 of a use and the type that is written there are one datum where they are one type.
 
 Where a body stands is a *place*: the declarations in scope, how many naturals there are, the
-families with their arities and classes, the signatures of the slots and of the packages.
+families with their arities and classes, the signatures of the slots and of the packages,
+and the kind that the body provides, if any: the body of a package's operation of a kind
+provides that kind, and no other body provides one.
 Beside it the check carries how many public naturals are in scope, the types of the values in
 scope with the latest first, and the operations that the code may perform here. That last
 one is not the definition's interface: a body under a package may also perform what the
@@ -34,7 +36,12 @@ round's.
 A rule is here for every refusal of the interpreter that is a fault, and for every value
 that an expression makes: a natural binds at the type of naturals alone (a natural below a
 bound is a function's work, since no check decides the bound), a written sequence has its
-number of items as its length, and a value of a variant names a case that the type has.
+number of items as its length, and a value of a variant names a case that the type has. The
+two expressions of a provider stand only where the body provides the kind of the handle
+concerned, and are refused elsewhere with an error of their own (`CheckError.provider`): the
+name of a handle is a natural, and the handle that a name names is at the binder's type, a
+handle type well formed at the place whose kind and static arguments the expression writes,
+as a function's application writes its static arguments.
 
 The check of a definition and of a package is exposed: the formal side proves the law of
 checked code by going through the same cases.
@@ -106,6 +113,17 @@ def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (t
           item.atRound (.literal position) (.literal (items.length - position - 1))),
           .type "items")]
     | _ => .error (.type "sequence")
+  | .handleName handle =>
+    match place.provides, context[handle]? with
+    | none, _ => .error (.provider "name")
+    | some provided, some (.handle kind _ _) =>
+      firstRefused [(provided == kind, .provider "name"), (type == .nat, .type "name")]
+    | some _, _ => .error (.type "handle name")
+  | .namedHandle kind statics name =>
+    firstRefused [(place.provides == some kind, .provider "handle"),
+      (place.scopes indices (.handle kind statics.naturals statics.families), .scope "handle"),
+      (type == .handle kind statics.naturals statics.families, .type "handle"),
+      (context[name]? == some .nat, .type "named")]
 
 /-- What the arms of a branch have in scope beyond the branch's, by the form of the branch
 and the type of its subject: none where the subject is not of the form, or the arms are not
@@ -260,10 +278,10 @@ def Header.rules (header : Header) : List (Bool × CheckError) :=
    (header.packages.all (·.scoped header.vocabulary header.families header.interfaces),
      .scope "package")]
 
-/-- The place of the body of a definition. -/
+/-- The place of the body of a definition. It provides no kind. -/
 def Def.place (definition : Def) (statement : Bool) : Place :=
   ⟨definition.vocabulary, definition.signature.naturals, definition.families, definition.slots,
-    definition.packages, statement⟩
+    definition.packages, statement, none⟩
 
 /-- Whether a definition is one that the printer prints: its vocabulary is one of a unit, the
 signatures that it holds are in scope, and its body is one at its parameters, the last
@@ -286,11 +304,13 @@ def Ty.inOperation (naturals families : Nat) (type : Ty) : Ty :=
     (fun position => some (.parameter (position + families) [])) 0
 
 /-- The place of the body of an operation that a package provides: the operation's naturals
-follow the package's, and its type parameters the package's families, each with its class. -/
+follow the package's, and its type parameters the package's families, each with its class.
+The body of an operation of a kind provides that kind; the body of a declared operation
+provides none. -/
 def Package.place (package : Package) (declaration : OperationDecl) (statement : Bool) : Place :=
   ⟨package.vocabulary, package.naturals + declaration.statics.naturals,
     package.families ++ declaration.statics.signature.families, package.slots, package.packages,
-    statement⟩
+    statement, declaration.key.kind?⟩
 
 /-- Whether the body of an operation that a package provides is one: at the package's
 parameters, its state and the operation's arguments, it gives the pair of the state and the
@@ -317,6 +337,53 @@ def Package.check (package : Package) (statement : Bool := false) : Except Check
      ((package.operations.map (·.1)).Nodup, .order "operations")])
   package.operations.forM (package.checkOperation statement)
 
+/-! ## Code that makes a handle
+
+The body of a package's operation of a kind may make a handle of that kind from a name
+(`Expression.namedHandle`), and no other body may. Code under such a package holds handles
+that it was not given, so the law that checked code holds only the handles that it was given
+is a law of code in which no body makes one. Whether a body writes the expression is read off
+the code: a body that passes its check where it provides no kind writes none
+(`Demonstrandum.Provenance.checkBody_makesNoHandle`), so a package that provides no operation
+of a kind makes none (`Demonstrandum.Provenance.makesNoHandle_of_check`). -/
+
+/-- Whether an expression makes a handle. -/
+def Expression.makesHandle : Expression → Bool
+  | .namedHandle .. => true
+  | _ => false
+
+mutual
+
+/-- Whether a statement makes no handle: no expression in it, in its arms or in its bodies
+makes one. -/
+def Statement.makesNoHandle : Statement → Bool
+  | .compute _ value => !value.makesHandle
+  | .call .. | .op .. | .exit _ => true
+  | .branch _ _ _ arms => Body.makesNoHandleAll arms
+  | .loop _ _ _ _ _ _ body => body.makesNoHandle
+  | .search _ _ _ _ _ _ body => body.makesNoHandle
+  | .run _ body _ _ _ _ => body.makesNoHandle
+
+/-- Whether a body makes no handle. -/
+def Body.makesNoHandle : Body → Bool
+  | .mk statements _ => Statement.makesNoHandleAll statements
+
+/-- Whether statements make no handle. -/
+def Statement.makesNoHandleAll : List Statement → Bool
+  | [] => true
+  | statement :: rest => statement.makesNoHandle && Statement.makesNoHandleAll rest
+
+/-- Whether bodies make no handle. -/
+def Body.makesNoHandleAll : List Body → Bool
+  | [] => true
+  | body :: rest => body.makesNoHandle && Body.makesNoHandleAll rest
+
+end
+
+/-- Whether no body of a package makes a handle. -/
+def Package.makesNoHandle (package : Package) : Bool :=
+  package.operations.all fun entry => entry.2.makesNoHandle
+
 /-! ## Code in hand -/
 
 /-- Whether a check passed. -/
@@ -340,11 +407,14 @@ def Resolved.checked (vocabulary : Vocabulary) (statement : Bool := false) : Res
       code.toHeader.fits vocabulary naturals families interfaces slots packages &&
       checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
 
-/-- Whether a package in hand is checked code in a vocabulary. -/
+/-- Whether a package in hand is checked code in a vocabulary. None of its bodies makes a
+handle: a package that makes handles passes its check as an item, and what it owes for the
+code under it to hold only permitted handles is a law of its own
+(`Demonstrandum.Provenance.Owes`). -/
 def ResolvedPackage.checked (vocabulary : Vocabulary) (statement : Bool := false) :
     ResolvedPackage → Bool
   | .mk code naturals families interfaces slots packages =>
-    vocabulary.holds code.vocabulary && passed (code.check statement) &&
+    vocabulary.holds code.vocabulary && passed (code.check statement) && code.makesNoHandle &&
       code.toHeader.fits vocabulary naturals families interfaces slots packages &&
       checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
 

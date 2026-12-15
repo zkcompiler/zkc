@@ -84,7 +84,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Ground.Facts` | the facts of a ground type: whether its values can be drawn uniformly, whether it is data, whether it has a value; each is the fact at one instance of what a check decides on a written type |
 | `Quod.Datum.Vocabulary` | the declarations of a unit: primitive types, functions, operations and kinds of oracle message, each kind with a reader key and explicit static arguments; the class of a type parameter (any type, data, a coin type), whether a written type is of a class, and whether a kind is one of data; whether a written type is well formed in a vocabulary (in scope, its sizes in normal form, its primitive types and kinds declared, each kind at arguments of its classes); whether one vocabulary holds the declarations of another, which is how what a unit gives is stated at the vocabulary of code of several units |
 | `Quod.Datum.Core` | the declarations that every unit has: the operations of an interaction and the core functions |
-| `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots |
+| `Quod.Datum.Def` | definitions and packages: expressions, statements, bodies, interfaces with parameters, signatures, slots; the two expressions that only the body of a package's operation of a kind may write, the name of a handle and the handle of the kind that a natural names |
 | `Quod.Description.Description` | descriptions of an interaction: roles and steps |
 | `Quod.Description.Layout` | the layout that typing returns: each step with who holds what it binds, its ground types where they are static, and the claim, output and transcript of each call; the reasons that a view or a hearer is refused |
 | `Quod.Description.Local` | one local description for each viewer: a group's view of the layout (`Layout.view`), with its wires and its transcript type |
@@ -97,7 +97,7 @@ and no other; a proof is never published.
 | `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
-| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order |
+| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order; a package that makes handles is not bound |
 | `Quod.Store.Link` | resolution of a definition or a protocol root and agreement with finite bindings |
 | `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
@@ -106,9 +106,9 @@ and no other; a proof is never published.
 | `Quod.Datum.Selection` | versioned owners, ports, service names and a request of names |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, the encoding of the names reached and the naturals that it hashes, which is read back, and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
-| `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers |
+| `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers; a place knows the kind that its body provides, which is the kind of the operation of a package whose body it is, and none elsewhere |
 | `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
-| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code |
+| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code (a provider's two expressions only where the body provides the kind of the handle concerned, refused elsewhere with an error of their own), whether a package makes a handle, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code: no package under it makes a handle |
 | `Quod.Datum.Check.Total` | the check of totality: code with no exit `stop`, no guarded function and no natural that may have no strict value, in itself and in every filler under it |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls; it returns the layout |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
@@ -137,7 +137,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Spec.Function` | the arities visible to a primitive, the obligation to return a value and the semantics of a call on universal values |
 | `Demonstrandum.Semantics.Spec.Interpretation` | a checked vocabulary, its carriers, formats and function meanings, the collection of meanings from library units and the fixed core functions |
 | `Demonstrandum.Semantics.Spec.Signature` | admission of an operation at static values, a process with rejection, stop and fault, and the signature of an interface |
-| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand; a size is read by the one reading of a size, a fault where it has no value |
+| `Demonstrandum.Semantics.Spec.Eval` | the interpreter: the meaning of each construct as a function of the meanings of the code that it holds, the meaning of a definition and of a package by recursion on the code, and the meaning of code in hand; a size is read by the one reading of a size, a fault where it has no value; a provider's two expressions convert between a handle and its name, a fault at a value of another form |
 | `Demonstrandum.Semantics.Checked.Safe` | the terms of the law of checked code: a process that never ends with a fault and stays within allowed operations, a value that reads at a type, and what an environment owes the signatures that a definition is checked against |
 | `Demonstrandum.Semantics.Spec.Cost` | the cost of code in hand: for each operation and each function, the most of it on any path, read off the code at naturals, with an operation under a package counted by what answers it |
 | `Demonstrandum.Semantics.Spec.Kind` | type lookup by label, admission carried by a query position, a typed request shared by decisions and the message store, and the read by the named function |
@@ -176,8 +176,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.EffectBound` | outward operations at the bound interfaces of checked code and packages |
 | `Demonstrandum.Semantics.Checked.HandleValues` | occurrences of handles in values, including nested collections |
 | `Demonstrandum.Semantics.Checked.HandleFunctions` | preservation of handle provenance through core and declared functions |
-| `Demonstrandum.Semantics.Checked.HandleProcesses` | handle provenance under expressions, loops, operations, calls and handlers |
-| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code |
+| `Demonstrandum.Semantics.Checked.HandleProcesses` | handle provenance under expressions, loops, operations, calls and handlers; what a package owes the code under it for a predicate of permitted names, under an invariant of its state, which a package that makes handles proves of itself, and the run of code under a package that owes, from a state where the invariant holds |
+| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code; a body checked where no kind is provided makes no handle, and so does a checked package that provides no operation of a kind |
 | `Demonstrandum.Statement.World` | total services, restriction to an interface, routing and adversaries |
 | `Demonstrandum.Statement.Sampling` | the public wire and sampling of verifier coins and private draws |
 | `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |

@@ -36,10 +36,12 @@ public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-- The place of a package: what its bodies stand in, before an operation's own parameters. -/
+/-- The place of a package: what its bodies stand in, before an operation's own parameters.
+It provides no kind; the place of the body of an operation of a kind does
+(`Quod.Datum.Package.place`). -/
 @[expose] def packagePlace (package : Package) (statement : Bool) : Place :=
   ⟨package.vocabulary, package.naturals, package.families, package.slots, package.packages,
-    statement⟩
+    statement, none⟩
 
 /-! ## What the check of a package gives -/
 

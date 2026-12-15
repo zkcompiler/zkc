@@ -71,7 +71,7 @@ the answer. Every admitted query needs a value, even in executable code. -/
 def FunctionDecl.readsAs (declaration : FunctionDecl) (vocabulary : Vocabulary)
     (kind : KindDecl) : Bool :=
   let place : Place := ⟨vocabulary, kind.statics.naturals, kind.statics.signature.families,
-    [], [], false⟩
+    [], [], false, none⟩
   let instantiate := Ty.instantiate kind.readArgs.naturals kind.readArgs.families
   !declaration.guarded && !declaration.statementOnly &&
     (place.staticRules 0 declaration.statics kind.readArgs).all Prod.fst &&
