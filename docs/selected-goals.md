@@ -108,11 +108,14 @@ The [safety results](../demonstrandum/Demonstrandum/Bridge/Coverage.lean)
 apply to every submitted value, even an unrelated claim and witness.
 `Model.verifier_safe_of_covered` excludes a fault in the generated verifier
 on any value of its parameters in any starting state, where the verifier
-makes no handle (`Resolved.makesNoHandle`, decided on the code: coverage does
-not ask it, since a reader of a deployment may put the verifier under a
-package that makes handles). For completeness,
+reads the world's table rightly (`Execution.readsRightly`, decided on the
+code): it makes no handle, or its operations hold no query of a kind, so the
+queries of a kind that it runs are answered by its own packages. Coverage does
+not fix it: a reader of a deployment may put the verifier under a package that
+makes handles, and coverage routes the verifier's queries of a kind to the
+table. For completeness,
 `Model.honest_safe_of_covered` also excludes a fault in the generated prover
-that makes no handle: when it returns, its value reads at its result type,
+that reads the table rightly: when it returns, its value reads at its result type,
 and the equal-ratio
 [entries](../schemes/QuodSchemesTests/EqualRatio/Entries.lean) run the
 verifier without a fault on that very value in the state the prover left.
@@ -128,8 +131,8 @@ state ends without a verdict), `Model.sound_eq_unrejected_of_total` gives
 the two games the same advantage for every player. The
 [check of totality](../quod/Quod/Datum/Check/Total.lean) admits code with no
 exit `stop`, no guarded function and no natural that may have no strict value;
-`Model.total_of_stopFree` makes a verifier that it admits and that makes no
-handle total, on the open
+`Model.total_of_stopFree` makes a verifier that it admits and that reads the
+table rightly total, on the open
 statement `total.stopFree` of the [list of holes](holes.md).
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings

@@ -232,7 +232,7 @@ gives (`hearing_code`, `decision_code`), and that projection gives checked code 
 (`coverage`). One is the law that no path of the meaning of code that the check of totality
 admits ends with a stop, at any reply (`meaning_neverStops`), with the same law of a run under
 the model's world (`Model.runs_no_stop`) and the totality of a verifier that the check admits
-(`Model.total_of_stopFree`) over it. A hole that is added, and every declaration over it, is
+and that reads the world's table rightly (`Model.total_of_stopFree`) over it. A hole that is added, and every declaration over it, is
 seen here.
 -/
 
