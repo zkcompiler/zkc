@@ -56,7 +56,7 @@ open QuodSchemes.OpenedEntry.Soundness (L check_law installed canonical nat_read
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode verifierCode proverCode
+attribute [local irreducible] hearer decisionCode speakerCode verifierCode proverCode
 
 attribute [local instance] Soundness.coins Soundness.claimEquality
 

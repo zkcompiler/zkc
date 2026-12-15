@@ -44,7 +44,7 @@ open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode verifierCode
+attribute [local irreducible] hearer decisionCode verifierCode
 
 @[expose] public section
 
@@ -171,12 +171,12 @@ theorem nat_readsBack (value : El L.carrier ((Ty.nat).eval [] [] [])) :
   rw [List.append_nil] at read
   exact read
 
-/-- The scheme's hearer makes no handle itself: it is the program that projection gives of the
-checked description, restricted. The verifier in hand makes handles, through its receipt. -/
+/-- The scheme's hearer makes no handle itself: it calls the program that projection gives of
+the checked description for its public verifier. The verifier in hand makes handles, through
+its receipt. -/
 theorem hearer_makesNoHandle : hearer.makesNoHandle = true :=
-  Resolved.makesNoHandle_restrict hearerCode
-    (Provenance.program_makesNoHandle
-      (by decide +kernel : openingLinked.checked vocabulary = true) hearerCode_projected)
+  Provenance.hearer_makesNoHandle
+    (by decide +kernel : openingLinked.checked vocabulary = true) hearer_found
 
 /-- **The law of the tree's code at the scheme's verifier**, at the table of the assembly: at a
 claim of data, the Boolean, and at the stage's hearer, which the check admits and which makes no

@@ -70,9 +70,8 @@ def positionNode : Operation I := ⟨Core.coin, [], [.bounded length], position_
 /-- The node at which the opening draws the natural below the size. -/
 def targetNode : Operation I := ⟨Core.coin, [], [.bounded size], target_admitted, ()⟩
 
-theorem handle_at {Message : Type} (read : Reader I Message)
-    (families : List (List Nat → GroundTy)) (children : List (ChildHearing I Message)) :
-    nodeAt ⟨read, [], families, children⟩ [] (.ofKind entries.key .receive) ⟨[], []⟩ =
+theorem handle_at (families : List (List Nat → GroundTy)) (naturals : List Nat) :
+    nodeAt (I := I) families naturals [] (.ofKind entries.key .receive) ⟨[], []⟩ =
       some handleNode := by
   unfold nodeAt Operation.ofValues
   simp only [List.mapM_nil, List.map_nil, pure_bind,
@@ -81,22 +80,20 @@ theorem handle_at {Message : Type} (read : Reader I Message)
   rw [dite_eq_left_of_eq_true (eq_true handle_admitted)]
   rfl
 
-theorem position_at {Message : Type} (read : Reader I Message)
-    (families : List (List Nat → GroundTy)) (children : List (ChildHearing I Message)) :
-    nodeAt ⟨read, [], families, children⟩ [] Core.coin.key ⟨[], [position]⟩ =
+theorem position_at (families : List (List Nat → GroundTy)) (naturals : List Nat) :
+    nodeAt (I := I) families naturals [] Core.coin.key ⟨[], [position]⟩ =
       some positionNode := by
-  have typed : Ty.eval [] families [] position = .bounded length := rfl
+  have typed : Ty.eval naturals families [] position = .bounded length := rfl
   unfold nodeAt Operation.ofValues
   simp only [List.mapM_nil, List.map_cons, List.map_nil, typed, pure_bind,
     show vocabulary.operationInScope? Core.coin.key = some Core.coin from rfl]
   rw [dite_eq_left_of_eq_true (eq_true position_admitted)]
   rfl
 
-theorem target_at {Message : Type} (read : Reader I Message)
-    (families : List (List Nat → GroundTy)) (children : List (ChildHearing I Message)) :
-    nodeAt ⟨read, [], families, children⟩ [] Core.coin.key ⟨[], [target]⟩ =
+theorem target_at (families : List (List Nat → GroundTy)) (naturals : List Nat) :
+    nodeAt (I := I) families naturals [] Core.coin.key ⟨[], [target]⟩ =
       some targetNode := by
-  have typed : Ty.eval [] families [] target = .bounded size := rfl
+  have typed : Ty.eval naturals families [] target = .bounded size := rfl
   unfold nodeAt Operation.ofValues
   simp only [List.mapM_nil, List.map_cons, List.map_nil, typed, pure_bind,
     show vocabulary.operationInScope? Core.coin.key = some Core.coin from rfl]
@@ -137,21 +134,29 @@ theorem hearingAtBy_handleNode {Message α : Type} (read : Reader I Message)
   · rename_i found
     rw [show read handleType message = none from found]
 
-/-- **The hearing of the opening** is the closed form, at any reader, whether its claim is given
-or not: its hearer reads no claim. -/
-theorem opening_hearing {Message : Type} (read : Reader I Message)
-    (claim : Option (Val I.carrier)) :
-    linkedHearing I read openingLinked [] claim = openingHearing read := by
-  simp only [linkedHearing, openingLinked, List.drop_zero]
-  rw [show opening.hearer =
-    .ok [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw position, .draw target] from rfl]
-  simp only [Hears.hearing, Hears.hearings, Hears.hearingOne, heardAt, handle_at, position_at,
-    target_at, Hearing.map_eq_bind, Hearing.bind_assoc, hearingAtBy_bind]
+/-- The view of the opening's public verifier: it hears the handle and draws the three coins;
+the told check is the decision's, and the output is the empty tuple. -/
+theorem opening_view : opening.view [1] = .ok ⟨[unit, .bool], .mk
+    [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw position, .draw target,
+      .check 0 [] [3, 2, 1, 0, 5], .shared (.compute unit (.tuple []))] [0, 0]⟩ :=
+  rfl
+
+/-- **The hearing of the opening** is the closed form, at any reader and any claim: its public
+verifier computes nothing of the claim as it hears. -/
+theorem opening_hearing {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
+    publicHearing I read openingLinked [] claim = openingHearing read := by
+  unfold publicHearing groupHearing
+  rw [show openingLinked.source.signature.verifiers = [1] from rfl,
+    show openingLinked.source.signature.roles.length = 2 from rfl]
+  simp only [openingLinked, ResolvedDescription.run, opening_view]
+  rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
+  simp only [View.run, LocalBlock.steps, LocalBlock.results, Local.runs, Local.run,
+    LocalPlace.operation, LocalPlace.action, map_eq_bind_pure_comp, bind_assoc, pure_bind,
+    Function.comp_apply, hearing_node, handle_at, position_at, target_at]
   rw [hearingAtBy_handleNode]
   refine congrArg Hearing.hear (funext fun message => ?_)
-  split
-  · rfl
-  · rcases claim <;> rfl
+  beta_reduce
+  cases read handleType message <;> rfl
 
 /-! ## The decision -/
 
