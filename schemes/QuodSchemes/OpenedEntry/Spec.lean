@@ -15,7 +15,8 @@ entry that the decision asks is opened against it. The relation is that the clai
 the one goal is soundness. Its verifier is generated: the registry of deployments of the assembly
 reads the deployment at the tree provider with the reader that the tree unit supplies, into the
 verifier in hand around the programs that projection gives (`QuodLibrary.Tree.providerInHand`).
-The reader gives no prover, so no goal of completeness is stated here.
+The reader gives a prover too (`QuodLibrary.Tree.proverInHand`); no goal of completeness is
+stated here yet.
 
 The error of soundness is the error of the deployed route at the tree provider, written with the
 counts of the model's two classes, the queries of the line's hash (`lineCharge`) and of the

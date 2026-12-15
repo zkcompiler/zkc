@@ -43,6 +43,7 @@ import Demonstrandum.Theory.Provider.Referee
 import Demonstrandum.Theory.Provider.Split
 import Demonstrandum.Theory.Provider.Split.Held
 import Demonstrandum.Theory.Provider.Opens
+import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Provider.TreeServing
@@ -209,6 +210,7 @@ import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Provider.Package
+import DemonstrandumTests.Theory.Provider.Complete
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -302,6 +304,14 @@ the author's evidence: its module rests on no hole. -/
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.Provider.Package
+
+/-! The completeness of a compiled interaction from a record at payloads and the law of the
+prover's side, with its instance at the hash provider and its controls: its modules rest on no
+hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes Demonstrandum.Theory.Provider.Complete DemonstrandumTests.Theory.Provider.Complete
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

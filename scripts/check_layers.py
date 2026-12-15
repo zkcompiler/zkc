@@ -235,8 +235,8 @@ APPROVED = {
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
-        "QuodLibrary.Transport.Spec", "QuodLibrary.Tree.Datum", "QuodLibrary.Tree.Wrapper",
-        "QuodLibrary.Tree.Spec",
+        "QuodLibrary.Transport.Spec", "QuodLibrary.Tree.Datum", "QuodLibrary.Tree.Prover.Datum",
+        "QuodLibrary.Tree.Wrapper", "QuodLibrary.Tree.Spec",
     }),
 }
 # Check independence wherever the two proofs are meant to stand separately.

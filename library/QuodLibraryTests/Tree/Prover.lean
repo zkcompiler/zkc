@@ -1,0 +1,266 @@
+module
+
+import QuodLibrary.Tree.Wrapper
+import QuodLibrary.Tree.Spec
+import QuodLibrary.Transport.Spec
+import Quod.Datum.Check.Code
+import Demonstrandum.Semantics.Spec.Eval
+import Demonstrandum.Semantics.Function
+import DemonstrandumTests.Support.Unwritten
+
+/-! The prover that the reader of the tree provider gives, run against the verifier in hand.
+
+The stage is the one of the tree's tests (`QuodLibraryTests.Tree.Provider`), restated here since
+that module exports nothing, at a kind of vectors of naturals of a length: a hearer that hears
+the handle of a vector and draws a position; a decision that asks the vector at the position.
+Its speaking group, written by hand, says its witness, a vector, as the kind's oracle message,
+hears the coin and gives the transcript.
+
+The commitment and the record of the prover pass their checks; the commitment makes handles and
+the record makes none. The reader gives a prover at the stage and its speaking group, which is
+checked code in the vocabulary of the line's unit, the tree's unit and the kind; and none where
+the speaking group takes no witness.
+
+The stage is at a kind of three: the tree has depth two, its fourth leaf repeats the third item,
+and the decision asks the position drawn twice. A run with no probability: a handler answers the
+line's hash and the tree's hashes by fixed functions (those of `QuodLibraryTests.Transport.Run`
+and `QuodLibraryTests.Tree.Run`), and an exit ends the run. The prover, at the verifier's root,
+gives a proof: the frame of the root of the vector's tree, then the frames of the two openings
+that the verifier hears, both at the position asked. The verifier in hand accepts that proof.
+The controls: a proof that opens another leaf, with its path, in place of the position asked is
+rejected; so is a proof that opens the position asked at a leaf that is not the vector's. Where
+the slot's byte decodes to no position, the prover gives no proof. -/
+
+namespace QuodLibraryTests.Tree.Prover
+
+open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
+
+/-! ## The stage -/
+
+/-- A kind of vectors of naturals of a length, asked at a position below it. -/
+def vectorOf (length : Nat) : KindDecl where
+  key := key% "vector"
+  statics := ⟨0, []⟩
+  payload := .sequence .nat (.literal length)
+  index := .bounded (.literal length)
+  answer := .nat
+  read := Core.sequenceItem.key
+  readArgs := ⟨[.literal length], [.nat]⟩
+
+/-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
+def jointAt (length : Nat) : Vocabulary :=
+  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside, opened,
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+    [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [vectorOf length]⟩
+
+/-- A handle of the kind. -/
+def vectorHandle : Ty := .handle (key% "vector") [] []
+
+/-- The transcript of the stage: the handle and a position drawn. -/
+def transcriptAt (length : Nat) : Ty := .tuple [vectorHandle, .bounded (.literal length)]
+
+/-- A hearer that hears the handle of a vector and draws a position. -/
+def hearerAt (length : Nat) : Resolved :=
+  .mk { vocabulary := jointAt length
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit], transcriptAt length,
+          ⟨[Core.coin.key, .ofKind (key% "vector") .receive], []⟩⟩
+        body := .mk [
+          .op vectorHandle (.ofKind (key% "vector") .receive) ⟨[], []⟩ [],
+          .op (.bounded (.literal length)) Core.coin.key ⟨[], [.bounded (.literal length)]⟩ [],
+          .compute (transcriptAt length) (.tuple [1, 0])] 0 } 0 [] [] [] []
+
+/-- A decision that asks the vector at the position drawn, `asks` times. -/
+def decisionAt (length asks : Nat) : Resolved :=
+  .mk { vocabulary := jointAt length
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit, transcriptAt length], Core.unit,
+          ⟨[.ofKind (key% "vector") .query], []⟩⟩
+        body := .mk ([
+          .compute vectorHandle (.project 0 0),
+          .compute (.bounded (.literal length)) (.project 1 1)] ++
+          (List.range asks).map (fun asked =>
+            .op .nat (.ofKind (key% "vector") .query) ⟨[], []⟩ [asked + 1, asked]) ++
+          [.compute Core.unit (.tuple [])]) 0 } 0 [] [] [] []
+
+/-- The signature of the stage. -/
+def stageAt (length : Nat) : DescriptionSignature :=
+  ⟨0, [], Core.unit, Core.unit, transcriptAt length, ⟨[.ofKind (key% "vector") .query], []⟩⟩
+
+/-- The witness: a vector of naturals. -/
+def vectorAt (length : Nat) : Ty := .sequence .nat (.literal length)
+
+/-- What the speaking group gives: the transcript, the output and no result of a role. -/
+def spokenAt (length : Nat) : Ty := .tuple [transcriptAt length, Core.unit, .tuple []]
+
+/-- The speaking group's program: of the claim and a vector, it says the vector as the kind's
+oracle message, hears the coin, and gives the transcript. -/
+def speakerAt (length : Nat) : Resolved :=
+  .mk { vocabulary := jointAt length
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit, vectorAt length], spokenAt length,
+          ⟨[.ofKind (key% "vector") .send, Core.getCoin.key], []⟩⟩
+        body := .mk [
+          .op vectorHandle (.ofKind (key% "vector") .send) ⟨[], []⟩ [0],
+          .op (.bounded (.literal length)) Core.getCoin.key ⟨[], [.bounded (.literal length)]⟩
+            [],
+          .compute (transcriptAt length) (.tuple [1, 0]),
+          .compute Core.unit (.tuple []),
+          .compute (.tuple []) (.tuple []),
+          .compute (spokenAt length) (.tuple [2, 1, 0])] 0 } 0 [] [] [] []
+
+/-- The reader at a slot of one byte, one slot, digests of one byte, at most one handle and two
+openings of it. -/
+def reader : DeploymentReader := providerReader 1 1 1 1 2
+
+/-- The deployment over the line with the tree provider for the kind. -/
+def deployment : Deployment := providerDeployment [] 0 1 1 (key% "vector")
+
+/-- The verifier that the reader gives. -/
+def verifyAt (length asks : Nat) : Option Resolved :=
+  reader.verifier deployment [] (stageAt length) (hearerAt length) (decisionAt length asks)
+
+/-- The prover that the reader gives. -/
+def proveAt (length asks : Nat) : Option Resolved :=
+  reader.prover deployment [] (stageAt length) (hearerAt length) (decisionAt length asks)
+    (speakerAt length)
+
+/-! ## The packages and the prover, checked -/
+
+example : (commitPackage [] 0 1 1 (vectorOf 3) .nat 3).check = .ok () := by decide +kernel
+example : (recordPackage [] 1 1 2 (vectorOf 3) .nat 3).check = .ok () := by decide +kernel
+example : (commitPackage [] 0 1 1 (vectorOf 3) .nat 3).makesNoHandle = false := by decide +kernel
+example : (recordPackage [] 1 1 2 (vectorOf 3) .nat 3).makesNoHandle = true := by decide +kernel
+
+example : (proveAt 3 2).any (·.checked (jointAt 3)) = true := by decide +kernel
+-- Refused: a speaking group that takes no witness.
+example : (reader.prover deployment [] (stageAt 3) (hearerAt 3) (decisionAt 3 2)
+    (.mk { (match speakerAt 3 with | .mk code .. => code) with
+      signature := ⟨0, [Core.unit], spokenAt 3,
+        ⟨[.ofKind (key% "vector") .send, Core.getCoin.key], []⟩⟩ } 0 [] [] [] [])).isSome =
+    false := by
+  decide +kernel
+
+/-! ## A run with no probability -/
+
+/-- The library of the line's unit and of the tree's unit with its reader, at the kind of
+three. -/
+def library : Library (jointAt 3) where
+  checked := by decide +kernel
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  units := [QuodLibrary.Transport.entry _ 1 1, entryWithReader _ 1 1 1 1 2]
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check (by decide +kernel)
+  supplied := by decide +kernel
+
+variable {v : Vocabulary} (J : Interpretation v)
+
+/-- A digest of one byte in the universal form. -/
+def oneByte (byte : Nat) : Val J.carrier := .sequence #[.nat byte]
+
+/-- The sum of bytes from an offset, below 256. -/
+def byteSum (offset : Nat) (bytes : List UInt8) : Nat :=
+  (bytes.foldl (fun sum byte => sum + byte.toNat) offset) % 256
+
+/-- The fixed functions at an operation, the reply in the universal form: the line's hash at a
+line is the seed of one slot whose byte is the sum of the line's bytes from an offset; the hash
+of a leaf is one more than the sum of its bytes, and of a node three times the left byte, the
+right byte and seven; none for any other operation. -/
+def answer (offset : Nat) (operation : Operation J) : Option (El J.carrier operation.reply) :=
+  if operation.declaration.key = (QuodLibrary.Transport.hash 1 1).key then
+    match encodeAll J.carrier _ operation.arguments with
+    | [.bytes line] => decode J.carrier operation.reply
+        (.sequence #[.sequence #[.nat (byteSum offset line.data.toList)]])
+    | _ => none
+  else if operation.declaration.key = (leafHash 1).key then
+    match encodeAll J.carrier _ operation.arguments with
+    | [.bytes bytes] => decode J.carrier operation.reply (oneByte J (byteSum 1 bytes.data.toList))
+    | _ => none
+  else if operation.declaration.key = (nodeHash 1).key then
+    match encodeAll J.carrier _ operation.arguments with
+    | [.sequence left, .sequence right] =>
+      match left.toList, right.toList with
+      | [.nat left], [.nat right] =>
+        decode J.carrier operation.reply (oneByte J ((3 * left + right + 7) % 256))
+      | _, _ => none
+    | _ => none
+  else none
+
+/-- A process run against the fixed functions. An exit ends the run as its outcome, and any
+other operation is a fault. -/
+def runFixed (offset : Nat) {α : Type} : Process J α → Except Ending α :=
+  OracleComp.construct (C := fun _ => Except Ending α) (fun value => .ok value)
+    fun node _ after =>
+      match node, after with
+      | .inl operation, after =>
+        match answer J offset operation with
+        | some reply => after reply
+        | none => .error .fault
+      | .inr which, _ => .error which
+
+/-- The bytes of the proof that a prover gives on a vector, at an offset of the line's hash;
+none where it gives no bytes. -/
+def proofOf (prover : Option Resolved) (offset : Nat) (vector : List Nat) :
+    Option (List UInt8) :=
+  match prover with
+  | some prover =>
+    match runFixed J offset (meaning J prover [] [.bytes ⟨#[]⟩, .tuple [],
+        .sequence (vector.map Val.nat).toArray]) with
+    | .ok (.bytes proof) => some proof.data.toList
+    | _ => none
+  | none => none
+
+/-- The verdict of a verifier on a proof, at an offset: true where it accepts, false where it
+rejects, and none where it stops or asks what the fixed functions do not answer. -/
+def verdictOn (verifier : Option Resolved) (offset : Nat) (proof : List UInt8) : Option Bool :=
+  match verifier with
+  | some verifier =>
+    match runFixed J offset (meaning J verifier [] [.bytes ⟨#[]⟩, .tuple [],
+        .bytes ⟨proof.toArray⟩]) with
+    | .ok _ => some true
+    | .error .reject => some false
+    | _ => none
+  | none => none
+
+/-- The prover's proofs on the vector of 5, 9 and 4, at offsets of the line's hash. -/
+def proofsAt (offsets : List Nat) : List (Option (List UInt8)) :=
+  match proveAt 3 2 with
+  | some prover => offsets.map fun offset =>
+      proofOf library.interpretation (some prover) offset [5, 9, 4]
+  | none => []
+
+/-- The verdicts of the verifier in hand on proofs, at the offset 0. -/
+def verdictsAt (proofs : List (List UInt8)) : List (Option Bool) :=
+  match verifyAt 3 2 with
+  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 0)
+  | none => []
+
+-- The proof at the offset 0: the frame of the root's digest, 139, written in two bytes, which is
+-- the node of 35, the node of the leaves' digests 6 and 10 of 5 and 9, and 27, the node of the
+-- leaf's digest 5 of 4 and of its repeat; then the frames of the two openings, each the
+-- position, the leaf and the digests of its path from the leaf up. The coin is the position 2,
+-- which the decision asks twice, so both openings are at it. At the offset 1 the slot's byte
+-- decodes to no position below three: the coin misses, and the prover gives no proof.
+example : proofsAt [0, 1] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35], none] := by
+  decide +kernel
+
+-- **The verifier in hand accepts the prover's proof**, the first; the controls: a proof that
+-- opens another leaf, the position 0 with its path, in place of the position asked is rejected,
+-- since no opening holds the position asked; and so is a proof that opens the position asked at
+-- a leaf that is not the vector's there, since its path does not climb to the root.
+example : verdictsAt [[2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
+    [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27],
+    [2, 139, 1, 4, 2, 9, 5, 35, 4, 2, 9, 5, 35]] = [some true, some false, some false] := by
+  decide +kernel
+
+end QuodLibraryTests.Tree.Prover

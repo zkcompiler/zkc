@@ -19,6 +19,7 @@ import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Wrapper
 import QuodLibrary.Tree.Compiled
 import QuodLibrary.Tree.Datum
+import QuodLibrary.Tree.Prover.Datum
 import QuodLibrary.Tree.Goal
 import QuodLibrary.Tree.Law
 import QuodLibrary.Tree.Serving
