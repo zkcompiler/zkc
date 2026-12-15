@@ -43,6 +43,7 @@ import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Scheme
+import Demonstrandum.Statement.Channel
 import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hears
 import Demonstrandum.Source.Decides
@@ -129,7 +130,7 @@ import Demonstrandum.Semantics.Spec.Function
 import Demonstrandum.Semantics.Spec.Interpretation
 import Demonstrandum.Semantics.Spec.Format
 import Demonstrandum.Semantics.Spec.Kind
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Substrate

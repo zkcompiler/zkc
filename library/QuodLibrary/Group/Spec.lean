@@ -1,0 +1,89 @@
+module
+
+public import QuodLibrary.Group.Datum
+public import QuodLibrary.Arithmetic.Spec
+public import Demonstrandum.Statement.Ownership
+public import Mathlib.Algebra.Module.Defs
+
+/-!
+# The group unit over a module of the field
+
+The group is any module over the field, with a generator; its functions are the module's
+operations, and the scalar functions the field's. The arithmetic unit is read at the carriers
+of the group, which give the field where the arithmetic unit does.
+
+The problem of the discrete logarithm is the unit's: the game draws a scalar uniformly, shows
+the generator multiplied by it, and the player wins where it gives the scalar. Its advantage
+is small only where the group is: the unit states no bound of it.
+-/
+
+namespace QuodLibrary.Group
+
+open Demonstrandum Quod.Datum OracleSpec OracleComp
+open QuodLibrary.Arithmetic (field)
+
+@[expose] public section
+
+variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
+  [DecidableEq G]
+
+/-- The carriers, by key: the group, and the arithmetic unit's carriers otherwise. -/
+def carrier : Carriers := fun key => if key = key% "group" then G else Arithmetic.carrier F key
+
+omit [DecidableEq F] [Module F G] [DecidableEq G] in
+theorem inhabited (key : Key) : Nonempty (carrier F G key) := by
+  unfold carrier
+  split
+  · exact ⟨0⟩
+  · exact Arithmetic.inhabited F key
+
+/-- The arithmetic unit at the carriers of the group: its functions, which give the field where
+the arithmetic unit's carriers do. -/
+def arithmetic : UnitSpec (carrier F G) where
+  declarations := Arithmetic.declarations
+  functions :=
+    ((.total fun _ (left, right, ()) => left && right :
+        FunctionMeaning (carrier F G) (Arithmetic.function key% "bool.and" [.bool, .bool] .bool)),
+     (.total fun _ (left, right, ()) => Arithmetic.same F left right :
+        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.eq" [field, field] .bool)),
+     (.total fun _ (left, right, ()) => Arithmetic.plus F left right :
+        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.add" [field, field] field)),
+     (.total fun _ (left, right, ()) => Arithmetic.times F left right :
+        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.mul" [field, field] field)),
+     ())
+
+def same (left right : G) : Bool := decide (left = right)
+def inverse (value : F) : F := value⁻¹
+def minus (left right : F) : F := left - right
+def plus (left right : G) : G := left + right
+def scale (scalar : F) (element : G) : G := scalar • element
+
+/-- **The game of the discrete logarithm**: a scalar drawn uniformly, the generator multiplied
+by it shown, and won where the player gives the scalar. The player asks nothing. -/
+noncomputable def logarithmGame [SampleableType F] (generator : G) : Game :=
+  Game.search []ₒ (⟨fun query => PEmpty.elim query⟩ : QueryImpl.Stateful unifSpec []ₒ Unit) ()
+    (StateT.lift ((fun scalar : F => (scalar, scalar • generator)) <$> ($ᵗ F)))
+    (fun scalar (given : F) => pure (decide (given = scalar))) 0 []
+
+/-- The unit at a generator: the group's functions, the scalar functions and the problem of the
+discrete logarithm. -/
+noncomputable def entry [SampleableType F] (generator : G) : UnitSpec (carrier F G) where
+  declarations := declarations
+  functions :=
+    ((.total fun _ (left, right, ()) => same G left right :
+        FunctionMeaning (carrier F G) (function key% "group.eq" [group, group] .bool)),
+     (.total fun _ (value, ()) => inverse F value :
+        FunctionMeaning (carrier F G) (function key% "field.inv" [field] field)),
+     (.total fun _ (left, right, ()) => minus F left right :
+        FunctionMeaning (carrier F G) (function key% "field.sub" [field, field] field)),
+     (.total fun _ (left, right, ()) => plus G left right :
+        FunctionMeaning (carrier F G) (function key% "group.add" [group, group] group)),
+     (.total fun _ (scalar, element, ()) => scale F G scalar element :
+        FunctionMeaning (carrier F G) (function key% "group.scale" [field, group] group)),
+     (.total fun _ _ => generator :
+        FunctionMeaning (carrier F G) (function key% "group.generator" [] group)), ())
+  problems := [(discreteLogarithm, logarithmGame F G generator)]
+
+end
+
+end QuodLibrary.Group

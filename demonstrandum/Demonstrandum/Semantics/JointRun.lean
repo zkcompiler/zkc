@@ -1,7 +1,7 @@
 module
 
 public import Quod.Description.Linked
-public import Demonstrandum.Semantics.Run
+public import Demonstrandum.Semantics.Spec.Run
 public import Demonstrandum.Semantics.Schedule
 public import Demonstrandum.Semantics.Spec.Eval
 

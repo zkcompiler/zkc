@@ -2,7 +2,7 @@ module
 
 import Quod.Datum.Check.Code
 import Demonstrandum.Statement.Games
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Bridge.Reading
 import Demonstrandum.Bridge.Safety

@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Eval

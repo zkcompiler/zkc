@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Semantics.Run
+import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
 import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Checked.Law
