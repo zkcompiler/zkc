@@ -136,10 +136,10 @@ right mathematical abstraction for this application requires review.
 This procedure deliberately has no global search for proofs. Ambiguity, a
 cycle, an undetermined argument, an unsupported step or the depth limit of
 128 stops resolution. A direct reference to a closed theorem, even after
-eta expansion, cannot serve as the derived proof.
-A missing structural rule never becomes a new assumption.
-A refusal concerns this catalog and procedure. It does not establish that the
-goal is false or that the requested mathematical laws are necessary.
+eta expansion, cannot serve as the derived proof. A missing structural rule
+never becomes a new assumption. A refusal concerns this catalog and procedure.
+It does not establish that the goal is false or that the requested mathematical
+laws are necessary.
 
 ## Independent verification
 
@@ -149,6 +149,14 @@ on an untrusted submission. Version 1 of the demand stores the full list of
 required roots in a JSON header line followed by the Lean challenge export.
 The reader fixes that file. A solver-supplied demand could change the question.
 Verification reads both exports as data and prints digests of the bytes checked.
+
+Record the source revision alongside a frozen demand. A refactor can change
+the name of a generated pattern matcher even when the enclosing definition
+still returns the same value on every input. Comparison can then reject an
+older submission. Keep the old demand. To diagnose a mismatch, compare the
+unmodified library at the new revision against it, then compare the proposed
+proofs against that library. Review any change to the definitions before
+freezing a separate demand for the new revision.
 
 The [assembler](../scripts/assemble_proofs.py) creates genuine implications
 in a process that imports neither the registered answers nor the closed
