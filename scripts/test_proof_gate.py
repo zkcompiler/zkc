@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from assemble_proofs import DEFAULTS, Answer, prepare, render, select, solution
+from assemble_proofs import DEFAULTS, Answer, endpoints, prepare, render, select, solution
 from proof_gate import (
     AXIOMS, GOALS, ComparisonError, assembly_roots, build, compare, elaborate, export, freeze, publish,
 )
@@ -81,6 +81,10 @@ class ProofCommands(unittest.TestCase):
         laws = {g.name(True) for g in GOALS.values()}
         self.assertEqual(set(assembly_roots(frozenset(GOALS))), laws)
         self.assertEqual(set(assembly_roots(frozenset())), laws | {g.root for g in GOALS.values()})
+        self.assertEqual(set(endpoints({})), laws)
+        self.assertEqual(endpoints(DEFAULTS), [g.root for g in GOALS.values()])
+        self.assertEqual(endpoints({"soundness": DEFAULTS["soundness"]}),
+                         [GOALS["soundness"].root, GOALS["completeness"].name(True)])
 
     def test_interrupted_copy(self) -> None:
         with TemporaryDirectory() as root:
@@ -151,15 +155,17 @@ class ProofGate(unittest.TestCase):
                   "import QuodSchemes.EqualRatio.Completeness\n")
         registered = self.candidate("Registered", source)
         compare(self.challenge, registered)
-        # Any proof of the requested endpoints can satisfy a reader. An assembler
-        # claiming checked applications must also supply those implications.
+        # Importing the applications beside independent proofs should not get
+        # their unused implications into the exported dependency closure.
+        alongside = export(self.folder, "Alongside", "import EqualRatioApplications\n" + source,
+                           endpoints(DEFAULTS))
         with self.assertRaisesRegex(ComparisonError, "Const not found in solution") as missing:
-            compare(self.challenge, registered, pending=frozenset())
+            compare(self.challenge, alongside, pending=frozenset())
         self.assertIn(".conditional", str(missing.exception))
 
     def test_before_answers(self) -> None:
         pending = frozenset(GOALS)
-        path = export(self.folder, "Pending", solution({}), assembly_roots(pending))
+        path = export(self.folder, "Pending", solution({}), endpoints({}))
         compare(self.challenge, path, pending=pending)
         used, axioms = selected_names(path)
         self.assertEqual(axioms, set(AXIOMS))

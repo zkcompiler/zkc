@@ -18,7 +18,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from proof_gate import (
-    GOALS, ComparisonError, assembly_roots, build, compare, digest, elaborate, export,
+    GOALS, ComparisonError, build, compare, digest, elaborate, export,
     freeze, lake_env, publish, snapshot,
 )
 
@@ -136,6 +136,11 @@ def prepare(folder: Path, expressions: dict[str, str]) -> None:
     elaborate(folder, "EqualRatioApplications", applications())
 
 
+def endpoints(answers: dict[str, Answer]) -> list[str]:
+    """Export one result per goal. An unused implication must not be added as a root."""
+    return [goal.name(key not in answers) for key, goal in GOALS.items()]
+
+
 def assemble(folder: Path, answers: dict[str, Answer], authors: dict[Path, str]) -> tuple[Path, str]:
     """Keep the author interface stable even when other goals acquire library proofs."""
     library = [a.module for a in answers.values() if a.module not in authors.values()]
@@ -144,9 +149,8 @@ def assemble(folder: Path, answers: dict[str, Answer], authors: dict[Path, str])
     prepare(folder, expressions)
     for path, module in authors.items():
         elaborate(folder, module, path.read_text(encoding="utf-8"), origin=path)
-    names = assembly_roots(frozenset(GOALS.keys() - answers.keys()))
     try:
-        result = export(folder, "EqualRatioSolution", solution(answers), names)
+        result = export(folder, "EqualRatioSolution", solution(answers), endpoints(answers))
     except ValueError as error:
         sources = "".join(f"\n{module} = {path}" for path, module in authors.items())
         raise ValueError(f"{error}{sources}") from error

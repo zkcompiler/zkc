@@ -113,8 +113,11 @@ public theorem Answer.response : Requests.completeness := by
    module, the selected one, and to prove the corresponding field law.
    This avoids selecting a different proof by import order. The assembler
    applies the checked conditional theorem to the selected proof to obtain
-   `T`. It checks both conditional theorems against the challenge even when
-   all answers are supplied.
+   `T`. It exports one result per goal, the conditional theorem for a pending
+   goal and the closed theorem otherwise. It checks both conditional theorems
+   against the challenge even when all answers are supplied. In that case
+   they have to occur in the dependencies of the exported results. Merely
+   importing the rules beside independently proved results fails this check.
 5. The reader compares the required theorem statements and the definitions
    reached from them, checks the allowed axioms and replays the submitted
    export with Lean's default kernel. The configuration has no definition
