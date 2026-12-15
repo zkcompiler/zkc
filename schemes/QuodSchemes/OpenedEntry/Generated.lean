@@ -89,24 +89,24 @@ theorem decided : scheme.decision vocabulary = some decision := by
     Option.bind_some, ResolvedDescription.roleProgram?, decisionCode_projected, Option.map_some,
     decision]
 
-/-- The verifier in hand of the scheme: the tree provider's, at one slot of one byte and two
+/-- The verifier in hand of the scheme: the tree provider's, at one slot of one byte and three
 coins, digests of one byte, one handle and one opening, around the hearer and the decision. -/
 def verifierCode : Resolved :=
-  (providerInHand purpose 0 1 2 1 1 1 opening.signature hearer decision entries .nat length).get
+  (providerInHand purpose 0 1 3 1 1 1 opening.signature hearer decision entries .nat length).get
     (by decide +kernel)
 
 theorem verifierCode_inHand :
-    providerInHand purpose 0 1 2 1 1 1 opening.signature hearer decision entries .nat length =
+    providerInHand purpose 0 1 3 1 1 1 opening.signature hearer decision entries .nat length =
       some verifierCode :=
   (Option.some_get _).symm
 
 attribute [local irreducible] verifierCode
 
 /-- **The scheme's verifier is generated**: at a registry whose readers read its deployment with
-the reader of the tree provider at one slot of one byte and two coins, digests of one byte, one
+the reader of the tree provider at one slot of one byte and three coins, digests of one byte, one
 handle and one opening, it is the verifier in hand. -/
 theorem generated {readers : List DeploymentReader}
-    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 2 1 1 1)) :
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
     scheme.verifier vocabulary (.ofReaders readers) = some verifierCode :=
   (generated_providerInHand scheme readers rfl found rfl rfl heard decided
     (by decide +kernel) (by decide)).trans verifierCode_inHand
@@ -114,7 +114,7 @@ theorem generated {readers : List DeploymentReader}
 /-- The games of the scheme take a Boolean claim, bytes of a proof and the vector as the
 witness, at such a registry. -/
 theorem inputs {readers : List DeploymentReader}
-    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 2 1 1 1)) :
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
     scheme.inputs vocabulary (.ofReaders readers) =
       some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
   unfold CheckedScheme.inputs
@@ -176,7 +176,7 @@ theorem kinds (profile : Nat) :
         | some name => _ : Hearing _ (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier))
     split
     · trivial
-    · exact fun _ _ => rfl
+    · exact fun _ _ _ => rfl
 
 /-- The interaction at names hears at most one commitment, as many as the receipt keeps
 handles. -/
@@ -187,7 +187,7 @@ theorem handlesAtMost (profile : Nat) (stated : El I.carrier .bool) :
   · dsimp only
     split
     · trivial
-    · exact fun _ _ => trivial
+    · exact fun _ _ _ => trivial
 
 /-- The interaction at names hears at most one value. -/
 theorem heardAtMost (profile : Nat) (stated : El I.carrier .bool) :
@@ -197,7 +197,7 @@ theorem heardAtMost (profile : Nat) (stated : El I.carrier .bool) :
   dsimp only
   split
   · trivial
-  · exact fun _ _ => trivial
+  · exact fun _ _ _ => trivial
 
 end
 

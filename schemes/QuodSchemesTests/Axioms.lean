@@ -23,9 +23,12 @@ import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
 import QuodSchemes.OpenedEntry.Generated
+import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation
 import QuodSchemes.OpenedEntry.Soundness
+import QuodSchemes.OpenedEntry.Knowledge
+import QuodSchemes.OpenedEntry.Completeness
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -58,13 +61,22 @@ provider rests on, on the draw of slots within a ratio and the bias of a slot
 of projection. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
 on the two holes of projection alone, through which the ideal hearing and the decision are read,
 and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
-decision; the kinds of the hearer and its bounds rest on the hole of the hearer. The law of the
-tree unit's comparison at the library's interpretation, the installation of the tree unit, the
-decision as one query, the installation of the assembly, the admission and the coverage rest on
-none. -/
+decision; the kinds of the hearer and its bounds rest on the hole of the hearer. The record of
+knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the two
+holes of projection alone, and the bound at the scheme's table (`knows_at_table`) on those and on
+the draw of slots within a ratio and the bias of a slot, at which the line's slots are drawn. The
+record of completeness at the ideal interaction (`idealComplete`, `tableComplete`) rests on the
+two holes of projection, and the decision's output there (`ideal_outputs_iff`) on the hole of the
+decision. The laws that the check reads at the library's interpretation (`check_law`, with
+the position unit's sum), the meaning of the relation and its witnesses, the installation of the
+tree unit, the decision as one query, the installation of the assembly, the admission and the
+coverage rest on none. -/
 
 /--
-info: [QuodSchemes.OpenedEntry.Evidence.evidence,
+info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
+ QuodSchemes.OpenedEntry.Completeness.ideal_outputs_iff,
+ QuodSchemes.OpenedEntry.Completeness.tableComplete,
+ QuodSchemes.OpenedEntry.Evidence.evidence,
  QuodSchemes.OpenedEntry.Evidence.evidence_error,
  QuodSchemes.OpenedEntry.Evidence.idealAcceptance_hearing,
  QuodSchemes.OpenedEntry.Evidence.idealNames_blocks,
@@ -77,6 +89,9 @@ info: [QuodSchemes.OpenedEntry.Evidence.evidence,
  QuodSchemes.OpenedEntry.Generated.heardAtMost,
  QuodSchemes.OpenedEntry.Generated.hearing_same,
  QuodSchemes.OpenedEntry.Generated.kinds,
+ QuodSchemes.OpenedEntry.Knowledge.idealKnows,
+ QuodSchemes.OpenedEntry.Knowledge.knows_at_table,
+ QuodSchemes.OpenedEntry.Knowledge.knows_bounded,
  QuodSchemes.OpenedEntry.Soundness.atMost,
  QuodSchemes.OpenedEntry.Soundness.deployed_error,
  QuodSchemes.OpenedEntry.Soundness.goalHolds,

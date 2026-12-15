@@ -8,6 +8,9 @@ import QuodLibrary.Group.Datum
 import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
+import QuodLibrary.Position.Datum
+import QuodLibrary.Position.Law
+import QuodLibrary.Position.Spec
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law

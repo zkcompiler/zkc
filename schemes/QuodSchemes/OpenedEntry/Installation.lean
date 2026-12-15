@@ -36,19 +36,19 @@ theorem distinct : assembly.names.units.Nodup := by
   decide
 
 /-- The library's readers read the scheme's deployment with the reader of the tree provider at
-one slot of one byte and two coins, digests of one byte, one handle and one opening. -/
+one slot of one byte and three coins, digests of one byte, one handle and one opening. -/
 theorem found : library.deploymentReaders.find? (·.reads scheme.deployment) =
-    some (providerReader 1 2 1 1 1) := rfl
+    some (providerReader 1 3 1 1 1) := rfl
 
 /-- The view of the assembly's two services: the line's hash, and the tree's hash at its leaves
 and its nodes. -/
 @[expose] noncomputable def table :
-    ProviderTable vocabulary ByteArray (QuodLibrary.Transport.Seed 1 2) (Asked 1) (Digest 1) where
+    ProviderTable vocabulary ByteArray (QuodLibrary.Transport.Seed 1 3) (Asked 1) (Digest 1) where
   library := library
   sampling := sampling
   lineName := lineService
   lineCharge := lineCharge
-  linePorts := [QuodLibrary.Transport.port 1 2]
+  linePorts := [QuodLibrary.Transport.port 1 3]
   linePort := QuodLibrary.Transport.linePort library.interpretation lineFound
   hashName := hashService
   hashCharge := hashCharge

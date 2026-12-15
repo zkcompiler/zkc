@@ -13,17 +13,26 @@ verifier at the registry of the assembly is the verifier in hand.
 
 The bound of the record is not slack: a player that commits the vector of zeros has the false
 claim accepted at the ideal interaction exactly where the natural drawn is zero, which is one in
-the size at every position, the error of the record at a block. A true claim is accepted at
-every natural drawn, so the record holds only through the relation. The goal's error cannot
-leave out the tree provider's loss: at the budget zero, the error of the deployed route is above
-the guess alone, so a goal whose error is the guess is not stated by the tree's goal.
+the size at all two positions, the error of the record at a block. A true claim is accepted with
+the vector of zeros at every natural drawn, so the record holds only through the relation, which
+the vector of zeros is in with a true claim and a vector with an entry other than zero is not.
+
+The position asked is computed from both coins: at the vector of ten, twenty, thirty and forty
+and the positions one and two, the false claim is accepted exactly at the natural forty, the
+entry at their sum, three, which neither position gives alone; the position unit's sum at the
+library is its law there.
+
+The goal's error cannot leave out the tree provider's loss: at the budget zero, the error of the
+deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
+tree's goal.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Soundness
 
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
-open QuodSchemes.OpenedEntry.Soundness (L opened_law)
+open QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Soundness (L check_law)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
@@ -66,25 +75,25 @@ theorem zeros_answer (place : Fin length) :
   erw [read]
   rfl
 
-/-- **The record's error is attained**: at every position, the vector of zeros has the false
+/-- **The record's error is attained**: at all two positions, the vector of zeros has the false
 claim accepted at the ideal interaction with one in the size over the natural drawn. -/
-example (place : Fin length) :
+example (first second : Fin length) :
     Pr{let drawn ← $ᵗ (CoinOf L targetCoin)}[
       ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
-        ([], false) (openedView place drawn, [⟨entriesLabel, ((), zeros)⟩]) ()] = 1 / 256 := by
+        ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) ()] =
+      1 / 256 := by
   have event : ∀ drawn : CoinOf L targetCoin,
       ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
-          ([], false) (openedView place drawn, [⟨entriesLabel, ((), zeros)⟩]) () ↔
+          ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () ↔
         drawn = (⟨0, by decide⟩ : Fin size) := fun drawn => by
-    refine (ideal_accepts_iff (treeProvider L 0 1).read opened_law 0 ([], false) ((), zeros)
-      place drawn).trans ?_
+    refine (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], false) ((), zeros)
+      first second drawn).trans ?_
     rw [zeros_answer]
-    constructor
-    · rintro (claimed | guessed)
-      · cases claimed
+    refine (passes_iff 0 drawn false).trans ⟨fun passed => ?_, fun drawnZero => ?_⟩
+    · rcases passed with guessed | ⟨claimed, _⟩
       · exact Fin.ext guessed.symm
-    · rintro rfl
-      exact .inr rfl
+      · cases claimed
+    · exact .inl (congrArg Fin.val drawnZero).symm
   refine (prEvent_congr_of_support _ _ _ fun drawn _ => event drawn).trans ?_
   exact (SampleableType.prEvent_uniformSample_eq_singleton_natCard
     (α := CoinOf L targetCoin) _).trans (by
@@ -94,13 +103,78 @@ example (place : Fin length) :
 
 /-! ## Controls -/
 
--- A true claim is accepted at every natural drawn: the record holds there only through the
--- relation.
-example (place : Fin length) (drawn : Fin size) :
+-- A true claim is accepted with the vector of zeros at every natural drawn: the record holds
+-- there only through the relation.
+example (first second : Fin length) (drawn : Fin size) :
     ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
-      ([], true) (openedView place drawn, [⟨entriesLabel, ((), zeros)⟩]) () :=
-  (ideal_accepts_iff (treeProvider L 0 1).read opened_law 0 ([], true) ((), zeros) place
-    drawn).mpr (.inl rfl)
+      ([], true) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () :=
+  (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], true) ((), zeros) first second
+    drawn).mpr ((passes_iff _ _ _).mpr (.inr ⟨rfl, zeros_answer _⟩))
+
+-- The relation: a true claim with the vector of zeros, and not with a vector with one entry
+-- other than zero; a false claim with no witness.
+example : inRelation L relationR [] .bool witnessType true (fun _ => (0 : Nat)) :=
+  relates_zeros check_law.zero
+example : ¬ inRelation L relationR [] .bool witnessType true
+    (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat)) :=
+  not_relates_of_entry check_law.zero true _ ⟨2, by decide⟩ (by simp [entryOf])
+example (witness : El L.carrier witnessType) :
+    ¬ inRelation L relationR [] .bool witnessType false witness :=
+  not_relates_false check_law.zero witness
+
+/-! ## The position computed from two coins -/
+
+-- The position unit's sum at the library: one and two below four are three, three and two are
+-- one.
+example : L.apply QuodLibrary.Position.add.key ⟨[length], []⟩ [.nat 1, .nat 2] =
+    .ok (.nat 3) := by
+  simpa [length] using check_law.position length ⟨1, by decide⟩ ⟨2, by decide⟩
+example : L.apply QuodLibrary.Position.add.key ⟨[length], []⟩ [.nat 3, .nat 2] =
+    .ok (.nat 1) := by
+  simpa [length] using check_law.position length ⟨3, by decide⟩ ⟨2, by decide⟩
+
+/-- The vector of ten, twenty, thirty and forty as the tree provider holds it. -/
+noncomputable def tens : Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
+  fun leaf => ⟨(writeValue L.formats 0 .nat (10 * (leaf.val + 1))).toArray⟩
+
+/-- The tree provider answers ten times the position and one at each position of it. -/
+theorem tens_answer (place : Fin length) :
+    answerNat ((treeProvider L 0 1).read entriesLabel tens (positionAt place)) =
+      10 * (place.val + 1) := by
+  have read : readValue L.formats 0 .nat (writeValue L.formats 0 .nat (10 * (place.val + 1))) =
+      some (10 * (place.val + 1), []) :=
+    Soundness.nat_readsBack (10 * (place.val + 1))
+  simp only [treeLayout, tens, chunkReader, answerNat]
+  rw [vectorIndex_of_nat (positionAt place) (index := place.val) rfl place.isLt]
+  erw [read]
+  rfl
+
+/-- **At the positions one and two, the false claim is accepted exactly at forty**, the entry at
+their sum: neither position alone, whose entries are twenty and thirty, is asked. -/
+theorem accepted_at_sum (drawn : Fin size) :
+    ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+        ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ drawn,
+          [⟨entriesLabel, ((), tens)⟩]) () ↔ drawn.val = 40 := by
+  refine (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], false) ((), tens)
+    ⟨1, by decide⟩ ⟨2, by decide⟩ drawn).trans ?_
+  rw [tens_answer]
+  refine (passes_iff _ drawn false).trans ⟨fun passed => ?_, fun forty => .inl forty.symm⟩
+  rcases passed with guessed | ⟨claimed, _⟩
+  · exact guessed.symm
+  · cases claimed
+
+example : ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+    ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨40, by decide⟩,
+      [⟨entriesLabel, ((), tens)⟩]) () :=
+  (accepted_at_sum _).mpr rfl
+example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+    ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨20, by decide⟩,
+      [⟨entriesLabel, ((), tens)⟩]) () :=
+  fun accepted => absurd ((accepted_at_sum _).mp accepted) (by decide)
+example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+    ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨30, by decide⟩,
+      [⟨entriesLabel, ((), tens)⟩]) () :=
+  fun accepted => absurd ((accepted_at_sum _).mp accepted) (by decide)
 
 -- The error of the guess alone at the budget zero: the four lines more than the player's, at one
 -- in the size.
@@ -112,7 +186,7 @@ of the deployed route is above the guess alone, so a goal whose error is the gue
 by the tree's goal. -/
 example : ¬ Soundness.idealEvidence.error
         (extractingIdealCounts 2 (table.counts treeHashed fun _ => 0)) [] +
-      treeLoss (Digest 1) 2 1 1
+      treeLoss (Digest 1) 2 1 2
         (CommitmentPackage.extractionCounts 2 (table.counts treeHashed fun _ => 0)) ≤
     4 * (1 / 256) := by
   rw [Soundness.deployed_error]
