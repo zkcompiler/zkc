@@ -35,9 +35,10 @@ open QuodSchemes.RepeatedRound.Protocol
 
 /-! ## The programs that projection gives -/
 
-/-- The program that hears the loop, as projection gives it. -/
-def hearerCode : Resolved :=
-  (repeatedLinked.program? vocabulary (.hear true)).get (by decide +kernel)
+/-- The hearer of the scheme: the live program of the loop's public verifier, called at the
+claim. -/
+def hearer : Resolved :=
+  (repeatedLinked.hearer? vocabulary).get (by decide +kernel)
 
 /-- The decision of the loop, as projection gives it. -/
 def decisionCode : Resolved :=
@@ -47,9 +48,8 @@ def decisionCode : Resolved :=
 def speakerCode : Resolved :=
   (repeatedLinked.program? vocabulary (.live [0])).get (by decide +kernel)
 
-/-- Projection gives the hearer of the loop. -/
-theorem hearerCode_projected :
-    repeatedLinked.program? vocabulary (.hear true) = some hearerCode :=
+/-- The loop has this hearer. -/
+theorem hearer_found : repeatedLinked.hearer? vocabulary = some hearer :=
   (Option.some_get _).symm
 
 /-- Projection gives the decision of the loop. -/
@@ -62,17 +62,12 @@ theorem speakerCode_projected : repeatedLinked.program? vocabulary (.live [0]) =
 
 /- What projection gives is read through the equations above and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode
-
-theorem hearerCode_linked : hearerCode.linked vocabulary = true := by decide +kernel
+attribute [local irreducible] hearer decisionCode speakerCode
 
 theorem decisionCode_linked : decisionCode.linked vocabulary = true := by decide +kernel
 
-/-- The hearer of the scheme: the projected hearer, with what it links that it does not reach
-taken away. -/
-def hearer : Resolved := hearerCode.restrict
-
-/-- The decision of the scheme, restricted alike. -/
+/-- The decision of the scheme: the projected decision, with what it links that it does not
+reach taken away. -/
 def decision : Resolved := decisionCode.restrict
 
 /-- The program of the scheme's speaking group, restricted alike. -/
@@ -116,11 +111,10 @@ theorem decision_shape : decision.signature.naturals = 2 ∧
 
 theorem relation_checked : relation.check = .ok () := by decide +kernel
 
-/-- The scheme's hearer is the projected hearer, restricted, at every count and top value. -/
+/-- The scheme's hearer is the hearer of the loop, at every count and top value. -/
 theorem heard (count top : Nat) : (scheme count top).hearer vocabulary = some hearer := by
   simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, ResolvedDescription.roleProgram?, hearerCode_projected, Option.map_some,
-    hearer]
+    Option.bind_some, hearer_found]
 
 /-- The scheme's decision is the projected decision, restricted, at every count and top value. -/
 theorem decided (count top : Nat) : (scheme count top).decision vocabulary = some decision := by
@@ -217,11 +211,7 @@ theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
     (valueInteraction I hearer decision [count, top] .bool).hearing stated =
       (repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).hearing
         (encode I.carrier .bool stated) := by
-  unfold valueInteraction hearingOf hearer
-  dsimp only
-  rw [meaning_restrict_of_linked hearerCode hearerCode_linked]
-  exact hearing_code (decode I.carrier) repeatedExport.supported hearerCode_projected
-    (sizes := [count, top]) rfl stated
+  exact hearing_code (decode I.carrier) hearer_found (sizes := [count, top]) rfl _
 
 /-- The hearer has at most as many blocks as rounds. -/
 theorem atMost (count top : Nat) (stated : El I.carrier .bool) :

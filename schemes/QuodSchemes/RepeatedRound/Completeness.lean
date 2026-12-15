@@ -50,7 +50,7 @@ open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode
+attribute [local irreducible] Generated.hearer decisionCode speakerCode publicHearing
 
 @[expose] public section
 
@@ -135,17 +135,21 @@ theorem speaks (count top : Nat) (stated : El I.carrier .bool)
 /-- A round hears before it draws, and draws one coin below the size. -/
 theorem round_permits (top : Nat) (claim : Val I.carrier) :
     ((roundInteraction noAnswers top).hearing claim).permitsWithin (· = challengeCoin top) 1 0 := by
-  rw [roundInteraction_hearing]
+  rw [roundInteraction_heard]
   intro message
   change (match decode I.carrier (.bounded (challengeSize top)) message with
     | none => .reject
     | some value => .coin (challengeCoin top) fun drawn =>
-      .done (.tuple [.nat value.val, .nat drawn.val]) :
+      match passed top claim (.nat value.val) (.nat drawn.val) with
+      | some _ => .done (.tuple [.nat value.val, .nat drawn.val])
+      | none => .reject :
       Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)).permitsWithin
         (· = challengeCoin top) 1 1
   split
   · trivial
-  · exact ⟨rfl, fun _ => trivial⟩
+  · refine ⟨rfl, fun drawn => ?_⟩
+    beta_reduce
+    split <;> trivial
 
 /-- The hearer hears before it draws, and draws coins below the size one to a block: it is in step
 with the rounds of the round, each of which does. -/
@@ -153,15 +157,10 @@ theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permitsWithin
       (· = challengeCoin top) 1 0 := by
   rw [hearing_same]
-  refine ((Loop.whole_agree_framed noAnswers count top).1 _).permitsWithin ?_
-  refine Hearing.permitsWithin_bind (fun _ => Hearing.permitsWithin_map _ _ ?_) _ trivial
-  refine Hearing.permitsWithin_bind (fun _ => Hearing.permitsWithin_map _ _ ?_) _
-    (Interaction.iterate_permitsWithin (fun round start => by
-      simp only [Block.roundOf, Interaction.seq]
-      refine Hearing.permitsWithin_bind (fun _ => ?_) _ (round_permits top _)
-      exact trivial) count 0 _)
-  rw [Loop.rest_hearing]
-  trivial
+  refine ((Loop.repeated_agree noAnswers count top).1 _).permitsWithin ?_
+  exact Hearing.permitsWithin_bind
+    (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _
+    (Interaction.iterate_permitsWithin (fun _ start => round_permits top start) count 0 _)
 
 /-- That a seed misses a challenge: the first slot of its one block does not decode as a value
 below the size. -/
