@@ -140,8 +140,8 @@ theorem uncovered (model : Model vocabulary) (order : Nat) :
     (by simp [scheme, goal, first, property, Property.completeness, Property.soundness,
       Property.knowledge, Property.unforgeability])
     (prepared _ (proverInputs order) (verified order) (proved order) (keysFound order))]
-  simp [scheme, goal, first, reduction, genericKeys, forking, GenericPart.identityKey,
-    GenericPart.straightLineKey]
+  simp [scheme, goal, first, reduction, Model.coversReduction, genericKeys, forking,
+    GenericPart.identityKey, GenericPart.straightLineKey]
 
 /-- The scheme with its reduction naming a part that the registry has, in place of the part that
 forks the adversary. -/
@@ -155,10 +155,15 @@ def registered (order : Nat) : CheckedScheme :=
 theorem serviceKeys : (model F G generator).serviceKeys =
     [Core.send.key, Core.coin.key, Core.sample.key, QuodLibrary.MessageHash.challenge.key] := rfl
 
-theorem classes : (model F G generator).classes.map (·.1) = [oracle] := rfl
+theorem names :
+    (model F G generator).names unforgeability = [oracle, Property.signingClass] := rfl
 
 theorem problem :
-    ((model F G generator).problem QuodLibrary.Group.discreteLogarithm).isSome = true := rfl
+    (model F G generator).problem QuodLibrary.Group.discreteLogarithm =
+      some (QuodLibrary.Group.logarithmGame F G generator) := rfl
+
+omit [DecidableEq G] in
+theorem problemNames : (QuodLibrary.Group.logarithmGame F G generator).names = [] := rfl
 
 /-- The rest of the goal is covered: with a registered part in place of the forking part, the
 model runs the keys, the verifier, the prover and the relation, has the problem, and gives the
@@ -171,9 +176,10 @@ theorem registered_covered :
       Property.knowledge, Property.unforgeability])
     (prepared _ (proverInputs 7) (verified 7) (proved 7) (keysFound 7))]
   unfold Model.runsCode
-  rw [serviceKeys, classes]
+  rw [serviceKeys, names]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
-    List.all_cons, List.all_nil, problem]
+    List.all_cons, List.all_nil, Model.coversReduction, problem, Option.any_some]
+  rw [problemNames]
   decide +kernel
 
 /-- At the order zero the error's ratios have no value, and the goal is not covered. -/
@@ -185,9 +191,10 @@ theorem registered_order_zero :
       Property.knowledge, Property.unforgeability])
     (prepared _ (proverInputs 0) (verified 0) (proved 0) (keysFound 0))]
   unfold Model.runsCode
-  rw [serviceKeys, classes]
+  rw [serviceKeys, names]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
-    List.all_cons, List.all_nil, problem]
+    List.all_cons, List.all_nil, Model.coversReduction, problem, Option.any_some]
+  rw [problemNames]
   decide +kernel
 
 /-- **The goal as worded is false**: at every budget, a player that asks nothing is within it,

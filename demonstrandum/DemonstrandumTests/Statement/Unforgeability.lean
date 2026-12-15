@@ -87,6 +87,11 @@ def signedBy (verify : Resolved) : Deployments := fixedDeployments verify signer
 
 def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
 
+/-- The model with one more service, of no port, charged at a name. -/
+def idle (charge : Key) : Model vocabulary :=
+  { install.model with
+    ideals := [⟨⟨key% "idle", key% "idle", charge, []⟩, World.none _⟩] }
+
 example : signing.admitted vocabulary (signedBy acceptsAll) = true := by decide +kernel
 example : signing.proverInputs vocabulary (signedBy acceptsAll) = some ⟨.bytes, .bool, .bool⟩ := by
   decide +kernel
@@ -94,6 +99,15 @@ example : signing.proverInputs vocabulary (signedBy acceptsAll) = some ⟨.bytes
 example : (signing.keysAt vocabulary .bool).map (·.front) = some [] := by decide +kernel
 -- The goal is covered: its error counts the signing oracle's queries, a class of the game.
 example : install.model.covers (signedBy acceptsAll) signing first = true := by decide +kernel
+-- A model that charges a service of its own at the name of the signing oracle's class is
+-- refused: the game would have two classes of one name, and a budget one number for the two.
+-- At another name the same model covers the goal.
+example : (idle Property.signingClass).covers (signedBy acceptsAll) signing first = false := by
+  decide +kernel
+example : (idle (key% "idle")).covers (signedBy acceptsAll) signing first = true := by
+  decide +kernel
+example : (idle Property.signingClass).names unforgeability =
+    [Property.signingClass, Property.signingClass] := rfl
 -- Without the game's own class the count is refused.
 example : Model.coversError [] (install.model.classes.map (·.1)) 0 (.count Property.signingClass) = false :=
   by decide +kernel

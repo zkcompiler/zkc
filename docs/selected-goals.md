@@ -74,11 +74,20 @@ an oracle handler as a parameter.
    that the game runs at what was prepared (the verifier and the relation, and
    also the prover for completeness and for unforgeability and the keys after
    a setup) is checked code that the model runs at the scheme's naturals; when
-   every constructed algorithm of a reduction names a part of the theory's
-   registry and every problem is the model's; and when every term of the bound
-   has a value, where a count may name a class of the model's or of the game's
-   own (the signing oracle of unforgeability). A covered goal has a game at
-   every budget (`Model.game_of_covers`). Coverage does not fix that a
+   no two classes of the game have one name, the model's and the game's own
+   (the signing oracle of unforgeability) together, so that a budget gives
+   each class its own number; when every count that the goal states of a
+   constructed algorithm has a value at the scheme's naturals, also under a
+   multiplier that is zero, and reads the budget at classes of the game only;
+   when every constructed algorithm of a reduction names a part of the
+   theory's registry, every problem is the model's, no two classes of the
+   problem's game have one name, and what the reduction states of its solver
+   names classes of the problem's game, each once; and when every term of the
+   bound has a value, where a count may name a class of the game. A covered
+   goal has a game at every budget (`Model.game_of_covers`), and every count
+   that it states has a value at every budget (`Model.counts_of_covers`); of a
+   class of the problem's game that a reduction does not state, its solver
+   asks nothing. Coverage does not fix that a
    reduction's part builds a solver: whether a part applies between the face
    of the game and the face of a problem is an equality of faces that no check
    of data decides, so a covered goal with a reduction may build none, and then

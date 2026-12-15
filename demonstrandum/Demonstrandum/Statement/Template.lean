@@ -256,6 +256,10 @@ structure Template (vocabulary : Vocabulary) where
   game : Pieces → Model vocabulary → Budget → Game
   /-- The classes of the game's own queries, beside the model's. -/
   ownClasses : List Key
+  /-- The names of a game's classes are the names of the model's classes and then the game's
+  own: what coverage reads the names from is what the game counts. -/
+  named : ∀ (pieces : Pieces) model budget,
+    (game pieces model budget).names = model.classes.map (·.1) ++ ownClasses
   /-- What a player of a prepared game gives has a value. -/
   inhabited : ∀ deployments scheme construction (pieces : Pieces),
     prepare deployments scheme construction = some pieces →
@@ -304,6 +308,9 @@ noncomputable def soundness : Template vocabulary where
         pieces.convention.naturals pieces.convention.types.claim pieces.convention.types.proof
         pieces.convention.types.witness
   ownClasses := []
+  named := fun pieces model _ => by
+    obtain ⟨convention, setup⟩ := pieces
+    cases setup <;> exact (List.append_nil _).symm
   inhabited := fun deployments scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared
@@ -381,6 +388,10 @@ noncomputable def completeness : Template vocabulary where
       model.completeOverChannel pieces.verify pieces.prove pieces.relation pieces.naturals
         pieces.verifiers pieces.speakers pieces.claim pieces.witness
   ownClasses := []
+  named := fun pieces model _ => by
+    rcases pieces with ⟨convention, prove, setup⟩ | pieces
+    · cases setup <;> exact (List.append_nil _).symm
+    · exact (List.append_nil _).symm
   inhabited := fun deployments scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared
@@ -435,6 +446,7 @@ noncomputable def knowledge : Template vocabulary where
         pieces.convention.types.proof pieces.convention.types.witness pieces.code pieces.part
         pieces.marked budget)
   ownClasses := []
+  named := fun _ _ _ => (List.append_nil _).symm
   inhabited := fun deployments scheme construction pieces prepared model _ => by
     obtain ⟨convention, found, prepared⟩ := Option.bind_eq_some_iff.mp prepared
     obtain ⟨constructed, -, prepared⟩ := Option.bind_eq_some_iff.mp prepared
@@ -476,6 +488,10 @@ noncomputable def unforgeability : Template vocabulary where
     model.forgery pieces.keyed pieces.convention.verify pieces.prove pieces.convention.naturals
       pieces.convention.types.claim pieces.convention.types.proof
   ownClasses := [Property.signingClass]
+  named := fun pieces model _ => by
+    change (model.signingClasses pieces.convention.types.claim
+      pieces.convention.types.proof).map (·.1) = model.classes.map (·.1) ++ [Property.signingClass]
+    simp [Model.signingClasses, List.map_map, Function.comp_def]
   inhabited := fun deployments scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared

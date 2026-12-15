@@ -268,7 +268,18 @@ example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 �
           (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid).within
         (table.counts treeHashed budget) (table.toProvider read player) :=
   (table.provider_entry_le (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
-    treeHashed tableValid verify relation [] claim proof witness P most names line valid
+    treeHashed (by decide) tableValid verify relation [] claim proof witness P most names line
+    valid
     read related reads).1
+
+/-- **Why the primitive's class is apart from the line's cells**: under the name of the cells,
+the budget of the built player gives the primitive's queries the number of the line's cells and
+not the number of the primitive's charge; under a name of its own, the number of its charge. -/
+example (budget : Budget) :
+    table.counts cells budget cells = budget table.lineCharge ∧
+      table.counts treeHashed budget treeHashed = budget table.hashCharge := by
+  refine ⟨by simp [ProviderTable.counts], ?_⟩
+  have apart : treeHashed ≠ cells := by decide
+  simp [ProviderTable.counts, apart]
 
 end QuodLibraryTests.Tree.Spec

@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Statement.GoalStatement
+import Demonstrandum.Game.Laws
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! A game has the library's shape. A game that a player wins or loses keeps what it draws: a
@@ -76,7 +77,7 @@ example : (twoConstants false true).advantage asksOnce = 1 := by
     MeasureTheory.Measure.boolDist, QueryImpl.Stateful.run, ENNReal.absDiff]
 
 /-- It is within a budget of one query, and of no budget of none. -/
-example : (twoConstants false true).within (fun _ => 1) asksOnce := by
+theorem asksOnce_within : (twoConstants false true).within (fun _ => 1) asksOnce := by
   intro input entry member
   obtain rfl : entry = (asked, fun _ => true) := List.mem_singleton.mp member
   exact (isQueryBoundP_query_iff (spec := oneBit) _ () 1).mpr fun _ => Nat.one_pos
@@ -85,5 +86,14 @@ example : ¬ (twoConstants false true).within (fun _ => 0) asksOnce := by
   intro within
   have bound := within () (asked, fun _ => true) (List.mem_singleton.mpr rfl)
   exact Nat.lt_irrefl 0 ((isQueryBoundP_query_iff (spec := oneBit) _ () 0).mp bound rfl)
+
+/-- A budget is read at the names of the game's classes and at no other: the player is within
+every budget of one query of the game's class, whatever the budget is at another name. -/
+example (budget : Budget) (one : budget asked = 1) :
+    (twoConstants false true).within budget asksOnce :=
+  ((twoConstants false true).within_congr (first := fun _ => 1) (second := budget)
+    (fun counted member => by
+      obtain rfl : counted = asked := List.mem_singleton.mp member
+      exact one.symm) asksOnce).mp asksOnce_within
 
 end DemonstrandumTests.Game
