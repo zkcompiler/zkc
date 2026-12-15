@@ -403,6 +403,9 @@ abbrev naturals : Fin 3 → Nat := fun index => [5, 7, 9].getD index.val 0
 
 -- Its vector of leaves holds its naturals, and a query reads the natural back.
 example : joinServing.leaves servedNaturals naturals ⟨1, by decide⟩ = .nat 7 := by kernel_rfl
+-- The tree has four leaves: the one past the vector holds the item at the last position, which
+-- code computes from the payload.
+example : joinServing.leaves servedNaturals naturals ⟨3, by decide⟩ = .nat 9 := by kernel_rfl
 example : joinServing.layout.reply servedNaturals ⟨(1 : Fin 3), rfl⟩
     (joinServing.leaves servedNaturals naturals
       (joinServing.layout.index servedNaturals ⟨(1 : Fin 3), rfl⟩)) = (7 : Nat) :=
