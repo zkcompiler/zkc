@@ -9,6 +9,7 @@ public import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
+import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Types.Size
 
 /-!
@@ -628,27 +629,6 @@ theorem lineSimulates (install : LineInstallation I width capacity) {profile : N
       rfl
 
 variable (I) in
-/-- The core write at a type given as a family is the format of the value at the type. -/
-private theorem apply_formatWrite (profile : Nat) (family : List Nat → GroundTy)
-    (value : El I.carrier (family [])) :
-    I.apply Core.formatWrite.key ⟨[profile], [family]⟩ [encode I.carrier (family []) value] =
-      .ok (.bytes ⟨(writeValue I.formats profile (family []) value).toArray⟩) := by
-  have h1 : (Core.coinDecode.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
-  have h1' : (Core.formatRead.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
-  have h2 : (1 = Core.formatWrite.statics.naturals ∧
-      1 = Core.formatWrite.statics.families.length) = True := eq_true (by decide +kernel)
-  simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
-    FunctionMeaning.call, Statics.fits]
-  simp only [h1, h1', ↓reduceIte, Option.some_or]
-  rw [dite_eq_left_of_eq_true h2]
-  have decoded : decodeAll I.carrier [family []] [encode I.carrier (family []) value] =
-      some (value, ()) := decodeAll_encodeAll I.carrier [family []] (value, ())
-  change (inScope (decodeAll I.carrier [family []] [encode I.carrier (family []) value])).bind
-    _ = _
-  rw [decoded]
-  rfl
-
-variable (I) in
 /-- The statements of the frames of the naturals at the positions from `start` on append the
 frames of those naturals' bytes to the bytes before them. -/
 private theorem frameStatements_append (install : LineInstallation I width capacity)
@@ -670,7 +650,7 @@ private theorem frameStatements_append (install : LineInstallation I width capac
     have present : start < naturals.length := by omega
     have exceptPure : ∀ {α : Type} (value : α),
         (pure value : Except Ending α) = .ok value := fun _ => rfl
-    have written := apply_formatWrite I profile (Ty.family naturals environment.families [] .nat)
+    have written := I.apply_formatWrite profile (Ty.family naturals environment.families [] .nat)
       (naturals[start] : Nat)
     have sizedLiteral : List.mapM (sized naturals []) [Size.literal profile] =
         (Except.ok [profile] : Except Ending (List Nat)) := by
@@ -764,7 +744,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
       evalStatements_cons, evalStatement_exit, exit_bind, Bool.false_eq_true, ↓reduceIte]
     rfl
   · simp only [branchMeaning, evalArm_zero, evalArm_succ, ↓reduceIte, evalBody_mk]
-    have writeClaim := apply_formatWrite I profile
+    have writeClaim := I.apply_formatWrite profile
       (Ty.family [] [Ty.family naturals [] [] claimType, Ty.family naturals [] [] transcriptType,
         Ty.family naturals [] [] outputType] [] claim) stated
     have sizedLiteral : List.mapM (sized [] []) [Size.literal profile] =

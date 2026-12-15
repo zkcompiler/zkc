@@ -1,0 +1,197 @@
+module
+
+public import QuodLibrary.Tree.Spec
+public import QuodLibrary.Transport.Spec
+public import Demonstrandum.Statement.Assembly
+public import DemonstrandumTests.Support.Unwritten
+import Demonstrandum.Statement.Games
+import Demonstrandum.Bridge.Deployed
+import DemonstrandumTests.Support.KernelRfl
+
+/-! The meanings of the tree's unit: the bit of a position, whether a position is below two to a
+depth and the equality of digests, through an interpretation; the two hashes as one random
+function, a leaf at its bytes and a node at its children; and the service of the tree's hash
+beside the line's in one model, each with its class of queries, which covers the error of the
+tree provider written with the two charges.
+
+The library of the unit alone, at digests of one byte, is shared with the run of the check of
+a path. -/
+
+namespace QuodLibraryTests.Tree.Spec
+
+open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+
+@[expose] public section
+
+/-! ## The library of the unit alone -/
+
+/-- The library of the tree's unit alone, at digests of one byte. -/
+def narrow : Library (vocabulary 1) where
+  checked := by decide +kernel
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  units := [entry _ 1]
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
+  supplied := rfl
+
+theorem leafFound : (vocabulary 1).operationInScope? (leafHash 1).key = some (leafHash 1) := by
+  decide +kernel
+
+theorem nodeFound : (vocabulary 1).operationInScope? (nodeHash 1).key = some (nodeHash 1) := by
+  decide +kernel
+
+end
+
+@[expose] public section
+
+abbrev N := narrow.interpretation
+
+/-- A digest of one byte in the universal form. -/
+def oneByte {carrier : Carriers} (byte : Nat) : Val carrier := .sequence #[.nat byte]
+
+/-- A digest of one byte. -/
+def digestOf (byte : Fin 256) : Digest 1 := fun _ => byte
+
+end
+
+/-! ## The functions through the interpretation -/
+
+-- The bit of five at the level of the leaves, at the next level and at the level above.
+example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 0] = .ok (.bool true) := by kernel_rfl
+example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 1] = .ok (.bool false) := by kernel_rfl
+example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 2] = .ok (.bool true) := by kernel_rfl
+-- Three is below two to the depth two, four is not.
+example : N.apply inside.key ⟨[], []⟩ [.nat 3, .nat 2] = .ok (.bool true) := by kernel_rfl
+example : N.apply inside.key ⟨[], []⟩ [.nat 4, .nat 2] = .ok (.bool false) := by kernel_rfl
+example : N.apply (same 1).key ⟨[], []⟩ [oneByte 7, oneByte 7] = .ok (.bool true) := by
+  kernel_rfl
+example : N.apply (same 1).key ⟨[], []⟩ [oneByte 7, oneByte 8] = .ok (.bool false) := by
+  kernel_rfl
+-- Refused: a digest of two bytes where the unit's digests have one does not read, a fault.
+example : N.apply (same 1).key ⟨[], []⟩ [.sequence #[.nat 7, .nat 0], oneByte 7] =
+    .error .fault := by kernel_rfl
+
+/-! ## The two hashes as one random function -/
+
+def leafAsks (bytes : ByteArray) : Operation N :=
+  ⟨leafHash 1, [], [], by decide +kernel, (bytes, ())⟩
+
+def nodeAsks (left right : Digest 1) : Operation N :=
+  ⟨nodeHash 1, [], [], by decide +kernel, (left, right, ())⟩
+
+-- A leaf is asked at its bytes, and a node at its two children, the left first.
+example (bytes : ByteArray) :
+    ((treePort N leafFound nodeFound).project ⟨leafAsks bytes, rfl⟩).val = .inl bytes := by
+  kernel_rfl
+example :
+    ((treePort N leafFound nodeFound).project ⟨nodeAsks (digestOf 3) (digestOf 5), rfl⟩).val =
+      .inr (digestOf 3, digestOf 5) := by
+  kernel_rfl
+-- Swapping the children asks the other input.
+example :
+    ((treePort N leafFound nodeFound).project ⟨nodeAsks (digestOf 5) (digestOf 3), rfl⟩).val =
+      .inr (digestOf 5, digestOf 3) := by
+  kernel_rfl
+
+/-- The sampling at a library whose vocabulary has no type of coin: nothing is drawn. -/
+noncomputable def sampling {v : Vocabulary} (library : Library v)
+    (plain : ∀ key, v.coinType key = false) :
+    Sampling library.interpretation :=
+  ⟨fun key declared => absurd declared (by simp [plain])⟩
+
+theorem narrowPlain (key : Key) : (vocabulary 1).coinType key = false := by
+  simp [Vocabulary.coinType, Vocabulary.type?, vocabulary]
+
+noncomputable def alone : Assembly (vocabulary 1) :=
+  ⟨narrow, sampling narrow narrowPlain,
+    [oracle N leafFound nodeFound (key% "tree") (key% "tree")]⟩
+
+example : alone.valid = true := by decide +kernel
+
+-- Refused: a second random function on the same ports.
+example : (⟨narrow, sampling narrow narrowPlain,
+    [oracle N leafFound nodeFound (key% "tree") (key% "tree"),
+     oracle N leafFound nodeFound (key% "other") (key% "other")]⟩ :
+      Assembly (vocabulary 1)).valid = false := by
+  decide +kernel
+
+/-! ## The tree's hash beside the line's -/
+
+/-- The declarations of the transport unit and of the tree's unit, at one byte a slot, one slot
+and digests of one byte, in increasing order of keys. -/
+def joint : Vocabulary :=
+  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+    [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], []⟩
+
+example : joint.check = .ok () := by decide +kernel
+
+/-- The library of the two units. -/
+def both : Library joint where
+  checked := by decide +kernel
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  units := [QuodLibrary.Transport.entry _ 1 1, entry _ 1]
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
+  supplied := rfl
+
+abbrev B := both.interpretation
+
+theorem jointPlain (key : Key) : joint.coinType key = false := by
+  simp [Vocabulary.coinType, Vocabulary.type?, joint]
+
+theorem hashFound : joint.operationInScope? (QuodLibrary.Transport.hash 1 1).key =
+    some (QuodLibrary.Transport.hash 1 1) := by
+  decide +kernel
+
+theorem jointLeaf : joint.operationInScope? (leafHash 1).key = some (leafHash 1) := by
+  decide +kernel
+
+theorem jointNode : joint.operationInScope? (nodeHash 1).key = some (nodeHash 1) := by
+  decide +kernel
+
+/-- The charge of the line's hash. -/
+def lineCharge : Key := key% "line"
+
+/-- The charge of the tree's hash. -/
+def treeCharge : Key := key% "tree"
+
+/-- The model of the line's hash and the tree's hash, each a random function of its own. -/
+noncomputable def model : Assembly joint :=
+  ⟨both, sampling both jointPlain,
+    [QuodLibrary.Transport.oracle B hashFound (key% "line") lineCharge,
+     oracle B jointLeaf jointNode (key% "tree") treeCharge]⟩
+
+example : model.valid = true := by decide +kernel
+
+-- One class for each service: the line's charge counts the cells, the tree's the hashes of
+-- leaves and nodes.
+example : model.model.classes.map (·.1) = [lineCharge, treeCharge] := by kernel_rfl
+example : model.model.serviceKeys = [Core.send.key, Core.coin.key, Core.sample.key,
+    (QuodLibrary.Transport.hash 1 1).key, (leafHash 1).key, (nodeHash 1).key] := by
+  kernel_rfl
+
+-- The check of a path runs in the model: what it asks are among the model's services.
+example : Execution.covers joint model.model.serviceKeys (pathCheckAt 0 1 .bool) = true := by
+  decide +kernel
+-- And not in the model of the line's hash alone.
+example : Execution.covers joint [Core.send.key, Core.coin.key, Core.sample.key,
+    (QuodLibrary.Transport.hash 1 1).key] (pathCheckAt 0 1 .bool) = false := by
+  decide +kernel
+
+/-- The loss of the tree provider at nine messages, two openings of trees of height two and
+digests of size sixteen, written with the model's charges: the queries of the hash are the
+tree's class, and at most nine roots are declared for each cell of the line. -/
+def treeError : Error :=
+  treeLossError (.count treeCharge) (.mul (.count lineCharge) (.ratio (.literal 9) (.literal 1)))
+    9 2 2 16
+
+example : Model.coversError [] (model.model.classes.map (·.1)) 0 treeError = true := by
+  kernel_rfl
+-- The model of the tree's hash alone does not cover it: no class counts the cells.
+example : Model.coversError [] (alone.model.classes.map (·.1)) 0 treeError = false := by
+  kernel_rfl
+
+end QuodLibraryTests.Tree.Spec

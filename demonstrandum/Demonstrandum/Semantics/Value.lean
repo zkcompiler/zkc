@@ -7,8 +7,9 @@ public import Demonstrandum.Semantics.Spec.Value
 
 What holds of the two forms of a value, and is no part of what a statement about code reads:
 whether a universal value holds a handle; that the values of a sequence, each computed by
-returning, are the sequence; and that a typed value, written in the universal form, reads back
-as itself.
+returning, are the sequence; that the interpreter's loop is the body at each round in order, the
+state passed on (`rounds_eq_mapM`); and that a typed value, written in the universal form, reads
+back as itself.
 -/
 
 namespace Demonstrandum
@@ -75,6 +76,57 @@ theorem collect_pure {m : Type → Type} [Monad m] [LawfulMonad m] {length : Nat
     {β : Fin length → Type} (value : (position : Fin length) → β position) :
     collect (m := m) length (fun position => pure (value position)) = pure value :=
   collectFrom_pure value length _ _ _ _ (fun index below => by simp at below)
+
+/-- The values that `collectFrom` collects at a body that does not depend on the position's
+type, as a list: those collected, then the body at each position left, in order. -/
+theorem collectFrom_ofFn {n : Type → Type} [Monad n] [LawfulMonad n] {B : Type}
+    {length : Nat} (each : Nat → n B) :
+    (remaining : Nat) → (collected : Array ((_ : Fin length) × B)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    (fun result => List.ofFn result) <$>
+        collectFrom (β := fun _ => B) (fun position => each position.val) collected remaining
+          within size inOrder =
+      (fun rest => collected.toList.map Sigma.snd ++ rest) <$>
+        (List.range' (length - remaining) remaining).mapM each
+  | 0, collected, within, size, inOrder => by
+    simp only [collectFrom, map_pure, List.range'_zero, List.mapM_nil, List.append_nil]
+    congr 1
+    apply List.ext_getElem
+    · simp [size]
+    · intro index below _
+      simp only [List.getElem_ofFn, List.getElem_map, Array.getElem_toList]
+      exact eq_of_heq (eqRec_heq (φ := fun _ => B) _ _)
+  | remaining + 1, collected, within, size, inOrder => by
+    simp only [collectFrom, map_bind]
+    rw [List.range'_succ, List.mapM_cons, map_bind,
+      show length - (remaining + 1) + 1 = length - remaining by omega]
+    congr 1
+    funext value
+    rw [collectFrom_ofFn each remaining _ _ _ _, bind_pure_comp, Functor.map_map]
+    congr 1
+    funext rest
+    simp
+
+/-- **The interpreter's loop in order**: its state and the values of its rounds, as a list,
+are the body at each round from the first, the state passed on. -/
+theorem rounds_eq_mapM {m : Type → Type} [Monad m] [LawfulMonad m] {σ B : Type} (count : Nat)
+    (body : Nat → σ → m (σ × B)) (initial : σ) :
+    (fun result => (result.1, List.ofFn result.2)) <$>
+        rounds count (ι := fun _ => B) (fun round state => body round.val state) initial =
+      Prod.swap <$> ((List.range' 0 count).mapM fun round =>
+        (StateT.mk fun state => Prod.swap <$> body round state : StateT σ m B)).run initial := by
+  have collected := collectFrom_ofFn (n := StateT σ m) (length := count)
+    (fun round => StateT.mk fun state => Prod.swap <$> body round state) count
+    (Array.mkEmpty count) (Nat.le_refl _) (by simp) (fun index below => by simp at below)
+  have empty : (Array.mkEmpty count : Array ((_ : Fin count) × B)).toList = [] := rfl
+  simp only [empty, Nat.sub_self, List.map_nil, List.nil_append, id_map'] at collected
+  have ran := congrArg (fun x => Prod.swap <$> StateT.run x initial) collected
+  simp only [StateT.run_map, Functor.map_map] at ran
+  unfold rounds collect
+  simp only [Functor.map_map]
+  exact ran
 
 mutual
 
