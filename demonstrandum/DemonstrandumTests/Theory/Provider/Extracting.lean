@@ -15,10 +15,11 @@ provider, whose opening phase hears the vectors of the commitments, the transfer
 the deployed route at the point shape takes it as a term; the hash provider's theorem is a
 hypothesis, since the tests have no bound of a hash of vectors.
 
-The coupling that the bound of the route rests on has two halves. The ideal half is proved
-and has instances at the hash provider: at the transfer's own bound, at one noted play from a
-table that holds no cell, and the advantage of the built player of the ideal game. The half of
-the provider's game is the hole `provider.extracting`, with its instance.
+The coupling that the bound of the route rests on has two halves, both proved, with instances
+at the hash provider. The ideal half at the transfer's own bound and at one noted play from a
+table that holds no cell, with no hearing first, and the advantage of the built player of the
+ideal game. The half of the provider's game at the transfer's own bound, and the advantage of
+the provider's game at one opening that it is read against.
 
 What fails the hypotheses: a provider that binds only has a label that does not extract; the
 point shape compiled at the hash provider does not hear at most one value; and an opening
@@ -168,14 +169,14 @@ example {τ : Type} (drawing : Drawing Unit Positions)
       Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
         (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
   (hashProvider Unit).extracting_accepted_le hashExtract (point Vec) (fun _ => 1) 2 hashHeardTwo
-    hashHearsFirst drawing world start valid player
+    drawing world start valid player
 
 /-- The ideal half at one noted play of the hash provider, at a table that holds no cell. -/
 example {τ : Type} (drawing : Drawing Unit Positions) (valid : Bool → Prop) (claim : Bool)
     (heard : List (Heard Vec Unit fun _ => Digest))
     (trace : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) :=
   (hashProvider Unit).accepted_le_of_extracts hashExtract (point Vec) (fun _ => 1) 2
-    hashHeardTwo hashHearsFirst drawing valid claim heard trace ∅ (cellsSeen_empty 2 trace)
+    hashHeardTwo drawing valid claim heard trace ∅ (cellsSeen_empty 2 trace)
 
 /-- The advantage of the built player of the ideal game at the hash provider: the walk of the
 ideal interaction over the ideal table of one noted play. -/
@@ -187,8 +188,9 @@ example {τ : Type} (drawing : Drawing Unit Positions)
   (hashProvider Unit).extractingIdeal_advantage hashExtract (point Vec) 2 drawing world start
     valid player
 
-/-- The half of the coupling that is owed, at the hash provider and the point shape: the
-instance of the hole `provider.extracting`. -/
+/-- The half of the coupling at the provider's game, at the hash provider and the point shape:
+the built player of the provider's game wins as often as the check's table of one noted play
+breaks the provider. -/
 example {τ : Type} (drawing : Drawing Unit Positions)
     (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ)
     (player : Unit → OracleComp ((unifSpec + HashSpec) +
@@ -196,6 +198,16 @@ example {τ : Type} (drawing : Drawing Unit Positions)
         (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
   (hashProvider Unit).extracting_broken_le (point Vec) (fun _ => 1) 2 hashHeardTwo
     hashHearsFirst drawing world start [] player
+
+/-- The advantage of the provider's game at one opening, at the hash provider: the replay of
+the opening phase after one play of its player at a claim of one opening. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ)
+    (player : Unit → OracleComp ((unifSpec + (HashSpec + CommitmentPackage.Declares Unit
+      fun _ => Digest)) + Cells (HashContext × Handles Unit (fun _ => Digest) × Nat) Vec
+        drawing.Seed) ((HashContext × Handles Unit (fun _ => Digest) × Nat) × List Vec × Unit)) :=
+  (hashProvider Unit).game_advantage_one HashContext (fun _ => 1) 2 drawing world start []
+    player
 
 /-- The two halves together at the hash provider and the point shape. -/
 example {τ : Type} (drawing : Drawing Unit Positions)

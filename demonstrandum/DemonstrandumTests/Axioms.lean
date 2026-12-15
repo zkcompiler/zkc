@@ -16,6 +16,7 @@ import Demonstrandum.Theory.Line.Route
 import Demonstrandum.Theory.Oracle.Salt
 import Demonstrandum.Theory.Oracle.Served
 import Demonstrandum.Theory.StateRestoration.Replay
+import Demonstrandum.Theory.StateRestoration.Ahead
 import Demonstrandum.Theory.Commitment
 import Demonstrandum.Statement.Games
 import Demonstrandum.Statement.Template
@@ -35,8 +36,12 @@ import Demonstrandum.Theory.Provider.Compile
 import Demonstrandum.Theory.Provider.Route
 import Demonstrandum.Theory.Provider.Package
 import Demonstrandum.Theory.Provider.Extracting
+import Demonstrandum.Theory.Provider.Extracting.Players
+import Demonstrandum.Theory.Provider.Extracting.Accepted
+import Demonstrandum.Theory.Provider.Extracting.Broken
 import Demonstrandum.Theory.Provider.Referee
 import Demonstrandum.Theory.Provider.Split
+import Demonstrandum.Theory.Provider.Split.Held
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.Ideal
@@ -219,22 +224,18 @@ The list is the holes themselves and what is over them. The meaning of code rest
 hole: the interpreter and the core functions are real, and so are the games of the
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
 them, and the theorem from a route to it. The route of a commitment package, the route of a
-package behind a line, the transfer of the provider of a package, the route of a line, the
-bound of state restoration, the miss of a block of slots and the route of a round-by-round
-record from the ideal game are proved. The checks of the datum, what an item of a store
-reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
-code are proved: checked code never ends with a fault, and code performs within its cost.
+package behind a line, the transfer of the provider of a package, the transfer of a provider
+all of whose labels extract, the route of a line, the bound of state restoration, the miss of a
+block of slots and the route of a round-by-round record from the ideal game are proved. The
+checks of the datum, what an item of a store reaches, the tag of a scheme and the cost of code
+are real, and two laws of the meaning of code are proved: checked code never ends with a
+fault, and code performs within its cost.
 
-Ten holes are open in the two libraries, and the list is the ten and what is over them.
+Nine holes are open in the two libraries, and the list is the nine and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
-bytes (`slotCoin_within`). One is the coupling of one play of the committed game of a provider
-all of whose labels extract with the player built for its transfer in the provider's game
-(`Provider.extracting_broken_le`), with the coupling with both built players
-(`Provider.extracting_referees_le`), the bound of the transfer
-(`Provider.extracting_committed_le`), its route and the transfer over it; the coupling with
-the player built in the ideal game is proved. One is the bound of
+bytes (`slotCoin_within`). One is the bound of
 the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
 the provider's theorem over it. One is the step of an operation of the primitive's service at a
 table of two services (`ProviderTable.hash_step`), with the step of every operation there
@@ -262,11 +263,6 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.OracleTable.search_missing,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
- Demonstrandum.Provider.extractingRoute,
- Demonstrandum.Provider.extractingTransfer,
- Demonstrandum.Provider.extracting_broken_le,
- Demonstrandum.Provider.extracting_committed_le,
- Demonstrandum.Provider.extracting_referees_le,
  Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
  Demonstrandum.ProviderTable.hash_step,

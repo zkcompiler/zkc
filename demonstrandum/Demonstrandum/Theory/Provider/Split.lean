@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Replay
+public import Demonstrandum.Theory.StateRestoration.Ahead
 
 /-!
 # Heard values split at the end of a hearing process
@@ -10,7 +11,9 @@ A process followed by another is walked along heard values to the end of the fir
 Where the second never stands at a coin (`Hearing.atCoin`), the coins of the first's last block
 are the whole block, so the replay of the two in sequence is the walk of the first and then the
 replay of the second, from the values up to the end, on the values after it
-(`replay_bind_split`). The walk of a positioned process splits the heard values: the values up
+(`replay_bind_split`). Along more values than the two in sequence can hear, the walk of the
+first and the replay of the second give nothing, wherever the second stands first
+(`splitAtEnd_bind_eq_none_of_heardAtMost`). The walk of a positioned process splits the heard values: the values up
 to the end are those before and some heard values, the rest of the heard values come after
 them, and the handles of the transcript are the ones before and the ones of those heard values
 (`splitAtEnd_positioned_filter`).
@@ -116,13 +119,6 @@ variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Claim 
   [DecidableEq Claim] [DecidableEq Message] [SampleableType Seed]
   (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (claim : Claim)
 
-/-- A cell that a table holds is answered from it, and the table is kept. -/
-theorem randomOracle_run_of_some {key : Claim × List Message}
-    {cache : (Cells Claim Message Seed).QueryCache} {seed : Seed} (held : cache key = some seed) :
-    ((Cells Claim Message Seed).randomOracle key).run cache = pure (seed, cache) := by
-  rw [randomOracle.run_eq]
-  simp only [held]
-
 /-- **The replay of a walk on the table it leaves.** A walk of a process along heard values to
 its end, with the cells of a table, keeps what the table held; and the replay of the process
 along the values that the walk heard, on the table that it left or a larger one, gives the
@@ -158,7 +154,7 @@ theorem replay_of_splitAtEnd :
       rw [replay.eq_1, settle_eq]
       simp only [coin, ↓reduceIte]
       rw [StateT.run_bind,
-        randomOracle_run_of_some (larger_ge cached)]
+        randomOracle_run_held (larger_ge cached)]
       simp [block]
     · next notCoin =>
       cases hearing with
@@ -195,7 +191,7 @@ theorem replay_of_splitAtEnd :
         refine ⟨[], by simp, fun larger larger_ge => ⟨coins, ?_⟩⟩
         rw [replay.eq_1, settle_eq]
         simp only [coin, ↓reduceIte]
-        rw [StateT.run_bind, randomOracle_run_of_some (larger_ge cached)]
+        rw [StateT.run_bind, randomOracle_run_held (larger_ge cached)]
         simp [block]
       · simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
         subst member
@@ -210,7 +206,7 @@ theorem replay_of_splitAtEnd :
         refine ⟨coins ++ .heard message :: path, ?_⟩
         rw [replay.eq_2, settle_eq]
         simp only [coin, ↓reduceIte]
-        rw [StateT.run_bind, randomOracle_run_of_some (larger_ge (inner cached)), pure_bind]
+        rw [StateT.run_bind, randomOracle_run_held (larger_ge (inner cached)), pure_bind]
         dsimp only
         rw [block, StateT.run_bind, tail]
         simp
@@ -333,6 +329,92 @@ theorem replay_bind_split (noCoin : ∀ transcript, (after transcript).atCoin = 
     | hear next =>
       simp only [replay.eq_2, splitAtEnd.eq_2, Hearing.bind, settle, pure_bind]
       exact heard [] next
+
+/-- A block of the first of two processes in sequence keeps a bound on what the two hear. -/
+theorem Hearing.heardAtMost_bind_blockFrom (count : Nat) :
+    ∀ (index : Nat) (hearing : Hearing Message CoinType Coin Transcript) (seed : Seed) coins
+      reached, Hearing.blockFrom draw index hearing seed = some (coins, reached) →
+      (hearing.bind after).heardAtMost count → (reached.bind after).heardAtMost count
+  | index, .coin type next, seed, coins, reached, drawn, bounded => by
+    simp only [Hearing.blockFrom] at drawn
+    split at drawn
+    · simp at drawn
+    · rename_i value _
+      split at drawn
+      · simp at drawn
+      · rename_i rest later found
+        simp only [Option.some.injEq, Prod.mk.injEq] at drawn
+        obtain ⟨_, rfl⟩ := drawn
+        exact Hearing.heardAtMost_bind_blockFrom count (index + 1) (next value) seed rest later
+          found (bounded value)
+  | index, .done _, seed, coins, reached, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+  | index, .reject, seed, coins, reached, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+  | index, .hear _, seed, coins, reached, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+
+/-- **Heard values more than two processes in sequence can hear.** The walk of the first and
+then the replay of the second on the values after it give nothing, wherever the second stands
+first. -/
+theorem splitAtEnd_bind_eq_none_of_heardAtMost :
+    ∀ (heard : List Message) (hearing : Hearing Message CoinType Coin Transcript)
+      (before : List Message) (count : Nat), (hearing.bind after).heardAtMost count →
+      count < heard.length →
+      (splitAtEnd draw cell hearing before heard >>= replayAfterSplit draw cell after) =
+        (fun _ => none) <$>
+          (splitAtEnd draw cell hearing before heard >>= replayAfterSplit draw cell after)
+  | [], _, _, _, _, long => absurd long (Nat.not_lt_zero _)
+  | message :: rest, hearing, before, count, bounded, long => by
+    have step : ∀ drawn : Option (Path Message CoinType Coin × Hearing Message CoinType Coin
+        Transcript), (∀ coins reached, drawn = some (coins, reached) →
+          (reached.bind after).heardAtMost count) →
+        ((match drawn with
+          | some (_, .done transcript) => pure (some (transcript, before, message :: rest))
+          | some (_, .hear next) =>
+            splitAtEnd draw cell (next message) (before ++ [message]) rest
+          | _ => pure none : m (Option (Transcript × List Message × List Message))) >>=
+            replayAfterSplit draw cell after) =
+          (fun _ => none) <$> ((match drawn with
+            | some (_, .done transcript) => pure (some (transcript, before, message :: rest))
+            | some (_, .hear next) =>
+              splitAtEnd draw cell (next message) (before ++ [message]) rest
+            | _ => pure none : m (Option (Transcript × List Message × List Message))) >>=
+              replayAfterSplit draw cell after) := by
+      rintro (_ | ⟨coins, transcript | _ | next | ⟨type, next⟩⟩) bound
+      · simp [replayAfterSplit]
+      · have heardAfter : (after transcript).heardAtMost count := bound coins _ rfl
+        simp only [pure_bind, replayAfterSplit]
+        rw [replay_eq_none_of_heardAtMost draw cell (message :: rest) _ before count heardAfter
+          long]
+        simp
+      · simp [replayAfterSplit]
+      · cases count with
+        | zero => exact absurd (bound coins _ rfl) id
+        | succ count =>
+          have shorter : count < rest.length := by simp at long; omega
+          simp only
+          exact splitAtEnd_bind_eq_none_of_heardAtMost rest (next message) (before ++ [message])
+            count (bound coins _ rfl message) shorter
+      · simp [replayAfterSplit]
+    rw [splitAtEnd.eq_2, settle_eq]
+    split
+    · simp only [bind_assoc, map_bind]
+      refine bind_congr fun seed => ?_
+      rw [← map_bind]
+      exact step _ fun coins reached drawn =>
+        Hearing.heardAtMost_bind_blockFrom draw after count 0 hearing seed coins reached drawn
+          bounded
+    · exact step _ fun coins reached drawn => by
+        simp only [Option.some.injEq, Prod.mk.injEq] at drawn
+        obtain ⟨_, rfl⟩ := drawn
+        exact bounded
 
 end Bind
 
