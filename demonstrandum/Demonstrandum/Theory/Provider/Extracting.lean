@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Provider.Package
+public import Demonstrandum.Theory.Provider.Referee
 
 /-!
 # The transfer of a provider all of whose labels extract
@@ -30,10 +31,17 @@ phase share the seed of the last coins of the interaction, and the provider's ga
 from a cell of its own; with a coin first there is no carrying. The provider of a package
 opens by hearing one value, and the hash provider of the tests by hearing the vectors.
 
-SKELETON: real for the built players, their counts and the route's constructions. The bound
-of the route is the hole `provider.extracting`. At the provider of a package a route of the
-same type is proved from the package's own built players and bound (`Provider.packageRoute`);
-it does not prove the hole's inequality for the players built here.
+The bound of the route (`Provider.extracting_committed_le`) is read after one play of the
+given player in the world of a package's committed game: there the committed referee says yes
+no more often than the ideal decision at the extracted payloads accepts a claim that is not
+valid and the check's table breaks the provider, together (`Provider.referee_le_of_extracts`),
+and these two are bounded by the two built players (`Provider.extracting_referees_le`).
+
+SKELETON: real for the built players, their counts, the route's constructions and the bound of
+the route from the case split of the committed referee. The coupling of the noted play with
+the two built players is the hole `provider.extracting`. At the provider of a package a route
+of the same type is proved from the package's own built players and bound
+(`Provider.packageRoute`); it does not prove the hole's inequality for the players built here.
 -/
 
 namespace Demonstrandum
@@ -41,31 +49,6 @@ namespace Demonstrandum
 open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
-
-section Split
-
-variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
-  {m : Type → Type} [Monad m]
-
-/-- Where heard values run a hearing process to its end, with the coins of each block drawn
-from the seed that `cell` gives at the values heard before the block: the transcript, the
-values up to the end and the values after it. None where the values leave the process, a draw
-gives nothing, or the values end before the process. `before` are the values heard so far. -/
-def splitAtEnd (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
-    (cell : List Message → m Seed) :
-    Hearing Message CoinType Coin Transcript → (before rest : List Message) →
-      m (Option (Transcript × List Message × List Message))
-  | hearing, before, [] => do
-    match ← settle draw cell hearing before with
-    | some (_, .done transcript) => pure (some (transcript, before, []))
-    | _ => pure none
-  | hearing, before, message :: rest => do
-    match ← settle draw cell hearing before with
-    | some (_, .done transcript) => pure (some (transcript, before, message :: rest))
-    | some (_, .hear next) => splitAtEnd draw cell (next message) (before ++ [message]) rest
-    | _ => pure none
-
-end Split
 
 section Players
 
@@ -469,20 +452,74 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
 
+section Coupling
+
+open Classical
+
 set_option warn.sorry false in
+/-- **The two built players win as often as the two referees of one noted play.** After one
+play of the given player in the world of a package's committed game, the probability that the
+replay of the heard values reaches a transcript of the interaction, and an opening after it, at
+which the ideal decision, at the commitments each beside the payload extracted from the log at
+which the play saw it, accepts a claim that is not valid, and the probability that the table
+of the check breaks the provider at the commitments of the transcript, are together at most
+the ideal game's advantage of the built player of the ideal game and the provider's game's
+advantage of the built player of the provider's game, at one opening.
+
+HOLE(provider.extracting): the coupling of the noted play with the two built players. The
+built player of the ideal game sees each commitment at the log of the noted play, and the
+cells of the interaction are answered alike under the resolution of commitments; its walk
+gives the transcript of the replay. The built player of the provider's game declares the
+commitments as the noted play takes note of them, at the same logs, and answers the cells of
+the interaction alike from a table of its own; the cells of the opening phase, whose values
+after the end of the interaction are plain, are answered alike under the map to the cells of
+the provider's game, which is one to one, since the opening phase hears before it draws a
+coin, and which a later walk does not change, since a walk asks only cells of the
+interaction. -/
+theorem Provider.extracting_referees_le
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (extract : (label : Label) → Com label → QueryLog prim → Payload label)
+    (extracts : ∀ label, P.holding label = .extracts (extract label))
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (most : Label → Nat) (messages : Nat)
+    (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
+    (hearsFirst : ∀ handles, (P.opening handles most).HearsFirst)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
+    (player : Unit → OracleComp ((unifSpec + prim) + Cells Claim (Heard Plain Label Com)
+      drawing.Seed) (Claim × List (Heard Plain Label Com) × Unit)) :
+    Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
+        (CommitmentPackage.notes messages)) (player ())).run ((start, [], []), ∅) >>=
+      fun played => (P.replayOpened most names drawing played.1.1 played.1.2.1).run' played.2.2 >>=
+        fun opened => opened.elim (pure false) fun found =>
+          pure (decide ((names.acceptance.ideal Com P.read).accepts played.1.1
+            (found.1.1, found.1.2.map fun entry =>
+              (⟨entry.1, (entry.2, extract entry.1 entry.2
+                ((played.2.1.2.2.note played.2.1.2.1
+                  (Heard.handles (played.1.2.1.take messages))).logOf entry))⟩ :
+                (label : Label) × Salted Com Payload label)) () ∧
+            ¬ valid played.1.1))}[outcome = true] +
+      Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
+          (CommitmentPackage.notes messages)) (player ())).run ((start, [], []), ∅) >>=
+        fun played => (P.replayOpened most names drawing played.1.1 played.1.2.1).run'
+          played.2.2 >>= fun opened => opened.elim (pure false) fun found =>
+            P.brokenVerdict messages world played.2.1 found.1.2 found.2}[outcome = true] ≤
+      (P.ideal names drawing valid).advantage
+          (Provider.extractingIdeal extract names P.read drawing messages world start player) +
+        (P.game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
+          classes).advantage (Provider.extractingGame names drawing messages player) :=
+  sorry
+
+end Coupling
+
 /-- **The bound of the transfer of a provider all of whose labels extract.** The committed
 game's advantage is at most the ideal game's advantage of the built player of the ideal game
 and the provider's game's advantage of the built player of the provider's game, at one
-opening.
-
-HOLE(provider.extracting): the coupling of the committed game with the two built players. The
-cells of the interaction are answered alike under the resolution of commitments and under the
-player's own table, and the cells of the opening phase alike under the map to the cells of the
-provider's game, which is one to one, since the opening phase hears before it draws a coin;
-the commitments are seen at the same logs in the three runs. A run that the committed game
-accepts on a claim that is not valid is won in the ideal game, where every query of the
-decision is answered by the check's table as the extracted payload reads, and otherwise breaks
-the provider at the commitments of the transcript. -/
+opening. After one play of the given player in the world of a package's committed game, the
+committed referee says yes no more often than the ideal decision at the extracted payloads
+accepts a claim that is not valid and the check's table breaks the provider, together
+(`Provider.referee_le_of_extracts`); these two are bounded by the two built players
+(`Provider.extracting_referees_le`). -/
 theorem Provider.extracting_committed_le
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
@@ -499,8 +536,13 @@ theorem Provider.extracting_committed_le
       (P.ideal names drawing valid).advantage
           (Provider.extractingIdeal extract names P.read drawing messages world start player) +
         (P.game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
-          classes).advantage (Provider.extractingGame names drawing messages player) :=
-  sorry
+          classes).advantage (Provider.extractingGame names drawing messages player) := by
+  rw [P.committed_advantage_noted most names drawing messages world start classes valid player]
+  refine le_trans ?_ (P.extracting_referees_le extract extracts names most messages atMost
+    hearsFirst drawing world start classes valid player)
+  refine prEvent_bind_le_add_of_forall_le_of_support _ _ _ _ _ _ _ fun played _ => ?_
+  exact P.referee_le_of_extracts extract extracts most names messages atMost hearsFirst drawing
+    world valid played.1.1 played.1.2.1 played.2.1 played.2.2
 
 /-- **The route of a provider all of whose labels extract.** From the committed game to the
 ideal game, by the built player of the ideal game, and to the provider's game at one opening,

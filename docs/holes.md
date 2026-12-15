@@ -73,37 +73,37 @@ hole changes that list.
 
 ## The holes
 
-Eleven holes are open. Three are about projection on the class: that it gives every program,
+Ten holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
-slots of one seed. One is the bound of the transfer of the trivial provider, on which the
-deployed bound of an interaction with no oracle message rests, and so do the bound and the goal
-of a verifier on hashed lines, which are the deployed route at the trivial provider. One is the
-bound of the transfer of a provider all of whose labels extract, on which the deployed route of
-the hash provider of the tests rests; at the provider of a commitment package a transfer of the
-same type is proved from the package's route. One is the bound of the game of the provider of a
-binary hash tree at one opening, on which its theorem and the deployed routes of the tree
-provider of the tests rest. One is the bound of the entry at a table of two services, the line's
-hash and the hash of a provider's primitive, from the game of soundness of a verifier whose run
-does not reject at most as often as an interaction compiled by the provider is accepted, to the
-non-interactive game of that interaction; the law of the tree provider's code, which would give
-that comparison of its verifier, is owed and not stated. One is about totality: that no path of the meaning of code that the
-check of totality admits ends with a stop, at any reply; a run under the model's world is one
-way of replying, so the totality of an admitted verifier rests on it, and so do the totality of
-the hearer and the reading of the decision of a scheme deployed over the line. One is the tie of
-the program of the speaking group of the repeated round, at a count of rounds that is a variable,
-to the prover of the scheme's record of completeness, on which its goal of completeness rests; at
-a count that is a number the tests prove it. The goal of soundness of a scheme deployed over the
-line rests on the draw of a block of slots and the transfer of the trivial provider; its goal of
-completeness rests on neither. The law of the sender of the line, the prover that the line's
-reader gives, is proved: its run is the speaking group's program under the writer of a proof of
-the theory (`senderInstance_process`).
+slots of one seed. One is the coupling of one play of the committed game of a provider all of
+whose labels extract with the two players built for its transfer, on which the bound of the
+transfer and the deployed route of the hash provider of the tests rest; at the provider of a
+commitment package a transfer of the same type is proved from the package's route. One is the
+bound of the game of the provider of a binary hash tree at one opening, on which its theorem
+and the deployed routes of the tree provider of the tests rest. One is the bound of the entry
+at a table of two services, the line's hash and the hash of a provider's primitive, from the
+game of soundness of a verifier whose run does not reject at most as often as an interaction
+compiled by the provider is accepted, to the non-interactive game of that interaction; the law
+of the tree provider's code, which would give that comparison of its verifier, is owed and not
+stated. One is about totality: that no path of the meaning of code that the check of totality
+admits ends with a stop, at any reply; a run under the model's world is one way of replying, so
+the totality of an admitted verifier rests on it, and so do the totality of the hearer and the
+reading of the decision of a scheme deployed over the line. One is the tie of the program of
+the speaking group of the repeated round, at a count of rounds that is a variable, to the
+prover of the scheme's record of completeness, on which its goal of completeness rests; at a
+count that is a number the tests prove it. The goal of soundness of a scheme deployed over the
+line rests on the draw of a block of slots; its goal of completeness does not. The transfer of
+the trivial provider, on which the deployed bound of an interaction with no oracle message and
+the goal of a verifier on hashed lines rest, is proved (`Provider.trivial_committed_le`), and
+so is the law of the sender of the line, the prover that the line's reader gives: its run is
+the speaking group's program under the writer of a proof of the theory
+(`senderInstance_process`).
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `slots.within` | `slotDraw_within` | `demonstrandum/Demonstrandum/Theory/Transport/Slots.lean` | that a block of slots is within the bias of a slot to the power of the capacity of uniform coins: an induction over the block, with the uniform seed split at its first slot |
-| `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
-| `provider.extracting` | `Provider.extracting_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that the committed game of a provider all of whose labels extract, whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin, is carried onto its ideal game and its game at one opening: the cells of the interaction are answered alike under the resolution of commitments and under the player's own table, the cells of the opening phase alike under the map to the cells of the provider's game, and a run accepted on a claim that is not valid is won in the ideal game or breaks the provider at the commitments of its transcript |
+| `provider.extracting` | `Provider.extracting_referees_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that after one play of the given player in the world of a package's committed game, the probability that the replay reaches a transcript at which the ideal decision, at the commitments each beside the payload extracted from the log at which the play saw it, accepts a claim that is not valid, and the probability that the check's table breaks the provider at the commitments of the transcript, are together at most the advantages of the two built players of the transfer of a provider all of whose labels extract, whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin: the built player of the ideal game sees each commitment at the log of the play and answers the cells of the interaction alike under the resolution of commitments; the built player of the provider's game declares the commitments as the play takes note of them, answers the cells of the interaction alike from a table of its own, and the cells of the opening phase alike under the map to the cells of the provider's game, which is one to one and which a later walk does not change |
 | `provider.tree` | `Provider.tree_bounded` | `demonstrandum/Demonstrandum/Theory/Provider/Tree.lean` | that the game of the provider of a binary hash tree at one opening, under the hash drawn as it is asked, with the depth bounded at each label that is opened, is bounded by its loss: the potential argument of the binding of a commitment package over the state of the hash, with the invariant `TreeKept` and the potential `treePotential`; a query drawn afresh keeps the invariant unless its digest is one of the log, a child of a node hashed before or a root noted, and where it holds every query of a path verified against a root is in the root's log, so the leaf answered is the leaf extracted |
 | `provider.entry` | `ProviderTable.provider_entry_le` | `demonstrandum/Demonstrandum/Bridge/ProviderEntry.lean` | that the game of soundness of a verifier whose run does not reject at most as often as an interaction compiled by a provider, replayed on the line at what is read of the proof, is accepted in the world of the provider's primitive, is carried onto the non-interactive game of the compiled interaction within the budget: as the entry at a table of one service, with the handler of the built player carrying the line's cells onto the line's table and the primitive's queries onto its random function, each operation by the step of its service, and the two verdicts compared at each proof and pair of caches that both games reach |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |

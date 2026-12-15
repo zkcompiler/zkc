@@ -33,6 +33,8 @@ import Demonstrandum.Theory.Provider.Compile
 import Demonstrandum.Theory.Provider.Route
 import Demonstrandum.Theory.Provider.Package
 import Demonstrandum.Theory.Provider.Extracting
+import Demonstrandum.Theory.Provider.Referee
+import Demonstrandum.Theory.Provider.Split
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.Ideal
@@ -219,21 +221,19 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Ten holes are open in the two libraries, and the list is the ten and what is over them.
+Nine holes are open in the two libraries, and the list is the nine and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
-bytes (`slotCoin_within`). One is the bound of the transfer of the trivial provider
-(`Provider.trivial_committed_le`), with its route, the transfer, and the deployed bound of an
-interaction with no oracle message over it; the deployed route of a verifier on hashed lines,
-its bound and the statement of its goal rest on it. One is the bound of the transfer of a
-provider all of whose labels extract (`Provider.extracting_committed_le`), with its route and
-the transfer over it. One is the bound of the game of the provider of a binary hash tree at one
-opening (`Provider.tree_bounded`), with the provider's theorem over it. One is the bound of the
-entry at a table of two services (`ProviderTable.provider_entry_le`), with the entry over it
-(`ProviderTable.providerEntry`). Three are about
-projection: that the hearing and the decision of a
-description, each a fold of one of its views, are the meanings of the code that projection
+bytes (`slotCoin_within`). One is the coupling of one play of the committed game of a provider
+all of whose labels extract with the two players built for its transfer
+(`Provider.extracting_referees_le`), with the bound of the transfer
+(`Provider.extracting_committed_le`), its route and the transfer over it. One is the bound of
+the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
+the provider's theorem over it. One is the bound of the entry at a table of two services
+(`ProviderTable.provider_entry_le`), with the entry over it (`ProviderTable.providerEntry`).
+Three are about projection: that the hearing and the decision
+of a description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
 (`coverage`). One is the law that no path of the meaning of code that the check of totality
 admits ends with a stop, at any reply (`meaning_neverStops`), with the same law of a run under
@@ -249,21 +249,14 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Drawing.slots,
  Demonstrandum.Model.runs_no_stop,
  Demonstrandum.Model.total_of_stopFree,
- Demonstrandum.OracleTable.goal_of_reads,
- Demonstrandum.OracleTable.lineDeployed,
- Demonstrandum.OracleTable.lineDeployed_error,
- Demonstrandum.OracleTable.sound_of_reads,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,
  Demonstrandum.Provider.extractingTransfer,
  Demonstrandum.Provider.extracting_committed_le,
+ Demonstrandum.Provider.extracting_referees_le,
  Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
- Demonstrandum.Provider.trivialCommittedRoute,
- Demonstrandum.Provider.trivialTransfer,
- Demonstrandum.Provider.trivial_bounded,
- Demonstrandum.Provider.trivial_committed_le,
  Demonstrandum.ProviderTable.providerEntry,
  Demonstrandum.ProviderTable.provider_entry_le,
  Demonstrandum.Source.coverage,

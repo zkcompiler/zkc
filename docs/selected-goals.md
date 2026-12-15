@@ -220,8 +220,7 @@ the line, is not selected: its [statement at the scheme's
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
 of rounds) composes the record of the loop from the round's record, and it rests on open
 [holes](holes.md), of the ties between the folds and the code that projection gives, of code
-that cannot stop, of the bias of a slot and the draw of slots, and of the transfer of the
-trivial provider. Its goal of completeness is not selected either: its [statement at the scheme's
+that cannot stop, and of the bias of a slot and the draw of slots. Its goal of completeness is not selected either: its [statement at the scheme's
 assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean) (`complete_holds`, at every
 count of rounds) composes the record of completeness of the loop from the round's record, with
 no error, and it rests on the holes of the ties between the folds and the code that projection

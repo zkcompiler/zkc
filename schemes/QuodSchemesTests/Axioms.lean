@@ -26,8 +26,8 @@ scheme module, regardless of its namespace.
 Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the holes of
 projection (that the hearer and the decision that projection gives are the folds of the description,
 `hearing_code` and `decision_code`), on the law that code the check of totality admits never
-stops (`meaning_neverStops`), and on the two holes that the goal over the line rests on: the
-line's draw of slots within a ratio and the transfer of the trivial provider; the bias of a slot
+stops (`meaning_neverStops`), and on the hole that the goal over the line rests on, the
+line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
 open statement of the bias of a slot. The goal of completeness of the repeated round
 (`complete_holds`) rests on the two holes of projection, on the law that checked code never stops

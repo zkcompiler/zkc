@@ -26,8 +26,8 @@ import DemonstrandumTests.Support.RestsOn
 /-! Check the definitions of the approved units, including their input projections.
 
 No hole is open in the units. The goal of a scheme deployed over the line (`goal_of_line`) is
-the deployed route at the trivial provider, and rests on two holes of the formal library: the
-bias of a block of slots and the transfer of the trivial provider. The goal of completeness of a
+the deployed route at the trivial provider, and rests on one hole of the formal library, the
+bias of a block of slots. The goal of completeness of a
 scheme deployed over the line (`complete_of_line`) rests on no hole. -/
 
 /--

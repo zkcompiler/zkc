@@ -1,11 +1,13 @@
 module
 
 public import Demonstrandum.Theory.Provider.Compile
+public import Demonstrandum.Theory.Provider.Ideal
 public import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Line.Verifier
 public import Demonstrandum.Theory.Oracle.Salt
 public import Demonstrandum.Theory.StateRestoration.Bound
 public import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.Commitment.Referee
 
 /-!
 # The routes of a provider
@@ -31,9 +33,7 @@ game and answers the primitive by a world of its own. So the bound of the theory
 interaction with no oracle message is the deployed route at the trivial provider
 (`Provider.trivial_bounded`).
 
-SKELETON: real but for one hole. Owed, at the end: that the committed game at the trivial
-provider is carried onto the ideal game with no loss, and that the built player keeps to the
-budget of the given one.
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -252,20 +252,100 @@ end
 
 public section
 
+/-- What is heard with no handle is a plain value: through another representation of handles
+it is told apart as before. -/
+theorem Heard.noHandle_injective {Plain : Type} {Handle Other : Empty → Type} :
+    Function.Injective (Heard.noHandle : Heard Plain Empty Handle → Heard Plain Empty Other) := by
+  rintro (first | ⟨label, _⟩) (second | ⟨label', _⟩) same
+  · cases same
+    rfl
+  · exact label'.elim
+  · exact label.elim
+  · exact label.elim
+
+/-- A heard value with no handle is the heard value through any map of handles. -/
+theorem Heard.noHandle_eq_mapHandle {Plain : Type} {Handle Other : Empty → Type}
+    (change : ∀ label, Handle label → Other label) :
+    (Heard.noHandle : Heard Plain Empty Handle → Heard Plain Empty Other) =
+      Heard.mapHandle change := by
+  funext heard
+  cases heard with
+  | plain _ => rfl
+  | oracle label _ => exact label.elim
+
+/-- A hearing process with its transcript through a map hears alike as the process, where the
+carried transcript is read through the map. -/
+theorem Hearing.Along.map_left {Message Other Transcript Mid Later : Type}
+    {change : Message → Other} {carry : Transcript → Later} {carry' : Mid → Later}
+    (through : Transcript → Mid)
+    (same : ∀ transcript, carry' (through transcript) = carry transcript)
+    {hearing : Hearing Message CoinType Coin Transcript} {other : Hearing Other CoinType Coin Later}
+    (along : Hearing.Along change carry hearing other) :
+    Hearing.Along change carry' (hearing.map through) other := by
+  induction along with
+  | done transcript => rw [← same]; exact .done _
+  | reject => exact .reject
+  | hear _ inner => exact .hear inner
+  | coin type _ inner => exact .coin type inner
+
+end
+
+@[expose] public section
+
+/-- A table of seeds read through a map of keys: the seed of a key is the seed of its image. -/
+def Table.comap {K K' Seed : Type} (change : K → K') (table : (Table K' Seed).QueryCache) :
+    (Table K Seed).QueryCache :=
+  QueryCache.ofFn fun key => table (change key)
+
+end
+
+public section
+
+/-- A step of a lazily sampled table at the image of a key, through a one-to-one map of keys, is
+the step at the key of the table read through the map. -/
+theorem randomOracle_run_comap {K K' Seed : Type} [DecidableEq K] [DecidableEq K']
+    [SampleableType Seed] {change : K → K'} (injective : Function.Injective change) (key : K)
+    (table : (Table K' Seed).QueryCache) :
+    Prod.map id (Table.comap change) <$> ((Table K' Seed).randomOracle (change key)).run table =
+      ((Table K Seed).randomOracle key).run (Table.comap change table) :=
+  randomOracle_run_map (Table.comap change) (change key) key (fun _ => rfl) (fun cache seed => by
+    refine QueryCache.ext fun other => ?_
+    by_cases hit : other = key
+    · subst hit
+      simp [Table.comap]
+    · simp [Table.comap, hit, injective.ne hit]) table
+
+/-- A replay that asks the cells at the values through a one-to-one map, from a table, is the
+replay that asks the cells at the values themselves, from the table read through the map. -/
+theorem replay_run_comap {Message Other Claim Transcript Seed : Type} [DecidableEq Claim]
+    [DecidableEq Message] [DecidableEq Other] [SampleableType Seed] {change : Message → Other}
+    (injective : Function.Injective change)
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (claim : Claim)
+    (hearing : Hearing Message CoinType Coin Transcript) (before heard : List Message)
+    (table : (Cells Claim Other Seed).QueryCache) :
+    Prod.map id (Table.comap (cellAt change)) <$>
+        (replay draw (fun before => (Cells Claim Other Seed).randomOracle
+          (claim, before.map change)) hearing before heard).run table =
+      (replay draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
+        hearing before heard).run (Table.comap (cellAt change) table) := by
+  rw [replay_eq_simulateQ, replay_eq_simulateQ (cell := fun before =>
+    (Cells Claim Message Seed).randomOracle (claim, before)),
+    map_run_simulateQ_eq_of_query_map_eq]
+  intro before cache
+  exact randomOracle_run_comap (cellAt_injective injective) (claim, before) cache
+
+end
+
+public section
+
 variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Claim View Output : Type}
   [DecidableEq Plain] [DecidableEq Claim] [∀ type, SampleableType (Coin type)]
 
-set_option warn.sorry false in
 /-- The committed game at the trivial provider is carried onto the ideal game: the built player
 keeps to the budget of the given one, and wins as often. The cells of the two games are asked
 at the same claim and heard values, the decision asks no query and reads no state of the
 primitive, so the two verdicts agree on every play, and the world of the built player's own
-answers the primitive as the game's world does.
-
-HOLE(provider.trivial): the carrying of `Route.Carried`, with the handler of the built player:
-the setups agree, each query is answered alike under the map of keys, and the referees agree,
-since the replay of the compiled hearing and of the ideal one agree under the map of heard
-values; and the budget of the cells by `within_translated`. -/
+answers the primitive as the game's world does. -/
 theorem Provider.trivial_committed_le (most : Empty → Nat)
     (names : NamedInteraction Plain Empty CoinType Coin Empty.elim Empty.elim Claim View Output)
     (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
@@ -276,8 +356,74 @@ theorem Provider.trivial_committed_le (most : Empty → Nat)
     (∀ budget player, committed.within budget player →
       ideal.within budget (Provider.toIdealAtTrivial world start player)) ∧
     ∀ budget player, committed.within budget player →
-      committed.advantage player ≤ ideal.advantage (Provider.toIdealAtTrivial world start player) :=
-  sorry
+      committed.advantage player ≤
+        ideal.advantage (Provider.toIdealAtTrivial world start player) := by
+  intro committed ideal
+  refine ⟨fun budget player held => ?_, fun budget player _ => le_of_eq ?_⟩
+  · refine within_translated_map (Provider.idealAtTrivialHandler world) start _ _ _ _ _ _ _ _ 0 0
+      _ _ budget budget ?_ _ player held
+    intro entry member
+    simp only [List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at member
+    subst member
+    refine ⟨(cells, Sum.isRight), List.mem_cons_self, le_rfl, fun asked own => ?_⟩
+    rcases asked with ((n | asked) | key)
+    · simp [Provider.idealAtTrivialHandler]
+    · simpa [Provider.idealAtTrivialHandler] using
+        isQueryBoundP_liftComp_left (fun index => index.isRight = true) (by simp) _
+    · simp [Provider.idealAtTrivialHandler]
+  · refine advantage_translated_map (Provider.idealAtTrivialHandler world) start _ _ _ _ _ _ _ _ _
+      0 _ _ (fun restored => (restored.1, Table.comap (cellAt Heard.noHandle) restored.2.2))
+      ?setups ?queries ?referees player
+    case setups => rfl
+    case queries =>
+      rintro ((n | asked) | key) own ⟨⟨⟩, table⟩
+      · simp [Provider.idealAtTrivialHandler, tableWorld, ownDraws, drawsAnd]
+      · simp only [Provider.idealAtTrivialHandler, StateT.run_mk]
+        rw [simulateQ_tableWorld_ownDraws_liftComp, tableWorld_run_inl]
+        simp [drawsAnd]
+      · rw [tableWorld_run_inr, ← randomOracle_run_comap (cellAt_injective Heard.noHandle_injective)
+          key table]
+        simp only [Provider.idealAtTrivialHandler, StateT.run_monadLift, simulateQ_bind,
+          simulateQ_pure, StateT.run_bind, simulateQ_query, OracleQuery.input_query,
+          OracleQuery.cont_query, id_map, tableWorld_run_inr, StateT.run_pure, bind_map_left,
+          map_bind, Functor.map_map, map_pure]
+        rw [map_eq_bind_pure_comp]
+        rfl
+    case referees =>
+      rintro ⟨⟩ ⟨claim, heard, ⟨⟩⟩ own ⟨⟨⟩, table⟩
+      simp only [StateT.run_bind, StateT.run_get, pure_bind, id]
+      rw [replay_tableWorld, replay_tableWorld, ← replay_run_comap Heard.noHandle_injective]
+      have along : Hearing.Along Heard.noHandle
+          (fun found : (View × Handles Empty Empty.elim) × Unit =>
+            (found.1.1, Handles.mapHandle (fun label => label.elim) found.1.2))
+          (((Provider.trivial prim Plain CoinType Coin).compile most names).hearing claim)
+          ((names.acceptance.ideal Empty.elim
+            (Provider.trivial prim Plain CoinType Coin).read).hearing claim) := by
+        rw [Provider.trivial_hearing, Heard.noHandle_eq_mapHandle (fun label => label.elim)]
+        exact (Hearing.along_positioned (fun label => label.elim) (names.hearing claim)
+          []).map_left _ fun _ => rfl
+      have replayed := replay_along drawing.draw (fun before =>
+        (Cells Claim (Heard Plain Empty (Salted Empty.elim Empty.elim)) drawing.Seed).randomOracle
+          (claim, before)) heard along []
+      simp only [List.map_nil] at replayed
+      rw [replayed]
+      simp only [StateT.run_map, Functor.map_map, map_bind, bind_map_left]
+      refine bind_congr fun found => ?_
+      rcases found with ⟨_ | ⟨path, ⟨view, handles⟩, ⟨⟩⟩, cache⟩
+      · rfl
+      · obtain ⟨decided, same⟩ := computation_eq_pure_of_isEmpty (names.decision claim view).run
+        have accepts : ∀ table : Handles Empty (Salted Empty.elim Empty.elim),
+            (names.acceptance.ideal Empty.elim
+              (Provider.trivial prim Plain CoinType Coin).read).accepts claim (view, table) () ↔
+              decided.isSome := by
+          intro table
+          simp only [NamedInteraction.ideal, AskingInteraction.answered, NamedInteraction.over,
+            decideWith, NamedInteraction.acceptance, OptionT.run_mk]
+          rw [OptionT.run_map, same]
+          cases decided <;> simp
+        dsimp only [Prod.map, Option.map, Provider.verdict, id]
+        rw [Provider.trivial_decision most names claim (view, handles) ⟨fun asked => asked.1.elim⟩]
+        simp [decideWith, NamedInteraction.over, same, accepts]
 
 end
 

@@ -26,12 +26,12 @@ the bound is needed. A protocol that hears no coin has no record (the tests of
 `Interaction.Coinless`): its evidence is a route to a problem, and the bound of the record does
 not reach it.
 
-The bound rests on the hole `provider.trivial`, the carrying of the committed game at the
-trivial provider onto the ideal game; the deployed bound here is its instance. Its reduction is
-written and exercised: the built player answers the primitive by its own world and asks cells
-at the same keys. Its control: the carrying rests on the compiled hearing being the
-interaction's, which holds at the trivial provider and fails at the hash provider, whose
-compiled hearing has not ended where the interaction has.
+The bound rests on the carrying of the committed game at the trivial provider onto the ideal
+game (`Provider.trivial_committed_le`), with no loss and within the given budget; the deployed
+bound here is its instance. Its reduction is written and exercised: the built player answers
+the primitive by its own world and asks cells at the same keys. Its control: the carrying rests
+on the compiled hearing being the interaction's, which holds at the trivial provider and fails
+at the hash provider, whose compiled hearing has not ended where the interaction has.
 -/
 
 namespace DemonstrandumTests.Theory.Provider.Route
