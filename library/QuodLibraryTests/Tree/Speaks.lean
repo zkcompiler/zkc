@@ -7,17 +7,22 @@ public import Demonstrandum.Bridge.Coins
 /-! The attacks on the law of the prover's code at the tree provider, each evaluated at the stage
 of `QuodLibraryTests.Tree.Prover` under fixed functions: on the code's side, the proof that the
 reader's prover gives at an offset of the line's hash and the verdict of the reader's verifier
-on it; on the compiled side, whether the interaction compiled by the tree provider accepts the
-compiled prover of a record's prover at leaf payloads, against a chooser that gives a coin; and
-whether the speaking group's program at names is tied to that record's prover at that chooser.
+on it (`codeRun`); on the compiled side, whether the interaction compiled by the tree provider
+accepts the compiled prover of a record's prover at leaf payloads, against a chooser that gives a
+coin (`compiledPasses`); and whether the speaking group's program at names is tied to that
+record's prover at that chooser (`tieAt`).
 
-The cases: the honest stage; a speaking group that makes its handle through a package of its
-own; a hearer that makes its handle itself, with that speaking group or the honest one, and a
-decision that asks nothing or asks the handle; a decision that makes a handle below the count of
-commitments and past it; a decision that provides the kind's query itself; two commitments with
-a speaking group that gives the first handle or the second; and two commitments at a reader of
-one handle. Where the code and the compiled side differ, the tie or the condition on the
-commitments heard excludes the case. The module takes about a minute to check. -/
+This module holds the programs of the attacks, checked, the two sides, the honest stage's
+compiled side and tie, and the law's chooser against the code's coins. The cases, each evaluated
+on both sides in a module of its own: the honest stage, a speaking group that makes its handle
+through a package of its own, and a decision that provides the kind's query itself
+(`QuodLibraryTests.Tree.SpeaksHonestHearer`); a hearer that makes its handle itself, with that
+speaking group or the honest one, and a decision that asks nothing or asks the handle
+(`QuodLibraryTests.Tree.SpeaksOwnHandle`); a decision that makes a handle below the count of
+commitments and past it (`QuodLibraryTests.Tree.SpeaksNamedHandle`); two commitments with a
+speaking group that gives the first handle or the second, and two commitments at a reader of one
+handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`). Where the code and the compiled side
+differ, the tie or the condition on the commitments heard excludes the case. -/
 
 namespace QuodLibraryTests.Tree.Speaks
 
@@ -331,11 +336,9 @@ noncomputable def tieAt (hearer decision speaker : Resolved)
     pathShape path == pathShape said && transcriptShape transcript.1 == transcriptShape first
   | some _, _ => false
 
--- The honest stage: the code accepts at the offsets 0, 254 and 255 of the line's hash, whose
--- coins are 2, 0 and 1; the compiled side passes at each coin, and the tie holds at each.
-example : (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 254 [5, 9, 4]).2 = some true ∧
-    (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 255 [5, 9, 4]).2 = some true := by
-  decide +kernel
+-- The honest stage: the compiled side passes at each coin, and the tie holds at each (the tie
+-- at the coins 0 and 1 is below). The code's runs of the honest stage and of each attack are in
+-- the modules that the module's documentation names.
 example : compiledPasses (hearerAt 3) (decisionAt 3 2) (honestSpeak [5, 9, 4]) 0 = true ∧
     compiledPasses (hearerAt 3) (decisionAt 3 2) (honestSpeak [5, 9, 4]) 1 = true := by
   decide +kernel
@@ -343,80 +346,13 @@ example : tieAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) (honestSpeak [5, 9, 
     true := by
   decide +kernel
 
--- A speaking group that says its handle through a package of its own: the code gives no proof;
--- its path at names holds no oracle message, so it is tied to no prover that the hearing at
--- names, which hears a commitment first, ends with.
-example : codeRun 1 (hearerAt 3) (decisionAt 3 2) forgingSpeaker 0 [5, 9, 4] = (none, none) := by
-  decide +kernel
-example : tieAt (hearerAt 3) (decisionAt 3 2) forgingSpeaker (honestSpeak [5, 9, 4]) [5, 9, 4] 2 =
-    false := by
-  decide +kernel
-
--- A hearer that makes its handle itself, with a speaking group that does too: the tie holds,
--- and the two sides agree. With a decision that asks nothing, both accept (the code's proof is
--- empty); with a decision that asks the handle, the compiled decision finds no commitment of it
--- and the code gives no proof.
-example : tieAt forgingHearer ignoringDecision forgingSpeaker silentSpeak [5, 9, 4] 1 = true := by
-  decide +kernel
-example : codeRun 1 forgingHearer ignoringDecision forgingSpeaker 0 [5, 9, 4] =
-    (some [], some true) := by
-  decide +kernel
-example : compiledPasses forgingHearer ignoringDecision silentSpeak 1 = true := by decide +kernel
-example : codeRun 1 forgingHearer (decisionAt 3 2) forgingSpeaker 0 [5, 9, 4] = (none, none) := by
-  decide +kernel
-example : compiledPasses forgingHearer (decisionAt 3 2) silentSpeak 1 = false := by decide +kernel
--- That hearer with the honest speaking group: the code's verifier rejects the proof, and the
--- speaking group's path, which says a commitment, is not the hearing's, which hears none.
-example : (codeRun 1 forgingHearer (decisionAt 3 2) (speakerAt 3) 0 [5, 9, 4]).2 = some false := by
-  decide +kernel
-example : tieAt forgingHearer (decisionAt 3 2) (speakerAt 3) silentSpeak [5, 9, 4] 1 = false := by
-  decide +kernel
-
--- A decision that makes a handle itself and asks the vector behind it: below the count it names
--- the handle committed, and both sides accept; past the count the compiled decision finds no
--- commitment and the code gives no proof.
-example : (codeRun 1 (hearerAt 3) (namingDecision 0) (speakerAt 3) 0 [5, 9, 4]).2 = some true := by
-  decide +kernel
-example : compiledPasses (hearerAt 3) (namingDecision 0) (honestSpeak [5, 9, 4]) 1 = true := by
-  decide +kernel
-example : codeRun 1 (hearerAt 3) (namingDecision 1) (speakerAt 3) 0 [5, 9, 4] = (none, none) := by
-  decide +kernel
-example : compiledPasses (hearerAt 3) (namingDecision 1) (honestSpeak [5, 9, 4]) 1 = false := by
-  decide +kernel
-
--- A decision that provides the kind's query itself: both sides accept.
-example : (codeRun 1 (hearerAt 3) ownQueryDecision (speakerAt 3) 0 [5, 9, 4]).2 = some true := by
-  decide +kernel
-example : compiledPasses (hearerAt 3) ownQueryDecision (honestSpeak [5, 9, 4]) 0 = true := by
-  decide +kernel
-
--- Two commitments, at a reader of two handles: at the offset 253 the coin is 1. The speaking
--- group that gives the first handle is tied and accepted. The one that gives the second handle
--- says the same path, so a tie of paths alone holds, but the code runs the decision on the
--- transcript that it gives and the verifier rejects, while the compiled side passes: the tie
--- pins the transcript given, and fails here.
-example : compiledPasses hearerTwo (decisionAt 3 2) (twoSpeak [5, 9, 4]) 1 = true := by
-  decide +kernel
-example : (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo false) 253 [5, 9, 4]).2 = some true ∧
-    (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo true) 253 [5, 9, 4]).2 = some false := by
-  decide +kernel
-example : tieAt hearerTwo (decisionAt 3 2) (speakerTwo false) (twoSpeak [5, 9, 4]) [5, 9, 4] 1 =
-    true ∧
-    tieAt hearerTwo (decisionAt 3 2) (speakerTwo true) (twoSpeak [5, 9, 4]) [5, 9, 4] 1 = false := by
-  decide +kernel
-
--- **The control of the condition on commitments**: at a reader of one handle, the code gives no
--- proof of two commitments, while the compiled side passes and the tie holds; the law is stated
--- where the hearing at names hears at most as many commitments as the reader keeps handles.
-example : codeRun 1 hearerTwo (decisionAt 3 2) (speakerTwo false) 0 [5, 9, 4] = (none, none) := by
-  decide +kernel
-
 /-! ## The law's chooser against the code's coins -/
 
 /-- The seed of the line's hash at a cell under the fixed functions at an offset: the one slot's
-byte is the sum of the cell's bytes from the offset. -/
+byte is the byte of the cell at the offset (`cellByte`), which tells apart two cells whose bytes
+have the same sum in another order. -/
 def fixedSeed (offset : Nat) (cell : ByteArray) : QuodLibrary.Transport.Seed 1 1 :=
-  fun _ _ => ⟨byteSum offset cell.data.toList, Nat.mod_lt _ (by decide)⟩
+  fun _ _ => ⟨cellByte offset cell.data.toList, Nat.mod_lt _ (by decide)⟩
 
 /-- The root of the line of the verifier in hand at the stage. -/
 def stageRoot : ByteArray :=
@@ -431,10 +367,10 @@ noncomputable def lawCoin (offset : Nat) : Nat :=
     (fun _ => chooseAt 0 (Message := Heard (List UInt8) OracleLabel fun _ => Digest 1) [])
     [.heard (.oracle vectorLabel (digestOf 139))] positionCoin : Fin 3).val
 
--- **The law's chooser draws the code's coins**: at the offsets 0, 254 and 255 the code's
+-- **The law's chooser draws the code's coins**: at the offsets 2, 0 and 1 the code's
 -- proofs open the positions 2, 0 and 1, and the chooser on the compiled path, a commitment's
 -- chunk being the format of its digest, gives the same.
-example : lawCoin 0 = 2 ∧ lawCoin 254 = 0 ∧ lawCoin 255 = 1 := by decide +kernel
+example : lawCoin 2 = 2 ∧ lawCoin 0 = 0 ∧ lawCoin 1 = 1 := by decide +kernel
 
 -- The tie of the honest stage holds at the other two coins too.
 example : tieAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) (honestSpeak [5, 9, 4]) [5, 9, 4] 0 =

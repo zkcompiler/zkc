@@ -7,7 +7,7 @@ the fixed functions of `QuodLibraryTests.Tree.Prover` (`runCached`), recorded wi
 of the line that it asks and the queries of the tree's hash.
 
 A coin below three from a slot of one byte is missing where the byte is three modulo four. At one
-block, the run at the offset 0 accepts (`QuodLibraryTests.Tree.Prover`); at the offset 1 the seed
+block, the run at the offset 2 accepts (`QuodLibraryTests.Tree.Prover`); at the offset 3 the seed
 of its one cell of the line is missing, the prover stops at the coin, the verifier rejects, and
 the cache of the line holds the cell with its missing seed, beside the commitment's queries of the
 tree's hash alone. From a cache that holds that cell already, the same run asks no new cell: the
@@ -50,17 +50,17 @@ def outline (result : Option (Bool × Caches × Caches)) :
 
 /-! ## One block -/
 
-example : outline (honestWith (proveAt 3 2) (verifyAt 3 2) 1 [5, 9, 4] ([], [])) =
+example : outline (honestWith (proveAt 3 2) (verifyAt 3 2) 3 [5, 9, 4] ([], [])) =
     some (false, 1, 1, [true], 7) := by
   decide +kernel
 
 /-- The cache of the line that the rejected run leaves. -/
 def leftAt : Caches :=
-  match honestWith (proveAt 3 2) (verifyAt 3 2) 1 [5, 9, 4] ([], []) with
+  match honestWith (proveAt 3 2) (verifyAt 3 2) 3 [5, 9, 4] ([], []) with
   | some (_, _, (cells, _)) => (cells, [])
   | none => ([], [])
 
-example : outline (honestWith (proveAt 3 2) (verifyAt 3 2) 1 [5, 9, 4] leftAt) =
+example : outline (honestWith (proveAt 3 2) (verifyAt 3 2) 3 [5, 9, 4] leftAt) =
     some (false, 1, 1, [true], 7) := by
   decide +kernel
 

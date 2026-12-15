@@ -65,7 +65,7 @@ example : outline (honestWith twoProve twoVerify 2 [5, 9, 4] ([], [])) =
     some (false, 1, 1, [true], 7) := by
   decide +kernel
 
-example : outline (honestWith twoProve twoVerify 1 [5, 9, 4] ([], [])) =
+example : outline (honestWith twoProve twoVerify 3 [5, 9, 4] ([], [])) =
     some (false, 2, 2, [false, true], 7) := by
   decide +kernel
 
