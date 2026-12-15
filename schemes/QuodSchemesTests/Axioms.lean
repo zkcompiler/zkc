@@ -13,7 +13,10 @@ import QuodSchemes.EqualRatio.Completeness
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
+import QuodSchemes.RepeatedRound.Spec
 import QuodSchemes.RepeatedRound.Protocol
+import QuodSchemes.RepeatedRound.Generated
+import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
@@ -24,15 +27,18 @@ Equal ratio rests on no hole. The goal of the repeated round rests on the holes 
 `hearing_code` and `decision_code`), on the law that code the check of totality admits never
 stops (`meaning_neverStops`), and on the two holes that the goal over the line rests on: the
 line's draw of slots within a ratio and the transfer of the trivial provider; the bias of a slot
-is its hypothesis. The records of a round and of the loop of rounds rest on none. -/
+is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
+open statement of the bias of a slot. The records of a round and of the loop of rounds, the
+installation of the assembly and the admission and the coverage at every count rest on none. -/
 
 /--
-info: [QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
+info: [QuodSchemes.RepeatedRound.Generated.hearing_same,
+ QuodSchemes.RepeatedRound.Generated.total,
+ QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
  QuodSchemes.RepeatedRound.Soundness.atMost,
  QuodSchemes.RepeatedRound.Soundness.goalHolds,
- QuodSchemes.RepeatedRound.Soundness.hearing_same,
  QuodSchemes.RepeatedRound.Soundness.sound,
- QuodSchemes.RepeatedRound.Soundness.total]
+ QuodSchemes.RepeatedRound.Soundness.sound_holds]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes

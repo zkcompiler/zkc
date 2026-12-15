@@ -46,14 +46,17 @@ an oracle handler as a parameter.
    readers that read the data of a scheme's deployment (the source of the
    coins of a block, and a provider for each kind of oracle message) into its
    generated verifier and prover. The registry of an assembly's deployments is
-   the assembly's own: the statement layer's readers, of the transcript and of
-   the channel, first, and then the readers that its units supply (the line's
-   unit supplies the reader of the line), so a statement at an assembly names
-   no registry of deployments, and a unit cannot change what the statement
-   layer's readers read.
+   the assembly's own, read off the records of its units: the statement
+   layer's readers, of the transcript and of the channel, first, and then the
+   readers that its units supply, unit by unit (the line's unit supplies the
+   reader of the line). A request of names fixes the units, so two assemblies of
+   the same names read deployments alike; a statement at an assembly names no
+   registry of deployments, and a unit cannot change what the statement layer's
+   readers read.
 4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
    is admitted at a registry of deployments by a Boolean check: every stage
-   typed and erasing, every declared kind of oracle message given a provider,
+   typed and erasing, a provider for exactly the kinds of oracle message that
+   the stages declare (each declared kind once, and no other),
    what the claim's hearer needs of its coins, read off its demand at the
    scheme's naturals, within the deployment (its widest block within the
    capacity of the source of coins, and every coin type that it draws decoded
@@ -196,7 +199,9 @@ cover a native implementation. The [decision results](composing-code.md#reading-
 for generated programs are separate.
 
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
-the line, is not selected: its proof composes the record of the loop from the round's record,
-and it rests on open [holes](holes.md), of the ties between the folds and the code that
-projection gives, of code that cannot stop, of the draw of slots and of the transfer of the
+the line, is not selected: its [statement at the scheme's
+assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
+of rounds) composes the record of the loop from the round's record, and it rests on open
+[holes](holes.md), of the ties between the folds and the code that projection gives, of code
+that cannot stop, of the bias of a slot and the draw of slots, and of the transfer of the
 trivial provider.

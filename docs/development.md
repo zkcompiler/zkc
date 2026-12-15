@@ -4,11 +4,13 @@ Transport supplies the line of a verifier that hears its proof in chunks.
 
 | Module | Content |
 |---|---|
-| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper at a root that guards the proof, starts the line with the frame of the root and the frame of the input of the tag, the naturals of the instance and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; the naturals reach the input through a filler of the wrapper that writes the frame of each; every failure is a rejection |
-| `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), and the hash as a random function from the bytes of the line to a seed |
-| `QuodLibrary.Transport.Entry` | the verifier in hand: the root of a deployment computed from what the wrapper links (the version, the canonical bytes of the wrapper in hand with no root, the profile, the sizes, no setup and the purpose) and the wrapper at that root; two purposes give two roots, and two decisions give two roots |
+| `QuodLibrary.Transport.Datum` | the declarations of the unit, a seed type of fixed width and capacity, the hash of the line, the package of the line (`receive` reads the next chunk as exactly one value of its type and appends its frame to the line; `coin` closes a block with one hash of the line and reads the coin from the next slot of the seed), and the wrapper at a root that guards the proof, starts the line with the frame of the root and the frame of the input of the tag, the naturals of the instance and the claim, runs the hearing program under the package, refuses unread bytes and gives what it heard to the decision; the naturals reach the input through a filler of the wrapper that writes the frame of each; every failure is a rejection; and the sender, of a tag, a claim and a witness, which starts the line with the wrapper's own statements, runs the speaking group's program under the package of the sender (`send` appends the frame of the value's chunk to the bytes said and to the line and closes the block; `getCoin` is the line package's `coin`) and gives the bytes said |
+| `QuodLibrary.Transport.Wrapper` | what a statement over the line reads of the unit beyond its meanings, in a module of its own that imports the writer of canonical bytes of code and nothing of the laws, the theory or the bridges: the root of a deployment computed from what the wrapper links (the version, the canonical bytes of the wrapper in hand with no root, the profile, the sizes, no setup and the purpose, each framed), the wrapper at that root, the deployment over the line as data, and the reader of the line at a width and a capacity of the seed, which reads that deployment into the wrapper, gives the sender at the same root around the speaking group's program of the claim and one witness, and supports the coin types whose bytes fit a slot |
+| `QuodLibrary.Transport.Spec` | the meanings of the unit's functions (the guard reads chunks by length, the slot of a seed, the concatenation and the equality of bytes), the hash as a random function from the bytes of the line to a seed, and the unit's record, which supplies the reader of the line |
+| `QuodLibrary.Transport.Entry` | the root of a deployment is the root of the public specification of the theory (`Demonstrandum.Public.root`) with the same fields; two purposes give two roots, and two decisions give two roots |
 | `QuodLibrary.Transport.Law` | what an installation of the unit gives the package; the law of the line package with the reader of the line as its theory, from the steps of `receive` and `coin`; and the wrapper's equation, an equation of processes with no hypothesis on the hearing program or the decision, proved from the law of the package, with its run under a world and its projection with the parsed path |
-| `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, the deployment over the line as data and the reader of the line's unit, which reads it into the line's wrapper and supports the coin types whose bytes fit a slot, carried by the table of the line, and the goal of soundness of a scheme deployed over the line, at the registry of deployments of that table's assembly, from a round-by-round record of its two programs heard over universal values, with a decision that asks nothing. Owed and not a hole: a decoder of a primitive coin type at a width that the deployment's format names, with the bias of a slot stated for it; until then the line refuses every primitive coin type |
+| `QuodLibrary.Transport.Sender` | the law of the sender in hand, in the form of the wrapper's equation with the writer of a proof of the bridge as its theory: a hole |
+| `QuodLibrary.Transport.Line` | the table of the line and what its installation gives (the installation of the package, the meanings of the unit's functions in a valid library, the guard as the parse of frames, and the world's answer to a cell as the random function at the cell's bytes), the acceptance of the line of the tag and the claim at the naturals of the run proved from the wrapper's equation, and the goal of soundness of a scheme deployed over the line, at the registry of deployments of that table's assembly, from a round-by-round record of its two programs heard over universal values, with a decision that asks nothing. Owed and not a hole: a decoder of a primitive coin type at a width that the deployment's format names, with the bias of a slot stated for it; until then the line refuses every primitive coin type |
 
 ## Prerequisites
 
@@ -173,11 +175,11 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |
 | `Demonstrandum.Statement.Execution` | how a player and code share state, how code accesses the table and how a fault retains the effects of the prefix |
 | `Demonstrandum.Statement.Model` | a model of a vocabulary with its services and state |
-| `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing |
+| `Demonstrandum.Statement.Ownership` | ownership of declarations, function meanings and checks on routing; the record of a unit holds the readers of deployments that it supplies, and a library's readers are its units', unit by unit |
 | `Demonstrandum.Statement.Ideal.RandomOracle` | a typed projection per port and one lazy random oracle per service |
-| `Demonstrandum.Statement.Assembly` | installation of the approved entries, the readers of deployments that the units supply (a field of the assembly, since a unit's record is read where the canonical bytes of code are not, and the line's reader computes the root of its wrapper from them), the assembly's registry of deployments (the statement layer's readers, then the units'), and the resolution of a request of names to the model of an approved assembly |
+| `Demonstrandum.Statement.Assembly` | installation of the approved entries, the assembly's registry of deployments, read off its library (the statement layer's readers, then those that its units supply), so that a request of names fixes it, and the resolution of a request of names to the model of an approved assembly |
 | `Demonstrandum.Statement.Deployment` | a deployment as data (the source of the coins of a block: none, the line at a purpose and a profile, or a channel; and a provider for each kind of oracle message); the code of the wrappers that readers give (the verifier that runs the decision on the transcript, before a setup and after one, where the claim's stage reads the pair of the setup's public output and the statement; the verifier over a channel, which runs the hearer and then the decision and takes no proof; and the prover of the speaking group); a reader of deployments, which reads the data into a verifier, a prover and the coin types decoded; a registry of deployments as readers, of which the first that reads a deployment reads it; and the statement layer's two readers, of the transcript and of the channel, which come first in the registry of every assembly |
-| `Demonstrandum.Statement.Scheme` | a checked scheme: its stages (a setup first where it has one, the claim's protocol last), one relation, a deployment as data, and the goals; the generated hearer, decision, prover's program, verifier, prover and keys at a registry of deployments; what the claim's hearer needs of its coins, read off its demand (the widest block and the coin types); and the Boolean check of admission at a registry, which compares that need with the capacity of the deployment's source of coins and the registry's reader |
+| `Demonstrandum.Statement.Scheme` | a checked scheme: its stages (a setup first where it has one, the claim's protocol last), one relation, a deployment as data, and the goals; the generated hearer, decision, prover's program, verifier, prover and keys at a registry of deployments; what the claim's hearer needs of its coins, read off its demand (the widest block and the coin types); and the Boolean check of admission at a registry, which asks for providers of exactly the kinds of oracle message that the stages declare, each once, and compares that need with the capacity of the deployment's source of coins and the registry's reader |
 | `Demonstrandum.Statement.Generic` | the face of a player, a generic part that reaches the adversary only by runs from a state it kept and the code part only by calls, with strict counts in its type, and the registry of generic parts by key (the identity and the straight-line extractor) |
 | `Demonstrandum.Statement.Games` | the games of the properties over the generated programs of a checked scheme at a registry of deployments, with the calling convention of the verifier and of the prover: soundness, won by an acceptance of a false claim, completeness offline, each also after a setup run honestly before the statement is chosen, the claim then being the pair of the setup's public output and the statement; completeness over a channel, where the deployment's source of coins is a channel and the generated verifier takes no proof and runs against the generated prover; straight-line knowledge at an extractor that a constructed algorithm builds; existential unforgeability under chosen messages, a search game with a signing oracle of the game's own that runs the generated prover at the signer's secret and notes each message that it is asked; the game in which the verifier does not reject a false claim, a verifier that is total at a model, the templates of the properties by key, and the classes of a property's game of its own |
 | `Demonstrandum.Statement.GoalStatement` | the statement of a goal of a checked scheme at a registry of deployments: the template's game, the goal's constructed algorithms within their counts, and the solvers that the registry's parts build for its reductions, within their counts, at every budget |
@@ -221,7 +223,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Address` | the address of a cell: the root of a public specification (the version, the public semantics, the profile, the sizes, the setup and the purpose), the input of a tag, the naturals of an instance and a claim's bytes, and the cell of a root, an input and the chunks heard, injective with no assumption |
 | `Demonstrandum.Bridge.LineReader` | the reader of the line, a handler of a hearing program's operations in the program's monad (`receive` reads the next chunk, `coin` opens a block with the cell and draws from its slots), its end at the bytes left, its fusion with the stream of the program's strict hearing where the program asks only `receive` and `coin` and ends with a verdict on every path; the replay run against a world that answers each cell as another computation answers it, which is that computation's replay with every state carried; and the writer of a proof in the same form |
 | `Demonstrandum.Bridge.Units` | a unit's function in a library: through the interpretation, at a key of no core function, it is the unit's meaning, in a valid library |
-| `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum, with the readers of deployments that its units supply: its assembly and model, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
+| `Demonstrandum.Bridge.OracleTable` | an installation with one random function as a datum: its assembly and model, with the registry of deployments that its library's units supply, the state of the model's world from a cache, and a player of the model's game carried onto a player over the random function within the same budget |
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Compose.Seq` | two interactions in sequence, the second at a claim read off the first's claim and transcript: where a path leaves the first, the backward maps, the error of a position, at which a block of the coins of both parts is charged both errors, the record of the whole from the records of the parts, a bound on its errors and its number of blocks, proved |
@@ -277,6 +279,16 @@ The modules under `Semantics` do not import `Demonstrandum.Probability`, and no 
 imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
 takes the layer of its folder, and an import that the table does not have is refused.
 
+A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
+unit, which computes the root of its deployment from the canonical bytes of the code that it
+links. So the module that holds a unit's wrapper and reader, named `Wrapper`, has a layer of
+its own: it imports the writer of canonical bytes of code (`Quod.Codec`), and of the bytes the
+frame and the natural, not the digest; of the formal library it imports what a statement does.
+The read layer of a unit and a scheme's statement import it, and a statement reaches the codec
+only through a wrapper that it lists: a scheme's statement over the line reaches the line's
+wrapper and reader, and through them the writer of canonical bytes, and nothing of the laws, the
+theory or the bridges.
+
 ### The library `QuodLibrary`
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
@@ -310,21 +322,27 @@ model covers the goal and its statement is false; the tests show both.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own that hears a bit and draws
 one, and a protocol that calls the round in a loop over its one natural, each round at the
-claim that the round before outputs, with a told check of the last claim. `Protocol` gives the
-round's interaction and record from its folds, the record of the rounds by iteration, and the
-interaction of the loop with its record. `Soundness` deploys the protocol over the line and
-proves the goal of soundness at every table of the line and at every count from that record,
-through the line's theorem. The line has no prover, so the scheme has no goal of
-completeness.
+claim that the round before outputs, with a told check of the last claim. `Spec` fixes the
+checked scheme deployed over the line at every count of rounds, its goals, the library of the
+transport unit alone and the assembly, and the statement over the assembly's registry.
+`Protocol` gives the round's interaction and record from its folds, the record of the rounds by
+iteration, and the interaction of the loop with its record. `Generated` writes out the hearer
+and the decision that projection gives and the verifier that the line's reader gives over them;
+`Installation` proves the installation of the assembly, and the admission of the scheme and the
+coverage of its goal of soundness at every count. `Soundness` proves the goal of soundness at
+every table of the line and at every count from that record, through the line's theorem, and
+its statement at the scheme's assembly. The line's reader gives the scheme a sender, whose
+speaking group takes a bit as its witness, while the relation takes the empty tuple, so the
+calling convention of the prover does not hold and the scheme has no game of completeness.
 
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
+holes](holes.md) names each one and gives the form and the check. It names ten now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, and one about totality: that no path of the meaning of code that the check of totality
-admits ends with a stop.
+tree, the law of the sender of the line, and one about totality: that no path of the meaning
+of code that the check of totality admits ends with a stop.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
 a decoder of a primitive coin type at a width that the deployment's format names, with the bias

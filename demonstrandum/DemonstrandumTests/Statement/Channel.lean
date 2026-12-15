@@ -37,7 +37,7 @@ def library : Library vocabulary where
   supplied := rfl
 
 def install : Assembly vocabulary :=
-  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?])⟩, [], []⟩
+  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?])⟩, []⟩
 
 /-- The verifier draws a coin, the prover says it back, and the decision is told that the two
 are equal. -/

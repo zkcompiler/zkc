@@ -30,7 +30,12 @@ On each proof the three give the same outcome and ask the same lines in the same
 for a program that stops: the verifier in code and the reader stop, and the theory, whose
 hearing is strict, rejects. A seed with no slot is a coin that misses: the block asks its cell
 and draws no coin, and all three reject. One verifier at two lists of naturals, on one tag,
-claim and proof, asks two different cells. -/
+claim and proof, asks two different cells.
+
+The sender of the line runs against the same fixed function: at the verifier's root it says the
+chunks that the verifier hears and asks the lines that the verifier asks, and the verifier on its
+proof accepts where the decision does; at another root its coin is another, and the verifier
+rejects its proof. -/
 
 namespace QuodLibraryTests.Transport.Run
 
@@ -572,5 +577,76 @@ example : (runAt [1]).2 ≠ (runAt [2]).2 := by decide +kernel
 example (key key' : (List UInt8 × Bool) × List (List UInt8)) :
     taggedLine W root 0 [1] .bool key ≠ taggedLine W root 0 [2] .bool key' :=
   taggedLine_naturals W root 0 (by decide) .bool key key'
+
+/-! ## The sender, and the verifier on its proof
+
+The speaker is the prover of the hearing program, written by hand: of the claim and a
+Boolean witness, it says the witness, hears the coin, and says the witness again where the coin
+is true. The sender at the verifier's root runs it against the same fixed function, and asks the
+line that the verifier asks; the verifier on the sender's proof asks it again and accepts where
+the decision does, on either branch of the coin. The control: the sender at another root asks
+another line, whose coin is the other one, so it says a second chunk where the verifier hears
+none, or none where it hears one, and the verifier rejects. -/
+
+/-- The prover of the hearing program: it says its witness, hears the coin and, where the coin
+is true, says its witness again. -/
+def speaker : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, .bool], Core.unit, [Core.send.key, Core.getCoin.key]⟩
+  body := .mk [
+    .op Core.unit Core.send.key ⟨[], [.bool]⟩ [0],
+    .op .bool Core.getCoin.key ⟨[], [.bool]⟩ [],
+    .branch Core.unit .boolean 0 [
+      .mk [.compute Core.unit (.tuple [])] 0,
+      .mk [.op Core.unit Core.send.key ⟨[], [.bool]⟩ [2]] 0]] 0
+
+/-- The sender at a root around the speaker, at one slot of one byte. -/
+def senderAt (at_ : ByteArray) : Resolved :=
+  senderInstance at_ 0 1 1 (.mk speaker 0 [] [] [] []) 0 0 [.bool, .bool, Core.unit] []
+
+example : speaker.check = .ok () := by decide +kernel
+example : (senderAt root).checked (vocabulary 1 1) false = true := by decide +kernel
+
+/-- What the sender at a root gives on the tag, a claim and a witness, against the fixed
+function at an offset. -/
+def sent (at_ : ByteArray) (offset : Nat) (claim witness : Bool) :
+    Logged (Except Ending (Val W.carrier)) :=
+  runFixed W offset 1 (meaning W (senderAt at_) [] [.bytes tag, .bool claim, .bool witness])
+
+/-- The bytes of the proof that a run of the sender gives, and none where it gives no bytes. -/
+def proofOf (run : Logged (Except Ending (Val W.carrier))) : Option (List UInt8) :=
+  match run.run' [] with
+  | .ok (.bytes proof) => some proof.data.toList
+  | _ => none
+
+/-- The sender at a root and then the verifier in code on its proof, against the same fixed
+function: a fault where the sender gives no bytes. -/
+def roundTrip (at_ : ByteArray) (offset : Nat) (claim witness : Bool) :
+    Logged (Except Ending (Val W.carrier)) := do
+  match ← sent at_ offset claim witness with
+  | .ok (.bytes proof) => code W offset decision 1 hearing claim proof.data.toList
+  | _ => pure (.error .fault)
+
+-- At the offset 0 the coin is false: the sender says one chunk, the witness, and asks the line
+-- of that chunk; the verifier asks the same line and accepts.
+example : proofOf (sent root 0 true true) = some [1, 1] := by decide +kernel
+example : seen W (roundTrip root 0 true true) =
+    (none, [lineOf true [[1]], lineOf true [[1]]]) := by decide +kernel
+-- At the offset 1 the coin is true: the sender says the witness twice, and the verifier hears
+-- both and accepts.
+example : proofOf (sent root 1 true true) = some [1, 1, 1, 1] := by decide +kernel
+example : seen W (roundTrip root 1 true true) =
+    (none, [lineOf true [[1]], lineOf true [[1]]]) := by decide +kernel
+-- The decision rejects the witness false, which the sender says: the line is the sender's.
+example : (seen W (roundTrip root 0 true false)).1 = some .reject := by decide +kernel
+
+-- The control: the sender at another root asks the cell of that root, whose coin is the other
+-- one, and the verifier at its own root rejects its proof at either offset.
+example : (seen W (roundTrip ⟨#[8]⟩ 0 true true)).1 = some .reject := by decide +kernel
+example : (seen W (roundTrip ⟨#[8]⟩ 1 true true)).1 = some .reject := by decide +kernel
 
 end QuodLibraryTests.Transport.Run

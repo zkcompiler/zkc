@@ -78,21 +78,6 @@ theorem numbered_canonical (code : UInt8) (profile : Nat) :
       simp [numbered]
     · cases read
 
-/-- The unit, with the meaning of `good`. -/
-def unitWith (goodness : Bool) : UnitSpec carrier where
-  declarations := ⟨owner, bits, bits⟩
-  functions := (.total fun _ ((), ()) => goodness, ())
-
-/-- A library of the unit: the bit written as `code`, and `good` as given. -/
-def library (code : UInt8) (goodness : Bool) : Library bits where
-  checked := rfl
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  units := [unitWith goodness]
-  formats := numbered code
-  readers := ReadersAligned.empty rfl
-  supplied := rfl
-
 /-! ## The programs written by hand -/
 
 /-- Code of the unit with no slot. -/
@@ -119,13 +104,32 @@ def verify := unitCode [.bytes, bitType, .bytes] Core.unit (.mk [
     .branch Core.unit .boolean 0 [ending .reject Core.unit,
       .mk [.compute Core.unit (.tuple [])] 0]] 0]] 0)
 
-/-- An assembly of a library of the unit, whose units supply the reader of the tests at the
+/-! ## The unit and its libraries -/
+
+/-- The unit, with the meaning of `good`. It supplies the reader of the tests at the verifier
+and the prover written by hand. -/
+def unitWith (goodness : Bool) : UnitSpec carrier where
+  declarations := ⟨owner, bits, bits⟩
+  functions := (.total fun _ ((), ()) => goodness, ())
+  deploymentReaders := [fixedReader verify prove]
+
+/-- A library of the unit: the bit written as `code`, and `good` as given. -/
+def library (code : UInt8) (goodness : Bool) : Library bits where
+  checked := rfl
+  carrier := carrier
+  inhabited := fun _ => ⟨()⟩
+  units := [unitWith goodness]
+  formats := numbered code
+  readers := ReadersAligned.empty rfl
+  supplied := rfl
+
+/-- An assembly of a library of the unit, whose unit supplies the reader of the tests at the
 verifier and the prover written by hand. -/
 def deploy (code : UInt8) (goodness : Bool := true) : Assembly bits :=
   ⟨library code goodness,
     ⟨fun key coin => absurd coin (by
       by_cases same : bit = key <;> simp [Vocabulary.coinType, Vocabulary.type?, bits, same])⟩,
-    [], [fixedReader verify prove]⟩
+    []⟩
 
 def model (code : UInt8) (goodness : Bool := true) : Model bits := (deploy code goodness).model
 
@@ -137,6 +141,8 @@ def scheme : CheckedScheme := fixedScheme bits bitType relation []
 /-- The registry of deployments of every assembly of the unit: the statement layer's readers and
 the reader of the tests at the verifier and the prover written by hand. -/
 def deployments : Deployments := fixedDeployments verify prove
+
+example (code : UInt8) (goodness : Bool) : (deploy code goodness).deployments = deployments := rfl
 
 def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 

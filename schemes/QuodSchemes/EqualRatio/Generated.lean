@@ -132,8 +132,9 @@ theorem verifier_generated (size : Nat) :
 no coin into, over the generated prover's program. -/
 theorem prover_generated (size : Nat) :
     (scheme size).prover vocabulary Deployments.transcriptAndChannel = some linkedProve := by
-  simp only [CheckedScheme.prover, CheckedScheme.speaker, CheckedScheme.claimStage, scheme,
-    List.getLast?_singleton, Option.bind_some]
+  simp only [CheckedScheme.prover, CheckedScheme.hearer, CheckedScheme.decision,
+    CheckedScheme.speaker, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
+    Option.bind_some, hearer_generated, decision_generated]
   rw [show CheckedScheme.speakers stage.source.signature = [0] from rfl, speaker_generated]
   rfl
 

@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.Transport.Datum
+public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle
 
@@ -16,6 +16,11 @@ The hash of a line is one random function from the bytes of a line to a seed. Th
 a function from the slots and the bytes of a slot to naturals below 256, which a random
 function over it draws uniformly. There is no domain tag or concrete hash function in this
 model.
+
+The record of the unit (`entry`) holds the meanings of its functions and the reader of the line
+at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies: the
+registry of an assembly whose library has the unit reads a deployment over the line at those
+sizes with it.
 -/
 
 namespace QuodLibrary.Transport
@@ -56,9 +61,11 @@ def slotAt {capacity : Nat} {width : Fin capacity → Nat}
     some (List.ofFn fun byte => (seed ⟨position, below⟩ byte).val.toUInt8)
   else none
 
-/-- The meanings of the unit's functions over any carriers. -/
+/-- The record of the unit over any carriers: the meanings of its functions, and the reader of
+the line at its width and capacity, which it supplies. -/
 def entry (carrier : Carriers) (width capacity : Nat) : UnitSpec carrier where
   declarations := declarations width capacity
+  deploymentReaders := [lineReader width capacity]
   functions :=
     ((.total fun _ (left, right, ()) => decide (left.data.toList = right.data.toList) :
         FunctionMeaning carrier same),

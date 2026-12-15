@@ -11,9 +11,15 @@ proved:
   generated from, the meaning that is read and the games, and nothing of the theory, the laws
   or the bridges;
 - the theory imports the games and, of the data, a key alone: it knows no code;
-- of the compiler, a unit of the library imports the canonical bytes of code (`Quod.Codec`)
-  besides what the formal library imports: a wrapper computes the root of its deployment from
-  the canonical bytes of the code that it links;
+- the wrapper of a unit and the reader of its deployments lie in a module of their own, named
+  `Wrapper` (the layer "unit, wrapper"): the record of the unit holds the reader, so the unit's
+  read layer and a scheme's read layer import it, and a statement over the unit's deployment
+  reads it. A wrapper computes the root of its deployment from the canonical bytes of the code
+  that it links, so this module imports the writer of canonical bytes (`Quod.Codec`), and of the
+  bytes reaches the frame and the natural, not the digest; of the formal library it imports what
+  a statement does, and nothing of the laws, the theory or the bridges;
+- the rest of a unit of the library imports the canonical bytes of code (`Quod.Codec`) besides
+  what the formal library imports;
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
   import descriptions, the reading of code as a hearing and the theory, whose composition
   they are read as; of the other layers the schemes, which state their records through
@@ -25,7 +31,12 @@ Additional rules for imports and coverage
 
 - a module opens another privately (`import all`) only where the list below says so;
 - the generic statement and each approved scheme statement reach only the layers a
-  reader must inspect. Of byte modules they may reach only the natural writer.
+  reader must inspect. Of byte modules they may reach only the natural writer, and the codec
+  and its frame only through the wrapper of a unit that they list: a scheme's statement over
+  the line reaches the line's wrapper and reader (`QuodLibrary.Transport.Wrapper`) and through
+  it the writer of canonical bytes of code, and nothing of the laws, the theory or the bridges.
+  The rule that a read layer reaches the natural writer alone of the bytes is checked of what it
+  reaches outside a wrapper; a wrapper's own reach is checked by its own rule;
 - the approved statement reaches the generic statement and its chosen unit specifications.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
 - the axiom audits import every library module and invoke the check on the library roots.
@@ -142,35 +153,44 @@ ALLOWED: dict[str, frozenset[str]] = {
         "codec", "store", "metaprogram", "gate", "sources", "tests of the compiler",
         "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
-    "unit, read": frozenset({
-        "datum", "meaning, read", "statements", "unit, data", "unit, read",
+    "unit, wrapper": frozenset({
+        "datum", "codec", "meaning, read", "statements", "unit, data", "unit, wrapper",
         "requirement"}) | BASE,
-    "unit": FORMAL | {"codec", "metaprogram", "unit, data", "unit, read", "unit"},
+    "unit, read": frozenset({
+        "datum", "meaning, read", "statements", "unit, data", "unit, wrapper", "unit, read",
+        "requirement"}) | BASE,
+    "unit": FORMAL | {"codec", "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
     "scheme, read": frozenset({
-        "datum", "description", "meaning, read", "statements", "unit, data", "unit, read",
-        "scheme, data", "scheme, read", "requirement"}) | BASE,
+        "datum", "description", "meaning, read", "statements", "unit, data", "unit, wrapper",
+        "unit, read", "scheme, data", "scheme, read", "requirement"}) | BASE,
     "challenge": frozenset({
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme": FORMAL | {
-        "metaprogram", "sources", "unit, data", "unit, read", "unit", "scheme, data",
-        "scheme, read", "scheme"},
+        "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "scheme, data", "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
-        "metaprogram", "unit, data", "unit, read", "unit", "tests of the formal library",
-        "tests of the units"},
+        "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "metaprogram", "sources", "unit, data", "unit, read", "unit", "scheme, data",
-        "scheme, read", "challenge", "scheme", "tests of the formal library", "tests of the units",
-        "tests of the schemes"},
+        "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "scheme, data", "scheme, read", "challenge", "scheme", "tests of the formal library",
+        "tests of the units", "tests of the schemes"},
 }
+
+# The layer of the wrapper of a unit and the reader of its deployments, which imports the codec.
+WRAPPER = "unit, wrapper"
 
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
 # number of imports: the games and the theory know a key and no code; the meaning that is read,
 # and a challenge, know one writer of bytes; the laws of the meaning and the bridges know it
-# with its laws.
+# with its laws; the wrapper of a unit knows the frame that the codec writes with, and not the
+# digest. What a module reaches through a wrapper is the wrapper's to answer for: the rule of a
+# module that imports a wrapper is checked of what it reaches outside it.
 NATURAL = "Quod.Bytes.Natural"
 ONLY: dict[tuple[str, str], frozenset[str]] = {
+    (WRAPPER, "bytes"): frozenset({NATURAL, NATURAL + ".Laws", "Quod.Bytes.Frame"}),
     ("games", "datum"): frozenset({"Quod.Datum.Key"}),
     ("game laws", "datum"): frozenset({"Quod.Datum.Key"}),
     ("theory, definitions", "datum"): frozenset({"Quod.Datum.Key"}),
@@ -189,8 +209,11 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {}
 # generated challenge for a stored release is a separate endpoint.
 READ = frozenset({
     "datum", "description", "substrate", "probability", "games", "meaning, read", "statements",
-    "unit, data", "unit, read", "scheme, data", "scheme, read",
+    "unit, data", "unit, wrapper", "unit, read", "scheme, data", "scheme, read",
 })
+# What a statement may reach through the wrapper of a unit that it lists, besides the read
+# layers: the codec and the bytes it writes with, which the wrapper's own rule bounds.
+THROUGH_WRAPPER = frozenset({"codec", "bytes"})
 STATEMENT = "Demonstrandum.Statement.GoalStatement"
 APPROVED = {
     "QuodSchemes.EqualRatio.Spec": frozenset({
@@ -203,6 +226,11 @@ APPROVED = {
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Group.Datum", "QuodLibrary.Group.Spec",
         "QuodLibrary.MessageHash.Datum", "QuodLibrary.MessageHash.Spec",
+    }),
+    "QuodSchemes.RepeatedRound.Spec": frozenset({
+        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.RepeatedRound.Datum",
+        "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
+        "QuodLibrary.Transport.Spec",
     }),
 }
 # Check independence wherever the two proofs are meant to stand separately.
@@ -231,6 +259,8 @@ def layer(module: str) -> str:
         if parts[0] == root:
             if challenge and "Challenge" in parts[2:]:
                 return challenge
+            if root == "QuodLibrary" and len(parts) > 2 and parts[-1] == "Wrapper":
+                return WRAPPER
             if "Spec" in parts[2:]:
                 return read
             if parts[-1] == "Datum":
@@ -314,7 +344,7 @@ def check_imports(modules: dict[str, list[Import]]) -> list[str]:
         rules = {other: only for (layer_, other), only in ONLY.items() if layer_ == own}
         if not rules:
             continue
-        for target in sorted(reached(modules, module) - {module}):
+        for target in sorted(reached(modules, module, outside_wrappers=True) - {module}):
             only = rules.get(layer(target))
             if only is not None and target not in only:
                 findings.append(
@@ -323,12 +353,18 @@ def check_imports(modules: dict[str, list[Import]]) -> list[str]:
     return findings
 
 
-def reached(modules: dict[str, list[Import]], start: str) -> set[str]:
-    """The modules that `start` reaches through imports, itself among them."""
+def reached(
+    modules: dict[str, list[Import]], start: str, outside_wrappers: bool = False,
+) -> set[str]:
+    """The modules that `start` reaches through imports, itself among them. Outside wrappers,
+    a wrapper of a unit is reached and what it imports is not."""
     seen = {start}
     stack = [start]
     while stack:
-        for target, _ in modules.get(stack.pop(), []):
+        current = stack.pop()
+        if outside_wrappers and current != start and layer(current) == WRAPPER:
+            continue
+        for target, _ in modules.get(current, []):
             if target not in seen:
                 seen.add(target)
                 stack.append(target)
@@ -364,15 +400,18 @@ def check_statement(
     if root not in modules:
         return [f"{root}: the statement of a goal is not among the sources"]
     visible = reached(modules, root)
+    outside = reached(modules, root, outside_wrappers=True)
     findings = [
         f"{root}: the statement does not reach {name}"
         for name in sorted(required - (visible & modules.keys()))]
     for module in sorted(visible):
         own = layer(module)
-        if own in ("unit, read", "unit, data", "scheme, read", "scheme, data"):
+        if own in ("unit, read", "unit, data", WRAPPER, "scheme, read", "scheme, data"):
             if module != root and module not in required:
                 findings.append(f"{root} reaches an unlisted unit or scheme module {module}")
         if own in ("toolchain", "requirement") or own in READ or module == NATURAL:
+            continue
+        if own in THROUGH_WRAPPER and module not in outside:
             continue
         findings.append(f"{root} reaches {module} ({own}), which is not read")
     return findings
@@ -577,6 +616,26 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a module opens another privately",
      {"Demonstrandum.Semantics.Branch": [("Demonstrandum.Semantics.Spec.Eval", True)]},
      "opens Demonstrandum.Semantics.Spec.Eval privately"),
+    ("a unit specification imports the codec",
+     {"QuodLibrary.Hash.Spec": [("Quod.Codec.Resolved", False)]}, "which its layer does not"),
+    ("an approved scheme statement imports the codec",
+     {"QuodSchemes.Example.Spec": [("Quod.Codec.Resolved", False)]},
+     "which its layer does not"),
+    ("a wrapper imports a bridge",
+     {"QuodLibrary.Example.Wrapper": [("Demonstrandum.Bridge.Address", False)]},
+     "which its layer does not"),
+    ("a wrapper imports the rest of its unit",
+     {"QuodLibrary.Example.Wrapper": [("QuodLibrary.Example.Law", False)]},
+     "which its layer does not"),
+    ("a wrapper reaches the digest through the codec",
+     {"QuodLibrary.Example.Wrapper": [("Quod.Codec.Key", False)],
+      "Quod.Codec.Key": [("Quod.Bytes.Digest", False)]},
+     "QuodLibrary.Example.Wrapper (unit, wrapper) reaches Quod.Bytes.Digest"),
+    ("a scheme statement reaches the frame outside a wrapper",
+     {"QuodSchemes.Example.Spec": [("QuodLibrary.Example.Spec", False)],
+      "QuodLibrary.Example.Spec": [("Quod.Datum.Key", False)],
+      "Quod.Datum.Key": [("Quod.Bytes.Frame", False)]},
+     "QuodSchemes.Example.Spec (scheme, read) reaches Quod.Bytes.Frame"),
 )
 
 ACCEPTED: dict[str, list[Import]] = {
@@ -605,6 +664,12 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Source.Supported": [
         ("Demonstrandum.Source.Decides", False), ("Quod.Description.Typing", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],
+    "QuodLibrary.Example.Wrapper": [
+        ("Quod.Codec.Resolved", False), ("Demonstrandum.Statement.Deployment", False),
+        ("QuodLibrary.Example.Datum", False)],
+    "Quod.Codec.Resolved": [("Quod.Bytes.Frame", False)],
+    "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],
+    "QuodSchemes.Other.Spec": [("QuodLibrary.Example.Spec", False)],
 }
 
 
@@ -656,6 +721,22 @@ def self_test() -> list[str]:
         ("proof through a unit", {**approved, unit: [("QuodLibrary.Example.Law", False)]}),
     ):
         if not check_statement(candidate, root, required):
+            failures.append(f"self-test: not refused in a scheme statement: {label}")
+    wrapper = "QuodLibrary.Example.Wrapper"
+    through = {
+        root: [(unit, False)], unit: [(wrapper, False)],
+        wrapper: [("Quod.Codec.Resolved", False)],
+        "Quod.Codec.Resolved": [("Quod.Bytes.Frame", False)], "Quod.Bytes.Frame": [(NATURAL, False)],
+        NATURAL: []}
+    if check_statement(through, root, required | {wrapper}):
+        failures.append("self-test: the codec reached through a listed wrapper is refused")
+    for label, candidate, listed in (
+        ("unlisted wrapper", through, required),
+        ("codec outside a wrapper",
+         {**through, unit: [(wrapper, False), ("Quod.Codec.Resolved", False)]},
+         required | {wrapper}),
+    ):
+        if not check_statement(candidate, root, listed):
             failures.append(f"self-test: not refused in a scheme statement: {label}")
     covered = {**approved, "QuodSchemesTests.Axioms": [(root, False)],
                "QuodLibraryTests.Axioms": [(unit, False)]}

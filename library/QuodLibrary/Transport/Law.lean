@@ -37,8 +37,8 @@ in order, are on both sides, so under any world the two runs are equal with the 
 state (`lineInstance_world`). Its projections are the verdict, the verdict with the path parsed
 (`lineProcess_stream`, where the hearing program ends with a verdict), and the state.
 
-SKELETON: owed and not stated, the law of the package of the sender, with the writer of
-`Demonstrandum.Bridge.LineReader` as its theory.
+SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.LineReader` as
+its theory, is stated in `QuodLibrary.Transport.Sender`.
 -/
 
 namespace QuodLibrary.Transport
@@ -98,7 +98,7 @@ abbrev lineDraw (width capacity : Nat) :
 abbrev lineTheory {width capacity : Nat} (profile : Nat)
     (admitted : admits v (hash width capacity) [] [] = true) (root input : List UInt8) :
     QueryImpl (signature I) (StateT (ReaderState (Seed width capacity)) (Process I)) :=
-  lineReader I profile (lineDraw I width capacity) (lineCell I admitted root input)
+  Demonstrandum.lineReader I profile (lineDraw I width capacity) (lineCell I admitted root input)
 
 /-- The block of the package's state that a block of the reader stands for. -/
 def blockValue (width capacity : Nat) : Option (Seed width capacity × Nat) → Val I.carrier
@@ -614,17 +614,17 @@ theorem lineSimulates (install : LineInstallation I width capacity) {profile : N
       split at installed
       · cases installed
         change Prod.map id (packageState I width capacity root input) <$>
-            ((lineReader I profile (lineDraw I width capacity)
+            ((Demonstrandum.lineReader I profile (lineDraw I width capacity)
               (lineCell I install.admitted root input) (.inl operation)).run state) =
             (match (linePackage width capacity).body? operation.declaration.key with
               | none => (·, packageState I width capacity root input state) <$>
                 perform operation
               | some _ => _)
         rw [body]
-        simp only [lineReader, StateT.run_mk, receives, draws, ite_false]
+        simp only [Demonstrandum.lineReader, StateT.run_mk, receives, draws, ite_false]
         rfl
       · cases installed
-    · simp only [lineReader, underPackage, StateT.run_monadLift, map_bind, map_pure]
+    · simp only [Demonstrandum.lineReader, underPackage, StateT.run_monadLift, map_bind, map_pure]
       rfl
 
 variable (I) in
@@ -750,7 +750,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
       .ok naturals := sized_parameters naturals
   simp only [meanings_cons, meanings_nil, packageMeanings_cons, packageMeanings_nil, params,
     List.mapM_nil]
-  simp only [lineVerifier, evalBody_mk, evalStatements_cons, evalStatement_compute,
+  simp only [lineVerifier, lineStart, evalBody_mk, evalStatements_cons, evalStatement_compute,
     evalStatement_branch, evalExpression, encodeAll, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.cons_append, noStatics, valuesAt, inScope, List.mapM_nil,
     List.getElem?_cons_zero, List.map, except_ok_bind, encodeBytes, pure_bind]

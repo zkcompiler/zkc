@@ -12,10 +12,11 @@ import Demonstrandum.Bridge.Restrict
 # The goal of a verifier deployed over the line
 
 A scheme deployed over the line (`lineDeployment`, data that the reader of the line's unit
-`lineReader` reads), at an assembly whose units supply that reader (the table of the line,
-`lineTable`, whose registry of deployments is `lineDeployments`), and whose generated verifier
-is then the wrapper of the line around the program that hears and draws and the decision of
-its claim's stage (`lineEntry`), meets its goal of soundness where its author has a
+`lineReader` reads, in `QuodLibrary.Transport.Wrapper`), at an assembly whose registry reads
+it with that reader (the table of the line, `lineTable`, whose library has the unit that
+supplies it), and whose generated verifier is then the wrapper of the line around the program
+that hears and draws and the decision of its claim's stage (`lineEntry`), meets its goal of
+soundness where its author has a
 round-by-round record of soundness of the two programs heard over universal values
 (`goal_of_line`). Admission at that registry compares what the claim's hearer needs, read off
 its demand of coins, with the profile: its widest block within the capacity of the seed, and
@@ -49,10 +50,11 @@ the provider of no oracle message, not a route beside it.
 
 SKELETON: the composition is real and rests on bodies that are owed: the bias of a block of
 slots, in the theory of slots, and the transfer of the trivial provider. Owed and not stated:
-the same for completeness, which needs the package of the sender; a decoder of a primitive coin
-type at a width that the deployment's format names, with the bias of a slot stated for it,
-without which the line refuses a primitive coin type; and a format of proofs other than chunks
-by length.
+the same for completeness, from a record of completeness of the theory and the law of the
+sender (`QuodLibrary.Transport.Sender`), with a tie of the speaking group's program to the
+record's prover; a decoder of a primitive coin type at a width that the deployment's format
+names, with the bias of a slot stated for it, without which the line refuses a primitive coin
+type; and a format of proofs other than chunks by length.
 -/
 
 namespace QuodLibrary.Transport
@@ -63,80 +65,14 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {width capacity : Nat}
 
-/-- The deployment over the line at a purpose and a profile, as data: the coins of a block are
-drawn from the slots of a seed of `capacity` slots of `width` bytes, frames are written in the
-format of `profile`, and no kind of oracle message is given a provider. -/
-def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) :
-    Deployment :=
-  { coins := .line purpose ⟨profile, width, capacity⟩ }
-
-mutual
-
-/-- The bytes of one slot that the line's reader of coins (`Demonstrandum.slotCoin`) takes for
-a coin of a type, where the type fixes them: a byte for a Boolean, the bytes of the bits below
-a positive bound, the sum over a sequence or a tuple. None where the reader reads no coin of
-the type (a natural, bytes, a variant, a handle and a bound of zero), and at a primitive coin
-type, which the reader reads by its format: the model fixes the format, and the deployment
-names no width of it, so the line does not support it. -/
-def slotBytes : GroundTy → Option Nat
-  | .bool => some 1
-  | .bounded bound => if bound = 0 then none else some ((bitLength (bound - 1) + 7) / 8)
-  | .sequence length item =>
-    (List.finRange length).foldr
-      (fun position total => do pure ((← slotBytes (item position)) + (← total))) (some 0)
-  | .tuple items => slotBytesAll items
-  | .nat | .bytes | .primitive _ | .variant _ | .handle _ _ _ => none
-termination_by structural type => type
-
-/-- The bytes of one slot that the line's reader takes for a tuple of coins, one after another. -/
-def slotBytesAll : List GroundTy → Option Nat
-  | [] => some 0
-  | type :: rest => do pure ((← slotBytes type) + (← slotBytesAll rest))
-termination_by structural types => types
-
-end
-
-/-- The coin types that the line supports at a width of slot: those of which the reader takes
-at most the bytes of one slot. -/
-def lineSupports (width : Nat) (type : GroundTy) : Bool :=
-  (slotBytes type).any (· ≤ width)
-
-/-- **The reader of the line's unit.** It reads a deployment over the line with no provider into
-the wrapper of the line around the hearer and the decision of a stage with no context, at the
-stage's naturals and its types of claim, transcript and output, the decision asking nothing
-besides; it has no sender for it (the package of the sender is owed); and its decoder draws the
-coin types that the line supports at the width of its slots (`lineSupports`). -/
-def lineReader : DeploymentReader where
-  reads := fun deployment =>
-    match deployment with
-    | ⟨.line .., []⟩ => true
-    | _ => false
-  verifier := fun deployment context signature hearing decision =>
-    match deployment with
-    | ⟨.line purpose ⟨profile, width, capacity⟩, []⟩ =>
-      if context.isEmpty then
-        some (lineEntry purpose profile width capacity hearing decision signature.naturals
-          [signature.claim, signature.transcript, signature.output] [])
-      else none
-    | _ => none
-  prover := fun _ _ _ _ => none
-  decodes := fun deployment type =>
-    match deployment with
-    | ⟨.line _ ⟨_, width, _⟩, []⟩ => lineSupports width type
-    | _ => false
-
-/-- The registry of deployments of an assembly whose units supply the reader of the line: the
-statement layer's readers and the line's. -/
-def lineDeployments : Deployments := .ofReaders [lineReader]
-
 /-- The table of the line: a library with the hash of the line as its one random function,
-asked at the bytes of a line, whose units supply the reader of the line. -/
+asked at the bytes of a line. Where the library has the unit, its registry of deployments holds
+the reader of the line that the unit supplies. -/
 def lineTable (library : Library v) (sampling : Sampling library.interpretation)
     (name charge : Key)
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity)) :
     OracleTable v ByteArray (Seed width capacity) :=
-  ⟨library, sampling, name, charge, [port width capacity], linePort library.interpretation found,
-    [lineReader]⟩
+  ⟨library, sampling, name, charge, [port width capacity], linePort library.interpretation found⟩
 
 end
 
@@ -466,6 +402,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (unconstructed : scheme.goals[position].construction = none)
     (purpose : List UInt8) (profile : Nat)
     (deployed : scheme.deployment = lineDeployment purpose profile width capacity)
+    (read : a.assembly.deployments.reader? scheme.deployment = some (lineReader width capacity))
     (bare : scheme.setupStage = none)
     {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
     (counted : stage.source.signature.naturals = scheme.naturals.length)
@@ -505,18 +442,10 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
         ((budget a.charge + blocks : Nat) : ENNReal) * (ratio ^ capacity * largest) ≤ bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by
   classical
-  have registry : a.assembly.deployments = lineDeployments :=
-    congrArg (fun table => table.assembly.deployments) line
-  have read : lineDeployments.reader? scheme.deployment = some lineReader := by
-    rw [lineDeployments, Deployments.reader?_ofReaders _ _
-      (by simp [deployed, lineDeployment, Deployment.direct])
-      (by simp [deployed, lineDeployment, Deployment.channel])]
-    simp [deployed, lineDeployment, lineReader]
   have generated : scheme.verifier v a.assembly.deployments =
       some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
       [stage.source.signature.claim, stage.source.signature.transcript,
         stage.source.signature.output] []) := by
-    rw [registry]
     unfold CheckedScheme.verifier Deployments.verifier
     rw [read]
     simp [last, heard, decided, deployed, CheckedScheme.context, bare, lineReader, lineDeployment,
