@@ -473,7 +473,124 @@ theorem passes_meaning (same : SameBytes I) (top : Nat) (claim : Bool)
           equal (Fin.ext (Bytes.writeNatural_injective _ _ written))
     rw [equal]
 
+/-! ## What the check gives, with no law -/
+
+/-- The check of a round performs nothing: it ends with a value or with no value. -/
+theorem passes_orEnd (top : Nat) (claim said drawn : Val I.carrier) :
+    ∃ outcome, meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn] =
+      orEnd outcome :=
+  Effects.orEnd_of_only
+    (Effects.of_checked I false (.mk passes 0 [] [] [] []) (by decide +kernel) [top]
+      [claim, said, drawn])
+
+/-- **What the check of a round gives** at a claim and two values: its value, or none where it
+ends with no value. -/
+def passed (top : Nat) (claim said drawn : Val I.carrier) : Option (Val I.carrier) :=
+  answeredBy I noAnswers (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn])
+
+/-- The check of a round, read as deciding, gives what it gives whatever answers what it asks:
+it asks nothing. -/
+theorem passes_answered (answers : QueryImpl (Asks I) Id) (top : Nat)
+    (claim said drawn : Val I.carrier) :
+    answeredBy I answers (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn]) =
+      passed top claim said drawn := by
+  obtain ⟨outcome, equal⟩ := passes_orEnd top claim said drawn
+  rw [passed, equal, answeredBy_orEnd, answeredBy_orEnd]
+
+/-- The check of a round, heard, is done with what it gives and rejects where it gives none: it
+hears nothing. -/
+theorem passes_heard {Message : Type} (read : Reader I Message) (top : Nat)
+    (claim said drawn : Val I.carrier) :
+    hearingOfBy I read (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn]) =
+      match passed top claim said drawn with
+      | some value => .done value
+      | none => .reject := by
+  obtain ⟨outcome, equal⟩ := passes_orEnd top claim said drawn
+  rw [passed, equal, answeredBy_orEnd]
+  cases outcome with
+  | ok value => rfl
+  | error which => exact hearingOfBy_exit read which
+
+/-- At a true claim the check gives true. -/
+theorem passed_true (top : Nat) (said drawn : Val I.carrier) :
+    passed top (.bool true) said drawn = some (.bool true) := by
+  rw [passed, passes_true, answeredBy_pure]
+
+/-- At a Boolean claim and two values below the size, where the interpretation applies the
+unit's equality of bytes as its law, the check gives that the claim holds or the two values are
+the same. -/
+theorem passed_bool (same : SameBytes I) (top : Nat) (claim : Bool)
+    (said drawn : Fin (challengeSize top)) :
+    passed (I := I) top (.bool claim) (.nat said.val) (.nat drawn.val) =
+      some (.bool (claim || said == drawn)) := by
+  rw [passed, passes_meaning same, answeredBy_pure]
+
+/-- At a claim that is no Boolean the check gives none. -/
+theorem passed_faults (top : Nat) {claim : Val I.carrier} (notBool : ∀ bit, claim ≠ .bool bit)
+    (said drawn : Val I.carrier) : passed top claim said drawn = none := by
+  rw [passed, passes_faults top notBool, answeredBy_exit]
+
 /-! ## The hearing of a round at a claim -/
+
+/-- **A round heard, and what follows it**: a value is said and a coin drawn; where the round's
+check of the claim and the two gives a value, what follows of that value and of the round's
+transcript, the two. A message that does not read as a value below the size is a rejection, and
+so is a check that gives none. -/
+def roundThen {Message α : Type} (top : Nat) (read : Reader I Message) (claim : Val I.carrier)
+    (after : Val I.carrier → Val I.carrier →
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α) :
+    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α :=
+  .hear fun message =>
+    match read (.bounded (challengeSize top)) message with
+    | none => .reject
+    | some said => .coin (challengeCoin top) fun drawn =>
+      match passed top claim (.nat said.val) (.nat drawn.val) with
+      | some next => after next (.tuple [.nat said.val, .nat drawn.val])
+      | none => .reject
+
+/-- What follows a round and what follows that is what follows the round. -/
+theorem roundThen_bind {Message α β : Type} (top : Nat) (read : Reader I Message)
+    (claim : Val I.carrier)
+    (after : Val I.carrier → Val I.carrier →
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α)
+    (next : α → Hearing Message (CoinTypeOf vocabulary) (CoinOf I) β) :
+    (roundThen top read claim after).bind next =
+      roundThen top read claim fun value transcript => (after value transcript).bind next := by
+  refine congrArg Hearing.hear (funext fun message => ?_)
+  beta_reduce
+  cases read (.bounded (challengeSize top)) message with
+  | none => rfl
+  | some said =>
+    refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
+    beta_reduce
+    cases passed top claim (.nat said.val) (.nat drawn.val) <;> rfl
+
+/-- **What the run of a round's verifier hears at any claim**, with no law of the unit: the
+round, and then its transcript, the value of its check as its output claim, and the empty result
+of its role. -/
+theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
+    (claim : Val I.carrier) :
+    hearingOfBy I read (roundRun I top claim) = roundThen top read claim fun next transcript =>
+      .done (.tuple [transcript, next, .tuple [.tuple []]]) := by
+  rw [roundRun_hearing]
+  refine congrArg Hearing.hear (funext fun message => ?_)
+  cases read (.bounded (challengeSize top)) message with
+  | none => rfl
+  | some said =>
+    refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
+    rw [passes_heard]
+    cases passed top claim (.nat said.val) (.nat drawn.val) <;> rfl
+
+/-- **The hearing of a round at any claim**, with no law of the unit: the round, and then its
+transcript. -/
+theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Message)
+    (claim : Val I.carrier) :
+    publicHearing I read roundLinked [top] claim =
+      roundThen top read claim fun _ transcript => .done transcript := by
+  have run : publicHearing I read roundLinked [top] claim =
+      (hearingOfBy I read (roundRun I top claim)).map wireOf := rfl
+  rw [run, roundRun_heard, Hearing.map_eq_bind, roundThen_bind]
+  rfl
 
 /-- **At a true claim a round hears the closed form**, at any reader, with no law of the unit:
 the check of its verifier gives true before it compares anything. -/
