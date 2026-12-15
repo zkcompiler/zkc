@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Compose.InsideSeq
+public import Demonstrandum.Theory.Compose.Decided
 public import DemonstrandumTests.Theory.Compose.Complete
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import VCVio.EvalDist.ProbabilityBounds
@@ -809,6 +810,48 @@ theorem rounds_not_agree :
     shapes
   revert advanced
   decide
+
+/-! ## Rounds whose body is not complete after the last
+
+A countdown takes a positive claim to the claim one less and rejects the claim zero. Its rounds
+are complete from the claim that is their number, and the record of the rounds asks a record of
+the body only at the rounds that are run: from the claim zero, which the last round leaves, the
+body has no record below the error one. -/
+
+/-- A body that hears nothing: it takes a positive claim to the claim one less, and rejects the
+claim zero. -/
+def countdown : Interaction Bool Unit (fun _ => Bool) Nat Unit Nat where
+  hearing _ := .done ()
+  accepts claim _ output := 1 ≤ claim ∧ output = claim - 1
+
+/-- A round of the countdown that is run, round `round` of `total`, is complete from the claim
+`total - round` to the claim one less. -/
+noncomputable def countdownRound (total round : Nat) (run : round < total) :
+    Complete countdown (fun claim _ => claim - 1) (fun claim (_ : Unit) => claim = total - round)
+      (fun claim (_ : Unit) => claim = total - (round + 1)) 0 :=
+  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ _ => ()) fun claim _ held => by
+    subst held
+    exact ⟨⟨by omega, rfl⟩, by omega⟩
+
+/-- **The rounds of the countdown are complete**, at every number of rounds, from the claim that
+is that number, with no error: the record of each round is given at the rounds that are run. -/
+noncomputable def countdownComplete (total : Nat) :
+    Complete (Interaction.iterate (fun _ => countdown) (fun _ claim _ => claim - 1) total 0)
+      (Interaction.iterateOutput (fun _ claim _ => claim - 1) total 0)
+      (fun claim (_ : Unit) => claim = total - 0)
+      (fun claim (_ : Unit) => claim = total - roundAfter 0 total) (total * 0) :=
+  Complete.iterate (fun round claim (_ : Unit) => claim = total - round) total 0
+    fun round _ run => countdownRound total round (by omega)
+
+/-- **Control**: from the claim zero, which the last round leaves, the countdown has no record
+below the error one, whatever the relation after. So a record of the body at the round after the
+last, which the rounds do not run, is not there to be asked. -/
+theorem countdown_not_after (relationOut : Nat → Unit → Prop) {failure : ENNReal}
+    (below : failure < 1) :
+    ¬ Nonempty (Complete countdown (fun claim _ => claim - 1) (fun claim (_ : Unit) => claim = 0)
+      relationOut failure) :=
+  no_complete below (claim := 0) (witness := ()) rfl fun _ accepted =>
+    absurd accepted.1 (by decide)
 
 end
 

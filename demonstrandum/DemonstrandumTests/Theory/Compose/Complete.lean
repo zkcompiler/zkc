@@ -66,7 +66,7 @@ a true claim with three times the error of a round. -/
 noncomputable def threeComplete :
     Complete (Interaction.iterate (fun _ => guess) (fun _ => guessOutput) 3 0)
       (Interaction.iterateOutput (fun _ => guessOutput) 3 0) holdsTrue holdsTrue (3 * 0) :=
-  Complete.iterate (fun _ => holdsTrue) (fun _ => guessComplete) 3 0
+  Complete.iterate (fun _ => holdsTrue) 3 0 fun _ _ _ => guessComplete
 
 example : threeComplete.speak true () [.heard true, .coin () false] = some true := rfl
 

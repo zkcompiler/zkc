@@ -28,7 +28,8 @@ that the first part carries to its end. The honest run of a sequence is the hone
 first part followed by that of the second (`Hearing.honest_bind`), the first prover is never
 asked past its seam (`Hearing.honest_congr`), and a union bound over the two parts gives the
 error. Rounds of a body give the record of the iteration with the number of rounds times the
-error of a round (`Complete.iterate`), round by round. What the prover of a sequence or of rounds
+error of a round (`Complete.iterate`), round by round, from a record of the body at each round
+that is run and at no other. What the prover of a sequence or of rounds
 says is what the prover of one of the parts says (`Complete.speak_seq`, `Complete.speak_iterate`).
 
 A record carries as the soundness records do. The interaction that accepts only an output that
@@ -533,22 +534,24 @@ noncomputable def Complete.seq
       simp only [seamAt, carried, Option.bind_some]
       exact carriedLater
 
-/-- **The record of completeness of rounds** from the record of each round, where round `round`
-takes a claim of relation `round` to one of relation `round + 1`: the number of rounds times the
-error of a round. -/
+/-- **The record of completeness of rounds** from the record of each round that is run, where
+round `round` takes a claim of relation `round` to one of relation `round + 1`: the number of
+rounds times the error of a round. A record is asked only of the rounds from the first up to the
+number run: the body need not be complete from the relation after the last round. -/
 noncomputable def Complete.iterate {Claim Transcript Witness : Type}
     {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
     {output : Nat → Claim → Transcript → Claim} {error : ENNReal}
-    (relation : Nat → Claim → Witness → Prop)
-    (each : ∀ round, Complete (body round) (output round) (relation round) (relation (round + 1))
-      error) :
+    (relation : Nat → Claim → Witness → Prop) :
     (rounds first : Nat) →
+    (each : ∀ round, first ≤ round → round < first + rounds →
+      Complete (body round) (output round) (relation round) (relation (round + 1)) error) →
       Complete (Interaction.iterate body output rounds first)
         (Interaction.iterateOutput output rounds first) (relation first)
         (relation (roundAfter first rounds)) (rounds * error)
-  | 0, first => (Complete.identity (relation first)).mono (by simp)
-  | rounds + 1, first =>
-    ((each first).seq (Complete.iterate relation each rounds (first + 1))).mono
+  | 0, first, _ => (Complete.identity (relation first)).mono (by simp)
+  | rounds + 1, first, each =>
+    ((each first le_rfl (by omega)).seq (Complete.iterate relation rounds (first + 1)
+      fun round low high => each round (by omega) (by omega))).mono
       (le_of_eq (by push_cast; rw [add_mul, one_mul, add_comm]))
 
 /-- **What the prover of a sequence says** is what the prover of one of its parts says: where
@@ -586,19 +589,22 @@ the rounds says. -/
 theorem Complete.speak_iterate {Claim Transcript Witness : Type}
     {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
     {output : Nat → Claim → Transcript → Claim} {error : ENNReal}
-    {relation : Nat → Claim → Witness → Prop}
-    {each : ∀ round, Complete (body round) (output round) (relation round) (relation (round + 1))
-      error}
-    {good : Message → Prop}
-    (eachGood : ∀ round claim witness path message,
-      (each round).speak claim witness path = some message → good message) :
-    (rounds first : Nat) → (claim : Claim) → (witness : Witness) →
+    {relation : Nat → Claim → Witness → Prop} {good : Message → Prop} :
+    (rounds first : Nat) →
+    (each : ∀ round, first ≤ round → round < first + rounds →
+      Complete (body round) (output round) (relation round) (relation (round + 1)) error) →
+    (eachGood : ∀ round low high claim witness path message,
+      (each round low high).speak claim witness path = some message → good message) →
+    (claim : Claim) → (witness : Witness) →
       (path : Path Message CoinType Coin) → (message : Message) →
-      (Complete.iterate relation each rounds first).speak claim witness path = some message →
+      (Complete.iterate relation rounds first each).speak claim witness path = some message →
         good message
-  | 0, _, _, _, _, _, said => by cases said
-  | rounds + 1, first, claim, witness, path, message, said =>
-    Complete.speak_seq (eachGood first) (Complete.speak_iterate eachGood rounds (first + 1))
+  | 0, _, _, _, _, _, _, _, said => by cases said
+  | rounds + 1, first, each, eachGood, claim, witness, path, message, said =>
+    Complete.speak_seq (eachGood first le_rfl (by omega))
+      (Complete.speak_iterate rounds (first + 1)
+        (fun round low high => each round (by omega) (by omega))
+        fun round low high => eachGood round (by omega) (by omega))
       claim witness path message said
 
 end Compose

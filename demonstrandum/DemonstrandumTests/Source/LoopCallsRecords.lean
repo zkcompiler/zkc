@@ -313,8 +313,8 @@ noncomputable def claimComplete :
 
 /-- The rounds of the child in the frame, from the child's record at every round. -/
 noncomputable def roundsComplete {failure : ENNReal}
-    (each : ∀ round, Complete (child.interaction I read answers []) (child.output answers [])
-      (relation round) (relation (round + 1)) failure) :=
+    (each : ∀ round, round < count → Complete (child.interaction I read answers [])
+      (child.output answers []) (relation round) (relation (round + 1)) failure) :=
   Complete.callRounds relation count .bool each
 
 /-- The check of the last value carried passes where the relation after the last round holds
@@ -351,8 +351,8 @@ noncomputable def leaveComplete :
 /-- **The record of completeness of the parent's sequence with the loop the rounds of the
 child**, from the child's record at every round and the parent's own steps. -/
 noncomputable def framedComplete {failure : ENNReal}
-    (each : ∀ round, Complete (child.interaction I read answers []) (child.output answers [])
-      (relation round) (relation (round + 1)) failure)
+    (each : ∀ round, round < count → Complete (child.interaction I read answers [])
+      (child.output answers []) (relation round) (relation (round + 1)) failure)
     (final : ∀ value known, relation (roundAfter 0 count) value known → value = .bool true) :=
   (Complete.seq (enterComplete relation)
     (Complete.seq (claimComplete witness protocol child count relation)
@@ -373,8 +373,8 @@ variable {witness protocol child count relation}
 the first round's relation, the parent's honest run fails at most the number of rounds times the
 child's error, its output read by the parent's own output function. -/
 noncomputable def parentComplete {failure : ENNReal}
-    (each : ∀ round, Complete (child.interaction I read answers []) (child.output answers [])
-      (relation round) (relation (round + 1)) failure)
+    (each : ∀ round, round < count → Complete (child.interaction I read answers [])
+      (child.output answers []) (relation round) (relation (round + 1)) failure)
     (final : ∀ value known, relation (roundAfter 0 count) value known → value = .bool true) :
     Complete ((whole witness protocol child supported).interaction I read answers [count])
       ((whole witness protocol child supported).output answers [count]) (claimSound relation)
@@ -385,8 +385,8 @@ noncomputable def parentComplete {failure : ENNReal}
 
 /-- **What the parent's prover says and carries** is what the record of its sequence does. -/
 theorem parentComplete_speak_carry {failure : ENNReal}
-    (each : ∀ round, Complete (child.interaction I read answers []) (child.output answers [])
-      (relation round) (relation (round + 1)) failure)
+    (each : ∀ round, round < count → Complete (child.interaction I read answers [])
+      (child.output answers []) (relation round) (relation (round + 1)) failure)
     (final : ∀ value known, relation (roundAfter 0 count) value known → value = .bool true) :
     (parentComplete supported hearer view unheard each final).speak =
         (framedComplete witness protocol child count relation each final).speak ∧
@@ -397,12 +397,12 @@ theorem parentComplete_speak_carry {failure : ENNReal}
 /-- **Every value that the parent's prover says is one that its child's says** at some round:
 where those pass a test, so do the parent's. -/
 theorem parentComplete_says {failure : ENNReal}
-    (each : ∀ round, Complete (child.interaction I read answers []) (child.output answers [])
-      (relation round) (relation (round + 1)) failure)
+    (each : ∀ round, round < count → Complete (child.interaction I read answers [])
+      (child.output answers []) (relation round) (relation (round + 1)) failure)
     (final : ∀ value known, relation (roundAfter 0 count) value known → value = .bool true)
     {good : V → Prop}
-    (eachGood : ∀ round claim known path message,
-      (each round).speak claim known path = some message → good message)
+    (eachGood : ∀ round high claim known path message,
+      (each round high).speak claim known path = some message → good message)
     (claim : V) (known : Witness) (path : Path V (CoinTypeOf vocabulary) (CoinOf I))
     (message : V)
     (said : (parentComplete supported hearer view unheard each final).speak claim known path =
@@ -515,7 +515,7 @@ every count, its honest run passes with no error. -/
 noncomputable def concreteComplete (count : Nat) :
     Complete (saysParent.interaction I read answers [count]) (saysParent.output answers [count])
       (claimSound isTrue) (fun _ (_ : Unit) => True) 0 :=
-  (parentComplete saysSupported saysHearer saysView says_unheard saysComplete
+  (parentComplete saysSupported saysHearer saysView says_unheard (fun round _ => saysComplete round)
     fun _ _ held => held).mono (le_of_eq (mul_zero _))
 
 /-- The parent's prover says the bit true, at every count: every value that it says is one that
@@ -523,9 +523,10 @@ the child's prover says. -/
 theorem concrete_says (count : Nat) (claim : V) (path : Path V (CoinTypeOf vocabulary) (CoinOf I))
     (message : V) (said : (concreteComplete count).speak claim () path = some message) :
     message = .bool true :=
-  parentComplete_says saysSupported saysHearer saysView says_unheard saysComplete
+  parentComplete_says saysSupported saysHearer saysView says_unheard
+    (fun round _ => saysComplete round)
     (fun _ _ held => held) (good := fun message => message = .bool true)
-    (fun _ _ _ path message spoken => by
+    (fun _ _ _ _ path message spoken => by
       cases path with
       | nil => exact (Option.some.inj spoken).symm
       | cons _ _ => cases spoken)
