@@ -39,8 +39,9 @@ Additional rules for imports and coverage
   reaches outside a wrapper; a wrapper's own reach is checked by its own rule;
 - the approved statement reaches the generic statement and its chosen unit specifications.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
-  The conditional applications cannot import the proofs of their premises. A field
-  law or an answer to it uses only the mathematical interface and mathematics.
+  Each import of a closed goal brings in just its own field proof. The conditional
+  applications and pending tests reach none of those proofs. A field law or an
+  answer to it uses only the mathematical interface and mathematics.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
   source folder, with a name below the root: a library takes the modules under its root, so a
@@ -258,9 +259,12 @@ INDEPENDENT_PROOFS = {
 }
 EQUAL_RATIO = "QuodSchemes.EqualRatio"
 FIELD_LAWS = EQUAL_RATIO + ".Algebra"
-FIELD_ANSWERS = frozenset({FIELD_LAWS + ".UniqueChallenge", FIELD_LAWS + ".HonestResponse"})
+UNIQUENESS = FIELD_LAWS + ".UniqueChallenge"
+RESPONSE = FIELD_LAWS + ".HonestResponse"
 AUTHOR = "QuodProofsTests.EqualRatio.Author"
 APPLICATIONS = "QuodProofs.EqualRatio"
+PENDING = "QuodProofsTests.EqualRatio.Pending"
+RESUME = "QuodProofsTests.EqualRatio.Resume"
 AUDITS = {
     "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),
     "QuodLibraryTests.Axioms": ("QuodLibrary",),
@@ -465,12 +469,19 @@ def check_proofs(modules: dict[str, list[Import]], statement: str, proofs: tuple
 
 
 def check_proof_inputs(modules: dict[str, list[Import]]) -> list[str]:
-    """A pre-author application is checked in the absence of the library answers."""
+    """Track the answers in scope at each stage, including indirect imports."""
     findings = []
-    unavailable = FIELD_ANSWERS | {AUTHOR, *INDEPENDENT_PROOFS[EQUAL_RATIO + ".Spec"]}
-    for target in sorted(reached(modules, APPLICATIONS) & unavailable):
-        findings.append(f"{APPLICATIONS} reaches a solution through its imports: {target}")
-    for source in sorted(FIELD_ANSWERS | {FIELD_LAWS, AUTHOR}):
+    sound, complete = INDEPENDENT_PROOFS[EQUAL_RATIO + ".Spec"]
+    solutions = {UNIQUENESS, RESPONSE, AUTHOR, sound, complete}
+    permitted = {
+        APPLICATIONS: set(), PENDING: set(), RESUME: {AUTHOR, RESPONSE},
+        sound: {UNIQUENESS}, complete: {RESPONSE},
+    }
+    for source, allowed in permitted.items():
+        excluded = solutions - allowed - {source}
+        for target in sorted(reached(modules, source) & excluded):
+            findings.append(f"{source} reaches an unselected solution through its imports: {target}")
+    for source in (FIELD_LAWS, UNIQUENESS, RESPONSE, AUTHOR):
         for target, _ in modules.get(source, []):
             if target != FIELD_LAWS and not target.startswith("Mathlib."):
                 findings.append(f"{source} imports {target} outside the field interface")
@@ -807,12 +818,21 @@ def self_test() -> list[str]:
     ):
         if not check_proofs(bad, root, proofs):
             failures.append("self-test: missing statement or dependent proofs accepted")
-    if check_proof_inputs({AUTHOR: [(FIELD_LAWS, False), ("Mathlib.Tactic.Ring", False)]}):
+    sound, complete = INDEPENDENT_PROOFS[EQUAL_RATIO + ".Spec"]
+    if check_proof_inputs({
+        AUTHOR: [(FIELD_LAWS, False), ("Mathlib.Tactic.Ring", False)],
+        RESUME: [(AUTHOR, False), (RESPONSE, False)],
+        sound: [(UNIQUENESS, False)], complete: [(RESPONSE, False)],
+    }):
         failures.append("self-test: a mathematical answer is refused")
     for bad in (
         {AUTHOR: [(EQUAL_RATIO + ".Spec", False)]},
         {FIELD_LAWS: [(EQUAL_RATIO + ".Code", False)]},
-        {APPLICATIONS: [("Indirect", False)], "Indirect": [(FIELD_LAWS + ".UniqueChallenge", False)]},
+        {APPLICATIONS: [("Indirect", False)], "Indirect": [(UNIQUENESS, False)]},
+        {PENDING: [(AUTHOR, False)]},
+        {RESUME: [(UNIQUENESS, False)]},
+        {sound: [(RESPONSE, False)]},
+        {complete: [(UNIQUENESS, False)]},
     ):
         if not check_proof_inputs(bad):
             failures.append("self-test: a proof leaked into a request or its answer")

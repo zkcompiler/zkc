@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from functools import cache
 import hashlib
 import json
 import os
@@ -67,7 +68,24 @@ def digest(path: Path) -> str:
 
 
 def build(*modules: str) -> None:
-    subprocess.run(["lake", "build", "--iofail", *modules], check=True)
+    subprocess.run(["lake", "build", "--iofail", *modules], check=True,
+                   env={**os.environ, "LEAN_PATH": ""})
+
+
+@cache
+def lake_env() -> dict[str, str]:
+    """Resolve the toolchain once, without an inherited module search path."""
+    env = os.environ.copy()
+    env.pop("LEAN_PATH", None)
+    additions = subprocess.check_output(["lake", "env"], text=True, env=env)
+    return env | dict(line.split("=", 1) for line in additions.splitlines())
+
+
+def lean_env(folder: Path) -> dict[str, str]:
+    # Lake appends a caller's LEAN_PATH after the build tree. The freshly elaborated
+    # requests, answers and roots must come first for both Lean and the exporter.
+    env = lake_env()
+    return env | {"LEAN_PATH": os.pathsep.join([str(folder), env["LEAN_PATH"]])}
 
 
 def store(result: Path, destination: Path) -> None:
@@ -83,12 +101,16 @@ def snapshot(folder: Path, source: Path, name: str) -> Path:
     return path
 
 
-def elaborate(folder: Path, module: str, source: str) -> None:
+def elaborate(folder: Path, module: str, source: str, *, origin: Path | None = None) -> None:
     path = folder / f"{module}.lean"
     path.write_text(source, encoding="utf-8")
-    subprocess.run(["lake", "env", "lean", "-DautoImplicit=false", "-DwarningAsError=true",
-                    "-R", folder, "-o", path.with_suffix(".olean"), path],
-                   env={**os.environ, "LEAN_PATH": str(folder)}, check=True)
+    checked = subprocess.run(
+        ["lean", "-DautoImplicit=false", "-DwarningAsError=true", "-R", folder,
+         "-o", path.with_suffix(".olean"), path], env=lean_env(folder),
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if checked.returncode:
+        message = checked.stdout.strip().replace(str(path), str(origin or path.name))
+        raise ValueError(f"[proof.elaborate] {origin or module}\n{message}")
 
 
 def export(folder: Path, module: str, source: str, roots: list[str]) -> Path:
@@ -96,8 +118,8 @@ def export(folder: Path, module: str, source: str, roots: list[str]) -> Path:
     elaborate(folder, module, source)
     result = folder / f"{module}.ndjson"
     with result.open("wb") as data:
-        subprocess.run(["lake", "env", "leanexport", module, "--", *roots, *AXIOMS, *BUILTINS],
-                       env={**os.environ, "LEAN_PATH": str(folder)}, stdout=data, check=True)
+        subprocess.run(["leanexport", module, "--", *roots, *AXIOMS, *BUILTINS],
+                       env=lean_env(folder), stdout=data, check=True)
     return result
 
 
@@ -122,14 +144,21 @@ class ComparisonError(Exception):
     """The submitted export did not pass the comparator."""
 
 
-def compare(challenge: Path, solution: Path, pending: frozenset[str] = frozenset()) -> None:
-    """Check both endpoints. Conditional checks use distinct names and cannot pass verify."""
+def assembly_roots(pending: frozenset[str]) -> list[str]:
+    """Check every selected implication as well as each result claimed closed."""
     if not pending <= GOALS.keys():
-        raise ValueError("unknown conditional goal")
+        raise ValueError("[proof.goal] unknown conditional goal")
+    return ([goal.name(True) for goal in GOALS.values()]
+            + [goal.root for key, goal in GOALS.items() if key not in pending])
+
+
+def compare(challenge: Path, solution: Path, *, pending: frozenset[str] | None = None) -> None:
+    """The reader requires exactly the closed goals. Assembly also checks its proof route."""
+    roots = ([goal.root for goal in GOALS.values()] if pending is None else assembly_roots(pending))
     config = {
         "challenge_module": "EqualRatioChallenge",
         "solution_module": "EqualRatioSolution",
-        "theorem_names": [goal.name(key in pending) for key, goal in GOALS.items()],
+        "theorem_names": roots,
         "definition_names": [],
         "permitted_axioms": AXIOMS,
     }
@@ -169,5 +198,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, subprocess.CalledProcessError, ComparisonError) as error:
+    except (OSError, subprocess.CalledProcessError, ComparisonError, ValueError) as error:
         sys.exit(f"proof gate failed: {error}")

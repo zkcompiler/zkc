@@ -10,8 +10,23 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from assemble_proofs import DEFAULTS, select, solution
-from proof_gate import AXIOMS, GOALS, ComparisonError, build, compare, export, freeze
+from assemble_proofs import DEFAULTS, Answer, prepare, render, select, solution
+from proof_gate import (
+    AXIOMS, GOALS, ComparisonError, assembly_roots, build, compare, elaborate, export, freeze,
+)
+
+AUTHOR = Path("proofs/QuodProofsTests/EqualRatio/Author.lean")
+UNIQUE = "QuodProofsTests.EqualRatio.separate"
+HONEST = """public theorem Answer.response : Requests.completeness := by
+  intro F inst g x r c
+  rw [add_mul, mul_assoc]
+"""
+
+
+def both_answers() -> str:
+    return AUTHOR.read_text(encoding="utf-8").replace(
+        "QuodSchemes.EqualRatio.Algebra", "EqualRatioRequests").replace(
+        GOALS["soundness"].law, "Requests.soundness") + "\n" + HONEST
 
 
 def selected_names(path: Path) -> tuple[set[str], set[str]]:
@@ -36,8 +51,7 @@ def selected_names(path: Path) -> tuple[set[str], set[str]]:
 
 
 class ProofSelection(unittest.TestCase):
-    answer = ["soundness", "proofs/QuodProofsTests/EqualRatio/Author.lean",
-              "QuodProofsTests.EqualRatio.separate"]
+    answer = ["soundness", str(AUTHOR), UNIQUE]
 
     def test_goal_without_a_library_entry(self) -> None:
         library = {"completeness": DEFAULTS["completeness"]}
@@ -46,10 +60,25 @@ class ProofSelection(unittest.TestCase):
         self.assertEqual(select({}, [], []), ({}, {}))
 
     def test_conflicting_answers(self) -> None:
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "proof.selection"):
             select({}, ["soundness"], [self.answer])
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "proof.selection"):
             select({}, [], [self.answer, self.answer])
+
+    def test_answer_name(self) -> None:
+        for name in ("", ".lemma", "two words", "f x", "a..b", "x\n#check True"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "proof.answer.name"):
+                select({}, [], [["soundness", str(AUTHOR), name]])
+        for name in ("Math.lemma'", "Απάντηση.μοναδικότητα"):
+            answers, _ = select({}, [], [["soundness", str(AUTHOR), name]])
+            self.assertEqual(answers["soundness"].theorem, name)
+
+    def test_assembly_demands(self) -> None:
+        with self.assertRaisesRegex(ValueError, "proof.goal"):
+            assembly_roots(frozenset({"absent"}))
+        laws = {g.name(True) for g in GOALS.values()}
+        self.assertEqual(set(assembly_roots(frozenset(GOALS))), laws)
+        self.assertEqual(set(assembly_roots(frozenset())), laws | {g.root for g in GOALS.values()})
 
 
 class ProofGate(unittest.TestCase):
@@ -58,9 +87,13 @@ class ProofGate(unittest.TestCase):
         tmp = TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.folder = Path(tmp.name)
-        cls.challenge = freeze(cls.folder)
+        reader = cls.folder / "reader"
+        reader.mkdir()
+        cls.challenge = freeze(reader)
         build("QuodProofs", "QuodProofsTests", "QuodSchemes.EqualRatio.Soundness",
               "QuodSchemes.EqualRatio.Completeness")
+        cls.expressions = render()
+        prepare(cls.folder, cls.expressions)
 
     def assemble(self, name: str, *args: str) -> tuple[Path, str, set[str]]:
         path = self.folder / f"{name}.ndjson"
@@ -71,6 +104,9 @@ class ProofGate(unittest.TestCase):
         self.assertEqual(axioms, set(AXIOMS))
         for rule in ("Soundness.of_unique_challenge", "Completeness.of_honest_response"):
             self.assertIn("QuodSchemes.EqualRatio." + rule, used)
+        for key, goal in GOALS.items():
+            self.assertIn(goal.name(True), used)
+            self.assertIn("Requests." + key, used)
         return path, report, used
 
     def rejected(self, submission: Path, expected: str) -> None:
@@ -94,6 +130,24 @@ class ProofGate(unittest.TestCase):
                   "import QuodSchemes.EqualRatio.Completeness\n")
         compare(self.challenge, self.candidate("Registered", source))
 
+    def test_before_answers(self) -> None:
+        pending = frozenset(GOALS)
+        path = export(self.folder, "Pending", solution({}), assembly_roots(pending))
+        compare(self.challenge, path, pending=pending)
+        used, axioms = selected_names(path)
+        self.assertEqual(axioms, set(AXIOMS))
+        for key, goal in GOALS.items():
+            self.assertIn(goal.name(True), used)
+            self.assertIn("Requests." + key, used)
+            self.assertNotIn(goal.root, used)
+            self.assertNotIn(DEFAULTS[key].theorem, used)
+
+    def test_changed_rendering(self) -> None:
+        # Both laws are true. Substitution must fail before any proofs are supplied.
+        changed = self.expressions | {"completeness": self.expressions["soundness"]}
+        with TemporaryDirectory() as folder, self.assertRaisesRegex(ValueError, "EqualRatioApplications"):
+            prepare(Path(folder), changed)
+
     def test_withhold_and_resume(self) -> None:
         request = self.folder / "FieldRequest.lean"
         partial, report, used = self.assemble("partial", "--without", "soundness",
@@ -109,10 +163,9 @@ class ProofGate(unittest.TestCase):
         self.assertIn(DEFAULTS["completeness"].theorem, used)
         self.rejected(partial, "Const not found in solution: '" + GOALS["soundness"].root + "'")
 
-        author = "QuodProofsTests.EqualRatio.separate"
         _, report, used = self.assemble("resumed", "--answer", "soundness",
-                                        "proofs/QuodProofsTests/EqualRatio/Author.lean", author)
-        self.assertIn(author, used)
+                                        str(AUTHOR), UNIQUE)
+        self.assertIn(UNIQUE, used)
         self.assertNotIn(DEFAULTS["soundness"].theorem, used)
         self.assertNotIn("pending", report)
         for goal in GOALS.values():
@@ -128,18 +181,16 @@ class ProofGate(unittest.TestCase):
         self.rejected(partial, "Const not found in solution: '" + GOALS["completeness"].root + "'")
 
         author = self.folder / "Answer.lean"
-        source = """module
-public import EqualRatioRequests
-
-public theorem Answer.response : Requests.completeness := by
-  intro F inst g x r c
-  rw [add_mul, mul_assoc]
-"""
+        # This unchanged file answers both requests. After a library proof becomes
+        # available for soundness, its unused theorem must still elaborate.
+        source = both_answers()
         author.write_text(source, encoding="utf-8")
         _, report, used = self.assemble("supplied", "--answer", "completeness",
                                         str(author), "Answer.response")
         self.assertEqual(author.read_text(encoding="utf-8"), source)
         self.assertIn("Answer.response", used)
+        self.assertNotIn(UNIQUE, used)
+        self.assertIn(DEFAULTS["soundness"].theorem, used)
         self.assertNotIn(DEFAULTS["completeness"].theorem, used)
         self.assertNotIn("pending", report)
 
@@ -152,9 +203,30 @@ public theorem Answer.response : Requests.completeness := by
              "--answer", "completeness", author, "Answer.response", "--out", stale],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("Type mismatch", result.stdout)
+        self.assertIn("proof.answer.type", result.stdout)
         self.assertIn("Answer.response", result.stdout)
+        self.assertIn(str(author), result.stdout)
         self.assertFalse(stale.exists())
+
+    def test_answer_ownership(self) -> None:
+        one = AUTHOR.read_text(encoding="utf-8")
+        two = "module\npublic import EqualRatioRequests\n\n" + HONEST
+        elaborate(self.folder, "First", one)
+        elaborate(self.folder, "Second", two)
+        elaborate(self.folder, "Both", both_answers())
+        elaborate(self.folder, "Assumption",
+                  "module\npublic import EqualRatioRequests\n"
+                  "public axiom Answer.response : Requests.completeness\n")
+        for sound, complete, refusal in (
+            ("Second", "First", "origin"),  # the files are exchanged
+            ("Both", "Second", "origin"),   # both files declare the second proof
+            ("First", "Assumption", "theorem"),
+        ):
+            source = solution({"soundness": Answer(sound, UNIQUE),
+                               "completeness": Answer(complete, "Answer.response")})
+            with self.subTest(modules=(sound, complete)), self.assertRaisesRegex(
+                    ValueError, "proof.answer." + refusal):
+                elaborate(self.folder, "Mismatched", source)
 
     def test_preserve_existing_file(self) -> None:
         path = self.folder / "unused.ndjson"
@@ -176,8 +248,9 @@ public theorem Answer.response : Requests.completeness := by
 
     def test_exchanged_true_goals(self) -> None:
         sound, complete = GOALS.values()
-        source = solution(DEFAULTS).replace(sound.root, "Replacement")
-        source = source.replace(complete.root, sound.root).replace("Replacement", complete.root)
+        source = solution(DEFAULTS).replace(f"theorem {sound.root} :", "theorem Replacement :")
+        source = source.replace(f"theorem {complete.root} :", f"theorem {sound.root} :")
+        source = source.replace("theorem Replacement :", f"theorem {complete.root} :")
         swapped = self.candidate("Swapped", source)
         subprocess.run(["lake", "check", "--from-export", swapped], check=True)
         self.rejected(swapped, "theorem statement do not match")
@@ -185,7 +258,7 @@ public theorem Answer.response : Requests.completeness := by
     def test_hidden_assumption(self) -> None:
         source = solution(DEFAULTS).replace("open OracleSpec",
             f"axiom Assumed.unique : {GOALS['soundness'].law}\n\nopen OracleSpec")
-        source = source.replace(DEFAULTS["soundness"].theorem, "Assumed.unique")
+        source = source.replace("@_root_." + DEFAULTS["soundness"].theorem, "Assumed.unique")
         self.rejected(self.candidate("Assumed", source), "Illegal axiom detected: 'Assumed.unique'")
 
     def test_extra_premise_under_closed_name(self) -> None:
@@ -194,7 +267,7 @@ public theorem Answer.response : Requests.completeness := by
         goal = GOALS["soundness"]
         source = solution(DEFAULTS).replace(goal.header(False),
                                             f"theorem {goal.root} : {goal.claim(True)} :=")
-        source = source.replace(".finish " + DEFAULTS["soundness"].theorem, ".finish")
+        source = source.replace(" (@_root_." + DEFAULTS["soundness"].theorem + ")", "")
         self.rejected(self.candidate("Weaker", source), "theorem statement do not match")
 
     def test_impossible_premises(self) -> None:
@@ -207,7 +280,7 @@ public theorem Answer.response : Requests.completeness := by
         vacuous = export(self.folder, "Impossible", source, names)
         subprocess.run(["lake", "check", "--from-export", vacuous], check=True)
         with self.assertRaises(ComparisonError) as failure:
-            compare(self.challenge, vacuous, frozenset(GOALS))
+            compare(self.challenge, vacuous, pending=frozenset(GOALS))
         self.assertIn("Const does not match between challenge and target", str(failure.exception))
         self.assertTrue(any(goal.law in str(failure.exception) for goal in GOALS.values()))
 

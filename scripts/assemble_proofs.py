@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -17,7 +18,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 from proof_gate import (
-    GOALS, ComparisonError, build, compare, digest, elaborate, export, freeze, snapshot, store,
+    GOALS, ComparisonError, assembly_roots, build, compare, digest, elaborate, export,
+    freeze, lake_env, snapshot, store,
 )
 
 
@@ -43,25 +45,33 @@ def select(
     authors: dict[Path, str] = {}
     for key, path, theorem in supplied:
         if key not in GOALS or key in withheld or key in local:
-            raise ValueError(f"unknown or conflicting selection for {key}")
-        if not re.fullmatch(r"[A-Za-z_][\w']*(?:\.[A-Za-z_][\w']*)*", theorem):
-            raise ValueError("supply a qualified theorem name")
+            raise ValueError(f"[proof.selection] unknown or conflicting selection for {key}")
+        if not all(re.fullmatch(r"[^\W\d][\w']*", part) for part in theorem.split(".")):
+            raise ValueError("[proof.answer.name] supply a qualified theorem name")
         module = authors.setdefault(Path(path).resolve(strict=True), f"LocalAnswer{len(authors)}")
         local[key] = Answer(module, theorem)
     available = library | local
     return {k: available[k] for k in GOALS if k in available and k not in withheld}, authors
 
 
-def render(law: str) -> str:
-    """Read only the mathematical declaration. The consumer rechecks the printed expression."""
-    result = subprocess.run(
-        ["lake", "env", "lean", "--stdin"],
-        input=f"import QuodSchemes.EqualRatio.Algebra\n#print {law}\n",
-        text=True, stdout=subprocess.PIPE, check=True)
-    header = f"def {law} : Prop :="
-    if not result.stdout.startswith(header):
-        raise ValueError(f"expected a mathematical proposition at {law}")
-    return result.stdout.removeprefix(header).strip()
+def render() -> dict[str, str]:
+    """Ask Lean for the actual domains of the selected rules, before loading answers."""
+    names = ", ".join(f"`QuodProofs.EqualRatio.{key}" for key in GOALS)
+    source = f"""module
+import QuodProofs.EqualRatio
+meta import Lean
+open Lean Meta in
+run_meta do
+  let requests ← [{names}].mapM fun name => do
+    let premise ← mkAppM `QuodProofs.Application.premise #[mkConst name]
+    return toString (← ppExpr (← whnf premise))
+  IO.println (toJson requests).compress
+"""
+    result = subprocess.run(["lean", "--stdin"], input=source, env=lake_env(),
+                            text=True, stdout=subprocess.PIPE)
+    if result.returncode:
+        raise ValueError(f"[proof.render] {result.stdout.strip()}")
+    return dict(zip(GOALS, json.loads(result.stdout), strict=True))
 
 
 def requests(expressions: dict[str, str]) -> str:
@@ -74,36 +84,72 @@ def requests(expressions: dict[str, str]) -> str:
     return "\n".join(parts)
 
 
-def solution(answers: dict[str, Answer]) -> str:
-    imports = ["QuodProofs.EqualRatio"]
-    if answers.keys() != GOALS.keys():
-        imports.append("EqualRatioRequests")
-    imports.extend(answer.module for answer in answers.values())
-    parts = [f"import {name}" for name in dict.fromkeys(imports)]
-    parts += ["", "open OracleSpec OracleComp", ""]
+def applications() -> str:
+    """The same checked implications serve both partial and complete submissions."""
+    parts = ["module", "public import QuodProofs.EqualRatio", "import EqualRatioRequests",
+             "", "open OracleSpec OracleComp", ""]
     for key, goal in GOALS.items():
-        application = f"QuodProofs.EqualRatio.{key}"
-        parts.append(goal.header(key not in answers))
-        if key in answers:
-            parts.append(f"  {application}.finish {answers[key].theorem}")
-        else:
-            # The header fixes the public law. The application fixes the actual premise.
-            parts.append(f"  {application}.present Requests.{key} rfl")
-        parts.append("")
+        parts.extend([f"public {goal.header(True)}",
+                      f"  QuodProofs.EqualRatio.{key}.present Requests.{key} rfl", ""])
     return "\n".join(parts)
 
 
+def solution(answers: dict[str, Answer]) -> str:
+    """Require the named file to own each proof, even when several files are in scope."""
+    parts = ["import EqualRatioApplications"]
+    if not answers:
+        return "\n".join(parts) + "\n"
+    parts.extend(f"import {name}" for name in dict.fromkeys(a.module for a in answers.values()))
+    selections = ",\n      ".join(
+        f"(`{answer.module}, `{answer.theorem}, `{GOALS[key].law})"
+        for key, answer in answers.items())
+    # Lean can import the same theorem from two modules. The first proof would win.
+    # Inspect declarations in the full environment, where theorem bodies are available.
+    parts.append(f"""import Lean
+
+open Lean Meta in
+run_meta do
+  let env ← getEnv
+  for (owner, proof, law) in [
+      {selections}] do
+    let mut sources := #[]
+    for source in env.header.moduleNames, data in env.header.moduleData do
+      if data.constNames.contains proof then sources := sources.push source
+    unless sources == #[owner] do
+      throwError "[proof.answer.origin] Expected {{proof}} in {{owner}} alone, found {{sources}}"
+    let some (.thmInfo info) := env.find? proof
+      | throwError "[proof.answer.theorem] Expected a theorem at {{proof}}"
+    unless ← isDefEq info.type (mkConst law) do
+      throwError "[proof.answer.type] Expected {{proof}} to prove {{law}}, got {{info.type}}"
+
+open OracleSpec OracleComp
+""")
+    for key, answer in answers.items():
+        goal = GOALS[key]
+        parts.extend([goal.header(False), f"  {goal.name(True)} (@_root_.{answer.theorem})", ""])
+    return "\n".join(parts)
+
+
+def prepare(folder: Path, expressions: dict[str, str]) -> None:
+    """Check the entire author interface before elaborating any answer files."""
+    elaborate(folder, "EqualRatioRequests", requests(expressions))
+    elaborate(folder, "EqualRatioApplications", applications())
+
+
 def assemble(folder: Path, answers: dict[str, Answer], authors: dict[Path, str]) -> tuple[Path, str]:
-    """Regenerate the math-only imports before elaborating any answer files."""
-    provided = {key for key, answer in answers.items() if answer.module in authors.values()}
-    build("QuodProofs.EqualRatio", *(a.module for k, a in answers.items() if k not in provided))
-    expressions = {k: render(g.law) for k, g in GOALS.items() if k not in answers or k in provided}
-    if expressions:
-        elaborate(folder, "EqualRatioRequests", requests(expressions))
+    """Keep the author interface stable even when other goals acquire library proofs."""
+    library = [a.module for a in answers.values() if a.module not in authors.values()]
+    build("QuodProofs.EqualRatio", *library)
+    expressions = render()
+    prepare(folder, expressions)
     for path, module in authors.items():
-        elaborate(folder, module, path.read_text(encoding="utf-8"))
-    names = [goal.name(key not in answers) for key, goal in GOALS.items()]
-    result = export(folder, "EqualRatioSolution", solution(answers), names)
+        elaborate(folder, module, path.read_text(encoding="utf-8"), origin=path)
+    names = assembly_roots(frozenset(GOALS.keys() - answers.keys()))
+    try:
+        result = export(folder, "EqualRatioSolution", solution(answers), names)
+    except ValueError as error:
+        sources = "".join(f"\n{module} = {path}" for path, module in authors.items())
+        raise ValueError(f"{error}{sources}") from error
     return result, requests({k: text for k, text in expressions.items() if k not in answers})
 
 
@@ -137,7 +183,7 @@ def main() -> None:
         challenge = (snapshot(Path(reader), args.challenge, "challenge.ndjson")
                      if args.challenge else freeze(Path(reader)))
         result, printed = assemble(folder, answers, authors)
-        compare(challenge, result, pending)
+        compare(challenge, result, pending=pending)
         if args.out:
             store(result, args.out)
         if args.requests:
