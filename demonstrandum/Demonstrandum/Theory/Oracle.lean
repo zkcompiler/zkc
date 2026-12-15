@@ -87,6 +87,15 @@ def AskingInteraction.answered {Message CoinType : Type} {Coin : CoinType → Ty
   accepts := fun claim transcript output =>
     (simulateQ answers (interaction.decision claim transcript).run).run = some output
 
+/-- An interaction at claims read through a map: the hearing and the decision at the claim that
+each reads as. A tag of a line is a claim whose part that the interaction reads is the claim. -/
+def AskingInteraction.comap {Message CoinType : Type} {Coin : CoinType → Type} {ι : Type}
+    {asks : OracleSpec.{0, 0} ι} {Claim Transcript Output Other : Type} (change : Other → Claim)
+    (interaction : AskingInteraction Message CoinType Coin asks Claim Transcript Output) :
+    AskingInteraction Message CoinType Coin asks Other Transcript Output where
+  hearing := fun other => interaction.hearing (change other)
+  decision := fun other => interaction.decision (change other)
+
 /-- A decision with what it asks answered by a handler that may reject. -/
 def decideWith {ι κ : Type} {asks : OracleSpec.{0, 0} ι} {into : OracleSpec.{0, 0} κ} {α : Type}
     (handler : QueryImpl asks (OptionT (OracleComp into)))

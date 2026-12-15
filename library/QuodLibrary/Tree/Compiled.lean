@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Tree.Law
 public import QuodLibrary.Tree.Spec
 public import QuodLibrary.Tree.Wrapper
+public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.ProviderEntry
 public import Demonstrandum.Bridge.Transport
 public import Demonstrandum.Bridge.VectorLayout
@@ -10,6 +11,7 @@ public import Demonstrandum.Theory.Provider.Tree
 public import Demonstrandum.Theory.Provider.Wire
 public import Demonstrandum.Theory.Compose.Seq
 public import Mathlib.Logic.Equiv.List
+public import Quod.Datum.Check.Total
 import Quod.Bytes.Natural.Laws
 
 /-!
@@ -41,28 +43,43 @@ The hearing of wire messages is the code's hearing over chunks with what it give
 and a rejection where it reads back as nothing (`wireHearing`); its transcripts are the compiled
 interaction's.
 
-**The law** (`TreeCodeLaw`). At every claim, the hearing of wire messages reads the compiled
-hearing by position and one to one (`PositionalReading`): a chunk at a place of a plain value
-as itself, a chunk of the digest's width at a place of a commitment as the commitment of the
-place's label, and a chunk of an opening as the chunk of the opening that the code's value of it
-reads as. So the route of the reading carries the non-interactive game over the hearing of wire
-messages onto the committed game (`Provider.wireRoute`). And wherever what the hearing gives
-reads back, the verdict after it does not reject at most as often as the compiled decision
-accepts, in the world of the tree's hash at the same cache.
+**The law** (`TreeCodeLaw`). It is what the two steps from the tree's verifier to the
+committed game take. At every claim, the hearing of wire messages reads the compiled hearing by
+position and one to one (`PositionalReading`): a chunk at a place of a plain value as itself, a
+chunk of the digest's width at a place of a commitment as the commitment of the place's label,
+and a chunk of an opening as the chunk of the opening that the code's value of it reads as. So
+the route of the reading carries the non-interactive game over the hearing of wire messages onto
+the committed game (`Provider.wireRoute`). And the run of the verifier in hand, on every tag,
+claim and proof and from every pair of caches of the line's hash and the tree's, does not reject
+at most as often as the compiled interaction is accepted over the hearing of wire messages at
+tagged claims, replayed on the line at the root of that verifier at what the proof reads as
+(`Provider.wireAccepts`): the comparison that the entry at two services takes
+(`ProviderTable.provider_entry_le`), at the drawing of the line's slots (`lineSlots`).
+
+**The route** (`treeRoute`). From the game of soundness of the verifier in hand at a view of an
+installed assembly of the line's hash and the tree's, the entry at the two services
+(`treeEntry`) and then the route of the law's reading give a route to the committed game of the
+tree provider at chunks, at tagged claims, with the relation of a tagged claim the relation of
+its claim (`taggedValid`). It takes the law and nothing else of the code; the built player keeps
+to the line's cells at the line's charge and the tree's queries at the tree's charge, a class
+apart from the cells.
 
 SKELETON: the law at the verifier that the reader gives is a hole (`tree.law`). It is stated
-where what the interaction at names hears at a place, a plain value, a commitment of a label or
-nothing more, is fixed by the values heard before it (`NamedInteraction.KindsByPlace`), since a
-reader by position cannot see a coin; where the interaction hears at most as many commitments as
-the receipt keeps handles (`Hearing.HandlesAtMost`), since past the bound the receipt rejects
-and a rejection reads only a rejection; where the formats at the profile accept nothing but what
-they write, so that the chunk of an opening is the format of the code's value of it; and where
-the format of an item reads back what it writes, so that a leaf answers the item it holds.
-The comparison that the entry at two services takes of the tree's verifier
-(`ProviderTable.provider_entry_le`, at the line of chunks) is owed from this law and the
-wrapper's equation of that verifier, and not stated: the line's equation
-(`QuodLibrary.Transport.lineEntry_reads`) is at a table of one service, and the tree's verdict
-asks the tree's hash.
+where the first service of the view is the line's hash at the deployment's sizes, supplied by
+the line's unit, and the second the tree's, installed; where the verifier is checked and cannot
+stop, since a stop is no rejection of the verifier and a failure of the compiled decision; where
+the line writes as the tagged line at the root of the verifier in hand (`providerRoot`, which is
+the root of the line in the verifier: `providerInHand_root`); where what the interaction at
+names hears at a place, a plain value, a commitment of a label or nothing more, is fixed by the
+values heard before it (`NamedInteraction.KindsByPlace`), since a reader by position cannot see
+a coin; where the interaction hears at most as many commitments as the receipt keeps handles
+(`Hearing.HandlesAtMost`), since past the bound the receipt rejects and a rejection reads only a
+rejection; where the formats at the profile accept nothing but what they write, so that the
+chunk of an opening is the format of the code's value of it; and where the format of an item
+reads back what it writes, so that a leaf answers the item it holds. What the hole owes is in
+its marker: the reading node by node, and the comparison from the wrapper's equation of the
+tree's verifier, the line's comparison at a decision that asks the tree's hash, and the tree's
+checks against the compiled decision.
 -/
 
 namespace QuodLibrary.Tree
@@ -308,8 +325,9 @@ end Back
 
 section Law
 
-variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed] {width : Nat}
-  (a : ProviderTable v X Seed (Asked width) (Digest width))
+variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
+  (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
+    (Digest width))
 
 /-- **The hearing of wire messages** of a hearing of code: its hearing over chunks, with what it
 gives read back as a transcript of the compiled interaction, and a rejection where it reads back
@@ -332,85 +350,199 @@ noncomputable def compiledHearing (profile : Nat) (label : OracleLabel) (opening
   ((treeProvider a.library.interpretation profile width).compile (openingsAt label openings)
     (namesOf a.library.interpretation profile hearer decision naturals claim)).hearing
 
-/-- **The law of the tree's code** at a hearing of code (the stage's hearer under a receipt) and
-a verdict of code (the decision under the answers, and then the check of each opening), over the
-tree provider at chunks, the kind's label and its openings, at a view of an assembly whose second
-service is the tree's hash.
+/-- The interaction at names of the stage at tagged claims: a tag of the line with the claim,
+read as the claim. -/
+noncomputable def taggedNames (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
+    (claim : GroundTy) :=
+  (namesOf a.library.interpretation profile hearer decision naturals claim).comap
+    (Prod.snd : List UInt8 × El a.library.interpretation.carrier claim → _)
+
+/-- The hearing of wire messages at tagged claims. -/
+noncomputable def taggedWire (profile : Nat) (item : GroundTy) (label : OracleLabel)
+    (hearing verdict : Resolved) (naturals : List Nat) (claim : GroundTy)
+    (tagged : List UInt8 × El a.library.interpretation.carrier claim) :=
+  wireHearing a profile item label hearing verdict naturals claim tagged.2
+
+/-- What a bound of the bias of the coins of a block drawn from the line's slots says: at every
+hearing that draws, the draw of each block is within the ratio. -/
+abbrev SlotsWithin [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (ratio : ENNReal) : Prop :=
+  ∀ {Message Transcript : Type}
+    (hearing : Hearing Message (CoinTypeOf v) (CoinOf a.library.interpretation) Transcript),
+    hearing.atCoin = true →
+      DrawWithin (slotDraw (Fin lineWidth → Fin 256) lineCapacity
+        (slotCoin a.library.interpretation lineWidth)) ratio hearing
+
+/-- **The drawing of the line's slots at the table's seed**, at a bound of the bias of a block:
+the coin at an index of a block is decoded from the slot at that index, as the code draws it.
+At the bound of the theory's slots (`Drawing.slots`), it is the theory's drawing of slots. -/
+noncomputable def lineSlots [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (ratio : ENNReal) (within : SlotsWithin a ratio) :
+    Drawing (CoinTypeOf v) (CoinOf a.library.interpretation) where
+  Seed := QuodLibrary.Transport.Seed lineWidth lineCapacity
+  draw := slotDraw (Fin lineWidth → Fin 256) lineCapacity
+    (slotCoin a.library.interpretation lineWidth)
+  ratio := ratio
+  within := within
+
+/-- **The law of the tree's code** at a hearing of code (the stage's hearer under a receipt), a
+verdict of code (the decision under the answers, and then the check of each opening) and the
+verifier in hand around them, over the tree provider at chunks, the kind's label and its
+openings, at a view of an assembly whose first service is the line's hash and whose second is
+the tree's, and at a line of tagged claims and chunks.
 
 * `reading`: the hearing of wire messages reads the compiled hearing by position and one to
   one, so that the route of the reading carries its non-interactive game onto the committed
   game (`Provider.wireRoute`);
-* `decides`: at every end of the hearing over chunks whose transcript reads back, the verdict of
-  code does not reject at most as often as the compiled decision accepts, in the world of the
-  tree's hash at the same cache. -/
-structure TreeCodeLaw (profile : Nat) (item : GroundTy) (label : OracleLabel) (openings : Nat)
-    (hearer decision hearing verdict : Resolved) (naturals : List Nat) (claim : GroundTy) :
+* `reads`: the comparison that the entry at two services takes
+  (`ProviderTable.provider_entry_le`), at the drawing of the line's slots: for every tag, claim
+  and proof and every pair of caches, the run of the verifier does not reject at most as often
+  as the compiled interaction is accepted over the hearing of wire messages and the line, at
+  the tag and the claim with the chunks that the proof reads as (`taggedRead`). -/
+structure TreeCodeLaw [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (profile : Nat) (item : GroundTy) (label : OracleLabel) (openings : Nat)
+    (hearer decision hearing verdict verify : Resolved) (naturals : List Nat) (claim : GroundTy)
+    (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8)
+      ByteArray) :
     Type where
   reading : PositionalReading (wireHearing a profile item label hearing verdict naturals claim)
     (compiledHearing a profile label openings hearer decision naturals claim)
-  decides : ∀ stated (chunks : Path (List UInt8) (CoinTypeOf v) (CoinOf a.library.interpretation))
-    transcript,
-    ((chunkInteraction a.library.interpretation profile hearing verdict naturals claim).hearing
-      stated).advance chunks = some (.done transcript) →
-    ∀ compiled, heardBack a.library.interpretation profile item label width transcript =
-      some compiled →
-    ∀ lineCache hashCache,
-      Pr{let accepted ← ((notRejected <$> a.model.runs verdict naturals
-        [encode a.library.interpretation.carrier claim stated, transcript]).run'
-          (a.state lineCache hashCache))}[accepted = true] ≤
-      Pr{let accepted ← ((treeProvider a.library.interpretation profile width).verdict
-        (openingsAt label openings) (namesOf a.library.interpretation profile hearer decision
-          naturals claim) (TreeHash ByteArray (Digest width)).randomOracle (fun _ => False)
-          hashCache stated [] compiled ()).run' hashCache}[accepted = true]
+  reads : ∀ (ratio : ENNReal) (within : SlotsWithin a ratio)
+      (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
+      (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
+      (hashCache : (Asked width →ₒ Digest width).QueryCache),
+    Pr{let accepted ← ((notRejected <$> a.model.runs verify naturals
+      (encodeAll a.model.interpretation.carrier _ submitted)).run'
+        (a.state lineCache hashCache))}[accepted = true] ≤
+    Pr{let accepted ← ((treeProvider a.library.interpretation profile width).wireAccepts
+      (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
+      (taggedWire a profile item label hearing verdict naturals claim) line
+      (lineSlots a ratio within) (TreeHash ByteArray (Digest width)).randomOracle
+      (taggedRead a.library.interpretation claim submitted) lineCache hashCache)}[accepted = true]
 
 end Law
+
+/-- **The root of the line of the verifier in hand**: the root that the line's reader computes
+around the hearing under the receipt and the decision under the answers, at the stage's naturals
+and the types of the claim, the heard transcript and the decided output. -/
+def providerRoot (purpose : List UInt8) (profile lineWidth lineCapacity width handles
+      openings : Nat) (signature : DescriptionSignature) (hearer decision : Resolved)
+    (kind : KindDecl) (item : Ty) (length : Nat) : ByteArray :=
+  let vocabulary := Deployment.codeVocabulary decision
+  let state := providerState width item (depthOf length) handles openings
+  QuodLibrary.Transport.lineRoot purpose profile lineWidth lineCapacity
+    (hearingUnder vocabulary signature hearer
+      (receiptOf vocabulary width handles openings kind item length) width item length handles
+      openings)
+    (decidingUnder vocabulary signature decision
+      (answersOf vocabulary width handles openings kind item length) width item length handles
+      openings)
+    signature.naturals
+    [signature.claim, heardType signature.transcript state, decidedType signature.output state] []
+
+/-- The verifier in hand is the provider's wrapper around the line's verifier at the root above
+and the check of a path: the line that the tagged line of the law writes at is the line of the
+verifier in hand. -/
+theorem providerInHand_root (purpose : List UInt8) (profile lineWidth lineCapacity width handles
+      openings : Nat) (signature : DescriptionSignature) (hearer decision : Resolved)
+    (kind : KindDecl) (item : Ty) (length : Nat) :
+    providerInHand purpose profile lineWidth lineCapacity width handles openings signature hearer
+        decision kind item length =
+      let vocabulary := Deployment.codeVocabulary decision
+      let state := providerState width item (depthOf length) handles openings
+      let check := pathCheckAt profile width item
+      let line := QuodLibrary.Transport.lineInstance
+        (providerRoot purpose profile lineWidth lineCapacity width handles openings signature
+          hearer decision kind item length) profile lineWidth lineCapacity
+        (hearingUnder vocabulary signature hearer
+          (receiptOf vocabulary width handles openings kind item length) width item length
+          handles openings)
+        (decidingUnder vocabulary signature decision
+          (answersOf vocabulary width handles openings kind item length) width item length
+          handles openings)
+        signature.naturals
+        [signature.claim, heardType signature.transcript state,
+          decidedType signature.output state] []
+      some (.mk (providerVerifier vocabulary signature.naturals signature.claim signature.output
+        line.signature check.signature width item (depthOf length) handles openings) 0 [] []
+        [(line, []), (check, [])] []) :=
+  rfl
 
 end
 
 public section
 
-variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed] {width : Nat}
+variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 
 set_option warn.sorry false in
-/-- **The law of the tree's code at the verifier that the reader gives.** At a view of an
-assembly whose second service is the tree's hash, installed; at a kind of fixed vectors of an
-item and a length; where the tree's reader gives a verifier of the stage's hearer and decision,
-at naturals of the stage's count and its claim's type; where what the stage's interaction at
-names hears at a place is fixed by the values heard before it, so that a reader by position can
-read each chunk; where it hears at most as many commitments as the receipt keeps handles; where
-the formats at the profile accept nothing but what they write; and where the format of an item
-at the profile reads back what it writes, so that a leaf answers the item it holds: the hearing
-under the receipt and the verdict after it obey the law of the tree's code, over the tree
+/-- **The law of the tree's code at the verifier that the reader gives.** At a view of an assembly
+whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and
+whose second is the tree's hash, installed; at a kind of fixed vectors of an item and a length;
+where the tree's reader gives a verifier of the stage's hearer and decision that is checked and
+cannot stop, at naturals of the stage's count and its claim's type; at a line that writes a tagged
+claim and chunks as the tagged line at the root of that verifier; where what the stage's interaction
+at names hears at a place is fixed by the values heard before it, so that a reader by position can
+read each chunk; where it hears at most as many commitments as the receipt keeps handles; where the
+formats at the profile accept nothing but what they write; and where the format of an item at the
+profile reads back what it writes, so that a leaf answers the item it holds: the hearing under the
+receipt, the verdict after it and the verifier obey the law of the tree's code, over the tree
 provider at chunks, the kind's label and the openings of each handle.
 
-HOLE(tree.law): the reading, node by node, from the steps of the hearing under the receipt: the
-hearer's nodes as in the line's law (`hearingAtBy_reads`), a chunk at a place of a plain value
-read as itself, and at a place of a commitment of the kind, where the receipt hears the root as a
-digest and names the handle by the count, read as the commitment of the root, as the compiled
-hearing names it by the handles before; then the openings of each handle made, each chunk that
-the code reads at the type of an opening read as the chunk of the opening that its value reads
-as, one to one where the formats accept nothing but what they write and an item's format reads
-back; and what the hearing gives read back. The reader of a place is fixed by the chunks before
-it, since `kindAt` fixes the kind there. The agreement of the verdicts from the law of the check
-of a path (`pathCheck_meaning`) at each opening, the answers from the first opening of a root
-at the position as the theory's table answers, and the decision, which asks nothing of the world,
-before or after the checks alike. -/
+HOLE(tree.law): two parts.
+
+The reading, node by node, from the steps of the hearing under the receipt: the hearer's nodes as in
+the line's law (`hearingAtBy_reads`), a chunk at a place of a plain value read as itself, and at a
+place of a commitment of the kind, where the receipt hears the root as a digest and names the handle
+by the count, read as the commitment of the root, as the compiled hearing names it by the handles
+before; then the openings of each handle made, each chunk that the code reads at the type of an
+opening read as the chunk of the opening that its value reads as, one to one where the formats
+accept nothing but what they write and an item's format reads back; and what the hearing gives read
+back. The reader of a place is fixed by the chunks before it, since `kindAt` fixes the kind there.
+
+The comparison, in three steps. The equation of the wrapper: the run of the provider's verifier
+(`providerVerifier`) on a tag, a claim and a proof is the line's process (`lineProcess`) whose
+decision is the meaning of the verdict of code (`providerVerdict`), since the two run the same
+checks after the line's decision and after the decision under the answers. The line's comparison at
+a decision that asks the second service: as `QuodLibrary.Transport.lineEntry_reads`, at the state of
+the two caches, where the line's cells answer from the first cache and the verdict's queries of the
+tree's hash from the second, the hearing under the receipt asking only `receive` and `coin`, as its
+checked interface says, and ending with a verdict on every path, since the verifier is checked and
+cannot stop (`Demonstrandum.meaning_neverStops`). And the tree's checks against the compiled
+decision: at a transcript that reads back, the verdict does not reject at most as often as the
+compiled decision accepts, from the law of the check of a path (`pathCheck_meaning`) at each
+opening, the answers from the first opening of a root at the position as the theory's table answers,
+and the decision, which asks nothing of the world, before or after the checks alike; at a transcript
+that does not read back, the verdict rejects. -/
 noncomputable def treeCodeLaw
-    (a : ProviderTable v X Seed (Asked width) (Digest width))
+    (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
+      (Asked width) (Digest width))
+    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (valid : a.assembly.valid = true)
+    (lineFound : v.operationInScope? (QuodLibrary.Transport.hash lineWidth lineCapacity).key =
+      some (QuodLibrary.Transport.hash lineWidth lineCapacity))
+    (lineServed : a.lineService = Ideal.Recipe.oracle a.lineName a.lineCharge
+      [QuodLibrary.Transport.port lineWidth lineCapacity]
+      (QuodLibrary.Transport.linePort a.library.interpretation lineFound))
+    (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
+      a.library.units)
     (installed : TreeInstallation a.library.interpretation width)
     (leafFound : v.operationInScope? (leafHash width).key = some (leafHash width))
     (nodeFound : v.operationInScope? (nodeHash width).key = some (nodeHash width))
     (served : a.hashService =
       oracle a.library.interpretation leafFound nodeFound a.hashName a.hashCharge)
-    (purpose : List UInt8) (profile lineWidth lineCapacity handles openings : Nat)
+    (purpose : List UInt8) (profile handles openings : Nat)
     (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl)
     (item : Ty) (length : Nat) (shaped : vectorKind? kind = some (item, length))
     (verify : Resolved)
     (inHand : providerInHand purpose profile lineWidth lineCapacity width handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true)
+    (checked : verify.checked v = true) (stops : verify.stopFree = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
+    (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
+    (writes : line.write = taggedLine a.library.interpretation
+      (providerRoot purpose profile lineWidth lineCapacity width handles openings signature
+        hearer decision kind item length) profile naturals claim)
     (kindAt : El a.library.interpretation.carrier claim →
       List (Heard (List UInt8) OracleLabel (Name OracleLabel)) → Option (Option OracleLabel))
     (kinds : (namesOf a.library.interpretation profile hearer decision naturals
@@ -430,7 +562,77 @@ noncomputable def treeCodeLaw
           (answersOf (Deployment.codeVocabulary decision) width handles openings kind item
             length) width item length handles openings)
         width item length handles openings)
-      naturals claim := sorry
+      verify naturals claim line := sorry
+
+/-- The relation of a tagged claim: some witness is in the relation with its claim. -/
+def taggedValid (I : Interpretation v) (relation : Resolved) (naturals : List Nat)
+    (claim witness : GroundTy) (tagged : List UInt8 × El I.carrier claim) : Prop :=
+  ∃ witnessed : El I.carrier witness,
+    relates I relation naturals
+      [encode I.carrier claim tagged.2, encode I.carrier witness witnessed]
+
+/-- **The entry of the tree's verifier**, over the law alone. At a view of an installed assembly of
+the line's hash and the tree's hash, the game of soundness of the verifier at a tag, a claim and
+the bytes of a proof is routed through the entry at the two services
+(`ProviderTable.providerEntry`), whose built player keeps to the line's cells at the line's charge
+and the tree's queries at the tree's charge (`treeHashed`, apart from `cells`), onto the
+non-interactive game of the tree provider over the hearing of wire messages at tagged claims. The
+comparison that the entry takes is the law's; the relation of a tagged claim is the relation of
+its claim. -/
+noncomputable def treeEntry
+    {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
+      (Asked width) (Digest width)}
+    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (installed : a.assembly.valid = true)
+    {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
+    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
+    [DecidableEq (El a.library.interpretation.carrier claim)]
+    {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
+    (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
+      naturals claim line)
+    (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy) :
+    Route (a.model.sound verify relation naturals claim .bytes witness)
+      [(treeProvider a.library.interpretation profile width).nonInteractiveOver
+        (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
+        (taggedWire a profile item label hearing verdict naturals claim) line
+        (lineSlots a ratio within) (TreeHash ByteArray (Digest width)).randomOracle ∅
+        [(treeHashed, fun _ => true)]
+        (taggedValid a.library.interpretation relation naturals claim witness)] :=
+  a.providerEntry (lineSlots a ratio within) treeHashed (by decide) installed verify relation
+    naturals claim .bytes witness (treeProvider a.library.interpretation profile width)
+    (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
+    (taggedWire a profile item label hearing verdict naturals claim) line
+    (taggedValid a.library.interpretation relation naturals claim witness)
+    (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl) (law.reads ratio within)
+
+/-- **From the tree's verifier to the committed game of the tree provider**, over the law alone:
+the entry (`treeEntry`), and from the non-interactive game over the hearing of wire messages the
+route of the law's reading (`Provider.wireRoute`) onto the committed game of the tree provider at
+chunks. -/
+noncomputable def treeRoute
+    {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
+      (Asked width) (Digest width)}
+    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (installed : a.assembly.valid = true)
+    {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
+    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
+    [DecidableEq (El a.library.interpretation.carrier claim)]
+    {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
+    (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
+      naturals claim line)
+    (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy) :
+    Route (a.model.sound verify relation naturals claim .bytes witness)
+      [(treeProvider a.library.interpretation profile width).committed (openingsAt label openings)
+        (taggedNames a profile hearer decision naturals claim) (lineSlots a ratio within)
+        (TreeHash ByteArray (Digest width)).randomOracle ∅ [(treeHashed, fun _ => true)]
+        (taggedValid a.library.interpretation relation naturals claim witness)] :=
+  (treeEntry installed law ratio within relation witness).substitute
+    ((treeProvider a.library.interpretation profile width).wireRoute (openingsAt label openings)
+      (taggedNames a profile hearer decision naturals claim)
+      (taggedWire a profile item label hearing verdict naturals claim)
+      (law.reading.comap Prod.snd) line (lineSlots a ratio within)
+      (TreeHash ByteArray (Digest width)).randomOracle ∅ [(treeHashed, fun _ => true)]
+      (taggedValid a.library.interpretation relation naturals claim witness))
 
 end
 
