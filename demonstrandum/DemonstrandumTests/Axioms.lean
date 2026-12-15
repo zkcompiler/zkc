@@ -276,6 +276,18 @@ info: [Demonstrandum.meaning_neverStops,
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
 
+/-! The budget half of the entry at a table of two services: the built player keeps to the budget
+of the line's cells and the primitive's queries, whatever the verifier, on no hole. The entry
+rests on the step of the primitive's service only through the advantage. -/
+
+/--
+info: 'Demonstrandum.ProviderTable.toProvider_within' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.ProviderTable.toProvider_within
+
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/
 

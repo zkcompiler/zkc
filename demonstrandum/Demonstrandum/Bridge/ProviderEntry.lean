@@ -3,8 +3,10 @@ module
 public import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.RandomOracle
 import Demonstrandum.Bridge.Verdict
+import Demonstrandum.Theory.Commitment.Players
 import Demonstrandum.Theory.Interaction.Positional
 import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.Provider.Package
 
 /-!
 # The entry at a table of two services
@@ -191,6 +193,53 @@ namespace ProviderTable
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
   [DecidableEq A] [SampleableType D] (a : ProviderTable v X Seed A D)
 
+/-- The handler at an operation of the line's service asks the cell at its input. -/
+theorem handler_paid (op : Operation a.model.interpretation)
+    (asked : within a.model.asked op = true)
+    (paid : within (a.linePorts.map (·.operation)) op = true) :
+    a.handler ⟨op, asked⟩ = liftM (cast (a.linePort.project ⟨op, paid⟩).property <$>
+      (liftM ((Oracles X Seed A D).query (.inr (a.linePort.project ⟨op, paid⟩).val)) :
+        OracleComp (Oracles X Seed A D) Seed)) :=
+  dite_eq_left paid
+
+/-- The handler at an operation of the primitive's service that the line's service does not
+provide asks the primitive at its input. -/
+theorem handler_hashed (op : Operation a.model.interpretation)
+    (asked : within a.model.asked op = true)
+    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (hashed : within (a.hashPorts.map (·.operation)) op = true) :
+    a.handler ⟨op, asked⟩ = liftM (cast (a.hashPort.project ⟨op, hashed⟩).property <$>
+      (liftM ((Oracles X Seed A D).query (.inl (.inr (a.hashPort.project ⟨op, hashed⟩).val))) :
+        OracleComp (Oracles X Seed A D) D)) :=
+  (dite_eq_right unpaid).trans (dite_eq_left hashed)
+
+/-- The handler at an operation of the line's service asks one cell and answers by it. -/
+theorem handler_paid_asks (op : Operation a.model.interpretation)
+    (asked : within a.model.asked op = true)
+    (paid : within (a.linePorts.map (·.operation)) op = true) :
+    ∃ (input : X) (answer : Seed → a.PlayerSpec.Range ⟨op, asked⟩), ∀ state,
+      (a.handler ⟨op, asked⟩).run state = (fun seed => (answer seed, state)) <$>
+        (liftM ((Oracles X Seed A D).query (.inr input)) : OracleComp (Oracles X Seed A D) Seed) :=
+  ⟨_, cast (a.linePort.project ⟨op, paid⟩).property, fun state => by
+    rw [a.handler_paid op asked paid]
+    erw [StateT.run_monadLift, monadLift_self]
+    rfl⟩
+
+/-- The handler at an operation of the primitive's service that the line's service does not
+provide asks the primitive once and answers by it. -/
+theorem handler_hashed_asks (op : Operation a.model.interpretation)
+    (asked : within a.model.asked op = true)
+    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (hashed : within (a.hashPorts.map (·.operation)) op = true) :
+    ∃ (input : A) (answer : D → a.PlayerSpec.Range ⟨op, asked⟩), ∀ state,
+      (a.handler ⟨op, asked⟩).run state = (fun digest => (answer digest, state)) <$>
+        (liftM ((Oracles X Seed A D).query (.inl (.inr input))) :
+          OracleComp (Oracles X Seed A D) D) :=
+  ⟨_, cast (a.hashPort.project ⟨op, hashed⟩).property, fun state => by
+    rw [a.handler_hashed op asked unpaid hashed]
+    erw [StateT.run_monadLift, monadLift_self]
+    rfl⟩
+
 /-- A sample of the built player's handler, in the world of the primitive beside the line's
 table, draws and leaves the state as it was. -/
 theorem run_sample (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).QueryCache) {α : Type}
@@ -268,18 +317,24 @@ theorem step (valid : a.assembly.valid = true)
       rfl
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- Draws lifted beside the primitive and the line's table ask neither. -/
+/-- Draws lifted beside the primitive and the line's table ask neither: lifted beside the
+primitive they ask it nothing (`isQueryBoundP_liftComp_left`), and lifted beside the cells
+after that they ask no cell (`IsQueryBoundP.liftComp_cells`), the one lift being the two in turn.
+-/
 theorem isQueryBoundP_liftComp_draws (counted : (ℕ ⊕ A) ⊕ X → Prop) [DecidablePred counted]
     (free : ∀ n, ¬ counted (.inl (.inl n))) {α : Type} (computation : ProbComp α) :
     IsQueryBoundP (liftComp computation (Oracles X Seed A D)) counted 0 := by
-  induction computation using OracleComp.inductionOn with
-  | pure x => simp
-  | query_bind t mx ih =>
-      rw [liftComp_bind, liftComp_query]
-      change IsQueryBoundP (liftM ((Oracles X Seed A D).query (.inl (.inl t))) >>=
-        fun u ↦ liftComp (mx u) (Oracles X Seed A D)) counted 0
-      rw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (free t), fun u ↦ by simpa [free t] using ih u⟩
+  have twice : liftComp computation (Oracles X Seed A D) =
+      liftComp (liftComp computation (unifSpec + (A →ₒ D))) (Oracles X Seed A D) := by
+    rw [liftComp_liftComp_eq_mapLens, liftComp_eq_mapLens_liftLens]
+    rfl
+  have beside := isQueryBoundP_liftComp_left (others := A →ₒ D)
+    (fun index => decide (counted (.inl index)) = true) (by simpa using free) computation
+  have lifted := IsQueryBoundP.liftComp_cells (K := X) (Seed := Seed)
+    (counted := fun index => decide (counted (.inl index))) (fun index => decide (counted index))
+    (fun _ => rfl) beside
+  rw [twice]
+  simpa using lifted
 
 /-- An operation answered by the built player's handler asks at most one oracle of a class: the
 line's cells only at an operation of the line's service, and the primitive only at an operation
@@ -294,13 +349,13 @@ theorem handler_isQueryBoundP (counted : (ℕ ⊕ A) ⊕ X → Prop) [DecidableP
       (if (lineCounted && within (a.linePorts.map (·.operation)) op) ||
         (hashCounted && within (a.hashPorts.map (·.operation)) op) then 1 else 0) := by
   by_cases paid : within (a.linePorts.map (·.operation)) op = true
-  · rw [show a.handler ⟨op, asked⟩ = _ from dite_eq_left paid]
+  · rw [a.handler_paid op asked paid]
     erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff,
       isQueryBoundP_map_iff]
     refine (isQueryBoundP_query_iff _ _ _).2 fun counts => ?_
     simp [cell _ counts, paid]
   · by_cases hashed : within (a.hashPorts.map (·.operation)) op = true
-    · rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_left hashed)]
+    · rw [a.handler_hashed op asked paid hashed]
       erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff,
         isQueryBoundP_map_iff]
       refine (isQueryBoundP_query_iff _ _ _).2 fun counts => ?_
@@ -353,6 +408,60 @@ variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [Sample
   {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
   {Claim View Output Wire : Type} [DecidableEq Label] [∀ type, SampleableType (Coin type)]
 
+/-- **The built player keeps to the budget**, whatever the verifier, its relation and what it
+reads: a player of the game of soundness within a budget is carried by the built player into the
+non-interactive game of an interaction compiled by a provider over a hearing of wire messages,
+within the budget of the line's cells at the line's charge and the primitive's queries at the
+primitive's charge (`ProviderTable.counts`). Each operation asks at most one oracle of a class:
+an operation of the line's service one cell, and one of the primitive's service that the line's
+service does not provide one query of the primitive; a sample asks neither. A query of the
+primitive is counted whether or not the random function has answered it before.
+
+The class of the primitive's queries is named `hashed`, and it is assumed apart from the class
+of the cells (`apart`), the one other class of the game: under one name, `counts` gives the
+primitive's queries the number of the line's cells. -/
+theorem ProviderTable.toProvider_within
+    (drawing : Drawing CoinType Coin) (hashed : Key) (apart : hashed ≠ cells)
+    (a : ProviderTable v X drawing.Seed A D)
+    (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
+    (P : Provider (A →ₒ D) Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
+    (line : Line Claim Wire X) (valid : Claim → Prop)
+    (read : ElAll a.model.interpretation.carrier [.bytes, claim, proof] →
+      Claim × Option (List Wire))
+    (budget : Budget) (player : (a.model.sound verify relation naturals claim proof witness).Player)
+    (held : (a.model.sound verify relation naturals claim proof witness).within budget player) :
+    (P.nonInteractiveOver most names wire line drawing (A →ₒ D).randomOracle ∅
+      [(hashed, fun _ => true)] valid).within (a.counts hashed budget)
+        (a.toProvider read player) := by
+  refine within_translated_map a.handler () _ _ _ _ _ _ _ _ 0 0 _ _ budget
+    (a.counts hashed budget) ?_ _ player held
+  intro entry member
+  simp only [beside, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+    or_false] at member
+  rcases member with rfl | rfl
+  · refine ⟨_, List.mem_cons_self, by simp [ProviderTable.counts]; exact le_rfl, ?_⟩
+    rintro ⟨op, asked⟩ ⟨⟩
+    change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP (fun index => index.isRight = true)
+      (if within (a.linePorts.map (·.operation)) op then 1 else 0)
+    have bounded := a.handler_isQueryBoundP (fun index => index.isRight = true) (by simp) true
+      false (fun _ _ => rfl) (fun _ counts => by simp at counts) op asked
+    simpa using bounded
+  · refine ⟨_, List.mem_cons_of_mem _ List.mem_cons_self,
+      by simp [ProviderTable.counts, apart]; exact le_rfl, ?_⟩
+    rintro ⟨op, asked⟩ ⟨⟩
+    change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP
+      (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
+        = true)
+      (if within (a.hashPorts.map (·.operation)) op then 1 else 0)
+    have bounded := a.handler_isQueryBoundP
+      (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
+        = true) (by simp) false true (fun _ counts => by simp at counts) (fun _ _ => rfl) op
+      asked
+    simpa using bounded
+
 /-- **The entry at a table of two services keeps to the budget and wins at least as often.**
 The game of soundness of a verifier whose run, from the state of any two caches and at what a
 player gives, does not reject at most as often as a hearing of wire messages that gives the
@@ -364,7 +473,8 @@ line's charge and the primitive's queries at its charge, a class of its own, and
 non-interactive game of the compiled interaction over the hearing of wire messages, with the
 primitive answered by its random function from no query, at least as often.
 
-As the entry at a table of one service (`OracleTable.trivial_entry_le`): the game of soundness
+The budget is the built player's own (`ProviderTable.toProvider_within`). The advantage is as
+at the entry at a table of one service (`OracleTable.trivial_entry_le`): the game of soundness
 is won only where the verifier does not reject (`Model.sound_le_unrejected`); the built player's
 handler carries the model's world at the two caches onto the world of the non-interactive game,
 each operation by the step of its service (`ProviderTable.step`, whose step of the primitive's
@@ -402,32 +512,9 @@ theorem ProviderTable.provider_entry_le
     ∀ budget player, source.within budget player →
       source.advantage player ≤ target.advantage (a.toProvider read player) := by
   dsimp only
-  refine ⟨fun budget player held => ?_, fun budget player _ => ?_⟩
-  · refine within_translated_map a.handler () _ _ _ _ _ _ _ _ 0 0 _ _ budget
-      (a.counts hashed budget) ?_ _ player held
-    intro entry member
-    simp only [beside, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at member
-    rcases member with rfl | rfl
-    · refine ⟨_, List.mem_cons_self, by simp [ProviderTable.counts]; exact le_rfl, ?_⟩
-      rintro ⟨op, asked⟩ ⟨⟩
-      change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP (fun index => index.isRight = true)
-        (if within (a.linePorts.map (·.operation)) op then 1 else 0)
-      have bounded := a.handler_isQueryBoundP (fun index => index.isRight = true) (by simp) true
-        false (fun _ _ => rfl) (fun _ counts => by simp at counts) op asked
-      simpa using bounded
-    · refine ⟨_, List.mem_cons_of_mem _ List.mem_cons_self,
-        by simp [ProviderTable.counts, apart]; exact le_rfl, ?_⟩
-      rintro ⟨op, asked⟩ ⟨⟩
-      change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP
-        (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
-          = true)
-        (if within (a.hashPorts.map (·.operation)) op then 1 else 0)
-      have bounded := a.handler_isQueryBoundP
-        (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
-          = true) (by simp) false true (fun _ counts => by simp at counts) (fun _ _ => rfl) op
-        asked
-      simpa using bounded
+  refine ⟨fun budget player held => a.toProvider_within drawing hashed apart verify relation
+    naturals claim proof witness P most names wire line valid read budget player held,
+    fun budget player _ => ?_⟩
   · refine (a.model.sound_le_unrejected player).trans ?_
     refine advantage_translated_map_le a.handler () _ _ _ _ _ _ _ _
       (fun submitted => ((read submitted).1, (read submitted).2.getD [], ())) 0 _ _ a.carry
