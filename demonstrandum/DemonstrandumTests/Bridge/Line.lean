@@ -679,8 +679,8 @@ theorem verify_stopFree : linkedVerify.stopFree = true := by decide +kernel
 
 /-- The verifier of the scheme is total by the law of code that cannot stop. -/
 example : table.model.total linkedVerify [] .bytes .bytes :=
-  table.model.total_of_stopFree linkedVerify [] .bytes .bytes (by decide +kernel) verify_stopFree
-    rfl rfl rfl (by decide +kernel)
+  table.model.total_of_stopFree linkedVerify [] .bytes .bytes (by decide +kernel)
+    (by decide +kernel) verify_stopFree rfl rfl rfl (by decide +kernel)
 
 -- The control: the code with a stop is checked and its operations are answered, the check of
 -- totality refuses it, and it is not total.

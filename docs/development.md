@@ -93,11 +93,11 @@ and no other; a proof is never published.
 | `Quod.Description.Demand` | the demand of coins as a fold of the hearer: for each type the most coins in one maximal run, the widest run and the most runs on a path, at the naturals of a linked description, with sizes read by the one reading of a size |
 | `Quod.Description.Project` | the requested definition (live code of a group, the decision, or the hearer with or without its claim) and the corresponding sequence of child requests |
 | `Quod.Description.RoleMap` | whether the players of a call site keep the child's verifier roles with the parent's, and the child request of the parent's verifier exactly where they do |
-| `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission |
+| `Quod.Description.Linked` | contracts after substitution, a bound protocol environment and its reference emission; a description in hand is checked where what fills its slots and packages is checked code that makes no handle |
 | `Quod.Description.Packing` | select complementary groups and adapt positional witnesses to a single tuple |
 | `Quod.Store.Graph` | items and names, exact depth-first coverage and error witnesses, replay from the completed items, and dependency order on a closed acyclic component |
 | `Quod.Store.Binding` | the relation between a stored instance and code in hand, and why it rules out reachable cycles |
-| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order; a package that makes handles is not bound |
+| `Quod.Store.Table` | check open items and bind definitions, packages and protocols in dependency order; a package that makes handles is bound like any other, and a description is not bound where what fills its slots or packages makes a handle |
 | `Quod.Store.Link` | resolution of a definition or a protocol root and agreement with finite bindings |
 | `Quod.Store.Programs` | selection of checked role programs and decisions with a cache local to one batch |
 | `Quod.Datum.Resolved` | a linked definition with what fills its slots in hand, the type of an instance, and the check of an instance and of a whole tree of fillers in the vocabulary of whoever uses it |
@@ -108,11 +108,11 @@ and no other; a proof is never published.
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers; a place knows the kind that its body provides, which is the kind of the operation of a package whose body it is, and none elsewhere |
 | `Quod.Datum.Check.Vocabulary` | declaration checks, including the instantiated parameter and result types of each total reader |
-| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code (a provider's two expressions only where the body provides the kind of the handle concerned, refused elsewhere with an error of their own), whether a package makes a handle, and whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code: no package under it makes a handle |
+| `Quod.Datum.Check.Code` | the check of a definition and of a package, which is the typing of their code (a provider's two expressions only where the body provides the kind of the handle concerned, refused elsewhere with an error of their own), whether a package makes a handle, whether code in hand is checked in a vocabulary with every filler under it, which is the one premise of the law of checked code, and whether no body in the reach of code in hand makes a handle, which the law of a handle's origin asks beside the check |
 | `Quod.Datum.Check.Total` | the check of totality: code with no exit `stop`, no guarded function and no natural that may have no strict value, in itself and in every filler under it |
 | `Quod.Description.Typing` | the joint environment, type and holders of each value, permissions of steps and their roles, and checking child calls; it returns the layout |
 | `Quod.Description.Check` | joint typing followed by checks of generated code, and the separate public-coin condition |
-| `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept |
+| `Quod.Description.Role` | a role's program that holds only the slots and packages that its code reaches, renamed to their positions among those kept, which makes no handle where the program makes none |
 
 The folders of `Quod`, each importing only the ones above it:
 
@@ -177,7 +177,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.HandleValues` | occurrences of handles in values, including nested collections |
 | `Demonstrandum.Semantics.Checked.HandleFunctions` | preservation of handle provenance through core and declared functions |
 | `Demonstrandum.Semantics.Checked.HandleProcesses` | handle provenance under expressions, loops, operations, calls and handlers; what a package owes the code under it for a predicate of permitted names, under an invariant of its state, which a package that makes handles proves of itself, and the run of code under a package that owes, from a state where the invariant holds |
-| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code; a body checked where no kind is provided makes no handle, and so does a checked package that provides no operation of a kind |
+| `Demonstrandum.Semantics.Checked.HandleOrigin` | handle provenance of all outward requests and returns of checked code that makes no handle; a body checked where no kind is provided makes no handle, and so do a checked package that provides no operation of a kind, checked code in hand whose reach provides no kind, and every program of a checked description |
 | `Demonstrandum.Statement.World` | total services, restriction to an interface, routing and adversaries |
 | `Demonstrandum.Statement.Sampling` | the public wire and sampling of verifier coins and private draws |
 | `Demonstrandum.Statement.Messages` | the ordered table of typed messages, sends and lookup by position and full label |
@@ -209,16 +209,16 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Decision` | agreement under valid adaptive reads, salts and additional messages, and the exact condition for returning a value in the ideal interaction |
 | `Demonstrandum.Bridge.Positions` | issuance of handles during a positioned hearing and access to their messages |
 | `Demonstrandum.Bridge.VectorLayout` | the serving by binary hash trees of a kind of oracle message whose payload is a vector of items of its answer type and whose read is the core function `sequence.item`: the labels served are the kind's admitted labels of that shape, at every type of item; the depth of a label from the length of its sequence, with no cap, the position read from the query's position, a leaf read back at the label's answer type, the payload of a vector and the vector of a payload, with both laws proved from the meaning of `sequence.item`; a form of leaves that holds an item of every ground type, of which the universal values are one; some answer of an admitted label |
-| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on transcripts returned by the corresponding hearer |
-| `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs |
+| `Demonstrandum.Bridge.PublicDecision` | query-only execution of a selected public decision and access on transcripts returned by the corresponding hearer of a checked description |
+| `Demonstrandum.Bridge.Safety` | coverage, preservation of result types and exclusion of faults for checked runs of code that makes no handle on handle-free inputs |
 | `Demonstrandum.Bridge.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
 | `Demonstrandum.Bridge.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects; and on one run, the game of soundness below the game in which the verifier does not reject, equal to it at a total verifier |
 | `Demonstrandum.Bridge.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Bridge.RandomOracle` | the single query and cache transition of a typed port |
 | `Demonstrandum.Bridge.Assembly` | the statement of an approved assembly read out, equality to the resolved model, the registry of an assembly at a request of names, refusal, and the routes of a valid assembly |
-| `Demonstrandum.Bridge.Coverage` | what the coverage of a goal fixes: no run of the generated verifier on values of its parameters ends with a fault, and a run of the generated prover ends with a value of its result type or a verdict |
+| `Demonstrandum.Bridge.Coverage` | what the coverage of a goal fixes: where the generated verifier makes no handle, no run of it on values of its parameters ends with a fault, and where the generated prover makes none, a run of it ends with a value of its result type or a verdict |
 | `Demonstrandum.Bridge.Generic` | the parts of the registry at their keys, the solver that the identity part builds for a reduction to a problem of the game's face, and the extractor that the straight-line part builds |
-| `Demonstrandum.Bridge.Total` | a run under a world ends with a stop only where the process does at some reply, so no run of code that the check of totality admits ends with a stop; a verifier that the check admits ends every run with a verdict at a model |
+| `Demonstrandum.Bridge.Total` | a run under a world ends with a stop only where the process does at some reply, so no run of code that the check of totality admits ends with a stop; a verifier that the check admits and that makes no handle ends every run with a verdict at a model |
 | `Demonstrandum.Bridge.Direct` | the step of a send in a model's world: the wire appends the payload to what was said |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
 | `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
@@ -253,7 +253,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Coins` | the uniform sampler of every coin type, from the samplers of the primitive coin types: a Boolean, a bounded natural with a positive bound, a primitive type, a sequence position by position and a tuple |
 | `Demonstrandum.Source.Hears` | the hearing of a description as a fold of its hearer, strict, at the interpreter's own nodes, which takes how a heard message is read, over universal values and over chunks of bytes; the hearing of a linked description; the bound of the values heard by a hearer of heard values, handles and draws, and by the public verifier of a linked description with such a hearer; a set of messages that every node rejects is rejected by every hearer and every linked description, so the public verifier of a linked description, heard at names from universal values, serves only the admitted labels |
 | `Demonstrandum.Source.Decides` | the decision of a description as a fold of the view of no role, calling the interpreter only at a computation of all roles, at a told check and at a call; the decision of a linked description |
-| `Demonstrandum.Source.Supported` | the class of descriptions: typed jointly, with a hearer whose calls reach children heard as they are called; owed, that the class projects to checked code for every group, the decision and the hearer |
+| `Demonstrandum.Source.Supported` | the class of descriptions: typed jointly, what fills them checked code that makes no handle, with a hearer whose calls reach children heard as they are called; owed, that the class projects to checked code for every group, the decision and the hearer |
 | `Demonstrandum.Source.Ties` | the steps of the ties between the folds and the code that projection gives (a node, statements, a branch, a loop, a call; a read of the transcript, a told check); owed, that the hearing and the decision of a description are the meanings of its hearer's and its decision's code |
 | `Demonstrandum.Source.Compose` | what a library exports: a linked description in hand with its typing, and the interaction computed from its folds, with its decision read as deciding; a loop of calls of a linked child at the value it carries is the iteration of the child, on the hearing and on the decision |
 | `Demonstrandum.Source.Total` | with the law of checked code and the law that code that cannot stop never stops, the hearer's code ends with a verdict, a decision that performs nothing gives its value where it does not reject, and a transcript that a hearer reaches reads at its type |

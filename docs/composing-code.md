@@ -117,19 +117,23 @@ and a table.
 
 For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/PublicDecision.lean),
 `Execution.run_selected` derives the restriction to queries and shows that the run
-preserves both the table and the service state. With the matching live verifier and
-a successful positioned hearing, `selectedDecision_issued` derives `ReadsFrom` for
-the returned view. Every handle used in a query was issued after the initial prefix,
+preserves both the table and the service state. With the matching live verifier of a
+checked description and a successful positioned hearing, `selectedDecision_issued` derives
+`ReadsFrom` for the returned view. Every handle used in a query was issued after the initial prefix,
 even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/PublicDecision.lean)
 uses programs retrieved from a checked store.
 
 More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Safety.lean)
-rules out a fault in the support of any checked entry run with the right number
-of static arguments, well-typed inputs without handles and the interface coverage
-checked by `Execution.covers`. This leaves rejection and stopping possible.
+rules out a fault in the support of any checked entry that makes no handle
+(`Resolved.makesNoHandle`), run with the right number of static arguments, well-typed
+inputs without handles and the interface coverage checked by `Execution.covers`. Checked
+code may hold a package that makes handles of its kind from names; the condition that no
+body in its reach makes one is asked beside the check, and the programs of a checked
+description hold it. This leaves rejection and stopping possible.
 Every successful return also reads at the declared result type.
-[Selected goals](selected-goals.md) supply the hypotheses of the theorem
-for the entries the game runs, including a proof returned by the prover.
+[Selected goals](selected-goals.md) supply the other hypotheses of the theorem
+for the entries the game runs, including a proof returned by the prover; that the
+generated code makes no handle is decided on the code.
 
 For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
 access proof. At a fixed view and table the query-only computation returns the value

@@ -46,13 +46,16 @@ form. So a kind is committed by the code of the package that provides it, and ev
 body holds only the handles that it was given.
 
 SKELETON: the data is real, and so are its canonical bytes and their reader
-(`Quod.Codec.Def`). Code in hand that holds a package that makes handles is not checked code,
-and a store does not bind such a package; what the package owes for the code under it to hold
-only permitted handles is stated (`Demonstrandum.Provenance.Owes`), and a run under a package
-that owes complies (`Demonstrandum.Provenance.runningOwed`). Owed: a provider of a kind in
-the library, with its proof of what it owes; the law of checked code at code in hand that
-holds such a package, where what the package owes is asked of the state that the code starts
-it from; the printing of the two expressions, which waits on the printer.
+(`Quod.Codec.Def`). Code in hand that holds a package that makes handles is checked code, and
+a store binds such a package. Whether no body in the reach of code in hand makes a handle is
+a condition of its own (`Resolved.makesNoHandle`), which the law of a handle's origin asks
+beside the check and which a checked description supplies for its programs
+(`Demonstrandum.Provenance.program_makesNoHandle`). What a package that makes handles owes for
+the code under it to hold only permitted handles is stated (`Demonstrandum.Provenance.Owes`),
+and a run under a package that owes complies (`Demonstrandum.Provenance.runningOwed`). Owed: a
+provider of a kind in the library, with its proof of what it owes; the law of a handle's origin
+at code in hand that holds such a package, where what the package owes is asked of the state
+that the code starts it from; the printing of the two expressions, which waits on the printer.
 -/
 
 namespace Quod.Datum

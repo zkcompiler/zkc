@@ -85,12 +85,17 @@ def Description.fits (v : Vocabulary) (n : Nat) (families : List Ty) (bindings :
 
 mutual
 
-/-- A description is executable only when every dependency was checked in program mode. -/
+/-- A description is executable only when every dependency was checked in program mode. No
+filler of its slots or of its packages makes a handle (`fillersMakeNoHandle`), and its own
+bodies make none, since a description provides no kind: so the programs that projection gives
+from a checked description make no handle
+(`Demonstrandum.Provenance.program_makesNoHandle`). -/
 def ResolvedDescription.checked (v : Vocabulary) : ResolvedDescription → Bool
   | .mk d n families bindings slots packages protocols =>
     v.holds d.vocabulary && passed d.check &&
     d.fits v n families bindings slots packages protocols &&
-    checkedAll v false slots && checkedPackages v false packages && checkedProtocols v protocols
+    checkedAll v false slots && checkedPackages v false packages &&
+    fillersMakeNoHandle slots && packagesMakeNoHandle packages && checkedProtocols v protocols
 
 def checkedProtocols (v : Vocabulary) : List (ResolvedDescription × List Size) → Bool
   | [] => true
@@ -160,7 +165,7 @@ theorem ResolvedDescription.typed_of_checked {v : Vocabulary} {d : ResolvedDescr
   cases d with
   | mk source n fs bs slots pkgs children =>
     simp only [checked, Bool.and_eq_true] at valid
-    have accepted := valid.1.1.1.1.2
+    obtain ⟨⟨⟨⟨⟨⟨⟨_, accepted⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := valid
     change source.typed = _
     cases h : source.typed with
     | ok => rfl

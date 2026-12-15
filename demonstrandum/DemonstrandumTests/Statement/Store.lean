@@ -239,7 +239,7 @@ example (first second : Nat) :
 example (first second : Nat) (initial final : model.world.State) :
     (.error .fault, final) ∉ support ((model.runs lookupEntry [2]
       [.sequence #[.nat first, .nat second], .nat 1]).run initial) := by
-  exact model.runs_no_fault initial false _ (by decide +kernel) _ _ rfl
+  exact model.runs_no_fault initial false _ (by decide +kernel) (by decide +kernel) _ _ rfl
     (by unfold ReadsAll; kernel_rfl) rfl rfl final
 
 -- Receiving in isolation has no route through the message table.

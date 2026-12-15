@@ -188,7 +188,8 @@ private def inspect (index : Indexed store) (v : Vocabulary) (valid : v.check = 
     match d with
     | .mk code n families bindings slots packages protocols =>
       let parts := both ok
-      let deps := both parts.1
+      let plain := both parts.1
+      let deps := both (both plain.1).1
       let lookup := atSite index v valid protocols parts.2 (edges index name)
         (actual_edges index bound)
       let (answer, last) := assemble code n families bindings slots packages

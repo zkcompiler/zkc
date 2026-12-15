@@ -231,6 +231,127 @@ theorem ResolvedPackage.signature_restrict (code : ResolvedPackage) :
     Package.signature, List.map_map]
   rfl
 
+/-! ## The restriction makes no handle where the code makes none -/
+
+mutual
+
+/-- Renaming the callees of a statement keeps whether it makes a handle. -/
+theorem Statement.makesNoHandle_renameCallees (slot package : Nat → Nat) :
+    (statement : Statement) →
+      (statement.renameCallees slot package).makesNoHandle = statement.makesNoHandle
+  | .call .. | .compute .. | .op .. | .exit _ => rfl
+  | .branch _ _ _ arms => by
+    rw [Statement.renameCallees, Statement.makesNoHandle, Statement.makesNoHandle,
+      Body.makesNoHandleAll_renameCalleesAll slot package arms]
+  | .loop _ _ _ _ _ _ body | .search _ _ _ _ _ _ body | .run _ body .. => by
+    rw [Statement.renameCallees, Statement.makesNoHandle, Statement.makesNoHandle,
+      Body.makesNoHandle_renameCallees slot package body]
+termination_by structural statement => statement
+
+/-- Renaming the callees of a body keeps whether it makes a handle. -/
+theorem Body.makesNoHandle_renameCallees (slot package : Nat → Nat) :
+    (body : Body) → (body.renameCallees slot package).makesNoHandle = body.makesNoHandle
+  | .mk statements _ => by
+    rw [Body.renameCallees, Body.makesNoHandle, Body.makesNoHandle,
+      Statement.makesNoHandleAll_renameCalleesAll slot package statements]
+termination_by structural body => body
+
+theorem Statement.makesNoHandleAll_renameCalleesAll (slot package : Nat → Nat) :
+    (statements : List Statement) →
+      Statement.makesNoHandleAll (Statement.renameCalleesAll slot package statements) =
+        Statement.makesNoHandleAll statements
+  | [] => rfl
+  | statement :: rest => by
+    rw [Statement.renameCalleesAll, Statement.makesNoHandleAll, Statement.makesNoHandleAll,
+      Statement.makesNoHandle_renameCallees slot package statement,
+      Statement.makesNoHandleAll_renameCalleesAll slot package rest]
+termination_by structural statements => statements
+
+theorem Body.makesNoHandleAll_renameCalleesAll (slot package : Nat → Nat) :
+    (bodies : List Body) →
+      Body.makesNoHandleAll (Body.renameCalleesAll slot package bodies) =
+        Body.makesNoHandleAll bodies
+  | [] => rfl
+  | body :: rest => by
+    rw [Body.renameCalleesAll, Body.makesNoHandleAll, Body.makesNoHandleAll,
+      Body.makesNoHandle_renameCallees slot package body,
+      Body.makesNoHandleAll_renameCalleesAll slot package rest]
+termination_by structural bodies => bodies
+
+end
+
+/-- A package restricted makes a handle where the package does. -/
+theorem Package.makesNoHandle_restrict (code : Package) :
+    code.restrict.makesNoHandle = code.makesNoHandle := by
+  simp only [Package.makesNoHandle, Package.restrict, List.all_map, Function.comp_def,
+    Body.makesNoHandle_renameCallees]
+
+/-- An item at a kept position is an item of the list. -/
+theorem mem_of_mem_pickPositions {α : Type} {kept : List Nat} {items : List α} {item : α}
+    (member : item ∈ pickPositions kept items) : item ∈ items := by
+  simp only [pickPositions, List.mem_filterMap] at member
+  obtain ⟨_, _, found⟩ := member
+  exact List.mem_of_getElem? found
+
+mutual
+
+/-- **Code in hand restricted makes no handle where the code makes none**: the restriction
+renames positions, keeps fillers and restricts them, and writes no expression. -/
+theorem Resolved.makesNoHandle_restrict :
+    (code : Resolved) → code.makesNoHandle = true → code.restrict.makesNoHandle = true
+  | .mk code _ _ _ slots packages, plain => by
+    simp only [Resolved.makesNoHandle, Bool.and_eq_true] at plain
+    obtain ⟨⟨body, slotsPlain⟩, packagesPlain⟩ := plain
+    simp only [Resolved.restrict, Resolved.makesNoHandle, Bool.and_eq_true]
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · rw [Def.restrict]
+      exact (Body.makesNoHandle_renameCallees _ _ _).trans body
+    · exact fillersMakeNoHandle_iff.mpr fun _ member =>
+        fillersMakeNoHandle_iff.mp (fillersMakeNoHandle_restrictAll slots slotsPlain) _
+          (mem_of_mem_pickPositions member)
+    · exact packagesMakeNoHandle_iff.mpr fun _ member =>
+        packagesMakeNoHandle_iff.mp (packagesMakeNoHandle_restrictPackages packages packagesPlain)
+          _ (mem_of_mem_pickPositions member)
+termination_by structural code => code
+
+/-- A package in hand restricted makes no handle where the package makes none. -/
+theorem ResolvedPackage.makesNoHandle_restrict :
+    (code : ResolvedPackage) → code.makesNoHandle = true → code.restrict.makesNoHandle = true
+  | .mk code _ _ _ slots packages, plain => by
+    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true] at plain
+    obtain ⟨⟨operations, slotsPlain⟩, packagesPlain⟩ := plain
+    simp only [ResolvedPackage.restrict, ResolvedPackage.makesNoHandle, Bool.and_eq_true]
+    refine ⟨⟨(Package.makesNoHandle_restrict code).trans operations, ?_⟩, ?_⟩
+    · exact fillersMakeNoHandle_iff.mpr fun _ member =>
+        fillersMakeNoHandle_iff.mp (fillersMakeNoHandle_restrictAll slots slotsPlain) _
+          (mem_of_mem_pickPositions member)
+    · exact packagesMakeNoHandle_iff.mpr fun _ member =>
+        packagesMakeNoHandle_iff.mp (packagesMakeNoHandle_restrictPackages packages packagesPlain)
+          _ (mem_of_mem_pickPositions member)
+termination_by structural code => code
+
+theorem fillersMakeNoHandle_restrictAll : (fillers : List (Resolved × List Size)) →
+    fillersMakeNoHandle fillers = true → fillersMakeNoHandle (restrictAll fillers) = true
+  | [], _ => rfl
+  | (filler, _) :: rest, plain => by
+    simp only [fillersMakeNoHandle, Bool.and_eq_true] at plain
+    simp only [restrictAll, fillersMakeNoHandle, Bool.and_eq_true]
+    exact ⟨filler.makesNoHandle_restrict plain.1, fillersMakeNoHandle_restrictAll rest plain.2⟩
+termination_by structural fillers => fillers
+
+theorem packagesMakeNoHandle_restrictPackages : (fillers : List (ResolvedPackage × List Size)) →
+    packagesMakeNoHandle fillers = true →
+      packagesMakeNoHandle (restrictPackages fillers) = true
+  | [], _ => rfl
+  | (filler, _) :: rest, plain => by
+    simp only [packagesMakeNoHandle, Bool.and_eq_true] at plain
+    simp only [restrictPackages, packagesMakeNoHandle, Bool.and_eq_true]
+    exact ⟨filler.makesNoHandle_restrict plain.1,
+      packagesMakeNoHandle_restrictPackages rest plain.2⟩
+termination_by structural fillers => fillers
+
+end
+
 end
 
 end Quod.Datum

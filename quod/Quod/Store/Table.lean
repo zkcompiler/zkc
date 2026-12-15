@@ -16,9 +16,13 @@ dependencies are recovered from their certificates. For a description this inclu
 every protocol slot, before any choice of roles. Definitions and packages have no
 such slots.
 
-A package that makes handles passes its check as an item, but is not bound: code in hand
-that held it would not be checked code (`ResolvedPackage.checked`), and the binding is
-refused with the error of a provider's expression.
+A package that makes handles is bound like any other, and code in hand that holds it is checked
+code. A description is not bound where a filler of its slots or of its packages makes a
+handle: the check of a description in hand asks that none does
+(`ResolvedDescription.checked`), and the binding is refused with the error of a provider's
+expression. Each bound definition and package records whether no body in its reach makes a
+handle, computed once from its own code and what its fillers record, so that the answer for
+a description does not walk the expansion of shared fillers.
 
 The assembly functions consume a walk. Their binding guarantees are conditional
 on that walk coming from the store at the requested root.
@@ -54,11 +58,29 @@ end
 
 namespace Store
 
+/-- Checked code with whether no body in its reach makes a handle. -/
+private structure Certified (α : Type) (checked : α → Prop) (makesNoHandle : α → Bool) where
+  val : α
+  property : checked val
+  plain : Bool
+  plain_eq : makesNoHandle val = plain
+
+/-- Two certified entries of the same code are the same: the record is fixed by the code. -/
+private theorem Certified.ext {α : Type} {checked : α → Prop} {makesNoHandle : α → Bool}
+    {first second : Certified α checked makesNoHandle} (same : first.val = second.val) :
+    first = second := by
+  obtain ⟨val, _, _, firstPlain⟩ := first
+  obtain ⟨_, _, _, secondPlain⟩ := second
+  cases same
+  cases firstPlain
+  cases secondPlain
+  rfl
+
 private abbrev Definition (v : Vocabulary) (statement : Bool) :=
-  {code : Resolved // code.checked v statement = true}
+  Certified Resolved (·.checked v statement = true) Resolved.makesNoHandle
 
 private abbrev PackageInstance (v : Vocabulary) (statement : Bool) :=
-  {code : ResolvedPackage // code.checked v statement = true}
+  Certified ResolvedPackage (·.checked v statement = true) ResolvedPackage.makesNoHandle
 
 private abbrev ProtocolInstance (v : Vocabulary) :=
   {code : ResolvedDescription // code.checked v = true}
@@ -107,17 +129,42 @@ private def getProtocol (table : Table v statement) (name : Digest) :
 private def filled {α : Type} {p : α → Prop} (entry : Subtype p × List Size) : α × List Size :=
   (entry.1.val, entry.2)
 
+private def Certified.filled {α : Type} {checked : α → Prop} {makesNoHandle : α → Bool}
+    (entry : Certified α checked makesNoHandle × List Size) : α × List Size :=
+  (entry.1.val, entry.2)
+
+/-- Whether every entry of a list records that no body in its reach makes a handle. -/
+private def allPlain {α : Type} {checked : α → Prop} {makesNoHandle : α → Bool}
+    (entries : List (Certified α checked makesNoHandle × List Size)) : Bool :=
+  entries.all (·.1.plain)
+
 private theorem slots_checked (slots : List (Definition v statement × List Size)) :
-    checkedAll v statement (slots.map filled) = true := by
+    checkedAll v statement (slots.map Certified.filled) = true := by
   induction slots with
   | nil => rfl
-  | cons first _ ih => simp [filled, checkedAll, first.1.property, ih]
+  | cons first _ ih => simp [Certified.filled, checkedAll, first.1.property, ih]
 
 private theorem packages_checked (packages : List (PackageInstance v statement × List Size)) :
-    checkedPackages v statement (packages.map filled) = true := by
+    checkedPackages v statement (packages.map Certified.filled) = true := by
   induction packages with
   | nil => rfl
-  | cons first _ ih => simp [filled, checkedPackages, first.1.property, ih]
+  | cons first _ ih => simp [Certified.filled, checkedPackages, first.1.property, ih]
+
+private theorem slots_plain (slots : List (Definition v statement × List Size)) :
+    fillersMakeNoHandle (slots.map Certified.filled) = allPlain slots := by
+  induction slots with
+  | nil => rfl
+  | cons first _ ih =>
+    rw [allPlain] at ih
+    simp [Certified.filled, fillersMakeNoHandle, allPlain, first.1.plain_eq, ih]
+
+private theorem packages_plain (packages : List (PackageInstance v statement × List Size)) :
+    packagesMakeNoHandle (packages.map Certified.filled) = allPlain packages := by
+  induction packages with
+  | nil => rfl
+  | cons first _ ih =>
+    rw [allPlain] at ih
+    simp [Certified.filled, packagesMakeNoHandle, allPlain, first.1.plain_eq, ih]
 
 private theorem protocols_checked (protocols : List (ProtocolInstance v × List Size)) :
     checkedProtocols v (protocols.map filled) = true := by
@@ -136,8 +183,8 @@ private def bind (table : Table v statement) (name : Digest) (item : Linked) :
   let source ← dependency table item.item
   let slots ← item.slots.mapM (useEdge (getDefinition table))
   let packages ← item.packages.mapM (useEdge (getPackage table))
-  let definitions := slots.map filled
-  let providers := packages.map filled
+  let definitions := slots.map Certified.filled
+  let providers := packages.map Certified.filled
   let fits (header : Header) :=
     header.fits v item.naturals item.families item.interfaces definitions providers
   match source with
@@ -147,29 +194,35 @@ private def bind (table : Table v statement) (name : Digest) (item : Linked) :
       return .instanceOf ⟨.mk code item.naturals item.families item.interfaces
         definitions providers, by
           simp only [Resolved.checked, Bool.and_eq_true]
-          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩⟩
+          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩,
+        code.body.makesNoHandle && allPlain slots && allPlain packages, by
+          rw [Resolved.makesNoHandle, slots_plain, packages_plain]⟩
     else throw (.bindings name)
   | .package code holds checks =>
     unless item.protocols.isEmpty do throw (.protocols name)
-    if plain : code.makesNoHandle then
-      if ok : fits code.toHeader then
-        return .packageOf ⟨.mk code item.naturals item.families item.interfaces
-          definitions providers, by
-            simp only [ResolvedPackage.checked, Bool.and_eq_true]
-            exact ⟨⟨⟨⟨⟨holds, checks⟩, plain⟩, ok⟩, slots_checked slots⟩,
-              packages_checked packages⟩⟩
-      else throw (.bindings name)
-    else throw (.code name (.provider "handle"))
+    if ok : fits code.toHeader then
+      return .packageOf ⟨.mk code item.naturals item.families item.interfaces
+        definitions providers, by
+          simp only [ResolvedPackage.checked, Bool.and_eq_true]
+          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩,
+        code.makesNoHandle && allPlain slots && allPlain packages, by
+          rw [ResolvedPackage.makesNoHandle, slots_plain, packages_plain]⟩
+    else throw (.bindings name)
   | .description d holds checks =>
     if mode : statement = false then
       let protocols ← item.protocols.mapM (useEdge (getProtocol table))
       let children := protocols.map filled
       if ok : d.fits v item.naturals item.families item.interfaces definitions providers children then
-        return .protocolOf mode ⟨.mk d item.naturals item.families item.interfaces
-          definitions providers children, by
-            simp only [ResolvedDescription.checked, Bool.and_eq_true]
-            exact ⟨⟨⟨⟨⟨holds, checks⟩, ok⟩, by rw [← mode]; exact slots_checked slots⟩,
-              by rw [← mode]; exact packages_checked packages⟩, protocols_checked protocols⟩⟩
+        if plain : allPlain slots && allPlain packages then
+          return .protocolOf mode ⟨.mk d item.naturals item.families item.interfaces
+            definitions providers children, by
+              simp only [Bool.and_eq_true] at plain
+              simp only [ResolvedDescription.checked, Bool.and_eq_true]
+              exact ⟨⟨⟨⟨⟨⟨⟨holds, checks⟩, ok⟩, by rw [← mode]; exact slots_checked slots⟩,
+                by rw [← mode]; exact packages_checked packages⟩,
+                (slots_plain slots).trans plain.1⟩, (packages_plain packages).trans plain.2⟩,
+                protocols_checked protocols⟩⟩
+        else throw (.code name (.provider "handle"))
       else throw (.bindings name)
     else throw (.protocolInStatement name)
   | _ => throw (.wrongKind item.item .openCode)
@@ -207,7 +260,8 @@ private def remember (table : Table v statement) (pair : Digest × Item) :
 public def assembleDefinition (v : Vocabulary) (statement : Bool) (entry : Digest) (walk : Walk) :
     Except LinkError {d : Resolved // d.checked v statement = true} := do
   let table ← walk.finished.foldlM remember (∅ : Table v statement)
-  getDefinition table entry
+  let found ← getDefinition table entry
+  return ⟨found.val, found.property⟩
 
 /-- Build a protocol environment from a completed walk, always in program mode. -/
 public def assembleDescription (v : Vocabulary) (entry : Digest) (walk : Walk) :
@@ -283,7 +337,7 @@ private theorem read_cons {α : Type} {get : Digest → Except LinkError α}
 private theorem Valid.slots (valid : Valid store table) {edges : List Filler}
     {slots : List (Definition v statement × List Size)}
     (read : edges.mapM (useEdge (getDefinition table)) = .ok slots) :
-    store.BindsSlots edges (slots.map filled) := by
+    store.BindsSlots edges (slots.map Certified.filled) := by
   induction edges generalizing slots with
   | nil => cases read; exact .nil
   | cons _ _ ih =>
@@ -293,7 +347,7 @@ private theorem Valid.slots (valid : Valid store table) {edges : List Filler}
 private theorem Valid.packages (valid : Valid store table) {edges : List Filler}
     {packages : List (PackageInstance v statement × List Size)}
     (read : edges.mapM (useEdge (getPackage table)) = .ok packages) :
-    store.BindsPackages edges (packages.map filled) := by
+    store.BindsPackages edges (packages.map Certified.filled) := by
   induction edges generalizing packages with
   | nil => cases read; exact .nil
   | cons _ _ ih =>
@@ -336,18 +390,18 @@ private theorem Valid.binding (valid : Valid store table) {item : Linked} {node 
     split at done
     · rename_i allowed
       have closed : item.protocols = [] := by simpa using allowed
-      split at done
-      · split at done <;> cases done
-        exact Provides.bind raw openItem closed calls uses
-      · cases done
+      split at done <;> cases done
+      exact Provides.bind raw openItem closed calls uses
     · contradiction
   | description =>
     dsimp only at done
     split at done
     · obtain ⟨_, protocols, final⟩ := ok_bind done
       have children := valid.protocols protocols
-      split at final <;> cases final
-      exact Describes.bind raw openItem calls uses children
+      split at final
+      · split at final <;> cases final
+        exact Describes.bind raw openItem calls uses children
+      · cases final
     · contradiction
 
 private theorem Valid.finish (valid : Valid store table) {item : Item} {node : Node v statement}
@@ -390,7 +444,9 @@ public theorem defines_of_assembly {entry : Digest} {walk : Walk}
     {code : {d : Resolved // d.checked v statement = true}}
     (found : store.walk entry = .ok walk) (built : assembleDefinition v statement entry walk = .ok code) :
     store.Defines entry code.val := by
-  obtain ⟨_, populated, chosen⟩ := ok_bind built
+  obtain ⟨_, populated, rest⟩ := ok_bind built
+  obtain ⟨_, chosen, returned⟩ := ok_bind rest
+  cases returned
   have empty : Valid store (∅ : Table v statement) := by simp [Valid]
   have known := (coverage found).unique
   exact (empty.fold (fun pair member =>
@@ -425,7 +481,7 @@ private theorem slots_of_bindings {edges : List Filler} {slots : List (Resolved 
     (∀ edge ∈ edges, Known store v statement edge.item) ∧
     ∀ table : Table v statement, (∀ edge ∈ edges, Cached store table edge.item) →
       ∃ actual, edges.mapM (useEdge (getDefinition table)) = .ok actual ∧
-        actual.map filled = slots := by
+        actual.map Certified.filled = slots := by
   induction edges generalizing slots with
   | nil =>
     cases calls
@@ -435,15 +491,16 @@ private theorem slots_of_bindings {edges : List Filler} {slots : List (Resolved 
     | @cons _ code _ _ here tail =>
       rw [checkedAll, Bool.and_eq_true] at checks
       obtain ⟨known, later⟩ := ih tail checks.2
-      let node : Node v statement := .instanceOf ⟨code, checks.1⟩
+      let entry : Definition v statement := ⟨code, checks.1, code.makesNoHandle, rfl⟩
+      let node : Node v statement := .instanceOf entry
       refine ⟨List.forall_mem_cons.mpr ⟨⟨node, here⟩, known⟩, ?_⟩
       intro table cached
       rw [List.forall_mem_cons] at cached
       obtain ⟨actual, read, result⟩ := later table cached.2
-      have head : getDefinition table edge.item = .ok ⟨code, checks.1⟩ := by
+      have head : getDefinition table edge.item = .ok entry := by
         rw [getDefinition, cached.1 node here]
         rfl
-      refine ⟨(⟨code, checks.1⟩, edge.leading) :: actual, ?_, ?_⟩
+      refine ⟨(entry, edge.leading) :: actual, ?_, ?_⟩
       · rw [List.mapM_cons, read, useEdge, head]
         rfl
       · rw [List.map_cons, result]
@@ -455,7 +512,7 @@ private theorem packages_of_bindings {edges : List Filler} {packages : List (Res
     (∀ edge ∈ edges, Known store v statement edge.item) ∧
     ∀ table : Table v statement, (∀ edge ∈ edges, Cached store table edge.item) →
       ∃ actual, edges.mapM (useEdge (getPackage table)) = .ok actual ∧
-        actual.map filled = packages := by
+        actual.map Certified.filled = packages := by
   induction edges generalizing packages with
   | nil =>
     cases uses
@@ -465,15 +522,16 @@ private theorem packages_of_bindings {edges : List Filler} {packages : List (Res
     | @cons _ code _ _ here tail =>
       rw [checkedPackages, Bool.and_eq_true] at checks
       obtain ⟨known, later⟩ := ih tail checks.2
-      let node : Node v statement := .packageOf ⟨code, checks.1⟩
+      let entry : PackageInstance v statement := ⟨code, checks.1, code.makesNoHandle, rfl⟩
+      let node : Node v statement := .packageOf entry
       refine ⟨List.forall_mem_cons.mpr ⟨⟨node, here⟩, known⟩, ?_⟩
       intro table cached
       rw [List.forall_mem_cons] at cached
       obtain ⟨actual, read, result⟩ := later table cached.2
-      have head : getPackage table edge.item = .ok ⟨code, checks.1⟩ := by
+      have head : getPackage table edge.item = .ok entry := by
         rw [getPackage, cached.1 node here]
         rfl
-      refine ⟨(⟨code, checks.1⟩, edge.leading) :: actual, ?_, ?_⟩
+      refine ⟨(entry, edge.leading) :: actual, ?_, ?_⟩
       · rw [List.mapM_cons, read, useEdge, head]
         rfl
       · rw [List.map_cons, result]
@@ -562,7 +620,8 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
     cases expected with
     | @bind _ item body slots packages protocols found source calls uses children =>
       simp only [ResolvedDescription.checked, Bool.and_eq_true] at checks
-      obtain ⟨⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩, childChecks⟩ := checks
+      obtain ⟨⟨⟨⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩, slotsPlain⟩,
+        packagesPlain⟩, childChecks⟩ := checks
       obtain ⟨slotNodes, loadSlots⟩ := slots_of_bindings calls slotChecks
       obtain ⟨packageNodes, loadPackages⟩ := packages_of_bindings uses packageChecks
       obtain ⟨childNodes, loadProtocols⟩ := protocols_of_bindings (statement := false) rfl children childChecks
@@ -571,15 +630,21 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
         ⟨⟨openItem, source⟩, slotNodes, packageNodes, childNodes⟩, ?_⟩
       intro table cached
       obtain ⟨openHere, slotsHere, packagesHere, protocolsHere⟩ := (allChildren _).mp cached
-      obtain ⟨_, readSlots, slotsEq⟩ := loadSlots table slotsHere
-      obtain ⟨_, readPackages, packagesEq⟩ := loadPackages table packagesHere
+      obtain ⟨actualSlots, readSlots, slotsEq⟩ := loadSlots table slotsHere
+      obtain ⟨actualPackages, readPackages, packagesEq⟩ := loadPackages table packagesHere
       obtain ⟨_, readProtocols, protocolsEq⟩ := loadProtocols table protocolsHere
+      have slotsFlag : allPlain actualSlots = true := by
+        rw [← slots_plain, slotsEq]
+        exact slotsPlain
+      have packagesFlag : allPlain actualPackages = true := by
+        rw [← packages_plain, packagesEq]
+        exact packagesPlain
       simp only [finish, bind, openHere openItem source, readSlots, readPackages,
         readProtocols, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, protocolsEq, fits,
-        ↓reduceDIte]
+        slotsFlag, packagesFlag, Bool.and_self, ↓reduceDIte]
       rfl
   | instanceOf code =>
-    obtain ⟨_, checks⟩ := code
+    obtain ⟨_, checks, _, plainEq⟩ := code
     cases expected with
     | @bind _ item body slots packages found source closed calls uses =>
       simp only [Resolved.checked, Bool.and_eq_true] at checks
@@ -596,13 +661,13 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
       simp only [finish, bind, closed, List.isEmpty_nil, ↓reduceIte, openHere openItem source,
         readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, fits,
         ↓reduceDIte]
-      rfl
+      exact congrArg _ (congrArg _ (Certified.ext rfl))
   | packageOf code =>
-    obtain ⟨_, checks⟩ := code
+    obtain ⟨_, checks, _, plainEq⟩ := code
     cases expected with
     | @bind _ item body slots packages found source closed calls uses =>
       simp only [ResolvedPackage.checked, Bool.and_eq_true] at checks
-      obtain ⟨⟨⟨⟨⟨holds, checked⟩, plain⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
+      obtain ⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
       obtain ⟨slotNodes, loadSlots⟩ := slots_of_bindings calls slotChecks
       obtain ⟨packageNodes, loadPackages⟩ := packages_of_bindings uses packageChecks
       let openItem : Node v statement := .package body holds checked
@@ -613,9 +678,9 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
       obtain ⟨_, readSlots, slotsEq⟩ := loadSlots table slotsHere
       obtain ⟨_, readPackages, packagesEq⟩ := loadPackages table packagesHere
       simp only [finish, bind, closed, List.isEmpty_nil, ↓reduceIte, openHere openItem source,
-        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, plain, fits,
+        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, fits,
         ↓reduceDIte]
-      rfl
+      exact congrArg _ (congrArg _ (Certified.ext rfl))
 
 private theorem Known.below {entry : Digest} (root : Known store v statement entry)
     (path : store.Reachable entry name) : Known store v statement name := by
@@ -704,7 +769,7 @@ public theorem assemble_definition_complete {entry : Digest} {code : Resolved}
     (bound : store.Defines entry code) (checks : code.checked v statement = true) :
     ∃ result, store.walk entry = .ok result ∧
       assembleDefinition v statement entry result = .ok ⟨code, checks⟩ := by
-  let root : Node v statement := .instanceOf ⟨code, checks⟩
+  let root : Node v statement := .instanceOf ⟨code, checks, code.makesNoHandle, rfl⟩
   have good : Known store v statement entry := ⟨root, bound⟩
   obtain ⟨result, table, walked, built, cached⟩ := ready_cache good bound.accessible
   have chosen : assembleDefinition v statement entry result = .ok ⟨code, checks⟩ := by

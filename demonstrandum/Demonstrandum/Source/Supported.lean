@@ -42,12 +42,13 @@ mutual
 the joint typing of each description of the tree (`Description.typed`) in the place of its
 check, which also checks the programs that projection gives. The vocabulary holds the
 description's, the description is typed, its instance fits, and what fills its slots and
-packages is checked code. -/
+packages is checked code that makes no handle. -/
 def typedTree (v : Vocabulary) : ResolvedDescription → Bool
   | .mk d n families bindings slots packages protocols =>
     v.holds d.vocabulary && passed d.typed &&
     d.fits v n families bindings slots packages protocols &&
-    checkedAll v false slots && checkedPackages v false packages && typedTrees v protocols
+    checkedAll v false slots && checkedPackages v false packages &&
+    fillersMakeNoHandle slots && packagesMakeNoHandle packages && typedTrees v protocols
 
 /-- Whether every linked child is checked jointly. -/
 def typedTrees (v : Vocabulary) : List (ResolvedDescription × List Size) → Bool

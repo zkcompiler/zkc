@@ -1,6 +1,8 @@
 module
 
 import Demonstrandum.Semantics.Checked.HandleOrigin
+import Demonstrandum.Semantics.Checked.EffectBound
+import Demonstrandum.Semantics.Checked.Law
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 import QuodTests.Datum.Check.Provider
@@ -10,13 +12,16 @@ import QuodTests.Datum.Check.Provider
 
 The provider of `QuodTests.Datum.Check.Provider` at an interpretation: code under it receives
 twice, holds the handles named 0 and 1, and its query through the second reads what the
-provider holds at 1. The provider makes handles, so the law of a handle's origin for checked
-code does not reach code that holds it. What the provider owes instead is proved of it, at the
+provider holds at 1. The code in hand that holds the provider is checked code, so its meaning
+is safe and within its operations by the laws of checked code. It makes handles, so the law of
+a handle's origin, which asks that no body in the reach of the code makes one, does not reach
+it, and its conclusion fails there. What the provider owes instead is proved of it, at the
 names of the kind from any natural on and the states whose count is at least that natural;
 code under it complies by the law of a package that owes, and so does the code in hand that
 runs it, from the count 0. The law of a checked package's safety takes the package's own
 check, so it reaches the provider. The relay, which passes the queries of the kind on outward
-and makes no handle, is reached by the law of checked code as it is.
+and makes no handle, is reached by the law of a handle's origin; so is code under a package of
+declared operations only, and every program of a checked description.
 -/
 
 namespace DemonstrandumTests.Semantics.Checked.Provider
@@ -202,8 +207,8 @@ def userEnvironment : Environment counting :=
 
 /-- **The code that holds the provider complies**, at the names of the kind from 0 on: its run
 starts the provider from the count 0, where the provider's invariant holds, and the provider
-owes the predicate there. The law of checked code does not reach this code, since it holds a
-package that makes handles. -/
+owes the predicate there. The law of a handle's origin does not reach this code, since a body
+in its reach makes handles. -/
 theorem user_complies :
     Provenance.Complies (permitted 0) (Provenance.Known (permitted 0))
       (meaning counting userInHand [] []) := by
@@ -233,6 +238,32 @@ theorem user_complies :
       cases found
       exact known
 
+/-! ## The laws of checked code at the code that holds the provider -/
+
+-- The code in hand that holds the provider is checked code: its run at no natural and no value
+-- does not fault, and gives a value that reads at its result type.
+example : Safe counting (keyed counting userInHand.signature.interface.keys)
+    (Reads counting (userInHand.signature.result.eval [] [] []))
+    (meaning counting userInHand [] []) :=
+  meaning_safe counting false userInHand (by decide +kernel) [] [] rfl rfl
+
+-- Every operation that it performs, at any naturals and values, is one of its interface.
+example (sizes : List Nat) (values : List (Val carrier)) :
+    Effects.Only userInHand.signature.interface.keys (meaning counting userInHand sizes values) :=
+  Effects.of_checked counting false userInHand (by decide +kernel) sizes values
+
+-- The law of a handle's origin asks that no body in its reach makes a handle, which is false
+-- here; and its conclusion fails: at the predicate that permits no name, at no value, the code
+-- gives the handles named 0 and 1.
+example : userInHand.makesNoHandle = false := by decide +kernel
+example : ¬ Provenance.Keeps (fun _ _ => False) (meaning counting userInHand) := by
+  intro keeps
+  have run := keeps [] [] trivial
+  rw [show meaning counting userInHand [] [] =
+      pure (.tuple [.tuple [named 0, named 1, .bool true],
+        .tuple [.nat 2, .tuple [.bool false, .bool true]]]) by kernel_rfl] at run
+  exact run.1.1
+
 /-! ## The provider's safety -/
 
 -- The provider is safe at its signature: the law of a checked package takes the package's
@@ -245,10 +276,10 @@ example :
 
 /-! ## The relay -/
 
--- The relay provides the queries of the kind and makes no handle, so code in hand that holds
--- it is checked code, and the law of checked code holds of it at every predicate.
+-- The relay provides the queries of the kind and makes no handle, and neither does code in hand
+-- that holds it, so the law of a handle's origin holds of that code at every predicate.
 example (P : OracleLabel → Nat → Prop) : Provenance.Keeps P (meaning counting askerInHand) :=
-  Provenance.of_checked counting false askerInHand (by decide +kernel)
+  Provenance.of_checked counting false askerInHand (by decide +kernel) (by decide +kernel)
 
 -- Installed at values that hold permitted names only, the relay owes every predicate under no
 -- invariant of its state: what a package that answers within the predicate owes.
@@ -256,8 +287,8 @@ example (P : OracleLabel → Nat → Prop) (sizes : List Nat) (values : List (Va
     (handler : PackageHandler counting) (known : Provenance.Knows P values)
     (installed : packageMeaning counting relayInHand sizes values = .ok handler) :
     Provenance.Owes P (fun _ => True) handler :=
-  (Provenance.handled counting false relayInHand (by decide +kernel) sizes values handler known
-    installed).owes
+  (Provenance.handled counting false relayInHand (by decide +kernel) (by decide +kernel) sizes
+    values handler known installed).owes
 
 /-! ## Packages and bodies that make no handle -/
 
@@ -270,5 +301,28 @@ example : receiveTwice.makesNoHandle = true :=
   Provenance.checkBody_makesNoHandle (place := user.place false) rfl
     (allow := ⟨[.ofKind flag.key .receive, .ofKind flag.key .query], []⟩) (n := 0) (ctx := [])
     (t := .tuple [flagHandle, flagHandle, .bool]) receiveTwice (by kernel_rfl)
+
+-- Checked code in hand whose reach holds no package with an operation of a kind makes no
+-- handle, and the law of a handle's origin holds of it.
+example : tickingInHand.makesNoHandle = true :=
+  Provenance.makesNoHandle_of_checked (v := vocabulary) (statement := false) tickingInHand
+    (by decide +kernel) (by decide +kernel)
+example (P : OracleLabel → Nat → Prop) : Provenance.Keeps P (meaning counting tickingInHand) :=
+  Provenance.of_checked counting false tickingInHand (by decide +kernel)
+    (Provenance.makesNoHandle_of_checked (v := vocabulary) (statement := false) tickingInHand
+      (by decide +kernel) (by decide +kernel))
+
+/-! ## The programs of a checked description -/
+
+-- The description whose slot the code under the relay fills is checked, so every program that
+-- projection gives from it makes no handle, and so does the program of every role.
+example (request : Request) (code : Resolved)
+    (selected : (describedWith askerInHand).program? vocabulary request = some code) :
+    code.makesNoHandle = true :=
+  Provenance.program_makesNoHandle (by decide +kernel) selected
+example (request : Request) (code : Resolved)
+    (selected : (describedWith askerInHand).roleProgram? vocabulary request = some code) :
+    code.makesNoHandle = true :=
+  Provenance.roleProgram_makesNoHandle (by decide +kernel) selected
 
 end DemonstrandumTests.Semantics.Checked.Provider

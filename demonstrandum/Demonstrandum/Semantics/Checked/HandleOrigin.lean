@@ -3,6 +3,7 @@ module
 import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package
+public import Quod.Description.Role
 
 /-!
 # Handle provenance for checked code
@@ -15,10 +16,13 @@ unsuccessful executions.
 Only the body of a package's operation of a kind may make a handle of that kind from a name.
 A place that provides no kind refuses the expression by the check, so a body checked there
 makes none (`checkBody_makesNoHandle`), and a checked package that provides no operation of a
-kind makes none (`makesNoHandle_of_check`). Checked code in hand holds no package that makes
-one (`Quod.Datum.ResolvedPackage.checked`), so the law below needs no hypothesis beyond the
-check. What a package that makes handles owes, for the code under it to comply, is
-`Provenance.Owes`.
+kind makes none (`makesNoHandle_of_check`). Code in hand that holds a package that makes
+handles is checked code, so the law below takes, beside the check, that no body in the reach
+of the code makes a handle (`Quod.Datum.Resolved.makesNoHandle`). That holds of checked code
+in hand whose reach holds no package with an operation of a kind (`makesNoHandle_of_checked`),
+and of every program that projection gives from a checked description, which asks it of what
+fills its slots and packages (`program_makesNoHandle`, `roleProgram_makesNoHandle`). What a
+package that makes handles owes, for the code under it to comply, is `Provenance.Owes`.
 -/
 
 namespace Demonstrandum.Provenance
@@ -137,6 +141,181 @@ theorem makesNoHandle_of_check {package : Package} {statement : Bool}
   show declaration.key.kind? = none
   rw [Vocabulary.operationInScope?_key found]
   simpa using List.all_eq_true.mp declaredOnly _ member
+
+/-- The body of a definition that passes its check makes no handle: it stands where no kind
+is provided. -/
+theorem defMakesNoHandle_of_check {code : Def} {statement : Bool}
+    (checked : code.check statement = .ok ()) : code.body.makesNoHandle = true := by
+  obtain ⟨_, _, checked⟩ := ok_of_bind checked
+  obtain ⟨_, _, checked⟩ := ok_of_bind checked
+  obtain ⟨_, body, _⟩ := ok_of_bind checked
+  exact checkBody_makesNoHandle rfl _ body
+
+end
+
+/- Code in hand makes no handle where no package in its reach provides a kind, and so does
+every program of a checked description. -/
+section
+
+variable {v : Vocabulary} {statement : Bool}
+
+mutual
+
+/-- **Checked code in hand whose reach provides no kind makes no handle**: each definition in
+its reach passes its check where no kind is provided, and so does each operation of each
+package in its reach. -/
+theorem makesNoHandle_of_checked : (code : Resolved) → code.checked v statement = true →
+    code.providesNoKind = true → code.makesNoHandle = true
+  | .mk _ _ _ _ slots packages, valid, declared => by
+    simp only [Resolved.checked, Bool.and_eq_true] at valid
+    obtain ⟨⟨⟨⟨_, checked⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := valid
+    simp only [Resolved.providesNoKind, Bool.and_eq_true] at declared
+    simp only [Resolved.makesNoHandle, Bool.and_eq_true]
+    exact ⟨⟨defMakesNoHandle_of_check (ok_of_passed checked),
+      fillersMakeNoHandle_of_checked slots slotsChecked declared.1⟩,
+      packagesMakeNoHandle_of_checked packages packagesChecked declared.2⟩
+termination_by structural code => code
+
+/-- A checked package in hand whose reach provides no kind makes no handle. -/
+theorem packageMakesNoHandle_of_checked : (code : ResolvedPackage) →
+    code.checked v statement = true → code.providesNoKind = true → code.makesNoHandle = true
+  | .mk _ _ _ _ slots packages, valid, declared => by
+    simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
+    obtain ⟨⟨⟨⟨_, checked⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := valid
+    simp only [ResolvedPackage.providesNoKind, Bool.and_eq_true] at declared
+    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true]
+    exact ⟨⟨makesNoHandle_of_check (ok_of_passed checked) declared.1.1,
+      fillersMakeNoHandle_of_checked slots slotsChecked declared.1.2⟩,
+      packagesMakeNoHandle_of_checked packages packagesChecked declared.2⟩
+termination_by structural code => code
+
+theorem fillersMakeNoHandle_of_checked : (fillers : List (Resolved × List Size)) →
+    checkedAll v statement fillers = true → fillersProvideNoKind fillers = true →
+      fillersMakeNoHandle fillers = true
+  | [], _, _ => rfl
+  | (filler, _) :: rest, valid, declared => by
+    rw [checkedAll, Bool.and_eq_true] at valid
+    rw [fillersProvideNoKind, Bool.and_eq_true] at declared
+    rw [fillersMakeNoHandle, Bool.and_eq_true]
+    exact ⟨makesNoHandle_of_checked filler valid.1 declared.1,
+      fillersMakeNoHandle_of_checked rest valid.2 declared.2⟩
+termination_by structural fillers => fillers
+
+theorem packagesMakeNoHandle_of_checked : (fillers : List (ResolvedPackage × List Size)) →
+    checkedPackages v statement fillers = true → packagesProvideNoKind fillers = true →
+      packagesMakeNoHandle fillers = true
+  | [], _, _ => rfl
+  | (filler, _) :: rest, valid, declared => by
+    rw [checkedPackages, Bool.and_eq_true] at valid
+    rw [packagesProvideNoKind, Bool.and_eq_true] at declared
+    rw [packagesMakeNoHandle, Bool.and_eq_true]
+    exact ⟨packageMakesNoHandle_of_checked filler valid.1 declared.1,
+      packagesMakeNoHandle_of_checked rest valid.2 declared.2⟩
+termination_by structural fillers => fillers
+
+end
+
+/-- Every value of a list that a map in a computation that may end gives is the image of an
+item of the list. -/
+theorem mem_of_mapM_ok {α β ε : Type} {f : α → Except ε β} :
+    {items : List α} → {values : List β} → items.mapM f = .ok values →
+      ∀ value ∈ values, ∃ item ∈ items, f item = .ok value
+  | [], _, done, value, member => by
+    rw [List.mapM_nil] at done
+    cases done
+    cases member
+  | item :: items, _, done, value, member => by
+    rw [List.mapM_cons] at done
+    obtain ⟨first, made, rest⟩ := ok_of_bind done
+    obtain ⟨others, madeOthers, final⟩ := ok_of_bind rest
+    cases final
+    rcases List.mem_cons.mp member with rfl | member
+    · exact ⟨item, List.mem_cons_self, made⟩
+    · obtain ⟨other, inside, image⟩ := mem_of_mapM_ok madeOthers value member
+      exact ⟨other, List.mem_cons_of_mem _ inside, image⟩
+
+/-- A call that projection binds is the code that the view of its protocol gives at the call's
+request. -/
+theorem view_of_bind {children : List (ProtocolView × List Size)} {call : ProjectedCall}
+    {bound : Resolved × List Size} (made : call.bind children = .ok bound) :
+    ∃ view leading, children[call.site.protocol]? = some (view, leading) ∧
+      view call.request = .ok bound.1 := by
+  unfold ProjectedCall.bind at made
+  split at made
+  · rename_i view leading found
+    obtain ⟨code, emitted, final⟩ := ok_of_bind made
+    cases final
+    exact ⟨view, leading, found, emitted⟩
+  · cases made
+
+mutual
+
+/-- **The code that projection gives from a checked description makes no handle**, where it
+is checked: its definition passes its check where no kind is provided, what fills the slots
+and packages of the description makes none by the check of the description, and each call of a
+child protocol is the code that projection gives from the child, which is checked. -/
+theorem emit_makesNoHandle : (description : ResolvedDescription) →
+    description.checked v = true → ∀ {request : Request} {code : Resolved},
+      description.emit request = .ok code → code.checked v = true → code.makesNoHandle = true
+  | .mk _ _ _ _ slots packages protocols, checked, _, _, emitted, codeChecked => by
+    simp only [ResolvedDescription.checked, Bool.and_eq_true] at checked
+    obtain ⟨⟨⟨_, slotsPlain⟩, packagesPlain⟩, childrenChecked⟩ := checked
+    rw [ResolvedDescription.emit, Description.materialize] at emitted
+    obtain ⟨result, _, rest⟩ := ok_of_bind emitted
+    obtain ⟨calls, called, final⟩ := ok_of_bind rest
+    cases final
+    simp only [Resolved.checked, Bool.and_eq_true] at codeChecked
+    obtain ⟨⟨⟨⟨_, defChecked⟩, _⟩, fillersChecked⟩, _⟩ := codeChecked
+    simp only [Resolved.makesNoHandle, Bool.and_eq_true]
+    refine ⟨⟨defMakesNoHandle_of_check (ok_of_passed defChecked), ?_⟩, packagesPlain⟩
+    refine fillersMakeNoHandle_iff.mpr fun entry member => ?_
+    rcases List.mem_append.mp member with inSlots | inCalls
+    · exact fillersMakeNoHandle_iff.mp slotsPlain entry inSlots
+    · obtain ⟨call, _, bound⟩ := mem_of_mapM_ok called entry inCalls
+      obtain ⟨_, _, found, viewed⟩ := view_of_bind bound
+      exact viewsMakeNoHandle protocols childrenChecked found viewed
+        (checkedAll_iff.mp fillersChecked entry member)
+termination_by structural description => description
+
+/-- The code that the view of a checked child protocol gives makes no handle, where it is
+checked. -/
+theorem viewsMakeNoHandle : (protocols : List (ResolvedDescription × List Size)) →
+    checkedProtocols v protocols = true →
+    ∀ {position : Nat} {view : ProtocolView} {leading : List Size},
+      (protocolViews protocols)[position]? = some (view, leading) →
+      ∀ {request : Request} {code : Resolved}, view request = .ok code →
+        code.checked v = true → code.makesNoHandle = true
+  | [], _, _, _, _, found => by simp [protocolViews] at found
+  | (child, _) :: rest, checked, position, _, _, found => by
+    rw [checkedProtocols, Bool.and_eq_true] at checked
+    cases position with
+    | zero =>
+      simp only [protocolViews, List.getElem?_cons_zero, Option.some.injEq,
+        Prod.mk.injEq] at found
+      obtain ⟨rfl, rfl⟩ := found
+      exact emit_makesNoHandle child checked.1
+    | succ position =>
+      simp only [protocolViews, List.getElem?_cons_succ] at found
+      exact viewsMakeNoHandle rest checked.2 found
+termination_by structural protocols => protocols
+
+end
+
+/-- **The programs of a checked description make no handle**: the program at every request,
+where projection gives it and it is checked. -/
+theorem program_makesNoHandle {description : ResolvedDescription} {request : Request}
+    {code : Resolved} (checked : description.checked v = true)
+    (selected : description.program? v request = some code) : code.makesNoHandle = true := by
+  obtain ⟨emitted, codeChecked⟩ := ResolvedDescription.program_spec.mp selected
+  exact emit_makesNoHandle description checked emitted codeChecked
+
+/-- **The program of a role of a checked description makes no handle**: the hearer, the
+decision and the program of a group of roles, each restricted to what it reaches. -/
+theorem roleProgram_makesNoHandle {description : ResolvedDescription} {request : Request}
+    {code : Resolved} (checked : description.checked v = true)
+    (selected : description.roleProgram? v request = some code) : code.makesNoHandle = true := by
+  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp selected
+  exact Resolved.makesNoHandle_restrict full (program_makesNoHandle checked projected)
 
 end
 
@@ -405,60 +584,70 @@ theorem prepare {header : Header} {count : Nat} {families : List Ty}
   exact ofClass_eval _ _ _ _ _ _ _ rule (fun _ _ absent => nomatch absent)
 
 mutual
+/-- **Checked code in hand that makes no handle cannot invent one**: at values that hold
+permitted names only, its meaning requests and gives permitted names only. -/
 theorem of_checked (I : Interpretation v) (statement : Bool) (r : Resolved)
-    (valid : r.checked v statement = true) : Keeps P (meaning I r) := by
+    (valid : r.checked v statement = true) (plain : r.makesNoHandle = true) :
+    Keeps P (meaning I r) := by
   cases r with
   | mk code count fs bs rs qs =>
     simp only [Resolved.checked, Bool.and_eq_true] at valid
     obtain ⟨⟨⟨⟨held, checked⟩, fit⟩, d⟩, p⟩ := valid
+    simp only [Resolved.makesNoHandle, Bool.and_eq_true] at plain
     intro ns vs good
     simp only [meaning_mk]
     split
     · refine evaluates ?_ (ok_of_passed checked) _ _ good
       exact prepare (own := ns.take count) held fit
-        (allBound I statement rs d) (allHandled I statement qs p)
+        (allBound I statement rs d plain.1.2) (allHandled I statement qs p plain.2)
     · exact .exit
 termination_by structural r
 
 theorem handled (I : Interpretation v) (statement : Bool) (r : ResolvedPackage)
-    (valid : r.checked v statement = true) : Serves P (packageMeaning I r) := by
+    (valid : r.checked v statement = true) (plain : r.makesNoHandle = true) :
+    Serves P (packageMeaning I r) := by
   cases r with
   | mk code count fs bs rs qs =>
     simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨⟨held, checked⟩, plain⟩, fit⟩, d⟩, p⟩ := valid
+    obtain ⟨⟨⟨⟨held, checked⟩, fit⟩, d⟩, p⟩ := valid
+    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true] at plain
     intro ns vs h good install
     simp only [packageMeaning_mk] at install
     split at install
-    · refine handler ?_ (ok_of_passed checked) plain _ _ _ good install
+    · refine handler ?_ (ok_of_passed checked) plain.1.1 _ _ _ good install
       exact prepare (own := ns.take count) held fit
-        (allBound I statement rs d) (allHandled I statement qs p)
+        (allBound I statement rs d plain.1.2) (allHandled I statement qs p plain.2)
     · cases install
 termination_by structural r
 
 theorem allBound (I : Interpretation v) (statement : Bool) (rs : List (Resolved × List Size))
-    (valid : checkedAll v statement rs = true) : ∀ r ∈ rs, Keeps P (meaning I r.1) := by
+    (valid : checkedAll v statement rs = true) (plain : fillersMakeNoHandle rs = true) :
+    ∀ r ∈ rs, Keeps P (meaning I r.1) := by
   cases rs with
   | nil => simp
   | cons r rs =>
     obtain ⟨r, arg⟩ := r
     rw [checkedAll, Bool.and_eq_true] at valid
+    rw [fillersMakeNoHandle, Bool.and_eq_true] at plain
     intro x m
     rcases List.mem_cons.mp m with rfl | m
-    · exact of_checked I statement r valid.1
-    · exact allBound I statement rs valid.2 x m
+    · exact of_checked I statement r valid.1 plain.1
+    · exact allBound I statement rs valid.2 plain.2 x m
 termination_by structural rs
 
 theorem allHandled (I : Interpretation v) (statement : Bool) (qs : List (ResolvedPackage × List Size))
-    (valid : checkedPackages v statement qs = true) : ∀ r ∈ qs, Serves P (packageMeaning I r.1) := by
+    (valid : checkedPackages v statement qs = true) (plain : packagesMakeNoHandle qs = true) :
+    ∀ r ∈ qs, Serves P (packageMeaning I r.1) := by
   cases qs with
   | nil => simp
   | cons r qs =>
     obtain ⟨r, arg⟩ := r
     rw [checkedPackages, Bool.and_eq_true] at valid
+    rw [packagesMakeNoHandle, Bool.and_eq_true] at plain
     intro x m
     rcases List.mem_cons.mp m with rfl | m
-    · exact handled I statement r valid.1
-    · exact allHandled I statement qs valid.2 x m
+    · exact handled I statement r valid.1 plain.1
+    · exact allHandled I statement qs valid.2 plain.2 x m
 termination_by structural qs
 end
 
