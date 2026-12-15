@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Ties
 public import Demonstrandum.Theory.Compose.Export
+public import Demonstrandum.Theory.Compose.Inside
 
 /-!
 # What a description exports
@@ -92,6 +93,16 @@ def Exported.output (answers : QueryImpl (Asks I) Id) (exported : Exported v)
     (sizes : List Nat) (claim transcript : Val I.carrier) : Val I.carrier :=
   (answeredBy I answers (linkedDecision I exported.description sizes claim transcript)).getD
     default
+
+/-- The output function of an export is fixed by its acceptance. -/
+theorem Exported.output_fixes {Message : Type} (read : Reader I Message)
+    (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :
+    (exported.interaction I read answers sizes).Fixes (exported.output answers sizes) := by
+  intro claim transcript result accepted
+  simp only [Exported.output]
+  rw [show answeredBy I answers (linkedDecision I exported.description sizes claim transcript) =
+    some result from accepted]
+  rfl
 
 theorem answeredBy_map {answers : QueryImpl (Asks I) Id} {α β : Type} (change : α → β)
     (process : Process I α) :

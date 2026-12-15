@@ -3,6 +3,7 @@ module
 public import QuodSchemes.RepeatedRound.Protocol
 public import Demonstrandum.Theory.Compose.InStep
 public import Demonstrandum.Theory.Compose.Iterate
+public import Demonstrandum.Theory.Compose.Decided
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Size
 import Quod.Bytes.Frame
@@ -494,6 +495,256 @@ theorem repeated_decision (answers : QueryImpl (Asks I) Id) (count top : Nat)
       (Rounds.toList count transcripts) claim with
     | none => rfl
     | some last => exact afterDecided_answered answers count top claim _ last
+
+/-! ## The protocol as its rounds in turn -/
+
+variable (answers : QueryImpl (Asks I) Id)
+
+/-- What follows the rounds: nothing is heard, and the last claim is accepted, with the empty
+tuple as the output, where it is true. -/
+def lastInteraction : Interaction (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)
+    (Val I.carrier) Unit (Val I.carrier) where
+  hearing _ := .done ()
+  accepts claim _ output := lastChecked claim = some output
+
+/-- The rounds of the round from a round on, each at the output claim of the one before. -/
+abbrev roundsOf (count top first : Nat) :=
+  Interaction.iterate (fun _ => roundInteraction answers top) (fun _ => roundOutput answers top)
+    count first
+
+/-- **The protocol as its rounds in turn**: the rounds of the round, and then the last claim
+accepted where it is true. -/
+def inTurn (count top : Nat) :=
+  (roundsOf answers count top 0).seq
+    (Interaction.iterateOutput (fun _ => roundOutput answers top) count 0) lastInteraction
+
+/-- The rounds of the round hear the rounds heard. -/
+theorem roundsOf_hearing (top : Nat) : (count first : Nat) → (claim : Val I.carrier) →
+    (roundsOf answers count top first).hearing claim =
+      (roundsHearing top (decode I.carrier) count claim).map (·.2)
+  | 0, _, _ => rfl
+  | count + 1, first, claim => by
+    change ((roundInteraction answers top).hearing claim).bind (fun heard =>
+      ((roundsOf answers count top (first + 1)).hearing
+        (roundOutput answers top claim heard)).map fun later => (heard, later)) = _
+    rw [roundInteraction_heard, roundThen_bind, roundsHearing, Hearing.map_eq_bind,
+      roundThen_bind]
+    refine roundThen_congr top _ claim fun said drawn next gives => ?_
+    simp only [Hearing.bind, roundOutput_passed answers gives,
+      roundsOf_hearing top count (first + 1) next, Hearing.map_eq_bind, Hearing.bind_assoc]
+    rfl
+
+/-- The protocol as its rounds in turn hears the rounds heard, and then nothing. -/
+theorem inTurn_hearing (count top : Nat) (claim : Val I.carrier) :
+    (inTurn answers count top).hearing claim =
+      (roundsHearing top (decode I.carrier) count claim).map fun ended => (ended.2, ()) := by
+  change ((roundsOf answers count top 0).hearing claim).bind (fun heard =>
+    (Hearing.done ()).map fun later => (heard, later)) = _
+  rw [roundsOf_hearing]
+  simp only [Hearing.map_eq_bind, Hearing.bind_assoc, Hearing.bind]
+
+/-- **The hearing of the protocol is the hearing of its rounds in turn**, its transcript the
+sequence of their transcripts. -/
+theorem repeated_hearing_inTurn (count top : Nat) (claim : Val I.carrier) :
+    (repeatedExport.interaction I (decode I.carrier) answers [count, top]).hearing claim =
+      ((inTurn answers count top).hearing claim).map fun transcript =>
+        wireOfRounds (Rounds.toList count transcript.1) := by
+  change publicHearing I (decode I.carrier) repeatedLinked [count, top] claim = _
+  rw [repeated_hearing, inTurn_hearing, Hearing.map_map]
+  rfl
+
+/-- **The protocol accepts what its rounds in turn accept**, at the sequence of any transcripts,
+one a round. -/
+theorem repeated_accepts (count top : Nat) (claim : Val I.carrier)
+    (transcript : Rounds (Val I.carrier) count × Unit) (output : Val I.carrier) :
+    (repeatedExport.interaction I (decode I.carrier) answers [count, top]).accepts claim
+        (wireOfRounds (Rounds.toList count transcript.1)) output ↔
+      (inTurn answers count top).accepts claim transcript output := by
+  have folded := Interaction.iterate_accepts_fold
+    (body := fun _ => roundInteraction answers top) (output := fun _ => roundOutput answers top)
+    (fun _ carried heard => answeredBy I answers
+      (linkedDecision I roundLinked [top] carried heard))
+    (fun _ _ _ _ => Iff.rfl)
+    (fun _ => Exported.output_fixes (decode I.carrier) answers roundExport [top])
+    count 0 claim transcript.1
+  change answeredBy I answers (linkedDecision I repeatedLinked [count, top] claim
+      (wireOfRounds (Rounds.toList count transcript.1))) = some output ↔
+    (roundsOf answers count top 0).accepts claim transcript.1
+        (Interaction.iterateOutput (fun _ => roundOutput answers top) count 0 claim
+          transcript.1) ∧
+      lastChecked (Interaction.iterateOutput (fun _ => roundOutput answers top) count 0 claim
+        transcript.1) = some output
+  rw [repeated_decision]
+  constructor
+  · intro decided
+    obtain ⟨last, ran, checked⟩ := Option.bind_eq_some_iff.mp decided
+    have accepted := (folded last).mpr ran
+    have same := Interaction.iterate_accepts _ _ count 0 claim transcript.1 last accepted
+    exact ⟨same ▸ accepted, same ▸ checked⟩
+  · rintro ⟨accepted, checked⟩
+    rw [(folded _).mp accepted]
+    exact checked
+
+/-- **The protocol agrees with its rounds in turn**: each is inside the other, at every claim
+and with no law of the unit. -/
+theorem repeated_agree (count top : Nat) :
+    (repeatedExport.interaction I (decode I.carrier) answers [count, top]).Agree
+      (inTurn answers count top) := by
+  have inStep := fun claim => Hearing.inStep_map ((inTurn answers count top).hearing claim)
+    fun transcript => wireOfRounds (Rounds.toList count transcript.1)
+  constructor
+  · intro claim
+    unfold Interaction.InsideAt
+    rw [repeated_hearing_inTurn]
+    exact (inStep claim).weaken fun wire transcript same output accepted =>
+      (repeated_accepts answers count top claim transcript output).mp (same ▸ accepted)
+  · intro claim
+    unfold Interaction.InsideAt
+    rw [repeated_hearing_inTurn]
+    exact (inStep claim).swap.weaken fun transcript wire same output accepted =>
+      same ▸ (repeated_accepts answers count top claim transcript output).mpr accepted
+
+/-! ## The export -/
+
+section Soundness
+
+variable [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
+
+/-- The export of the rounds of the round, from the round's at every round, at the relation that
+the claim carried is true. -/
+noncomputable def roundsExport (count top : Nat) :
+    Export (roundsOf answers count top 0) holdsTrue holdsTrue :=
+  Export.iterate (fun _ => roundOutput answers top) (fun _ => holdsTrue)
+    (fun _ => roundEvidence answers same top) count 0
+
+/-- What follows the rounds: where it accepts, the last claim is true. -/
+noncomputable def lastExport :
+    Export (lastInteraction (I := I)) holdsTrue (fun _ (_ : Unit) => True) :=
+  Export.ofAccepts (fun _ _ known => known) fun claim _ _ output _ _ accepted _ => by
+    have checked : lastChecked claim = some output := accepted
+    cases claim with
+    | bool held =>
+      cases held
+      · cases checked
+      · rfl
+    | _ => cases checked
+
+/-- The export of the protocol as its rounds in turn. -/
+noncomputable def inTurnExport (count top : Nat) :
+    Export (inTurn answers count top) holdsTrue (fun _ (_ : Unit) => True) :=
+  Export.seq _ (roundsExport answers same count top) lastExport
+
+/-- **The export of the protocol**, from the round's at every round: where the protocol accepts,
+its claim is true. -/
+noncomputable def repeatedEvidence (count top : Nat) :
+    Export (repeatedExport.interaction I (decode I.carrier) answers [count, top]) holdsTrue
+      (fun _ (_ : Unit) => True) :=
+  (inTurnExport answers same count top).ofInside (repeated_agree answers count top).1
+
+/-- **The error of the protocol** is the error of its rounds in turn (`inTurnExport`): the error
+of the rounds' export and then none. -/
+theorem repeatedEvidence_error (count top : Nat) :
+    (repeatedEvidence answers same count top).error =
+      (inTurnExport answers same count top).error :=
+  rfl
+
+/-- **The error of the protocol is at most the round's**, one in the size: a round starts by
+hearing, so a position is charged the error of its own round alone. -/
+theorem repeatedEvidence_error_le (count top : Nat) (claim : Val I.carrier)
+    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) :
+    (repeatedEvidence answers same count top).error claim path ≤
+      1 / (challengeSize top : ENNReal) := by
+  rw [repeatedEvidence_error]
+  refine le_trans (Export.seq_error_le (roundsExport answers same count top) lastExport
+    (Interaction.iterateError_le_of_start _ _ (largest := 1 / (challengeSize top : ENNReal))
+      (fun _ _ _ => le_rfl) (fun _ claim => by rw [roundInteraction_heard]; rfl) count 0)
+    (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
+
+end Soundness
+
+/-! ## The record of completeness -/
+
+section Completeness
+
+variable [∀ type, SampleableType (CoinOf I type)]
+
+/-- The record of the rounds of the round, from the round's at every round, with no error, at the
+relation that the claim carried is true, of the prover's value. -/
+noncomputable def roundsComplete (count top : Nat) :
+    Complete (roundsOf answers count top 0)
+      (Interaction.iterateOutput (fun _ => roundOutput answers top) count 0) (holdsWith top)
+      (holdsWith top) 0 :=
+  (Complete.iterate (fun _ => holdsWith top) count 0
+    fun _ _ _ => roundComplete answers top).mono (by simp)
+
+/-- What follows the rounds passes where the last claim is true. -/
+noncomputable def lastComplete (top : Nat) :
+    Complete (lastInteraction (I := I)) (fun _ _ => .tuple []) (holdsWith top)
+      (fun _ (_ : Unit) => True) 0 :=
+  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ _ => ()) fun claim _ related => by
+    have held : claim = .bool true := related
+    subst held
+    exact ⟨rfl, trivial⟩
+
+/-- The record of the protocol as its rounds in turn, with no error. -/
+noncomputable def inTurnComplete (count top : Nat) :
+    Complete (inTurn answers count top) (fun _ _ => .tuple []) (holdsWith top)
+      (fun _ (_ : Unit) => True) 0 :=
+  ((roundsComplete answers count top).seq (lastComplete top)).mono (by simp)
+
+/-- **The record of completeness of the protocol**, from the round's at every round, with no
+error and no law of the unit: at a true claim and a value below the size, the honest run passes,
+its output read by the protocol's own output function. -/
+noncomputable def repeatedComplete (count top : Nat) :
+    Complete (repeatedExport.interaction I (decode I.carrier) answers [count, top])
+      (repeatedExport.output answers [count, top]) (holdsWith top) (fun _ (_ : Unit) => True) 0 :=
+  (inTurnComplete answers count top).ofInsideSelects (repeated_agree answers count top).2
+    (Exported.output_fixes (decode I.carrier) answers repeatedExport [count, top]).selects
+
+/-- **What the protocol's prover says and carries** is what the record of its rounds in turn
+does. -/
+theorem repeatedComplete_speak_carry (count top : Nat) :
+    (repeatedComplete answers count top).speak = (inTurnComplete answers count top).speak ∧
+      (repeatedComplete answers count top).carry = (inTurnComplete answers count top).carry :=
+  ⟨rfl, rfl⟩
+
+/-- **Every value that the protocol's prover says is a natural below the size**: a round's
+value. -/
+theorem repeatedComplete_says (count top : Nat) (claim : Val I.carrier)
+    (known : Fin (challengeSize top))
+    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (message : Val I.carrier)
+    (said : (repeatedComplete answers count top).speak claim known path = some message) :
+    ∃ value : Fin (challengeSize top), message = .nat value.val := by
+  simp only [repeatedComplete, inTurnComplete, roundsComplete, Complete.ofInsideSelects,
+    Complete.ofInside, Complete.mono] at said
+  refine Complete.speak_seq
+    (good := fun message => ∃ value : Fin (challengeSize top), message = .nat value.val)
+    (Complete.speak_iterate count 0 (fun _ _ _ => roundComplete answers top)
+      (fun _ _ _ _ value path message spoken => ?_))
+    (fun _ _ _ _ spoken => by cases spoken) claim known path message said
+  cases path with
+  | nil => exact ⟨value, (Option.some.inj spoken).symm⟩
+  | cons _ _ => cases spoken
+
+end Completeness
+
+/-! ## The shape of the hearing -/
+
+/-- **The protocol has at most as many blocks as rounds**: a round hears before it draws, and
+draws in one block. -/
+theorem repeated_blocks (count top : Nat) (claim : Val I.carrier) :
+    ((repeatedExport.interaction I (decode I.carrier) answers [count, top]).hearing
+      claim).blocksAtMost count := by
+  refine ((repeated_agree answers count top).1 claim).blocksAtMost ?_
+  have rounds := Interaction.iterate_blocksAtMost (blocks := 1)
+    (body := fun _ => roundInteraction answers top) (output := fun _ => roundOutput answers top)
+    (fun _ start => by rw [roundInteraction_heard]; exact roundThen_blocks top _ start _)
+    count 0
+  rw [Nat.mul_one] at rounds
+  exact Interaction.seq_blocksAtMost (former := count) (latter := 0)
+    (first := roundsOf answers count top 0)
+    (output := Interaction.iterateOutput (fun _ => roundOutput answers top) count 0)
+    (second := lastInteraction) rounds (fun _ => trivial) claim
 
 end
 

@@ -565,6 +565,45 @@ theorem roundThen_bind {Message α β : Type} (top : Nat) (read : Reader I Messa
     beta_reduce
     cases passed top claim (.nat said.val) (.nat drawn.val) <;> rfl
 
+/-- Two things that follow a round are the same thing where they are the same at every value
+that the round's check gives and every transcript of two values below the size. -/
+theorem roundThen_congr {Message α : Type} (top : Nat) (read : Reader I Message)
+    (claim : Val I.carrier)
+    {after other : Val I.carrier → Val I.carrier →
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α}
+    (same : ∀ (said drawn : Fin (challengeSize top)) (next : Val I.carrier),
+      passed top claim (.nat said.val) (.nat drawn.val) = some next →
+        after next (.tuple [.nat said.val, .nat drawn.val]) =
+          other next (.tuple [.nat said.val, .nat drawn.val])) :
+    roundThen top read claim after = roundThen top read claim other := by
+  refine congrArg Hearing.hear (funext fun message => ?_)
+  cases read (.bounded (challengeSize top)) message with
+  | none => rfl
+  | some said =>
+    refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
+    cases gives : passed top claim (.nat said.val) (.nat drawn.val) with
+    | none => rfl
+    | some next => exact same said drawn next gives
+
+/-- A round and then its end has one block: it hears before it draws its one coin. -/
+theorem roundThen_blocks {Message α : Type} (top : Nat) (read : Reader I Message)
+    (claim : Val I.carrier) (ended : Val I.carrier → Val I.carrier → α) :
+    (roundThen top read claim fun next transcript => .done (ended next transcript) :
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α).blocksAtMost 1 := by
+  intro message
+  change (match read (.bounded (challengeSize top)) message with
+    | none => .reject
+    | some said => .coin (challengeCoin top) fun drawn =>
+      match passed top claim (.nat said.val) (.nat drawn.val) with
+      | some next => .done (ended next (.tuple [.nat said.val, .nat drawn.val]))
+      | none => .reject :
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α).blocksAtMost 1
+  split
+  · trivial
+  · intro drawn
+    beta_reduce
+    split <;> trivial
+
 /-- **What the run of a round's verifier hears at any claim**, with no law of the unit: the
 round, and then its transcript, the value of its check as its output claim, and the empty result
 of its role. -/
@@ -716,6 +755,24 @@ def roundInteraction (answers : QueryImpl (Asks I) Id) (top : Nat) :=
 def roundOutput (answers : QueryImpl (Asks I) Id) (top : Nat) :
     Val I.carrier → Val I.carrier → Val I.carrier :=
   Exported.output answers roundExport [top]
+
+/-- **The interaction of a round at any claim**, with no law of the unit, hears the round and
+then its transcript. -/
+theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
+    (claim : Val I.carrier) :
+    (roundInteraction answers top).hearing claim =
+      roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
+  round_hearing_passed top (decode I.carrier) claim
+
+/-- The output of a round at a transcript of two values is what its check gives of the claim and
+the two, where it gives a value. -/
+theorem roundOutput_passed (answers : QueryImpl (Asks I) Id) {top : Nat}
+    {claim said drawn next : Val I.carrier} (gives : passed top claim said drawn = some next) :
+    roundOutput answers top claim (.tuple [said, drawn]) = next := by
+  have decided : answeredBy I answers (linkedDecision I roundLinked [top] claim
+      (.tuple [said, drawn])) = some next := by
+    rw [round_decision, passes_answered, gives]
+  exact congrArg (·.getD default) decided
 
 /-- The interaction of a round hears the closed form at a true claim, with no law of the unit.
 -/
