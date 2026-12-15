@@ -10,6 +10,12 @@ public import Demonstrandum.Bridge.Decision
 The initial table fixes the lower bound on newly issued positions. On
 any returning path each handle in the result denotes a matching message
 at or above that bound. A query using such a handle can read the table.
+
+The hearing is over messages at names whose plain part is of any type, read at each node by a
+reader that keeps names (`KeepsNames`): what it reads of an allowed message holds only allowed
+handles. The reader of universal values is one (`valueReader_keepsNames`), and so is a reader of
+chunks whose plain values hold no handle; the results at universal values are the general ones
+at that reader.
 -/
 
 namespace Demonstrandum.Provenance
@@ -22,23 +28,69 @@ open Quod.Datum OracleSpec OracleComp
 section
 
 variable {c : Carriers} {P : OracleLabel → Nat → Prop} {v : Vocabulary} {I : Interpretation v}
-variable {α : Type} {p : Process I α} {post : α → Prop}
+variable {α Plain : Type} {p : Process I α} {post : α → Prop}
 variable {msg : Heard (Val I.carrier) OracleLabel (Name OracleLabel)} {xv : Val I.carrier}
 
 abbrev Named (I : Interpretation v) := Heard (Val I.carrier) OracleLabel (Name OracleLabel)
-abbrev HearingOf (I : Interpretation v) (α : Type) :=
-  Hearing (Named I) (CoinTypeOf v) (CoinOf I) α
+abbrev HearingOf (I : Interpretation v) (Plain α : Type) :=
+  Hearing (Heard Plain OracleLabel (Name OracleLabel)) (CoinTypeOf v) (CoinOf I) α
 
-def Allowed (P : OracleLabel → Nat → Prop) : Heard (Val c) OracleLabel (Name OracleLabel) → Prop
+def Allowed (P : OracleLabel → Nat → Prop) : Heard Plain OracleLabel (Name OracleLabel) → Prop
   | .plain _ => True
   | .oracle l n => P l n
 
 def Observes (I : Interpretation v) (P : OracleLabel → Nat → Prop) (post : α → Prop) :
-    HearingOf I α → Prop
+    HearingOf I Plain α → Prop
   | .reject => True
   | .done value => post value
   | .hear next => ∀ m, Allowed P m → Observes I P post (next m)
   | .coin _ next => ∀ r, Observes I P post (next r)
+
+/-- A reader of messages at names keeps names: what it reads of an allowed message, at any
+type, holds only allowed handles. -/
+def KeepsNames (read : Reader I (Heard Plain OracleLabel (Name OracleLabel))) : Prop :=
+  ∀ (P : OracleLabel → Nat → Prop) (type : GroundTy)
+    (message : Heard Plain OracleLabel (Name OracleLabel)) (value : El I.carrier type),
+    Allowed P message → read type message = some value → Known P (encode I.carrier type value)
+
+variable {read : Reader I (Heard Plain OracleLabel (Name OracleLabel))}
+
+theorem askedBy (keeps : KeepsNames read)
+    (a : Operation I)
+    (after : El I.carrier a.reply → HearingOf I Plain α)
+    (next : ∀ x, Known P (encode I.carrier a.reply x) → Observes I P post (after x)) :
+    Observes I P post (hearingAtBy I read a after) := by
+  unfold hearingAtBy
+  split
+  · rw [Observes]
+    intro message ok
+    split
+    next x got => exact next x (keeps P _ _ _ ok got)
+    next => exact trivial
+  · split
+    next coin =>
+      obtain ⟨decl, ns, ts, admitted, params⟩ := a
+      have eq := declaration_of_key Core.coin decl ns ts admitted rfl coin
+      subst eq
+      have proof := isCoin_coinOf Core.coin ns ts rfl admitted
+      exact fun r => next r (data P (isData_of_isCoin _ _ proof) r)
+    next => exact trivial
+
+/-- The hearing of a process that complies, over messages that a reader keeping names reads,
+observes the predicate. -/
+theorem hearsBy (keeps : KeepsNames read) (ok : Complies P post p) :
+    Observes I P post (hearingOfBy I read p) := by
+  induction p using OracleComp.inductionOn with
+  | pure x => exact ok
+  | query_bind q k ih =>
+    cases q with
+    | inl a =>
+      exact askedBy keeps a (fun r => hearingOfBy I read (k r)) (fun r h => ih r (ok.2 r h))
+    | inr e => exact trivial
+
+/-- The reader of universal values at names: a heard value, read at the type of the node. -/
+def valueReader (I : Interpretation v) : Reader I (Named I) :=
+  fun type message => (heardValue I message).bind (decode I.carrier type)
 
 theorem heard (ok : Allowed P msg) (got : heardValue I msg = some xv) :
     Known P xv := by
@@ -53,42 +105,53 @@ theorem heard (ok : Allowed P msg) (got : heardValue I msg = some xv) :
     cases got
     exact ok
 
-theorem asked
-    (a : Operation I)
-    (after : El I.carrier a.reply →
-      Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) α)
-    (next : ∀ x, Known P (encode I.carrier a.reply x) →
-      Observes I P post ((after x).reading (heardValue I))) :
-    Observes I P post ((hearingAt I a after).reading (heardValue I)) := by
+theorem valueReader_keepsNames : KeepsNames (valueReader I) := by
+  intro P type message value ok got
+  simp only [valueReader, Option.bind_eq_some_iff] at got
+  obtain ⟨found, held, decoded⟩ := got
+  rw [reencode _ _ _ decoded]
+  exact heard ok held
+
+theorem reading_hearingAt (a : Operation I)
+    (after : El I.carrier a.reply → Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) α) :
+    (hearingAt I a after).reading (heardValue I) =
+      hearingAtBy I (valueReader I) a fun r => (after r).reading (heardValue I) := by
   unfold hearingAt hearingAtBy
   split
-  · rw [Hearing.reading, Observes]
-    intro msg ok
-    split
-    next x got =>
-      split
-      next arg read =>
-        exact next arg (by rw [reencode _ _ _ read]; exact heard ok got)
-      next => exact trivial
-    next => exact trivial
+  · rw [Hearing.reading]
+    congr 1
+    funext message
+    simp only [valueReader]
+    cases heardValue I message with
+    | none => rfl
+    | some found =>
+      simp only [Option.bind_some]
+      cases decode I.carrier a.reply found <;> rfl
   · split
     next coin =>
       obtain ⟨decl, ns, ts, admitted, params⟩ := a
       have eq := declaration_of_key Core.coin decl ns ts admitted rfl coin
       subst eq
-      have proof := isCoin_coinOf Core.coin ns ts rfl admitted
-      exact fun r => next r (data P (isData_of_isCoin _ _ proof) r)
-    next => exact trivial
+      rfl
+    next => rfl
 
-theorem hears (ok : Complies P post p) :
-    Observes I P post ((hearingOf I p).reading (heardValue I)) := by
+/-- The hearing of a process over universal values, read through the heard values, is its
+hearing over messages at names read by the reader of universal values. -/
+theorem reading_hearingOf (p : Process I α) :
+    (hearingOf I p).reading (heardValue I) = hearingOfBy I (valueReader I) p := by
   induction p using OracleComp.inductionOn with
-  | pure x => exact ok
+  | pure x => rfl
   | query_bind q k ih =>
     cases q with
     | inl a =>
-      exact asked a (fun r => hearingOf I (k r)) (fun r h => ih r (ok.2 r h))
-    | inr e => exact trivial
+      exact (reading_hearingAt a fun r => hearingOf I (k r)).trans
+        (congrArg (hearingAtBy I (valueReader I) a) (funext ih))
+    | inr e => rfl
+
+theorem hears (ok : Complies P post p) :
+    Observes I P post ((hearingOf I p).reading (heardValue I)) := by
+  rw [reading_hearingOf]
+  exact hearsBy valueReader_keepsNames ok
 
 end
 
@@ -98,8 +161,8 @@ section
 variable {c : Carriers} {P : OracleLabel → Nat → Prop} {v : Vocabulary} {I : Interpretation v}
 variable {α : Type} {ns : List Nat} {t : Ty} {post : α → Prop} {res : α}
 variable {H : OracleLabel → Type} {xv : Val I.carrier} {t last : Handles OracleLabel H}
-variable {h : HearingOf I α}
-variable {path : Path (Heard (Val I.carrier) OracleLabel H) (CoinTypeOf v) (CoinOf I)}
+variable {Plain : Type} {h : HearingOf I Plain α}
+variable {path : Path (Heard Plain OracleLabel H) (CoinTypeOf v) (CoinOf I)}
 
 def Located (t : Handles OracleLabel H) (l : OracleLabel) (n : Nat) : Prop :=
   ∃ payload, t[n]? = some ⟨l, payload⟩
@@ -115,7 +178,7 @@ theorem current (l : OracleLabel) (a : H l) :
     Located (t ++ ⟨l, a⟩ :: last) l t.length :=
   ⟨a, by simp⟩
 
-theorem Covers.latest (m : Heard (Val c) OracleLabel H)
+theorem Covers.latest (m : Heard Plain OracleLabel H)
     (covers : Covers P t.length (t ++ Heard.handles [m] ++ last)) :
     Allowed P (m.named t.length) := by
   cases m with
@@ -125,7 +188,7 @@ theorem Covers.latest (m : Heard (Val c) OracleLabel H)
     exact covers _ _ ⟨le_rfl, current l a⟩
 
 theorem progress [DecidableEq (CoinTypeOf v)]
-    {atEnd : Hearing (Heard (Val I.carrier) OracleLabel H) (CoinTypeOf v) (CoinOf I)
+    {atEnd : Hearing (Heard Plain OracleLabel H) (CoinTypeOf v) (CoinOf I)
       (α × Handles OracleLabel H)}
     (hit : (Hearing.positioned t h).advance path = some atEnd)
     (guard : Observes I P post h)
@@ -182,18 +245,40 @@ theorem isolated [DecidableEq (CoinTypeOf v)]
   cases same
   exact ⟨rfl, valid⟩
 
+/-- **What checked code that makes no handle gives holds only handles that it heard.** On a
+returning path of its hearing over messages that a reader keeping names reads, from any table
+and at arguments whose handles every predicate allows, so that they hold none: the table at the
+end is the table at the start and then the commitments of the path, and the value given holds
+only handles issued at or after the start, each at a commitment of its label. -/
+theorem recordedBy [DecidableEq (CoinTypeOf v)]
+    {read : Reader I (Heard Plain OracleLabel (Name OracleLabel))} (keeps : KeepsNames read)
+    (checked : listener.checked v = true) (makesNone : listener.makesNoHandle = true)
+    {arguments : List (Val I.carrier)} (plainArguments : ∀ P, Knows P arguments)
+    {path : Path (Heard Plain OracleLabel H) (CoinTypeOf v) (CoinOf I)}
+    (hit : (Hearing.positioned t
+      (hearingOfBy I read (meaning I listener ns arguments))).advance path =
+        some (.done (xv, last))) :
+    last = t ++ Heard.handles (Path.messages path) ∧ Known (Issued t.length last) xv := by
+  refine isolated (post := fun P => Known P) hit ?_
+  intro P
+  exact hearsBy keeps (Provenance.of_checked (P := P) I false _ checked makesNone ns _
+    (plainArguments P))
+
 /-- On a returning path of the hearing of checked code that makes no handle, the value heard
 holds only handles issued at or after the start. -/
 theorem recorded [DecidableEq (CoinTypeOf v)]
+    {path : Path (Heard (Val I.carrier) OracleLabel H) (CoinTypeOf v) (CoinOf I)}
     (checked : listener.checked v = true) (makesNone : listener.makesNoHandle = true)
     (hit : (Hearing.positioned t
       ((interactionOf I beginning (meaning I listener) (meaning I judge) ns).hearing
         claim)).advance path = some (.done (xv, last))) :
     last = t ++ Heard.handles (Path.messages path) ∧ Known (Issued t.length last) xv := by
-  refine isolated (post := fun P => Known P) hit ?_
-  intro P
-  have ok := plainList P _ (Start.given_holdsNoHandle I beginning claim)
-  exact hears (Provenance.of_checked (P := P) I false _ checked makesNone ns _ ok)
+  have same : (interactionOf I beginning (meaning I listener) (meaning I judge) ns).hearing
+      claim = hearingOfBy I (valueReader I) (meaning I listener ns (beginning.given I claim)) :=
+    reading_hearingOf _
+  rw [same] at hit
+  exact recordedBy valueReader_keepsNames checked makesNone
+    (fun P => plainList P _ (Start.given_holdsNoHandle I beginning claim)) hit
 
 end
 

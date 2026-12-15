@@ -157,11 +157,19 @@ theorem nat_readsBack (value : El L.carrier ((Ty.nat).eval [] [] [])) :
   rw [List.append_nil] at read
   exact read
 
+/-- The scheme's hearer makes no handle itself: it is the program that projection gives of the
+checked description, restricted. The verifier in hand makes handles, through its receipt. -/
+theorem hearer_makesNoHandle : hearer.makesNoHandle = true :=
+  Resolved.makesNoHandle_restrict hearerCode
+    (Provenance.program_makesNoHandle
+      (by decide +kernel : openingLinked.checked vocabulary = true) hearerCode_projected)
+
 /-- **The law of the tree's code at the scheme's verifier**, at the table of the assembly. -/
 noncomputable def law :=
   treeCodeLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl purpose 0 1 1 opening.signature hearer decision entries .nat length (by decide)
     verifierCode verifierCode_inHand (by decide +kernel) (by decide +kernel) [] rfl .bool rfl
+    rfl hearer_checked hearer_makesNoHandle
     line rfl kindAt (kinds 0) (handlesAtMost 0) canonical nat_readsBack
 
 /-! ## The goal -/

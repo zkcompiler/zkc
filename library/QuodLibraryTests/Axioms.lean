@@ -38,7 +38,10 @@ the bound of the tree provider's game; the transfer of the tree provider (`treeT
 no hole. The error of the deployed route of the tree provider (`treeDeployed_error`) names the
 entry and the provider's theorem, and rests on the holes that they rest on; that a scheme's
 generated verifier at the tree provider is the verifier in hand (`generated_providerInHand`,
-`table_generated`) rests on none. The goal of a scheme deployed over the line (`goal_of_line`)
+`table_generated`) rests on none, and neither does the theorem that the transcript of a stage
+whose hearer is checked and makes no handle itself holds only handles issued on its path
+(`namesOf_recorded`), which the hole's condition on the stage's hearer is for. The goal of a
+scheme deployed over the line (`goal_of_line`)
 is the deployed route at the trivial provider, and rests on one hole of the formal library, the
 bias of a block of slots. The goal of completeness of a scheme deployed over the line
 (`complete_of_line`) rests on no hole; where a slot can miss a coin (`complete_of_line_missing`),

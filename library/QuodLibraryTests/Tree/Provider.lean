@@ -1,22 +1,22 @@
 module
 
-import QuodLibrary.Tree.Wrapper
-import QuodLibrary.Tree.Spec
-import QuodLibrary.Tree.Serving
-import QuodLibrary.Tree.Compiled
-import QuodLibrary.Tree.Goal
-import Quod.Bytes.Natural.Laws
-import QuodLibrary.Transport.Spec
-import Quod.Datum.Check.Code
-import Demonstrandum.Semantics.Spec.Eval
-import Demonstrandum.Semantics.Function
-import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Checked.HandleOrigin
-import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Safety
-import Demonstrandum.Semantics.Steps
-import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.Unwritten
+public import QuodLibrary.Tree.Wrapper
+public import QuodLibrary.Tree.Spec
+public import QuodLibrary.Tree.Serving
+public import QuodLibrary.Tree.Compiled
+public import QuodLibrary.Tree.Goal
+public import Quod.Bytes.Natural.Laws
+public import QuodLibrary.Transport.Spec
+public import Quod.Datum.Check.Code
+public import Demonstrandum.Semantics.Spec.Eval
+public import Demonstrandum.Semantics.Function
+public import Demonstrandum.Semantics.Signature
+public import Demonstrandum.Semantics.Checked.HandleOrigin
+public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.Safety
+public import Demonstrandum.Semantics.Steps
+public import DemonstrandumTests.Support.KernelRfl
+public import DemonstrandumTests.Support.Unwritten
 
 /-! The code of the tree provider at a kind of two naturals.
 
@@ -56,8 +56,10 @@ The law of the tree's code is stated at the verifier that the reader gives, at a
 line's hash and the tree's hash, where what the hearer hears at a place is fixed by the values
 heard before it (the commitment of the kind, then nothing more), the hearer hears at most one
 commitment, as many as the receipt keeps handles, the formats accept nothing but what they write
-and the format of a natural reads back what it writes. On a root, a position drawn and two
-openings, the hearing of wire messages ends with a transcript of the compiled interaction, and
+and the format of a natural reads back what it writes; and where the stage's hearer is checked
+and makes no handle itself, whose control is in `QuodLibraryTests.Tree.Origin`. On a
+root, a position drawn and two openings, the hearing of wire messages ends with a transcript of
+the compiled interaction, and
 the compiled hearing ends on the commitment of the root, the position and the chunks of the two
 openings with the same handles and openings; at a receipt that names a handle by the count after
 the handles made, the hearing of wire messages rejects there, since what the hearing gives names
@@ -77,6 +79,8 @@ hearer draws first, so no law of the verifier holds at it. -/
 namespace QuodLibraryTests.Tree.Provider
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
+
+@[expose] public section
 
 /-! ## The kinds of fixed vectors -/
 
@@ -687,8 +691,9 @@ noncomputable def lawInstance : TreeCodeLaw lawTable 0 (Ty.eval [] [] [] .nat) p
     lawVerdict inHand [] stated lawLine :=
   treeCodeLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode
     rfl [] 0 1 2 stage hearer decision pair .nat 2 (by decide) inHand inHand_some
-    (by decide +kernel) (by decide +kernel) [] rfl _ rfl lawLine rfl hearerKinds hearer_kinds
-    hearer_handlesAtMost unwritten_canonical nat_readsBack
+    (by decide +kernel) (by decide +kernel) [] rfl _ rfl
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    lawLine rfl hearerKinds hearer_kinds hearer_handlesAtMost unwritten_canonical nat_readsBack
 
 -- The chain at the tree, from the law alone: the entry at the view of the two services into the
 -- non-interactive game over the hearing of wire messages at tagged claims, and the route of the
@@ -982,5 +987,7 @@ theorem coinFirst_fails
       lawVerdict inHand [] stated lawLine) : False := by
   have same := rootNode_reads (law.reading.reads ())
   exact absurd same (by decide +kernel)
+
+end
 
 end QuodLibraryTests.Tree.Provider
