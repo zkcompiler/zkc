@@ -4,6 +4,7 @@ public import QuodLibrary.Tree.Law
 public import QuodLibrary.Tree.Spec
 public import QuodLibrary.Tree.Wrapper
 public import QuodLibrary.Transport.Spec
+public import Demonstrandum.Bridge.Positions
 public import Demonstrandum.Bridge.ProviderEntry
 public import Demonstrandum.Bridge.Transport
 public import Demonstrandum.Bridge.VectorLayout
@@ -39,6 +40,10 @@ transcript and the receipt's state: the count of the handles made, their roots a
 openings. It reads back as the compiled interaction's transcript, the stage's transcript with
 the handles made at the kind's label and their roots, and the chunk of each opening, where
 every handle that the transcript holds names a handle made; otherwise it reads back as nothing.
+The code does not look at those names. At a hearer that is checked and makes no handle itself,
+and a claim of data, the transcript holds only handles issued on the path, each at a commitment
+of its label, so they are below the count (`namesOf_recorded`, from the theory's law of a
+handle's origin at a reader that keeps names, `Provenance.recordedBy`).
 The hearing of wire messages is the code's hearing over chunks with what it gives read back,
 and a rejection where it reads back as nothing (`wireHearing`); its transcripts are the compiled
 interaction's.
@@ -68,6 +73,11 @@ SKELETON: the law at the verifier that the reader gives is a hole (`tree.law`). 
 where the first service of the view is the line's hash at the deployment's sizes, supplied by
 the line's unit, and the second the tree's, installed; where the verifier is checked and cannot
 stop, since a stop is no rejection of the verifier and a failure of the compiled decision; where
+the stage's hearer, as it is before the receipt is under it, is checked and makes no handle
+itself and the claim is of data: a hearer that makes a handle gives a transcript naming a handle
+that the receipt never made, which the compiled hearing ends with and the read-back refuses, so
+that no reading relates the two (the tests carry such a stage), and the condition is on the
+stage's hearer, since the verifier in hand makes handles through its receipt; where
 the line writes as the tagged line at the root of the verifier in hand (`providerRoot`, which is
 the root of the line in the verifier: `providerInHand_root`); where what the interaction at
 names hears at a place, a plain value, a commitment of a label or nothing more, is fixed by the
@@ -249,6 +259,18 @@ theorem heardChunk_handle (profile : Nat) (label : OracleLabel)
       obtain ⟨rfl, rfl, rfl⟩ := same
       rfl
 
+/-- The reader of chunks keeps names: a plain chunk reads as a value that holds no handle, and
+a commitment as the handle of its label and name. -/
+theorem heardChunk_keepsNames (profile : Nat) : Provenance.KeepsNames (heardChunk I profile) := by
+  intro allowed type heard value permitted found
+  cases heard with
+  | plain chunk =>
+    simp only [heardChunk, Option.filter_eq_some_iff] at found
+    exact Provenance.plain allowed _ (by simpa using found.2)
+  | oracle label name =>
+    rw [Provenance.reencode _ _ _ found]
+    exact permitted
+
 /-- **The interaction at names of a hearer and a decision of code, at chunks**: the hearer's
 values read from chunks inside its hearing, as the line's interaction reads them. -/
 noncomputable def namesOf (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
@@ -287,6 +309,59 @@ def allNamesBelow {carrier : Carriers} (count : Nat) : List (Val carrier) → Bo
 termination_by structural values => values
 
 end
+
+mutual
+
+/-- A value whose handles are issued in a table names only handles below the table's length. -/
+theorem namesBelow_of_issued {carrier : Carriers} {Handle : OracleLabel → Type}
+    (table : Handles OracleLabel Handle) (start : Nat) :
+    (value : Val carrier) → Provenance.Known (Provenance.Issued start table) value →
+      namesBelow table.length value = true
+  | .handle _ _ _ _, known => by
+    obtain ⟨_, payload, found⟩ := known
+    exact decide_eq_true (List.getElem?_eq_some_iff.mp found).1
+  | .sequence ⟨items⟩, known | .tuple items, known => allNamesBelow_of_issued table start items known
+  | .inject _ payload, known => namesBelow_of_issued table start payload known
+  | .bool _, _ | .nat _, _ | .bytes _, _ | .primitive _ _, _ => rfl
+termination_by structural value => value
+
+/-- The values of a list whose handles are issued in a table name only handles below the table's
+length. -/
+theorem allNamesBelow_of_issued {carrier : Carriers} {Handle : OracleLabel → Type}
+    (table : Handles OracleLabel Handle) (start : Nat) :
+    (values : List (Val carrier)) → Provenance.Knows (Provenance.Issued start table) values →
+      allNamesBelow table.length values = true
+  | [], _ => rfl
+  | value :: rest, known => Bool.and_eq_true_iff.mpr
+      ⟨namesBelow_of_issued table start value known.1,
+        allNamesBelow_of_issued table start rest known.2⟩
+termination_by structural values => values
+
+end
+
+/-- **The stage's hearing gives only handles that it heard.** At a claim of data and a hearer
+that is checked and makes no handle itself, on a returning path of the stage's interaction at
+names over chunks, from any table: the table at the end is the table at the start and then the
+commitments of the path; the transcript holds only handles issued on the path, each at a
+commitment of its label; and so every handle that it holds names one below the table's length,
+which is what the read-back of the hearing under the receipt asks (`heardBack`). -/
+theorem namesOf_recorded {v : Vocabulary} {I : Interpretation v} [DecidableEq (CoinTypeOf v)]
+    {Handle : OracleLabel → Type} {hearer decision : Resolved} {profile : Nat}
+    {naturals : List Nat} {claim : GroundTy} {stated : El I.carrier claim}
+    {transcript : Val I.carrier} {table last : Handles OracleLabel Handle}
+    {path : Path (Heard (List UInt8) OracleLabel Handle) (CoinTypeOf v) (CoinOf I)}
+    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
+    (hearerPlain : hearer.makesNoHandle = true)
+    (reached : (Hearing.positioned table
+      ((namesOf I profile hearer decision naturals claim).hearing stated)).advance path =
+        some (.done (transcript, last))) :
+    last = table ++ Heard.handles (Path.messages path) ∧
+      Provenance.Known (Provenance.Issued table.length last) transcript ∧
+      namesBelow last.length transcript = true := by
+  have issued := Provenance.recordedBy (heardChunk_keepsNames I profile) hearerChecked hearerPlain
+    (fun allowed => Provenance.plainList allowed _ (by
+      simp [Val.anyHoldsHandle, holdsHandle_encode I.carrier claim claimData stated])) reached
+  exact ⟨issued.1, issued.2, namesBelow_of_issued last table.length transcript issued.2⟩
 
 section Back
 
@@ -478,8 +553,11 @@ set_option warn.sorry false in
 /-- **The law of the tree's code at the verifier that the reader gives.** At a view of an assembly
 whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and
 whose second is the tree's hash, installed; at a kind of fixed vectors of an item and a length;
-where the tree's reader gives a verifier of the stage's hearer and decision that is checked and
-cannot stop, at naturals of the stage's count and its claim's type; at a line that writes a tagged
+where the stage's hearer, before the receipt is under it, is checked and makes no handle itself,
+and the claim's type is of data, so that the transcript holds only handles that the hearing
+heard (`namesOf_recorded`); where the tree's reader gives a verifier of the stage's hearer and
+decision that is checked and cannot stop, at naturals of the stage's count and its claim's type;
+at a line that writes a tagged
 claim and chunks as the tagged line at the root of that verifier; where what the stage's interaction
 at names hears at a place is fixed by the values heard before it, so that a reader by position can
 read each chunk; where it hears at most as many commitments as the receipt keeps handles; where the
@@ -497,7 +575,10 @@ by the count, read as the commitment of the root, as the compiled hearing names 
 before; then the openings of each handle made, each chunk that the code reads at the type of an
 opening read as the chunk of the opening that its value reads as, one to one where the formats
 accept nothing but what they write and an item's format reads back; and what the hearing gives read
-back. The reader of a place is fixed by the chunks before it, since `kindAt` fixes the kind there.
+back, where every handle of the transcript names a handle made: that step is proved, from the
+hearer's condition (`namesOf_recorded`), and what is owed of it is that the receipt's count is the
+count of the commitments heard. The reader of a place is fixed by the chunks before it, since
+`kindAt` fixes the kind there.
 
 The comparison, in three steps. The equation of the wrapper: the run of the provider's verifier
 (`providerVerifier`) on a tag, a claim and a proof is the line's process (`lineProcess`) whose
@@ -512,7 +593,9 @@ decision: at a transcript that reads back, the verdict does not reject at most a
 compiled decision accepts, from the law of the check of a path (`pathCheck_meaning`) at each
 opening, the answers from the first opening of a root at the position as the theory's table answers,
 and the decision, which asks nothing of the world, before or after the checks alike; at a transcript
-that does not read back, the verdict rejects. -/
+that does not read back, the verdict rejects. The code does not look at the names of the transcript,
+so that last step is owed only at the count, the roots and the openings: the names read back by the
+hearer's condition. -/
 noncomputable def treeCodeLaw
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width))
@@ -539,6 +622,8 @@ noncomputable def treeCodeLaw
     (checked : verify.checked v = true) (stops : verify.stopFree = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
+    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
+    (hearerPlain : hearer.makesNoHandle = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
       (providerRoot purpose profile lineWidth lineCapacity width handles openings signature
