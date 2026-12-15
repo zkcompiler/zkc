@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 
 from proof_gate import (
     GOALS, ComparisonError, assembly_roots, build, compare, digest, elaborate, export,
-    freeze, lake_env, snapshot, store,
+    freeze, lake_env, publish, snapshot,
 )
 
 
@@ -173,8 +173,7 @@ def main() -> None:
         cli.error("--requests needs a pending goal")
     if args.out and args.requests and args.out.resolve() == args.requests.resolve():
         cli.error("use separate files for the export and the requests")
-    # Catch a stale request path before writing its companion export. The final
-    # writes still use exclusive creation in case a path changes during the build.
+    # Fail early on a stale destination. Publication still checks each name.
     for output in (args.out, args.requests):
         if output and (output.exists() or output.is_symlink() or not output.parent.is_dir()):
             cli.error(f"expected a new file in an existing directory: {output}")
@@ -184,11 +183,12 @@ def main() -> None:
                      if args.challenge else freeze(Path(reader)))
         result, printed = assemble(folder, answers, authors)
         compare(challenge, result, pending=pending)
-        if args.out:
-            store(result, args.out)
+        outputs = [(result, args.out)] if args.out else []
         if args.requests:
-            with args.requests.open("x", encoding="utf-8") as output:
-                output.write(printed)
+            request = folder / "Pending.lean"
+            request.write_text(printed, encoding="utf-8")
+            outputs.append((request, args.requests))
+        publish(outputs)
         print(f"challenge {digest(challenge)}\nsubmission {digest(result)}")
         for key, goal in GOALS.items():
             if key in pending:

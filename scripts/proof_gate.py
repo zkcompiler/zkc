@@ -8,6 +8,7 @@ Neither the list of required theorems nor the axiom policy comes from the submis
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import dataclass
 from functools import cache
 import hashlib
@@ -88,17 +89,33 @@ def lean_env(folder: Path) -> dict[str, str]:
     return env | {"LEAN_PATH": os.pathsep.join([str(folder), env["LEAN_PATH"]])}
 
 
-def store(result: Path, destination: Path) -> None:
-    """Never overwrite a prior challenge, answer or submission."""
-    with result.open("rb") as source, destination.open("xb") as stream:
-        shutil.copyfileobj(source, stream)
-
-
 def snapshot(folder: Path, source: Path, name: str) -> Path:
     """The comparator and the reported digest must read the very same bytes."""
     path = folder / name
-    store(source, path)
+    with source.open("rb") as original, path.open("xb") as copy:
+        shutil.copyfileobj(original, copy)
     return path
+
+
+def publish(outputs: list[tuple[Path, Path]]) -> None:
+    """Finish all copies before making any file visible. Never replace an existing path."""
+    with ExitStack() as staging:
+        ready = []
+        for source, destination in outputs:
+            folder = staging.enter_context(TemporaryDirectory(dir=destination.parent))
+            ready.append((snapshot(Path(folder), source, "checked"), destination))
+        published = []
+        try:
+            for copy, destination in ready:
+                destination.hardlink_to(copy)
+                published.append((copy, destination))
+        except OSError:
+            # A late collision on the second name must not leave the first output
+            # behind. Only remove a name if it still denotes the copy we linked.
+            for copy, destination in published:
+                if destination.exists() and not destination.is_symlink() and destination.samefile(copy):
+                    destination.unlink()
+            raise
 
 
 def elaborate(folder: Path, module: str, source: str, *, origin: Path | None = None) -> None:
@@ -185,7 +202,7 @@ def main() -> None:
     if args.action == "freeze":
         with TemporaryDirectory() as folder:
             result = freeze(Path(folder))
-            store(result, args.challenge)
+            publish([(result, args.challenge)])
             print(f"challenge {digest(result)}  {args.challenge}")
     else:
         with TemporaryDirectory() as folder:

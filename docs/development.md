@@ -517,7 +517,7 @@ module of them.
 | `just test-proofs` | builds `QuodProofs`, its tests and its axiom audit |
 | `just prove-equal-ratio` | checks the two applications against a fresh demand. Use `--help` for options. Needs `bwrap` |
 | `just check-proof-gate` | tests partial and closed proofs, replay and refusal against a fixed demand. Needs `bwrap` |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and tests proof selection and output handling. The kernel checks the proofs separately |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-sandbox` | builds the default targets, the five libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`). This catches unchecked declarations and refuses holes anywhere in the project. It takes minutes and needs `bwrap` |
 
@@ -556,7 +556,7 @@ command naming each library root. The commands run when the suites build.
 
 ## CI
 
-The workflow `Check` runs the source checks of `just check`, including the import layers,
+The workflow `Check` runs the checks of `just check`, including the import layers and proof commands,
 on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
 The workflow builds nothing. Run the affected libraries and tests locally. A change to
 shared semantics should include all five test suites and, when the sandbox is available and

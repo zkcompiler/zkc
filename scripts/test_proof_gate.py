@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integration controls for the frozen equal-ratio demand. Requires Lake's sandbox."""
+"""Fast command checks and integration controls for the frozen equal-ratio demand."""
 
 from __future__ import annotations
 
@@ -9,10 +9,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from assemble_proofs import DEFAULTS, Answer, prepare, render, select, solution
 from proof_gate import (
-    AXIOMS, GOALS, ComparisonError, assembly_roots, build, compare, elaborate, export, freeze,
+    AXIOMS, GOALS, ComparisonError, assembly_roots, build, compare, elaborate, export, freeze, publish,
 )
 
 AUTHOR = Path("proofs/QuodProofsTests/EqualRatio/Author.lean")
@@ -50,7 +51,8 @@ def selected_names(path: Path) -> tuple[set[str], set[str]]:
     return declarations, axioms
 
 
-class ProofSelection(unittest.TestCase):
+class ProofCommands(unittest.TestCase):
+    """These tests run without Lean, compiled modules or a sandbox."""
     answer = ["soundness", str(AUTHOR), UNIQUE]
 
     def test_goal_without_a_library_entry(self) -> None:
@@ -79,6 +81,25 @@ class ProofSelection(unittest.TestCase):
         laws = {g.name(True) for g in GOALS.values()}
         self.assertEqual(set(assembly_roots(frozenset(GOALS))), laws)
         self.assertEqual(set(assembly_roots(frozenset())), laws | {g.root for g in GOALS.values()})
+
+    def test_interrupted_copy(self) -> None:
+        with TemporaryDirectory() as root:
+            destination = Path(root) / "result"
+            with patch("shutil.copyfileobj", side_effect=OSError("copy failed")), self.assertRaises(OSError):
+                publish([(AUTHOR, destination)])
+            self.assertEqual(list(Path(root).iterdir()), [])
+
+    def test_late_collision(self) -> None:
+        with TemporaryDirectory() as root:
+            first = Path(root) / "result"
+            second = Path(root) / "request"
+            second.write_bytes(b"prior")
+            with self.assertRaises(FileExistsError):
+                publish([(AUTHOR, first), (AUTHOR, second)])
+            self.assertEqual(list(Path(root).iterdir()), [second])
+            self.assertEqual(second.read_bytes(), b"prior")
+            publish([(AUTHOR, first)])
+            self.assertEqual(first.read_bytes(), AUTHOR.read_bytes())
 
 
 class ProofGate(unittest.TestCase):
@@ -128,7 +149,13 @@ class ProofGate(unittest.TestCase):
         # from the declarations assembled under the same names by the CLI.
         source = ("import QuodSchemes.EqualRatio.Soundness\n"
                   "import QuodSchemes.EqualRatio.Completeness\n")
-        compare(self.challenge, self.candidate("Registered", source))
+        registered = self.candidate("Registered", source)
+        compare(self.challenge, registered)
+        # Any proof of the requested endpoints can satisfy a reader. An assembler
+        # claiming checked applications must also supply those implications.
+        with self.assertRaisesRegex(ComparisonError, "Const not found in solution") as missing:
+            compare(self.challenge, registered, pending=frozenset())
+        self.assertIn(".conditional", str(missing.exception))
 
     def test_before_answers(self) -> None:
         pending = frozenset(GOALS)

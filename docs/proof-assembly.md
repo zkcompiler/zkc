@@ -53,14 +53,23 @@ just prove-equal-ratio --challenge "$out/demand.ndjson" \
 python3 scripts/proof_gate.py verify "$out/demand.ndjson" "$out/closed.ndjson"
 ```
 
-A local answer can use the stable field interface as in the example, or
+A local answer can use the field interface as in the example, or
 `public import EqualRatioRequests` and prove `Requests.soundness` directly.
-Use a public theorem in a file with a `module` header. The assembler regenerates
-the request for each supplied answer before loading it. It reads the proof file
-and writes generated files separately. Output paths must be new. Both
-`--without` and `--answer` can be repeated for different goals. A successful
-conditional run establishes only its displayed implications and closed goals.
-`verify` always requires both closed theorems.
+Use a public theorem in a file with a `module` header. Give its full name.
+The file must declare that theorem itself. Repeating `--answer` with the
+same file and a different theorem lets one file answer both requests.
+
+The assembler regenerates both field propositions for local proofs on every
+run. A file that answers both questions still works when you select only one
+of its answers and let the library solve the other. The report and `--requests`
+file show only the pending propositions. You can repeat `--without` for
+different goals. A successful partial run establishes the displayed
+implications and any closed goals. `verify` always requires both closed goals.
+
+The assembler reads the supplied files and keeps its generated modules in a
+temporary directory. Use new paths for outputs. It finishes writing all
+copies before publishing each by a hard link in its destination directory.
+Existing files are never overwritten.
 
 The reader fixes which goals exist. A goal with no library entry produces a
 request automatically, and a local answer can fill it. `--without` deliberately
@@ -93,15 +102,20 @@ public theorem Answer.response : Requests.completeness := by
    conditional rules as the registered theorems. An
    [application](../proofs/QuodProofs/Application.lean) of a rule `L → T`
    carries `L` and a function taking evidence of `L` to `T`. Its import closure
-   excludes both library answers. Neither an old proof term nor a search
-   through global instances supplies the rule.
-3. The [assembler](../scripts/assemble_proofs.py) prints the selected public
-   field proposition and elaborates it again. The pending theorem consumes
-   this rendering with `rfl` at the actual premise and must have the independently
-   requested type `L → T`. The closed theorem must have type `T`. A supplied
-   proof with the wrong type fails elaboration. No generated program equality
-   is left to the author.
-4. The reader compares the required theorem statements and the definitions
+   excludes both library answers and the original closed theorems.
+3. Before loading answers, the [assembler](../scripts/assemble_proofs.py)
+   asks Lean to print the actual premise of each selected application.
+   A separate module elaborates the field expressions. Each conditional
+   theorem must consume that expression with `rfl` at its use site and have
+   the independently required type `L → T`. This catches a rendering that
+   changes the proposition even if both expressions happen to be true.
+4. A local check requires the named theorem to have exactly one declaring
+   module, the selected one, and to prove the corresponding field law.
+   This avoids selecting a different proof by import order. The assembler
+   applies the checked conditional theorem to the selected proof to obtain
+   `T`. It checks both conditional theorems against the challenge even when
+   all answers are supplied.
+5. The reader compares the required theorem statements and the definitions
    reached from them, checks the allowed axioms and replays the submitted
    export with Lean's default kernel. The configuration has no definition
    holes. A partial theorem has its own name. A successful check concerns the
@@ -117,12 +131,14 @@ requested theorems. A solver may prove them by any valid route. Provenance of
 an external source, the solver's choice of proof and correspondence to a native
 binary are outside this check. See Lean's [validation guide](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
 
+`just check` tests selection and output handling without building Lean.
 `just check-proof-gate` exercises the [comparison controls](../scripts/test_proof_gate.py).
 Three examples pass standalone kernel replay and fail comparison. They exchange
 two true theorems, weaken the body of `statement`, or redefine both pending
 field laws as `False` while retaining the conditional headers. The tests also
 check the original imports, an extra premise under a closed name, a hidden
-axiom, open proofs, a missing root and replacement of each library answer.
+axiom, open proofs, a missing root, altered renderings, swapped files,
+duplicate proof names and replacement of each library answer.
 [Lean tests](../proofs/QuodProofsTests/EqualRatio/Pending.lean) exercise
 the rendering and [the resumed application](../proofs/QuodProofsTests/EqualRatio/Resume.lean)
 at different service and error selections.
