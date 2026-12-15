@@ -324,7 +324,7 @@ theorem handled (I : Interpretation v) (statement : Bool) (r : ResolvedPackage)
   cases r with
   | mk code count fs bs rs qs =>
     simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨⟨_, checked⟩, _⟩, fit⟩, d⟩, p⟩ := valid
+    obtain ⟨⟨⟨⟨_, checked⟩, fit⟩, d⟩, p⟩ := valid
     intro ns vs h install
     simp only [packageMeaning_mk] at install
     split at install

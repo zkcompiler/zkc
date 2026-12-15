@@ -182,8 +182,10 @@ theorem isolated [DecidableEq (CoinTypeOf v)]
   cases same
   exact ⟨rfl, valid⟩
 
+/-- On a returning path of the hearing of checked code that makes no handle, the value heard
+holds only handles issued at or after the start. -/
 theorem recorded [DecidableEq (CoinTypeOf v)]
-    (checked : listener.checked v = true)
+    (checked : listener.checked v = true) (makesNone : listener.makesNoHandle = true)
     (hit : (Hearing.positioned t
       ((interactionOf I beginning (meaning I listener) (meaning I judge) ns).hearing
         claim)).advance path = some (.done (xv, last))) :
@@ -191,7 +193,7 @@ theorem recorded [DecidableEq (CoinTypeOf v)]
   refine isolated (post := fun P => Known P) hit ?_
   intro P
   have ok := plainList P _ (Start.given_holdsNoHandle I beginning claim)
-  exact hears (Provenance.of_checked (P := P) I false _ checked ns _ ok)
+  exact hears (Provenance.of_checked (P := P) I false _ checked makesNone ns _ ok)
 
 end
 

@@ -11,7 +11,9 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 Quantify over every predicate containing the current entries. Membership in
 the actual table justifies a read. On a send, each predicate containing the
 enlarged table covers both the old entries and the new handle. Ordinary
-operations cannot introduce handles, regardless of their implementation.
+operations cannot introduce handles, regardless of their implementation. Code
+in hand may hold a package that makes handles of its kind from names, so the
+laws below take, beside the check, that no body in its reach makes one.
 
 In the support of execution from any state, every returned value still
 reads at its declared type. Rejection and intentional termination remain
@@ -41,11 +43,15 @@ theorem earlier {later : List (Sent I)} {P : OracleLabel → Nat → Prop}
   exact cover _ _ ⟨payload, by
     rwa [List.getElem?_append_left (List.getElem?_eq_some_iff.mp held).choose]⟩
 
+/-- Checked code in hand that makes no handle, run at values that hold no handle, holds only
+the handles that the table issued. -/
 theorem origin_of_checked (I : Interpretation v) (s : List (Sent I)) (stmt : Bool) (r : Resolved)
-    (ok : r.checked v stmt = true) (sizes : List Nat) (args : List (Val I.carrier))
-    (plainArgs : Val.anyHoldsHandle args = false) : Origin s (meaning I r sizes args) := by
+    (ok : r.checked v stmt = true) (makesNone : r.makesNoHandle = true) (sizes : List Nat)
+    (args : List (Val I.carrier)) (plainArgs : Val.anyHoldsHandle args = false) :
+    Origin s (meaning I r sizes args) := by
   intro P _
-  exact (Provenance.of_checked I stmt r ok sizes args (plainList P args plainArgs)).mono (fun _ _ => trivial)
+  exact (Provenance.of_checked I stmt r ok makesNone sizes args
+    (plainList P args plainArgs)).mono (fun _ _ => trivial)
 
 theorem access (allowed : ∀ k ∈ keys, InterfaceBound.queries.admits k = true)
     (only : Effects.Only keys p) (origin : Origin s p) : ReadsFrom s p :=
@@ -151,7 +157,7 @@ theorem ordinaryReply (op : Operation I) (h : ordinary op.declaration.key = true
   replyData op (listed op h)
 
 theorem validResult_of_check (st : State base) (stmt : Bool) (r : Resolved)
-    (accepted : r.checked v stmt = true)
+    (accepted : r.checked v stmt = true) (makesNone : r.makesNoHandle = true)
     (sizes : List Nat) (args : List (Val I.carrier))
     (arity : sizes.length = r.signature.naturals)
     (types : ReadsAll I (groundAll sizes [] [] r.signature.parameters) args)
@@ -162,7 +168,7 @@ theorem validResult_of_check (st : State base) (stmt : Bool) (r : Resolved)
   have valid := meaning_safe I stmt r accepted sizes args arity types
   refine validResult_of_run (ok := Reads I (r.signature.result.eval sizes [] [])) base st
     (safe_mono I valid ?_ (fun _ h => h))
-    (origin_of_checked I st.sent stmt r accepted sizes args plainArgs) hit
+    (origin_of_checked I st.sent stmt r accepted makesNone sizes args plainArgs) hit
   intro op inside
   obtain ⟨all, full⟩ := Bool.and_eq_true_iff.mp domain
   have route := List.all_eq_true.mp full _ inside
@@ -172,17 +178,19 @@ theorem validResult_of_check (st : State base) (stmt : Bool) (r : Resolved)
 
 end Execution
 
-/-- Apply the support theorem to the runner shared by the games. -/
+/-- Apply the support theorem to the runner shared by the games: checked code in hand that
+makes no handle, run at values that read at its parameters and hold no handle, does not fault. -/
 theorem Model.runs_no_fault {v : Vocabulary} (model : Model v) (st : model.world.State)
     (stmt : Bool) (r : Resolved) (accepted : r.checked v stmt = true)
-    (sizes : List Nat) (args : List (Val model.interpretation.carrier))
+    (makesNone : r.makesNoHandle = true) (sizes : List Nat)
+    (args : List (Val model.interpretation.carrier))
     (arity : sizes.length = r.signature.naturals)
     (types : ReadsAll model.interpretation (parametersAt r sizes) args)
     (plainArgs : Val.anyHoldsHandle args = false)
     (domain : Execution.covers v model.serviceKeys r = true) (out : model.world.State) :
     (.error .fault, out) ∉ support ((model.runs r sizes args).run st) :=
-  fun hit => Execution.validResult_of_check model.services st stmt r accepted sizes args
-    arity types plainArgs domain hit rfl
+  fun hit => Execution.validResult_of_check model.services st stmt r accepted makesNone sizes
+    args arity types plainArgs domain hit rfl
 
 end
 

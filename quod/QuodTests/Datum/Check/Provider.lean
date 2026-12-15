@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Check.Code
 public import Quod.Description.Check
+public import Quod.Description.Linked
 meta import Quod.Codec.Resolved
 import Quod.Codec.Resolved
 
@@ -14,8 +15,10 @@ answers what it holds at the name of the handle that it is asked through. Both e
 a provider pass where the body is that of a package's operation of the handle's kind, and are
 refused with an error of their own in a definition, in a description, in the body of a
 declared operation and in the body of an operation of another kind. The package makes handles,
-so code in hand that holds it is not checked code; a package that passes a kind's queries on
-outward and counts them reads no name and makes no handle, so code in hand that holds it is.
+and code in hand that holds it is checked code, which makes handles; a package that passes a
+kind's queries on outward and counts them reads no name and makes no handle, and neither does
+code in hand that holds it. A description in hand that holds the provider among its packages
+is not a checked description; the same description at the relay is.
 -/
 
 namespace QuodTests.Datum.Check.Provider
@@ -159,10 +162,24 @@ def asker : Def where
       .compute (.tuple []) (.tuple []),
       .op .bool (.ofKind flag.key .query) noStatics [1, 0]] 0) 0 [] [] 0] 0
 
+/-- Code under the package of the declared operation: it ticks once from the count 0. -/
+def ticking : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := [ticker.signature]
+  signature := ⟨0, [], .tuple [.nat, .nat], ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .run (.tuple [.nat, .nat]) (.mk [.op .nat tick.key noStatics []] 0) 0 [] [] 0] 0
+
 def counterInHand : ResolvedPackage := .mk counter 0 [] [] [] []
 def userInHand : Resolved := .mk user 0 [] [] [] [(counterInHand, [])]
 def relayInHand : ResolvedPackage := .mk relay 0 [] [] [] []
 def askerInHand : Resolved := .mk asker 0 [] [] [] [(relayInHand, [])]
+def tickerInHand : ResolvedPackage := .mk ticker 0 [] [] [] []
+def tickingInHand : Resolved := .mk ticking 0 [] [] [] [(tickerInHand, [])]
 
 /-! ## The provider and the relay -/
 
@@ -172,15 +189,25 @@ example : relay.check = .ok () := by decide +kernel
 example : user.check = .ok () := by decide +kernel
 example : asker.check = .ok () := by decide +kernel
 example : ticker.check = .ok () := by decide +kernel
+example : ticking.check = .ok () := by decide +kernel
 
--- The provider makes handles, so code in hand that holds it is not checked code. The relay
--- provides an operation of the kind and makes no handle, so code in hand that holds it is.
+-- The provider makes handles, and code in hand that holds it is checked code: whether code in
+-- hand makes a handle is no part of its check.
 example : counter.makesNoHandle = false := by decide +kernel
-example : counterInHand.checked vocabulary false = false := by decide +kernel
-example : userInHand.checked vocabulary = false := by decide +kernel
+example : counterInHand.checked vocabulary false = true := by decide +kernel
+example : counterInHand.makesNoHandle = false := by decide +kernel
+example : userInHand.checked vocabulary = true := by decide +kernel
+example : userInHand.makesNoHandle = false := by decide +kernel
+-- The relay provides an operation of the kind and makes no handle, and neither does code in
+-- hand that holds it; its reach provides a kind, so whether it makes one is read off the code.
 example : relay.makesNoHandle = true := by decide +kernel
 example : relayInHand.checked vocabulary false = true := by decide +kernel
 example : askerInHand.checked vocabulary = true := by decide +kernel
+example : askerInHand.makesNoHandle = true := by decide +kernel
+example : askerInHand.providesNoKind = false := by decide +kernel
+-- No package in the reach of the code under the ticker provides a kind.
+example : tickingInHand.checked vocabulary = true := by decide +kernel
+example : tickingInHand.providesNoKind = true := by decide +kernel
 
 /-! ## The two expressions elsewhere
 
@@ -265,6 +292,42 @@ example : (ofOperations flagHandle ⟨[], []⟩ [(.ofKind mark.key .query, .mk [
       .compute .bool (.boolean true),
       .compute (.tuple [flagHandle, .bool]) (.tuple [4, 0])] 0)]).check = .ok () := by
   decide +kernel
+
+/-! ## A description in hand that holds a provider
+
+A description has no package of its own: its check refuses one. So a provider is in the reach
+of a description in hand only through the code that fills one of its slots. The check of a
+description in hand asks that no filler of its slots or of its packages makes a handle. A
+description with one slot, which no role calls, filled by the code under the provider, fits
+and its filler is checked code, but it is not a checked description; filled by the code under
+the relay, it is. -/
+
+/-- The description of `describing` with no step of its own, and one package of a signature. -/
+def describingUnder (package : PackageSignature) : Description :=
+  { describing [] with packages := [package] }
+
+example : (describingUnder counter.signature).check = .error (.scope "package") := by
+  decide +kernel
+
+/-- The description of `describing` with no step of its own, and one slot of a signature. -/
+def describingWith (slot : Signature) : Description :=
+  { describing [] with slots := [slot] }
+
+/-- The description in hand, its slot filled. -/
+def describedWith (code : Resolved) : ResolvedDescription :=
+  .mk (describingWith code.signature) 0 [] [] [(code, [])] [] []
+
+example : (describingWith userInHand.signature).check = .ok () := by decide +kernel
+example : (describingWith userInHand.signature).fits vocabulary 0 [] [] [(userInHand, [])] []
+    [] = true := by decide +kernel
+example : checkedAll vocabulary false [(userInHand, [])] = true := by decide +kernel
+example : fillersMakeNoHandle [(userInHand, [])] = false := by decide +kernel
+example : (describedWith userInHand).checked vocabulary = false := by decide +kernel
+example : (describedWith askerInHand).checked vocabulary = true := by decide +kernel
+-- Projection gives a program from the description that holds the provider, since it does not
+-- ask the description's check, and that program makes handles.
+example : ((describedWith userInHand).program? vocabulary (.live [0])).map
+    (·.makesNoHandle) = some false := by decide +kernel
 
 end
 

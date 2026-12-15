@@ -120,8 +120,8 @@ example (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcri
   obtain ⟨verify, generated, safe⟩ :=
     (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
   obtain rfl := verify_of_covered F generated
-  exact safe _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl submission) initial
-    final
+  exact safe (by decide +kernel) _ (readsAll_encodeAll _ _ _)
+    (anyHoldsHandle_encodeAll _ _ rfl submission) initial final
 
 example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F)
     (initial next : (model F).world.State) (made : Val (interpretation F).carrier)
@@ -135,14 +135,16 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
     (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
   obtain rfl : prove = linkedProve := Option.some.inj (proving.symm.trans (prover_generated _))
   have read : Reads (interpretation F) transcriptG made :=
-    honest _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) initial next _ hit
+    honest (by decide +kernel) _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _)
+      initial next _ hit
   refine ⟨read, fun final => ?_⟩
   obtain ⟨proof, decoded⟩ := Option.isSome_iff_exists.mp read
   rw [← Provenance.reencode _ _ _ decoded]
   obtain ⟨verify, generated, safe⟩ :=
     (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
   obtain rfl := verify_of_covered F generated
-  exact safe (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
+  exact safe (by decide +kernel)
+    (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
     (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) next final
 
 /-! ## Totality -/
@@ -155,7 +157,7 @@ theorem verify_stopFree : linkedVerify.stopFree = true := by decide +kernel
 game in which the verifier does not reject a false claim are won alike. -/
 example : (model F).total linkedVerify [] claimG transcriptG :=
   (model F).total_of_stopFree linkedVerify [] claimG transcriptG (by decide +kernel)
-    verify_stopFree rfl rfl rfl rfl
+    (by decide +kernel) verify_stopFree rfl rfl rfl rfl
 
 /-! ## Knowledge -/
 

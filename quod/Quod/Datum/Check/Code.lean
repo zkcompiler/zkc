@@ -49,7 +49,9 @@ checked code by going through the same cases.
 The check of code in hand is in a vocabulary, that of the unit that uses the code
 (`Resolved.checked`): it holds the vocabulary of every item of the tree, and the types that
 an instance supplies are judged in it. It is the one premise of the law of checked code, and
-it reads the data alone.
+it reads the data alone. Code in hand that holds a package that makes handles is checked code
+like any other. Whether no body in the reach of code in hand makes a handle is a condition of
+its own (`Resolved.makesNoHandle`), which the law of a handle's origin asks beside the check.
 -/
 
 namespace Quod.Datum
@@ -345,7 +347,9 @@ that it was not given, so the law that checked code holds only the handles that 
 is a law of code in which no body makes one. Whether a body writes the expression is read off
 the code: a body that passes its check where it provides no kind writes none
 (`Demonstrandum.Provenance.checkBody_makesNoHandle`), so a package that provides no operation
-of a kind makes none (`Demonstrandum.Provenance.makesNoHandle_of_check`). -/
+of a kind makes none (`Demonstrandum.Provenance.makesNoHandle_of_check`). Code in hand makes
+no handle where no body in its reach makes one (`Resolved.makesNoHandle`, below the check of
+code in hand). -/
 
 /-- Whether an expression makes a handle. -/
 def Expression.makesHandle : Expression → Bool
@@ -407,14 +411,13 @@ def Resolved.checked (vocabulary : Vocabulary) (statement : Bool := false) : Res
       code.toHeader.fits vocabulary naturals families interfaces slots packages &&
       checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
 
-/-- Whether a package in hand is checked code in a vocabulary. None of its bodies makes a
-handle: a package that makes handles passes its check as an item, and what it owes for the
-code under it to hold only permitted handles is a law of its own
-(`Demonstrandum.Provenance.Owes`). -/
+/-- Whether a package in hand is checked code in a vocabulary. A package whose bodies make
+handles is checked code where it passes its check; whether it makes none is a condition of its
+own (`ResolvedPackage.makesNoHandle`). -/
 def ResolvedPackage.checked (vocabulary : Vocabulary) (statement : Bool := false) :
     ResolvedPackage → Bool
   | .mk code naturals families interfaces slots packages =>
-    vocabulary.holds code.vocabulary && passed (code.check statement) && code.makesNoHandle &&
+    vocabulary.holds code.vocabulary && passed (code.check statement) &&
       code.toHeader.fits vocabulary naturals families interfaces slots packages &&
       checkedAll vocabulary statement slots && checkedPackages vocabulary statement packages
 
@@ -433,6 +436,92 @@ def checkedPackages (vocabulary : Vocabulary) (statement : Bool) :
     filler.checked vocabulary statement && checkedPackages vocabulary statement rest
 
 end
+
+/-! ## Code in hand that makes no handle
+
+Whether a body in the reach of code in hand makes a handle is read off the data, over the whole
+tree: the definition, the fillers of its slots and its packages, and theirs. It is no part of
+the check of code in hand: a package that makes handles is checked code, and so is code that
+holds it. The law of a handle's origin asks it beside the check. -/
+
+mutual
+
+/-- Whether code in hand makes no handle: the body of its definition makes none, and neither
+does any filler of its slots or of its packages. -/
+def Resolved.makesNoHandle : Resolved → Bool
+  | .mk code _ _ _ slots packages =>
+    code.body.makesNoHandle && fillersMakeNoHandle slots && packagesMakeNoHandle packages
+
+/-- Whether a package in hand makes no handle: no body of its operations makes one, and no
+filler of its slots or of its packages does. -/
+def ResolvedPackage.makesNoHandle : ResolvedPackage → Bool
+  | .mk code _ _ _ slots packages =>
+    code.makesNoHandle && fillersMakeNoHandle slots && packagesMakeNoHandle packages
+
+/-- Whether no filler of a list of slots makes a handle. -/
+def fillersMakeNoHandle : List (Resolved × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.makesNoHandle && fillersMakeNoHandle rest
+
+/-- Whether no filler of a list of packages makes a handle. -/
+def packagesMakeNoHandle : List (ResolvedPackage × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.makesNoHandle && packagesMakeNoHandle rest
+
+end
+
+mutual
+
+/-- Whether no package in the reach of code in hand provides an operation of a kind. -/
+def Resolved.providesNoKind : Resolved → Bool
+  | .mk _ _ _ _ slots packages => fillersProvideNoKind slots && packagesProvideNoKind packages
+
+/-- Whether a package in hand provides no operation of a kind, and no package in the reach of
+its fillers does. -/
+def ResolvedPackage.providesNoKind : ResolvedPackage → Bool
+  | .mk code _ _ _ slots packages =>
+    code.operations.all (·.1.kind?.isNone) && fillersProvideNoKind slots &&
+      packagesProvideNoKind packages
+
+/-- Whether no package in the reach of the fillers of a list of slots provides an operation of
+a kind. -/
+def fillersProvideNoKind : List (Resolved × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.providesNoKind && fillersProvideNoKind rest
+
+/-- Whether no package in the reach of the fillers of a list of packages provides an operation
+of a kind. -/
+def packagesProvideNoKind : List (ResolvedPackage × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.providesNoKind && packagesProvideNoKind rest
+
+end
+
+theorem fillersMakeNoHandle_iff {fillers : List (Resolved × List Size)} :
+    fillersMakeNoHandle fillers = true ↔ ∀ entry ∈ fillers, entry.1.makesNoHandle = true := by
+  induction fillers with
+  | nil => simp [fillersMakeNoHandle]
+  | cons first rest ih =>
+    obtain ⟨filler, leading⟩ := first
+    simp [fillersMakeNoHandle, ih]
+
+theorem packagesMakeNoHandle_iff {fillers : List (ResolvedPackage × List Size)} :
+    packagesMakeNoHandle fillers = true ↔ ∀ entry ∈ fillers, entry.1.makesNoHandle = true := by
+  induction fillers with
+  | nil => simp [packagesMakeNoHandle]
+  | cons first rest ih =>
+    obtain ⟨filler, leading⟩ := first
+    simp [packagesMakeNoHandle, ih]
+
+theorem checkedAll_iff {vocabulary : Vocabulary} {statement : Bool}
+    {fillers : List (Resolved × List Size)} :
+    checkedAll vocabulary statement fillers = true ↔
+      ∀ entry ∈ fillers, entry.1.checked vocabulary statement = true := by
+  induction fillers with
+  | nil => simp [checkedAll]
+  | cons first rest ih =>
+    obtain ⟨filler, leading⟩ := first
+    simp [checkedAll, ih]
 
 /-! ## What the code check entails -/
 

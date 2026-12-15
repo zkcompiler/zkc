@@ -119,7 +119,7 @@ theorem issued : Provenance.Access (Provenance.Issued before.length after) (chec
   selectedDecision_issued (I := model) (start := start) (claim := claim)
     (root := root) (verifier := hearer) (judge := judge) (sizes := [])
     (before := before) (path := path) (wire := wire 1)
-    (by kernel_rfl) (by kernel_rfl) publicCoin heard
+    (by decide +kernel) (by kernel_rfl) (by kernel_rfl) publicCoin heard
 
 example : Execution.decideAt (Sent.ofHandles after) (check 1) = .ok (.tuple []) := by
   kernel_rfl
@@ -134,7 +134,7 @@ example {g : Store} (linked : g.Describes entry root) :
   have picked : root.program? vocabulary .decide = some judge := (batch.atPosition 2).symm
   exact (selectedDecision_issued (I := model) (start := start) (claim := claim)
     (sizes := []) (before := before) (path := path)
-    (wire := wire 1) (by kernel_rfl) picked publicCoin heard).2
+    (wire := wire 1) (by decide +kernel) (by kernel_rfl) picked publicCoin heard).2
 
 -- The earlier handle is well typed and readable, but was not issued by this hearing.
 example : ReadsAll model (groundAll [] [] [] judge.signature.parameters)

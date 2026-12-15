@@ -117,13 +117,16 @@ theorem ReadsFrom.accepts_iff {S : OracleLabel → Type} {Claim View α : Type}
   simp
 
 /-- Every query made on the returned transcript uses a matching handle
-issued at or after the end of the prefix. This includes adaptive queries. -/
+issued at or after the end of the prefix. This includes adaptive queries. The
+description is checked, so its hearer and its decision make no handle
+(`Provenance.program_makesNoHandle`). -/
 theorem selectedDecision_issued [DecidableEq (CoinTypeOf v)] {S : OracleLabel → Type}
     {start : Start} {sizes : List Nat}
     {claim : El I.carrier start.claim} {wire : Val I.carrier}
     {before after : Handles OracleLabel (Salted S (PayloadOf I))}
     {path : Path (Heard (Val I.carrier) OracleLabel (Salted S (PayloadOf I)))
       (CoinTypeOf v) (CoinOf I)}
+    (described : root.checked v = true)
     (heard : root.program? v (.hear true) = some verifier)
     (picked : root.program? v .decide = some judge)
     (publicCoin : root.source.publicCoin = true)
@@ -133,11 +136,12 @@ theorem selectedDecision_issued [DecidableEq (CoinTypeOf v)] {S : OracleLabel �
     let p := meaning I judge sizes [encode I.carrier start.claim claim, wire]
     Access (Issued before.length after) p ∧ ReadsFrom (Sent.ofHandles after) p := by
   have checked := (ResolvedDescription.program_origin heard).2
-  have known := (recorded checked hit).2
+  have known := (recorded checked (program_makesNoHandle described heard) hit).2
   have first := data (Issued before.length after) start.data claim
   have legal := (ResolvedDescription.program_origin picked).2
   have only := Effects.of_checked I false judge legal sizes [encode I.carrier start.claim claim, wire]
-  have names := Provenance.of_checked (P := Issued before.length after) I false judge legal sizes
+  have names := Provenance.of_checked (P := Issued before.length after) I false judge legal
+    (program_makesNoHandle described picked) sizes
     [encode I.carrier start.claim claim, wire] ⟨first, known, trivial⟩
   have accesses := permits (selectedDecision_keys publicCoin picked) only names
   exact ⟨accesses, stored accesses⟩
