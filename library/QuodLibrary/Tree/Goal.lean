@@ -29,8 +29,7 @@ is computed (`treeDeployed_error`): the evidence's error at the counts of the pl
 extracting route builds, and the tree provider's loss at the counts of its game.
 
 The goal (`treeGoal`) takes the law, the author's evidence and a value of the goal's error at
-least that error; it rests on the step of the tree's hash at the table of two services through
-the entry, and on the bound of the provider's game.
+least that error; it rests on the bound of the provider's game.
 -/
 
 namespace QuodLibrary.Tree

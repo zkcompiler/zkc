@@ -265,9 +265,9 @@ provider (`Provider.goal_of_deployed`) enters at the non-interactive game over a
 messages that reads the compiled hearing by position and one to one, which routes to the
 committed game with no loss. The entry of a verifier whose run does not reject at most as often
 as a compiled interaction replayed on the line of wire messages is accepted, at a table of the
-line's hash and the tree's hash, rests on a [hole](holes.md), the step of the tree's hash at
-that table; the law of the provider's code, which gives the reading of its hearing of wire
-messages and the comparison of its verifier that the entry takes, is a hole too. Over that law
+line's hash and the tree's hash, is proved; the law of the provider's code, which gives the
+reading of its hearing of wire messages and the comparison of its verifier that the entry takes,
+is a [hole](holes.md). Over that law
 alone, the game of soundness of the verifier that the tree's reader gives routes to the
 committed game of the tree provider at chunks (`QuodLibrary.Tree.treeRoute`), and the goal of
 soundness of a scheme whose generated verifier that reader gives is stated from the law, the
@@ -294,7 +294,7 @@ evidence from the record of the ideal interaction at one block, with the error o
 whatever the positions drawn, under the laws of the check (the tree unit's comparison and test
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on the [holes](holes.md) of
-the law of the tree's code, the step of the tree's hash, the bound of the tree provider's game,
+the law of the tree's code, the bound of the tree provider's game,
 the draw of slots and the bias of a slot, and the hearing and the decision that projection
 gives. A player that commits the vector of zeros and makes the false claim is accepted at the
 ideal interaction with exactly one in the size, at every two positions; at the positions one and
@@ -343,7 +343,7 @@ of the speaker at names, and on the closed form of the hearing; the one commitme
 the decision's one query at the sum of the positions; and every coin drawn at every seed, since
 the hearing draws one block of two positions below four and a natural below the size, which a
 slot of one byte decodes at every byte. It rests on the [holes](holes.md) of the law of the
-prover's code, the step of the tree's hash, and the hearing and the decision that projection
+prover's code, and the hearing and the decision that projection
 gives. The verifier in hand accepts the honest proof at the scheme's fixed test functions
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group whose
 transcript swaps the first position for the second, the tie fails and the verifier refuses the

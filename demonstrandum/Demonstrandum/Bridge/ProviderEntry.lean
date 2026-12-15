@@ -39,10 +39,8 @@ class of the cells, so that each is counted at its own charge.
 The entry is proved as the entry at a table of one service is (`ProviderTable.provider_entry_le`),
 with each operation carried by the step of its service (`ProviderTable.step`): the line's
 service and the samples as at a table of one service, and the primitive's service by its own
-step.
-
-SKELETON: the step of the primitive's service is a hole (`provider.entry`), and nothing else of
-the entry is open.
+step (`ProviderTable.hash_step`), which is the step of that service at its place in the
+installation.
 -/
 
 namespace Demonstrandum
@@ -251,19 +249,16 @@ theorem run_sample (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).Query
   simp only [StateT.run_monadLift, monadLift_self, bind_pure_comp, simulateQ_map,
     StateT.run_map, simulateQ_tableWorld_liftComp, Functor.map_map]
 
-set_option warn.sorry false in
 /-- **An operation of the primitive's service commutes with the map of caches**: an operation
 that the line's service does not provide and the primitive's service does, answered by the
 built player's handler in the world of the primitive's random function beside the line's table,
 and then the caches carried to the model's state, is the model's step from the carried state.
 
-HOLE(provider.entry): as the step of the line's service at a table of one service
-(`OracleTable.step`), at the second service: the model's step of an operation of the
-primitive's service is the step of that service at its place in the installation
-(`Assembly.service_step`, at the reference past the line's service), whose port answers as the
-random function of the primitive at the cache of its place; the handler asks the primitive at
-the port's projection of the operation, which the world of the game answers by the same random
-function at the cache of the primitive, and leaves the line's table as it was. -/
+The model's step of such an operation is the step of the primitive's service at its place in
+the installation (`Assembly.service_step`, at the reference past the line's service), whose port
+answers as the random function of the primitive at the cache of its place; the handler asks the
+primitive at the port's projection of the operation, which the world of the game answers by the
+same random function at the cache of the primitive, and leaves the line's table as it was. -/
 theorem hash_step (valid : a.assembly.valid = true)
     (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).QueryCache)
     (op : Operation a.model.interpretation) (asked : within a.model.asked op = true)
@@ -274,7 +269,19 @@ theorem hash_step (valid : a.assembly.valid = true)
         (simulateQ (tableWorld (drawsAnd (A →ₒ D).randomOracle) noted)
           ((a.handler ⟨op, asked⟩).run ())).run (hashCache, lineCache) =
       ((a.model.world.narrow a.model.asked_provided).handler ⟨op, asked⟩).run
-        (a.carry ((), (hashCache, lineCache))) := sorry
+        (a.carry ((), (hashCache, lineCache))) := by
+  erw [World.narrow_handler]
+  let ref : Ideal.Reference a.hashService.install a.model.ideals := .there _ (.here _)
+  refine Eq.trans ?_ (Assembly.service_step valid ref op _ hashed [] []
+    (OracleTable.project id lineCache, hashCache, ())).symm
+  erw [a.hashPort.answer ⟨op, hashed⟩ hashCache]
+  rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right unpaid).trans (dite_eq_left hashed)]
+  simp only [StateT.run_monadLift, monadLift_self, bind_pure_comp, simulateQ_map,
+    simulateQ_spec_query, StateT.run_map, Functor.map_map]
+  erw [tableWorld_run_inl]
+  simp only [drawsAnd, Functor.map_map]
+  erw [Functor.map_map]
+  rfl
 
 /-- **Each operation commutes with the map of caches**, at a table of two services: an operation
 of the line's service asks the cell at its input, as at a table of one service; one of the

@@ -41,8 +41,7 @@ hypotheses are taken at the instance:
 
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
 and its statement at the scheme's assembly (`complete_holds`). It rests on the law of the prover's
-code (`tree.prover`), through it and the search game at a table of two services on the step of the
-tree's hash (`provider.entry`), and on the hearing that projection gives (`source.hearing`), through
+code (`tree.prover`), and on the hearing that projection gives (`source.hearing`), through
 which the record, the tie, the payloads, the bound of commitments and the coins are read, and on the
 decision that projection gives (`source.decision`), through which the queries are read.
 -/

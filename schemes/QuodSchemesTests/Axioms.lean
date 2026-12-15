@@ -58,9 +58,8 @@ the coverage at every count and top value rest on none.
 
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
 (`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives
-(`treeCodeLaw`), on the step of the tree's hash at a table of two services (`hash_step`) and the
-bound of the tree provider's game (`Provider.tree_bounded`), which the deployed route of the tree
-provider rests on, on the draw of slots within a ratio and the bias of a slot
+(`treeCodeLaw`), on the bound of the tree provider's game (`Provider.tree_bounded`), which the
+deployed route of the tree provider rests on, on the draw of slots within a ratio and the bias of a slot
 (`slotDraw_within`, `slotCoin_within`), at which the line's slots are drawn, and on the two holes
 of projection. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
 on the two holes of projection alone, through which the ideal hearing and the decision are read,
@@ -78,9 +77,7 @@ coverage rest on none.
 
 The goal of completeness of the opened entry, at its statement at the scheme's assembly
 (`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
-tree's reader gives (`treeProverLaw`), on the step of the tree's hash at a table of two services
-(`hash_step`), through the search game there that no player wins, and on the two holes of
-projection. The law at the scheme (`proverLaw`) rests on the law of the prover's code and on the
+tree's reader gives (`treeProverLaw`), and on the two holes of projection. The law at the scheme (`proverLaw`) rests on the law of the prover's code and on the
 hole of the hearer, through which the bound of commitments is read. The tie of the speaking
 group's program to the record's prover (`speaker_ties`), the payloads apart (`apart`) and the
 queries within the openings (`within`) rest on the two holes of projection, through the record
