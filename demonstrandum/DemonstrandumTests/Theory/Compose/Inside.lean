@@ -423,8 +423,9 @@ noncomputable def swappedSound :
 
 /-- A record of completeness below one: where at a claim related to a witness no end is accepted
 with the output read off it and an output witness, every honest run fails. -/
-theorem no_complete {Claim Transcript Output Witness OutputWitness : Type}
-    {interaction : Interaction Bool Unit Bit Claim Transcript Output}
+theorem no_complete {Message CoinType : Type} {Coin : CoinType → Type}
+    [∀ type, SampleableType (Coin type)] {Claim Transcript Output Witness OutputWitness : Type}
+    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
     {read : Claim → Transcript → Output} {relationIn : Claim → Witness → Prop}
     {relationOut : Output → OutputWitness → Prop} {failure : ENNReal} (below : failure < 1)
     {claim : Claim} {witness : Witness} (related : relationIn claim witness)

@@ -93,21 +93,24 @@ theorem Interaction.inFrame_agreeAt [DecidableEq CoinType] {Later : Type}
         (puts transcript later holds output).symm⟩)
 
 /-- The backward maps in a frame: the child's on its candidate, the caller's part kept, and at
-the end the child's at the output read back off the frame after. -/
+the end the child's at the output read back off the frame before and the frame after. -/
 def Backward.inFrame {Witness OutputWitness Candidate Part Given : Type}
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
-    (claimOf : Frame → Claim) (outputOf : After → Output) (unpack : Given → Part × OutputWitness) :
+    (claimOf : Frame → Claim) (outputOf : Frame → After → Output)
+    (unpack : Given → Part × OutputWitness) :
     Backward Message CoinType Coin Frame After (Part × Witness) Given (Part × Candidate) where
   step frame path step candidate :=
     (back.step (claimOf frame) path step candidate.2).map (candidate.1, ·)
   first frame candidate := (back.first (claimOf frame) candidate.2).map (candidate.1, ·)
   last frame path after packed :=
-    (back.last (claimOf frame) path (outputOf after) (unpack packed).2).map ((unpack packed).1, ·)
+    (back.last (claimOf frame) path (outputOf frame after) (unpack packed).2).map
+      ((unpack packed).1, ·)
 
 /-- Along a segment, the backward maps in a frame are the child's, the caller's part kept. -/
 theorem Backward.inFrame_along {Witness OutputWitness Candidate Part Given : Type}
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
-    (claimOf : Frame → Claim) (outputOf : After → Output) (unpack : Given → Part × OutputWitness)
+    (claimOf : Frame → Claim) (outputOf : Frame → After → Output)
+    (unpack : Given → Part × OutputWitness)
     (frame : Frame) (before segment : Path Message CoinType Coin) (candidate : Part × Candidate) :
     (back.inFrame claimOf outputOf unpack).along frame before segment candidate =
       (back.along (claimOf frame) before segment candidate.2).map (candidate.1, ·) := by
@@ -125,14 +128,21 @@ variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
 /-- **A child's export in a frame.** The relation of the frame is what the caller owes on it
 with the child's relation at the claim read off it; at the end, the caller's output relation of
 the frame after gives what the caller owed and the child's output relation at the output read
-back off the frame. The candidates keep the caller's part, and the errors are the child's. -/
+back off the frame before and the frame after. Both are asked only at an output that the child
+accepts at an end that a path reaches. The candidates keep the caller's part, and the errors
+are the child's. -/
 noncomputable def Export.inFrame (evidence : Export child relationIn relationOut)
     (claimOf : Frame → Claim) (put : Frame → Transcript → Output → After)
-    (outputOf : After → Output) (reads : ∀ frame transcript output,
-      outputOf (put frame transcript output) = output)
+    (outputOf : Frame → After → Output) (reads : ∀ frame path transcript output,
+      (child.hearing (claimOf frame)).advance path = some (.done transcript) →
+      child.accepts (claimOf frame) transcript output →
+      outputOf frame (put frame transcript output) = output)
     (owed : Frame → Part → Prop) (relationAfter : After → Given → Prop)
     (unpack : Given → Part × OutputWitness)
-    (gives : ∀ frame transcript output packed, relationAfter (put frame transcript output) packed →
+    (gives : ∀ frame path transcript output packed,
+      (child.hearing (claimOf frame)).advance path = some (.done transcript) →
+      child.accepts (claimOf frame) transcript output →
+      relationAfter (put frame transcript output) packed →
       owed frame (unpack packed).1 ∧ relationOut output (unpack packed).2) :
     Export (child.inFrame claimOf put)
       (fun frame (witness : Part × Witness) => owed frame witness.1 ∧
@@ -153,10 +163,13 @@ noncomputable def Export.inFrame (evidence : Export child relationIn relationOut
       exact ⟨(part, before), by simp [Backward.inFrame, found], owes, kept⟩
     finish := by
       rintro frame path transcript after packed reached ⟨output, accepted, rfl⟩ related
-      obtain ⟨owes, outputRelated⟩ := gives frame transcript output packed related
+      obtain ⟨owes, outputRelated⟩ := gives frame path transcript output packed reached accepted
+        related
       obtain ⟨candidate, found, held⟩ := evidence.record.finish (claimOf frame) path transcript
         output (unpack packed).2 reached accepted outputRelated
-      exact ⟨((unpack packed).1, candidate), by simp [Backward.inFrame, reads, found], owes, held⟩
+      exact ⟨((unpack packed).1, candidate), by
+        simp [Backward.inFrame, reads frame path transcript output reached accepted, found], owes,
+        held⟩
     bound := by
       intro frame path hearing reached atCoin
       refine le_trans (prEvent_mono_of_support _ _ _ ?_)

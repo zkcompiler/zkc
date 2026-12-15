@@ -13,7 +13,8 @@ with the value carried into it. Without the condition the two do not agree: wher
 does not hold the value carried, or the sequence read, a loop of no round decides nothing while
 its rounds accept; where the sequence read has fewer items than the rounds, the loop decides
 nothing at the round past them; where the hearer and the decision count different rounds, they
-carry the bits of different rounds. And the body's block in sequence, each round from the frame
+carry the bits of different rounds; and where the hearer counts two rounds, the loop's hearing is
+not in step with one round's. And the body's block in sequence, each round from the frame
 after the one before, keeps every round's values: it accepts a frame that the loop does not.
 -/
 
@@ -182,6 +183,22 @@ theorem loop_not_agreeAt_counts : ¬ (Block.interaction I placeTwo benchOne answ
         started.decision) := by kernel_rfl
   have same := (decided.symm.trans accepted)
   simp [Block.afterRounds] at same
+
+/-- **Control of the count of `Block.loop_inStep`**: where the hearer counts two rounds, the
+loop's hearing is not in step with the hearing of one round, at any relation: it hears a second
+bit where the round has ended. -/
+theorem loop_not_inStep_one (related : List V → Rounds (List V × Unit) 1 → Prop) :
+    ¬ Hearing.InStep related ((blockOf (carryBit (.literal 2))).hearing started)
+      ((roundsOf 1).hearing started) := fun inStep => by
+  obtain ⟨_, reached, -⟩ := inStep.swap.follow [.heard (.bool true), .heard (.bool true)]
+    (reached := .done [Block.sequenceOf (Rounds.toList 2
+      ((([.bool true], ()), (([.bool true], ()), ())) : Rounds (List V × Unit) 2))])
+    (by kernel_rfl)
+  have ends : ((roundsOf 1).hearing started).advance [.heard (.bool true), .heard (.bool true)] =
+      none := by
+    kernel_rfl
+  rw [ends] at reached
+  cases reached
 
 /-- The body's block in sequence, one round from the frame after the one before. -/
 abbrev iterated : Interaction V (CoinTypeOf vocabulary) (CoinOf I) (Frame I.carrier)

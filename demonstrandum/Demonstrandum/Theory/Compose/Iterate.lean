@@ -113,6 +113,21 @@ theorem Rounds.length_toList {Transcript : Type} :
   | 0, () => rfl
   | rounds + 1, (_, rest) => congrArg (· + 1) (Rounds.length_toList rounds rest)
 
+/-- The transcripts of rounds, each through a function. -/
+def Rounds.map {Transcript Later : Type} (change : Transcript → Later) :
+    (rounds : Nat) → Rounds Transcript rounds → Rounds Later rounds
+  | 0, _ => ()
+  | rounds + 1, transcript => (change transcript.1, Rounds.map change rounds transcript.2)
+
+/-- The list of transcripts of rounds through a function is the list through it. -/
+theorem Rounds.toList_map {Transcript Later : Type} (change : Transcript → Later) :
+    (rounds : Nat) → (transcript : Rounds Transcript rounds) →
+      Rounds.toList rounds (Rounds.map change rounds transcript) =
+        (Rounds.toList rounds transcript).map change
+  | 0, _ => rfl
+  | rounds + 1, transcript => congrArg (change transcript.1 :: ·)
+    (Rounds.toList_map change rounds transcript.2)
+
 /-- The candidate witnesses of a number of rounds from the round `first`: one of the first
 round or one of the rest, and a witness after the last round. -/
 def RoundsCandidate (Candidate : Nat → Type) (Witness : Type) : (rounds first : Nat) → Type

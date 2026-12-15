@@ -70,6 +70,18 @@ noncomputable def Export.seq {First Second : Type}
   error := first.seqError output second former.error latter.error
   record := former.record.seq output latter.record
 
+/-- The error of two exports in sequence is at most the sum of bounds of their errors. -/
+theorem Export.seq_error_le {First Second : Type}
+    {first : Interaction Message CoinType Coin Claim First Middle}
+    {second : Interaction Message CoinType Coin Middle Second Output}
+    {output : Claim → First → Middle} (former : Export first relationIn relationMiddle)
+    (latter : Export second relationMiddle relationOut) {formerLargest latterLargest : ENNReal}
+    (formerBelow : ∀ claim path, former.error claim path ≤ formerLargest)
+    (latterBelow : ∀ claim path, latter.error claim path ≤ latterLargest)
+    (claim : Claim) (path : Path Message CoinType Coin) :
+    (Export.seq output former latter).error claim path ≤ formerLargest + latterLargest :=
+  Interaction.seqError_le formerBelow latterBelow claim path
+
 /-- The export of rounds from the export of each round, where round `round` reduces a claim
 of relation `round` to one of relation `round + 1`. -/
 noncomputable def Export.iterate {Transcript : Type}

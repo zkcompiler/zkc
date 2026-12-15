@@ -65,7 +65,7 @@ theorem one_inFrame_not_fixes : ¬ guessInProduct.Fixes fun frame _ => (frame.1,
 
 -- `inFrame_along`: the part's backward maps, the caller's bit kept.
 example : ((keeps Bool Bool).inFrame (Frame := Bool × Bool) (After := Bool × Bool) Prod.snd
-    Prod.snd (id : Bool × Unit → Bool × Unit)).along (true, false) [] oneZero (true, ()) =
+    (fun _ => Prod.snd) (id : Bool × Unit → Bool × Unit)).along (true, false) [] oneZero (true, ()) =
       some (true, ()) := by
   rw [Backward.inFrame_along, keeps_along]
   rfl
@@ -79,7 +79,7 @@ def dropsAll : Backward Bool Unit Bit Bool Bool Unit Unit Unit where
 /-- Control of `inFrame_along`: where the part's maps have no candidate before, the frame's have
 none either; the caller's part is no candidate of its own. -/
 theorem dropsAll_inFrame_along :
-    (dropsAll.inFrame (Frame := Bool × Bool) (After := Bool × Bool) Prod.snd Prod.snd
+    (dropsAll.inFrame (Frame := Bool × Bool) (After := Bool × Bool) Prod.snd (fun _ => Prod.snd)
       (id : Bool × Unit → Bool × Unit)).along (true, false) [] [.heard true] (true, ()) = none := by
   rw [Backward.inFrame_along]
   rfl
@@ -97,8 +97,8 @@ noncomputable def productExport :
     Export guessInProduct
       (fun frame (witness : Unit × Unit) => owesOne frame witness.1 ∧ holdsTrue frame.2 witness.2)
       bothOne :=
-  guessExport.inFrame Prod.snd (fun frame _ output => (frame.1, output)) Prod.snd
-    (fun _ _ _ => rfl) owesOne bothOne id fun _ _ _ _ related => related
+  guessExport.inFrame Prod.snd (fun frame _ output => (frame.1, output)) (fun _ => Prod.snd)
+    (fun _ _ _ _ _ _ => rfl) owesOne bothOne id fun _ _ _ _ _ _ _ related => related
 
 -- The errors are the part's at the claim read off the frame; a candidate keeps the caller's
 -- part.
