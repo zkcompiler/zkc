@@ -4,6 +4,7 @@ import Demonstrandum.Bridge.Assembly
 import Demonstrandum.Bridge.Goal
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
+import DemonstrandumTests.Support.KernelRfl
 
 /-!
 A setup whose public output the verifier's check reads. The setup is a description of one role
@@ -108,16 +109,18 @@ example : afterSetup.contextAt = [.bool] := by decide +kernel
 example : install.model.covers (setupBy readsOutput) afterSetup first = true := by decide +kernel
 example : install.model.covers (setupBy readsTrue) afterSetup first = true := by decide +kernel
 
-/-- The generated keys: the program of the setup's role, whatever the registry. -/
-def keys : Resolved := (afterSetup.keys vocabulary).get (by decide +kernel)
+/-- The setup that the games run: the generated keys, the program of the setup's role, whatever
+the registry, and the types of their result. -/
+def setup : SetupAt := (afterSetup.setupAt vocabulary).get (by decide +kernel)
 
-/-- The keys are the program of the setup's role. -/
-theorem keyed : afterSetup.keys vocabulary = some keys :=
+theorem keyed : afterSetup.setupAt vocabulary = some setup :=
   (Option.some_get _).symm
 
+example : setup.output = .bool ∧ setup.results = [.tuple []] := by decide +kernel
+
 /-- The honest run of the keys gives the Boolean false as the public output. -/
-theorem setup_run : install.model.setup keys [] 1 = pure (some (.bool false, .tuple [.tuple []])) :=
-  rfl
+theorem setup_run : install.model.setup setup [] = pure (some (false, (), ())) := by
+  kernel_rfl
 
 /-- The template of soundness runs the keys before the player chooses the statement, and gives
 the verifier their public output. -/
@@ -125,9 +128,9 @@ theorem played (verify : Resolved)
     (generated : afterSetup.verifier vocabulary (setupBy verify) = some verify)
     (convention : afterSetup.inputs vocabulary (setupBy verify) = some ⟨.bool, .bool, .bool⟩)
     (budget : Budget) :
-    soundness (setupBy verify) install.model afterSetup none budget =
-      some (install.model.soundAfter keys verify sameAsOutput [] 1 .bool .bool .bool) :=
-  soundness_after_setup install.model afterSetup generated rfl keyed convention none budget
+    soundness.play (setupBy verify) install.model afterSetup none budget =
+      some (install.model.soundAfter setup verify sameAsOutput [] .bool .bool .bool) :=
+  soundness_after_setup install.model afterSetup generated rfl keyed convention budget
 
 theorem generated (verify : Resolved) :
     afterSetup.verifier vocabulary (setupBy verify) = some verify := by
@@ -180,7 +183,7 @@ theorem reads_sound : GoalStatement (setupBy readsOutput) install.model afterSet
       le_rfl⟩
 
 /-- The player that states true with the empty tag and the proof true, and asks nothing. -/
-noncomputable def statesTrue : (install.model.soundAfter keys readsTrue sameAsOutput [] 1 .bool
+noncomputable def statesTrue : (install.model.soundAfter setup readsTrue sameAsOutput [] .bool
     .bool .bool).Player :=
   fun _ => pure (ByteArray.empty, true, true, ())
 
@@ -200,7 +203,7 @@ theorem reads_true_false : ¬ GoalStatement (setupBy readsTrue) install.model af
   obtain rfl : bound = 0 := by
     simp [afterSetup, soundGoal, first, errorAt, ratioTerms, NatExpr.eval?] at valued
     exact valued.symm
-  have wins : (install.model.soundAfter keys readsTrue sameAsOutput [] 1 .bool .bool
+  have wins : (install.model.soundAfter setup readsTrue sameAsOutput [] .bool .bool
       .bool).advantage statesTrue = 1 := by
     have unrelated : ∀ witnessed : El install.model.interpretation.carrier .bool,
         ¬ relates install.model.interpretation sameAsOutput []
@@ -216,9 +219,10 @@ theorem reads_true_false : ¬ GoalStatement (setupBy readsTrue) install.model af
       cases related
     simp only [Model.soundAfter, Model.searchAfter, Game.search, play, tsub_zero, setup_run]
     erw [map_pure]
-    simp [unrelated, accepts]
-    rfl
-  have lost : (install.model.soundAfter keys readsTrue sameAsOutput [] 1 .bool .bool
+    simp only [accepts]
+    simp
+    exact ⟨rfl, fun witnessed => unrelated witnessed⟩
+  have lost : (install.model.soundAfter setup readsTrue sameAsOutput [] .bool .bool
       .bool).advantage statesTrue ≤ 0 := below
   rw [wins] at lost
   exact absurd lost (by simp)

@@ -75,7 +75,8 @@ example {vocabulary : Vocabulary} {deployments : Deployments} (model : Model voc
     (found : property scheme.goals[position].property = some template)
     {played : Game}
     (plays : ∀ budget,
-      template deployments model scheme scheme.goals[position].construction budget = some played)
+      template.play deployments model scheme scheme.goals[position].construction budget =
+        some played)
     (route : Route played [])
     (valued : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧

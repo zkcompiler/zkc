@@ -13,9 +13,12 @@ The game of knowledge over values of their types, at schemes of code written by 
 the reader of the tests (`fixedReader`) in the registry of an assembly whose unit supplies it.
 
 A scheme whose relation says true at a value outside the type of its witness, whose verifier
-accepts every claim and whose extractor's code gives such a value: its statement of knowledge
-at error zero is refuted, since the extractor gives no witness of the witness type and the
-player that claims what has no witness wins with certainty. The game at an extractor that gives
+accepts every claim and whose extractor's code gives such a value: the code does not take the
+port of an extractor, whose result is the witness type, so the template refuses it and no model
+covers the goal. A scheme whose verifier accepts every claim, whose relation is the claim and
+whose extractor gives the witness true: the goal is covered and its statement of knowledge at
+error zero is refuted, since the claim false has no witness and the player that claims it wins
+with certainty. The game at an extractor that gives
 nothing, one that gives a value outside the witness type, and one that gives a witness of it:
 the first two lose wherever the verifier accepts, a true claim too; at the third the referee
 tests the relation at that witness. A scheme whose verifier accepts only a true claim and whose
@@ -123,7 +126,7 @@ theorem knows_claiming (verify relation : Resolved) (witness : GroundTy)
   erw [simulateQ_pure, StateT.run_pure, pure_bind]
   rfl
 
-/-! ## The defect as a control -/
+/-! ## An extractor that gives a value outside the witness type, refused -/
 
 /-- A relation of a Boolean claim and a witness of the type with one value, zero: at zero it is
 the claim, and at any other natural, which no witness of the type is, it says true. -/
@@ -136,30 +139,25 @@ def emptyProof : Resolved := code [.bytes, .bool, .bounded (.literal 1)] Core.un
 
 /-- The scheme whose verifier accepts every claim, whose relation says true outside the witness
 type, and whose goal of knowledge has an extractor whose code gives the natural one, outside
-the witness type; and a goal of soundness. -/
-def control : CheckedScheme :=
-  fixedScheme vocabulary .bool outsideTrue [] [knowledgeGoal (natural 1), soundnessGoal]
+the witness type. -/
+def outsideScheme : CheckedScheme :=
+  fixedScheme vocabulary .bool outsideTrue [] [knowledgeGoal (natural 1)]
 
-def controlAt : Deployments := fixedDeployments acceptingAll emptyProof
-
-def knowing : Fin control.goals.length := ⟨0, by decide⟩
-def sounding : Fin control.goals.length := ⟨1, by decide⟩
+def outsideAt : Deployments := fixedDeployments acceptingAll emptyProof
 
 example : (natural 1).checked vocabulary false = true := by decide +kernel
-example : control.admitted vocabulary controlAt = true := by decide +kernel
-example : model.covers controlAt control knowing = true := by decide +kernel
-example : model.covers controlAt control sounding = true := by decide +kernel
-
-theorem control_inputs :
-    control.inputs vocabulary controlAt = some ⟨.bool, .tuple [], .bounded 1⟩ := by
+example : outsideScheme.admitted vocabulary outsideAt = true := by decide +kernel
+example : outsideScheme.inputs vocabulary outsideAt = some ⟨.bool, .tuple [], .bounded 1⟩ := by
   decide +kernel
-
-theorem control_verifier : control.verifier vocabulary controlAt = some acceptingAll :=
-  fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+-- The code gives a natural, and the port of an extractor gives the witness type: the template
+-- refuses the extractor, and no model covers the goal.
+example : (knowledge (vocabulary := vocabulary)).prepare outsideAt outsideScheme
+    (knowledgeGoal (natural 1)).construction = none := by decide +kernel
+example : model.covers outsideAt outsideScheme ⟨0, by decide⟩ = false := by decide +kernel
 
 -- The relation says true at the claim false and the natural one, which is no witness of the
--- type: tested at the raw value that the extractor's code gives, the claim false would have a
--- witness. The value does not read at the witness type.
+-- type: tested at the raw value that the code gives, the claim false would have a witness. The
+-- value does not read at the witness type.
 example (stated : Bool) : relates I outsideTrue [] [.bool stated, .nat 1] := rfl
 example : decode I.carrier (.bounded 1) (.nat 1) = none := rfl
 
@@ -176,54 +174,110 @@ theorem accepts_all (tag : ByteArray) (stated : Bool) :
     model.runs acceptingAll [] [.bytes tag, .bool stated, .tuple []] = pure (.ok (.tuple [])) :=
   rfl
 
-/-- The extractor that the template builds at the control: the code that gives the natural one,
-called once and read at the witness type. -/
+/-- The extractor that the straight-line part would build around code, at the witness type with
+one value: the code called once and read at the witness type. -/
 noncomputable def controlExtractor (code : Resolved) :
     (model.proverFace .bool (.tuple [])).Player →
       (model.extractorFace .bool (.tuple []) (.bounded 1)).Player :=
   fun _ => model.readExtractor .bool (.tuple []) (.bounded 1) fun values =>
     model.call code [] model.universalFace.oracles values
 
-/-- The template of knowledge at the control gives the game of knowledge over values of their
-types, at that extractor. -/
-theorem control_game (budget : Budget) :
-    knowledge controlAt model control (some ⟨GenericPart.straightLineKey, natural 1,
-      .natural (.literal 0), .natural (.literal 1)⟩) budget =
-      some (model.knows acceptingAll outsideTrue [] .bool (.tuple []) (.bounded 1)
-        (controlExtractor (natural 1))) :=
-  knowledge_of_generated model control control_verifier rfl control_inputs
-    (model.extractor_straightLine _ _ _ _ _ budget rfl)
-
-/-- The extractor's code gives the natural one, which does not read at the witness type, so the
-extractor gives none. -/
+/-- The code gives the natural one, which does not read at the witness type, so the extractor
+gives none. -/
 theorem outside_none (player : (model.proverFace .bool (.tuple [])).Player) (tag : ByteArray)
     (stated : Bool) :
     controlExtractor (natural 1) player (tag, stated, (), ()) = pure none :=
   model.readExtractor_unread _ _ (.nat 1) rfl rfl
 
+/-! ## A covered control that is false -/
+
+/-- A relation of a Boolean claim and a Boolean witness: the claim. -/
+def claimHolds : Resolved := code [.bool, .bool] .bool (.mk [] 1)
+
+/-- The prover: the empty proof. -/
+def proving : Resolved := code [.bytes, .bool, .bool] Core.unit accept
+
+/-- Code on the extractor's parameters that gives the witness true. -/
+def witnessing : Resolved := code given .bool (.mk [.compute .bool (.boolean true)] 0)
+
+/-- The scheme whose verifier accepts every claim, whose relation is the claim and whose goal of
+knowledge has an extractor that gives the witness true; and a goal of soundness. -/
+def control : CheckedScheme :=
+  fixedScheme vocabulary .bool claimHolds [] [knowledgeGoal witnessing, soundnessGoal]
+
+def controlAt : Deployments := fixedDeployments acceptingAll proving
+
+def knowing : Fin control.goals.length := ⟨0, by decide⟩
+def sounding : Fin control.goals.length := ⟨1, by decide⟩
+
+example : control.admitted vocabulary controlAt = true := by decide +kernel
+example : model.covers controlAt control knowing = true := by decide +kernel
+example : model.covers controlAt control sounding = true := by decide +kernel
+
+theorem control_inputs : control.inputs vocabulary controlAt = some ⟨.bool, .tuple [], .bool⟩ :=
+  by decide +kernel
+
+theorem control_verifier : control.verifier vocabulary controlAt = some acceptingAll :=
+  fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
+
+/-- The extractor that the straight-line part builds around the code that gives true: the code
+called once and read at the Boolean witness type. -/
+noncomputable def properExtractor : (model.proverFace .bool (.tuple [])).Player →
+    (model.extractorFace .bool (.tuple []) .bool).Player :=
+  fun _ => model.readExtractor .bool (.tuple []) .bool fun values =>
+    model.call witnessing [] model.universalFace.oracles values
+
+/-- The extractor gives the witness true on every claim. -/
+theorem proper_extracts (player : (model.proverFace .bool (.tuple [])).Player) (tag : ByteArray)
+    (stated : Bool) : properExtractor player (tag, stated, (), ()) = pure (some true) :=
+  model.readExtractor_encode (witness := .bool) _ _ true rfl
+
+/-- The template of knowledge at the control gives the game of knowledge over values of their
+types, at the extractor around the code that gives true. -/
+theorem control_game (budget : Budget) :
+    knowledge.play controlAt model control control.goals[knowing].construction budget =
+      some (model.knows acceptingAll claimHolds [] .bool (.tuple []) .bool properExtractor) := by
+  rw [show control.goals[knowing].construction =
+      some ⟨GenericPart.straightLineKey, witnessing, .natural (.literal 0), .natural (.literal 1)⟩
+      from rfl,
+    knowledge_of_generated model control control_verifier rfl control_inputs
+      genericParts_straightLine rfl (by decide +kernel) budget, model.extractor_straightLine]
+  rfl
+
+/-- No witness is in the relation with the claim false. -/
+theorem claim_false_unrelated (witnessed : Bool) :
+    ¬ inRelation I claimHolds [] .bool .bool false witnessed := by
+  intro related
+  change (pure (.bool false) : Process I (Val I.carrier)) = pure (.bool true) at related
+  cases related
+
 /-- The player that claims false wins the game of soundness with certainty: the verifier
-accepts and no witness of the witness type is in the relation with false. -/
+accepts and no witness is in the relation with false. -/
 theorem control_sound_one :
-    (model.sound acceptingAll outsideTrue [] .bool (.tuple []) (.bounded 1)).advantage
+    (model.sound acceptingAll claimHolds [] .bool (.tuple []) .bool).advantage
       (claiming false I.carrier) = 1 := by
   refine (Game.search_advantage _ _ _ _ _ _).trans ?_
   erw [simulateQ_pure, StateT.run_pure, pure_bind, StateT.run'_eq, StateT.run_bind,
     accepts_all, StateT.run_pure, pure_bind, StateT.run_pure, map_pure]
-  simp [accepts, verdict, false_unrelated]
+  have unwitnessed : ∀ witnessed : El model.interpretation.carrier .bool,
+      ¬ inRelation model.interpretation claimHolds [] .bool .bool false witnessed :=
+    claim_false_unrelated
+  simp [accepts, verdict, unwitnessed]
 
 /-- **The control.** The player that asks nothing and claims false wins the game of knowledge
-at the control's extractor with certainty: the extractor gives a value outside the witness
-type, which is no witness. -/
+at the control's extractor with certainty: the witness true that the extractor gives is not in
+the relation with the claim false. -/
 theorem control_knows_one :
-    (model.knows acceptingAll outsideTrue [] .bool (.tuple []) (.bounded 1)
-      (controlExtractor (natural 1))).advantage (claiming false I.carrier) = 1 := by
+    (model.knows acceptingAll claimHolds [] .bool (.tuple []) .bool properExtractor).advantage
+      (claiming false I.carrier) = 1 := by
   refine le_antisymm ?_ (control_sound_one.symm.le.trans (model.sound_le_knows _ _))
   rw [knows_claiming]
   exact prEvent_le_one (m := ProbComp) _
 
-/-- **The statement of knowledge at error zero is refuted at the control.** -/
+/-- **The statement of knowledge at error zero is refuted at the control**, a goal that the
+model covers. -/
 theorem control_unstated :
-    ¬ (installWith acceptingAll emptyProof).statement request control knowing := by
+    ¬ (installWith acceptingAll proving).statement request control knowing := by
   rw [Assembly.statement_iff (a := installWith _ _) (distinct _ _)]
   rintro ⟨-, -, -, -, maker, known, claimed⟩
   obtain rfl : maker = knowledge := Option.some.inj (known.symm.trans property_knowledge)
@@ -354,15 +408,6 @@ example : (model.knows acceptingAll outsideTrue [] .bool (.tuple []) (.bounded 1
 
 /-! ## A statement of knowledge and the statement of soundness from it -/
 
-/-- A relation of a Boolean claim and a Boolean witness: the claim. -/
-def claimHolds : Resolved := code [.bool, .bool] .bool (.mk [] 1)
-
-/-- The prover: the empty proof. -/
-def proving : Resolved := code [.bytes, .bool, .bool] Core.unit accept
-
-/-- Code on the extractor's parameters that gives the witness true. -/
-def witnessing : Resolved := code given .bool (.mk [.compute .bool (.boolean true)] 0)
-
 /-- The scheme whose verifier accepts only a true claim, whose relation is the claim and whose
 goal of knowledge has an extractor that gives the witness true; and a goal of soundness. -/
 def proper : CheckedScheme :=
@@ -385,23 +430,15 @@ theorem proper_inputs : proper.inputs vocabulary properAt = some ⟨.bool, .tupl
 theorem proper_verifier : proper.verifier vocabulary properAt = some claimTrue :=
   fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 
-/-- The extractor that the template builds at the scheme: the code that gives true, called once
-and read at the Boolean witness type. -/
-noncomputable def properExtractor : (model.proverFace .bool (.tuple [])).Player →
-    (model.extractorFace .bool (.tuple []) .bool).Player :=
-  fun _ => model.readExtractor .bool (.tuple []) .bool fun values =>
-    model.call witnessing [] model.universalFace.oracles values
-
 theorem proper_game (budget : Budget) :
-    knowledge properAt model proper proper.goals[properKnowing].construction budget =
-      some (model.knows claimTrue claimHolds [] .bool (.tuple []) .bool properExtractor) :=
-  knowledge_of_generated model proper proper_verifier rfl proper_inputs
-    (model.extractor_straightLine _ _ _ _ _ budget rfl)
-
-/-- The extractor gives the witness true on every claim. -/
-theorem proper_extracts (player : (model.proverFace .bool (.tuple [])).Player) (tag : ByteArray)
-    (stated : Bool) : properExtractor player (tag, stated, (), ()) = pure (some true) :=
-  model.readExtractor_encode (witness := .bool) _ _ true rfl
+    knowledge.play properAt model proper proper.goals[properKnowing].construction budget =
+      some (model.knows claimTrue claimHolds [] .bool (.tuple []) .bool properExtractor) := by
+  rw [show proper.goals[properKnowing].construction =
+      some ⟨GenericPart.straightLineKey, witnessing, .natural (.literal 0), .natural (.literal 1)⟩
+      from rfl,
+    knowledge_of_generated model proper proper_verifier rfl proper_inputs
+      genericParts_straightLine rfl (by decide +kernel) budget, model.extractor_straightLine]
+  rfl
 
 open Classical in
 /-- The referee says no on every claim: a false claim is rejected, and on a true one the
@@ -456,8 +493,8 @@ theorem proper_knows : (installWith claimTrue proving).statement request proper 
 theorem proper_sound : (installWith claimTrue proving).statement request proper properSounding :=
   (Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mpr
     ⟨rfl, rfl, proper_admitted, proper_covers_sounding,
-      goalStatement_soundness_of_knowledge model proper properKnowing properSounding rfl rfl
-        (fun _ _ absent => nomatch absent) rfl rfl
+      goalStatement_soundness_of_knowledge model proper properKnowing properSounding rfl rfl rfl
+        rfl rfl
         ((Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mp proper_knows).2.2.2.2⟩
 
 -- The same bound through the route from the game of soundness to the game of knowledge,

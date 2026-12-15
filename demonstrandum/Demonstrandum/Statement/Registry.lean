@@ -37,11 +37,11 @@ The statement of a goal over a registry (`Stated`) asks four things, whose failu
   **malformed**;
 - the registry accepts the request and has a set of models for it, which is inhabited; else
   the request is **refused**;
-- every model in the set covers the goal (`Model.covers`): the model's services answer the
-  operations of the generated programs and the relation, the theory has the property's
-  template and the scheme its calling convention, the goal's constructed algorithms name
-  parts of the registry and its problems are the model's, and the goal's error has a value;
-  else a model **does not cover** the goal;
+- every model in the set covers the goal (`Model.covers`): the theory has the property's
+  template and its preparation gives the game's pieces at the scheme and the goal's constructed
+  algorithm, the model runs the code that the game runs, the goal's reductions name parts of
+  the registry and its problems are the model's, and the goal's error has a value; else a model
+  **does not cover** the goal;
 - the goal's statement holds at every model in the set; else the goal is **false**.
 
 Admission and coverage say nothing of security (`Admits`); the statement without them is
@@ -141,36 +141,35 @@ def runsCode (statement : Bool) (naturals : List Nat) (code : Resolved) : Bool :
     Execution.covers v m.serviceKeys code
 
 /-- **Coverage** of a goal by a model, at a registry of deployments: the theory has the
-template of the goal's property, and the signing oracle of unforgeability runs a prover that
-the model runs, with the signer's convention; the generated verifier, the relation and the keys
-are code that the model runs at the scheme's naturals (the keys after them at the addresses of
-the setup's roles); the scheme has the calling convention of the games, and of the prover where
-the property runs it; a property that takes an algorithm has one; the goal's constructed
-algorithms name parts of the theory's registry and its problems are the model's; and the goal's
-error has a value, counting the model's classes and the game's own. A goal over a channel is
-not covered: the verifier is asked to run alone in the model's world, which does not answer
-what it hears. -/
-def covers (deployments : Deployments) (scheme : CheckedScheme)
+template of the goal's property, and its preparation gives the pieces of the game at the scheme
+and the goal's constructed algorithm (`Template.prepare`), which decides every condition on the
+scheme and the algorithm: the calling convention, the setup, a key generation, a generic part
+and the port of its code part, and that a property that takes no algorithm is given none; the
+code that the game runs is code that the model runs, each at its naturals (`Template.code`); the
+goal's reductions name parts of the theory's registry and its problems are the model's; and the
+goal's error has a value, counting the model's classes and the game's own. A covered goal has a
+game at every budget, played by a player within it (`Demonstrandum.Model.game_of_covers`).
+
+Coverage does not fix that a reduction's solver exists: where a part applies between the face
+of the goal's game and the face of a problem is an equality of faces, which no check of data
+decides, so a covered goal with a reduction may build no solver and then claims what is false.
+A goal over a channel is not covered: the verifier is asked to run alone in the model's world,
+which does not answer what it hears. -/
+noncomputable def covers (deployments : Deployments) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Bool :=
   let goal := scheme.goals[position]
-  (templated.contains goal.property &&
-      (goal.property != Property.unforgeability ||
-        ((scheme.signingInputs v deployments).isSome &&
-          (scheme.prover v deployments).any (m.runsCode false scheme.naturals)))) &&
-    (scheme.verifier v deployments).any (m.runsCode false scheme.naturals) &&
-    m.runsCode true scheme.naturals scheme.relation &&
-    (scheme.keys v).all (m.runsCode false (scheme.naturals ++ List.range scheme.setupRoles)) &&
-    (scheme.inputs v deployments).isSome &&
-    (goal.property != Property.completeness ||
-      ((scheme.proverInputs v deployments).isSome &&
-        (scheme.prover v deployments).any (m.runsCode false scheme.naturals))) &&
-    (goal.property != Property.knowledge || goal.construction.isSome) &&
-    goal.construction.all (fun constructed => genericKeys.contains constructed.generic) &&
-    goal.reductions.all (fun reduction =>
-      genericKeys.contains reduction.construction.generic &&
-        (m.problem reduction.problem).isSome) &&
-    coversError scheme.naturals (m.classes.map (·.1) ++ ownClasses goal.property)
-      goal.reductions.length goal.error
+  match property (vocabulary := v) goal.property with
+  | none => false
+  | some template =>
+    match template.prepare deployments scheme goal.construction with
+    | none => false
+    | some pieces =>
+      (template.code pieces).all (fun code => m.runsCode code.statement code.naturals code.code) &&
+        goal.reductions.all (fun reduction =>
+          genericKeys.contains reduction.construction.generic &&
+            (m.problem reduction.problem).isSome) &&
+        coversError scheme.naturals (m.classes.map (·.1) ++ template.ownClasses)
+          goal.reductions.length goal.error
 
 end Model
 

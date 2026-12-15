@@ -2,6 +2,8 @@ module
 
 public import QuodSchemes.EqualRatio.Code
 public import Demonstrandum.Bridge.Assembly
+public import Demonstrandum.Bridge.Coverage
+public import Demonstrandum.Bridge.Goal
 
 /-!
 # The registry at both positions
@@ -53,15 +55,35 @@ theorem proverInputs (size : Nat) :
 
 variable [Fintype F]
 
+/-- The goal of soundness is covered: the preparation gives the convention, and the error has a
+value. -/
+theorem covered_sound :
+    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩ = true := by
+  rw [(model F).covers_prepared (scheme := scheme (Fintype.card F))
+    (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
+    (by simp [scheme, goal, Demonstrandum.property, Property.completeness, Property.soundness])
+    (soundness_prepared (scheme _) (verifier_generated _) rfl (inputs _))]
+  change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
+  simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
+
+/-- The goal of completeness is covered: the preparation gives the convention and the prover. -/
+theorem covered_complete :
+    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩ = true := by
+  have offline : (scheme (Fintype.card F)).deployment.coins ≠ .channel := nofun
+  rw [(model F).covers_prepared (scheme := scheme (Fintype.card F))
+    (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
+    (by simp [scheme, complete, Demonstrandum.property, Property.completeness])
+    (completeness_prepared (scheme (Fintype.card F)) (verifier_generated _) (prover_generated _)
+      rfl offline (proverInputs _))]
+  rfl
+
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
     (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) position = true := by
-  change Fin 2 at position
-  unfold Model.covers
-  rw [verifier_generated, prover_generated, inputs, proverInputs]
-  fin_cases position
-  · change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
-    simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
-  · rfl
+  obtain ⟨index, bound⟩ := position
+  match index, bound with
+  | 0, _ => exact covered_sound F
+  | 1, _ => exact covered_complete F
+  | _ + 2, bound => exact absurd bound (by simp [scheme])
 
 theorem statement_iff (candidate : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) :

@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Statement.Games
+public import Demonstrandum.Statement.Template
 
 /-!
 # The statement of a goal
@@ -13,8 +13,9 @@ registry reads the scheme's deployment into over its stages, nor about a goal th
 does not hold.
 
 Every property has one shape. The goal names its property by key, and the theory gives the
-template of that key (`property`), which gives the game at the scheme, the goal's
-constructed algorithm and a budget. The claim is that, at every budget, the game exists, the
+template of that key (`property`), whose preparation reads the pieces of the game from the
+scheme and the goal's constructed algorithm and whose game is played at the pieces, the model
+and a budget (`Template.play`). The claim is that, at every budget, the game exists, the
 goal's constructed algorithm is within its stated counts, and no player of the game within
 the budget has an advantage above the goal's error. The error is data of the goal: an
 expression over the scheme's naturals, the budget and the advantages of the solvers that the
@@ -119,16 +120,17 @@ noncomputable def Model.solve (model : Model vocabulary) (naturals : List Nat) (
 
 /-- The proposition that the goal at `position` claims of `scheme` in `model`, at a registry of
 deployments: the theory has the template of the goal's property, and at every budget the
-template gives the game at the registry, the scheme and the goal's constructed algorithm, which
-is within its stated counts; for every player of the game within the budget the goal's
-reductions build solvers from the player, each within its stated counts, the goal's error has
+template prepares the game's pieces at the registry, the scheme and the goal's constructed
+algorithm, which is within its stated counts, and gives the game; for every player of the game
+within the budget the goal's reductions build solvers from the player, each within its stated
+counts, the goal's error has
 a value at the budget and at the advantages of those solvers, and the player's advantage is not
 above it. -/
 def GoalStatement (deployments : Deployments) (model : Model vocabulary) (scheme : CheckedScheme)
     (position : Fin scheme.goals.length) : Prop :=
   let goal := scheme.goals[position]
   ∃ template, property goal.property = some template ∧
-    ∀ budget : Budget, ∃ game, template deployments model scheme goal.construction budget =
+    ∀ budget : Budget, ∃ game, template.play deployments model scheme goal.construction budget =
         some game ∧
       (∀ constructed ∈ goal.construction, constructed.within scheme.naturals budget) ∧
       ∀ player : game.Player, game.within budget player →

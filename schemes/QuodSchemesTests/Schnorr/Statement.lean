@@ -2,14 +2,15 @@ module
 
 import QuodSchemes.Schnorr.Spec
 import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.Coverage
 import DemonstrandumTests.Support.Replay
 
 /-!
 The Schnorr scheme as the statement reads it. The scheme is admitted, its key generation has
 one signer whose secret is the prover's witness, and the template of unforgeability gives the
-game of forgery of the generated keys, verifier and prover. The goal names a generic part that
-the registry does not have, so no model covers it and its statement is false: no solver is
-built for its reduction, whatever the player. With a registered part in its place the model
+game of forgery of the generated keys, verifier and prover: the goal is ready. Its reduction
+names a generic part that the registry does not have, so no model covers it and its statement
+is false: no solver is built for its reduction, whatever the player. With a registered part in its place the model
 covers the goal, so that part is the only one missing. The code computes the check
 `z * G = R + c * X`, the relation `X = x * G` and the extraction `(z - z') / (c - c')`. A player
 that replays a signature that the oracle gave wins nothing.
@@ -35,19 +36,23 @@ example (order : Nat) : (scheme order).admitted vocabulary registry = true := by
     vocabulary registry = true
   decide +kernel
 
-theorem signingInputs (order : Nat) :
-    (scheme order).signingInputs vocabulary registry =
-      some (⟨messageG, transcriptG, secretG⟩, 0) := by
-  change (CheckedScheme.mk [keyStage, signingStage] linkedRelation .direct [] []).signingInputs
-    vocabulary registry = some (⟨messageG, transcriptG, secretG⟩, 0)
+theorem proverInputs (order : Nat) :
+    (scheme order).proverInputs vocabulary registry = some ⟨messageG, transcriptG, secretG⟩ := by
+  change (CheckedScheme.mk [keyStage, signingStage] linkedRelation .direct [] []).proverInputs
+    vocabulary registry = some ⟨messageG, transcriptG, secretG⟩
   decide +kernel
 
-/-- The generated keys, verifier and prover, which are the same at every order of the group. -/
-def keys : Resolved := ((scheme 0).keys vocabulary).get (by decide +kernel)
+/-- The generated key generation with its signer, verifier and prover, which are the same at
+every order of the group. -/
+def keyed : KeysAt := ((scheme 0).keysAt vocabulary secretG).get (by decide +kernel)
 def verify : Resolved := ((scheme 0).verifier vocabulary registry).get (by decide +kernel)
 def prove : Resolved := ((scheme 0).prover vocabulary registry).get (by decide +kernel)
 
-theorem keyed (order : Nat) : (scheme order).keys vocabulary = some keys := (Option.some_get _).symm
+-- The signer is the first role of the key generation, and its result is the secret.
+example : keyed.front = [] ∧ keyed.secret = secretG := by decide +kernel
+
+theorem keysFound (order : Nat) : (scheme order).keysAt vocabulary secretG = some keyed :=
+  (Option.some_get _).symm
 theorem verified (order : Nat) : (scheme order).verifier vocabulary registry = some verify :=
   (Option.some_get _).symm
 theorem proved (order : Nat) : (scheme order).prover vocabulary registry = some prove :=
@@ -90,15 +95,28 @@ example (challenged challenged' response response' : F) :
       pure (fieldValue F G ((response - response') * (challenged - challenged')⁻¹)) :=
   rfl
 
+/-- The preparation of unforgeability at a scheme with the generated code of this one: the goal
+is ready. -/
+theorem prepared (checked : CheckedScheme)
+    (inputs : checked.proverInputs vocabulary registry = some ⟨messageG, transcriptG, secretG⟩)
+    (verified : checked.verifier vocabulary registry = some verify)
+    (proved : checked.prover vocabulary registry = some prove)
+    (found : checked.keysAt vocabulary secretG = some keyed) :
+    (unforgeability (vocabulary := vocabulary)).prepare registry checked none =
+      some ⟨⟨verify, checked.relation, checked.naturals, ⟨messageG, transcriptG, secretG⟩⟩, prove,
+        keyed⟩ := by
+  simp only [unforgeability, Option.isSome_none, Bool.false_eq_true, ite_false, inputs, verified,
+    proved, Option.bind_some, found, Option.map_some]
+
 /-- The template of unforgeability gives the game of forgery: the keys run honestly, the signing
 oracle runs the generated prover at the signer's secret, and the referee the generated
 verifier. -/
 theorem played (order : Nat) (budget : Budget) :
-    unforgeability registry (model F G generator) (scheme order) none budget =
-      some ((model F G generator).forgery keys verify prove [] 2 0 messageG transcriptG) := by
-  unfold unforgeability
-  rw [signingInputs, verified, proved, keyed]
-  rfl
+    unforgeability.play registry (model F G generator) (scheme order) none budget =
+      some ((model F G generator).forgery keyed verify prove [] messageG transcriptG) := by
+  simp only [Template.play, unforgeability, Option.isSome_none, Bool.false_eq_true, ite_false,
+    proverInputs, verified, proved, Option.bind_some, keysFound, Option.map_some,
+    show (scheme order).naturals = [] from rfl]
 
 def first (order : Nat) : Fin (scheme order).goals.length := ⟨0, Nat.zero_lt_one⟩
 
@@ -113,11 +131,17 @@ theorem unsolved (model : Model vocabulary) (naturals : List Nat) (game : Game) 
   · rw [absent]
   · rfl
 
-/-- No model covers the goal: its reduction names a part that the registry does not have. -/
+/-- No model covers the goal, which is ready: its reduction names a part that the registry does
+not have. -/
 theorem uncovered (model : Model vocabulary) (order : Nat) :
     model.covers registry (scheme order) (first order) = false := by
-  simp [Model.covers, scheme, goal, first, reduction, genericKeys, forking,
-    GenericPart.identityKey, GenericPart.straightLineKey]
+  rw [model.covers_prepared (scheme := scheme order) (position := first order)
+    (template := unforgeability)
+    (by simp [scheme, goal, first, property, Property.completeness, Property.soundness,
+      Property.knowledge, Property.unforgeability])
+    (prepared _ (proverInputs order) (verified order) (proved order) (keysFound order))]
+  simp [scheme, goal, first, reduction, genericKeys, forking, GenericPart.identityKey,
+    GenericPart.straightLineKey]
 
 /-- The scheme with its reduction naming a part that the registry has, in place of the part that
 forks the adversary. -/
@@ -141,7 +165,12 @@ model runs the keys, the verifier, the prover and the relation, has the problem,
 error a value at a positive order. So the goal is refused for the missing part alone. -/
 theorem registered_covered :
     (model F G generator).covers registry (registered 7) ⟨0, Nat.zero_lt_one⟩ = true := by
-  unfold Model.covers Model.runsCode
+  rw [(model F G generator).covers_prepared (scheme := registered 7)
+    (position := ⟨0, Nat.zero_lt_one⟩) (template := unforgeability)
+    (by simp [registered, scheme, goal, property, Property.completeness, Property.soundness,
+      Property.knowledge, Property.unforgeability])
+    (prepared _ (proverInputs 7) (verified 7) (proved 7) (keysFound 7))]
+  unfold Model.runsCode
   rw [serviceKeys, classes]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
     List.all_cons, List.all_nil, problem]
@@ -150,7 +179,12 @@ theorem registered_covered :
 /-- At the order zero the error's ratios have no value, and the goal is not covered. -/
 theorem registered_order_zero :
     (model F G generator).covers registry (registered 0) ⟨0, Nat.zero_lt_one⟩ = false := by
-  unfold Model.covers Model.runsCode
+  rw [(model F G generator).covers_prepared (scheme := registered 0)
+    (position := ⟨0, Nat.zero_lt_one⟩) (template := unforgeability)
+    (by simp [registered, scheme, goal, property, Property.completeness, Property.soundness,
+      Property.knowledge, Property.unforgeability])
+    (prepared _ (proverInputs 0) (verified 0) (proved 0) (keysFound 0))]
+  unfold Model.runsCode
   rw [serviceKeys, classes]
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
     List.all_cons, List.all_nil, problem]
@@ -172,9 +206,9 @@ theorem goal_false (order : Nat) :
 /-- **The replay of a signature wins nothing** in the game of forgery of the scheme. -/
 example (tag other message : ByteArray)
     (fallback : El (model F G generator).interpretation.carrier transcriptG) :
-    ((model F G generator).forgery keys verify prove [] 2 0 messageG transcriptG).advantage
-      (DemonstrandumTests.replay (model F G generator) keys verify prove [] 2 0 messageG
-        transcriptG tag other message fallback) = 0 :=
+    ((model F G generator).forgery keyed verify prove [] messageG transcriptG).advantage
+      (DemonstrandumTests.replay (model F G generator) keyed verify prove [] messageG transcriptG
+        tag other message fallback) = 0 :=
   DemonstrandumTests.replay_loses ..
 
 end QuodSchemesTests.Schnorr

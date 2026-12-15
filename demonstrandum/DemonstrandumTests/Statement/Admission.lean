@@ -3,6 +3,8 @@ module
 import Demonstrandum.Bridge.Assembly
 import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Coverage
+import Demonstrandum.Bridge.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
 import DemonstrandumTests.Support.Unwritten
@@ -25,6 +27,12 @@ stage, which the games run before the claim is chosen. The four ways a statement
 apart: a malformed scheme, a refused request, a model that does not cover the goal, a false
 goal. A goal with a reduction to a problem of the model holds where the identity part builds
 its solver; the stand-in that built no solver made every such goal false.
+
+An extractor is checked code at the port of an extractor: at the scheme's naturals, with no
+operation, given the tag, the claim and the proof and giving a witness. Checked code of another
+port is refused by the template of knowledge. Three outcomes of a template stay apart: it
+refuses the goal and gives no game; it gives the game and the statement is false; it gives the
+game and a reduction's part builds no solver.
 -/
 
 namespace DemonstrandumTests.Statement.Admission
@@ -130,8 +138,8 @@ example : install.model.covers properAt proper first = true := by decide +kernel
 example : install.model.covers properAt proper second = true := by decide +kernel
 
 example : install.model.covers noTag proper first = false := by decide +kernel
-example (budget : Budget) : (soundness noTag install.model proper none budget).isNone = true :=
-  (by decide +kernel : (soundness noTag install.model proper none fun _ => 0).isNone = true)
+example (budget : Budget) : soundness.play noTag install.model proper none budget = none :=
+  soundness_of_refused install.model proper (by decide +kernel) none budget
 example : install.model.covers noClaim (sample noneBelow .bool) first = false := by
   decide +kernel
 example : install.model.covers noProof (sample .bool .bool) first = false := by decide +kernel
@@ -240,19 +248,12 @@ example (value : Bool) :
 example (value : Bool) : proper.inputs vocabulary (boolean value) = none := by
   cases value <;> decide +kernel
 example (value : Bool) (budget : Budget) :
-    (soundness (boolean value) install.model proper none budget).isNone = true := by
-  cases value
-  · exact (by decide +kernel : (soundness (boolean false) install.model proper none
-      fun _ => 0).isNone)
-  · exact (by decide +kernel : (soundness (boolean true) install.model proper none
-      fun _ => 0).isNone)
+    soundness.play (boolean value) install.model proper none budget = none :=
+  soundness_of_refused install.model proper (by cases value <;> decide +kernel) none budget
 example (value : Bool) (budget : Budget) :
-    (completeness (boolean value) install.model proper none budget).isNone = true := by
-  cases value
-  · exact (by decide +kernel : (completeness (boolean false) install.model proper none
-      fun _ => 0).isNone)
-  · exact (by decide +kernel : (completeness (boolean true) install.model proper none
-      fun _ => 0).isNone)
+    completeness.play (boolean value) install.model proper none budget = none :=
+  completeness_of_refused install.model proper (by cases value <;> decide +kernel)
+    (by cases value <;> decide +kernel) none budget
 example (value : Bool) (position : Fin proper.goals.length) :
     install.model.covers (boolean value) proper position = false := by
   change Fin 2 at position
@@ -279,16 +280,24 @@ example : proper.proverInputs vocabulary properAt = some ⟨.bool, .bool, .bool�
 
 -- A scheme has one relation, and the template of each property reads it: the games of both
 -- goals are about the scheme's relation.
-example (budget : Budget) : soundness properAt install.model proper none budget =
+example (budget : Budget) : soundness.play properAt install.model proper none budget =
     some (install.model.sound deciding (yes [.bool, .bool]) [] .bool .bool .bool) :=
   soundness_of_generated install.model proper (verify := deciding) (by decide +kernel) rfl
-    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) none budget
-example (budget : Budget) : completeness properAt install.model proper none budget =
+    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget
+example (budget : Budget) : completeness.play properAt install.model proper none budget =
     some (install.model.complete deciding (yes [.bytes, .bool, .bool]) (yes [.bool, .bool]) []
-      .bool .bool) :=
+      .bool .bool .bool) :=
   completeness_of_generated install.model proper (verify := deciding)
     (prove := yes [.bytes, .bool, .bool]) (by decide +kernel) (by decide +kernel) rfl (by decide)
-    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) none budget
+    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget
+
+/-! ## A covered goal has a game -/
+
+-- A covered goal has a game at every budget, and a player within it.
+example : ∃ template, property proper.goals[first].property = some template ∧ ∀ budget,
+    ∃ game, template.play properAt install.model proper proper.goals[first].construction budget =
+      some game ∧ ∃ player : game.Player, game.within budget player :=
+  install.model.game_of_covers (by decide +kernel)
 
 /-! ## A setup stage -/
 
@@ -314,28 +323,27 @@ def setupBy (verify : Resolved) : Deployments :=
 
 -- The keys are the program of the setup's roles: generated, not given.
 example : (withSetup.keys vocabulary).isSome = true := by decide +kernel
+example : (withSetup.setupAt vocabulary).isSome = true := by decide +kernel
 example : withSetup.admitted vocabulary (setupBy afterSetup) = true := by decide +kernel
 example : withSetup.contextAt = [.tuple []] := by decide +kernel
 -- The template of soundness runs the setup's program honestly before the player chooses the
 -- statement, and gives the verifier its public output.
-example (budget : Budget) : ∃ keys, withSetup.keys vocabulary = some keys ∧
-    soundness (setupBy afterSetup) install.model withSetup none budget =
-      some (install.model.soundAfter keys afterSetup (yes [pairClaim, .bool]) []
-        withSetup.setupRoles .bool .bool .bool) := by
-  obtain ⟨keys, keyed⟩ := Option.isSome_iff_exists.mp
-    (by decide +kernel : (withSetup.keys vocabulary).isSome = true)
-  exact ⟨keys, keyed, soundness_after_setup install.model withSetup
+example (budget : Budget) : ∃ setup, withSetup.setupAt vocabulary = some setup ∧
+    soundness.play (setupBy afterSetup) install.model withSetup none budget =
+      some (install.model.soundAfter setup afterSetup (yes [pairClaim, .bool]) []
+        .bool .bool .bool) := by
+  obtain ⟨setup, keyed⟩ := Option.isSome_iff_exists.mp
+    (by decide +kernel : (withSetup.setupAt vocabulary).isSome = true)
+  exact ⟨setup, keyed, soundness_after_setup install.model withSetup
     (verify := afterSetup) (by decide +kernel) rfl keyed (inputs := ⟨.bool, .bool, .bool⟩)
-    (by decide +kernel) none budget⟩
-example (budget : Budget) :
-    (completeness (setupBy afterSetup) install.model withSetup none budget).isSome = true :=
-  (by decide +kernel : (completeness (setupBy afterSetup) install.model withSetup none
-    fun _ => 0).isSome)
+    (by decide +kernel) budget⟩
+example : ((completeness (vocabulary := vocabulary)).prepare (setupBy afterSetup) withSetup
+    none).isSome = true := by decide +kernel
 example : install.model.covers (setupBy afterSetup) withSetup first = true := by decide +kernel
 -- The controls: a verifier that is not given the setup's output has no calling convention, and
 -- neither has a relation that reads the statement without the setup's output.
-example (budget : Budget) : soundness (setupBy deciding) install.model withSetup none budget =
-    none :=
+example (budget : Budget) :
+    soundness.play (setupBy deciding) install.model withSetup none budget = none :=
   soundness_of_refused install.model _ (by decide +kernel) none budget
 example : install.model.covers (setupBy deciding) withSetup first = false := by decide +kernel
 /-- The scheme after a setup whose claim's stage and relation read the statement alone. -/
@@ -345,7 +353,7 @@ def statementAlone : CheckedScheme :=
     relation := yes [.bool, .bool] }
 example : statementAlone.admitted vocabulary (setupBy afterSetup) = true := by decide +kernel
 example (budget : Budget) :
-    soundness (setupBy afterSetup) install.model statementAlone none budget = none :=
+    soundness.play (setupBy afterSetup) install.model statementAlone none budget = none :=
   soundness_of_refused install.model _ (by decide +kernel) none budget
 
 /-! ## The statement of the proper scheme -/
@@ -355,7 +363,7 @@ open Classical in
 theorem proper_sound : GoalStatement properAt install.model proper first :=
   goalStatement_of_route install.model proper first (template := soundness) rfl
     (fun budget => soundness_of_generated install.model proper (verify := deciding)
-      (by decide +kernel) rfl (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) none budget)
+      (by decide +kernel) rfl (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget)
     (fun _ _ absent => nomatch absent)
     (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (by
       refine (Game.search_advantage _ _ _ _ _ player).trans ?_
@@ -421,7 +429,7 @@ theorem nothing_false :
   obtain ⟨played, plays, -, claim⟩ := claim (fun _ => 0)
   obtain rfl := (Option.some.inj ((soundness_of_generated install.model nothingRelated
     (verify := accepting [.bytes, .bool, .bool]) (by decide +kernel) rfl
-    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) none _).symm.trans plays))
+    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) _).symm.trans plays))
   obtain ⟨solved, built, -, bound, valued, below⟩ := claim giver (fun _ _ member => nomatch member)
   obtain rfl : solved = [] := (Option.some.inj built).symm
   obtain rfl : bound = 0 := by
@@ -467,21 +475,104 @@ def otherWitness : Deployments := fixedDeployments deciding (yes [.bytes, .bool,
 
 example : install.model.covers otherWitness proper second = false := by decide +kernel
 
+-- The honest run reads the prover's value at the proof type before the verifier is given it. A
+-- prover whose code gives a natural where its signature says a Boolean is not checked code; the
+-- verifier that accepts every input would accept the natural as it comes, but the natural does
+-- not read as a Boolean, so the run ends as a fault does and the honest run does not accept.
+/-- A prover whose code gives the natural one, though its signature says a Boolean. -/
+def outsideProof : Resolved :=
+  code [.bytes, .bool, .bool] .bool (.mk [.compute .nat (.natural (.literal 1))] 0)
+
+example : outsideProof.checked vocabulary false = false := by decide +kernel
+example (tag : ByteArray) (stated known : Bool) :
+    install.model.runs outsideProof [] [.bytes tag, .bool stated, .bool known] =
+      pure (.ok (.nat 1)) := rfl
+example (tag : ByteArray) (stated : Bool) :
+    install.model.runs (accepting [.bytes, .bool, .bool]) [] [.bytes tag, .bool stated, .nat 1] =
+      pure (.ok (.tuple [])) := rfl
+
+/-- The honest run at that prover and the verifier that accepts every input does not accept. -/
+theorem outside_unaccepted (tag : ByteArray) (stated known : Bool) :
+    install.model.honest (accepting [.bytes, .bool, .bool]) outsideProof [] .bool
+      [.bytes tag, .bool stated] (.bool known) = pure false := rfl
+
+/-- The player that gives the empty tag, the claim false and the witness false, and asks
+nothing. -/
+noncomputable def relatedGiver : (install.model.complete (accepting [.bytes, .bool, .bool])
+    outsideProof (yes [.bool, .bool]) [] .bool .bool .bool).Player :=
+  fun _ => pure (ByteArray.empty, false, false, ())
+
+open Classical in
+/-- **The control of the typed run**: completeness is lost at that prover. The claim is related
+to the witness and the honest run does not accept, so the player wins with certainty. -/
+theorem outside_incomplete : (install.model.complete (accepting [.bytes, .bool, .bool])
+    outsideProof (yes [.bool, .bool]) [] .bool .bool .bool).advantage relatedGiver = 1 := by
+  refine (Game.search_advantage _ _ _ _ _ _).trans ?_
+  have related : inRelation install.model.interpretation (yes [.bool, .bool]) [] .bool .bool
+      false false := rfl
+  erw [simulateQ_pure, StateT.run_pure, pure_bind, StateT.run'_eq, StateT.run_bind,
+    outside_unaccepted, StateT.run_pure, pure_bind, StateT.run_pure, map_pure]
+  simp [related]
+
 -- Additional obligations cannot disappear from an otherwise valid game.
 def withGoal (g : Goal Resolved) : CheckedScheme := { proper with goals := [g] }
 
-def allowed (g : Goal Resolved) : Bool :=
+noncomputable def allowed (g : Goal Resolved) : Bool :=
   install.model.covers properAt (withGoal g) ⟨0, Nat.zero_lt_one⟩
 
+/-- A straight-line extractor whose code takes the port of an extractor: the tag, the claim and
+the proof, at the scheme's naturals, and gives a witness; it performs no operation. -/
 def extractor : Constructed Resolved :=
-  ⟨GenericPart.straightLineKey, yes [.bool, .bool], .natural (.literal 0), .natural (.literal 1)⟩
+  ⟨GenericPart.straightLineKey, yes [.bytes, .bool, .bool], .natural (.literal 0),
+    .natural (.literal 1)⟩
+
+/-- A goal of knowledge at a constructed algorithm. -/
+def knowing (constructed : Constructed Resolved) : Goal Resolved :=
+  { soundGoal with property := Property.knowledge, construction := some constructed }
+
+/-- An extractor whose code takes two parameters, a claim and a witness: not the port. -/
+def twoParameters : Constructed Resolved := { extractor with code := yes [.bool, .bool] }
+
+/-- Code of the port of an extractor at a number of naturals and an interface, which gives the
+witness true. -/
+def portCode (naturals : Nat) (interface : List OperationKey) : Resolved :=
+  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
+        signature := ⟨naturals, [.bytes, .bool, .bool], .bool, ⟨interface, []⟩⟩
+        body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
+
+/-- An extractor whose code takes the port and a natural more than the scheme has. -/
+def oneNatural : Constructed Resolved := { extractor with code := portCode 1 [] }
+
+/-- An extractor whose code takes the port and may sample, though it never does. -/
+def mayOperate : Constructed Resolved := { extractor with code := portCode 0 [Core.sample.key] }
+
+/-- An extractor whose code takes the port and gives the tag, not a witness. -/
+def givesTag : Constructed Resolved :=
+  { extractor with code := code [.bytes, .bool, .bool] .bytes (.mk [] 2) }
 
 example : allowed soundGoal = true := by decide +kernel
--- A goal of knowledge needs a constructed extractor; with one it is covered.
+-- A goal of knowledge needs a constructed extractor; with one that takes the port it is covered.
 example : allowed { soundGoal with property := Property.knowledge } = false := by decide +kernel
-example :
-    allowed { soundGoal with property := Property.knowledge, construction := some extractor } =
-    true := by decide +kernel
+example : allowed (knowing extractor) = true := by decide +kernel
+-- An extractor is checked code at the scheme's naturals with no operation, given the tag, the
+-- claim and the proof and giving a witness. Code that is checked but not of that port is
+-- refused by the template, and the goal is not covered.
+example : twoParameters.code.checked vocabulary false = true := by decide +kernel
+example : allowed (knowing twoParameters) = false := by decide +kernel
+example : oneNatural.code.checked vocabulary false = true := by decide +kernel
+example : allowed (knowing oneNatural) = false := by decide +kernel
+example : mayOperate.code.checked vocabulary false = true := by decide +kernel
+example : allowed (knowing mayOperate) = false := by decide +kernel
+example : givesTag.code.checked vocabulary false = true := by decide +kernel
+example : allowed (knowing givesTag) = false := by decide +kernel
+-- The registry marks the parts that apply at every face of an extractor: the straight-line part
+-- does, and the identity, whose face is the adversary's own, does not, so knowledge refuses it.
+example : GenericPart.straightLine.extracts = true := rfl
+example : GenericPart.identity.extracts = false := rfl
+example : allowed (knowing { extractor with generic := GenericPart.identityKey }) = false := by
+  decide +kernel
+-- A property that takes no constructed algorithm refuses one.
+example : allowed { soundGoal with construction := some extractor } = false := by decide +kernel
 -- A property that the theory has no template for, and a part that the registry does not have.
 example : allowed { soundGoal with property := Property.zeroKnowledge } = false := by
   decide +kernel
@@ -496,18 +587,45 @@ example : allowed { soundGoal with reductions :=
 /-! ## The template of knowledge -/
 
 -- The template of straight-line knowledge gives a game where the goal has a constructed
--- extractor of the registry, and none without one.
+-- extractor of the registry that takes the port, and none without one.
 example (budget : Budget) :
-    (knowledge properAt install.model proper (some extractor) budget).isSome = true := by
-  unfold knowledge
-  rw [show proper.inputs vocabulary properAt = some ⟨.bool, .bool, .bool⟩ by decide +kernel,
-    show proper.verifier vocabulary properAt = some deciding by decide +kernel,
-    show proper.setupStage = none from rfl]
-  simp only [Option.isSome_map]
-  rw [install.model.extractor_straightLine _ _ _ _ _ budget rfl]
+    knowledge.play properAt install.model proper (some extractor) budget =
+      some (install.model.knows deciding (yes [.bool, .bool]) [] .bool .bool .bool
+        fun _ => install.model.readExtractor .bool .bool .bool fun values =>
+          install.model.call (yes [.bytes, .bool, .bool]) [] install.model.universalFace.oracles
+            values) := by
+  rw [knowledge_of_generated install.model proper (verify := deciding) (by decide +kernel) rfl
+    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) genericParts_straightLine rfl
+    (by decide +kernel) budget, install.model.extractor_straightLine]
   rfl
-example (budget : Budget) : (knowledge properAt install.model proper none budget).isNone = true :=
-  (by decide +kernel : (knowledge properAt install.model proper none fun _ => 0).isNone)
+example : (knowledge (vocabulary := vocabulary)).prepare properAt proper none = none := by
+  decide +kernel
+
+/-! ## Three outcomes apart -/
+
+-- Refused: the template gives no game. A goal of knowledge at a scheme with a setup, whose
+-- extractor the theory does not state, and a goal of completeness at a registry with no prover.
+example : (extractorPort .bool .bool .bool).takes vocabulary withSetup.naturals extractor.code =
+    true := by decide +kernel
+example : ((knowledge (vocabulary := vocabulary)).prepare (setupBy afterSetup)
+    { withSetup with goals := [knowing extractor] } (some extractor)).isNone = true := by
+  decide +kernel
+example : install.model.covers (setupBy afterSetup) { withSetup with goals := [knowing extractor] }
+    ⟨0, Nat.zero_lt_one⟩ = false := by decide +kernel
+
+/-- The registry whose reader gives the verifier and no prover. -/
+def noProver : Deployments :=
+  .ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
+    prover := fun _ _ _ _ _ _ => none }]
+
+example : proper.admitted vocabulary noProver = true := by decide +kernel
+example : ((completeness (vocabulary := vocabulary)).prepare noProver proper none).isNone =
+    true := by decide +kernel
+example : install.model.covers noProver proper second = false := by decide +kernel
+-- Ready: the template gives the game, which may be false. A goal that a model covers and whose
+-- statement is refuted (`nothing_false` below, and the control of the tests of knowledge); and
+-- a goal covered with a reduction for which the part builds no solver (the tests of the
+-- signature scheme).
 
 /-! ## The error -/
 
@@ -573,7 +691,7 @@ theorem reduced_holds : GoalStatement properAt withProblem reduced ⟨0, Nat.zer
   refine ⟨soundness, rfl, fun budget => ⟨played, ?_, (fun _ absent => nomatch absent),
     fun player _ => ?_⟩⟩
   · exact soundness_of_generated withProblem reduced (verify := deciding) (by decide +kernel) rfl
-      (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) none budget
+      (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget
   · obtain ⟨⟨solvedProblem, solvedPlayer⟩, solving, rfl⟩ :=
       withProblem.solve_identity [] played budget player reducedGoal.reductions[0] rfl rfl rfl
     refine ⟨[⟨problem, solvedPlayer⟩], mapM_singleton _ _ _ solving, ?_, ?_⟩

@@ -120,7 +120,7 @@ form above, and the table does not list it. One such body makes statements false
 
 | Declaration | Source | What stands in | What it makes false |
 |---|---|---|---|
-| `Demonstrandum.property` | `Demonstrandum/Statement/Games.lean` | no game for the keys of the two zero-knowledge properties and of strong unforgeability | the statement of a goal with one of those properties |
+| `Demonstrandum.property` | `Demonstrandum/Statement/Template.lean` | no template for the keys of the two zero-knowledge properties and of strong unforgeability | the statement of a goal with one of those properties |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 descriptions, linked items and schemes; the derivation of readable definitions;

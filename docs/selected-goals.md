@@ -63,16 +63,26 @@ an oracle handler as a parameter.
    by the registry's reader of the deployment; over the line, within the bytes
    of a slot), the relation of the claim's type, the setup and the claim's
    protocol in the shapes that the games take, and a verifier generated. A
-   model covers a goal position: the generated verifier and the relation, and
+   model covers a goal position when the
+   [template](../demonstrandum/Demonstrandum/Statement/Template.lean) of its
+   property prepares what its
+   [game](../demonstrandum/Demonstrandum/Statement/Games.lean) takes: the
+   generated programs at the calling convention of the game, the setup or the
+   key generation, and for knowledge a constructed extractor at a scheme with
+   no setup, whose generic part the registry marks as applying at every face of
+   an extractor and whose code takes the port of an extractor; when the code
+   that the game runs at what was prepared (the verifier and the relation, and
    also the prover for completeness and for unforgeability and the keys after
-   a setup, are checked code that it runs at the scheme's naturals; the
-   calling convention of the
-   [game](../demonstrandum/Demonstrandum/Statement/Games.lean) holds; a goal of
-   knowledge has a constructed extractor; every constructed algorithm names a
-   part of the theory's registry and every problem is the model's; and every
-   term of the bound has a value, where a count may name a class of the
-   model's or of the game's own (the signing oracle of unforgeability). A goal
-   over a channel is not covered: coverage runs the verifier alone in the
+   a setup) is checked code that the model runs at the scheme's naturals; when
+   every constructed algorithm of a reduction names a part of the theory's
+   registry and every problem is the model's; and when every term of the bound
+   has a value, where a count may name a class of the model's or of the game's
+   own (the signing oracle of unforgeability). A covered goal has a game at
+   every budget (`Model.game_of_covers`). Coverage does not fix that a
+   reduction's part builds a solver: whether a part applies between the face
+   of the game and the face of a problem is an equality of faces that no check
+   of data decides, so a covered goal with a reduction may build none, and then
+   it claims what is false. A goal over a channel is not covered: coverage runs the verifier alone in the
    model's world, which does not answer what it hears. The calling convention
    is part of the check: the verifier returns the empty tuple. A verifier that returns a
    Boolean has no game, whatever it returns. A missing parameter, arithmetic
@@ -88,11 +98,16 @@ an oracle handler as a parameter.
    goals cannot claim two relations. A game with no setup tests the relation
    only at a claim and a witness that are values of their types (after a
    setup, the claim is the pair of the setup's public output and a statement
-   of its type): the extractor of a goal of knowledge gives a witness of the
+   of its type). Every game reads a value that code hands on at its type
+   (`Model.runsAt`): the honest prover's proof at the proof type, the setup's
+   public output and the roles' results at theirs, and the signer's secret at
+   the witness type; a value that does not read ends the run as a fault does,
+   and where the model runs the code, which reads the world's table rightly,
+   at values of its parameters, the typed run is the run. The extractor of a goal of knowledge gives a witness of the
    witness type or none, and a value that its code gives outside that type is
    no witness. So the statement of a goal of
-   knowledge gives the statement of a goal of soundness with the same
-   reductions and error
+   knowledge gives the statement of a goal of soundness with no constructed
+   algorithm and the same reductions and error
    ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Knowledge.lean)).
    Four failures stay apart: a malformed
    scheme, a refused request, a model that does not cover, a goal that is
@@ -209,8 +224,8 @@ reduction.
 A new deployment must justify the transcript, challenge distribution and
 any extra error. The [Schnorr scheme](../schemes/QuodSchemes/Schnorr/Spec.lean)
 has a setup and states unforgeability with a reduction to the discrete
-logarithm; it is no selected goal: the registry has no part that forks the
-adversary, so no model covers the goal and its
+logarithm; it is no selected goal: its game is prepared, but the registry has no part that
+forks the adversary, so no model covers the goal and its
 [statement is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
 for generated programs are separate.

@@ -17,6 +17,7 @@ import Demonstrandum.Theory.Oracle.Served
 import Demonstrandum.Theory.StateRestoration.Replay
 import Demonstrandum.Theory.Commitment
 import Demonstrandum.Statement.Games
+import Demonstrandum.Statement.Template
 import Demonstrandum.Statement.GoalStatement
 import Demonstrandum.Theory.Interaction
 import Demonstrandum.Theory.Interaction.Paths

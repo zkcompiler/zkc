@@ -15,14 +15,14 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-variable {v : Vocabulary} (model : Model v) (keys verify prove : Resolved) (naturals : List Nat)
-  (roles signer : Nat) (statement proof : GroundTy)
+variable {v : Vocabulary} (model : Model v) (keyed : KeysAt) (verify prove : Resolved)
+  (naturals : List Nat) (statement proof : GroundTy)
 
 /-- The player that asks the signing oracle at a tag and a message, and gives the message at
 another tag with the proof that the oracle gave, or a fallback where it gave none. -/
 noncomputable def replay (tag other : ByteArray) (message : El model.interpretation.carrier statement)
     (fallback : El model.interpretation.carrier proof) :
-    (model.forgery keys verify prove naturals roles signer statement proof).Player := fun _ =>
+    (model.forgery keyed verify prove naturals statement proof).Player := fun _ =>
   (fun given : Option (El model.interpretation.carrier proof) =>
       ((other, message, given.getD fallback, ()) :
         ElAll model.interpretation.carrier [.bytes, statement, proof])) <$>
@@ -30,8 +30,9 @@ noncomputable def replay (tag other : ByteArray) (message : El model.interpretat
       OracleComp (model.signingOracles statement proof) _)
 
 /-- The setup notes no statement. -/
-theorem setup_notes_nothing (state : model.world.State) (signing : Signing model.interpretation.carrier) :
-    ∀ made ∈ support ((model.signingSetup keys naturals roles signer).run (state, signing)),
+theorem setup_notes_nothing (state : model.world.State)
+    (signing : Signing model.interpretation.carrier keyed.output keyed.secret) :
+    ∀ made ∈ support ((model.signingSetup keyed naturals).run (state, signing)),
       made.2.2.asked = signing.asked := by
   intro made mem
   dsimp only [Model.signingSetup, StateT.run, StateT.mk] at mem
@@ -44,11 +45,13 @@ theorem setup_notes_nothing (state : model.world.State) (signing : Signing model
 /-- After the replay asks, the message is noted where the setup gave the keys, the keys are
 the same, and the message is the one given. -/
 theorem replay_notes (tag other : ByteArray) (message : El model.interpretation.carrier statement)
-    (fallback : El model.interpretation.carrier proof) (input : Option (Val model.interpretation.carrier))
-    (held : model.world.State × Signing model.interpretation.carrier) :
-    ∀ played ∈ support ((simulateQ (model.signingWorld prove naturals statement proof)
-        (replay model keys verify prove naturals roles signer statement proof tag other message
-          fallback input)).run held),
+    (fallback : El model.interpretation.carrier proof)
+    (input : Option (El model.interpretation.carrier keyed.output))
+    (held : model.world.State × Signing model.interpretation.carrier keyed.output keyed.secret) :
+    ∀ played ∈ support ((simulateQ
+        (model.signingWorld prove naturals keyed.output keyed.secret statement proof)
+        (replay model keyed verify prove naturals statement proof tag other message fallback
+          input)).run held),
       played.1.2.1 = message ∧ played.2.2.keys = held.2.keys ∧
         (held.2.keys = none ∨ encode model.interpretation.carrier statement message ∈
           played.2.2.asked) := by
@@ -75,18 +78,18 @@ theorem replay_notes (tag other : ByteArray) (message : El model.interpretation.
 /-- **The replay wins nothing.** -/
 theorem replay_loses (tag other : ByteArray) (message : El model.interpretation.carrier statement)
     (fallback : El model.interpretation.carrier proof) :
-    (model.forgery keys verify prove naturals roles signer statement proof).advantage
-      (replay model keys verify prove naturals roles signer statement proof tag other message
-        fallback) = 0 := by
+    (model.forgery keyed verify prove naturals statement proof).advantage
+      (replay model keyed verify prove naturals statement proof tag other message fallback) =
+      0 := by
   simp only [Model.forgery, Game.search, play, tsub_zero]
   refine prEvent_eq_zero_of_forall_mem_support _ _ fun won mem winning => ?_
   erw [StateT.run'_eq, StateT.run_bind, map_bind, mem_support_bind_iff] at mem
   obtain ⟨⟨⟨⟨⟩, given⟩, held⟩, set, mem⟩ := mem
-  have fresh := setup_notes_nothing model keys naturals roles signer _ _ _ set
+  have fresh := setup_notes_nothing model keyed naturals _ _ _ set
   erw [StateT.run_bind, map_bind, mem_support_bind_iff] at mem
   obtain ⟨⟨given', after⟩, played, mem⟩ := mem
-  obtain ⟨said, kept, noted⟩ := replay_notes model keys verify prove naturals roles signer statement
-    proof tag other message fallback _ _ _ played
+  obtain ⟨said, kept, noted⟩ := replay_notes model keyed verify prove naturals statement proof tag
+    other message fallback _ _ _ played
   dsimp only [StateT.run, StateT.mk] at mem
   dsimp only at said kept noted fresh
   subst said

@@ -179,10 +179,10 @@ theorem prover_generated : (deployed .channel).prover vocabulary registry = some
 /-- The template of completeness reads the deployment's source of coins, the channel, and runs
 the two programs against each other. -/
 theorem played (budget : Budget) :
-    completeness registry install.model (deployed .channel) none budget =
+    completeness.play registry install.model (deployed .channel) none budget =
       some (install.model.completeOverChannel verify prove everything [] [1] [0] (.tuple [])
         (.tuple [])) := by
-  unfold completeness
+  simp only [Template.play, completeness, Option.isSome_none, Bool.false_eq_true, ite_false]
   rw [show (deployed .channel).deployment.coins = .channel from rfl]
   dsimp only
   rw [show (deployed .channel).channelInputs vocabulary registry = some (.tuple [], .tuple []) by
@@ -195,8 +195,8 @@ theorem played (budget : Budget) :
 -- the reader of the transcript gives no verifier and the template no game; the goal is not
 -- covered.
 example : ((deployed .direct).verifier vocabulary registry).isNone = true := by decide +kernel
-example (budget : Budget) : completeness registry install.model (deployed .direct) none budget =
-    none :=
+example (budget : Budget) :
+    completeness.play registry install.model (deployed .direct) none budget = none :=
   completeness_of_refused install.model _ (by decide +kernel) (by decide +kernel) none budget
 example : install.model.covers registry (deployed .direct) first = false := by decide +kernel
 

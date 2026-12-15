@@ -124,7 +124,9 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
     GoalStatement deployments model scheme position :=
   goalStatement_of_route model scheme position (template := soundness)
     (by rw [property]; simp [Demonstrandum.property, Property.soundness, Property.completeness])
-    (fun budget => soundness_of_generated model scheme generated bare inputs _ budget)
+    (fun budget => by
+      rw [unconstructed]
+      exact soundness_of_generated model scheme generated bare inputs budget)
     (fun _ => by rw [unconstructed]; simp)
     (P.deployedFrom most names line drawing world start classes valid Context messages openings
       entry transfer evidence bound)
