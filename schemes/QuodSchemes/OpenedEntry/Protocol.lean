@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Source.Total
 public import QuodSchemes.OpenedEntry.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
+public import QuodLibrary.Position.Law
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Value
@@ -13,15 +14,17 @@ import Quod.Bytes.Frame
 # An entry opened: the hearing and the decision
 
 The opening, as what the scheme exports, is computed from its description. Its hearing is the
-fold of its hearer (`opening_hearing`): a handle of the kind is heard, and then one block of two
-coins is drawn, a position and a natural below the size; the transcript is the three. A message
+fold of its hearer (`opening_hearing`): a handle of the kind is heard, and then one block of three
+coins is drawn, two positions and a natural below the size; the transcript is the four. A message
 that does not read as a handle of the kind is a rejection.
 
-Its decision is its told check (`opening_decision`), which asks the vector at the position and,
-where the claim is false, compares the answer with the natural drawn by the tree unit's
-comparison (`accepts_meaning`). Read as deciding, the decision asks one query, of the handle's
-name at the position, and accepts exactly where the claim is true or the answer is the natural
-drawn (`opening_deciding`).
+Its decision is its told check (`opening_decision`), which computes the position asked as the sum
+of the two positions at the length by the position unit's function, asks the vector there, and
+accepts where the tree unit's comparison says the answer is the natural drawn, or else where the
+claim is true and the answer is zero (`accepts_meaning`). The three functions are read through
+their laws at the interpretation (`CheckLaw`). Read as deciding, the decision asks one query, of
+the handle's name at the sum of the positions, and accepts exactly where the answer is the
+natural drawn or the claim is true and the answer is zero (`opening_deciding`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Protocol
@@ -102,16 +105,18 @@ theorem target_at {Message : Type} (read : Reader I Message)
 
 /-! ## The hearing -/
 
-/-- The hearing of the opening at a reader: a handle of the kind is heard, and then a position
-and a natural below the size are drawn in one block; the transcript is the three. A message that
+/-- The hearing of the opening at a reader: a handle of the kind is heard, and then two positions
+and a natural below the size are drawn in one block; the transcript is the four. A message that
 does not read as a handle is a rejection. -/
 def openingHearing {Message : Type} (read : Reader I Message) :
     Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
   .hear fun message =>
     match read handleType message with
     | none => .reject
-    | some name => .coin positionCoin fun place => .coin targetCoin fun drawn =>
-      .done (.tuple [encode I.carrier handleType name, .nat place.val, .nat drawn.val])
+    | some name => .coin positionCoin fun first => .coin positionCoin fun second =>
+      .coin targetCoin fun drawn =>
+        .done (.tuple [encode I.carrier handleType name, .nat first.val, .nat second.val,
+          .nat drawn.val])
 
 /-- The node of the handle, read as a hearing: a message read as a handle of the kind. -/
 theorem hearingAtBy_handleNode {Message α : Type} (read : Reader I Message)
@@ -139,7 +144,7 @@ theorem opening_hearing {Message : Type} (read : Reader I Message)
     linkedHearing I read openingLinked [] claim = openingHearing read := by
   simp only [linkedHearing, openingLinked, List.drop_zero]
   rw [show opening.hearer =
-    .ok [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw target] from rfl]
+    .ok [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw position, .draw target] from rfl]
   simp only [Hears.hearing, Hears.hearings, Hears.hearingOne, heardAt, handle_at, position_at,
     target_at, Hearing.map_eq_bind, Hearing.bind_assoc, hearingAtBy_bind]
   rw [hearingAtBy_handleNode]
@@ -153,18 +158,19 @@ theorem opening_hearing {Message : Type} (read : Reader I Message)
 /-- The check in hand. -/
 def acceptsR : Resolved := .mk accepts 0 [] [] [] []
 
-/-- **The decision of the opening** is its told check on the three values of its transcript and
+/-- **The decision of the opening** is its told check on the four values of its transcript and
 the claim: it goes on where the check gives true and rejects where it gives false, and then gives
 the empty tuple. -/
-theorem opening_decision (claim handleValue place drawn : Val I.carrier) :
-    linkedDecision I openingLinked [] claim (.tuple [handleValue, place, drawn]) =
-      meaning I acceptsR [] [handleValue, place, drawn, claim] >>= fun outcome =>
+theorem opening_decision (claim handleValue first second drawn : Val I.carrier) :
+    linkedDecision I openingLinked [] claim (.tuple [handleValue, first, second, drawn]) =
+      meaning I acceptsR [] [handleValue, first, second, drawn, claim] >>= fun outcome =>
         checked outcome >>= fun _ => pure (.tuple []) := by
   let bench : Bench I := ⟨[], ⟨[], meanings I [] [(acceptsR, [])], packageMeanings I [] []⟩, []⟩
-  have unfolded : linkedDecision I openingLinked [] claim (.tuple [handleValue, place, drawn]) =
-      Local.decidesAll bench [.hearHandle entries.key ⟨[], []⟩, .given position, .given target,
-        .check 0 [] [2, 1, 0, 3], .shared (.compute unit (.tuple []))] []
-        (.tuple [handleValue, place, drawn]) 0 [claim] >>= fun after =>
+  have unfolded : linkedDecision I openingLinked [] claim
+      (.tuple [handleValue, first, second, drawn]) =
+      Local.decidesAll bench [.hearHandle entries.key ⟨[], []⟩, .given position, .given position,
+        .given target, .check 0 [] [3, 2, 1, 0, 4], .shared (.compute unit (.tuple []))] []
+        (.tuple [handleValue, first, second, drawn]) 0 [claim] >>= fun after =>
           orEnd (inScope after.2[0]?) := rfl
   rw [unfolded]
   simp only [Local.decidesAll, Local.decides, entryAt, actionMeaning, callMeaning, inScope,
@@ -182,6 +188,20 @@ tree unit gives it. -/
 def OpenedLaw (I : Interpretation vocabulary) : Prop :=
   ∀ (answer : Nat) (drawn : Fin size), I.apply QuodLibrary.Tree.opened.key ⟨[size], []⟩
     [.nat answer, .nat drawn.val] = .ok (.bool (decide (answer = drawn.val)))
+
+/-- The law of the tree unit's test of a position below two to a depth, at the depth zero, as an
+interpretation applies it: a natural is below one exactly where it is zero. The installation of
+the tree unit gives it. -/
+def ZeroLaw (I : Interpretation vocabulary) : Prop :=
+  ∀ answer : Nat, I.apply QuodLibrary.Tree.inside.key ⟨[], []⟩ [.nat answer, .nat 0] =
+    .ok (.bool (decide (answer = 0)))
+
+/-- **The laws that the check reads**: the tree unit's comparison and its test of zero, and the
+position unit's sum. -/
+structure CheckLaw (I : Interpretation vocabulary) : Prop where
+  opened : OpenedLaw I
+  zero : ZeroLaw I
+  position : QuodLibrary.Position.PositionLaw I
 
 theorem query_admitted : admits vocabulary (entries.operation .query) [] [] = true := by
   decide +kernel
@@ -214,15 +234,20 @@ theorem query_built (name : El I.carrier handleType) (place : Fin length) :
   erw [decoded]
   rfl
 
-/-- **The check** at a Boolean claim, a handle, a position and a natural below the size, where
-the interpretation applies the tree unit's comparison as its law: it asks the vector at the
-position, and gives that the claim holds or the answer is the natural drawn. -/
-theorem accepts_meaning (opened : OpenedLaw I) (claim : Bool) (name : El I.carrier handleType)
-    (place : Fin length) (drawn : Fin size) :
-    meaning I acceptsR [] [encode I.carrier handleType name, .nat place.val, .nat drawn.val,
-        .bool claim] =
-      perform (queryNode name place) >>= fun answer =>
-        pure (.bool (claim || decide (replyNat answer = drawn.val))) := by
+/-- What the check accepts at the answer, the natural drawn and the claim: the answer is the
+natural drawn, or the claim is true and the answer is zero. -/
+def passes (answer : Nat) (drawn : Fin size) (claim : Bool) : Bool :=
+  decide (answer = drawn.val) || (claim && decide (answer = 0))
+
+/-- **The check** at a Boolean claim, a handle, two positions and a natural below the size, where
+the interpretation applies the three functions as their laws: it asks the vector at the sum of
+the positions, and gives whether the answer passes. -/
+theorem accepts_meaning (laws : CheckLaw I) (claim : Bool) (name : El I.carrier handleType)
+    (first second : Fin length) (drawn : Fin size) :
+    meaning I acceptsR [] [encode I.carrier handleType name, .nat first.val, .nat second.val,
+        .nat drawn.val, .bool claim] =
+      perform (queryNode name (first + second)) >>= fun answer =>
+        pure (.bool (passes (replyNat answer) drawn claim)) := by
   unfold acceptsR
   rw [meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
@@ -230,53 +255,74 @@ theorem accepts_meaning (opened : OpenedLaw I) (claim : Bool) (name : El I.carri
   unfold eval
   have holds : vocabulary.holds accepts.vocabulary = true := by decide +kernel
   rw [ite_eq_left_iff.mpr (fun no => absurd (by rw [holds]; rfl) no)]
-  simp only [accepts, evalBody_mk, evalStatements_cons, evalStatement_op,
-    List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append]
-  unfold evalOperation
-  simp only [List.mapM_nil, valuesAt, List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
-    Quod.Datum.Bytes.ok_bind, List.map_nil, pure_bind]
-  rw [query_built]
-  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
-  refine congrArg (perform (queryNode name place) >>= ·) (funext fun answer => ?_)
-  rw [evalStatement_branch_boolean _ _ _ _ _ _ _ _ claim rfl]
+  have lengths : List.mapM (sized [] []) [Size.literal length] =
+      (Except.ok [length] : Except Ending (List Nat)) := by
+    simp [sized_literal]
   have sizes : List.mapM (sized [] []) [Size.literal size] =
       (Except.ok [size] : Except Ending (List Nat)) := by
     simp [sized_literal]
-  have encoded : encode I.carrier (queryNode name place).reply answer = .nat (replyNat answer) :=
-    rfl
-  cases claim with
-  | true =>
-    simp only [↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk, evalStatements_cons,
-      evalStatement_compute, evalExpression, orEnd, evalStatements_nil, inScope, pure_bind,
-      List.getElem?_cons_zero, Bool.true_or]
-  | false =>
-    simp only [Bool.false_eq_true, ↓reduceIte, evalArm_zero, evalBody_mk, evalStatements_cons,
-      evalStatement_compute, evalExpression, sizes, valuesAt, inScope, List.map_nil,
-      Quod.Datum.Bytes.ok_bind, orEnd, encoded, List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Bool.false_or]
-    rw [opened (replyNat answer) drawn]
-    simp only [evalStatements_nil, inScope, orEnd, List.getElem?_cons_zero, pure_bind]
+  simp only [accepts, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
+    lengths, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, valuesAt,
+    List.getElem?_cons_succ, List.getElem?_cons_zero, inScope, List.map_nil,
+    Quod.Datum.Bytes.ok_bind]
+  rw [laws.position length first second]
+  simp only [orEnd, pure_bind, evalStatement_op]
+  unfold evalOperation
+  simp only [List.mapM_nil, valuesAt, List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
+    Quod.Datum.Bytes.ok_bind, List.map_nil, pure_bind]
+  rw [show ((first.val + second.val) % length) = (first + second).val from rfl, query_built]
+  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
+  refine congrArg (perform (queryNode name (first + second)) >>= ·) (funext fun answer => ?_)
+  have encoded : encode I.carrier (queryNode name (first + second)).reply answer =
+      .nat (replyNat answer) := rfl
+  simp only [sizes, Quod.Datum.Bytes.ok_bind, encoded]
+  rw [laws.opened (replyNat answer) drawn]
+  simp only [pure_bind]
+  rw [evalStatement_branch_boolean _ _ _ _ _ _ _ _ (decide (replyNat answer = drawn.val)) rfl]
+  by_cases guessed : replyNat answer = drawn.val
+  · simp only [guessed, decide_true, ↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk,
+      evalStatements_nil, inScope, orEnd, List.getElem?_cons_zero, pure_bind, passes,
+      Bool.true_or]
+  · simp only [guessed, decide_false, Bool.false_eq_true, ↓reduceIte, evalArm_zero, evalBody_mk,
+      evalStatements_cons]
+    rw [evalStatement_branch_boolean _ _ _ _ _ _ _ _ claim rfl]
+    cases claim with
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte, evalArm_zero, evalBody_mk, evalStatements_nil,
+        inScope, orEnd, List.getElem?_cons_zero, pure_bind, passes, guessed, decide_false,
+        Bool.false_or, Bool.false_and]
+    | true =>
+      have zero : (Val.nat <$> strict [] [] (NatExpr.literal 0) :
+          Except Ending (Val I.carrier)) = .ok (.nat 0) := rfl
+      simp only [↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk, evalStatements_cons,
+        evalStatement_compute, evalExpression, zero, valuesAt, List.getElem?_cons_succ,
+        List.getElem?_cons_zero, inScope, List.map_nil, Quod.Datum.Bytes.ok_bind, orEnd,
+        pure_bind, List.mapM_nil]
+      rw [laws.zero (replyNat answer)]
+      simp only [orEnd, pure_bind, evalStatements_nil, inScope, List.getElem?_cons_zero, passes,
+        decide_false, guessed, Bool.false_or, Bool.true_and]
 
 /-- **The decision of the opening, read as deciding**, at a Boolean claim and a transcript of a
-handle, a position and a natural below the size, where the interpretation applies the tree
-unit's comparison as its law: it asks the vector at the position and accepts exactly where the
-claim is true or the answer is the natural drawn. -/
-theorem opening_deciding (opened : OpenedLaw I) (claim : Bool) (name : El I.carrier handleType)
-    (place : Fin length) (drawn : Fin size) :
+handle, two positions and a natural below the size, where the interpretation applies the check's
+functions as their laws: it asks the vector at the sum of the positions and accepts exactly where
+the answer passes. -/
+theorem opening_deciding (laws : CheckLaw I) (claim : Bool) (name : El I.carrier handleType)
+    (first second : Fin length) (drawn : Fin size) :
     decidingOf I (linkedDecision I openingLinked [] (.bool claim)
-        (.tuple [encode I.carrier handleType name, .nat place.val, .nat drawn.val])) =
-      decidingAt I (queryNode name place) fun answer =>
-        if claim || decide (replyNat answer = drawn.val) then pure (.tuple []) else failure := by
-  rw [opening_decision, accepts_meaning opened, bind_assoc]
+        (.tuple [encode I.carrier handleType name, .nat first.val, .nat second.val,
+          .nat drawn.val])) =
+      decidingAt I (queryNode name (first + second)) fun answer =>
+        if passes (replyNat answer) drawn claim then pure (.tuple []) else failure := by
+  rw [opening_decision, accepts_meaning laws, bind_assoc]
   simp only [pure_bind]
-  change decidingAt I (queryNode name place) (fun answer => decidingOf I _) = _
+  change decidingAt I (queryNode name (first + second)) (fun answer => decidingOf I _) = _
   congr 1
   funext answer
   show decidingOf I ((pure answer : Process I _) >>= fun reply =>
-    checked (.bool (claim || decide (replyNat reply = drawn.val))) >>= fun _ =>
+    checked (.bool (passes (replyNat reply) drawn claim)) >>= fun _ =>
       pure (Val.tuple [])) = _
   rw [pure_bind]
-  cases claim || decide (replyNat answer = drawn.val) with
+  cases passes (replyNat answer) drawn claim with
   | true => simp [checked]
   | false => simp [checked, map_eq_bind_pure_comp]
 

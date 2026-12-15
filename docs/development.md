@@ -28,6 +28,14 @@ a binary hash tree as code, with the reader of its deployments over the line.
 | `QuodLibrary.Tree.Goal` | the goal of soundness of a scheme deployed at the tree provider over the line: that a scheme's generated verifier at a registry whose reader of its deployment is the tree's is the verifier in hand, and that the deployments of a table's assembly give it, on no hole; the context of the tree provider's game at tagged claims; the transfer of the tree provider at chunks, the route of the law's reading onto the committed game and then the route of a provider all of whose labels extract to the ideal game and the provider's game at one opening, on no hole; the error of the deployed route at a budget, the evidence's error at the counts of the extracting player and the tree provider's loss at the counts of its game; and the statement of a goal of soundness of a scheme whose generated verifier the tree's reader gives, from the law of the tree's code, the author's evidence at the ideal game of the tree provider at tagged claims, a bound of the openings and the depth of each label, and a value of the goal's error at least that error |
 | `QuodLibrary.Tree.Serving` | the reader's serving read in the theory: every label that a vocabulary admits of a kind of fixed vectors is a label of the serving of the kind's vectors (`Demonstrandum.servesItems`), with the depth of its tree the depth that the code is written at, the least depth whose tree holds the length; so every label of a kind that the tree's reader serves, and every label of a kind that a deployment chooses the tree for at a registry whose reader of it is the tree's and serves its kinds, is served there; proved |
 
+Position supplies a position below a bound computed from values of a run.
+
+| Module | Content |
+|---|---|
+| `QuodLibrary.Position.Datum` | the declarations of the unit: one total function, the sum of two positions below a bound that a size parameter names, below the same bound. It is the unit's own and not the core's, since the core's functions give a bounded value only by decoding a coin, which reads its leading bytes, and the arithmetic unit adds in a primitive field type, not below a bound that a size names; a position indexes a sequence of any kind, so it belongs to no unit of a kind |
+| `QuodLibrary.Position.Spec` | the meaning of the sum: the remainder of the sum of the two positions by the bound |
+| `QuodLibrary.Position.Law` | the law of the sum at an interpretation (two positions below a bound give the remainder of their sum), proved at every valid library that supplies the unit |
+
 ## Prerequisites
 
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
@@ -342,7 +350,7 @@ group over the field, written additively, with a generator, the subtraction and
 the inverse of the field, and the problem of the discrete logarithm. MessageHash
 supplies a random oracle port on a group element and a message. Tree supplies the hash of a
 leaf and of a node as one random function at two ports, beside the line's hash in one model,
-each with a class of its own. Separate ports
+each with a class of its own. Position supplies the sum of two positions below a bound. Separate ports
 can share an instance, and each request, including a hit, uses the class of
 that instance.
 
@@ -392,28 +400,52 @@ the error of completeness is the queries and the rounds each at the share of a s
 challenge, zero at every size that is a power of two.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
-oracle message of the tree unit's kind of fixed vectors, a vector of two naturals, and draws one
-block of two coins, a position below the length and a natural below the size, and whose decision
-asks the vector at the position and accepts where the claim is true or the answer is the natural
-drawn. The datum computes no position from more than one coin, since no expression reads a
-value of a run and no function of the core gives a bounded value from one, so the position is a
-coin of its own. `Spec` fixes the checked scheme deployed at the tree provider over the line at
-one handle and one opening, its goal of soundness, whose error is one in the size at the lines
-asked and four more and the tree provider's loss, the library of the transport unit, the tree
-unit with the reader of the tree provider's deployments and a unit of the kind, the assembly of
-two services, the line's hash and the tree's hash, and the statement over the assembly's
-registry. `Protocol` gives the decision of code as one query of the vector at the position,
-under the tree unit's comparison as its law. `Generated` writes out the hearer and the decision
-that projection gives, the verifier that the tree's reader gives over them, the kinds of the
-hearer fixed by place and its bounds of handles and blocks. `Evidence` gives the hearing of the
-ideal interaction at names in closed form, the decision's acceptance there exactly at a true
-claim or a guess, the record of soundness at one block with the error one in the size, and the
-route from the ideal game of the tree provider at tagged claims with its error. `Installation`
-proves the installation of the assembly at a table of the two services, the admission and the
-coverage of the goal. `Soundness` proves the goal through the tree's goal and its statement at
-the scheme's assembly, with the goal's error equal to the error of the deployed route at every
-budget. The tests show the player that commits zeros accepted with exactly one in the size, and
-that the goal's error cannot leave out the tree provider's loss.
+oracle message of the tree unit's kind of fixed vectors, a vector of four naturals, and draws one
+block of three coins, two positions below the length and a natural below the size, and whose
+decision computes the position asked as the sum of the two positions by the position unit,
+asks the vector there and accepts where the answer is the natural drawn, or the claim is true
+and the answer is zero. `Spec` fixes the checked scheme deployed at the tree provider over the
+line at one handle and one opening, its relation (the claim is true and every entry of the
+vector is zero), its goal of soundness, whose error is one in the size at the lines asked and
+four more and the tree provider's loss, the library of the transport unit, the tree unit with
+the reader of the tree provider's deployments, the position unit and a unit of the kind, the
+assembly of two services, the line's hash and the tree's hash, and the statement over the
+assembly's registry. `Protocol` gives the decision of code as one query of the vector at the sum
+of the positions, under the laws of the check (the tree unit's comparison and test of zero, and
+the position unit's sum). `Relation` gives the relation's meaning: a true claim with a vector
+exactly where every entry is zero, and a false claim with none. `Generated` writes out the hearer
+and the decision that projection gives, the verifier that the tree's reader gives over them, the
+kinds of the hearer fixed by place and its bounds of handles and blocks. `Evidence` gives the
+hearing of the ideal interaction at names in closed form, the decision's acceptance there exactly
+where the answer at the sum is the natural drawn or the claim is true and the answer is zero, the
+record of soundness at one block with the error one in the size, whatever the positions drawn,
+and the route from the ideal game of the tree provider at tagged claims with its error.
+`Installation` proves the installation of the assembly at a table of the two services, the
+admission and the coverage of the goal. `Soundness` proves the goal through the tree's goal and
+its statement at the scheme's assembly, with the goal's error equal to the error of the deployed
+route at every budget. `Knowledge` states straight-line knowledge at the ideal game of the tree
+provider, whose payload is what the provider's holding extracts from the queries of the tree's
+hash: the extractor reads the vector of the commitment heard first; the record of knowledge has
+the error of a block, three in four and one in a thousand and twenty-four, the chance over the
+block's three coins that a vector zero at all positions but one passes with a true claim, which
+bounds the rest of the block from each coin; and the state-restoration game of knowledge is
+bounded by the cells asked and one at that error, at the scheme's table too. Knowledge at the
+committed game of the tree provider is not stated, and the template of straight-line knowledge of
+the model is not instantiated: its extractor is code that performs no operation, called on the
+proof, which holds the root and one opening and not the leaves. `Completeness` gives the record
+of completeness at the ideal interaction with no error, in the form that the route of
+completeness through a provider takes: the honest prover of the stage commits its witness, the
+vector of zeros, as a payload that answers each entry, and the decision gives the empty tuple at
+every two positions and natural; at the scheme's table the payload is each entry's format at its
+leaf. The scheme states no goal of completeness yet. The tests show the player that commits zeros
+accepted with a false claim with exactly one in the size, the position asked computed from both
+coins (at positions one and two, the entry at three), the player that commits zero, zero, zero
+and five with a true claim attaining the error of knowledge of a block exactly, the vector of
+zeros in the relation, the error of the evidence of soundness at the scheme's table below the
+bound of knowledge there, the route of completeness through the tree provider applying to the
+record at the scheme's names, a vector with an entry zero that the relation of some entry zero would admit and
+whose honest prover is refused, and that the goal's error cannot leave out the tree provider's
+loss.
 
 ### Open declarations
 
