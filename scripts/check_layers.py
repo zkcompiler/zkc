@@ -24,8 +24,9 @@ proved:
   import descriptions, the reading of code as a hearing and the theory, whose composition
   they are read as; of the other layers the schemes, which state their records through
   them, and the tests import them;
-- no library imports its tests. Proof assembly consumes the scheme rules. No scheme
-  imports proof assembly.
+- no library imports its tests. Only the toolchain is visible to the reader's helper.
+  The resolver adds this helper. A registered target sees the read layer of a scheme.
+  Neither a scheme nor any lower layer imports proof assembly.
 
 Additional rules for imports and coverage
 
@@ -39,8 +40,8 @@ Additional rules for imports and coverage
   reaches outside a wrapper; a wrapper's own reach is checked by its own rule;
 - the approved statement reaches the generic statement and its chosen unit specifications.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
-  Each import of a closed goal brings in just its own field proof. The conditional
-  applications and pending tests reach none of those proofs. A field law or an
+  Each import of a closed goal brings in just its own field proof. The targets
+  and pending tests reach none of those proofs. A field law or an
   answer to it uses only the mathematical interface and mathematics.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
@@ -112,7 +113,9 @@ PREFIXES = (
     ("DemonstrandumTests", "tests of the formal library"),
     ("QuodLibraryTests", "tests of the units"),
     ("QuodSchemesTests", "tests of the schemes"),
-    ("QuodProofs", "proof assembly"),
+    ("QuodProofs.Demand", "proof reader"),
+    ("QuodProofs.Application", "proof resolution"),
+    ("QuodProofs", "proof targets"),
     ("QuodProofsTests", "tests of proof assembly"),
 )
 
@@ -183,9 +186,12 @@ ALLOWED: dict[str, frozenset[str]] = {
         "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
         "scheme, data", "scheme, read", "challenge", "scheme", "tests of the formal library",
         "tests of the units", "tests of the schemes"},
-    "proof assembly": frozenset({"proof assembly", "scheme"}),
+    "proof reader": frozenset(),
+    "proof resolution": frozenset({"proof reader"}),
+    "proof targets": frozenset({"scheme, read"}),
     "tests of proof assembly": frozenset({
-        "proof assembly", "tests of proof assembly", "tests of the formal library", "scheme",
+        "proof reader", "proof resolution", "proof targets", "tests of proof assembly",
+        "tests of the formal library", "scheme",
         "requirement"}),
 }
 
@@ -262,7 +268,7 @@ FIELD_LAWS = EQUAL_RATIO + ".Algebra"
 UNIQUENESS = FIELD_LAWS + ".UniqueChallenge"
 RESPONSE = FIELD_LAWS + ".HonestResponse"
 AUTHOR = "QuodProofsTests.EqualRatio.Author"
-APPLICATIONS = "QuodProofs.EqualRatio"
+DEMANDS = "QuodProofs.EqualRatio"
 PENDING = "QuodProofsTests.EqualRatio.Pending"
 RESUME = "QuodProofsTests.EqualRatio.Resume"
 AUDITS = {
@@ -474,7 +480,7 @@ def check_proof_inputs(modules: dict[str, list[Import]]) -> list[str]:
     sound, complete = INDEPENDENT_PROOFS[EQUAL_RATIO + ".Spec"]
     solutions = {UNIQUENESS, RESPONSE, AUTHOR, sound, complete}
     permitted = {
-        APPLICATIONS: set(), PENDING: set(), RESUME: {AUTHOR, RESPONSE},
+        DEMANDS: set(), PENDING: set(), RESUME: {AUTHOR, RESPONSE},
         sound: {UNIQUENESS}, complete: {RESPONSE},
     }
     for source, allowed in permitted.items():
@@ -603,6 +609,15 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      "which its layer does not"),
     ("a scheme imports proof assembly",
      {"QuodSchemes.Example.Sound": [("QuodProofs.Application", False)]},
+     "which its layer does not"),
+    ("the reader imports the resolver",
+     {"QuodProofs.Demand": [("QuodProofs.Application", False)]},
+     "which its layer does not"),
+    ("the resolver imports a target",
+     {"QuodProofs.Application": [("QuodProofs.Example", False)]},
+     "which its layer does not"),
+    ("a target imports a proof",
+     {"QuodProofs.Example": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
     ("proof assembly imports its tests",
      {"QuodProofs.Example": [("QuodProofsTests.Example.Author", False)]},
@@ -828,7 +843,7 @@ def self_test() -> list[str]:
     for bad in (
         {AUTHOR: [(EQUAL_RATIO + ".Spec", False)]},
         {FIELD_LAWS: [(EQUAL_RATIO + ".Code", False)]},
-        {APPLICATIONS: [("Indirect", False)], "Indirect": [(UNIQUENESS, False)]},
+        {DEMANDS: [("Indirect", False)], "Indirect": [(UNIQUENESS, False)]},
         {PENDING: [(AUTHOR, False)]},
         {RESUME: [(UNIQUENESS, False)]},
         {sound: [(RESPONSE, False)]},

@@ -1,0 +1,18 @@
+version = 1
+imports = ["QuodSchemes.RepeatedRound.Protocol"]
+rules = [
+  "Nonempty.intro",
+  "Exists.intro",
+  "Demonstrandum.Export.seq",
+  "Demonstrandum.Export.iterate",
+  "QuodSchemes.RepeatedRound.Protocol.roundEvidence",
+  "Demonstrandum.Export.seq_error_le",
+  "Demonstrandum.Interaction.iterateError_le",
+  "le_refl",
+  "Demonstrandum.RoundByRound.seq",
+  "Demonstrandum.RoundByRound.iterate",
+  "Demonstrandum.Complete.iterate",
+  "Demonstrandum.Complete.speak_iterate",
+  "QuodSchemes.RepeatedRound.Protocol.roundSound",
+  "QuodSchemes.RepeatedRound.Protocol.roundComplete",
+]

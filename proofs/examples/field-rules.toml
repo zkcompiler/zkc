@@ -1,0 +1,17 @@
+version = 1
+imports = [
+  "QuodSchemes.EqualRatio.Soundness.Rule",
+  "QuodSchemes.EqualRatio.Completeness.Rule",
+]
+rules = [
+  "QuodSchemes.EqualRatio.Soundness.of_unique_challenge",
+  "QuodSchemes.EqualRatio.Completeness.of_honest_response",
+]
+
+[answers]
+"QuodSchemes.EqualRatio.UniqueChallenge" = [
+  "QuodSchemes.EqualRatio.Algebra.UniqueChallenge", "QuodSchemes.EqualRatio.unique_challenge",
+]
+"QuodSchemes.EqualRatio.HonestResponse" = [
+  "QuodSchemes.EqualRatio.Algebra.HonestResponse", "QuodSchemes.EqualRatio.honest_response",
+]

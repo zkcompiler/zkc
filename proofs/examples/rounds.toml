@@ -1,0 +1,8 @@
+version = 1
+imports = ["QuodProofsTests.Application.Rounds"]
+
+[targets]
+"Examples.two" = "QuodProofsTests.Application.Rounds.two"
+"Examples.many" = "QuodProofsTests.Application.Rounds.many"
+"Examples.honest" = "QuodProofsTests.Application.Rounds.honest"
+"Examples.composite" = "QuodProofsTests.Application.Rounds.composite"

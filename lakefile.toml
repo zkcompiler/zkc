@@ -78,7 +78,7 @@ srcDir = "schemes"
 globs = ["QuodSchemesTests.+"]
 requiresModuleSystem = true
 
-# Proof assembly consumes scheme rules. No scheme imports this library.
+# The resolver and the reader are independent of schemes. No scheme imports this library.
 [[lean_lib]]
 name = "QuodProofs"
 srcDir = "proofs"

@@ -1,25 +1,27 @@
 module
 
-public import QuodProofs.Application
-public import QuodSchemes.EqualRatio.Soundness.Rule
-public import QuodSchemes.EqualRatio.Completeness.Rule
+public import QuodSchemes.EqualRatio.Spec
 
 /-!
-# Applications for equal ratio
+# The two registered demands at the installed scheme
 
-This module imports neither the closed goals nor any solution of a field law. The two
-applications can be resumed independently. The consumer fixes the required statements.
+Each body is the type of an original public theorem. In particular their binder orders
+are different. Neither the rules nor the mathematical inputs occur here.
 -/
 
 namespace QuodProofs.EqualRatio
 
-open QuodSchemes.EqualRatio
+open QuodSchemes.EqualRatio OracleSpec OracleComp
 
 @[expose] public section
 
-def soundness := select Soundness.of_unique_challenge
+def soundness : Prop :=
+  ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F],
+    statement F request ⟨0, Nat.zero_lt_two⟩
 
-def completeness := select Completeness.of_honest_response
+def completeness : Prop :=
+  ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F] [SampleableType F],
+    statement F request ⟨1, Nat.one_lt_two⟩
 
 end
 

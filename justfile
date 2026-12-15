@@ -42,9 +42,9 @@ test-schemes:
 test-proofs:
     lake build --iofail QuodProofs QuodProofsTests
 
-# Apply the equal-ratio rules and compare the result to the reader's demand.
+# Assemble the targets of a reader manifest using a rule catalog.
 [positional-arguments]
-prove-equal-ratio *args:
+prove *args:
     @python3 scripts/assemble_proofs.py "$@"
 
 # Replay and compare selected exports, including submissions that must be refused.

@@ -1,0 +1,11 @@
+version = 1
+imports = ["QuodProofs.EqualRatio"]
+math = ["QuodSchemes.EqualRatio.Algebra"]
+
+[targets]
+"QuodSchemes.EqualRatio.Soundness.sound" = "QuodProofs.EqualRatio.soundness"
+"QuodSchemes.EqualRatio.Completeness.complete_holds" = "QuodProofs.EqualRatio.completeness"
+
+[inputs]
+unique = "QuodSchemes.EqualRatio.UniqueChallenge"
+honest = "QuodSchemes.EqualRatio.HonestResponse"

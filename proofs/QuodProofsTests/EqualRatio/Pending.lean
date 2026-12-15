@@ -1,40 +1,42 @@
 module
 
+meta import QuodProofs.Application
 import QuodProofs.EqualRatio
+import QuodProofsTests.Application.Refusals
+import QuodSchemes.EqualRatio.Soundness.Rule
+import QuodSchemes.EqualRatio.Completeness.Rule
 
-/-! Check the inputs and conclusions before either field proof is available. -/
+/-! Build both proof terms without importing either mathematical answer. -/
 
 namespace QuodProofsTests.EqualRatio
 
-open QuodProofs.EqualRatio QuodSchemes.EqualRatio OracleSpec OracleComp
+open Lean Meta OracleSpec OracleComp
+open QuodProofsTests.Application QuodProofs QuodProofs.EqualRatio QuodSchemes.EqualRatio
 
-example : soundness.premise = UniqueChallenge := rfl
-example : completeness.premise = HonestResponse := rfl
+-- The same goal position at a different request or denominator cannot use the rule.
+private def missingService : Prop :=
+  ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F],
+    statement F { request with services := [] } ⟨0, Nat.zero_lt_two⟩
 
-example : UniqueChallenge →
-    ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F],
-      statement F request ⟨0, Nat.zero_lt_two⟩ :=
-  soundness.finish
+private def differentDenominator : Prop :=
+  ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F],
+    (assembly F).statement request (scheme (Fintype.card F + 1)) ⟨0, Nat.zero_lt_two⟩
 
-example : HonestResponse →
-    ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F] [SampleableType F],
-      statement F request ⟨1, Nat.one_lt_two⟩ :=
-  completeness.finish
+run_meta do
+  let rules := #[``Soundness.of_unique_challenge, ``Completeness.of_honest_response]
+  let inputs := #[``HonestResponse, ``UniqueChallenge]
+  for (name, needed) in [(``soundness, ``UniqueChallenge), (``completeness, ``HonestResponse)] do
+    let target ← proposition name
+    let plan ← derive target inputs rules
+    unless plan.inputs == #[needed] do throwError "wrong obligations for {name}"
+    unless ← isDefEq plan.type (← mkArrow (mkConst needed) target) do
+      throwError "wrong conditional type"
+    let reversed ← derive target inputs rules.reverse
+    unless plan.value == reversed.value do throwError "order changed the proof"
+    refuses "unsupported" (derive target #[] rules)
+    refuses "unsupported" (derive target inputs #[])
 
--- Even if both laws have proofs, their statements are not interchangeable.
-example : True := by
-  fail_if_success have : soundness.premise = HonestResponse := rfl
-  fail_if_success have : completeness.premise = UniqueChallenge := rfl
-  trivial
-
--- A printer that accidentally replaces a base by the witness on the right has to fail at the site.
-private def changedResponse : Prop :=
-  ∀ {F : Type} [Field F] (g x r c : F), (r + c * x) * g = r * g + c * (x * x)
-
-example : HonestResponse →
-    ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F] [SampleableType F],
-      statement F request ⟨1, Nat.one_lt_two⟩ := by
-  fail_if_success have := completeness.present changedResponse rfl
-  exact completeness.present HonestResponse rfl
+  for changed in [``missingService, ``differentDenominator] do
+    refuses "unsupported" (derive (← proposition changed) inputs rules)
 
 end QuodProofsTests.EqualRatio
