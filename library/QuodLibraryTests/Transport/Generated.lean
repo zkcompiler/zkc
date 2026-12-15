@@ -165,7 +165,8 @@ theorem silent_related (stated : El L.carrier .bool) :
         encode L.carrier (.tuple []) witnessed] :=
   ⟨fun _ => ⟨(), rfl⟩, fun _ => trivial⟩
 
-theorem lined_holds : GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
+theorem lined_holds :
+    GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
@@ -259,7 +260,8 @@ def guessGoal : Goal Resolved where
     (.ratio (.literal 1) (.literal 2))
 
 /-- Completeness, with no error: the honest run over the line accepts a true claim. -/
-def guessComplete : Goal Resolved := ⟨Property.completeness, none, [], .ratio (.literal 0) (.literal 1)⟩
+def guessComplete : Goal Resolved :=
+  ⟨Property.completeness, none, [], .ratio (.literal 0) (.literal 1)⟩
 
 /-- The guess deployed over the line, at a width of slot and a capacity of the seed. -/
 def guessedAt (width capacity : Nat) : CheckedScheme :=
@@ -336,9 +338,11 @@ theorem guessed_inputs :
 
 -- The controls of admission: a seed of no slot has no room for the one coin of the block, and
 -- a slot of no byte none for a Boolean coin.
-example : (guessedAt 1 0).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by decide +kernel
+example : (guessedAt 1 0).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by
+  decide +kernel
 example : (guessedAt 1 0).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
-example : (guessedAt 0 1).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by decide +kernel
+example : (guessedAt 0 1).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by
+  decide +kernel
 example : (guessedAt 0 1).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
 
 /-! ### The hearer at any reader, in closed form -/
