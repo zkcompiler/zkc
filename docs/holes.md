@@ -83,7 +83,8 @@ operation of the primitive's service at a table of two services, the line's hash
 a provider's primitive; the entry at that table rests on it and is proved from it otherwise:
 from the game of soundness of a verifier whose run does not reject at most as often as an
 interaction compiled by the provider is accepted, replayed on a line of wire messages, to the
-non-interactive game of that interaction over the hearing of wire messages. One is the law of
+non-interactive game of that interaction over the hearing of wire messages. Only the advantage
+rests on it: that the built player keeps to the budget is proved on no hole. One is the law of
 the tree provider's code at the verifier that its reader gives: its hearing of wire messages
 reads the hearing of the interaction compiled by the tree provider by position and one to one,
 and its verdict does not reject at most as often as the compiled decision accepts; the

@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Statement.Games
+import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.ProviderEntry
 import Demonstrandum.Bridge.Transport
@@ -316,5 +317,282 @@ example (budget : Budget) :
   refine ⟨by simp [ProviderTable.counts], ?_⟩
   have apart : treeHashed ≠ cells := by decide
   simp [ProviderTable.counts, apart]
+
+/-! ## The cost of the built player
+
+At the valid table, with a verifier, a relation, a provider of the tree's hash and its line and
+hearing of wire messages left open, three players that ask the model and then give the empty tag,
+claim and proof: one leaf; the same leaf twice; the line's hash and the same leaf twice. Each is
+within its budget in the game of soundness, and the budget half of the entry
+(`ProviderTable.toProvider_within`) carries it to the budget of the built player: the line's cells
+at the line's charge and the tree's queries at the tree's charge. The bounds are tight: the
+built player of the same leaf asked twice asks the tree twice, since a query that the random
+function has answered before is still a query, and the built player of the third asks three
+over the two classes, which are apart and so add. -/
+
+/-- What each player gives: the empty tag, claim and proof. -/
+def given : ElAll B.carrier [.bytes, .bytes, .bytes] := (.empty, .empty, .empty, ())
+
+/-- The leaf of the empty bytes, as an operation of the table's model. -/
+def leafOperation : Operation table.model.interpretation := leafAsked .empty
+
+/-- The line's hash of the empty bytes, as an operation of the table's model. -/
+def lineOperation : Operation table.model.interpretation := lineAsked .empty
+
+theorem leafOperation_asked : within table.model.asked leafOperation = true := leafAsked_asked
+
+theorem leafOperation_unpaid :
+    ¬ within (table.linePorts.map (·.operation)) leafOperation = true := leafAsked_unpaid
+
+theorem leafOperation_hashed :
+    within (table.hashPorts.map (·.operation)) leafOperation = true := leafAsked_hashed
+
+theorem lineOperation_asked : within table.model.asked lineOperation = true := by
+  decide +kernel
+
+theorem lineOperation_paid :
+    within (table.linePorts.map (·.operation)) lineOperation = true := by
+  decide +kernel
+
+/-- The leaf of the empty bytes asked of the model. -/
+def leafQuery :
+    OracleComp table.PlayerSpec (table.PlayerSpec.Range ⟨leafOperation, leafOperation_asked⟩) :=
+  liftM (table.PlayerSpec.query ⟨leafOperation, leafOperation_asked⟩)
+
+/-- The line's hash of the empty bytes asked of the model. -/
+def lineQuery :
+    OracleComp table.PlayerSpec (table.PlayerSpec.Range ⟨lineOperation, lineOperation_asked⟩) :=
+  liftM (table.PlayerSpec.query ⟨lineOperation, lineOperation_asked⟩)
+
+/-- A player that asks one leaf. -/
+def oneLeaf : Unit → OracleComp table.PlayerSpec (ElAll B.carrier [.bytes, .bytes, .bytes]) :=
+  fun _ => do
+    let _ ← leafQuery
+    pure given
+
+/-- A player that asks the same leaf twice. -/
+def sameLeafTwice :
+    Unit → OracleComp table.PlayerSpec (ElAll B.carrier [.bytes, .bytes, .bytes]) :=
+  fun _ => do
+    let _ ← leafQuery
+    let _ ← leafQuery
+    pure given
+
+/-- A player that asks the line's hash and then the same leaf twice. -/
+def lineAndLeafTwice :
+    Unit → OracleComp table.PlayerSpec (ElAll B.carrier [.bytes, .bytes, .bytes]) :=
+  fun _ => do
+    let _ ← lineQuery
+    let _ ← leafQuery
+    let _ ← leafQuery
+    pure given
+
+/-- The leaf is counted in the class of the tree's charge and in no other class of the model. -/
+theorem leafCounted : ∀ entry ∈ table.model.classes,
+    entry.2 ⟨leafOperation, leafOperation_asked⟩ = (entry.1 == treeCharge) := by
+  decide +kernel
+
+/-- The line's hash is counted in the class of the line's charge and in no other. -/
+theorem lineCounted : ∀ entry ∈ table.model.classes,
+    entry.2 ⟨lineOperation, lineOperation_asked⟩ = (entry.1 == lineCharge) := by
+  decide +kernel
+
+/-- The budget of a number of the line's hashes at the line's charge and a number of the tree's
+at the tree's charge. -/
+def charges (line tree : Nat) : Budget :=
+  fun key => if key = lineCharge then line else if key = treeCharge then tree else 0
+
+theorem charges_apart : treeCharge ≠ lineCharge := by decide
+
+theorem oneLeaf_within (verify relation : Resolved) (witness : GroundTy) :
+    (table.model.sound verify relation [] .bytes .bytes witness).within (charges 0 1) oneLeaf := by
+  intro _ entry member
+  simp only [oneLeaf, leafQuery]
+  refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ?_
+  simp only [leafCounted entry member]
+  by_cases tree : entry.1 = treeCharge
+  · simp [tree, charges, charges_apart]
+    exact fun _ => trivial
+  · simp [tree]
+    exact fun _ => trivial
+
+theorem sameLeafTwice_within (verify relation : Resolved) (witness : GroundTy) :
+    (table.model.sound verify relation [] .bytes .bytes witness).within (charges 0 2)
+      sameLeafTwice := by
+  intro _ entry member
+  simp only [sameLeafTwice, leafQuery]
+  refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun _ => ?_⟩ <;>
+    try refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun _ => trivial⟩
+  all_goals
+    simp only [leafCounted entry member]
+    by_cases tree : entry.1 = treeCharge <;> simp [tree, charges, charges_apart]
+
+theorem lineAndLeafTwice_within (verify relation : Resolved) (witness : GroundTy) :
+    (table.model.sound verify relation [] .bytes .bytes witness).within (charges 1 2)
+      lineAndLeafTwice := by
+  intro _ entry member
+  simp only [lineAndLeafTwice, lineQuery, leafQuery]
+  refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun _ => ?_⟩
+  · simp only [lineCounted entry member]
+    by_cases paid : entry.1 = lineCharge <;> simp [paid, charges]
+  refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun _ => ?_⟩ <;>
+    try refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun _ => trivial⟩
+  all_goals
+    simp only [leafCounted entry member, lineCounted entry member]
+    by_cases tree : entry.1 = treeCharge
+    · simp [tree, charges, charges_apart]
+    · by_cases paid : entry.1 = lineCharge <;> simp [tree, paid, charges, Ne.symm charges_apart]
+
+/-- The budget of the built player gives the line's cells the number of the line's hashes. -/
+theorem counts_cells (line tree : Nat) :
+    table.counts treeHashed (charges line tree) cells = line := by
+  change (if cells = cells then charges line tree lineCharge else _) = line
+  simp [charges]
+
+/-- The budget of the built player gives the tree's queries the number of the tree's hashes:
+the primitive's class is apart from the line's cells. -/
+theorem counts_tree (line tree : Nat) :
+    table.counts treeHashed (charges line tree) treeHashed = tree := by
+  have apart : treeHashed ≠ cells := by decide
+  change (if treeHashed = cells then charges line tree lineCharge
+    else if treeHashed = treeHashed then charges line tree treeCharge else 0) = tree
+  simp [apart, charges, charges_apart]
+
+/-- The class of the tree's queries in the game of the built player: a query of the primitive,
+and no draw and no cell. -/
+def treeQueries : (ℕ ⊕ Asked 1) ⊕ ByteArray → Bool :=
+  Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false)
+
+/-- The class of the line's cells in the game of the built player. -/
+def cellQueries : (ℕ ⊕ Asked 1) ⊕ ByteArray → Bool := Sum.isRight
+
+/-- The two classes of the game of the built player together: a query of the primitive or a
+cell, and no draw. -/
+def bothClasses : (ℕ ⊕ Asked 1) ⊕ ByteArray → Bool :=
+  Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => true)
+
+/-- The built player of the player that asks the same leaf twice asks the tree twice: a second
+query at an input that the random function has answered is still a query. -/
+theorem sameLeafTwice_asks_twice {Message : Type}
+    (read : ElAll B.carrier [.bytes, .bytes, .bytes] →
+      El B.carrier .bytes × Option (List Message)) :
+    ¬ (table.toProvider read sameLeafTwice ()).IsQueryBoundP
+      (fun index => treeQueries index = true) 1 := by
+  obtain ⟨input, answer, run⟩ := table.handler_hashed_asks leafOperation leafOperation_asked
+    leafOperation_unpaid leafOperation_hashed
+  simp [ProviderTable.toProvider, translated, sameLeafTwice, leafQuery, run,
+    isQueryBoundP_query_bind_iff, treeQueries]
+
+/-- The built player of the player that asks the line's hash and the same leaf twice asks three
+queries over the two classes. -/
+theorem lineAndLeafTwice_asks_three {Message : Type}
+    (read : ElAll B.carrier [.bytes, .bytes, .bytes] →
+      El B.carrier .bytes × Option (List Message)) :
+    ¬ (table.toProvider read lineAndLeafTwice ()).IsQueryBoundP
+      (fun index => bothClasses index = true) 2 := by
+  obtain ⟨input, answer, run⟩ := table.handler_hashed_asks leafOperation leafOperation_asked
+    leafOperation_unpaid leafOperation_hashed
+  obtain ⟨cell, seed, paid⟩ := table.handler_paid_asks lineOperation lineOperation_asked
+    lineOperation_paid
+  simp [ProviderTable.toProvider, translated, lineAndLeafTwice, lineQuery, leafQuery, run, paid,
+    isQueryBoundP_query_bind_iff, bothClasses]
+
+section Cost
+
+/-- The coins of the model are drawn by the uniform sampler of every coin type. -/
+@[instance_reducible]
+noncomputable def coins (type : CoinTypeOf joint) : SampleableType (CoinOf B type) :=
+  table.sampling.uniform type
+
+attribute [local instance] coins
+
+variable (ratio : ENNReal) (one : 1 ≤ ratio)
+  (each : SlotWithin (Fin 1 → Fin 256) (slotCoin B 1) ratio)
+  {Plain Label View Output Wire : Type} {Position Reply Com Payload : Label → Type}
+  [DecidableEq Label]
+  (P : Provider (TreeHash ByteArray (Digest 1)) Plain Label (CoinTypeOf joint) (CoinOf B)
+    Position Reply Com Payload)
+  (most : Label → Nat)
+  (names : NamedInteraction Plain Label (CoinTypeOf joint) (CoinOf B) Position Reply
+    (El B.carrier .bytes) View Output)
+  (wire : El B.carrier .bytes →
+    Hearing Wire (CoinTypeOf joint) (CoinOf B) ((View × Handles Label Com) × P.Opened))
+  (line : Line (El B.carrier .bytes) Wire ByteArray) (valid : El B.carrier .bytes → Prop)
+  (read : ElAll B.carrier [.bytes, .bytes, .bytes] → El B.carrier .bytes × Option (List Wire))
+
+/-- The game of the built player: the non-interactive game of the compiled interaction over the
+hearing of wire messages, with the line's slots and the tree's queries in a class of their own.
+-/
+noncomputable abbrev builtGame : Game :=
+  P.nonInteractiveOver most names wire line
+    (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+    (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid
+
+theorem treeQueries_counted :
+    (treeHashed, treeQueries) ∈ (builtGame ratio one each P most names wire line valid).classes :=
+  List.mem_cons_of_mem _ List.mem_cons_self
+
+theorem cellQueries_counted :
+    (cells, cellQueries) ∈ (builtGame ratio one each P most names wire line valid).classes :=
+  List.mem_cons_self
+
+-- At a budget of no line's hash and one tree's hash, the player that asks one leaf: the built
+-- player keeps to no cell and one query of the tree.
+example (verify relation : Resolved) (witness : GroundTy) :
+    (builtGame ratio one each P most names wire line valid).within
+      (table.counts treeHashed (charges 0 1)) (table.toProvider read oneLeaf) :=
+  table.toProvider_within (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+    treeHashed (by decide) verify relation [] .bytes .bytes witness P
+    most names wire line valid read _ _ (oneLeaf_within verify relation witness)
+
+example : table.counts treeHashed (charges 0 1) cells = 0 ∧
+    table.counts treeHashed (charges 0 1) treeHashed = 1 :=
+  ⟨counts_cells 0 1, counts_tree 0 1⟩
+
+-- The same leaf asked twice costs two queries of the tree: the built player keeps to the budget
+-- at two, and does not at one.
+example (verify relation : Resolved) (witness : GroundTy) :
+    (builtGame ratio one each P most names wire line valid).within
+      (table.counts treeHashed (charges 0 2)) (table.toProvider read sameLeafTwice) :=
+  table.toProvider_within (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+    treeHashed (by decide) verify relation [] .bytes .bytes witness P
+    most names wire line valid read _ _ (sameLeafTwice_within verify relation witness)
+
+example : ¬ (builtGame ratio one each P most names wire line valid).within
+    (table.counts treeHashed (charges 0 1)) (table.toProvider read sameLeafTwice) := by
+  intro within
+  have bound := within () _ (treeQueries_counted ratio one each P most names wire line valid)
+  rw [counts_tree] at bound
+  exact sameLeafTwice_asks_twice read bound
+
+-- At one cell and two queries of the tree, every player within that budget is carried to a
+-- built player that asks at most three over the two classes together; a bound of two is refuted
+-- by the player that asks the line's hash and the same leaf twice, which is within the budget.
+example (verify relation : Resolved) (witness : GroundTy)
+    (player : (table.model.sound verify relation [] .bytes .bytes witness).Player)
+    (held : (table.model.sound verify relation [] .bytes .bytes witness).within (charges 1 2)
+      player) :
+    (table.toProvider read player ()).IsQueryBoundP (fun index => bothClasses index = true) 3 := by
+  have built := table.toProvider_within
+    (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each) treeHashed (by decide)
+    verify relation [] .bytes .bytes witness P most names wire line valid read _ _ held
+  have cellsCounted := (built () _ (cellQueries_counted ratio one each P most names wire line
+    valid)).mono (counts_cells 1 2).le
+  have treeCounted := (built () _ (treeQueries_counted ratio one each P most names wire line
+    valid)).mono (counts_tree 1 2).le
+  refine ((cellsCounted.or treeCounted).mono (by decide)).of_imp fun index counted => ?_
+  rcases index with (_ | _) | _ <;> simp_all [bothClasses, treeQueries, cellQueries]
+
+example (verify relation : Resolved) (witness : GroundTy) :
+    (builtGame ratio one each P most names wire line valid).within
+      (table.counts treeHashed (charges 1 2)) (table.toProvider read lineAndLeafTwice) ∧
+    ¬ (table.toProvider read lineAndLeafTwice ()).IsQueryBoundP
+      (fun index => bothClasses index = true) 2 :=
+  ⟨table.toProvider_within (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+    treeHashed (by decide) verify relation [] .bytes .bytes witness P
+    most names wire line valid read _ _ (lineAndLeafTwice_within verify relation witness),
+    lineAndLeafTwice_asks_three read⟩
+
+end Cost
 
 end QuodLibraryTests.Tree.Spec
