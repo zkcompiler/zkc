@@ -201,9 +201,11 @@ example : Model.coversError [] (alone.model.classes.map (·.1)) 0 treeError = fa
 The model of the line's hash and the tree's hash, viewed as a table of two services: the line's
 cells and the tree's hash, a random function from the bytes of a leaf or two digests to a
 digest, which is the theory's hash of a tree over leaves of bytes. The entry at that view is
-stated at every verifier, provider of the tree's hash, interaction and line whose comparison holds,
-at the drawing of the line's slots. The control is a view whose two services have one name,
-which is no installation. -/
+stated at every verifier, provider of the tree's hash, interaction, hearing of wire messages and
+line of wire messages whose comparison holds, at the drawing of the line's slots. The step of
+the tree's hash at that view, which is open, applies to a leaf asked, which the line's service
+does not provide and the tree's does; the line's hash asked is no operation of the tree's
+service. The control is a view whose two services have one name, which is no installation. -/
 
 /-- The model of the line's hash and the tree's hash as a table of two services. -/
 noncomputable def table :
@@ -231,13 +233,46 @@ example : ({ table with hashName := key% "line" }).assembly.valid = false := by 
 -- The tree's hash is the theory's hash of a tree over leaves of bytes.
 example : (Asked 1 →ₒ Digest 1) = TreeHash ByteArray (Digest 1) := rfl
 
+/-- A leaf asked of the tree's hash, at the model of the two services. -/
+def leafAsked (bytes : ByteArray) : Operation B :=
+  ⟨leafHash 1, [], [], by decide +kernel, (bytes, ())⟩
+
+/-- The line's hash asked, at the model of the two services. -/
+def lineAsked (input : ByteArray) : Operation B :=
+  ⟨QuodLibrary.Transport.hash 1 1, [], [], by decide +kernel, (input, ())⟩
+
+theorem leafAsked_asked : within table.model.asked (leafAsked .empty) = true := by
+  decide +kernel
+
+theorem leafAsked_unpaid :
+    ¬ within (table.linePorts.map (·.operation)) (leafAsked .empty) = true := by
+  decide +kernel
+
+theorem leafAsked_hashed : within (table.hashPorts.map (·.operation)) (leafAsked .empty) = true :=
+  by decide +kernel
+
+-- The step of the tree's hash at a leaf asked: the model asks it, the line's service does not
+-- provide it and the tree's does.
+example (noted : ByteArray → (Asked 1 →ₒ Digest 1).QueryCache →
+      (Asked 1 →ₒ Digest 1).QueryCache)
+    (hashCache : (Asked 1 →ₒ Digest 1).QueryCache)
+    (lineCache : (Table ByteArray (QuodLibrary.Transport.Seed 1 1)).QueryCache) :=
+  table.hash_step tableValid noted (leafAsked .empty) leafAsked_asked leafAsked_unpaid
+    leafAsked_hashed hashCache lineCache
+
+-- Refused: the line's hash asked is an operation of the line's service and none of the tree's.
+example :
+    within (table.linePorts.map (·.operation)) (lineAsked .empty) = true ∧
+      within (table.hashPorts.map (·.operation)) (lineAsked .empty) = false := by
+  decide +kernel
+
 -- The entry at the view: the built player keeps to the line's cells at the line's charge and
--- the tree's queries at the tree's charge, and wins the compiled interaction's game at least as
--- often.
+-- the tree's queries at the tree's charge, and wins the non-interactive game over the hearing of
+-- wire messages at least as often.
 example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 ≤ ratio)
     (each : SlotWithin (Fin 1 → Fin 256) (slotCoin B 1) ratio)
     (verify relation : Resolved) (claim proof witness : GroundTy)
-    {Plain Label View Output : Type} {Position Reply Com Payload : Label → Type}
+    {Plain Label View Output Wire : Type} {Position Reply Com Payload : Label → Type}
     [DecidableEq Plain] [DecidableEq Label] [∀ label, DecidableEq (Com label)]
     [∀ label, DecidableEq (Payload label)] [DecidableEq (El B.carrier claim)]
     (P : Provider (TreeHash ByteArray (Digest 1)) Plain Label (CoinTypeOf joint) (CoinOf B)
@@ -245,10 +280,11 @@ example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 �
     (most : Label → Nat)
     (names : NamedInteraction Plain Label (CoinTypeOf joint) (CoinOf B) Position Reply
       (El B.carrier claim) View Output)
-    (line : Line (El B.carrier claim) (Heard Plain Label Com) ByteArray)
+    (wire : El B.carrier claim →
+      Hearing Wire (CoinTypeOf joint) (CoinOf B) ((View × Handles Label Com) × P.Opened))
+    (line : Line (El B.carrier claim) Wire ByteArray)
     (valid : El B.carrier claim → Prop)
-    (read : ElAll B.carrier [.bytes, claim, proof] →
-      El B.carrier claim × Option (List (Heard Plain Label Com)))
+    (read : ElAll B.carrier [.bytes, claim, proof] → El B.carrier claim × Option (List Wire))
     (related : ∀ submitted, valid (read submitted).1 ↔
       ∃ witnessed : El B.carrier witness,
         relates B relation []
@@ -257,20 +293,19 @@ example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 �
       Pr{let accepted ← ((notRejected <$> table.model.runs verify []
           (encodeAll B.carrier _ submitted)).run' (table.state lineCache hashCache))}[
             accepted = true] ≤
-        Pr{let accepted ← (P.lineAccepts most names line
+        Pr{let accepted ← (P.wireAccepts most names wire line
           (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
           (Asked 1 →ₒ Digest 1).randomOracle (read submitted) lineCache hashCache)}[
             accepted = true]) :
     ∀ budget player,
       (table.model.sound verify relation [] claim proof witness).within budget player →
-      (P.nonInteractive most names line
+      (P.nonInteractiveOver most names wire line
           (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
           (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid).within
         (table.counts treeHashed budget) (table.toProvider read player) :=
   (table.provider_entry_le (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
-    treeHashed (by decide) tableValid verify relation [] claim proof witness P most names line
-    valid
-    read related reads).1
+    treeHashed (by decide) tableValid verify relation [] claim proof witness P most names wire
+    line valid read related reads).1
 
 /-- **Why the primitive's class is apart from the line's cells**: under the name of the cells,
 the budget of the built player gives the primitive's queries the number of the line's cells and

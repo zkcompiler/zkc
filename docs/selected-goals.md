@@ -259,8 +259,14 @@ No goal of a scheme with a kind of oracle message is selected. The tree's unit g
 of a binary tree, the check of a path against a root in code and the law of that check, with
 the theory's path as its theory, the provider of a binary hash tree as code over the line, and
 the reader of its deployments, which serves the kinds of fixed vectors and whose labels are
-those that the theory's tree provider serves; the entry of a verifier whose run does not reject
-at most as often as a compiled interaction is accepted, at a table of the line's hash and the
-tree's hash, is a [hole](holes.md), and the law of the provider's code that would give that
-comparison is owed and not stated, so the route at a provider that is not trivial (`Provider.goal_of_deployed`) has no
-statement of a goal at a generated verifier yet.
+those that the theory's tree provider serves. The code hears wire messages, the chunks of the
+line, and the theory's compiled interaction hears plain values and commitments: the route at a
+provider (`Provider.goal_of_deployed`) enters at the non-interactive game over a hearing of wire
+messages that reads the compiled hearing by position and one to one, which routes to the
+committed game with no loss. The entry of a verifier whose run does not reject at most as often
+as a compiled interaction replayed on the line of wire messages is accepted, at a table of the
+line's hash and the tree's hash, rests on a [hole](holes.md), the step of the tree's hash at
+that table; the law of the provider's code, which gives the reading of its hearing of wire
+messages, is a hole too, and the comparison of its verifier that the entry takes is owed from
+that law and not stated, so the route at a provider that is not trivial has no statement of a
+goal at a generated verifier yet.

@@ -3,6 +3,8 @@ module
 import QuodLibrary.Tree.Wrapper
 import QuodLibrary.Tree.Spec
 import QuodLibrary.Tree.Serving
+import QuodLibrary.Tree.Compiled
+import Quod.Bytes.Natural.Laws
 import QuodLibrary.Transport.Spec
 import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Spec.Eval
@@ -44,9 +46,25 @@ name that holds no root.
 What the receipt owes as a package that makes handles is proved of it at one handle: every name
 that it makes is below the bound, at the states whose count is at most the bound. Its receipt at
 the count 0 hears a root through `receive` and replies the handle 0, and past the bound it
-rejects; at two handles, its receipt at the count 1 keeps the first root and replies the handle
-1, and the hearing hears the openings of each handle in turn. The answers make no handle, so the
-law of checked code reaches them as it is. -/
+hears a root and rejects; at two handles, its receipt at the count 1 keeps the first root and
+replies the handle 1, and the hearing hears the openings of each handle in turn. The answers make
+no handle, so the law of checked code reaches them as it is.
+
+The law of the tree's code is stated at the verifier that the reader gives, at a model of the
+line's hash and the tree's hash, where what the hearer hears at a place is fixed by the values
+heard before it (the commitment of the kind, then nothing more), the hearer hears at most one
+commitment, as many as the receipt keeps handles, the formats accept nothing but what they write
+and the format of a natural reads back what it writes. On a root, a position drawn and two
+openings, the hearing of wire messages ends with a transcript of the compiled interaction, and
+the compiled hearing ends on the commitment of the root, the position and the chunks of the two
+openings with the same handles and openings; at a receipt that names a handle by the count after
+the handles made, the hearing of wire messages rejects there, since what the hearing gives names
+a handle that was not made, and a rejection asks nothing of the compiled hearing. From a law and
+the comparison that the entry takes, the entry at the view and the route of the law's reading
+chain the game of soundness of a verifier to the committed game of the tree provider at chunks.
+A hearer that draws its position before it hears is a control: the hearing of wire messages of
+the reader's verifier hears first and the compiled hearing of that hearer draws first, so no law
+of the verifier holds at it. -/
 
 namespace QuodLibraryTests.Tree.Provider
 
@@ -326,15 +344,29 @@ theorem receive_atZero (env : Environment interpretation) (naturals : List Nat)
   subst counted held
   kernel_rfl
 
-/-- The receipt past the bound rejects. -/
+/-- The receipt past the bound hears a root and then rejects. -/
 theorem receive_pastBound (env : Environment interpretation) (naturals : List Nat)
     (counted : naturals = []) (roots table : Val interpretation.carrier)
     (values : List (Val interpretation.carrier))
     (held : values = [.tuple [.nat 1, roots, table]]) :
     evalBody interpretation env naturals (receiveBody 1 .nat 1 1 1 pair) [] values =
-      exit .reject := by
+      evalOperation interpretation env [] [] [table, roots, .nat 1, .tuple [.nat 1, roots, table]]
+          Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
+        evalStatements interpretation env [] [.exit .reject,
+            .branch (.tuple [providerState 1 .nat 1 1 1, pair.handle]) .variant 0 []] 0 []
+          [root, table, roots, .nat 1, .tuple [.nat 1, roots, table]] >>= fun value =>
+        evalStatements interpretation env [] [] 0 []
+          [value, table, roots, .nat 1, .tuple [.nat 1, roots, table]] := by
   subst counted held
-  exact eq_exit_of_exitAt (by kernel_rfl)
+  kernel_rfl
+
+/-- What follows the root past the bound is a rejection. -/
+theorem past_rejects (env : Environment interpretation)
+    (heard : List (Val interpretation.carrier)) :
+    evalStatements interpretation env [] [.exit .reject,
+        .branch (.tuple [providerState 1 .nat 1 1 1, pair.handle]) .variant 0 []] 0 [] heard =
+      exit .reject :=
+  eq_exit_of_exitAt (by kernel_rfl)
 
 -- At two handles, the receipt at the count 1 keeps the root at 0 and puts the root heard at 1,
 -- and replies the handle 1.
@@ -428,8 +460,400 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
           1, _, table, rfl, Nat.le_refl 1⟩
       rw [Provenance.reencode _ _ reply (some_of_inScope decoded)]
       exact ⟨rfl, Nat.zero_lt_one⟩
-    · rw [receive_pastBound _ _ (by rfl) roots table _ (by rfl), exit_bind]
+    · rw [receive_pastBound _ _ (by rfl) roots table _ (by rfl), bind_assoc]
+      refine Provenance.Complies.bind (Provenance.operation
+        ⟨tableKnown, rootsKnown, trivial, stateKnown, trivial⟩) fun _ _ => ?_
+      rw [past_rejects, exit_bind, exit_bind]
       exact Provenance.Complies.exit
     · omega
+
+/-! ## The law of the tree's code
+
+The law at the verifier that the reader gives, at the view of a model of the line's hash and the
+tree's hash over the line's unit, the tree's unit and the kind; and a control: a receipt that
+names a handle by the count after it, at which the law fails, since the hearing over chunks ends,
+on a root, a coin and two openings, with a transcript whose handle names no handle made. -/
+
+/-- A unit that owns the kind. -/
+def pairUnit : UnitSpec (fun _ => Unit) where
+  declarations := ⟨⟨key% "pair", 1⟩, ⟨[], [], [], [pair]⟩, ⟨[], [], [], [pair]⟩⟩
+  functions := ()
+
+/-- The library of the line's unit, the tree's unit and the kind's. -/
+def installedLibrary : Library joint where
+  checked := by decide +kernel
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  units := [QuodLibrary.Transport.entry _ 1 1, QuodLibrary.Tree.entry _ 1, pairUnit]
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check (by decide +kernel)
+  supplied := by decide +kernel
+
+abbrev L := installedLibrary.interpretation
+
+theorem lawPlain (key : Key) : joint.coinType key = false := by
+  simp [Vocabulary.coinType, Vocabulary.type?, joint]
+
+theorem lawHash : joint.operationInScope? (QuodLibrary.Transport.hash 1 1).key =
+    some (QuodLibrary.Transport.hash 1 1) := by
+  decide +kernel
+
+theorem lawLeaf : joint.operationInScope? (leafHash 1).key = some (leafHash 1) := by
+  decide +kernel
+
+theorem lawNode : joint.operationInScope? (nodeHash 1).key = some (nodeHash 1) := by
+  decide +kernel
+
+/-- The model of the line's hash and the tree's hash, as a table of two services. -/
+noncomputable def lawTable :
+    ProviderTable joint ByteArray (QuodLibrary.Transport.Seed 1 1) (Asked 1) (Digest 1) where
+  library := installedLibrary
+  sampling := ⟨fun key declared => absurd declared (by simp [lawPlain])⟩
+  lineName := key% "line"
+  lineCharge := key% "line"
+  linePorts := [QuodLibrary.Transport.port 1 1]
+  linePort := QuodLibrary.Transport.linePort L lawHash
+  hashName := key% "tree"
+  hashCharge := key% "tree"
+  hashPorts := [leafPort 1, nodePort 1]
+  hashPort := treePort L lawLeaf lawNode
+
+theorem lawTableValid : lawTable.assembly.valid = true := by decide +kernel
+
+/-- The installation of the tree's unit at the library. -/
+theorem lawInstalled : TreeInstallation L 1 :=
+  TreeInstallation.ofLibrary installedLibrary (by decide +kernel)
+    (List.Mem.tail _ (List.Mem.head _))
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- The verifier in hand at the kind, as the reader gives it. -/
+def inHand : Resolved :=
+  (providerInHand [] 0 1 1 1 1 2 stage hearer decision pair .nat 2).get (by decide +kernel)
+
+theorem inHand_some : providerInHand [] 0 1 1 1 1 2 stage hearer decision pair .nat 2 =
+    some inHand :=
+  (Option.some_get _).symm
+
+/-- The hearing of an operation performed. -/
+theorem hearingOfBy_perform {Message β : Type} (read : Reader L Message) (operation : Operation L)
+    (change : El L.carrier operation.reply → β) :
+    hearingOfBy L read (change <$> perform operation) =
+      hearingAtBy L read operation fun reply => .done (change reply) := rfl
+
+/-- The label of the kind. -/
+def pairLabel : OracleLabel := ⟨pair.key, [], []⟩
+
+/-- What the hearer hears at a place: the commitment of the kind first, and then nothing more. -/
+def hearerKinds (_ : El L.carrier (stage.claim.eval [] [] []))
+    (before : List (Heard (List UInt8) OracleLabel (Name OracleLabel))) :
+    Option (Option OracleLabel) :=
+  match before with
+  | [] => some (some pairLabel)
+  | _ => none
+
+/-- **The hearer's kinds are fixed by place**: it hears the commitment of the kind, then draws
+its coin and ends. -/
+theorem hearer_kinds :
+    (namesOf L 0 hearer decision [] (stage.claim.eval [] [] [])).KindsByPlace hearerKinds := by
+  intro stated
+  simp only [namesOf]
+  unfold hearer
+  rw [meaning_mk]
+  simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
+    packageMeanings_nil, List.map_nil]
+  unfold eval
+  simp only [List.length_cons, List.length_nil]
+  rw [ite_eq_left_of_eq_true _ _ (by decide +kernel)]
+  simp only [evalBody_mk, evalStatements_cons, evalStatement_op, evalStatements_nil]
+  rw [hearingOfBy_bind]
+  unfold evalOperation
+  split
+  · rename_i operation built
+    cases built
+    rw [hearingOfBy_perform, hearingAtBy_bind]
+    unfold hearingAtBy
+    rw [ite_eq_left_of_eq_true _ _ (by decide)]
+    refine ⟨some pairLabel, rfl, fun message => ⟨fun other => ?_, ?_⟩⟩
+    · dsimp only
+      split
+      · rename_i value found
+        exact absurd ((heardChunk_handle L 0 pairLabel message other).symm.trans found)
+          (by simp)
+      · rfl
+    · dsimp only
+      split
+      · simp only [Hearing.bind]
+        rw [hearingOfBy_bind]
+        split
+        · rename_i operation built
+          cases built
+          rw [hearingOfBy_perform, hearingAtBy_bind]
+          exact fun _ => rfl
+        · trivial
+      · trivial
+  · trivial
+
+/-- The hearer hears at most one commitment, as many as the receipt keeps handles. -/
+theorem hearer_handlesAtMost (stated : El L.carrier (stage.claim.eval [] [] [])) :
+    ((namesOf L 0 hearer decision [] _).hearing stated).HandlesAtMost 1 := by
+  simp only [namesOf]
+  unfold hearer
+  rw [meaning_mk]
+  simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
+    packageMeanings_nil, List.map_nil]
+  unfold eval
+  simp only [List.length_cons, List.length_nil]
+  rw [ite_eq_left_of_eq_true _ _ (by decide +kernel)]
+  simp only [evalBody_mk, evalStatements_cons, evalStatement_op, evalStatements_nil]
+  rw [hearingOfBy_bind]
+  unfold evalOperation
+  split
+  · rename_i operation built
+    cases built
+    rw [hearingOfBy_perform, hearingAtBy_bind]
+    unfold hearingAtBy
+    rw [ite_eq_left_of_eq_true _ _ (by decide)]
+    refine ⟨fun chunk => ?_, fun label name => ⟨fun zero => absurd zero (by decide), ?_⟩⟩ <;>
+    · dsimp only
+      split
+      · simp only [Hearing.bind]
+        rw [hearingOfBy_bind]
+        split
+        · rename_i operation built
+          cases built
+          rw [hearingOfBy_perform, hearingAtBy_bind]
+          exact fun _ => trivial
+        · trivial
+      · trivial
+  · trivial
+
+/-- The formats of the test read nothing, so they accept nothing but what they write. -/
+theorem unwritten_canonical : L.formats.canonical 0 := by
+  intro key bytes value rest found
+  cases found
+
+/-- The format of a natural reads back what it writes. -/
+theorem nat_readsBack (value : El L.carrier ((Ty.nat).eval [] [] [])) :
+    readValue L.formats 0 ((Ty.nat).eval [] [] [])
+        (writeValue L.formats 0 ((Ty.nat).eval [] [] []) value) = some (value, []) := by
+  change readValue L.formats 0 .nat (writeValue L.formats 0 .nat value) = some (value, [])
+  have read := Quod.Datum.Bytes.readNatural_writeNatural value []
+  rw [List.append_nil] at read
+  exact read
+
+/-- **The law at the verifier that the reader gives.** -/
+noncomputable example : TreeCodeLaw lawTable 0 (Ty.eval [] [] [] .nat) pairLabel 2
+    hearer decision
+    (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+    (verdictUnder 0 joint stage
+      (decidingUnder joint stage decision (answersOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+      1 .nat 2 1 2)
+    [] (stage.claim.eval [] [] []) :=
+  treeCodeLaw lawTable lawInstalled lawLeaf lawNode rfl [] 0 1 1 1 2 stage hearer decision pair
+    .nat 2 (by decide) inHand inHand_some (by decide +kernel) [] rfl _ rfl hearerKinds hearer_kinds
+    hearer_handlesAtMost unwritten_canonical nat_readsBack
+
+/-- A chunk of a value at a type, where the value reads at it. -/
+def chunkOf (type : GroundTy) (value : Val L.carrier) : List UInt8 :=
+  match decode L.carrier type value with
+  | some typed => writeValue L.formats 0 type typed
+  | none => []
+
+/-- The coin type of a position below two. -/
+def positionCoin : CoinTypeOf joint := ⟨.bounded 2, by decide⟩
+
+/-- A root, the position 0 drawn, and two openings of the position 0. -/
+def rootCoinOpenings : Path (List UInt8) (CoinTypeOf joint) (CoinOf L) :=
+  [.heard (chunkOf (digestType 1) (.sequence #[.nat 7])),
+    .coin positionCoin (0 : Fin 2),
+    .heard (chunkOf ((openedType 1 .nat 1).eval [] [] [])
+      (.tuple [.nat 0, .nat 10, .sequence #[.sequence #[.nat 0]]])),
+    .heard (chunkOf ((openedType 1 .nat 1).eval [] [] [])
+      (.tuple [.nat 0, .nat 11, .sequence #[.sequence #[.nat 0]]]))]
+
+/-- The verdict of code after the hearing under the reader's receipt. -/
+def lawVerdict : Resolved :=
+  verdictUnder 0 joint stage
+    (decidingUnder joint stage decision (answersOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+    1 .nat 2 1 2
+
+-- The hearing of wire messages of the reader's receipt, on a root, a position drawn and two
+-- openings, ends with a transcript of the compiled interaction.
+example :
+    (match (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel
+        (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+        lawVerdict [] (stage.claim.eval [] [] []) ()).advance rootCoinOpenings with
+      | some (.done _) => true
+      | _ => false) = true := by
+  decide +kernel
+
+/-- The claim of the stage. -/
+abbrev stated : GroundTy := stage.claim.eval [] [] []
+
+/-- The chunk of the opening that the code's value of an opening reads as. -/
+def openingOf (value : Val L.carrier) : List UInt8 :=
+  ((readOpening L 0 1 (Ty.eval [] [] [] .nat) value).map openingChunk).getD []
+
+/-- What the compiled hearing hears where the hearing of wire messages hears `rootCoinOpenings`:
+the commitment of the root at the kind's label, the position drawn, and the chunks of the two
+openings. -/
+def compiledPath : Path (Heard (List UInt8) OracleLabel fun _ => Digest 1) (CoinTypeOf joint)
+    (CoinOf L) :=
+  [.heard (.oracle pairLabel fun _ => 7),
+    .coin positionCoin (0 : Fin 2),
+    .heard (.plain (openingOf (.tuple [.nat 0, .nat 10, .sequence #[.sequence #[.nat 0]]]))),
+    .heard (.plain (openingOf (.tuple [.nat 0, .nat 11, .sequence #[.sequence #[.nat 0]]])))]
+
+
+/-- A handle as its label and the bytes of its digest. -/
+def handleBytes (handle : (_ : OracleLabel) × Digest 1) : OracleLabel × List Nat :=
+  (handle.1, List.ofFn fun index => (handle.2 index).val)
+
+-- The compiled hearing ends on that path, with the handles and the openings that the hearing of
+-- wire messages gives on `rootCoinOpenings`.
+example :
+    (match (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel
+        (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+        lawVerdict [] stated ()).advance rootCoinOpenings,
+      (compiledHearing lawTable 0 pairLabel 2 hearer decision [] stated ()).advance
+        compiledPath with
+      | some (.done wired), some (.done compiled) =>
+        decide (wired.1.2.map handleBytes = compiled.1.2.map handleBytes ∧ wired.2 = compiled.2)
+      | _, _ => false) = true := by
+  decide +kernel
+
+-- The chain at the tree: the entry at the view of the two services into the non-interactive game
+-- over the hearing of wire messages of the reader's verifier and the line of chunks, and the
+-- route of the law's reading from it to the committed game of the tree provider at chunks.
+noncomputable example [∀ type, SampleableType (CoinOf L type)]
+    [DecidableEq (El L.carrier stated)] (ratio : ENNReal) (one : 1 ≤ ratio)
+    (each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) ratio)
+    (verify relation : Resolved) (proof witness : GroundTy)
+    (law : TreeCodeLaw lawTable 0 (Ty.eval [] [] [] .nat) pairLabel 2 hearer decision
+      (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+      lawVerdict [] stated)
+    (line : Line (El L.carrier stated) (List UInt8) ByteArray)
+    (valid : El L.carrier stated → Prop)
+    (read : ElAll L.carrier [.bytes, stated, proof] →
+      El L.carrier stated × Option (List (List UInt8)))
+    (related : ∀ submitted, valid (read submitted).1 ↔
+      ∃ witnessed : El L.carrier witness,
+        relates L relation [] [encode L.carrier stated submitted.2.1,
+          encode L.carrier witness witnessed])
+    (reads : ∀ submitted lineCache hashCache,
+      Pr{let accepted ← ((notRejected <$> lawTable.model.runs verify []
+          (encodeAll L.carrier _ submitted)).run' (lawTable.state lineCache hashCache))}[
+            accepted = true] ≤
+        Pr{let accepted ← ((treeProvider L 0 1).wireAccepts (openingsAt pairLabel 2)
+          (namesOf L 0 hearer decision [] stated)
+          (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel
+            (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+            lawVerdict [] stated) line
+          (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) ratio one each)
+          (Asked 1 →ₒ Digest 1).randomOracle (read submitted) lineCache hashCache)}[
+            accepted = true]) :
+    Route (lawTable.model.sound verify relation [] stated proof witness)
+      [(treeProvider L 0 1).committed (openingsAt pairLabel 2)
+        (namesOf L 0 hearer decision [] stated)
+        (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) ratio one each)
+        (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid] :=
+  (lawTable.providerEntry (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) ratio one each)
+    treeHashed (by decide) lawTableValid verify relation [] stated proof witness
+    (treeProvider L 0 1) (openingsAt pairLabel 2) (namesOf L 0 hearer decision [] stated) _ line
+    valid read related reads).substitute
+    ((treeProvider L 0 1).wireRoute (openingsAt pairLabel 2)
+      (namesOf L 0 hearer decision [] stated) _ law.reading line
+      (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) ratio one each)
+      (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid)
+
+/-- A receipt that names a handle by the count after. -/
+def nextNamed (count : Nat) : Body :=
+  let state := providerState 1 .nat 1 1 2
+  let kept := (otherPositions 1 count).length
+  .mk ([
+    .op (digest 1) Core.receive.key ⟨[], [digest 1]⟩ [],
+    .compute (rootSlot 1) (.inject 1 0)] ++
+    (otherPositions 1 count).zipIdx.map (fun (position, rank) =>
+      .compute (rootSlot 1) (.function Core.sequenceGet.key
+        ⟨[.literal position, .literal (1 - 1 - position)], [rootSlot 1]⟩
+        [3 + rank])) ++ [
+    .compute (rootsType 1 1) (.sequence ((List.range 1).map fun position =>
+      if position = count then kept
+      else kept - 1 - (if position < count then position else position - 1))),
+    .compute .nat (.natural (.literal (count + 1))),
+    .compute pair.handle (.namedHandle pair.key ⟨[], []⟩ 0),
+    .compute state (.tuple [1, 2, kept + 5]),
+    .compute (.tuple [state, pair.handle]) (.tuple [0, 1])]) 0
+
+/-- The receipt that names by the count after. -/
+def nextReceipt : ResolvedPackage :=
+  .mk { receiptPackage joint.types 1 1 2 pair .nat 1 with
+    operations := [(.ofKind pair.key .receive,
+      .mk [
+        .compute .nat (.project 0 0),
+        .compute (rootsType 1 1) (.project 1 1),
+        .compute (tableType 1 .nat 1 1 2) (.project 2 2),
+        .branch (.tuple [providerState 1 .nat 1 1 2, pair.handle]) .natural 2
+          [nextNamed 0, receivePast 1 (.tuple [providerState 1 .nat 1 1 2, pair.handle])]] 0)] }
+    0 [] [] [] []
+
+-- At the receipt that names by the count after, the same path is a rejection: what the hearing
+-- gives names a handle that was not made, so it reads back as nothing. A rejection asks nothing
+-- of the compiled hearing.
+example :
+    (match (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel
+        (hearingUnder joint stage hearer nextReceipt 1 .nat 2 1 2) lawVerdict []
+        (stage.claim.eval [] [] []) ()).advance rootCoinOpenings with
+      | some .reject => true
+      | _ => false) = true := by
+  decide +kernel
+
+/-- The kind of node at the root of a hearing. -/
+def rootNode {Message CoinType : Type} {Coin : CoinType → Type} {Transcript : Type} :
+    Hearing Message CoinType Coin Transcript → Nat
+  | .done _ => 0
+  | .reject => 1
+  | .hear _ => 2
+  | .coin _ _ => 3
+
+/-- A hearing read through another has the same kind of node at its root. -/
+theorem rootNode_reads {Other Message CoinType : Type} {Coin : CoinType → Type}
+    {Transcript : Type} {other : Hearing Other CoinType Coin Transcript}
+    {hearing : Hearing Message CoinType Coin Transcript} (reads : Hearing.Reads other hearing) :
+    rootNode other = rootNode hearing := by
+  cases reads <;> rfl
+
+/-- A hearer that draws its position before it hears the handle. -/
+def coinFirst : Resolved :=
+  .mk { vocabulary := joint
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit], transcript,
+          ⟨[Core.coin.key, .ofKind pair.key .receive], []⟩⟩
+        body := .mk [
+          .op (.bounded (.literal 2)) Core.coin.key ⟨[], [.bounded (.literal 2)]⟩ [],
+          .op pairHandle (.ofKind pair.key .receive) ⟨[], []⟩ [],
+          .compute transcript (.tuple [0, 1])] 0 } 0 [] [] [] []
+
+-- The hearing of wire messages of the reader's verifier hears first; the compiled hearing of
+-- the hearer that draws first draws first.
+example : rootNode (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel
+    (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+    lawVerdict [] (stage.claim.eval [] [] []) ()) = 2 := by
+  decide +kernel
+example : rootNode (compiledHearing lawTable 0 pairLabel 2 coinFirst decision []
+    (stage.claim.eval [] [] []) ()) = 3 := by
+  decide +kernel
+
+/-- **The control**: the reader's verifier obeys no law at a hearer that draws before it hears,
+since its hearing of wire messages reads as no hearing that draws first. -/
+theorem coinFirst_fails
+    (law : TreeCodeLaw lawTable 0 (Ty.eval [] [] [] .nat) pairLabel 2 coinFirst decision
+      (hearingUnder joint stage hearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2)
+      lawVerdict [] (stage.claim.eval [] [] [])) : False := by
+  have same := rootNode_reads (law.reading.reads ())
+  exact absurd same (by decide +kernel)
 
 end QuodLibraryTests.Tree.Provider

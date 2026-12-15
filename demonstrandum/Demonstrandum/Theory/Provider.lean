@@ -397,17 +397,36 @@ noncomputable def Provider.verdict
     let decided ← simulateQ world ((P.compile most names).decision claim transcript).run
     pure (decide (decided.isSome ∧ ¬ valid claim))
 
+/-- **The game of a compiled non-interactive argument over a hearing of wire messages**: a
+hearing of wire messages that gives the compiled interaction's transcripts, with the coins of a
+block from the hash of a line of wire messages, beside the primitive; the verdict is the
+compiled verdict at the transcript, which reads no path. Where the hearing of wire messages reads
+the compiled hearing by position, the route of the reading carries it onto the committed game
+(`Provider.wireRoute`). -/
+noncomputable def Provider.nonInteractiveOver {Wire Bytes : Type} [DecidableEq Bytes]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
+    (line : Line Claim Wire Bytes) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
+  Demonstrandum.nonInteractive line drawing wire (unifSpec + prim) (drawsAnd world) start
+    (beside classes) fun state claim _ transcript answer =>
+      P.verdict most names world valid state claim [] transcript answer
+
 /-- The game of the compiled non-interactive argument: the compiled interaction with the coins
-of a block from the hash of a line, beside the primitive. -/
-noncomputable def Provider.nonInteractive {Bytes : Type} [DecidableEq Bytes]
+of a block from the hash of a line of heard values, beside the primitive. It is the game over a
+hearing of wire messages at the compiled hearing itself, the reading of each value as itself. -/
+noncomputable abbrev Provider.nonInteractive {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) : Game :=
-  Demonstrandum.nonInteractive line drawing (P.compile most names).hearing (unifSpec + prim)
-    (drawsAnd world) start (beside classes) (P.verdict most names world valid)
+  P.nonInteractiveOver most names (P.compile most names).hearing line drawing world start classes
+    valid
 
 /-- The committed game: state restoration of the compiled interaction beside the primitive. -/
 noncomputable def Provider.committed
@@ -474,7 +493,7 @@ theorem Provider.nonInteractive_acceptance {Bytes : Type} [DecidableEq Bytes]
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
     P.nonInteractive most names.acceptance line drawing world start classes valid =
       P.nonInteractive most names line drawing world start classes valid := by
-  simp only [Provider.nonInteractive, Provider.verdict_acceptance]
+  simp only [Provider.nonInteractive, Provider.nonInteractiveOver, Provider.verdict_acceptance]
   rfl
 
 /-- The ideal game of an interaction is the ideal game of the interaction that says only
@@ -588,26 +607,30 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type}
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)]
 
-/-- **The deployed route.** An interaction at names deployed by a provider over a line: from a
-transfer of its non-interactive game to its ideal game and the provider's game, the author's
-evidence of soundness as a route from the ideal game, and the provider's theorem, a route from
-the non-interactive game to the targets of the evidence and the problems of the provider. With
-a record as the evidence and a hash's provider, the targets are none and the route is a
-bound. -/
-noncomputable def Provider.deployed {Bytes : Type} [DecidableEq Bytes]
+/-- **The deployed route.** An interaction at names deployed by a provider over a line of the
+wire messages of a hearing that gives the compiled interaction's transcripts: from a transfer of
+its non-interactive game to its ideal game and the provider's game, the author's evidence of
+soundness as a route from the ideal game, and the provider's theorem, a route from the
+non-interactive game to the targets of the evidence and the problems of the provider. With a
+record as the evidence and a hash's provider, the targets are none and the route is a bound. The
+hearing of wire messages is read off the transfer; the line of heard values is the hearing at
+the compiled hearing itself (`Provider.nonInteractive`). -/
+noncomputable def Provider.deployed {Wire Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    {wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened)}
+    (line : Line Claim Wire Bytes) (drawing : Drawing CoinType Coin)
     (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
     (classes : List (Key × (ι → Bool))) (valid : Claim → Prop)
     (Context : Type) [DecidableEq Context] (messages openings : Nat) {targets : List Game}
-    (transfer : Route (P.nonInteractive most names line drawing world start classes valid)
+    (transfer : Route
+      (P.nonInteractiveOver most names wire line drawing world start classes valid)
       [P.ideal names drawing valid,
         P.game Context most messages openings drawing world start classes])
     (evidence : Route (P.ideal names drawing valid) targets)
     (theorem_ : ProviderTheorem P Context most messages openings drawing world start classes) :
-    Route (P.nonInteractive most names line drawing world start classes valid)
+    Route (P.nonInteractiveOver most names wire line drawing world start classes valid)
       (targets ++ theorem_.problems) :=
   (transfer.substituteSecond theorem_.route).substitute evidence
 

@@ -42,7 +42,8 @@ no size of the language; such a kind is not served.
 **The packages** (`receiptPackage`, `answerPackage`). Their state is the count of the handles
 made, the root of each of at most `handles` handles, and the openings of each
 (`providerState`). The receipt hears a root through the line's `receive` and replies the handle
-that the count names; past `handles` handles it rejects. It is the one package that makes
+that the count names; past `handles` handles it hears the root and then rejects, so that it hears
+at every count. It is the one package that makes
 handles. The answers read the name of the handle that a query is asked through and the root at
 that name, and answer the leaf of the first opening at the position asked among the openings of
 the first handle with that root that holds one, as the theory's table does
@@ -272,6 +273,12 @@ def receiveArm (width handles count : Nat) (kind : KindDecl) (state : Ty) : Body
     .compute state (.tuple [0, 2, kept + 5]),
     .compute (.tuple [state, kind.handle]) (.tuple [0, 2])]) 0
 
+/-- The receipt past the bound: the root heard, and then a rejection, so that the receipt hears at
+every count and only what follows the root differs. -/
+def receivePast (width : Nat) (type : Ty) : Body :=
+  .mk [.op (digest width) Core.receive.key ⟨[], [digest width]⟩ [], .exit .reject,
+    .branch type .variant 0 []] 0
+
 /-- The body of the receipt: in scope is the state. -/
 def receiveBody (width : Nat) (item : Ty) (depth handles openings : Nat) (kind : KindDecl) :
     Body :=
@@ -282,7 +289,7 @@ def receiveBody (width : Nat) (item : Ty) (depth handles openings : Nat) (kind :
     .compute (tableType width item depth handles openings) (.project 2 2),
     .branch (.tuple [state, kind.handle]) .natural 2
       ((List.range handles).map (fun count => receiveArm width handles count kind state) ++
-        [rejected (.tuple [state, kind.handle])])] 0
+        [receivePast width (.tuple [state, kind.handle])])] 0
 
 /-! ## The query -/
 
@@ -500,6 +507,20 @@ def handleCheck (depth openings : Nat) : Body :=
               (.literal openings) Core.unit 2 [0] Core.unit (openingCheck depth),
             .compute checkedRound (.tuple [3, 3])] 0]] 0]] 0
 
+/-- What follows the decision under the provider, from what it gives: its output and the state,
+and the check of each opening of each handle made against the handle's root (the second slot,
+the check of a path); the output is the fifth value from the last. -/
+def checkedAfter (output : Ty) (width : Nat) (item : Ty) (depth handles openings : Nat) :
+    List Statement :=
+  let state := providerState width item depth handles openings
+  [.compute output (.project 0 0),
+    .compute state (.project 1 1),
+    .compute (rootsType width handles) (.project 0 1),
+    .compute (tableType width item depth handles openings) (.project 1 2),
+    .compute Core.unit (.tuple []),
+    .loop (.tuple [Core.unit, .sequence Core.unit (.literal handles)]) (.literal handles)
+      Core.unit 0 [2, 1] Core.unit (handleCheck depth openings)]
+
 /-- **The wrapper of the provider**: of a tag, the claim and a proof, the verifier of the line
 around the hearing and the decision under the provider (its first slot), and then the check of
 each opening of each handle made against the handle's root (its second slot, the check of a
@@ -513,15 +534,25 @@ def providerVerifier (vocabulary : Vocabulary) (naturals : Nat) (claim output : 
     slots := [line, check]
     packages := []
     signature := ⟨naturals, [.bytes, claim, .bytes], output, line.interface.union check.interface⟩
-    body := .mk [
-      .call (decidedType output state) 0 ((List.range naturals).map Size.parameter) [2, 1, 0],
-      .compute output (.project 0 0),
-      .compute state (.project 1 1),
-      .compute (rootsType width handles) (.project 0 1),
-      .compute (tableType width item depth handles openings) (.project 1 2),
-      .compute Core.unit (.tuple []),
-      .loop (.tuple [Core.unit, .sequence Core.unit (.literal handles)]) (.literal handles)
-        Core.unit 0 [2, 1] Core.unit (handleCheck depth openings)] 5 }
+    body := .mk (.call (decidedType output state) 0 ((List.range naturals).map Size.parameter)
+      [2, 1, 0] :: checkedAfter output width item depth handles openings) 5 }
+
+/-- **The verdict after the hearing**: of the claim and what the hearing under the provider gave,
+the decision under the provider (its first slot), and then the check of each opening of each
+handle made against the handle's root (its second slot), as the wrapper of the provider has them
+after the line. -/
+def providerVerdict (vocabulary : Vocabulary) (naturals : Nat) (claim transcript output : Ty)
+    (deciding check : Signature) (width : Nat) (item : Ty) (depth handles openings : Nat) : Def :=
+  let state := providerState width item depth handles openings
+  { vocabulary := vocabulary
+    families := []
+    interfaces := []
+    slots := [deciding, check]
+    packages := []
+    signature := ⟨naturals, [claim, heardType transcript state], output,
+      deciding.interface.union check.interface⟩
+    body := .mk (.call (decidedType output state) 0 ((List.range naturals).map Size.parameter)
+      [1, 0] :: checkedAfter output width item depth handles openings) 5 }
 
 end
 

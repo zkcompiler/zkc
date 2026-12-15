@@ -1,6 +1,10 @@
 module
 
 public import Demonstrandum.Bridge.Deployed
+import Demonstrandum.Bridge.RandomOracle
+import Demonstrandum.Bridge.Verdict
+import Demonstrandum.Theory.Interaction.Positional
+import Demonstrandum.Theory.Line.Route
 
 /-!
 # The entry at a table of two services
@@ -12,20 +16,31 @@ whose inputs are the keys of the line's table and the hash of the provider's pri
 asks a cell of the line for each operation of the line's service, the primitive for each
 operation of the second service, and draws for each sample (`ProviderTable.toProvider`); and
 the route from that game to the non-interactive game of the interaction compiled by the provider
-over the line, with the primitive answered by its random function (`ProviderTable.providerEntry`).
+over a hearing of wire messages and their line, with the primitive answered by its random
+function (`ProviderTable.providerEntry`).
+
+The line is a line of what is on the wire, as the code's cells are: a hearing of wire messages
+gives the compiled interaction's transcripts, and where it reads the compiled hearing by
+position the route of the reading carries its game onto the committed game
+(`Provider.wireRoute`). The compiled interaction over its own hearing and a line of heard values
+is the instance at the compiled hearing itself.
 
 The route takes one comparison of the verifier's run, where the entry at a table of one service
 takes an equation: from the state of any two caches, the run of the verifier at what a player
-gives does not reject at most as often as the compiled interaction, replayed on the line at what
-is read of the proof, is accepted by its decision in the world of the primitive at the second
-cache (`Provider.lineAccepts`). Code may reject where the theory accepts (past a bound of the
-handles that it keeps, say), and that loses the player nothing. The comparison is the law of a
-unit's code; it is a hypothesis here, not part of the entry.
+gives does not reject at most as often as the hearing of wire messages, replayed on the line at
+what is read of the proof, reaches a transcript that the compiled decision accepts in the world
+of the primitive at the second cache (`Provider.wireAccepts`). Code may reject where the theory
+accepts, and that loses the player nothing. The comparison is the law of a unit's code; it is a
+hypothesis here, not part of the entry. The class of the primitive's queries is apart from the
+class of the cells, so that each is counted at its own charge.
 
-SKELETON: the bound of the entry is a hole (`provider.entry`). Owed and not stated: the law of
-the tree's code that gives the comparison, which reads a hearing at names over chunks of the line
-(a receipt of a kind heard as an oracle message whose commitment is a chunk), as the line's
-interaction over chunks reads a hearing over values.
+The entry is proved as the entry at a table of one service is (`ProviderTable.provider_entry_le`),
+with each operation carried by the step of its service (`ProviderTable.step`): the line's
+service and the samples as at a table of one service, and the primitive's service by its own
+step.
+
+SKELETON: the step of the primitive's service is a hole (`provider.entry`), and nothing else of
+the entry is open.
 -/
 
 namespace Demonstrandum
@@ -101,7 +116,8 @@ noncomputable def handler :
     if paid : within (a.linePorts.map (·.operation)) op.val = true then
       let input := a.linePort.project ⟨op.val, paid⟩
       liftM (cast input.property <$>
-        (liftM ((Oracles X Seed A D).query (.inr input.val)) : OracleComp (Oracles X Seed A D) Seed))
+        (liftM ((Oracles X Seed A D).query (.inr input.val)) :
+          OracleComp (Oracles X Seed A D) Seed))
     else if hashed : within (a.hashPorts.map (·.operation)) op.val = true then
       let input := a.hashPort.project ⟨op.val, hashed⟩
       liftM (cast input.property <$>
@@ -129,67 +145,233 @@ def counts (hashed : Key) (budget : Budget) : Budget :=
   fun key => if key = cells then budget a.lineCharge
     else if key = hashed then budget a.hashCharge else 0
 
+/-- The state of the model at a state of the world of the built player's game: the cache of the
+primitive's hash, and the line's table as the cache of the line's hash. -/
+def carry (state : Unit × ((A →ₒ D).QueryCache × (Table X Seed).QueryCache)) :
+    a.model.world.State :=
+  a.state (OracleTable.project id state.2.2) state.2.1
+
 end ProviderTable
 
 variable {ι : Type} {Plain Label CoinType : Type} {Coin : CoinType → Type}
   {Position Reply Com Payload : Label → Type} {Claim View Output X : Type} [DecidableEq X]
   [DecidableEq Label] [∀ type, SampleableType (Coin type)]
 
-/-- **The acceptance of a compiled interaction replayed on a line**, at a cache of the line's
-hash and a state of the primitive's world: where the proof reads as heard values, the compiled
-hearing replayed at the cells of their line, with the coins of each block drawn from its cell,
-and the compiled decision run in the world of the primitive; no value read is a rejection. -/
-noncomputable def Provider.lineAccepts {τ : Type} {prim : OracleSpec.{0, 0} ι}
+/-- **The acceptance of a compiled interaction replayed on a line of wire messages**, at a
+cache of the line's hash and a state of the primitive's world: where the proof reads as wire
+messages, a hearing of them that gives the compiled interaction's transcripts replayed at the
+cells of their line, with the coins of each block drawn from its cell, and the compiled decision
+run in the world of the primitive at the transcript; no message read is a rejection. -/
+noncomputable def Provider.wireAccepts {τ Wire : Type} {prim : OracleSpec.{0, 0} ι}
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) X) (drawing : Drawing CoinType Coin)
-    (world : QueryImpl prim (StateT τ ProbComp))
-    (input : Claim × Option (List (Heard Plain Label Com)))
+    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
+    (line : Line Claim Wire X) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (input : Claim × Option (List Wire))
     (lineCache : (X →ₒ drawing.Seed).QueryCache) (worldState : τ) : ProbComp Bool :=
   match input.2 with
   | none => pure false
-  | some heard => do
+  | some said => do
     let replayed ← (replay drawing.draw
       (fun before => (X →ₒ drawing.Seed).randomOracle (line.write (input.1, before)))
-      ((P.compile most names).hearing input.1) [] heard).run' lineCache
+      (wire input.1) [] said).run' lineCache
     match replayed with
     | none => pure false
-    | some (path, transcript) =>
-      (P.verdict most names world (fun _ => False) worldState input.1 path transcript ()).run'
+    | some (_, transcript) =>
+      (P.verdict most names world (fun _ => False) worldState input.1 [] transcript ()).run'
         worldState
 
 end
 
 public section
 
-variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [SampleableType D]
-  {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
-  {Claim View Output : Type} [DecidableEq Plain] [DecidableEq Label] [DecidableEq Claim]
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
-  [∀ type, SampleableType (Coin type)]
+namespace ProviderTable
+
+variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
+  [DecidableEq A] [SampleableType D] (a : ProviderTable v X Seed A D)
+
+/-- A sample of the built player's handler, in the world of the primitive beside the line's
+table, draws and leaves the state as it was. -/
+theorem run_sample (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).QueryCache) {α : Type}
+    (draws : ProbComp α) (state : (A →ₒ D).QueryCache × (Table X Seed).QueryCache) :
+    (simulateQ (tableWorld (drawsAnd (A →ₒ D).randomOracle) noted)
+      ((liftM (liftComp draws (Oracles X Seed A D)) :
+        StateT Unit (OracleComp (Oracles X Seed A D)) α).run ())).run state =
+      (fun value => ((value, ()), state)) <$> draws := by
+  simp only [StateT.run_monadLift, monadLift_self, bind_pure_comp, simulateQ_map,
+    StateT.run_map, simulateQ_tableWorld_liftComp, Functor.map_map]
 
 set_option warn.sorry false in
+/-- **An operation of the primitive's service commutes with the map of caches**: an operation
+that the line's service does not provide and the primitive's service does, answered by the
+built player's handler in the world of the primitive's random function beside the line's table,
+and then the caches carried to the model's state, is the model's step from the carried state.
+
+HOLE(provider.entry): as the step of the line's service at a table of one service
+(`OracleTable.step`), at the second service: the model's step of an operation of the
+primitive's service is the step of that service at its place in the installation
+(`Assembly.service_step`, at the reference past the line's service), whose port answers as the
+random function of the primitive at the cache of its place; the handler asks the primitive at
+the port's projection of the operation, which the world of the game answers by the same random
+function at the cache of the primitive, and leaves the line's table as it was. -/
+theorem hash_step (valid : a.assembly.valid = true)
+    (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).QueryCache)
+    (op : Operation a.model.interpretation) (asked : within a.model.asked op = true)
+    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (hashed : within (a.hashPorts.map (·.operation)) op = true)
+    (hashCache : (A →ₒ D).QueryCache) (lineCache : (Table X Seed).QueryCache) :
+    (fun result => (result.1.1, a.carry (result.1.2, result.2))) <$>
+        (simulateQ (tableWorld (drawsAnd (A →ₒ D).randomOracle) noted)
+          ((a.handler ⟨op, asked⟩).run ())).run (hashCache, lineCache) =
+      ((a.model.world.narrow a.model.asked_provided).handler ⟨op, asked⟩).run
+        (a.carry ((), (hashCache, lineCache))) := sorry
+
+/-- **Each operation commutes with the map of caches**, at a table of two services: an operation
+of the line's service asks the cell at its input, as at a table of one service; one of the
+primitive's service asks the primitive (`ProviderTable.hash_step`); a sample draws. The world's
+notes of a cell leave the primitive's cache as it was. -/
+theorem step (valid : a.assembly.valid = true)
+    (noted : X → (A →ₒ D).QueryCache → (A →ₒ D).QueryCache)
+    (keeps : ∀ key state, noted key state = state)
+    (op : Operation a.model.interpretation) (asked : within a.model.asked op = true)
+    (hashCache : (A →ₒ D).QueryCache) (lineCache : (Table X Seed).QueryCache) :
+    (fun result => (result.1.1, a.carry (result.1.2, result.2))) <$>
+        (simulateQ (tableWorld (drawsAnd (A →ₒ D).randomOracle) noted)
+          ((a.handler ⟨op, asked⟩).run ())).run (hashCache, lineCache) =
+      ((a.model.world.narrow a.model.asked_provided).handler ⟨op, asked⟩).run
+        (a.carry ((), (hashCache, lineCache))) := by
+  by_cases paid : within (a.linePorts.map (·.operation)) op = true
+  · erw [World.narrow_handler]
+    let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
+    let x := (a.linePort.project ⟨op, paid⟩).val
+    refine Eq.trans ?_ (Assembly.service_step valid ref op _ paid [] []
+      (OracleTable.project id lineCache, hashCache, ())).symm
+    erw [a.linePort.answer ⟨op, paid⟩ (OracleTable.project id lineCache)]
+    erw [← randomOracle_run_map (OracleTable.project id) x x (fun _ => rfl)
+      (fun table seed => OracleTable.project_store id Function.injective_id table x seed)
+      lineCache]
+    rw [show a.handler ⟨op, asked⟩ = _ from dite_eq_left paid]
+    simp only [StateT.run_monadLift, monadLift_self, bind_pure_comp, simulateQ_map,
+      simulateQ_spec_query, StateT.run_map, Functor.map_map]
+    erw [tableWorld_run_inr, Functor.map_map, Functor.map_map]
+    simp only [keeps]
+    rfl
+  · by_cases hashed : within (a.hashPorts.map (·.operation)) op = true
+    · exact a.hash_step valid noted op asked paid hashed hashCache lineCache
+    · erw [World.narrow_handler]
+      have own := a.paid_or_sample op asked paid hashed
+      refine Eq.trans ?_ (a.model.sample_step op _ own [] []
+        (OracleTable.project id lineCache, hashCache, ())).symm
+      rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_right hashed)]
+      erw [run_sample, Functor.map_map]
+      rfl
+
+omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
+/-- Draws lifted beside the primitive and the line's table ask neither. -/
+theorem isQueryBoundP_liftComp_draws (counted : (ℕ ⊕ A) ⊕ X → Prop) [DecidablePred counted]
+    (free : ∀ n, ¬ counted (.inl (.inl n))) {α : Type} (computation : ProbComp α) :
+    IsQueryBoundP (liftComp computation (Oracles X Seed A D)) counted 0 := by
+  induction computation using OracleComp.inductionOn with
+  | pure x => simp
+  | query_bind t mx ih =>
+      rw [liftComp_bind, liftComp_query]
+      change IsQueryBoundP (liftM ((Oracles X Seed A D).query (.inl (.inl t))) >>=
+        fun u ↦ liftComp (mx u) (Oracles X Seed A D)) counted 0
+      rw [isQueryBoundP_query_bind_iff]
+      exact ⟨Or.inl (free t), fun u ↦ by simpa [free t] using ih u⟩
+
+/-- An operation answered by the built player's handler asks at most one oracle of a class: the
+line's cells only at an operation of the line's service, and the primitive only at an operation
+of the primitive's service that the line's service does not provide. -/
+theorem handler_isQueryBoundP (counted : (ℕ ⊕ A) ⊕ X → Prop) [DecidablePred counted]
+    (free : ∀ n, ¬ counted (.inl (.inl n)))
+    (lineCounted : Bool) (hashCounted : Bool)
+    (cell : ∀ key, counted (.inr key) → lineCounted = true)
+    (hashOf : ∀ asked, counted (.inl (.inr asked)) → hashCounted = true)
+    (op : Operation a.model.interpretation) (asked : within a.model.asked op = true) :
+    ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP counted
+      (if (lineCounted && within (a.linePorts.map (·.operation)) op) ||
+        (hashCounted && within (a.hashPorts.map (·.operation)) op) then 1 else 0) := by
+  by_cases paid : within (a.linePorts.map (·.operation)) op = true
+  · rw [show a.handler ⟨op, asked⟩ = _ from dite_eq_left paid]
+    erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff,
+      isQueryBoundP_map_iff]
+    refine (isQueryBoundP_query_iff _ _ _).2 fun counts => ?_
+    simp [cell _ counts, paid]
+  · by_cases hashed : within (a.hashPorts.map (·.operation)) op = true
+    · rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_left hashed)]
+      erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff,
+        isQueryBoundP_map_iff]
+      refine (isQueryBoundP_query_iff _ _ _).2 fun counts => ?_
+      simp [hashOf _ counts, hashed]
+    · rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_right hashed)]
+      erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff]
+      exact (isQueryBoundP_liftComp_draws counted free _).mono (Nat.zero_le _)
+
+end ProviderTable
+
+/-- The replay of a hearing at the cells of a table in a world that keeps another state beside
+the table, at keys of the values heard: the replay at the table alone, with the other state kept
+as it was. -/
+theorem replay_tableWorld_at {κ σ K Seed Message CoinType Transcript : Type}
+    {Coin : CoinType → Type} [DecidableEq K] [SampleableType Seed]
+    {others : OracleSpec.{0, 0} κ} (world : QueryImpl others (StateT σ ProbComp))
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (key : List Message → K)
+    (hearing : Hearing Message CoinType Coin Transcript) (before said : List Message)
+    (state : σ) (table : (Table K Seed).QueryCache) :
+    (replay draw (fun heard => tableWorld world (fun _ (state : σ) => state) (.inr (key heard)))
+        hearing before said).run (state, table) =
+      (fun result => (result.1, (state, result.2))) <$>
+        (replay draw (fun heard => (Table K Seed).randomOracle (key heard)) hearing before
+          said).run table := by
+  rw [replay_eq_simulateQ (m := StateT (σ × (Table K Seed).QueryCache) ProbComp),
+    replay_eq_simulateQ (m := StateT (Table K Seed).QueryCache ProbComp)
+      (cell := fun heard => (Table K Seed).randomOracle (key heard))]
+  refine (map_run_simulateQ_eq_of_query_map_eq (m := ProbComp) _ _
+    (fun table => (state, table)) (fun heard table => ?_) _ table).symm
+  change Prod.map id _ <$> ((Table K Seed).randomOracle (key heard)).run table =
+    (tableWorld world (fun _ (state : σ) => state) (.inr (key heard))).run (state, table)
+  rw [tableWorld_run_inr]
+  rfl
+
+/-- The verdict of a compiled interaction at a claim that is not valid is its verdict where no
+claim is valid. -/
+theorem Provider.verdict_of_invalid {ι τ : Type} {prim : OracleSpec.{0, 0} ι}
+    {Plain Label CoinType : Type} {Coin : CoinType → Type}
+    {Position Reply Com Payload : Label → Type} {Claim View Output : Type} [DecidableEq Label]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop) (left : τ)
+    (claim : Claim) (invalid : ¬ valid claim) path transcript answer :
+    P.verdict most names world valid left claim path transcript answer =
+      P.verdict most names world (fun _ => False) left claim path transcript answer := by
+  simp [Provider.verdict, invalid]
+
+variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [SampleableType D]
+  {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
+  {Claim View Output Wire : Type} [DecidableEq Label] [∀ type, SampleableType (Coin type)]
+
 /-- **The entry at a table of two services keeps to the budget and wins at least as often.**
 The game of soundness of a verifier whose run, from the state of any two caches and at what a
-player gives, does not reject at most as often as the interaction compiled by a provider whose
-primitive is the second service's random function, replayed on the line at what is read of the
-proof, is accepted in the world of the primitive at the second cache, and whose relation holds
-of the claim exactly where the claim read is valid: the built player keeps to the budget of the
-line's cells at the line's charge and the primitive's queries at its charge, and wins the
-non-interactive game of the compiled interaction, with the primitive answered by its random
-function from no query, at least as often. The class of the primitive's queries is apart from the
-class of the line's cells: under one name the budget that the built player keeps to gives the
-primitive's queries the number of the line's cells and not the number of the primitive's charge
-(`ProviderTable.counts`).
+player gives, does not reject at most as often as a hearing of wire messages that gives the
+transcripts of the interaction compiled by a provider whose primitive is the second service's
+random function, replayed on the line of wire messages at what is read of the proof, is accepted
+in the world of the primitive at the second cache, and whose relation holds of the claim exactly
+where the claim read is valid: the built player keeps to the budget of the line's cells at the
+line's charge and the primitive's queries at its charge, a class of its own, and wins the
+non-interactive game of the compiled interaction over the hearing of wire messages, with the
+primitive answered by its random function from no query, at least as often.
 
-HOLE(provider.entry): as the entry at a table of one service (`OracleTable.trivial_entry_le`):
-the game of soundness is won only where the verifier does not reject; the handler of the built
-player carries the model's world at the two caches onto the world of the non-interactive game,
-the line's cells onto the table and the primitive's queries onto its random function, each
-operation by the step of its service, so both games reach the same proof and caches alike; at
-each, by `reads` and `related`, the first game is won at most as often as the second, whose
-referee is the non-interactive game's at what the proof reads as. -/
+As the entry at a table of one service (`OracleTable.trivial_entry_le`): the game of soundness
+is won only where the verifier does not reject (`Model.sound_le_unrejected`); the built player's
+handler carries the model's world at the two caches onto the world of the non-interactive game,
+each operation by the step of its service (`ProviderTable.step`, whose step of the primitive's
+service is the hole); and at each proof and pair of caches that both games reach, by `reads` and
+`related`, the first game is won at most as often as the second, whose referee replays the
+hearing of wire messages at the cells of the line, which leave the primitive's cache as it was,
+and reads the compiled verdict there. -/
 theorem ProviderTable.provider_entry_le
     (drawing : Drawing CoinType Coin) (hashed : Key) (apart : hashed ≠ cells)
     (a : ProviderTable v X drawing.Seed A D) (installed : a.assembly.valid = true)
@@ -197,9 +379,10 @@ theorem ProviderTable.provider_entry_le
     (P : Provider (A →ₒ D) Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) X) (valid : Claim → Prop)
+    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
+    (line : Line Claim Wire X) (valid : Claim → Prop)
     (read : ElAll a.model.interpretation.carrier [.bytes, claim, proof] →
-      Claim × Option (List (Heard Plain Label Com)))
+      Claim × Option (List Wire))
     (related : ∀ submitted, valid (read submitted).1 ↔
       ∃ witnessed : El a.model.interpretation.carrier witness,
         relates a.model.interpretation relation naturals
@@ -209,15 +392,79 @@ theorem ProviderTable.provider_entry_le
       Pr{let accepted ← ((notRejected <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
           (a.state lineCache hashCache))}[accepted = true] ≤
-      Pr{let accepted ← (P.lineAccepts most names line drawing (A →ₒ D).randomOracle
+      Pr{let accepted ← (P.wireAccepts most names wire line drawing (A →ₒ D).randomOracle
         (read submitted) lineCache hashCache)}[accepted = true]) :
     let source := a.model.sound verify relation naturals claim proof witness
-    let target := P.nonInteractive most names line drawing (A →ₒ D).randomOracle ∅
+    let target := P.nonInteractiveOver most names wire line drawing (A →ₒ D).randomOracle ∅
       [(hashed, fun _ => true)] valid
     (∀ budget player, source.within budget player →
       target.within (a.counts hashed budget) (a.toProvider read player)) ∧
     ∀ budget player, source.within budget player →
-      source.advantage player ≤ target.advantage (a.toProvider read player) := sorry
+      source.advantage player ≤ target.advantage (a.toProvider read player) := by
+  dsimp only
+  refine ⟨fun budget player held => ?_, fun budget player _ => ?_⟩
+  · refine within_translated_map a.handler () _ _ _ _ _ _ _ _ 0 0 _ _ budget
+      (a.counts hashed budget) ?_ _ player held
+    intro entry member
+    simp only [beside, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+      or_false] at member
+    rcases member with rfl | rfl
+    · refine ⟨_, List.mem_cons_self, by simp [ProviderTable.counts]; exact le_rfl, ?_⟩
+      rintro ⟨op, asked⟩ ⟨⟩
+      change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP (fun index => index.isRight = true)
+        (if within (a.linePorts.map (·.operation)) op then 1 else 0)
+      have bounded := a.handler_isQueryBoundP (fun index => index.isRight = true) (by simp) true
+        false (fun _ _ => rfl) (fun _ counts => by simp at counts) op asked
+      simpa using bounded
+    · refine ⟨_, List.mem_cons_of_mem _ List.mem_cons_self,
+        by simp [ProviderTable.counts, apart]; exact le_rfl, ?_⟩
+      rintro ⟨op, asked⟩ ⟨⟩
+      change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP
+        (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
+          = true)
+        (if within (a.hashPorts.map (·.operation)) op then 1 else 0)
+      have bounded := a.handler_isQueryBoundP
+        (fun index => Sum.elim (Sum.elim (fun _ => false) fun _ => true) (fun _ => false) index
+          = true) (by simp) false true (fun _ counts => by simp at counts) (fun _ _ => rfl) op
+        asked
+      simpa using bounded
+  · refine (a.model.sound_le_unrejected player).trans ?_
+    refine advantage_translated_map_le a.handler () _ _ _ _ _ _ _ _
+      (fun submitted => ((read submitted).1, (read submitted).2.getD [], ())) 0 _ _ a.carry
+      rfl ?_ ?_ player
+    · rintro ⟨op, asked⟩ ⟨⟩ ⟨hashCache, lineCache⟩
+      exact a.step installed _ (fun _ _ => by split <;> rfl) op asked hashCache lineCache
+    · classical
+      rintro ⟨⟩ given ⟨⟩ ⟨hashCache, lineCache⟩
+      have bound := reads given (OracleTable.project id lineCache) hashCache
+      have decided : (decide ¬∃ witnessed : El a.model.interpretation.carrier witness,
+          inRelation a.model.interpretation relation naturals claim witness given.2.1
+            witnessed) = decide ¬ valid (read given).1 :=
+        decide_eq_decide.mpr (not_congr (related given).symm)
+      simp only [StateT.run_bind, StateT.run_pure, map_bind, map_pure] at bound ⊢
+      rw [decided]
+      generalize read given = submitted at bound ⊢
+      obtain ⟨stated, input⟩ := submitted
+      by_cases holds : valid stated
+      · simp [holds]
+      · simp only [holds, not_false_eq_true, decide_true, Bool.and_true]
+        refine le_trans (le_of_eq ?_) (le_trans bound ?_)
+        · simp only [StateT.run'_eq, StateT.run_map, Functor.map_map, bind_pure_comp]
+          rfl
+        · cases input with
+          | none => simp [Provider.wireAccepts]
+          | some said =>
+            refine le_of_eq ?_
+            simp only [Option.getD_some, StateT.run_get, pure_bind]
+            rw [replay_tableWorld_at (drawsAnd (A →ₒ D).randomOracle) drawing.draw
+              (fun before => line.write (stated, before)) (wire stated) [] said hashCache
+              lineCache]
+            simp only [Provider.wireAccepts, StateT.run'_eq, map_bind, bind_map_left]
+            refine congrArg prEvent (bind_congr fun replayed => ?_)
+            rcases replayed with ⟨_ | ⟨path, transcript⟩, table'⟩
+            · simp
+            · simp [StateT.run_mk, P.verdict_of_invalid most names (A →ₒ D).randomOracle valid
+                hashCache stated holds]
 
 end
 
@@ -225,23 +472,24 @@ end
 
 variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [SampleableType D]
   {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
-  {Claim View Output : Type} [DecidableEq Plain] [DecidableEq Label] [DecidableEq Claim]
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
-  [∀ type, SampleableType (Coin type)]
+  {Claim View Output Wire : Type} [DecidableEq Label] [∀ type, SampleableType (Coin type)]
 
 /-- **The entry at a table of two services**: from the game of soundness of a verifier whose run
-does not reject at most as often as an interaction compiled by a provider over the line is
-accepted, to the non-interactive game of that compiled interaction, with no loss. -/
+does not reject at most as often as a hearing of wire messages that gives the transcripts of an
+interaction compiled by a provider is accepted over the line of wire messages, to the
+non-interactive game of that compiled interaction over the hearing of wire messages, with no
+loss. -/
 noncomputable def ProviderTable.providerEntry (drawing : Drawing CoinType Coin) (hashed : Key)
-    (apart : hashed ≠ cells)
-    (a : ProviderTable v X drawing.Seed A D) (installed : a.assembly.valid = true)
+    (apart : hashed ≠ cells) (a : ProviderTable v X drawing.Seed A D)
+    (installed : a.assembly.valid = true)
     (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
     (P : Provider (A →ₒ D) Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (line : Line Claim (Heard Plain Label Com) X) (valid : Claim → Prop)
+    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
+    (line : Line Claim Wire X) (valid : Claim → Prop)
     (read : ElAll a.model.interpretation.carrier [.bytes, claim, proof] →
-      Claim × Option (List (Heard Plain Label Com)))
+      Claim × Option (List Wire))
     (related : ∀ submitted, valid (read submitted).1 ↔
       ∃ witnessed : El a.model.interpretation.carrier witness,
         relates a.model.interpretation relation naturals
@@ -251,13 +499,13 @@ noncomputable def ProviderTable.providerEntry (drawing : Drawing CoinType Coin) 
       Pr{let accepted ← ((notRejected <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
           (a.state lineCache hashCache))}[accepted = true] ≤
-      Pr{let accepted ← (P.lineAccepts most names line drawing (A →ₒ D).randomOracle
+      Pr{let accepted ← (P.wireAccepts most names wire line drawing (A →ₒ D).randomOracle
         (read submitted) lineCache hashCache)}[accepted = true]) :
     Route (a.model.sound verify relation naturals claim proof witness)
-      [P.nonInteractive most names line drawing (A →ₒ D).randomOracle ∅
+      [P.nonInteractiveOver most names wire line drawing (A →ₒ D).randomOracle ∅
         [(hashed, fun _ => true)] valid] :=
-  have law := a.provider_entry_le drawing hashed apart installed verify relation naturals claim proof
-    witness P most names line valid read related reads
+  have law := a.provider_entry_le drawing hashed apart installed verify relation naturals claim
+    proof witness P most names wire line valid read related reads
   Route.added ⟨a.toProvider read, a.counts hashed, law.1⟩ (fun _ => 0)
     fun budget player held => by
       rw [add_zero]
