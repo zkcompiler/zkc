@@ -328,5 +328,24 @@ natural. It rests on the holes of projection. The route of completeness through 
 (`Provider.compile_spoken_passes`) applies to it at the tree provider and the scheme's names, where
 the payloads that the honest prover commits have apart handles and the decision asks each label
 within the bound; the relation that some entry is zero would admit a witness whose honest prover
-is refused ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)). The scheme
-states no goal of completeness yet.
+is refused ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)).
+
+The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
+[statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)
+(`complete_holds`) follows from the goal of completeness at the tree provider with no error
+(`QuodLibrary.Tree.treeComplete`), every hypothesis discharged at the scheme: the law of the
+prover's code at the generated verifier and prover, at the sizes of the law of soundness; the
+generated prover, the prover in hand around the program of the speaking group that projection
+gives, with the calling convention of the games; the record of completeness as it is; the tie of
+that program to the record's prover at every choice of coins, which rests on the program written
+out, decided equal to the projected one by the kernel, read by the steps of the interpreter and
+of the speaker at names, and on the closed form of the hearing; the one commitment of each end;
+the decision's one query at the sum of the positions; and every coin drawn at every seed, since
+the hearing draws one block of two positions below four and a natural below the size, which a
+slot of one byte decodes at every byte. It rests on the [holes](holes.md) of the law of the
+prover's code, the step of the tree's hash, and the hearing and the decision that projection
+gives. The verifier in hand accepts the honest proof at the scheme's fixed test functions
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group whose
+transcript swaps the first position for the second, the tie fails and the verifier refuses the
+proof of the prover in hand around it
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Untied.lean)).

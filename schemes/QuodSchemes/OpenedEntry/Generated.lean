@@ -22,6 +22,12 @@ gives what the decision fold of the opening gives (`deciding_same`, from
 `Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is fixed
 by the values heard before it (`kinds`), and it hears at most one commitment (`handlesAtMost`)
 and one value (`heardAtMost`).
+
+The program of the speaking group, the prover, is the one that projection gives too
+(`speakerCode`, restricted as `speaker`): it sends the vector of its witness as the kind's oracle
+message, hears the three coins, and gives the transcript. At such a registry the scheme's prover is
+the prover in hand around it (`proved`, from `QuodLibrary.Tree.generated_proverInHand`), with the
+calling convention of the games (`proverInputs`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Generated
@@ -41,6 +47,10 @@ def hearerCode : Resolved :=
 def decisionCode : Resolved :=
   (openingLinked.program? vocabulary .decide).get (by decide +kernel)
 
+/-- The program of the opening's speaking group, the prover, as projection gives it. -/
+def speakerCode : Resolved :=
+  (openingLinked.program? vocabulary (.live [0])).get (by decide +kernel)
+
 /-- Projection gives the hearer of the opening. -/
 theorem hearerCode_projected :
     openingLinked.program? vocabulary (.hear true) = some hearerCode :=
@@ -50,9 +60,14 @@ theorem hearerCode_projected :
 theorem decisionCode_projected : openingLinked.program? vocabulary .decide = some decisionCode :=
   (Option.some_get _).symm
 
+/-- Projection gives the program of the opening's speaking group. -/
+theorem speakerCode_projected :
+    openingLinked.program? vocabulary (.live [0]) = some speakerCode :=
+  (Option.some_get _).symm
+
 /- What projection gives is read through the equations above and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode
+attribute [local irreducible] hearerCode decisionCode speakerCode
 
 theorem hearerCode_linked : hearerCode.linked vocabulary = true := by decide +kernel
 
@@ -65,7 +80,12 @@ def hearer : Resolved := hearerCode.restrict
 /-- The decision of the scheme, restricted alike. -/
 def decision : Resolved := decisionCode.restrict
 
+/-- The program of the scheme's speaking group, restricted alike. -/
+def speaker : Resolved := speakerCode.restrict
+
 theorem hearer_checked : hearer.checked vocabulary false = true := by decide +kernel
+
+theorem speaker_checked : speaker.checked vocabulary false = true := by decide +kernel
 
 theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
 
@@ -88,6 +108,13 @@ theorem decided : scheme.decision vocabulary = some decision := by
   simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
     Option.bind_some, ResolvedDescription.roleProgram?, decisionCode_projected, Option.map_some,
     decision]
+
+/-- The scheme's speaking group is the prover alone, and its program is the projected one,
+restricted. -/
+theorem spoke : scheme.speaker vocabulary = some speaker := by
+  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
+    Option.bind_some, show CheckedScheme.speakers openingLinked.source.signature = [0] from rfl,
+    ResolvedDescription.roleProgram?, speakerCode_projected, Option.map_some, speaker]
 
 /-- The verifier in hand of the scheme: the tree provider's, at one slot of one byte and three
 coins, digests of one byte, one handle and one opening, around the hearer and the decision. -/
@@ -119,6 +146,38 @@ theorem inputs {readers : List DeploymentReader}
       some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
   unfold CheckedScheme.inputs
   rw [generated found]
+  decide +kernel
+
+/-- The prover in hand of the scheme: the tree provider's, at the sizes of the verifier in hand,
+around the hearer, the decision and the program of the speaking group. -/
+def proverCode : Resolved :=
+  (proverInHand purpose 0 1 3 1 1 1 opening.signature hearer decision speaker entries .nat
+    length).get (by decide +kernel)
+
+theorem proverCode_inHand :
+    proverInHand purpose 0 1 3 1 1 1 opening.signature hearer decision speaker entries .nat
+      length = some proverCode :=
+  (Option.some_get _).symm
+
+attribute [local irreducible] proverCode
+
+/-- **The scheme's prover is generated**: at a registry whose readers read its deployment with the
+reader of the tree provider at one slot of one byte and three coins, digests of one byte, one
+handle and one opening, it is the prover in hand. -/
+theorem proved {readers : List DeploymentReader}
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
+    scheme.prover vocabulary (.ofReaders readers) = some proverCode :=
+  (generated_proverInHand scheme readers rfl found rfl rfl heard decided spoke
+    (by decide +kernel) (by decide)).trans proverCode_inHand
+
+/-- The prover of the scheme takes a Boolean claim and the vector as the witness and gives bytes,
+as the games take them, at such a registry. -/
+theorem proverInputs {readers : List DeploymentReader}
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
+    scheme.proverInputs vocabulary (.ofReaders readers) =
+      some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
+  unfold CheckedScheme.proverInputs
+  rw [inputs found, proved found]
   decide +kernel
 
 /-! ## The programs read as the folds of the opening -/

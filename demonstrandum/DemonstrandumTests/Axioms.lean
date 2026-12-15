@@ -45,6 +45,7 @@ import Demonstrandum.Theory.Provider.Split.Held
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
+import Demonstrandum.Theory.Provider.Blocks
 import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Provider.TreeServing
 import Demonstrandum.Theory.Provider.Wire
@@ -88,6 +89,7 @@ import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.ProviderEntry
+import Demonstrandum.Bridge.ProviderSearch
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Assembly
@@ -251,7 +253,8 @@ the game of the provider of a binary hash tree at one opening (`Provider.tree_bo
 the provider's theorem over it. One is the step of an operation of the primitive's service at a
 table of two services (`ProviderTable.hash_step`), with the step of every operation there
 (`ProviderTable.step`), the bound of the entry at that table (`ProviderTable.provider_entry_le`)
-and the entry over it (`ProviderTable.providerEntry`).
+and the entry over it (`ProviderTable.providerEntry`), and the search game at that table that no
+player wins (`ProviderTable.search_never`).
 One is the bound of a search game of a table whose referee wins only where a run at the world
 leaves a missing seed (`OracleTable.search_missing`).
 Three are about projection: that the hearing and the decision
@@ -279,6 +282,7 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.ProviderTable.hash_step,
  Demonstrandum.ProviderTable.providerEntry,
  Demonstrandum.ProviderTable.provider_entry_le,
+ Demonstrandum.ProviderTable.search_never,
  Demonstrandum.ProviderTable.step,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,

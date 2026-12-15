@@ -21,19 +21,28 @@ import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Wrapper
 import QuodLibrary.Tree.Compiled
+import QuodLibrary.Tree.Complete
 import QuodLibrary.Tree.Datum
 import QuodLibrary.Tree.Prover.Datum
 import QuodLibrary.Tree.Goal
 import QuodLibrary.Tree.Law
 import QuodLibrary.Tree.Serving
 import QuodLibrary.Tree.Spec
+import QuodLibrary.Tree.Speaks
 import QuodLibrary.Tree.Wrapper
 import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-One hole is open in the units: the law of the tree's code at the verifier that the tree's reader
-gives (`treeCodeLaw`). The entry of the tree's verifier (`treeEntry`), the route from it to the
+Two holes are open in the units: the law of the tree's code at the verifier that the tree's reader
+gives (`treeCodeLaw`), and the law of the prover's code at the prover and the verifier that the
+tree's reader gives (`treeProverLaw`). The goal of completeness at the tree provider with no
+error, at the game (`tree_never`) and at a scheme (`treeComplete`), takes a law of the prover's
+code as a hypothesis and rests on no hole of the units: it rests on the step of the primitive's
+service at a table of two services, through the search game there that no player wins; what
+an outcome of the honest run leaves (`tree_outcome`) rests on no hole. The goal where a slot can
+miss a coin is not stated, so nothing reads what the law says of the new cells of the line. The
+entry of the tree's verifier (`treeEntry`), the route from it to the
 committed game of the tree provider (`treeRoute`) and the goal of a scheme deployed at the tree
 provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole of the units: the
 entry rests on the step of the primitive's service at a table of two services, and the goal also on
@@ -41,7 +50,10 @@ the bound of the tree provider's game; the transfer of the tree provider (`treeT
 no hole. The error of the deployed route of the tree provider (`treeDeployed_error`) names the
 entry and the provider's theorem, and rests on the holes that they rest on; that a scheme's
 generated verifier at the tree provider is the verifier in hand (`generated_providerInHand`,
-`table_generated`) rests on none, and neither does the theorem that the transcript of a stage
+`table_generated`) rests on none, nor that its generated prover is the prover in hand
+(`generated_proverInHand`, `table_proved`), nor that the compiled interaction draws the coins of
+the hearing at leaf payloads, every one at every seed where the slots decode them
+(`treeCompiled_permits`, `treeCompiled_drawn`), and neither does the theorem that the transcript of a stage
 whose hearer is checked and makes no handle itself holds only handles issued on its path
 (`namesOf_recorded`), which the hole's condition on the stage's hearer is for. The goal of a
 scheme deployed over the line (`goal_of_line`)
@@ -52,8 +64,9 @@ it rests on the bound of a search game whose referee wins only at a missing seed
 
 /--
 info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line,
- QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeEntry,
- QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeRoute]
+ QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeComplete, QuodLibrary.Tree.treeDeployed_error,
+ QuodLibrary.Tree.treeEntry, QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeProverLaw,
+ QuodLibrary.Tree.treeRoute, QuodLibrary.Tree.tree_never]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

@@ -47,9 +47,9 @@ noncomputable def coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf 
 attribute [local instance] coins
 
 -- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
-example : statement request ⟨0, Nat.zero_lt_one⟩ := Soundness.sound_holds
+example : statement request ⟨0, by decide⟩ := Soundness.sound_holds
 example : scheme.admitted vocabulary assembly.deployments = true ∧
-    model.covers assembly.deployments scheme ⟨0, Nat.zero_lt_one⟩ = true := by
+    model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
   decide +kernel
 -- The scheme's verifier at the registry of the assembly is the verifier in hand.
 example : scheme.verifier vocabulary assembly.deployments =
