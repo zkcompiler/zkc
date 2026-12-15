@@ -39,8 +39,9 @@ open Demonstrandum OracleSpec OracleComp DemonstrandumTests.Theory.Compose.Seq
 abbrev ends (value : Bool) : Hearing Bool Unit Bit Bool := .done value
 
 /-- The first part of the tests of a sequence, with its transcript the other way round. -/
-def guessSwapped : Interaction Bool Unit Bit Bool (Bool × Bool) Bool :=
-  guess.throughTranscript Prod.swap Prod.swap
+def guessSwapped : Interaction Bool Unit Bit Bool (Bool × Bool) Bool where
+  hearing claim := (guess.hearing claim).map Prod.swap
+  accepts claim later result := guess.accepts claim later.swap result
 
 /-- The hearing of the first part, with a decision that accepts every output. -/
 def acceptsAll : Interaction Bool Unit Bit Bool (Bool × Bool) Bool where
@@ -307,7 +308,7 @@ theorem guess_agree_swapped : guess.Agree guessSwapped :=
   Interaction.agree_of_agreeAt fun claim => Interaction.agreeAt_iff.mpr
     ((guess_inStep_swapped claim).weaken fun transcript later swapped output => by
       subst swapped
-      simp [guessSwapped, Interaction.throughTranscript])
+      simp [guessSwapped])
 
 /-- The closed decision accepts no more than the first part. -/
 theorem closed_fewer : ∀ claim path transcript result,
@@ -504,8 +505,9 @@ example : swappedComplete.speak true () [] = some true := rfl
 
 /-- The second part with its transcript cut to the bit said, and read back with a zero heard:
 no left inverse, and still inside, since its decision reads the bit said alone. -/
-def drawSaid : Interaction Bool Unit Bit Bool Bool Unit :=
-  drawFirst.throughTranscript Prod.fst fun said => (said, false)
+def drawSaid : Interaction Bool Unit Bit Bool Bool Unit where
+  hearing claim := (drawFirst.hearing claim).map Prod.fst
+  accepts claim said result := drawFirst.accepts claim (said, false) result
 
 theorem drawSaid_inside : drawSaid.Inside drawFirst := fun claim =>
   (Hearing.inStep_map (drawFirst.hearing claim) Prod.fst).weaken
@@ -515,14 +517,14 @@ theorem drawSaid_inside : drawSaid.Inside drawFirst := fun claim =>
 
 /-- **Control of the special cases of the transports**: the relation reaches where they do not.
 The other form hears another process, so `Interaction.inside_of_fewer` does not apply, and the cut
-transcript has no left inverse, so `Interaction.throughTranscript_inside` does not; both records
-carry by `RoundByRound.ofInside`. -/
+transcript does not read back, so it is no other form of the same transcript; both records carry
+by `RoundByRound.ofInside`. -/
 theorem transports_narrower :
     (¬ ∀ claim, guessSwapped.hearing claim = guess.hearing claim) ∧
       ¬ ∀ transcript : Bool × Bool, (transcript.1, false) = transcript := by
   refine ⟨fun same => ?_, fun inverse => ?_⟩
   · have ends := congrArg (fun hearing => hearing.advance oneZero) (same false)
-    simp [guessSwapped, guess, Interaction.throughTranscript, Hearing.map, Hearing.advance] at ends
+    simp [guessSwapped, guess, Hearing.map, Hearing.advance] at ends
   · simpa using inverse (true, true)
 
 noncomputable def drawSaidSound :
@@ -535,29 +537,6 @@ noncomputable def drawSaidSound :
 example : ¬ acceptsAll.Inside guess ∧ ¬ guess.Inside acceptsNothing :=
   ⟨acceptsAll_not_inside, guess_not_inside_closed⟩
 
--- `throughTranscript_inside` and `inside_throughTranscript`.
-example : guessSwapped.Inside guess :=
-  Interaction.throughTranscript_inside Prod.swap Prod.swap Prod.swap_swap
-example : guess.Inside guessSwapped :=
-  Interaction.inside_throughTranscript Prod.swap Prod.swap Prod.swap_swap
-
-/-- Control of `throughTranscript_inside` and `inside_throughTranscript`: with a change of no
-left inverse, a transcript through a constant, neither is inside the other. -/
-theorem constant_not_inside :
-    ¬ (guess.throughTranscript (fun _ => (false, false)) id).Inside guess ∧
-      ¬ guess.Inside (guess.throughTranscript (fun _ => (false, false)) id) := by
-  refine ⟨fun inside => ?_, fun inside => ?_⟩
-  · obtain ⟨_, found, carries⟩ := (inside false).endAt oneZero (later := (true, false)) rfl
-    simp [Interaction.throughTranscript, Hearing.map, guess, Hearing.advance] at found
-    subst found
-    have accepted := carries true (by simp [Interaction.throughTranscript, guess, guessOutput])
-    simp [guess, guessOutput] at accepted
-  · obtain ⟨_, found, carries⟩ := (inside false).endAt oneZero (later := (false, false)) rfl
-    simp [guess, Hearing.advance] at found
-    subst found
-    have accepted := carries false rfl
-    simp [Interaction.throughTranscript, guess, guessOutput] at accepted
-
 -- The records through the common notion, at the instances.
 noncomputable example := guessSound.ofInside
   (Interaction.inside_of_fewer (other := acceptsNothing) (interaction := guess) (fun _ => rfl)
@@ -566,11 +545,6 @@ noncomputable example := guessComplete.ofInside
   (Interaction.inside_of_more (other := acceptsAll) (interaction := guess) (fun _ => rfl)
     open_more)
   (Interaction.same_outputs fun _ => rfl) fun _ _ held => held
-noncomputable example :=
-  guessExport.ofInside (Interaction.throughTranscript_inside Prod.swap Prod.swap Prod.swap_swap)
-noncomputable example := guessComplete.ofInside
-  (Interaction.inside_throughTranscript Prod.swap Prod.swap Prod.swap_swap)
-  (Interaction.throughTranscript_outputs Prod.swap Prod.swap Prod.swap_swap) fun _ _ held => held
 
 /-! ## Sequences -/
 

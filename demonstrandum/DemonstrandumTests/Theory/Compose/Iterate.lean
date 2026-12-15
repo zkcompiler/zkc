@@ -87,23 +87,9 @@ example (claim heard said : Bool) :
     Interaction.iterateError (fun _ => guess) (fun _ => guessOutput) (fun _ _ _ => 1 / 2) 2 1
       (guessOutput claim (heard, said)) [] := rfl
 
--- The transcripts of rounds as a list, and back.
+-- The transcripts of rounds as a list.
 example : Rounds.toList 3 (((true, false), (true, true), (false, false), ()) :
     Rounds (Bool × Bool) 3) = [(true, false), (true, true), (false, false)] := rfl
-example : (Rounds.ofList 3 [(true, false), (true, true), (false, false)] :
-    Rounds (Bool × Bool) 3) = ((true, false), (true, true), (false, false), ()) := rfl
-
--- The record carries to the rounds with their transcripts as a list.
-noncomputable example :
-    RoundByRound (threeGuesses.throughTranscript (Rounds.toList 3) (Rounds.ofList 3)) holdsTrue
-      holdsTrue
-      (Backward.iterate (fun _ => guess) (fun _ => guessOutput) (fun _ => keeps Bool Bool) 3 0)
-      (Interaction.iterateError (fun _ => guess) (fun _ => guessOutput)
-        (fun _ _ _ => 1 / 2) 3 0) :=
-  threeSound.ofInside (Interaction.throughTranscript_inside _ _ (Rounds.ofList_toList 3))
-example : (threeGuesses.throughTranscript (Rounds.toList 3) (Rounds.ofList 3)).accepts false
-    [(true, false), (true, true), (false, false)] true := ⟨rfl, rfl, rfl, rfl⟩
-
 /-- A round of one coin: it starts at a coin. -/
 def coinRound : Interaction Bool Unit Bit Bool Bool Bool where
   hearing _ := .coin () fun said => .done said

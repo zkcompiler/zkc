@@ -13,11 +13,7 @@ off the round. Each round has its index, so the body may differ from round to ro
 heard at the index of its round does.
 
 The transcript of rounds is the transcript of the first round with the transcripts of the
-rest (`Rounds`), which a list of them reads back (`Rounds.ofList_toList`). A transcript of
-other shape, such as the sequence that a description binds, is the same interaction through a
-function of transcripts with a left inverse (`Interaction.throughTranscript`), which agrees with
-it, so every record carries over (`Interaction.throughTranscript_inside` in
-`Demonstrandum.Theory.Compose.Inside`): the paths do not change.
+rest (`Rounds`), read as a list by `Rounds.toList`.
 
 The backward maps, the error and the record of the rounds are those of the sequence, round by
 round, from the record of each round, which meet at the relations of the rounds: round `round`
@@ -89,22 +85,6 @@ def Rounds.toList {Transcript : Type} :
     (rounds : Nat) → Rounds Transcript rounds → List Transcript
   | 0, _ => []
   | rounds + 1, transcript => transcript.1 :: Rounds.toList rounds transcript.2
-
-/-- The transcripts of rounds from a list: its items in order, and a default past its end. -/
-def Rounds.ofList {Transcript : Type} [Inhabited Transcript] :
-    (rounds : Nat) → List Transcript → Rounds Transcript rounds
-  | 0, _ => ()
-  | rounds + 1, items => (items.headD default, Rounds.ofList rounds items.tail)
-
-/-- The list of transcripts of rounds reads back as the transcripts. -/
-theorem Rounds.ofList_toList {Transcript : Type} [Inhabited Transcript] :
-    (rounds : Nat) → (transcript : Rounds Transcript rounds) →
-      Rounds.ofList rounds (Rounds.toList rounds transcript) = transcript
-  | 0, () => rfl
-  | rounds + 1, (first, rest) => by
-    simp only [Rounds.toList, Rounds.ofList, List.headD_cons, List.tail_cons,
-      Rounds.ofList_toList rounds rest]
-    rfl
 
 /-- The list of transcripts of rounds has one per round. -/
 theorem Rounds.length_toList {Transcript : Type} :
@@ -371,18 +351,6 @@ theorem Interaction.iterate_blocksAtMost
       rw [Nat.succ_mul, Nat.add_comm]]
     exact Interaction.seq_blocksAtMost (atMost first)
       (Interaction.iterate_blocksAtMost atMost rounds (first + 1)) claim
-
-/-! ## Transcripts through a function -/
-
-/-- An interaction with its transcript through a function with a left inverse: it hears as the
-interaction does, ends with the changed transcript, and accepts a transcript where the
-interaction accepts the one that the inverse gives back. -/
-def Interaction.throughTranscript {Later Output : Type}
-    (interaction : Interaction Message CoinType Coin Claim Transcript Output)
-    (change : Transcript → Later) (restore : Later → Transcript) :
-    Interaction Message CoinType Coin Claim Later Output where
-  hearing claim := (interaction.hearing claim).map change
-  accepts claim later result := interaction.accepts claim (restore later) result
 
 /-! ## Nothing extracted, at an output -/
 
