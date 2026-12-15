@@ -272,5 +272,27 @@ alone, the game of soundness of the verifier that the tree's reader gives routes
 committed game of the tree provider at chunks (`QuodLibrary.Tree.treeRoute`), and the goal of
 soundness of a scheme whose generated verifier that reader gives is stated from the law, the
 author's evidence at the ideal game of the tree provider at tagged claims and the value of the
-goal's error over the deployed route (`QuodLibrary.Tree.treeGoal`). No scheme with a kind of
-oracle message instantiates it yet.
+goal's error over the deployed route (`QuodLibrary.Tree.treeGoal`), whose error at a budget is
+computed (`QuodLibrary.Tree.treeDeployed_error`): the evidence's error at the counts of the
+player that the provider's route builds, and the loss of the tree provider at the counts of its
+game.
+
+The goal of soundness of `QuodSchemes.OpenedEntry` instantiates it, and is not selected. The
+claim is a Boolean and the relation that it is true; the prover sends one oracle message, a
+vector of two naturals of the tree unit's kind of fixed vectors, and the verifier draws one
+block of two coins, a position below the length and a natural below the size `256`, asks the
+vector at the position and accepts a false claim only where the answer is the natural drawn.
+The datum computes no position from more than one coin: an expression of the datum reads no
+value of a run, and no function of the core gives a bounded value from one, so the position is
+a coin of its own. Its [statement at the scheme's
+assembly](../schemes/QuodSchemes/OpenedEntry/Soundness.lean) (`sound_holds`, at a table of the
+line's hash and the tree's hash, at most one handle and one opening of it, with the error one in
+the size at the lines asked and four more, and the tree provider's loss) takes the author's
+evidence from the record of the ideal interaction at one block, with the error one in the size,
+under the tree unit's law of its comparison; the goal's error is the error of the deployed
+route at every budget, and coverage passes on the same expression. It rests on the
+[holes](holes.md) of the law of the tree's code, the step of the tree's hash, the bound of the
+tree provider's game, the draw of slots and the bias of a slot, and the hearing and the decision
+that projection gives. A player that commits the vector of zeros and makes the false claim is
+accepted at the ideal interaction with exactly one in the size, at every position
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).

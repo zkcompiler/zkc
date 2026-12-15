@@ -34,16 +34,19 @@ committed game of the tree provider (`treeRoute`) and the goal of a scheme deplo
 provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole of the units: the
 entry rests on the step of the primitive's service at a table of two services, and the goal also on
 the bound of the tree provider's game; the transfer of the tree provider (`treeTransfer`) rests on
-no hole. The goal of a scheme deployed over the line (`goal_of_line`) is the deployed route at the
-trivial provider, and rests on one hole of the formal library, the bias of a block of slots. The
-goal of completeness of a scheme deployed over the line (`complete_of_line`) rests on no hole; where
-a slot can miss a coin (`complete_of_line_missing`), it rests on the bound of a search game whose
-referee wins only at a missing seed. -/
+no hole. The error of the deployed route of the tree provider (`treeDeployed_error`) names the
+entry and the provider's theorem, and rests on the holes that they rest on; that a scheme's
+generated verifier at the tree provider is the verifier in hand (`generated_providerInHand`,
+`table_generated`) rests on none. The goal of a scheme deployed over the line (`goal_of_line`)
+is the deployed route at the trivial provider, and rests on one hole of the formal library, the
+bias of a block of slots. The goal of completeness of a scheme deployed over the line
+(`complete_of_line`) rests on no hole; where a slot can miss a coin (`complete_of_line_missing`),
+it rests on the bound of a search game whose referee wins only at a missing seed. -/
 
 /--
 info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line,
- QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeEntry, QuodLibrary.Tree.treeGoal,
- QuodLibrary.Tree.treeRoute]
+ QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeEntry,
+ QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeRoute]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

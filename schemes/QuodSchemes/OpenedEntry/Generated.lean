@@ -1,0 +1,204 @@
+module
+
+public import QuodSchemes.OpenedEntry.Protocol
+public import QuodSchemes.OpenedEntry.Spec
+public import QuodLibrary.Tree.Goal
+public import Demonstrandum.Source.Ties
+public import Demonstrandum.Semantics.Checked.Law
+public import Demonstrandum.Bridge.Restrict
+
+/-!
+# An entry opened: the programs that projection gives
+
+The scheme's hearer and decision are the programs that projection gives of the opening, with
+what they link that they do not reach taken away. At a registry whose readers read the scheme's
+deployment with the reader of the tree provider, the scheme's verifier is the verifier in hand
+around them (`generated`, from `QuodLibrary.Tree.generated_providerInHand`), so the games of the
+scheme take a Boolean claim, bytes of a proof and the vector as the witness (`inputs`).
+
+Read at chunks, the hearer is the hearing of the opening (`hearing_same`), since it is the fold
+of the opening's hearer (`Demonstrandum.Source.hearing_code`); read as deciding, the decision
+gives what the decision fold of the opening gives (`deciding_same`, from
+`Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is fixed
+by the values heard before it (`kinds`), and it hears at most one commitment (`handlesAtMost`)
+and one value (`heardAtMost`).
+-/
+
+namespace QuodSchemes.OpenedEntry.Generated
+
+open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodSchemes.OpenedEntry.Protocol
+
+@[expose] public section
+
+/-! ## The programs that projection gives -/
+
+/-- The program that hears the opening, as projection gives it. -/
+def hearerCode : Resolved :=
+  (openingLinked.program? vocabulary (.hear true)).get (by decide +kernel)
+
+/-- The decision of the opening, as projection gives it. -/
+def decisionCode : Resolved :=
+  (openingLinked.program? vocabulary .decide).get (by decide +kernel)
+
+/-- Projection gives the hearer of the opening. -/
+theorem hearerCode_projected :
+    openingLinked.program? vocabulary (.hear true) = some hearerCode :=
+  (Option.some_get _).symm
+
+/-- Projection gives the decision of the opening. -/
+theorem decisionCode_projected : openingLinked.program? vocabulary .decide = some decisionCode :=
+  (Option.some_get _).symm
+
+/- What projection gives is read through the equations above and decided by the kernel; the
+elaborator does not compute it. -/
+attribute [local irreducible] hearerCode decisionCode
+
+theorem hearerCode_linked : hearerCode.linked vocabulary = true := by decide +kernel
+
+theorem decisionCode_linked : decisionCode.linked vocabulary = true := by decide +kernel
+
+/-- The hearer of the scheme: the projected hearer, with what it links that it does not reach
+taken away. -/
+def hearer : Resolved := hearerCode.restrict
+
+/-- The decision of the scheme, restricted alike. -/
+def decision : Resolved := decisionCode.restrict
+
+theorem hearer_checked : hearer.checked vocabulary false = true := by decide +kernel
+
+theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
+
+theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
+
+theorem decision_stopFree : decision.stopFree = true := by decide +kernel
+
+/-! ## The scheme's programs -/
+
+theorem relation_checked : relation.check = .ok () := by decide +kernel
+
+/-- The scheme's hearer is the projected hearer, restricted. -/
+theorem heard : scheme.hearer vocabulary = some hearer := by
+  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
+    Option.bind_some, ResolvedDescription.roleProgram?, hearerCode_projected, Option.map_some,
+    hearer]
+
+/-- The scheme's decision is the projected decision, restricted. -/
+theorem decided : scheme.decision vocabulary = some decision := by
+  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
+    Option.bind_some, ResolvedDescription.roleProgram?, decisionCode_projected, Option.map_some,
+    decision]
+
+/-- The verifier in hand of the scheme: the tree provider's, at one slot of one byte and two
+coins, digests of one byte, one handle and one opening, around the hearer and the decision. -/
+def verifierCode : Resolved :=
+  (providerInHand purpose 0 1 2 1 1 1 opening.signature hearer decision entries .nat length).get
+    (by decide +kernel)
+
+theorem verifierCode_inHand :
+    providerInHand purpose 0 1 2 1 1 1 opening.signature hearer decision entries .nat length =
+      some verifierCode :=
+  (Option.some_get _).symm
+
+attribute [local irreducible] verifierCode
+
+/-- **The scheme's verifier is generated**: at a registry whose readers read its deployment with
+the reader of the tree provider at one slot of one byte and two coins, digests of one byte, one
+handle and one opening, it is the verifier in hand. -/
+theorem generated {readers : List DeploymentReader}
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 2 1 1 1)) :
+    scheme.verifier vocabulary (.ofReaders readers) = some verifierCode :=
+  (generated_providerInHand scheme readers rfl found rfl rfl heard decided
+    (by decide +kernel) (by decide)).trans verifierCode_inHand
+
+/-- The games of the scheme take a Boolean claim, bytes of a proof and the vector as the
+witness, at such a registry. -/
+theorem inputs {readers : List DeploymentReader}
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 2 1 1 1)) :
+    scheme.inputs vocabulary (.ofReaders readers) =
+      some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
+  unfold CheckedScheme.inputs
+  rw [generated found]
+  decide +kernel
+
+/-! ## The programs read as the folds of the opening -/
+
+variable {I : Interpretation vocabulary}
+
+/-- The hearer of the scheme, read at chunks, is the hearing of the opening. -/
+theorem hearing_same (profile : Nat) (stated : El I.carrier .bool) :
+    (namesOf I profile hearer decision [] .bool).hearing stated =
+      openingHearing (heardChunk I profile) := by
+  show hearingOfBy I (heardChunk I profile) (meaning I hearerCode.restrict [] _) = _
+  rw [meaning_restrict_of_linked hearerCode hearerCode_linked]
+  exact (hearing_code (heardChunk I profile) openingExport.supported hearerCode_projected
+    (sizes := []) rfl stated).trans (opening_hearing _ _)
+
+/-- Read as deciding, the decision of the scheme gives what the decision fold of the opening
+gives, at every claim and transcript. -/
+theorem deciding_same (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I decision [] [claim, transcript]) =
+      decidingOf I (linkedDecision I openingLinked [] claim transcript) := by
+  unfold decision
+  rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
+  exact decision_code decisionCode_projected (sizes := []) rfl claim transcript
+
+/-! ## What the interaction at names hears -/
+
+/-- What the interaction at names hears at a place: the commitment of the kind first, and then
+nothing more. -/
+def kindAt (_ : El I.carrier .bool)
+    (before : List (Heard (List UInt8) OracleLabel (Name OracleLabel))) :
+    Option (Option OracleLabel) :=
+  match before with
+  | [] => some (some entriesLabel)
+  | _ => none
+
+/-- **The kinds of the interaction at names are fixed by place**: it hears the commitment of the
+kind, then draws its block and ends. -/
+theorem kinds (profile : Nat) :
+    (namesOf I profile hearer decision [] .bool).KindsByPlace kindAt := by
+  intro stated
+  rw [hearing_same]
+  refine ⟨some entriesLabel, rfl, fun message => ⟨fun other => ?_, ?_⟩⟩
+  · show (match heardChunk I profile handleType message with
+      | none => .reject
+      | some name => _ : Hearing _ (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)) = .reject
+    have absent : heardChunk I profile handleType message = none :=
+      heardChunk_handle I profile entriesLabel message other
+    split
+    · rfl
+    · rename_i found
+      exact absurd (absent.symm.trans found) (by simp)
+  · show Hearing.KindsByPlace Heard.kind (kindAt stated) [message]
+      (match heardChunk I profile handleType message with
+        | none => .reject
+        | some name => _ : Hearing _ (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier))
+    split
+    · trivial
+    · exact fun _ _ => rfl
+
+/-- The interaction at names hears at most one commitment, as many as the receipt keeps
+handles. -/
+theorem handlesAtMost (profile : Nat) (stated : El I.carrier .bool) :
+    ((namesOf I profile hearer decision [] .bool).hearing stated).HandlesAtMost 1 := by
+  rw [hearing_same]
+  refine ⟨fun chunk => ?_, fun label name => ⟨fun zero => absurd zero (by decide), ?_⟩⟩ <;>
+  · dsimp only
+    split
+    · trivial
+    · exact fun _ _ => trivial
+
+/-- The interaction at names hears at most one value. -/
+theorem heardAtMost (profile : Nat) (stated : El I.carrier .bool) :
+    ((namesOf I profile hearer decision [] .bool).hearing stated).heardAtMost 1 := by
+  rw [hearing_same]
+  intro message
+  dsimp only
+  split
+  · trivial
+  · exact fun _ _ => trivial
+
+end
+
+end QuodSchemes.OpenedEntry.Generated

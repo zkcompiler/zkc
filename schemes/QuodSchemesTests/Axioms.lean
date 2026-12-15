@@ -19,6 +19,13 @@ import QuodSchemes.RepeatedRound.Generated
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
+import QuodSchemes.OpenedEntry.Datum
+import QuodSchemes.OpenedEntry.Spec
+import QuodSchemes.OpenedEntry.Protocol
+import QuodSchemes.OpenedEntry.Generated
+import QuodSchemes.OpenedEntry.Evidence
+import QuodSchemes.OpenedEntry.Installation
+import QuodSchemes.OpenedEntry.Soundness
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -40,10 +47,45 @@ programs (`record`) and what reads its prover (`readable`) rest on the hole of t
 which the record is carried, as does the bound of the blocks of the hearer (`atMost`). The records
 of soundness and of completeness of a round and of the loop of rounds, the installation of the
 assembly, the admission at every count and top value that a slot holds, and the coverage at every
-count and top value rest on none. -/
+count and top value rest on none.
+
+The goal of soundness of the opened entry, at its statement at the scheme's assembly
+(`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives
+(`treeCodeLaw`), on the step of the tree's hash at a table of two services (`hash_step`) and the
+bound of the tree provider's game (`Provider.tree_bounded`), which the deployed route of the tree
+provider rests on, on the draw of slots within a ratio and the bias of a slot
+(`slotDraw_within`, `slotCoin_within`), at which the line's slots are drawn, and on the two holes
+of projection. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
+on the two holes of projection alone, through which the ideal hearing and the decision are read,
+and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
+decision; the kinds of the hearer and its bounds rest on the hole of the hearer. The law of the
+tree unit's comparison at the library's interpretation, the installation of the tree unit, the
+decision as one query, the installation of the assembly, the admission and the coverage rest on
+none. -/
 
 /--
-info: [QuodSchemes.RepeatedRound.Completeness.accepts_more,
+info: [QuodSchemes.OpenedEntry.Evidence.evidence,
+ QuodSchemes.OpenedEntry.Evidence.evidence_error,
+ QuodSchemes.OpenedEntry.Evidence.idealAcceptance_hearing,
+ QuodSchemes.OpenedEntry.Evidence.idealNames_blocks,
+ QuodSchemes.OpenedEntry.Evidence.idealNames_hearing,
+ QuodSchemes.OpenedEntry.Evidence.idealSound,
+ QuodSchemes.OpenedEntry.Evidence.ideal_accepts,
+ QuodSchemes.OpenedEntry.Evidence.ideal_accepts_iff,
+ QuodSchemes.OpenedEntry.Generated.deciding_same,
+ QuodSchemes.OpenedEntry.Generated.handlesAtMost,
+ QuodSchemes.OpenedEntry.Generated.heardAtMost,
+ QuodSchemes.OpenedEntry.Generated.hearing_same,
+ QuodSchemes.OpenedEntry.Generated.kinds,
+ QuodSchemes.OpenedEntry.Soundness.atMost,
+ QuodSchemes.OpenedEntry.Soundness.deployed_error,
+ QuodSchemes.OpenedEntry.Soundness.goalHolds,
+ QuodSchemes.OpenedEntry.Soundness.idealEvidence,
+ QuodSchemes.OpenedEntry.Soundness.law,
+ QuodSchemes.OpenedEntry.Soundness.sound_holds,
+ QuodSchemes.OpenedEntry.Soundness.stated,
+ QuodSchemes.OpenedEntry.Soundness.within,
+ QuodSchemes.RepeatedRound.Completeness.accepts_more,
  QuodSchemes.RepeatedRound.Completeness.completeHolds,
  QuodSchemes.RepeatedRound.Completeness.complete_holds,
  QuodSchemes.RepeatedRound.Completeness.decisive,

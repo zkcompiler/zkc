@@ -565,7 +565,7 @@ noncomputable def treeCodeLaw
       verify naturals claim line := sorry
 
 /-- The relation of a tagged claim: some witness is in the relation with its claim. -/
-def taggedValid (I : Interpretation v) (relation : Resolved) (naturals : List Nat)
+@[expose] def taggedValid (I : Interpretation v) (relation : Resolved) (naturals : List Nat)
     (claim witness : GroundTy) (tagged : List UInt8 × El I.carrier claim) : Prop :=
   ∃ witnessed : El I.carrier witness,
     relates I relation naturals
@@ -579,7 +579,7 @@ and the tree's queries at the tree's charge (`treeHashed`, apart from `cells`), 
 non-interactive game of the tree provider over the hearing of wire messages at tagged claims. The
 comparison that the entry takes is the law's; the relation of a tagged claim is the relation of
 its claim. -/
-noncomputable def treeEntry
+@[expose] noncomputable def treeEntry
     {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width)}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]

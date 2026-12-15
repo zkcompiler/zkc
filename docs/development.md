@@ -24,7 +24,7 @@ a binary hash tree as code, with the reader of its deployments over the line.
 | `QuodLibrary.Tree.Spec` | the meanings of the unit's functions, the unit's record, with or without the reader of the tree provider's deployments, and the two hashes as one random function from the bytes of a leaf or two digests to a digest, at two ports of one service |
 | `QuodLibrary.Tree.Law` | the theory's hash of a tree answered by the unit's two operations, and the law of the check of a path at an installation of the unit, which a valid library that holds the unit gives: where the position is below two to the depth, the theory's path from the bytes of the leaf and the siblings reversed, compared with the root, and otherwise false with nothing asked; proved, by the theory's path as a climb from the leaf and a loop whose every round climbs one level as that climb |
 | `QuodLibrary.Tree.Compiled` | the tree provider of the theory at chunks (a plain value is a chunk, as on the line; a leaf is the format of an item at the profile, a commitment a digest; an opening is written as a chunk one to one, by an encoding of the opening as a natural, and read back; the code's value of an opening read as the theory's opening; a label's tree at the depth of its sequence, a leaf answered by the item that its bytes are the format of); the interaction at names of a hearer and a decision of code, which hears chunks and reads each at the type of its node, and a commitment as a handle of its label; what the hearing under the receipt gives read back as a transcript of the compiled interaction (nothing where a handle of the transcript names no handle made, or a value is no opening); the hearing of wire messages of a hearing of code, its hearing over chunks with what it gives read back and a rejection where it reads back as nothing; the interaction at names and the hearing of wire messages at tagged claims, the drawing of the line's slots at a bound given, and the root of the line of the verifier in hand, which is the line's verifier inside it; the law of the tree's code: the hearing of wire messages reads the compiled hearing by position and one to one, and the run of the verifier in hand does not reject at most as often as the compiled interaction is accepted over the hearing of wire messages and the line (the comparison that the entry at two services takes); the entry of the verifier at two services into the non-interactive game over the hearing of wire messages, over a law alone, and the route from the game of soundness of the verifier to the committed game of the tree provider, the entry followed by the route of the law's reading. The law at the verifier that the reader gives, checked and unable to stop, where the line's service is the line's hash, the line writes at the root of the verifier, the kinds that the stage's interaction at names hears are fixed by place, it hears at most as many commitments as the receipt keeps handles, the formats accept nothing but what they write and the format of an item reads back what it writes, is a hole |
-| `QuodLibrary.Tree.Goal` | the goal of soundness of a scheme deployed at the tree provider over the line: the context of the tree provider's game at tagged claims; the transfer of the tree provider at chunks, the route of the law's reading onto the committed game and then the route of a provider all of whose labels extract to the ideal game and the provider's game at one opening, on no hole; and the statement of a goal of soundness of a scheme whose generated verifier the tree's reader gives, from the law of the tree's code, the author's evidence at the ideal game of the tree provider at tagged claims, a bound of the openings and the depth of each label, and the value of the goal's error over the deployed route |
+| `QuodLibrary.Tree.Goal` | the goal of soundness of a scheme deployed at the tree provider over the line: that a scheme's generated verifier at a registry whose reader of its deployment is the tree's is the verifier in hand, and that the deployments of a table's assembly give it, on no hole; the context of the tree provider's game at tagged claims; the transfer of the tree provider at chunks, the route of the law's reading onto the committed game and then the route of a provider all of whose labels extract to the ideal game and the provider's game at one opening, on no hole; the error of the deployed route at a budget, the evidence's error at the counts of the extracting player and the tree provider's loss at the counts of its game; and the statement of a goal of soundness of a scheme whose generated verifier the tree's reader gives, from the law of the tree's code, the author's evidence at the ideal game of the tree provider at tagged claims, a bound of the openings and the depth of each label, and a value of the goal's error at least that error |
 | `QuodLibrary.Tree.Serving` | the reader's serving read in the theory: every label that a vocabulary admits of a kind of fixed vectors is a label of the serving of the kind's vectors (`Demonstrandum.servesItems`), with the depth of its tree the depth that the code is written at, the least depth whose tree holds the length; so every label of a kind that the tree's reader serves, and every label of a kind that a deployment chooses the tree for at a registry whose reader of it is the tree's and serves its kinds, is served there; proved |
 
 ## Prerequisites
@@ -380,6 +380,30 @@ the tests prove it at one round and the size four. The error of soundness is the
 rounds each at one in the size, at most one half where twice their number is at most the size;
 the error of completeness is the queries and the rounds each at the share of a slot that misses a
 challenge, zero at every size that is a power of two.
+
+In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
+oracle message of the tree unit's kind of fixed vectors, a vector of two naturals, and draws one
+block of two coins, a position below the length and a natural below the size, and whose decision
+asks the vector at the position and accepts where the claim is true or the answer is the natural
+drawn. The datum computes no position from more than one coin, since no expression reads a
+value of a run and no function of the core gives a bounded value from one, so the position is a
+coin of its own. `Spec` fixes the checked scheme deployed at the tree provider over the line at
+one handle and one opening, its goal of soundness, whose error is one in the size at the lines
+asked and four more and the tree provider's loss, the library of the transport unit, the tree
+unit with the reader of the tree provider's deployments and a unit of the kind, the assembly of
+two services, the line's hash and the tree's hash, and the statement over the assembly's
+registry. `Protocol` gives the decision of code as one query of the vector at the position,
+under the tree unit's comparison as its law. `Generated` writes out the hearer and the decision
+that projection gives, the verifier that the tree's reader gives over them, the kinds of the
+hearer fixed by place and its bounds of handles and blocks. `Evidence` gives the hearing of the
+ideal interaction at names in closed form, the decision's acceptance there exactly at a true
+claim or a guess, the record of soundness at one block with the error one in the size, and the
+route from the ideal game of the tree provider at tagged claims with its error. `Installation`
+proves the installation of the assembly at a table of the two services, the admission and the
+coverage of the goal. `Soundness` proves the goal through the tree's goal and its statement at
+the scheme's assembly, with the goal's error equal to the error of the deployed route at every
+budget. The tests show the player that commits zeros accepted with exactly one in the size, and
+that the goal's error cannot leave out the tree provider's loss.
 
 ### Open declarations
 
