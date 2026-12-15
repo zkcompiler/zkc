@@ -1,25 +1,24 @@
 module
 
-public import Quod.Description.Hears
-public import Quod.Description.Linked
+public import Quod.Description.Hearer
 public import Quod.Datum.Ground
 
 /-!
-# The demand of coins of a hearer
+# The demand of coins of the public verifiers
 
-A fold of the hearer (`Hears.demands`): how many coins of which type the public verifier draws
-in each maximal run of coins, at the naturals of a run, with no program and no hearing. A run
-is closed by what the hearer hears; a call continues the run that is open, since a child's
+A fold of the view of the public verifiers (`Local.demands`): how many coins of which type they
+draw in each maximal run of coins, at the naturals of a run, with no program and no hearing. A
+run is closed by what the verifiers hear; a call continues the run that is open, since a child's
 first coin is drawn where its parent's are and the child hears in the parent's place; a branch
 is read at each of its arms and the arms are joined, each count at its most of the arms'; a
-loop is read at each of its rounds, at the naturals of the round. So the demand is a bound of
-every path of the hearer at those naturals: on each path, each run has at most `each` coins of
-a type and at most `widest` coins, and there are at most `runs` runs. It is exact on a hearer
-with no branch.
+loop is read at each of its rounds, at the naturals of the round; a public computation and a
+told check draw nothing. So the demand is a bound of every path of the verifiers at those
+naturals: on each path, each run has at most `each` coins of a type and at most `widest` coins,
+and there are at most `runs` runs. It is exact on a view with no branch.
 
-The fold is none where the hearer does not stand at the naturals: a loop bound or a natural of
-a call out of scope, a protocol slot with no linked child, a child with no hearer. Its hearing
-rejects there.
+The fold is none where the verifiers do not stand at the naturals: a loop bound or a natural of
+a call out of scope, a protocol slot with no linked child, a step of a group that does not only
+hear (`Description.passive`). Their hearing rejects there.
 -/
 
 namespace Quod.Datum
@@ -56,9 +55,9 @@ def CoinCount.of (type : GroundTy) : CoinCount → Nat
 def CoinCount.total (coins : CoinCount) : Nat :=
   coins.foldl (fun sum (_, count) => sum + count) 0
 
-/-- The demand of coins of a hearer so far. -/
+/-- The demand of coins of the public verifiers so far. -/
 structure Demand where
-  /-- The coins of the run still open: drawn since the hearer last heard. -/
+  /-- The coins of the run still open: drawn since the verifiers last heard. -/
   current : CoinCount := []
   /-- For each type, the most coins of it in one run closed so far. -/
   each : CoinCount := []
@@ -84,12 +83,12 @@ def Demand.join (first second : Demand) : Demand :=
   { current := first.current.join second.current, each := first.each.join second.each,
     widest := max first.widest second.widest, runs := max first.runs second.runs }
 
-/-- What a linked child's hearer does to the demand, at its naturals (the instance's, then the
-description's own); none where it does not stand at them. -/
+/-- What the public verifiers of a linked child do to the demand, at its naturals (the
+instance's, then the description's own); none where they do not stand at them. -/
 abbrev ChildDemand := List Nat → Demand → Option Demand
 
-/-- Where the demand of a hearer is read: its naturals, its families at the naturals of its
-instance, and the demand of each linked child's hearer, in the order of the protocol slots. -/
+/-- Where the demand of a view is read: its naturals, its families at the naturals of its
+instance, and the demand of each linked child, in the order of the protocol slots. -/
 structure DemandPlace where
   naturals : List Nat
   families : List (List Nat → GroundTy)
@@ -97,38 +96,42 @@ structure DemandPlace where
 
 mutual
 
-/-- The demand after a step of a hearer. -/
-def Hears.demandOne (place : DemandPlace) : Hears → List Nat → Demand → Option Demand
+/-- The demand after a local step of the public verifiers. -/
+def Local.demand (place : DemandPlace) : Local → List Nat → Demand → Option Demand
   | .hear _, _, demand => some demand.close
   | .hearHandle _ _, _, demand => some demand.close
   | .draw type, indices, demand =>
     some (demand.draw (type.eval place.naturals place.families indices))
-  | .branch _ _ arms, indices, demand => Hears.demandArms place arms indices demand
-  | .loop bound body, indices, demand => do
+  | .shared _, _, demand => some demand
+  | .check _ _ _, _, demand => some demand
+  | .branch _ _ _ _ arms, indices, demand => LocalBlock.demandArms place arms indices demand
+  | .loop bound _ _ (.mk body _), indices, demand => do
     let count ← Size.at? place.naturals indices bound
     (List.range count).foldlM (init := demand) fun before round =>
-      Hears.demands place body (round :: (count - round - 1) :: indices) before
-  | .call protocol naturals _ _ _, indices, demand => do
+      Local.demands place body (round :: (count - round - 1) :: indices) before
+  | .invoke protocol naturals _ _ _ _ _ _ _, indices, demand => do
     let child ← place.children[protocol]?
     let sizes ← naturals.mapM (Size.at? place.naturals indices)
     child sizes demand
+  | .given _, _, _ | .say _ _, _, _ | .sayHandle _ _ _, _, _ | .sendTo _ _ _ _, _, _
+  | .receiveFrom _ _ _, _, _ | .pass _, _, _ | .own _, _, _ | .perform _ _ _ _, _, _ => none
 
-/-- The demand after steps in order. -/
-def Hears.demands (place : DemandPlace) : List Hears → List Nat → Demand → Option Demand
+/-- The demand after local steps in order. -/
+def Local.demands (place : DemandPlace) : List Local → List Nat → Demand → Option Demand
   | [], _, demand => some demand
   | step :: rest, indices, demand => do
-    let after ← Hears.demandOne place step indices demand
-    Hears.demands place rest indices after
+    let after ← step.demand place indices demand
+    Local.demands place rest indices after
 
 /-- The demand after a branch: each arm read from the same demand, and the arms joined. A
 branch with no arm rejects, and draws nothing more. -/
-def Hears.demandArms (place : DemandPlace) :
-    List (List Hears) → List Nat → Demand → Option Demand
+def LocalBlock.demandArms (place : DemandPlace) :
+    List LocalBlock → List Nat → Demand → Option Demand
   | [], _, demand => some demand
-  | [arm], indices, demand => Hears.demands place arm indices demand
-  | arm :: rest, indices, demand => do
-    let first ← Hears.demands place arm indices demand
-    let others ← Hears.demandArms place rest indices demand
+  | [.mk arm _], indices, demand => Local.demands place arm indices demand
+  | .mk arm _ :: rest, indices, demand => do
+    let first ← Local.demands place arm indices demand
+    let others ← LocalBlock.demandArms place rest indices demand
     pure (first.join others)
 
 end
@@ -137,20 +140,20 @@ end
 
 mutual
 
-/-- What the hearer of a linked description does to the demand, at its naturals (the
-instance's, then the description's own), where each call is read at the linked child's
-hearer. None where the description has no hearer. -/
+/-- What the public verifiers of a linked description do to the demand, at its naturals (the
+instance's, then the description's own), where each call is read at the linked child. None
+where the verifiers do not only hear. -/
 def linkedDemand : ResolvedDescription → ChildDemand
   | .mk d n families _ _ _ protocols => fun given demand =>
     let own := given.take n
     let place : DemandPlace :=
       ⟨given.drop n, families.map (Ty.family own [] []), linkedDemands own protocols⟩
-    match d.hearer with
-    | .ok steps => Hears.demands place steps [] demand
-    | .error _ => none
+    match d.passive, d.view d.signature.verifiers with
+    | .ok _, .ok view => Local.demands place view.body.steps [] demand
+    | _, _ => none
 
-/-- The demand of the linked children's hearers, each with its leading naturals at the
-naturals of the instance that links it. -/
+/-- The demand of the linked children, each with its leading naturals at the naturals of the
+instance that links it. -/
 def linkedDemands (own : List Nat) :
     List (ResolvedDescription × List Size) → List ChildDemand
   | [] => []
@@ -163,7 +166,7 @@ def linkedDemands (own : List Nat) :
 end
 
 /-- **The demand of coins** of the public verifier of a linked description at its naturals:
-the fold of its hearer from no coin, with the last run closed. -/
+the fold of their view from no coin, with the last run closed. -/
 def ResolvedDescription.demand (root : ResolvedDescription) (naturals : List Nat) :
     Option Demand :=
   (linkedDemand root naturals ⟨[], [], 0, 0⟩).map Demand.close

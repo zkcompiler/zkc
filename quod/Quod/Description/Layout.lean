@@ -20,7 +20,7 @@ namespace Quod.Datum
 
 /-! ## Why a description has no code -/
 
-/-- Why a description has no program for a set of roles, no decision or no hearer. -/
+/-- Why a description has no program for a set of roles, or no decision. -/
 inductive ProjectError where
   /-- Typing refuses the description: code is generated from its layout only. -/
   | untyped (refusal : CheckError)
@@ -39,10 +39,6 @@ inductive ProjectError where
   | call (protocol : Nat)
   /-- A block yields another number of values than its place takes. -/
   | results
-  /-- The view of the public verifier has no hearer: it does what a hearer cannot do. -/
-  | unheard (refusal : CheckError)
-  /-- The hearer is asked without its claim, and reads it. -/
-  | readsClaim
   deriving DecidableEq
 
 /-- A role of a description of `count` roles. -/
