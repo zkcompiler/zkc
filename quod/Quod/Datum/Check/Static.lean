@@ -23,6 +23,9 @@ inductive CheckError where
   | role (what : String)
   /-- A key of the core declarations is declared again. -/
   | core (key : Key)
+  /-- The name of a handle is read, or a handle is made, where the body is not that of a
+  package's operation of the handle's kind. -/
+  | provider (what : String)
   deriving DecidableEq
 
 /-- Whether two results of a check are the same is decided. -/
@@ -46,6 +49,15 @@ structure Place where
   /-- Whether the code is read by a statement only: it may then call a function that nothing
   implements. -/
   statement : Bool
+  /-- The kind of oracle message that the body provides: the body of a package's operation of
+  a kind provides that kind, and every other body provides none. Only there may the body
+  read the name of a handle of the kind and make one from a name. -/
+  provides : Option Key
+
+/-- The kind of an operation of a kind of oracle message; none for a declared operation. -/
+def OperationKey.kind? : OperationKey → Option Key
+  | .ofKind kind _ => some kind
+  | .declared _ => none
 
 /-- The arities of the families of a place. -/
 def Place.arities (place : Place) : List Nat := place.families.map (·.arity)

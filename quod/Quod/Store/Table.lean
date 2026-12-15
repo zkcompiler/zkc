@@ -16,6 +16,10 @@ dependencies are recovered from their certificates. For a description this inclu
 every protocol slot, before any choice of roles. Definitions and packages have no
 such slots.
 
+A package that makes handles passes its check as an item, but is not bound: code in hand
+that held it would not be checked code (`ResolvedPackage.checked`), and the binding is
+refused with the error of a provider's expression.
+
 The assembly functions consume a walk. Their binding guarantees are conditional
 on that walk coming from the store at the requested root.
 -/
@@ -147,12 +151,15 @@ private def bind (table : Table v statement) (name : Digest) (item : Linked) :
     else throw (.bindings name)
   | .package code holds checks =>
     unless item.protocols.isEmpty do throw (.protocols name)
-    if ok : fits code.toHeader then
-      return .packageOf ⟨.mk code item.naturals item.families item.interfaces
-        definitions providers, by
-          simp only [ResolvedPackage.checked, Bool.and_eq_true]
-          exact ⟨⟨⟨⟨holds, checks⟩, ok⟩, slots_checked slots⟩, packages_checked packages⟩⟩
-    else throw (.bindings name)
+    if plain : code.makesNoHandle then
+      if ok : fits code.toHeader then
+        return .packageOf ⟨.mk code item.naturals item.families item.interfaces
+          definitions providers, by
+            simp only [ResolvedPackage.checked, Bool.and_eq_true]
+            exact ⟨⟨⟨⟨⟨holds, checks⟩, plain⟩, ok⟩, slots_checked slots⟩,
+              packages_checked packages⟩⟩
+      else throw (.bindings name)
+    else throw (.code name (.provider "handle"))
   | .description d holds checks =>
     if mode : statement = false then
       let protocols ← item.protocols.mapM (useEdge (getProtocol table))
@@ -329,8 +336,10 @@ private theorem Valid.binding (valid : Valid store table) {item : Linked} {node 
     split at done
     · rename_i allowed
       have closed : item.protocols = [] := by simpa using allowed
-      split at done <;> cases done
-      exact Provides.bind raw openItem closed calls uses
+      split at done
+      · split at done <;> cases done
+        exact Provides.bind raw openItem closed calls uses
+      · cases done
     · contradiction
   | description =>
     dsimp only at done
@@ -593,7 +602,7 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
     cases expected with
     | @bind _ item body slots packages found source closed calls uses =>
       simp only [ResolvedPackage.checked, Bool.and_eq_true] at checks
-      obtain ⟨⟨⟨⟨holds, checked⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
+      obtain ⟨⟨⟨⟨⟨holds, checked⟩, plain⟩, fits⟩, slotChecks⟩, packageChecks⟩ := checks
       obtain ⟨slotNodes, loadSlots⟩ := slots_of_bindings calls slotChecks
       obtain ⟨packageNodes, loadPackages⟩ := packages_of_bindings uses packageChecks
       let openItem : Node v statement := .package body holds checked
@@ -604,7 +613,7 @@ private theorem Corresponds.step {node : Node v statement} (expected : Correspon
       obtain ⟨_, readSlots, slotsEq⟩ := loadSlots table slotsHere
       obtain ⟨_, readPackages, packagesEq⟩ := loadPackages table packagesHere
       simp only [finish, bind, closed, List.isEmpty_nil, ↓reduceIte, openHere openItem source,
-        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, fits,
+        readSlots, readPackages, Bind.bind, Except.bind, openItem, slotsEq, packagesEq, plain, fits,
         ↓reduceDIte]
       rfl
 

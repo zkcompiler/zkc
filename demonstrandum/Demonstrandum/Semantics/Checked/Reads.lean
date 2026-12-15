@@ -230,6 +230,29 @@ theorem reads_sequence {length : Nat} {item : Fin length → GroundTy} {value : 
       exact absurd other size
   | _ => exact ⟨fun reads => absurd reads Bool.false_ne_true, fun ⟨_, same, _⟩ => (nomatch same)⟩
 
+/-- A value reads at a handle type exactly where it is a handle of that kind at those naturals
+and types, whatever its name. -/
+theorem reads_handle {kind : Key} {naturals : List Nat} {types : List GroundTy}
+    {value : Val I.carrier} :
+    Reads I (.handle kind naturals types) value ↔
+      ∃ name, value = .handle kind naturals types name := by
+  cases value with
+  | handle found sizes held name =>
+    change (if found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true then
+      some (⟨name⟩ : Handle kind naturals types) else none).isSome = true ↔ _
+    constructor
+    · intro reads
+      by_cases same : found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true
+      · obtain ⟨rfl, rfl, types⟩ := same
+        exact ⟨name, by rw [GroundTy.eq_of_sameAll _ _ types]⟩
+      · rw [ite_eq_right same] at reads
+        exact absurd reads Bool.false_ne_true
+    · rintro ⟨_, same⟩
+      cases same
+      rw [ite_eq_left ⟨rfl, rfl, GroundTy.sameAll_self _⟩]
+      rfl
+  | _ => exact ⟨fun reads => absurd reads Bool.false_ne_true, fun ⟨_, same⟩ => (nomatch same)⟩
+
 /-- Values read at types exactly where they are as many and each reads at its type. -/
 theorem readsAll_iff_forall₂ {types : List GroundTy} {values : List (Val I.carrier)} :
     ReadsAll I types values ↔ List.Forall₂ (Reads I) types values := by

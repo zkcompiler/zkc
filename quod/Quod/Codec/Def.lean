@@ -62,6 +62,9 @@ def Expression.write : Expression → List UInt8
   | .project source position => writeNatural 5 ++ writeNatural source ++ writeNatural position
   | .inject position payload => writeNatural 6 ++ writeNatural position ++ writeNatural payload
   | .sequence items => writeNatural 7 ++ writeList writeNatural items
+  | .handleName handle => writeNatural 8 ++ writeNatural handle
+  | .namedHandle kind statics name =>
+    writeNatural 9 ++ kind.write ++ statics.write ++ writeNatural name
 
 /-- The canonical bytes of an exit. -/
 def Exit.write : Exit → List UInt8
@@ -197,6 +200,11 @@ def Expression.read : Reader Expression := do
     let position ← Bytes.natural
     return .inject position (← Bytes.natural)
   | 7 => .sequence <$> list Bytes.natural
+  | 8 => .handleName <$> Bytes.natural
+  | 9 => do
+    let kind ← Key.read
+    let statics ← StaticArgs.read
+    return .namedHandle kind statics (← Bytes.natural)
   | tag => throw (.unknownTag "expression" tag)
 
 /-- An exit. -/

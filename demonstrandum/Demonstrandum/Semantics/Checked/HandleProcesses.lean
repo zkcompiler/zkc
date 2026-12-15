@@ -118,6 +118,7 @@ theorem fromList {f : List (Val c) → Val c}
 theorem expression {expr : Expression} {val : Val I.carrier}
     (fits : WellBound whereAt env)
     (checked : whereAt.checkExpression n ctx t expr = .ok ())
+    (plain : expr.makesHandle = false)
     (ok : Knows P vs) (run : evalExpression I env ns is vs expr = .ok val) :
     Known P val := by
   cases expr <;> rw [evalExpression] at run
@@ -155,6 +156,10 @@ theorem expression {expr : Expression} {val : Val I.carrier}
     exact keep
   case sequence =>
     exact fromList (f := fun xs => .sequence xs.toArray) ok (fun _ h => h) run
+  case handleName =>
+    split at run <;> cases run
+    trivial
+  case namedHandle => cases plain
 
 end
 
@@ -307,25 +312,66 @@ theorem invoke (prep : Prepared P whereAt env) (ok : Knows P vs) :
       (ok.atPositions (some_of_inScope inputs))
   next => exact .exit
 
-theorem Complies.run {h : PackageHandler I} (ready : Answers P h)
-    (used : Complies P post p) (s : Val I.carrier) (state : Known P s) :
-    Complies P (fun result => post result.1 ∧ Known P result.2)
+/-- What a package's handler owes the code under it, for a predicate of permitted names,
+under an invariant of its state: asked an operation with arguments that hold permitted names
+only, from a state that holds permitted names only and where the invariant holds, its answer
+performs requests that hold permitted names only, and gives a reply and a state that hold
+permitted names only, the state again one where the invariant holds. A package whose bodies
+make handles owes that every name that they make is permitted wherever the invariant holds;
+a unit proves it of its package. A handler that answers within the predicate (`Answers`)
+owes it under no invariant (`Answers.owes`). -/
+def Owes (P : OracleLabel → Nat → Prop) (invariant : Val I.carrier → Prop)
+    (h : PackageHandler I) : Prop :=
+  ∀ a : Operation I, Knows P (encodeAll I.carrier _ a.arguments) →
+    ∀ s, Known P s → invariant s → Complies P (fun result =>
+      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2 ∧ invariant result.2)
+      ((h a).run s)
+
+theorem Answers.owes {h : PackageHandler I} (ready : Answers P h) :
+    Owes P (fun _ => True) h :=
+  fun a arguments s state _ => (ready a arguments s state).mono fun _ kept =>
+    ⟨kept.1, kept.2, trivial⟩
+
+/-- **Code under a package that owes the predicate complies**: run under the package from a
+state that holds permitted names only and where the invariant holds, a process that complies
+gives its value, and a last state that holds permitted names only and where the invariant
+holds; every request that reaches past the package holds permitted names only. -/
+theorem Complies.runOwed {h : PackageHandler I} {invariant : Val I.carrier → Prop}
+    (owes : Owes P invariant h) (used : Complies P post p) (s : Val I.carrier)
+    (state : Known P s) (holds : invariant s) :
+    Complies P (fun result => post result.1 ∧ Known P result.2 ∧ invariant result.2)
       ((simulateQ (underPackage I h) p).run s) := by
   induction p using OracleComp.inductionOn generalizing s with
-  | pure => exact Complies.done ⟨used, state⟩
+  | pure => exact Complies.done ⟨used, state, holds⟩
   | query_bind q k ih =>
     rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
     cases q with
     | inl a =>
-      exact (ready a used.1 s state).bind (fun r hr => ih _ (used.2 r.1 hr.1) r.2 hr.2)
+      exact (owes a used.1 s state holds).bind
+        (fun r hr => ih _ (used.2 r.1 hr.1) r.2 hr.2.1 hr.2.2)
     | inr e =>
       change Complies P _ ((liftM (liftM ((signature I).query (.inr e)) :
         Process I (control.Range e)) : StateT (Val I.carrier) (Process I) _).run s >>= _)
       rw [StateT.run_monadLift, bind_assoc]
       exact trivial
 
-theorem running {p : Process I (Val I.carrier)}
-    (prep : Prepared P whereAt env) (ok : Knows P vs) (body : Complies P (Known P) p) :
+theorem Complies.run {h : PackageHandler I} (ready : Answers P h)
+    (used : Complies P post p) (s : Val I.carrier) (state : Known P s) :
+    Complies P (fun result => post result.1 ∧ Known P result.2)
+      ((simulateQ (underPackage I h) p).run s) :=
+  (Complies.runOwed ready.owes used s state trivial).mono fun _ kept => ⟨kept.1, kept.2.1⟩
+
+/-- **A body under a package that owes complies**: where the package at the position, installed
+at values that hold permitted names only, owes the predicate under an invariant, and the
+invariant holds of the value that the run starts the package's state from, a body that
+complies gives, under the package, the pair of its value and the last state, which hold
+permitted names only. The invariant at the start is the caller's: it is no part of the check
+of code. -/
+theorem runningOwed {p : Process I (Val I.carrier)} {invariant : Val I.carrier → Prop}
+    (owes : ∀ install sizes found h, env.packages[pos]? = some install → Knows P found →
+      install sizes found = .ok h → Owes P invariant h)
+    (initial : ∀ s, vs[st]? = some s → invariant s)
+    (ok : Knows P vs) (body : Complies P (Known P) p) :
     Complies P (Known P) (runMeaning env ns is vs pos given args st p) := by
   unfold runMeaning
   split
@@ -336,11 +382,19 @@ theorem running {p : Process I (Val I.carrier)}
     obtain ⟨_, start, rest⟩ := ok_of_bind rest
     obtain ⟨_, installed, final⟩ := ok_of_bind rest
     cases final
-    have ready := prep.packages _ (List.mem_of_getElem? (some_of_inScope found)) _ _ _
-      (ok.atPositions (some_of_inScope params)) installed
-    exact (body.run ready _ (ok.part (some_of_inScope start))).map
-      fun r hr => ⟨hr.1, hr.2, trivial⟩
+    have ready := owes _ _ _ _ (some_of_inScope found) (ok.atPositions (some_of_inScope params))
+      installed
+    exact (body.runOwed ready _ (ok.part (some_of_inScope start))
+      (initial _ (some_of_inScope start))).map fun r hr => ⟨hr.1, hr.2.1, trivial⟩
   next => exact .exit
+
+theorem running {p : Process I (Val I.carrier)}
+    (prep : Prepared P whereAt env) (ok : Knows P vs) (body : Complies P (Known P) p) :
+    Complies P (Known P) (runMeaning env ns is vs pos given args st p) :=
+  runningOwed (invariant := fun _ => True)
+    (fun _ _ _ _ here params installed =>
+      (prep.packages _ (List.mem_of_getElem? here) _ _ _ params installed).owes)
+    (fun _ _ => trivial) ok body
 
 end
 

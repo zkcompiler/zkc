@@ -37,13 +37,22 @@ a state that may have ended, though the two give one value: the code that is pri
 definition does the rounds that the definition says, and a search that succeeds at its third
 round does three.
 
-SKELETON: the data is real. Owed: canonical bytes; the code that provides a kind of oracle
-message. A package may list the operations of a kind, but a handle is opaque to code, so no
-body can make the handle that the send of a kind returns: how a kind is committed is no
-code that a scheme reaches, and two commitments of one kind are not told apart by what
-`verify` reaches. The provider's own expressions (a handle from a name and back) belong to
-the body of a package that provides the kind and to no other code, and the interpreter has
-to refuse them elsewhere.
+A handle is opaque to code, except to the code that provides its kind. Two expressions are
+the provider's own: the name of a handle in scope, a natural (`Expression.handleName`), and
+the handle of a kind that a natural in scope names (`Expression.namedHandle`). Only the body
+of a package's operation of that kind may write either: the check refuses them at every other
+place, with an error of their own, and the interpreter gives a fault at a value of another
+form. So a kind is committed by the code of the package that provides it, and every other
+body holds only the handles that it was given.
+
+SKELETON: the data is real, and so are its canonical bytes and their reader
+(`Quod.Codec.Def`). Code in hand that holds a package that makes handles is not checked code,
+and a store does not bind such a package; what the package owes for the code under it to hold
+only permitted handles is stated (`Demonstrandum.Provenance.Owes`), and a run under a package
+that owes complies (`Demonstrandum.Provenance.runningOwed`). Owed: a provider of a kind in
+the library, with its proof of what it owes; the law of checked code at code in hand that
+holds such a package, where what the package owes is asked of the state that the code starts
+it from; the printing of the two expressions, which waits on the printer.
 -/
 
 namespace Quod.Datum
@@ -145,6 +154,13 @@ inductive Expression where
   /-- A value of a variant: the case by position, and its payload. -/
   | inject (position : Nat) (payload : Nat)
   | sequence (items : List Nat)
+  /-- The name of a handle in scope: the natural that names its message. Only the body of a
+  package's operation of the handle's kind may read it. -/
+  | handleName (handle : Nat)
+  /-- The handle of a kind at static arguments that a natural in scope names. The binder's
+  type is the handle's type at them, as a function's result is its declared type at its
+  static arguments. Only the body of a package's operation of that kind may make one. -/
+  | namedHandle (kind : Key) (statics : StaticArgs) (name : Nat)
 
 /-- The two exits of a run. Neither is an operation: no package provides one, and nothing is
 answered to one. A run ends at an exit, with the exit as its outcome. An exit binds a value of
@@ -239,6 +255,8 @@ def Expression.rename {m : Type → Type} [Monad m] (rename : Nat → m Nat) :
   | .project source position => (.project · position) <$> rename source
   | .inject position payload => .inject position <$> rename payload
   | .sequence items => .sequence <$> items.mapM rename
+  | .handleName handle => .handleName <$> rename handle
+  | .namedHandle kind statics name => .namedHandle kind statics <$> rename name
 
 /-- What a definition, a package and a description share. -/
 structure Header where

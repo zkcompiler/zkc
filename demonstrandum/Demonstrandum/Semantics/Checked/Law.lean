@@ -264,7 +264,8 @@ private theorem fits_instance (header : Header) (count : Nat) (statement : Bool)
     (packageLaws :
       ∀ entry ∈ packages, PackageSafe I [] [] entry.1.signature (packageMeaning I entry.1))
     (naturals : List Nat) (naturalsCount : naturals.length = count) :
-    Fits I ⟨header.vocabulary, count, header.families, header.slots, header.packages, statement⟩
+    Fits I ⟨header.vocabulary, count, header.families, header.slots, header.packages, statement,
+      none⟩
       interfaces
       ⟨families.map (Ty.family own [] []), meanings I own slots, packageMeanings I own packages⟩
       naturals := by
@@ -434,7 +435,7 @@ theorem packageMeaning_safe (statement : Bool) (code : ResolvedPackage)
   match code, checked with
   | .mk package count families interfaces slots packages, checked => by
     simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
+    obtain ⟨⟨⟨⟨⟨holds, passes⟩, _⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
     exact packageMeaning_safe_of_fillers I statement package count families interfaces slots
       packages (ok_of_passed passes) fitted holds
       (meanings_safe statement slots slotsChecked)

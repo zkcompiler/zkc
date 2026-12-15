@@ -241,6 +241,43 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
       rw [same]
       exact valueReads
     · nomatch checked
+  | .handleName handle, checked => by
+    simp only [Place.checkExpression] at checked
+    split at checked
+    · nomatch checked
+    · rename_i provided kind sizes types _ handleType
+      have isNatural : type = .nat := by
+        simpa using holds_of_firstRefused _ checked (type == .nat, .type "name") (by simp)
+      obtain ⟨value, located, valueReads⟩ := typed.at I handle
+        ((Ty.handle kind sizes types).eval naturals environment.families indices)
+        (by simp [groundAll, handleType])
+      obtain ⟨name, rfl⟩ := (reads_handle I).mp valueReads
+      simp only [evalExpression, located, EndsWell]
+      rw [isNatural]
+      exact reads_encode I .nat name
+    · nomatch checked
+  | .namedHandle kind statics name, checked => by
+    simp only [Place.checkExpression] at checked
+    have rules := holds_of_firstRefused _ checked
+    have formed := Vocabulary.wellScoped_of_forms (rules (place.scopes indices.length
+      (.handle kind statics.naturals statics.families), .scope "handle") (by simp))
+    have naturalsScoped :
+        statics.naturals.all (·.wellScoped naturals.length indices.length) = true := by
+      rw [fits.naturals]
+      simp only [Ty.wellScoped, Bool.and_eq_true] at formed
+      exact formed.1
+    have isHandle : type = .handle kind statics.naturals statics.families := by
+      simpa using rules (type == .handle kind statics.naturals statics.families,
+        .type "handle") (by simp)
+    have named : context[name]? = some .nat := by
+      simpa using rules (context[name]? == some .nat, .type "named") (by simp)
+    obtain ⟨value, located, valueReads⟩ := typed.at I name .nat
+      (by simp [groundAll, named, Ty.eval])
+    obtain ⟨number, rfl⟩ := (reads_nat I).mp valueReads
+    simp only [evalExpression, mapM_sized_of_wellScoped naturals indices statics.naturals
+      naturalsScoped, bind, Except.bind, located, EndsWell]
+    rw [isHandle]
+    exact (reads_handle I).mpr ⟨number, by simp only [Ty.evalAll_eq_map]⟩
 
 /-- A checked expression, at values that read at the types in scope: no fault, and a value
 that reads at the type that the expression is bound at. -/
