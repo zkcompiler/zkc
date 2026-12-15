@@ -47,7 +47,7 @@ state restoration of a number of openings of the same commitments, with a contex
 commitments and the number as the claim: a player wins where an accepted table answers a
 position of an extracting label otherwise than the payload extracted at its declaration, or
 where accepted tables answer a commitment of a binding label and no one payload agrees with
-all of them. Nothing of the
+all of them (`Provider.gameVerdict`). Nothing of the
 provider's game mentions an interaction. A provider's theorem (`ProviderTheorem`) is a route
 from its game to problems: to none with a bound (a hash), or to a named problem.
 
@@ -504,6 +504,24 @@ def Provider.Broken (P : Provider prim Plain Label CoinType Coin Position Reply 
       ∀ payload : Payload entry.1, ∃ answers ∈ accepted, ∃ position reply,
         answers entry.1 entry.2 position = some reply ∧ reply ≠ P.read entry.1 payload position
 
+omit [DecidableEq Plain] [∀ label, DecidableEq (Payload label)]
+  [∀ type, SampleableType (Coin type)] in
+/-- The verdict of the provider's game, at the state of the primitive as the player left it,
+the claim and what the openings opened: where there are at most `messages` commitments and
+`openings` openings, the checked tables break the provider at the commitments, seen at the logs
+of their declarations. Of the checked tables the accepted ones count. -/
+noncomputable def Provider.gameVerdict
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) {Context : Type}
+    (messages openings : Nat) (world : QueryImpl prim (StateT τ ProbComp))
+    (left : CommitmentPackage.Trace τ prim Label Com) (claim : Context × Handles Label Com × Nat)
+    (_path : Path Plain CoinType Coin) (opened : List P.Opened) (_answer : Unit) :
+    StateT (CommitmentPackage.Trace τ prim Label Com) ProbComp Bool :=
+  if claim.2.1.length ≤ messages ∧ claim.2.2 ≤ openings then do
+    let tables ← opened.mapM fun one =>
+      simulateQ (CommitmentPackage.logged world) (P.check claim.2.1 one).run
+    pure (decide (P.Broken claim.2.1 (left.2.2.note left.2.1 claim.2.1) (tables.filterMap id)))
+  else pure false
+
 /-- The provider's own game. It is state restoration of `openings` openings of the same
 commitments at the bound `most` of each label, with a context, the commitments and the number
 of openings as the claim, chosen by the player; at most `messages` commitments and `openings`
@@ -511,7 +529,8 @@ openings count, so that what the referee asks is bounded by the provider. A play
 primitive, declares commitments, and asks cells of the coins of the openings; it gives the
 claim and what each opening heard. Of the checked tables the accepted ones count, and the
 player has won where they break the provider at the commitments, seen at the logs of their
-declarations. The context keeps apart the openings of commitments heard in different runs. -/
+declarations (`Provider.gameVerdict`). The context keeps apart the openings of commitments
+heard in different runs. -/
 noncomputable def Provider.game
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (Context : Type) [DecidableEq Context] (most : Label → Nat) (messages openings : Nat)
@@ -523,13 +542,7 @@ noncomputable def Provider.game
     (CommitmentPackage.extractionWorld world) (start, [], [])
     (beside ((CommitmentPackage.declared, Sum.elim (fun _ => false) fun _ => true) ::
       classes.map fun entry => (entry.1, Sum.elim entry.2 fun _ => false)))
-    fun left claim _ opened (_ : Unit) =>
-      if claim.2.1.length ≤ messages ∧ claim.2.2 ≤ openings then do
-        let tables ← opened.mapM fun one =>
-          simulateQ (CommitmentPackage.logged world) (P.check claim.2.1 one).run
-        pure (decide (P.Broken claim.2.1 (left.2.2.note left.2.1 claim.2.1)
-          (tables.filterMap id)))
-      else pure false
+    (P.gameVerdict messages openings world)
 
 /-- The theorem that a library gives with a provider: a route from the provider's own game to
 problems, none for a bound (a hash), or a named problem. -/

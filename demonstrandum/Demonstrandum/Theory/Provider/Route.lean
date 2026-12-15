@@ -182,6 +182,7 @@ theorem Provider.trivial_game_zero [DecidableEq Plain] [∀ type, SampleableType
     _ (CommitmentPackage.extractionWorld world) (start, [], []) _ _ (fun _ state => state)
     fun left claim _ opened _ state => ?_
   intro outcome member
+  unfold Provider.gameVerdict at member
   split at member
   · simp only [StateT.run_bind, support_bind, Set.mem_iUnion, StateT.run_pure, support_pure,
       Set.mem_singleton_iff] at member

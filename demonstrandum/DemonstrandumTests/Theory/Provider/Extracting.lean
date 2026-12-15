@@ -15,8 +15,14 @@ provider, whose opening phase hears the vectors of the commitments, the transfer
 the deployed route at the point shape takes it as a term; the hash provider's theorem is a
 hypothesis, since the tests have no bound of a hash of vectors.
 
-What fails the hypotheses: a provider that binds only has a label that does not extract, and
-an opening phase that draws a coin first does not hear first.
+The coupling that the bound of the route rests on has two halves. The ideal half is proved
+and has instances at the hash provider: at the transfer's own bound, at one noted play from a
+table that holds no cell, and the advantage of the built player of the ideal game. The half of
+the provider's game is the hole `provider.extracting`, with its instance.
+
+What fails the hypotheses: a provider that binds only has a label that does not extract; the
+point shape compiled at the hash provider does not hear at most one value; and an opening
+phase that draws a coin first does not hear first.
 -/
 
 namespace DemonstrandumTests.Theory.Provider.Extracting
@@ -146,19 +152,58 @@ example {τ : Type} (world : QueryImpl HashSpec (StateT τ ProbComp)) (valid : B
     world valid trace claim path view [⟨(), pack sample⟩] opened (by simp)
     (trace.2.2.note trace.2.1 [⟨(), pack sample⟩]) fun _ _ => rfl
 
-/-- The verdict of the provider's game at one opening of one commitment, at the hash provider. -/
+/-- The verdict of the provider's game at one opening of one commitment, at the hash provider
+and a claim of its context. -/
 example {τ : Type} (world : QueryImpl HashSpec (StateT τ ProbComp))
-    (left : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) (opened : List Vec) :=
-  (hashProvider Unit (Coin := Positions)).game_verdict_one 2 world left [⟨(), pack sample⟩] opened
+    (left : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) (context : HashContext)
+    (path : Path Vec Unit Positions) (opened : List Vec) :=
+  (hashProvider Unit (Coin := Positions)).game_verdict_one 2 world left
+    (context, [⟨(), pack sample⟩], 1) le_rfl path opened
 
-/-- The coupling that the bound of the route rests on, at the hash provider and the point
-shape: the instance of the hole `provider.extracting`. -/
+/-- The ideal half of the coupling at the hash provider and the point shape: the built player
+of the ideal game wins as often as the ideal decision of one noted play accepts. -/
 example {τ : Type} (drawing : Drawing Unit Positions)
     (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
     (player : Unit → OracleComp ((unifSpec + HashSpec) +
       Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
         (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
-  (hashProvider Unit).extracting_referees_le hashExtract hashExtracts (point Vec) (fun _ => 1) 2
+  (hashProvider Unit).extracting_accepted_le hashExtract (point Vec) (fun _ => 1) 2 hashHeardTwo
+    hashHearsFirst drawing world start valid player
+
+/-- The ideal half at one noted play of the hash provider, at a table that holds no cell. -/
+example {τ : Type} (drawing : Drawing Unit Positions) (valid : Bool → Prop) (claim : Bool)
+    (heard : List (Heard Vec Unit fun _ => Digest))
+    (trace : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) :=
+  (hashProvider Unit).accepted_le_of_extracts hashExtract (point Vec) (fun _ => 1) 2
+    hashHeardTwo hashHearsFirst drawing valid claim heard trace ∅ (cellsSeen_empty 2 trace)
+
+/-- The advantage of the built player of the ideal game at the hash provider: the walk of the
+ideal interaction over the ideal table of one noted play. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
+    (player : Unit → OracleComp ((unifSpec + HashSpec) +
+      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
+        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
+  (hashProvider Unit).extractingIdeal_advantage hashExtract (point Vec) 2 drawing world start
+    valid player
+
+/-- The half of the coupling that is owed, at the hash provider and the point shape: the
+instance of the hole `provider.extracting`. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ)
+    (player : Unit → OracleComp ((unifSpec + HashSpec) +
+      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
+        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
+  (hashProvider Unit).extracting_broken_le (point Vec) (fun _ => 1) 2 hashHeardTwo
+    hashHearsFirst drawing world start [] player
+
+/-- The two halves together at the hash provider and the point shape. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
+    (player : Unit → OracleComp ((unifSpec + HashSpec) +
+      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
+        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
+  (hashProvider Unit).extracting_referees_le hashExtract (point Vec) (fun _ => 1) 2
     hashHeardTwo hashHearsFirst drawing world start [] valid player
 
 -- Where the opening phase draws a coin first, the opening phase after the interaction stands at
@@ -181,6 +226,15 @@ example : ¬ ∃ extract : (label : Unit) → Digest → QueryLog SetupSpec → 
 example : ¬ ∃ extract : (label : Unit) → Digests label → QueryLog PairHash → Vec,
     ∀ label, positionsProvider.holding label = .extracts (extract label) :=
   fun ⟨_, extracts⟩ => by simp [positionsProvider] at extracts
+
+-- The point shape compiled at the hash provider hears the commitment and then the vector, so it
+-- does not hear at most one value: the bound that both halves of the coupling read fails there.
+example :
+    ¬ (((hashProvider Unit).compile (fun _ => 1) (point Vec)).hearing true).heardAtMost 1 := by
+  intro heard
+  have one := heard (.oracle () (pack sample))
+  simp [Hearing.positioned, Hearing.bind, Hearing.heardAtMost, Heard.named, Heard.handles,
+    Hearing.reading, plainOnly, Hearing.map, hearList_succ, hearList_zero, hashProvider] at one
 
 -- An opening phase that draws a coin first does not hear first.
 example : ¬ (Hearing.coin () fun _ => .done [] :

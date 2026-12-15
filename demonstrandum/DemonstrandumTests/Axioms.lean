@@ -227,9 +227,11 @@ Two are about the coins of a block drawn from the slots of one seed: the bias of
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
 bytes (`slotCoin_within`). One is the coupling of one play of the committed game of a provider
-all of whose labels extract with the two players built for its transfer
-(`Provider.extracting_referees_le`), with the bound of the transfer
-(`Provider.extracting_committed_le`), its route and the transfer over it. One is the bound of
+all of whose labels extract with the player built for its transfer in the provider's game
+(`Provider.extracting_broken_le`), with the coupling with both built players
+(`Provider.extracting_referees_le`), the bound of the transfer
+(`Provider.extracting_committed_le`), its route and the transfer over it; the coupling with
+the player built in the ideal game is proved. One is the bound of
 the game of the provider of a binary hash tree at one opening (`Provider.tree_bounded`), with
 the provider's theorem over it. One is the bound of the entry at a table of two services
 (`ProviderTable.provider_entry_le`), with the entry over it (`ProviderTable.providerEntry`).
@@ -254,6 +256,7 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Profile.drawing_draw,
  Demonstrandum.Provider.extractingRoute,
  Demonstrandum.Provider.extractingTransfer,
+ Demonstrandum.Provider.extracting_broken_le,
  Demonstrandum.Provider.extracting_committed_le,
  Demonstrandum.Provider.extracting_referees_le,
  Demonstrandum.Provider.treeTheorem,
