@@ -31,7 +31,8 @@ def rolesOf : ResolvedDescription → Nat
   | .mk source .. => source.signature.roles.length
 
 /-- Walks the live code of every group against the meaning of the description for the group:
-the ends compared, or the first difference. -/
+the ends compared, or the first difference. A group at which no end is compared is a
+difference. -/
 def tied {vocabulary : Vocabulary} (I : Interpretation vocabulary) (root : ResolvedDescription)
     (sizes : List Nat) (inputs replies : List (Val I.carrier)) (depth : Nat := 5) :
     Except String Nat :=
@@ -47,9 +48,11 @@ def tied {vocabulary : Vocabulary} (I : Interpretation vocabulary) (root : Resol
         listsOf (inputs.take 1) (count + 1)).map ((sizes ++ addresses, ·))
       let wrong := [(sizes ++ addresses.dropLast, inputs.take 1 |>.flatMap (List.replicate count)),
         (sizes ++ addresses ++ [4], inputs.take 1 |>.flatMap (List.replicate count))]
-      (right ++ wrong).foldlM (init := total) fun total (naturals, values) =>
-        (total + ·) <$> agree (fun _ _ _ => false) replies depth s!"{group} {naturals}"
-          (meaning I program naturals values) (root.run I group naturals values)
+      (right ++ wrong).foldlM (init := 0) (fun compared (naturals, values) =>
+        (compared + ·) <$> agree (fun _ _ _ => false) replies depth s!"{group} {naturals}"
+          (meaning I program naturals values) (root.run I group naturals values)) >>= fun
+        | 0 => throw s!"{group}: no end compared"
+        | compared => pure (total + compared)
 
 abbrev I := interpretation
 
@@ -258,6 +261,9 @@ def surplus : ResolvedDescription :=
   .mk caller 0 [] [] [(.mk holds 0 [] [] [] [], [])] [] [(alone child, [])]
 
 #guard (surplus.program? vocabulary (.live [1])).isNone
+-- Nor is the code of a description that calls it: the check reaches every instance.
+#guard ((ResolvedDescription.mk grandCaller 0 [] [] [] [] [(surplus, [])]).program? vocabulary
+  (.live [1])).isNone
 -- The emitted code calls the filler where the meaning calls the child.
 #guard (match surplus.emit (.live [1]) with
   | .ok program =>
