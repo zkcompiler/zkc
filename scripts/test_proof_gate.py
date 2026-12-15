@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from assemble_proofs import DEFAULTS, solution
+from assemble_proofs import DEFAULTS, select, solution
 from proof_gate import AXIOMS, GOALS, ComparisonError, build, compare, export, freeze
 
 
@@ -33,6 +33,23 @@ def selected_names(path: Path) -> tuple[set[str], set[str]]:
                 name = names[obj[key]["name"]]
                 (axioms if key == "axiom" else declarations).add(name)
     return declarations, axioms
+
+
+class ProofSelection(unittest.TestCase):
+    answer = ["soundness", "proofs/QuodProofsTests/EqualRatio/Author.lean",
+              "QuodProofsTests.EqualRatio.separate"]
+
+    def test_goal_without_a_library_entry(self) -> None:
+        library = {"completeness": DEFAULTS["completeness"]}
+        self.assertEqual(select(library, [], []), select(DEFAULTS, ["soundness"], []))
+        self.assertEqual(select(library, [], [self.answer]), select(DEFAULTS, [], [self.answer]))
+        self.assertEqual(select({}, [], []), ({}, {}))
+
+    def test_conflicting_answers(self) -> None:
+        with self.assertRaises(ValueError):
+            select({}, ["soundness"], [self.answer])
+        with self.assertRaises(ValueError):
+            select({}, [], [self.answer, self.answer])
 
 
 class ProofGate(unittest.TestCase):

@@ -35,6 +35,23 @@ DEFAULTS = {
 }
 
 
+def select(
+    library: dict[str, Answer], withheld: list[str], supplied: list[list[str]],
+) -> tuple[dict[str, Answer], dict[Path, str]]:
+    """Only the reader fixes the goals. A missing library entry can still receive an answer."""
+    local: dict[str, Answer] = {}
+    authors: dict[Path, str] = {}
+    for key, path, theorem in supplied:
+        if key not in GOALS or key in withheld or key in local:
+            raise ValueError(f"unknown or conflicting selection for {key}")
+        if not re.fullmatch(r"[A-Za-z_][\w']*(?:\.[A-Za-z_][\w']*)*", theorem):
+            raise ValueError("supply a qualified theorem name")
+        module = authors.setdefault(Path(path).resolve(strict=True), f"LocalAnswer{len(authors)}")
+        local[key] = Answer(module, theorem)
+    available = library | local
+    return {k: available[k] for k in GOALS if k in available and k not in withheld}, authors
+
+
 def render(law: str) -> str:
     """Read only the mathematical declaration. The consumer rechecks the printed expression."""
     result = subprocess.run(
@@ -98,19 +115,12 @@ def main() -> None:
     cli.add_argument("--without", choices=GOALS, action="append", default=[],
                      help="check a conditional theorem for this goal")
     cli.add_argument("--answer", metavar=("GOAL", "FILE", "THEOREM"), nargs=3, action="append",
-                     default=[], help="use this trusted local proof in place of a library proof")
+                     default=[], help="supply a trusted local proof of the requested field law")
     args = cli.parse_args()
-    answers = DEFAULTS.copy()
-    for key in set(args.without):
-        answers.pop(key)
-    authors: dict[Path, str] = {}
-    for key, path, theorem in args.answer:
-        if key not in answers or answers[key].module in authors.values():
-            cli.error(f"unknown or conflicting selection for {key}")
-        if not re.fullmatch(r"[A-Za-z_][\w']*(?:\.[A-Za-z_][\w']*)*", theorem):
-            cli.error("supply a qualified theorem name")
-        module = authors.setdefault(Path(path).resolve(strict=True), f"LocalAnswer{len(authors)}")
-        answers[key] = Answer(module, theorem)
+    try:
+        answers, authors = select(DEFAULTS, args.without, args.answer)
+    except ValueError as error:
+        cli.error(str(error))
 
     pending = frozenset(GOALS.keys() - answers.keys())
     if args.requests and not pending:

@@ -62,6 +62,12 @@ and writes generated files separately. Output paths must be new. Both
 conditional run establishes only its displayed implications and closed goals.
 `verify` always requires both closed theorems.
 
+The reader fixes which goals exist. A goal with no library entry produces a
+request automatically, and a local answer can fill it. `--without` deliberately
+leaves a goal pending even when a library proof exists. A registered proof
+that fails to build is an error. The assembler never hides such a failure by
+turning it into an author request.
+
 For example, after `--without completeness` this entire file is a valid answer
 to the generated request. Supply it with `--answer completeness FILE Answer.response`.
 
