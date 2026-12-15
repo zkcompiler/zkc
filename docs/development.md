@@ -160,6 +160,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Checked.Package` | a checked package, in an environment that fits its place: installed or no fault, and a handler that answers each operation that the package provides safely, within what it uses, from a state that reads at its state, and passes every other operation on |
 | `Demonstrandum.Semantics.Checked.Congruence` | equality of processes and installed handlers for checked bodies under families agreeing at their declared arities, and replacement of fillers with equal meanings at the same leading sizes |
 | `Demonstrandum.Semantics.Checked.Law` | the law of checked code: the meaning of checked code in hand and of a checked package in hand, under an interpretation of the vocabulary in which the code is checked, never ends with a fault, stays within the interface of its signature and gives a value that reads at its result; by induction on the tree |
+| `Demonstrandum.Semantics.Checked.Stops` | a process that never stops, at every reply; owed, that the meaning of checked code that the check of totality admits never stops at values that read at its parameters (`total.stopFree`) |
 | `Demonstrandum.Semantics.Checked.Description` | effects of checked instances of the projected verifier and decision under the actual bindings |
 | `Demonstrandum.Semantics.Checked.Effects` | bounds on operations, including branches that fault |
 | `Demonstrandum.Semantics.Checked.EffectBound` | outward operations at the bound interfaces of checked code and packages |
@@ -207,7 +208,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Assembly` | the statement of an approved assembly read out, equality to the resolved model, the registry of an assembly at a request of names, refusal, and the routes of a valid assembly |
 | `Demonstrandum.Bridge.Coverage` | what the coverage of a goal fixes: no run of the generated verifier on values of its parameters ends with a fault, and a run of the generated prover ends with a value of its result type or a verdict |
 | `Demonstrandum.Bridge.Generic` | the parts of the registry at their keys, the solver that the identity part builds for a reduction to a problem of the game's face, and the extractor that the straight-line part builds |
-| `Demonstrandum.Bridge.Total` | a verifier that the check of totality admits ends every run with a verdict at a model (`total.stopFree`) |
+| `Demonstrandum.Bridge.Total` | a run under a world ends with a stop only where the process does at some reply, so no run of code that the check of totality admits ends with a stop; a verifier that the check admits ends every run with a verdict at a model |
 | `Demonstrandum.Bridge.Direct` | the step of a send in a model's world: the wire appends the payload to what was said |
 | `Demonstrandum.Bridge.Ownership` | uniqueness of providers, instances and the charge assigned to a request |
 | `Demonstrandum.Bridge.Services` | preservation of other service states and the equivalence of running a player with only sampling and ideal services |
@@ -224,7 +225,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Restoration` | the bound of state restoration for a verifier in a model's world that is, at every input and cache, a protocol's replay from a table of cells |
 | `Demonstrandum.Theory.Transport.Frames` | a format of frames with its writer and parser, and the line of a root, a claim and the messages heard with every part framed, which is injective in all three |
 | `Demonstrandum.Theory.Compose.Seq` | two interactions in sequence, the second at a claim read off the first's claim and transcript: where a path leaves the first, the backward maps, the error of a position, at which a block of the coins of both parts is charged both errors, the record of the whole from the records of the parts, a bound on its errors and its number of blocks, proved |
-| `Demonstrandum.Theory.Compose.Export` | what a protocol exports for reuse: its interaction, the function of its output, its record and a bound on its blocks; and two exports in sequence as one |
+| `Demonstrandum.Theory.Compose.Export` | what a protocol exports for reuse over an interaction that is computed, not stored: its backward maps, its error and its record; two exports in sequence, rounds of exports, an export through a change of transcript, of a checked output and at acceptance |
+| `Demonstrandum.Theory.Compose.Iterate` | rounds of an interaction, each round's claim the output of the round before: the iteration, its transcript of rounds, its hearing, its acceptance as a fold of a partial step, the record of the rounds from the record of each round, its error, at most the largest error of a round where no round starts at a coin, and its blocks; an interaction through a change of transcript |
+| `Demonstrandum.Theory.Compose.Acceptance` | an interaction at its acceptance and at a checked output, and the record of each from a record with an output, with the unit backward maps; a record carried to an interaction that hears alike and accepts no more at the transcripts reached; the record at acceptance of the ideal interaction at names |
+| `Demonstrandum.Theory.Compose.Complete` | completeness as its own record: the honest run of a prover over a hearing, the chance that it is not accepted with a related output, and the record of two interactions in sequence and of rounds from the records of the parts |
 | `Demonstrandum.Theory.Transport.Stream` | a reader that hears one frame at a time from the bytes of a proof, its steps at a heard message and at a coin, its equation with the replay of written messages, and the guard under which it is the replay of the parsed list at every input |
 | `Demonstrandum.Theory.Transport.Slots` | the coins of a block from a seed of slots, each decoded from its own slot at its own type; the bias and the miss of a slot; what a hearing permits, the coin types of every block allowed and no block wider than a width, under which a decoder that never misses always draws a block; the miss of a block, at most its width times the largest miss of a slot, proved; owed: the bound of a block of slots against uniform coins, and the drawing of slots built on it |
 | `Demonstrandum.Theory.Transport.Profile` | a coin profile: a chunk, a capacity, the coin types it supports and a decoder at each, with its ratio and miss; the masked decoder, at which an unsupported coin type is a miss; what a profile permits of a hearing; the miss of a block at a profile; the source of the coins of a block, the line through a profile or a channel |
@@ -239,6 +243,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Source.Decides` | the decision of a description as a fold of the view of no role, calling the interpreter only at a computation of all roles, at a told check and at a call; the decision of a linked description |
 | `Demonstrandum.Source.Supported` | the class of descriptions: typed jointly, with a hearer whose calls reach children heard as they are called; owed, that the class projects to checked code for every group, the decision and the hearer |
 | `Demonstrandum.Source.Ties` | the steps of the ties between the folds and the code that projection gives (a node, statements, a branch, a loop, a call; a read of the transcript, a told check); owed, that the hearing and the decision of a description are the meanings of its hearer's and its decision's code |
+| `Demonstrandum.Source.Compose` | what a library exports: a linked description in hand with its typing, and the interaction computed from its folds, with its decision read as deciding; a loop of calls of a linked child at the value it carries is the iteration of the child, on the hearing and on the decision |
+| `Demonstrandum.Source.Total` | with the law of checked code and the law that code that cannot stop never stops, the hearer's code ends with a verdict, a decision that performs nothing gives its value where it does not reject, and a transcript that a hearer reaches reads at its type |
 | `Demonstrandum.Theory.Provider` | a provider of a kind of oracle message: a commitment in place of the message, an opening phase sized by a bound on the queries of each label, a check that gives the table of answers it verified, the reading of a payload and how a commitment holds it, and the prover's side with its law; the compiled interaction, which answers the decision from the checked table and refuses a query outside it; the trivial provider, the provider of a commitment package, the sum of two providers and the lift to a larger primitive; the ideal game, the non-interactive game, the committed game, the provider's game and theorem, and the deployed route, over an interaction of any output, of which the games read only whether it accepts |
 | `Demonstrandum.Theory.Provider.Compile` | the trivial provider compiles an interaction to itself, its hearing, decision and acceptance, and its prover passes its check; the provider of a commitment package compiles an interaction as the package does; the values heard by a compiled interaction, from those of the interaction and of the opening phase |
 | `Demonstrandum.Theory.Provider.Route` | the route of a round-by-round record from the ideal game with no target, proved; the route of the line of a compiled interaction; the trivial provider's game has nothing to win, its theorem, its transfer and the deployed bound of an interaction with no oracle message; owed: the carrying of the committed game at the trivial provider onto the ideal game |
@@ -263,7 +269,7 @@ The folders of `Demonstrandum`:
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, and the statement of a goal |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, including the hearing process, decisions over stored messages, verdicts, operations through a world and the statement of a goal from a route |
-| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give; only the tests import it |
+| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory; the schemes and the tests import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -301,14 +307,23 @@ unforgeability with its reduction to the discrete logarithm, and `Spec` fixes th
 and the assembly. The reduction names a generic part that the registry does not have, so no
 model covers the goal and its statement is false; the tests show both.
 
+In `RepeatedRound`, `Datum` holds a round, a description of its own that hears a bit and draws
+one, and a protocol that calls the round in a loop over its one natural, each round at the
+claim that the round before outputs, with a told check of the last claim. `Protocol` gives the
+round's interaction and record from its folds, the record of the rounds by iteration, and the
+interaction of the loop with its record. `Soundness` deploys the protocol over the line and
+proves the goal of soundness at every table of the line and at every count from that record,
+through the line's theorem. The line has no prover, so the scheme has no goal of
+completeness.
+
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
 holes](holes.md) names each one and gives the form and the check. It names nine now: three about projection on the class of descriptions, two about coins drawn from
 slots, the bound of the transfer of the trivial provider, the bound of the transfer of a
 provider all of whose labels extract, the bound of the game of the provider of a binary hash
-tree, and one about totality: that no run of code that the check of totality admits ends with
-a stop.
+tree, and one about totality: that no path of the meaning of code that the check of totality
+admits ends with a stop.
 
 ## Commands
 

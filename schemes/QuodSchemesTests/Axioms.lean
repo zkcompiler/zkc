@@ -12,12 +12,28 @@ import QuodSchemes.EqualRatio.Soundness
 import QuodSchemes.EqualRatio.Completeness
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
+import QuodSchemes.RepeatedRound.Datum
+import QuodSchemes.RepeatedRound.Protocol
+import QuodSchemes.RepeatedRound.Soundness
 
-/-! Check the schemes, the selected interpretations and the proofs of the two goals of equal
-ratio. Include every scheme module, regardless of its namespace. -/
+/-! Check the schemes, the selected interpretations and the proofs of their goals. Include
+every scheme module, regardless of its namespace.
 
-/-- info: [] -/
-#guard_msgs in
+Equal ratio rests on no hole. The goal of the repeated round rests on the holes of projection
+(that the hearer and the decision that projection gives are the folds of the description,
+`hearing_code` and `decision_code`), on the law that code the check of totality admits never
+stops (`meaning_neverStops`), and on the line's draw of slots within a ratio; the bias of a slot
+is its hypothesis. The records of a round and of the loop of rounds rest on none. -/
+
+/--
+info: [QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
+ QuodSchemes.RepeatedRound.Soundness.atMost,
+ QuodSchemes.RepeatedRound.Soundness.goalHolds,
+ QuodSchemes.RepeatedRound.Soundness.hearing_same,
+ QuodSchemes.RepeatedRound.Soundness.sound,
+ QuodSchemes.RepeatedRound.Soundness.total]
+-/
+#guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two

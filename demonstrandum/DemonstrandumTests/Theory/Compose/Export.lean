@@ -212,75 +212,72 @@ example : ¬ twoChecks.accepts (0, 1) (1, 1) () := by
 
 /-! ## Exports -/
 
-/-- What the two checks export: their one block, and no output claim. -/
-noncomputable def checksExport :
-    Export Small Unit SmallCoin (Small × Small) Unit Unit Unit same (fun _ _ => True) where
-  Transcript := Small × Small
+/-- What the two checks export over their interaction: their record, with the error one over
+251 at their one block. -/
+noncomputable def checksExport : Export twoChecks same (fun _ (_ : Unit) => True) where
   Candidate := Unit
-  interaction := twoChecks
-  output _ _ := ()
-  functional _ _ _ _ := rfl
   back := keepsSmall
   error _ _ := 1 / 251
   record := checksSound
-  blocks := 1
-  atMost _ _ _ := trivial
 
-example : checksExport.blocks = 1 := rfl
 example (claim : Small × Small) (path : Path Small Unit SmallCoin) :
     checksExport.error claim path = 1 / 251 := rfl
 
+-- The bound on blocks is of the interaction, not of the export: one block, and not none.
+example (claim : Small × Small) : (twoChecks.hearing claim).blocksAtMost 1 := fun _ _ => trivial
+example (claim : Small × Small) : ¬ (twoChecks.hearing claim).blocksAtMost 0 := fun atMost =>
+  atMost 0
+
 /-- What the first part of the tests of a sequence exports: its output claim is that its
 claim holds or the two bits are the same. -/
-noncomputable def guessExport :
-    Export Bool Unit Bit Bool Bool Unit Unit holdsTrue holdsTrue where
-  Transcript := Bool × Bool
+noncomputable def guessExport : Export guess holdsTrue holdsTrue where
   Candidate := Unit
-  interaction := guess
-  output := guessOutput
-  functional _ _ _ accepted := accepted
   back := keeps Bool Bool
   error _ _ := 1 / 2
   record := guessSound
-  blocks := 1
-  atMost := guess_blocks
 
 /-- What the second part exports. -/
-noncomputable def drawExport :
-    Export Bool Unit Bit Bool Unit Unit Unit holdsTrue (fun _ _ => True) where
-  Transcript := Bool × Bool
+noncomputable def drawExport : Export drawFirst holdsTrue (fun _ (_ : Unit) => True) where
   Candidate := Unit
-  interaction := drawFirst
-  output _ _ := ()
-  functional _ _ _ _ := rfl
   back := keeps Bool Unit
   error _ _ := 1 / 2
   record := drawSound
-  blocks := 1
-  atMost := drawFirst_blocks
 
-/-- The export of the two in sequence. -/
-noncomputable def joinedExport := guessExport.seq drawExport
+/-- The export of the two in sequence, the second at the first's output claim. -/
+noncomputable def joinedExport := guessExport.seq guessOutput drawExport
 
--- Its interaction is the sequence of the two, and its blocks are counted as the sum.
-example : joinedExport.interaction = joined := rfl
-example : joinedExport.blocks = 2 := rfl
-example (claim : Bool) (transcript : (Bool × Bool) × (Bool × Bool)) :
-    joinedExport.output claim transcript = () := rfl
+-- It is over the sequence of the two interactions; the blocks of the sequence are counted as
+-- the sum, from the bound of each part.
+noncomputable example : Export joined holdsTrue (fun _ (_ : Unit) => True) := joinedExport
+example (claim : Bool) : (joined.hearing claim).blocksAtMost (1 + 1) :=
+  Interaction.seq_blocksAtMost guess_blocks drawFirst_blocks claim
 
 -- Its error at the block of the two coins is the sum of the two parts' errors.
 example (claim heard : Bool) : joinedExport.error claim [.heard heard] = 1 / 2 + 1 / 2 :=
   merged_error claim heard
 
 -- Its decision accepts at an accepted transcript.
-example : joinedExport.interaction.accepts false ((true, true), (false, false)) () := ⟨rfl, rfl⟩
+example : joined.accepts false ((true, true), (false, false)) () := ⟨rfl, rfl⟩
 
--- A decision accepts at most the output that the function gives: the first part's accepted
--- result is its output claim, and it does not accept another.
-example : (true : Bool) = guessExport.output false (true, true) :=
-  guessExport.functional false (true, true) true rfl
-example : ¬ guessExport.interaction.accepts false (true, false) true := by
-  simp [guessExport, guess, guessOutput]
+-- A decision accepts at most the output that the function gives: the first part does not
+-- accept another output.
+example : ¬ guess.accepts false (true, false) true := by
+  simp [guess, guessOutput]
+
+/-! ### At acceptance -/
+
+-- The whole has no output and its output relation always holds, so its export gives the
+-- export at acceptance: soundness of the claims that hold, with nothing extracted.
+noncomputable example : Export joined.acceptance (fun claim (_ : Unit) => ∃ witness,
+    holdsTrue claim witness) (fun _ (_ : Unit) => True) :=
+  joinedExport.atAcceptance fun _ _ _ _ => ⟨(), trivial⟩
+
+-- The control: the first part alone accepts the output false, which has no witness of its
+-- output relation, so its export gives no export at acceptance by this rule.
+example : ¬ ∀ claim transcript result, guess.accepts claim transcript result →
+    ∃ witness, holdsTrue result witness := fun witnessed => by
+  obtain ⟨_, held⟩ := witnessed false (true, false) false rfl
+  exact Bool.false_ne_true held
 
 /-! ## Two roots on one table -/
 

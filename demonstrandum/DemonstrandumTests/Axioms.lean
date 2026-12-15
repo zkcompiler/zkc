@@ -38,6 +38,9 @@ import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
+import Demonstrandum.Theory.Compose.Iterate
+import Demonstrandum.Theory.Compose.Acceptance
+import Demonstrandum.Theory.Compose.Complete
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
@@ -49,6 +52,9 @@ import Demonstrandum.Source.Hears
 import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
+import Demonstrandum.Source.Compose
+import Demonstrandum.Source.Total
+import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.RandomOracle
@@ -219,13 +225,16 @@ opening (`Provider.tree_bounded`), with the provider's theorem over it. Three ar
 projection: that the hearing and the decision of a
 description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
-(`coverage`). One is the law that no run of code that the check of totality admits ends with a
-stop (`Model.runs_no_stop`), with the totality of a verifier that the check admits over it
-(`Model.total_of_stopFree`). A hole that is added, and every declaration over it, is seen here.
+(`coverage`). One is the law that no path of the meaning of code that the check of totality
+admits ends with a stop, at any reply (`meaning_neverStops`), with the same law of a run under
+the model's world (`Model.runs_no_stop`) and the totality of a verifier that the check admits
+(`Model.total_of_stopFree`) over it. A hole that is added, and every declaration over it, is
+seen here.
 -/
 
 /--
-info: [Demonstrandum.slotCoin_within,
+info: [Demonstrandum.meaning_neverStops,
+ Demonstrandum.slotCoin_within,
  Demonstrandum.slotDraw_within,
  Demonstrandum.Drawing.slots,
  Demonstrandum.Model.runs_no_stop,

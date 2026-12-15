@@ -15,8 +15,9 @@ proved:
   besides what the formal library imports: a wrapper computes the root of its deployment from
   the canonical bytes of the code that it links;
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
-  import descriptions and the reading of code as a hearing, and of the other layers only the
-  tests of the formal library import them;
+  import descriptions, the reading of code as a hearing and the theory, whose composition
+  they are read as; of the other layers the schemes, which state their records through
+  them, and the tests import them;
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
@@ -132,7 +133,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "theory, definitions", "constructions",
         "requirement"}) | BASE,
     "bridges": FORMAL,
-    "sources": frozenset({"description", "bridges", "sources"}),
+    "sources": frozenset({
+        "description", "theory, definitions", "theory, proofs", "bridges", "sources"}),
     "metaprogram": COMPILER | frozenset({
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
@@ -152,13 +154,15 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme": FORMAL | {
-        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "scheme, read", "scheme"},
+        "metaprogram", "sources", "unit, data", "unit, read", "unit", "scheme, data",
+        "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, read", "unit", "tests of the formal library",
         "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "metaprogram", "unit, data", "unit, read", "unit", "scheme, data", "scheme, read", "challenge",
-        "scheme", "tests of the formal library", "tests of the units", "tests of the schemes"},
+        "metaprogram", "sources", "unit, data", "unit, read", "unit", "scheme, data",
+        "scheme, read", "challenge", "scheme", "tests of the formal library", "tests of the units",
+        "tests of the schemes"},
 }
 
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
