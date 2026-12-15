@@ -31,7 +31,7 @@ child's in the frame of a call at any two frames of the same hearer's values
   the error of its own round alone, so it is at most a bound of the child's error
   (`Export.callRounds_error_le`);
 - **the record of completeness** (`Complete.callRounds`): from a record of the child at each
-  round at one error, the record of the rounds at the number of rounds times that error, at a
+  round that is run, at one error, the record of the rounds at the number of rounds times that error, at a
   frame whose decision holds a value first. A round's record asks, beside the child's relation,
   that one value is carried, since the frame after the loop holds what is carried and the
   record's output is any; its prover is the child's at each round at the value carried, and
@@ -415,11 +415,13 @@ noncomputable def Complete.callRound (round : Nat) {failure : ENNReal}
         exact ⟨⟨rfl, carried⟩, ⟨value, rfl⟩, trivial, related⟩)
 
 /-- **The record of completeness of the rounds of a loop of calls**, from the child's record at
-each round at one error: at a frame whose decision holds a value first, in the relation of the
-first round, the honest run fails at most the number of rounds times that error, and the frame
-after holds second a value in the relation after the last round. -/
+each round that is run, at one error: at a frame whose decision holds a value first, in the
+relation of the first round, the honest run fails at most the number of rounds times that error,
+and the frame after holds second a value in the relation after the last round. The child need
+not be complete from the relation after the last round. -/
 noncomputable def Complete.callRounds (count : Nat) (type : Ty) {failure : ENNReal}
-    (each : ∀ round, Complete child childOutput (relation round) (relation (round + 1)) failure) :
+    (each : ∀ round, round < count →
+      Complete child childOutput (relation round) (relation (round + 1)) failure) :
     Complete (Block.callRounds child childOutput count type)
       (fun frame heard => Block.afterRounds I count frame (Block.callEntries count heard)
         (Interaction.iterateOutput
@@ -430,8 +432,9 @@ noncomputable def Complete.callRounds (count : Nat) (type : Ty) {failure : ENNRe
       (fun after (witness : Unit × Unit × Unit × Witness) => ∃ value,
         after.decision[1]? = some value ∧ relation (roundAfter 0 count) value witness.2.2.2)
       (count * (failure + 0)) :=
-  (Complete.iterate (Block.callCompletes relation)
-      (fun round => Complete.callRound relation round (each round)) count 0).inFrame
+  (Complete.iterate (Block.callCompletes relation) count 0
+      (fun round _ high => Complete.callRound relation round
+        (each round (by omega)))).inFrame
     (fun frame => (frame, (valuesAt frame.decision [0]).getD []))
     (fun frame heard => Block.afterRounds I count frame (Block.callEntries count heard))
     (fun _ _ => True)
@@ -446,22 +449,23 @@ noncomputable def Complete.callRounds (count : Nat) (type : Ty) {failure : ENNRe
 /-- **What the prover of the rounds of calls says**: where every value that the child's prover
 says at each round passes a test, so does every value that the rounds' prover says. -/
 theorem Complete.callRounds_says (count : Nat) (type : Ty) {failure : ENNReal}
-    (each : ∀ round, Complete child childOutput (relation round) (relation (round + 1)) failure)
+    (each : ∀ round, round < count →
+      Complete child childOutput (relation round) (relation (round + 1)) failure)
     {good : Message → Prop}
-    (eachGood : ∀ round claim witness path message,
-      (each round).speak claim witness path = some message → good message)
+    (eachGood : ∀ round high claim witness path message,
+      (each round high).speak claim witness path = some message → good message)
     (frame : Frame I.carrier) (witness : Unit × Unit × Unit × Witness)
     (path : Path Message (CoinTypeOf v) (CoinOf I)) (message : Message)
     (said : (Complete.callRounds relation count type each).speak frame witness path =
       some message) :
     good message :=
-  Complete.speak_iterate (relation := Block.callCompletes relation)
-    (each := fun round => Complete.callRound relation round (each round))
-    (fun round start witness path message said => by
+  Complete.speak_iterate (relation := Block.callCompletes relation) count 0
+    (fun round _ high => Complete.callRound relation round (each round (by omega)))
+    (fun round _ high start witness path message said => by
       refine Complete.speak_seq ?_ ?_ start witness path message said
-      · exact fun _ _ _ _ spoken => eachGood round _ _ _ _ spoken
+      · exact fun _ _ _ _ spoken => eachGood round (by omega) _ _ _ _ spoken
       · exact fun _ _ _ _ spoken => by cases spoken)
-    count 0 _ witness.2 path message said
+    _ witness.2 path message said
 
 end Complete
 

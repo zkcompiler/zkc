@@ -353,7 +353,7 @@ noncomputable def enterComplete (top : Nat) :
 /-- The record of the rounds of the round, from the round's at every round. -/
 noncomputable def roundsRecord (count top : Nat) :=
   Complete.callRounds (childOutput := roundOutput answers top) (fun _ => holdsWith top) count .bool
-    fun _ => roundComplete answers top
+    fun _ _ => roundComplete answers top
 
 /-- The told check of the last claim passes where the last value carried is true, and keeps the
 frame. -/
@@ -433,7 +433,7 @@ theorem repeatedComplete_says (count top : Nat) (claim : Val I.carrier)
     Complete.mono] at said
   refine Complete.speak_seq (silent _ rfl) ?_ claim known path message said
   refine Complete.speak_seq (Complete.callRounds_says (fun _ => holdsWith top) count .bool
-    (fun _ => roundComplete answers top) (fun _ _ value path message spoken => ?_)) ?_
+    (fun _ _ => roundComplete answers top) (fun _ _ _ value path message spoken => ?_)) ?_
   · cases path with
     | nil => exact ⟨value, (Option.some.inj spoken).symm⟩
     | cons _ _ => cases spoken
