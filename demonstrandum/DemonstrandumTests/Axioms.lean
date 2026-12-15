@@ -55,6 +55,12 @@ import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Compose.Iterate
 import Demonstrandum.Theory.Compose.Acceptance
 import Demonstrandum.Theory.Compose.Complete
+import Demonstrandum.Theory.Compose.InStep
+import Demonstrandum.Theory.Compose.Inside
+import Demonstrandum.Theory.Compose.InsideSeq
+import Demonstrandum.Theory.Compose.Frame
+import Demonstrandum.Theory.Compose.Restoration
+import Demonstrandum.Theory.Compose.Decided
 import Demonstrandum.Theory.Transport.Stream
 import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
@@ -68,6 +74,8 @@ import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
 import Demonstrandum.Source.Total
+import Demonstrandum.Source.Blocks
+import Demonstrandum.Source.Erasure
 import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle

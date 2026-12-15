@@ -1,0 +1,172 @@
+module
+
+public import Demonstrandum.Theory.Compose.Inside
+public import Demonstrandum.Theory.Compose.Complete
+import VCVio.EvalDist.ProbabilityBounds
+
+/-!
+# A record in a frame
+
+A child is called from within a frame: what the caller holds at the call. The child carried in
+the frame (`Interaction.inFrame`) reads its claim off the frame, hears as the child does at that
+claim, and accepts, with the frame after it, where the child accepts the transcript with an
+output and the frame after is the frame with the transcript and the output put in. A product
+frame is the instance where the frame is the caller's part beside the child's claim and the
+frame after is the caller's part beside the output (`Interaction.inProduct`); a caller that keeps
+the child's transcript too puts it in the frame.
+
+The caller still owes something on its part of the frame while the child runs. Its record in the
+frame carries the child's:
+
+- for soundness (`Export.inFrame`), the relation of the frame is what the caller owes with the
+  child's relation at the claim read off the frame, and a candidate is the caller's part beside
+  the child's candidate, which the child's backward maps take back while the caller's part is
+  kept; at the end, what the caller's output relation asks of the frame after gives what the
+  caller owed and the child's output relation, at the output read back off the frame;
+- for completeness (`Complete.inFrame`), the child's prover at the claim read off the frame, its
+  witness carried and packed with the caller's part, where what the caller owed and the child's
+  output relation give the caller's output relation of the frame after.
+
+The errors are the child's at the claim read off the frame. An output of the child fixed by its
+acceptance gives a frame after fixed by the acceptance in the frame (`Interaction.inFrame_fixes`).
+-/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+variable {Message CoinType : Type} {Coin : CoinType → Type}
+  {Claim Transcript Output Frame After : Type}
+
+/-- **A child carried in a frame**: its claim read off the frame, its transcript its own, and
+the frame after it the frame with the transcript and the output put in. -/
+def Interaction.inFrame (child : Interaction Message CoinType Coin Claim Transcript Output)
+    (claimOf : Frame → Claim) (put : Frame → Transcript → Output → After) :
+    Interaction Message CoinType Coin Frame Transcript After where
+  hearing frame := child.hearing (claimOf frame)
+  accepts frame transcript after :=
+    ∃ output, child.accepts (claimOf frame) transcript output ∧ after = put frame transcript output
+
+/-- A child carried in a product frame: the caller's part beside the child's claim, and after it
+the caller's part beside the output. -/
+abbrev Interaction.inProduct {Part : Type}
+    (child : Interaction Message CoinType Coin Claim Transcript Output) :
+    Interaction Message CoinType Coin (Part × Claim) Transcript (Part × Output) :=
+  child.inFrame Prod.snd fun frame _ output => (frame.1, output)
+
+/-- The frame after a child's output fixed by acceptance is fixed by the acceptance of the child
+in the frame. -/
+theorem Interaction.inFrame_fixes {child : Interaction Message CoinType Coin Claim Transcript Output}
+    {read : Claim → Transcript → Output} (fixes : child.Fixes read) (claimOf : Frame → Claim)
+    (put : Frame → Transcript → Output → After) :
+    (child.inFrame claimOf put).Fixes fun frame transcript =>
+      put frame transcript (read (claimOf frame) transcript) := by
+  rintro frame transcript after ⟨output, accepted, rfl⟩
+  exact congrArg (put frame transcript) (fixes _ _ _ accepted)
+
+/-- The backward maps in a frame: the child's on its candidate, the caller's part kept, and at
+the end the child's at the output read back off the frame after. -/
+def Backward.inFrame {Witness OutputWitness Candidate Part Given : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (claimOf : Frame → Claim) (outputOf : After → Output) (unpack : Given → Part × OutputWitness) :
+    Backward Message CoinType Coin Frame After (Part × Witness) Given (Part × Candidate) where
+  step frame path step candidate :=
+    (back.step (claimOf frame) path step candidate.2).map (candidate.1, ·)
+  first frame candidate := (back.first (claimOf frame) candidate.2).map (candidate.1, ·)
+  last frame path after packed :=
+    (back.last (claimOf frame) path (outputOf after) (unpack packed).2).map ((unpack packed).1, ·)
+
+/-- Along a segment, the backward maps in a frame are the child's, the caller's part kept. -/
+theorem Backward.inFrame_along {Witness OutputWitness Candidate Part Given : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (claimOf : Frame → Claim) (outputOf : After → Output) (unpack : Given → Part × OutputWitness)
+    (frame : Frame) (before segment : Path Message CoinType Coin) (candidate : Part × Candidate) :
+    (back.inFrame claimOf outputOf unpack).along frame before segment candidate =
+      (back.along (claimOf frame) before segment candidate.2).map (candidate.1, ·) := by
+  induction segment generalizing before with
+  | nil => rfl
+  | cons step rest inner =>
+    rw [Backward.along, inner, Backward.along]
+    cases back.along (claimOf frame) (before ++ [step]) rest candidate.2 <;> rfl
+
+variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
+  {child : Interaction Message CoinType Coin Claim Transcript Output}
+  {Witness OutputWitness Part Given : Type} {relationIn : Claim → Witness → Prop}
+  {relationOut : Output → OutputWitness → Prop}
+
+/-- **A child's export in a frame.** The relation of the frame is what the caller owes on it
+with the child's relation at the claim read off it; at the end, the caller's output relation of
+the frame after gives what the caller owed and the child's output relation at the output read
+back off the frame. The candidates keep the caller's part, and the errors are the child's. -/
+noncomputable def Export.inFrame (evidence : Export child relationIn relationOut)
+    (claimOf : Frame → Claim) (put : Frame → Transcript → Output → After)
+    (outputOf : After → Output) (reads : ∀ frame transcript output,
+      outputOf (put frame transcript output) = output)
+    (owed : Frame → Part → Prop) (relationAfter : After → Given → Prop)
+    (unpack : Given → Part × OutputWitness)
+    (gives : ∀ frame transcript output packed, relationAfter (put frame transcript output) packed →
+      owed frame (unpack packed).1 ∧ relationOut output (unpack packed).2) :
+    Export (child.inFrame claimOf put)
+      (fun frame (witness : Part × Witness) => owed frame witness.1 ∧
+        relationIn (claimOf frame) witness.2) relationAfter where
+  Candidate := Part × evidence.Candidate
+  back := evidence.back.inFrame claimOf outputOf unpack
+  error frame path := evidence.error (claimOf frame) path
+  record := {
+    holds := fun frame path candidate =>
+      owed frame candidate.1 ∧ evidence.record.holds (claimOf frame) path candidate.2
+    start := by
+      rintro frame ⟨part, candidate⟩ ⟨owes, held⟩
+      obtain ⟨witness, found, related⟩ := evidence.record.start (claimOf frame) candidate held
+      exact ⟨(part, witness), by simp [Backward.inFrame, found], owes, related⟩
+    heard := by
+      rintro frame path message ⟨part, candidate⟩ ⟨owes, held⟩
+      obtain ⟨before, found, kept⟩ := evidence.record.heard (claimOf frame) path message candidate held
+      exact ⟨(part, before), by simp [Backward.inFrame, found], owes, kept⟩
+    finish := by
+      rintro frame path transcript after packed reached ⟨output, accepted, rfl⟩ related
+      obtain ⟨owes, outputRelated⟩ := gives frame transcript output packed related
+      obtain ⟨candidate, found, held⟩ := evidence.record.finish (claimOf frame) path transcript
+        output (unpack packed).2 reached accepted outputRelated
+      exact ⟨((unpack packed).1, candidate), by simp [Backward.inFrame, reads, found], owes, held⟩
+    bound := by
+      intro frame path hearing reached atCoin
+      refine le_trans (prEvent_mono_of_support _ _ _ ?_)
+        (evidence.record.bound (claimOf frame) path hearing reached atCoin)
+      rintro drawn _ ⟨⟨part, candidate⟩, ⟨owes, held⟩, lost⟩
+      refine ⟨candidate, held, ?_⟩
+      rintro ⟨before, found, kept⟩
+      exact lost ⟨(part, before), by simp [Backward.inFrame_along, found], owes, kept⟩ }
+
+/-- **A child's record of completeness in a frame.** The child's prover at the claim read off the
+frame, with the child's witness; the witness carried is packed with the caller's part, and what
+the caller owed with the child's output relation gives the caller's output relation of the frame
+after. The output of the frame is the frame after at the child's output. -/
+noncomputable def Complete.inFrame {read : Claim → Transcript → Output} {failure : ENNReal}
+    (complete : Complete child read relationIn relationOut failure)
+    (claimOf : Frame → Claim) (put : Frame → Transcript → Output → After)
+    (owed : Frame → Part → Prop) (relationAfter : After → Given → Prop)
+    (pack : Part → OutputWitness → Given)
+    (gives : ∀ frame transcript output part witness, owed frame part →
+      relationOut output witness → relationAfter (put frame transcript output) (pack part witness)) :
+    Complete (child.inFrame claimOf put)
+      (fun frame transcript => put frame transcript (read (claimOf frame) transcript))
+      (fun frame (witness : Part × Witness) => owed frame witness.1 ∧
+        relationIn (claimOf frame) witness.2) relationAfter failure where
+  speak frame witness := complete.speak (claimOf frame) witness.2
+  carry frame witness path := (complete.carry (claimOf frame) witness.2 path).map (pack witness.1)
+  fails frame witness related := by
+    refine le_trans (prEvent_mono_of_support _ _ _ ?_)
+      (complete.fails (claimOf frame) witness.2 related.2)
+    rintro (_ | ⟨path, transcript⟩) _ failed
+    · simp [Interaction.passes]
+    rintro ⟨accepted, outputWitness, carried, holds⟩
+    exact failed ⟨⟨_, accepted, rfl⟩, pack witness.1 outputWitness,
+      by simp only [carried, Option.map_some],
+      gives frame transcript _ witness.1 outputWitness related.1 holds⟩
+
+end
+
+end Demonstrandum
