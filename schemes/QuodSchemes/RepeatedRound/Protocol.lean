@@ -4,7 +4,6 @@ public import Demonstrandum.Source.Total
 public import Demonstrandum.Theory.Compose.Complete
 public import QuodSchemes.RepeatedRound.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
-public import Demonstrandum.Source.Loop
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
@@ -13,9 +12,10 @@ import Quod.Bytes.Frame
 import Quod.Bytes.Natural.Laws
 
 /-!
-# A round repeated: the records
+# A round repeated: the round and its records
 
-The record of the rounds is computed from the record of one round, not written for the whole.
+The records of the protocol are computed from the records of one round, through the protocol's
+blocks (`QuodSchemes.RepeatedRound.Loop`); this module is the round.
 
 A round is at a top value, and its challenge is a natural below the size, one more than the top
 value (`challengeSize`). One round, as what the scheme exports, is an interaction computed from
@@ -27,29 +27,12 @@ unit's equality of bytes, so where the interpretation applies that equality as i
 (`round_decides`, from the injectivity of the format of a natural); at a claim that is no Boolean
 it gives nothing. Its record is at the relation that the claim is true, in and out, with the
 error one in the size at its one block: a false claim becomes true only where the value said is
-the coin drawn after it (`roundSound`).
+the coin drawn after it (`roundSound`), and the round exports it (`roundEvidence`).
 
-The loop of rounds is the iteration of the round (`Demonstrandum.Interaction.iterate`), each
-round at the output of the one before; its record is the record of the iteration
-(`Demonstrandum.RoundByRound.iterate`) from the round's at every round, at the one relation
-that the claim is true. The told check that reads the last claim keeps only a true output
-(`Demonstrandum.RoundByRound.acceptedWhere`), and the transcript is the sequence of the rounds'
-transcripts that the loop binds, which agrees with it
-(`Demonstrandum.Interaction.throughTranscript_inside`), so the
-record is of the interaction of the loop as the description computes it: its hearing is the
-fold of the loop's hearer (`repeated_hearing`) and its decision the round's at each round in
-turn, then the check (`repeated_decides`). The records are composed as what each part exports
-(`roundEvidence`, `roundsEvidence`, `loopEvidence`), through the compositions of exports.
-
-The record of completeness is computed alike, and needs no law of the unit: at a true claim the
-check gives true before it compares anything. The prover of a round says its value, and the
-round's output claim is true whatever the coin, so the round is complete with no error at the
-relation that the claim is true, of the prover's value (`roundComplete`). The record of the loop
-is the record of the iteration (`Demonstrandum.Complete.iterate`), whose last claim is true and
-so passes the told check (`Demonstrandum.Complete.acceptedWhere`), with the transcript that the
-loop binds (`Demonstrandum.Complete.ofInside`): `loopComplete`. Every value that its
-prover says is a natural below the size (`loopComplete_says`), and where the rounds accept, the
-decision of the loop gives the empty tuple (`rounds_accepts`, `repeated_gives`).
+The record of completeness of a round needs no law of the unit: at a true claim the check gives
+true before it compares anything. The prover of a round says its value, and the round's output
+claim is true whatever the coin, so the round is complete with no error at the relation that the
+claim is true, of the prover's value (`roundComplete`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Protocol
@@ -516,277 +499,15 @@ noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)] (same : 
               show ((Nat.card (Fin (challengeSize top)) : Nat) : ENNReal)⁻¹ = _
               rw [Nat.card_eq_fintype_card, Fintype.card_fin, one_div])
 
-/-! ## The rounds -/
+/-! ## What the round exports -/
 
 variable (answers : QueryImpl (Asks I) Id)
-
-/-- The rounds of the loop at a top value: a round at every round, each at the output of the one
-before. -/
-def rounds (count top : Nat) :
-    Interaction (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
-      (Rounds (Val I.carrier) count) (Val I.carrier) :=
-  Interaction.iterate (fun _ => roundInteraction answers top) (fun _ => roundOutput answers top)
-    count 0
-
-/-- The error of a position of the rounds: that of the iteration of the round's. -/
-noncomputable def roundsError (count top : Nat) :
-    Val I.carrier → Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) → ENNReal :=
-  Interaction.iterateError (fun _ => roundInteraction answers top)
-    (fun _ => roundOutput answers top) (fun _ _ _ => 1 / (challengeSize top : ENNReal)) count 0
 
 /-- What the round exports: its record, at the error one in the size. -/
 noncomputable def roundEvidence [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
     (top : Nat) : Export (roundInteraction answers top) holdsTrue holdsTrue :=
   ⟨Unit, Backward.unitTo (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
     (Val I.carrier), fun _ _ => 1 / (challengeSize top : ENNReal), roundSound same answers top⟩
-
-/-- What the rounds export: the iteration of the round's export at every round. -/
-noncomputable def roundsEvidence [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (count top : Nat) : Export (rounds answers count top) holdsTrue holdsTrue :=
-  Export.iterate (fun _ => roundOutput answers top) (fun _ => holdsTrue)
-    (fun _ => roundEvidence answers same top) count 0
-
-/-- **The record of the rounds**, the iteration of the round's at every round. -/
-noncomputable def roundsSound [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (count top : Nat) :
-    RoundByRound (rounds answers count top) holdsTrue holdsTrue
-      (Backward.iterate (fun _ => roundInteraction answers top) (fun _ => roundOutput answers top)
-        (fun _ => Backward.unitTo (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)
-          (Val I.carrier) (Val I.carrier)) count 0)
-      (roundsError answers count top) :=
-  (roundsEvidence answers same count top).record
-
-/-- The error of a position of the rounds is one in the size: a round starts by hearing, so no
-block holds coins of two rounds. -/
-theorem roundsError_le (count top : Nat) (claim : Val I.carrier)
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) :
-    roundsError answers count top claim path ≤ 1 / (challengeSize top : ENNReal) :=
-  Interaction.iterateError_le_of_start _ _ (fun _ _ _ => le_rfl)
-    (fun _ claim => by rw [roundInteraction_hearing]; rfl) count 0 claim path
-
-/-- A run of the rounds has at most as many blocks as rounds. -/
-theorem rounds_blocks (count top : Nat) (claim : Val I.carrier) :
-    ((rounds answers count top).hearing claim).blocksAtMost count := by
-  have atMost := Interaction.iterate_blocksAtMost
-    (body := fun _ => roundInteraction answers top) (output := fun _ => roundOutput answers top)
-    (fun _ claim => by rw [roundInteraction_hearing]; exact roundHearing_blocks _ _) count 0 claim
-  rwa [Nat.mul_one] at atMost
-
-/-! ## The transcript that the loop binds -/
-
-/-- The transcript of the rounds as the loop binds it: the sequence of the rounds' transcripts,
-each alone in a tuple, alone in the transcript's tuple. -/
-def bound (count : Nat) (heard : Rounds (Val I.carrier) count) : Val I.carrier :=
-  .tuple [.sequence ((Rounds.toList count heard).map fun one => .tuple [one]).toArray]
-
-/-- A round's transcript alone in a tuple, read back; the default value of another shape. -/
-def unwrap : Val I.carrier → Val I.carrier
-  | .tuple [one] => one
-  | _ => default
-
-/-- The transcripts of rounds that a transcript of the loop holds; none of another shape. -/
-def heardOf : Val I.carrier → List (Val I.carrier)
-  | .tuple [.sequence items] => items.toList.map unwrap
-  | _ => []
-
-/-- The transcripts of rounds read back from a transcript of the loop. -/
-def unbound (count : Nat) (transcript : Val I.carrier) : Rounds (Val I.carrier) count :=
-  Rounds.ofList count (heardOf transcript)
-
-/-- The transcripts of rounds read back from the transcript that the loop binds are the
-transcripts. -/
-theorem unbound_bound (count : Nat) (heard : Rounds (Val I.carrier) count) :
-    unbound count (bound count heard) = heard := by
-  have back : heardOf (bound count heard) = Rounds.toList count heard := by
-    simp only [heardOf, bound, List.map_map]
-    exact (List.map_congr_left fun _ _ => rfl).trans (List.map_id _)
-  rw [unbound, back, Rounds.ofList_toList]
-
-/-! ## The loop of rounds -/
-
-/-- The interaction of the loop of rounds at a top value, from the rounds: it accepts where the
-last claim is true, and its transcript is the one that the loop binds. -/
-def loopInteraction (count top : Nat) :
-    Interaction (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
-      (Val I.carrier) Unit :=
-  ((rounds answers count top).acceptedWhere fun result => ∃ witness, holdsTrue result witness)
-    |>.throughTranscript (bound count) (unbound count)
-
-/-- What the loop of rounds exports, from what the rounds export: the told check keeps a true
-last claim, and the transcript is the one that the loop binds. -/
-noncomputable def loopEvidence [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (count top : Nat) :
-    Export (loopInteraction answers count top)
-      (fun claim (_ : Unit) => ∃ witness, holdsTrue claim witness) (fun _ (_ : Unit) => True) :=
-  (roundsEvidence answers same count top).acceptedWhere.ofInside
-    (Interaction.throughTranscript_inside (bound count) (unbound count) (unbound_bound count))
-
-/-- **The record of the loop of rounds**, from the record of the rounds: the told check keeps a
-true last claim, and the transcript is the one that the loop binds. -/
-noncomputable def loopSound [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (count top : Nat) :
-    RoundByRound (loopInteraction answers count top)
-      (fun claim (_ : Unit) => ∃ witness, holdsTrue claim witness) (fun _ (_ : Unit) => True)
-      (Backward.unit (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier))
-      (roundsError answers count top) :=
-  (loopEvidence answers same count top).record
-
-/-- The bench of the loop of rounds at its naturals. -/
-abbrev benchOf (count top : Nat) : Bench I :=
-  ⟨[count, top], ⟨[], meanings I [] [(.mk holds 0 [] [] [] [], [])], packageMeanings I [] []⟩,
-    linkedDecisions I [] [(roundLinked, [])]⟩
-
-/-- The body of the loop of rounds: the round called at no claim of the hearer, and decided at the
-value that the loop carries. -/
-abbrev repeatedBody : Block :=
-  Block.callBody 0 [.parameter 1] [0, 1] (roundTranscript 1) 0 [.parameter 1] [0, 1] []
-    [false, false] .bool (roundTranscript 1) []
-
-/-- **The hearing of the loop of rounds** is the fold of its hearer: the rounds, with the
-transcript that the loop binds. -/
-theorem repeated_hearing (count top : Nat) (claim : Val I.carrier) :
-    publicHearing I (decode I.carrier) repeatedLinked [count, top] claim =
-      (loopInteraction answers count top).hearing claim := by
-  let place : Place I (Val I.carrier) := ⟨decode I.carrier, [count, top], [],
-    linkedHearings I (decode I.carrier) [] [(roundLinked, [])]⟩
-  have unfolded : publicHearing I (decode I.carrier) repeatedLinked [count, top] claim =
-      Hears.hearing place [.loop (.parameter 0) [.call 0 [.parameter 1] [0, 1] none
-        (roundTranscript 1)]] (some claim) := rfl
-  have counted : sized place.naturals [] (.parameter 0) = .ok count := by
-    simp [place, sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  have childSized : ∀ round, [Size.parameter 1].mapM
-      (sized place.naturals [round, count - round - 1]) = .ok [top] := by
-    intro round
-    simp [place, sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  have frame : Hears.hearing place [.loop (.parameter 0) [.call 0 [.parameter 1] [0, 1] none
-      (roundTranscript 1)]] (some claim) = Hearing.map (fun entries => Val.tuple entries)
-        ((Block.interaction I place (benchOf count top) answers [] (Block.loop (.parameter 0)
-          [(.bool, 0)] [] repeatedBody [0])).hearing ⟨[claim], [claim]⟩) := by
-    simp only [Hears.hearing, Block.interaction, Block.loop, Hearing.map_map, Option.toList_some]
-    rfl
-  rw [unfolded, frame, Block.loop_hearing place _ answers [] counted]
-  have listed := Block.rounds_call_hearing place (benchOf count top) answers []
-    (protocol := 0) (naturals := [.parameter 1]) (players := [0, 1])
-    (transcript := roundTranscript 1) (protocolDecided := 0) (naturalsDecided := [.parameter 1]) (playersDecided := [0, 1])
-    (witnesses := []) (played := [false, false]) (outputType := .bool)
-    (transcriptType := roundTranscript 1) (results := []) (carried := [(.bool, 0)])
-    (hearing := linkedHearing I (decode I.carrier) roundLinked) rfl childSized ⟨[claim], [claim]⟩
-  have iterated := Interaction.iterate_hearing_by (body := fun _ => roundInteraction answers top)
-    (output := fun _ => roundOutput answers top) (fun _ => ())
-    (heard := fun _ _ => roundHearing top (decode I.carrier))
-    (fun _ claim => roundInteraction_hearing answers top claim) (fun _ _ _ => rfl) count 0 claim
-  simp only [round_hearing] at listed
-  have toMap : ∀ {α β : Type} (change : α → β)
-      (hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α),
-      hearing.map change = change <$> hearing :=
-    fun change hearing => Hearing.map_eq_bind change hearing
-  change _ = Hearing.map (fun heard => Val.tuple [Val.sequence
-    ((Rounds.toList count heard).map fun one => Val.tuple [one]).toArray])
-      ((rounds answers count top).hearing claim)
-  simp only [toMap, Functor.map_map]
-  rw [← Functor.map_map (Rounds.toList count) (fun list => Val.tuple [Block.sequenceOf list]),
-    listed, ← Functor.map_map (Rounds.toList count)
-      (fun list => Val.tuple [Val.sequence (list.map fun one => Val.tuple [one]).toArray])]
-  change _ = _ <$> Rounds.toList count <$> (Interaction.iterate (fun _ => roundInteraction answers top)
-    (fun _ => roundOutput answers top) count 0).hearing claim
-  rw [iterated, Functor.map_map]
-  simp only [Block.sequenceOf_calls]
-
-/-- The step of the decision of a round at a top value, read as deciding: the output claim of a
-claim and a round's transcript, or nothing. -/
-def roundStep (top : Nat) (claim transcript : Val I.carrier) : Option (Val I.carrier) :=
-  answeredBy I answers (linkedDecision I roundLinked [top] claim transcript)
-
-/-- What the told check of the last claim gives, and the output after it: the empty tuple where
-the claim is true, and nothing otherwise. -/
-def lastChecked : Val I.carrier → Option (Val I.carrier)
-  | .bool true => some (.tuple [])
-  | _ => none
-
-/-- **The decision of the loop of rounds**, read as deciding: the round's decision at each round
-in turn, each at the output of the one before, and the told check of the last claim. -/
-theorem repeated_decides (count top : Nat) (claim : Val I.carrier)
-    (heard : Rounds (Val I.carrier) count) :
-    answeredBy I answers (linkedDecision I repeatedLinked [count, top] claim
-        (bound count heard)) =
-      ((Rounds.toList count heard).foldlM (roundStep answers top) claim).bind lastChecked := by
-  let bench : Bench I := benchOf count top
-  let sequence : Val I.carrier :=
-    .sequence ((Rounds.toList count heard).map fun one => .tuple [one]).toArray
-  have unfolded : linkedDecision I repeatedLinked [count, top] claim (bound count heard) =
-      (Local.decidesAll bench (Block.loop (.parameter 0) [(.bool, 0)] [] repeatedBody [0]).decides
-          [] (.tuple [sequence]) 0 [claim] >>= fun after =>
-        Local.decidesAll bench [.check 0 [] [1], .shared (.compute (.tuple []) (.tuple []))] []
-          (.tuple [sequence]) after.1 after.2) >>= fun after =>
-        orEnd (inScope after.2[0]?) := by
-    simp only [Block.loop, Local.decidesAll, Prod.mk.eta, bind_pure]
-    rfl
-  have counted : sized bench.naturals [] (.parameter 0) = .ok count := by
-    simp [bench, sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  have childSized : ∀ round, [Size.parameter 1].mapM
-      (sized bench.naturals [round, count - round - 1]) = .ok [top] := by
-    intro round
-    simp [bench, sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  have loop := Block.loop_decides bench answers [] (over := []) (body := repeatedBody)
-    (carried := [(.bool, 0)])
-    (results := [0]) counted (frame := ⟨[], [claim]⟩) (initial := [claim]) (read := []) rfl rfl
-    (fun _ _ => rfl) ((Rounds.toList count heard).map fun one => ([one], ()))
-    (by simp [Rounds.length_toList])
-  rw [Block.sequenceOf_calls, Block.fold_call bench answers [] (protocolDecided := 0)
-    (decision := linkedDecision I roundLinked) rfl childSized] at loop
-  rw [unfolded, bind_assoc, answeredBy_bind, loop, Option.map_map, Option.bind_map]
-  change ((Rounds.toList count heard).foldlM (roundStep answers top) claim).bind _ = _
-  congr 1
-  funext last
-  cases last with
-  | bool held => cases held <;> rfl
-  | _ => rfl
-
-/-- The loop of rounds gives an output only where the rounds' last claim is true. -/
-theorem repeated_accepts {count top : Nat} {claim output : Val I.carrier}
-    {heard : Rounds (Val I.carrier) count}
-    (gives : answeredBy I answers (linkedDecision I repeatedLinked [count, top] claim
-      (bound count heard)) = some output) :
-    (Rounds.toList count heard).foldlM (roundStep answers top) claim = some (.bool true) := by
-  rw [repeated_decides] at gives
-  obtain ⟨last, folded, checked⟩ := Option.bind_eq_some_iff.mp gives
-  rw [folded]
-  cases last with
-  | bool held => cases held <;> first | rfl | cases checked
-  | _ => cases checked
-
-/-- The rounds accept a true last claim where the fold of the rounds' decisions gives it. -/
-theorem rounds_accepts_true {count top : Nat} {claim : Val I.carrier}
-    {heard : Rounds (Val I.carrier) count}
-    (folded : (Rounds.toList count heard).foldlM (roundStep answers top) claim =
-      some (.bool true)) :
-    (rounds answers count top).accepts claim heard (.bool true) :=
-  (Interaction.iterate_accepts_fold (body := fun _ => roundInteraction answers top)
-    (output := fun _ => roundOutput answers top) (fun _ => roundStep answers top)
-    (fun _ _ _ _ => Iff.rfl) (fun _ => Exported.output_fixes (decode I.carrier) answers roundExport [top]) count 0
-    claim heard (.bool true)).mpr ((Rounds.fold_same _ 0 _ claim).trans folded)
-
-/-- The rounds accept an output only where the fold of the rounds' decisions gives it. -/
-theorem rounds_accepts {count top : Nat} {claim result : Val I.carrier}
-    {heard : Rounds (Val I.carrier) count}
-    (accepted : (rounds answers count top).accepts claim heard result) :
-    (Rounds.toList count heard).foldlM (roundStep answers top) claim = some result :=
-  (Rounds.fold_same _ 0 _ claim).symm.trans
-    ((Interaction.iterate_accepts_fold (body := fun _ => roundInteraction answers top)
-      (output := fun _ => roundOutput answers top) (fun _ => roundStep answers top)
-      (fun _ _ _ _ => Iff.rfl) (fun _ => Exported.output_fixes (decode I.carrier) answers roundExport [top]) count 0
-      claim heard result).mp accepted)
-
-/-- Where the fold of the rounds' decisions gives a true last claim, the decision of the loop
-gives the empty tuple: the told check passes. -/
-theorem repeated_gives {count top : Nat} {claim : Val I.carrier}
-    {heard : Rounds (Val I.carrier) count}
-    (folded : (Rounds.toList count heard).foldlM (roundStep answers top) claim =
-      some (.bool true)) :
-    answeredBy I answers (linkedDecision I repeatedLinked [count, top] claim
-      (bound count heard)) = some (.tuple []) := by
-  rw [repeated_decides, folded]
-  rfl
 
 /-! ## The records of completeness -/
 
@@ -837,33 +558,6 @@ noncomputable def roundComplete [∀ type, SampleableType (CoinOf I type)] (top 
       rw [gives]
       rfl
     exact ⟨gives.trans (congrArg some output.symm), value, rfl, output⟩
-
-/-- **The record of completeness of the loop of rounds**, with no error, from the record of one
-round: the record of the rounds, whose last claim is true and so passes the told check, with the
-transcript that the loop binds. -/
-noncomputable def loopComplete [∀ type, SampleableType (CoinOf I type)] (count top : Nat) :
-    Complete (loopInteraction answers count top) (fun _ _ => ()) (holdsWith top)
-      (fun _ (_ : Unit) => True) 0 :=
-  (((Complete.iterate (fun _ => holdsWith top) (fun _ => roundComplete answers top) count 0).mono
-      (le_of_eq (mul_zero _))).acceptedWhere fun _ _ held => ⟨(), held⟩).ofInside
-    (Interaction.inside_throughTranscript (bound count) (unbound count) (unbound_bound count))
-    (Interaction.throughTranscript_outputs (bound count) (unbound count) (unbound_bound count))
-    fun _ _ held => held
-
-/-- Every value that the prover of the loop says is a natural below the size: the value of a
-round. -/
-theorem loopComplete_says [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
-    (claim : Val I.carrier) (value : Fin (challengeSize top))
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (message : Val I.carrier)
-    (said : (loopComplete answers count top).speak claim value path = some message) :
-    ∃ said : Fin (challengeSize top), message = .nat said.val :=
-  Complete.speak_iterate (good := fun message => ∃ said : Fin (challengeSize top),
-      message = .nat said.val)
-    (fun _ _ value path message said => by
-      cases path with
-      | nil => exact ⟨value, (Option.some.inj said).symm⟩
-      | cons _ _ => cases said)
-    count 0 claim value path message said
 
 end
 

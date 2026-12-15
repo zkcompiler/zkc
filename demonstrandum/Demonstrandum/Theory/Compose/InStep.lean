@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Compose.Complete
+public import Demonstrandum.Theory.Transport.Slots
 import VCVio.EvalDist.ProbabilityBounds
 
 /-!
@@ -17,7 +18,9 @@ Being in step is an equivalence up to the relation (`refl`, `swap`, `trans`), is
 follows each end (`bind`, `map`) and by a weaker relation (`weaken`). It is two observations:
 the two hearings with their transcripts forgotten are equal (`InStep.shape_eq`), and the ends
 that one path reaches are related (`InStep.endAt`); the two together give it back
-(`inStep_iff`). Two hearings in step at equality are equal (`InStep.eq`), a path of the second
+(`inStep_iff`). Two hearings in step at equality are equal (`InStep.eq`), a hearing in step with
+one of at most a number of blocks has at most that number (`InStep.blocksAtMost`), and one in step
+with one that a profile permits is permitted (`InStep.permitsWithin`), a path of the second
 reaches a process in step with the one that the path reaches in the first (`InStep.follow`),
 the coins of a block have the same law on both (`InStep.block_prEvent`), and an honest run of
 one prover is as likely to fail on one as on the other, where a failing end of the second gives
@@ -149,6 +152,41 @@ theorem eq {hearing other : Hearing Message CoinType Coin Transcript}
   | done same => rw [same]
   | reject => rfl
   | hear _ inner | coin _ _ inner => rw [funext inner]
+
+/-- Two hearings in step have the same bounds of blocks, at the start and inside a block. -/
+theorem blocks (inStep : Hearing.InStep related hearing other) (count : Nat) :
+    (other.blocksAtMost count → hearing.blocksAtMost count) ∧
+      (other.blocksInside count → hearing.blocksInside count) := by
+  induction inStep generalizing count with
+  | done _ => exact ⟨fun _ => trivial, fun _ => trivial⟩
+  | reject => exact ⟨fun _ => trivial, fun _ => trivial⟩
+  | hear _ inner =>
+    exact ⟨fun bounded message => (inner message count).1 (bounded message),
+      fun bounded message => (inner message count).1 (bounded message)⟩
+  | coin _ _ inner =>
+    refine ⟨fun bounded => ?_, fun bounded value => (inner value count).2 (bounded value)⟩
+    cases count with
+    | zero => exact bounded
+    | succ count => exact fun value => (inner value count).2 (bounded value)
+
+/-- **A hearing in step with one of at most a number of blocks has at most that number.** -/
+theorem blocksAtMost (inStep : Hearing.InStep related hearing other) {count : Nat}
+    (bounded : other.blocksAtMost count) : hearing.blocksAtMost count :=
+  (inStep.blocks count).1 bounded
+
+/-- **A hearing in step with one that a profile permits is permitted.** -/
+theorem permitsWithin {ok : CoinType → Prop} {width : Nat}
+    (inStep : Hearing.InStep related hearing other) {remaining : Nat}
+    (permitted : other.permitsWithin ok width remaining) :
+    hearing.permitsWithin ok width remaining := by
+  induction inStep generalizing remaining with
+  | done _ => trivial
+  | reject => trivial
+  | hear _ inner => exact fun message => inner message (permitted message)
+  | coin _ _ inner =>
+    cases remaining with
+    | zero => exact permitted
+    | succ remaining => exact ⟨permitted.1, fun value => inner value (permitted.2 value)⟩
 
 variable [DecidableEq CoinType]
 

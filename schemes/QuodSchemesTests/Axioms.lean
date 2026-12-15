@@ -15,6 +15,7 @@ import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
 import QuodSchemes.RepeatedRound.Spec
 import QuodSchemes.RepeatedRound.Protocol
+import QuodSchemes.RepeatedRound.Loop
 import QuodSchemes.RepeatedRound.Generated
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
@@ -42,16 +43,18 @@ line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
 open statement of the bias of a slot. The goal of completeness of the repeated round
 (`complete_holds`) rests on the two holes of projection, on the law that checked code never stops
-(at the decision, `decisive`), on the tie of the speaking group's program to the record's prover
-at every count and top value (`speaker_ties`), and, over the line, on the bound of a search game
-whose referee wins only where a run leaves a missing seed (`OracleTable.search_missing`), through
-the statement of completeness where a slot may miss a coin (`complete_of_line_missing`). The
-chance that a slot misses a challenge (`rare`) is proved. The record over the two
-programs (`record`) and what reads its prover (`readable`) rest on the hole of the hearer, through
-which the record is carried, as does the bound of the blocks of the hearer (`atMost`). The records
-of soundness and of completeness of a round and of the loop of rounds, the installation of the
-assembly, the admission at every count and top value that a slot holds, and the coverage at every
-count and top value rest on none.
+(at the decision, `decisive`), on the tie of the speaking group's program to the prover of the
+protocol's record of completeness at every count and top value (`speaker_ties`), and, over the
+line, on the bound of a search game whose referee wins only where a run leaves a missing seed
+(`OracleTable.search_missing`), through the statement of completeness where a slot may miss a
+coin (`complete_of_line_missing`). The chance that a slot misses a challenge (`rare`) is
+proved. The record over the two programs (`record`) and what reads its prover (`readable`) rest
+on the two holes of projection, through which the record is carried; the bound of the blocks of
+the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
+the hearer. The records of soundness and of completeness of a round and of the
+protocol, composed from its blocks, the protocol's agreement with the rounds of the round, the
+installation of the assembly, the admission at every count and top value that a slot holds, and
+the coverage at every count and top value rest on none.
 
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
 (`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives

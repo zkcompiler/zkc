@@ -7,6 +7,7 @@ import Demonstrandum.Bridge.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the repeated round. The statement of its goal of soundness at its assembly,
 at every count of rounds and every top value whose bits fit a slot of one byte, is the scheme's
@@ -112,21 +113,19 @@ example : Pr{let drawn ← $ᵗ (CoinOf L (challengeCoin 3))}[
       rw [Nat.card_eq_fintype_card, Fintype.card_fin, challengeSize_eq, one_div]
       rfl)
 
-/-- At one round, the loop accepts the false claim at the transcript of a value said and the same
-value drawn. -/
-theorem guess_accepted (top : Nat) (said : Fin (challengeSize top)) :
-    answeredBy L noAnswers (linkedDecision L repeatedLinked [1, top] (.bool false)
-      (bound 1 (.tuple [.nat said.val, .nat said.val], ()))) = some (.tuple []) := by
-  have step := false_accepted top said said
-  rw [beq_self_eq_true] at step
-  refine (repeated_decides noAnswers 1 top _ _).trans ?_
-  simp only [Rounds.toList, List.foldlM_cons, List.foldlM_nil, roundStep, step, bind_pure]
-  rfl
+/-- The transcript of the loop at one round: the round's transcript, the value said and the value
+drawn, alone in a tuple in the sequence of the rounds. -/
+def oneRound (said drawn : Nat) : Val L.carrier :=
+  .tuple [.sequence #[.tuple [.tuple [.nat said, .nat drawn]]]]
 
--- At the size four, the value `0` said and the coin `0` drawn.
+-- At one round and the size four, the loop accepts the false claim at the transcript of the value
+-- `0` said and the same value drawn, and rejects it where the coin is another.
 example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool false)
-    (bound 1 (.tuple [.nat 0, .nat 0], ()))) = some (.tuple []) :=
-  guess_accepted 3 ⟨0, challengeSize_pos 3⟩
+    (oneRound 0 0)) = some (.tuple []) := by
+  kernel_rfl
+example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool false)
+    (oneRound 0 2)) = none := by
+  kernel_rfl
 
 -- The stated error at one round and no query is one in the size, what the player above wins
 -- with: one fourth at the size four, one third at the size three.
@@ -145,17 +144,22 @@ example : errorAt [2, 255] (fun _ => 1) [] goal.error = some (3 / 256) := by
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, div_eq_mul_inv]
   norm_num
 
-/-- At no round, the loop decides the claim as it is: the told check of the claim. -/
+/-- At no round, the loop decides the claim as it is: the told check of the claim, which keeps a
+true claim alone. -/
 theorem none_decides (claim : Val L.carrier) :
-    answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] claim (bound 0 ())) =
-      lastChecked claim :=
-  (repeated_decides noAnswers 0 3 claim ()).trans rfl
+    answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] claim (.tuple [.sequence #[]])) =
+      match claim with
+      | .bool true => some (.tuple [])
+      | _ => none := by
+  cases claim with
+  | bool held => cases held <;> rfl
+  | _ => rfl
 
 example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool true)
-    (bound 0 ())) = some (.tuple []) := none_decides _
+    (.tuple [.sequence #[]])) = some (.tuple []) := none_decides _
 
 example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool false)
-    (bound 0 ())) = none := none_decides _
+    (.tuple [.sequence #[]])) = none := none_decides _
 
 /-! ## Code that cannot stop -/
 

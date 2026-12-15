@@ -150,18 +150,6 @@ def framed :=
       (afterOf witness protocol child count claimCheck)
       ((rounds child count).seq (roundsAfter child count) (rest witness protocol child count)))
 
-/-- What follows one interaction, replaced by one that agrees with it. -/
-theorem seq_congr {Claim First Middle Later Other Output : Type}
-    {before : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Claim First Middle}
-    {after : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Middle Later Output}
-    {afterOther : Interaction V (CoinTypeOf vocabulary) (CoinOf I) Middle Other Output}
-    (output : Claim → First → Middle) (later : after.Agree afterOther) :
-    (before.seq output after).Agree (before.seq output afterOther) :=
-  Interaction.Agree.seq (.refl before) later fun _ _ _ _ left right => by
-    rw [left] at right
-    cases right
-    rfl
-
 /-- **The parent is the sequence of its blocks**, where its hearer and the view of no role are
 its blocks' steps, as projection gives them at each concrete parent. -/
 theorem whole_agree_blocks (supported : Supported vocabulary (parent witness protocol child.description))
@@ -173,13 +161,14 @@ theorem whole_agree_blocks (supported : Supported vocabulary (parent witness pro
   refine (Exported.interaction_agree read answers (whole witness protocol child supported) [count]
     (hears := (parentBlock protocol.transcript).hears)
     (decides := (parentBlock protocol.transcript).decides) (output := 0) (results := [])
-    hearer view).trans (seq_congr _ ?_)
+    hearer view).trans (Interaction.Agree.seq_after _ ?_)
   have split := fun (head tail : Block) (aligned : Local.reads head.decides = head.hears.length) =>
     Block.append_seq_agree (place witness protocol child count) (bench witness protocol child count)
       answers [] head tail aligned leave fun _ _ _ => rfl
   exact (split claimCheck ((loopBlock protocol.transcript).append (lastCheck.append sharedBlock))
-    rfl).trans (seq_congr _ ((split (loopBlock protocol.transcript) (lastCheck.append sharedBlock)
-      rfl).trans (seq_congr _ (split lastCheck sharedBlock rfl))))
+    rfl).trans (Interaction.Agree.seq_after _
+      ((split (loopBlock protocol.transcript) (lastCheck.append sharedBlock) rfl).trans
+        (Interaction.Agree.seq_after _ (split lastCheck sharedBlock rfl))))
 
 /-! ## The loop is the rounds of the child -/
 

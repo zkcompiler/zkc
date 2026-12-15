@@ -123,9 +123,10 @@ abbrev four := challengeCoin 3
 /-- The chunk of the value `0` below the size four: one byte. -/
 abbrev zero : List UInt8 := [0]
 
-/-- The transcript of the loop at one round, of the value `0` said and a coin drawn. -/
+/-- The transcript of the loop at one round, of the value `0` said and a coin drawn: the sequence
+of the rounds' transcripts, each alone in a tuple, alone in the transcript's tuple. -/
 def heardWith (drawn : CoinOf L four) : Val L.carrier :=
-  bound 1 (.tuple [.nat 0, .nat drawn.val], ())
+  .tuple [.sequence #[.tuple [.tuple [.nat 0, .nat drawn.val]]]]
 
 /-- What a hearing hears first, where it hears first. -/
 def firstHeard {Message CoinType : Type} {Coin : CoinType → Type} {Transcript : Type} :
@@ -536,7 +537,8 @@ theorem faulty_refuted :
 /-- The transcript of the loop at two rounds, of the value `0` said at each and the two coins
 drawn. -/
 def heardTwo (first second : CoinOf L four) : Val L.carrier :=
-  bound 2 (.tuple [.nat 0, .nat first.val], .tuple [.nat 0, .nat second.val], ())
+  .tuple [.sequence #[.tuple [.tuple [.nat 0, .nat first.val]],
+    .tuple [.tuple [.nat 0, .nat second.val]]]]
 
 /-- What a hearing does after a coin below the size four, where it draws one. -/
 def afterCoin {Message Transcript : Type} :

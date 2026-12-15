@@ -588,12 +588,6 @@ end Acceptance
 
 section Calls
 
-variable (place : Place I Message) (bench : Bench I) (answers : QueryImpl (Asks I) Id)
-  (indices : List Nat) {count : Nat} {protocol protocolDecided : Nat} {naturals naturalsDecided : List Size}
-  {players playersDecided witnesses : List Nat} {played : List Bool} {transcript outputType transcriptType : Ty}
-  {results : List Ty} {hearing : ChildHearing I Message} {decision : ChildDecision I}
-  {sizes sizesDecided : List Nat}
-
 /-- The body of a loop of calls: a call of a child at no claim that the hearer holds, and the
 child's decision at the value that the loop carries. -/
 abbrev Block.callBody (protocol : Nat) (naturals : List Size) (players : List Nat)
@@ -603,92 +597,6 @@ abbrev Block.callBody (protocol : Nat) (naturals : List Size) (players : List Na
   ⟨[.call protocol naturals players none transcript],
     [.invoke protocolDecided naturalsDecided playersDecided 0 witnesses played outputType
       transcriptType results]⟩
-
-/-- **The decision of a round of a loop of calls**, from the value carried: the child's decision
-at it, on the round's entry; it carries the child's output. -/
-theorem Block.roundStep_call
-    (linked : bench.children[protocolDecided]? = some decision)
-    (childSized : ∀ round, naturalsDecided.mapM
-      (sized bench.naturals (Block.roundIndices indices count round)) = .ok sizesDecided)
-    (round : Nat) (frame : Frame I.carrier) (claim entry : Val I.carrier) :
-    Block.roundStep I bench answers indices count []
-        (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-          playersDecided witnesses played outputType transcriptType results) [0] round
-        (frame, [claim]) [entry] =
-      (answeredBy I answers (decision sizesDecided claim entry)).map fun output => [output] := by
-  simp only [Block.roundStep, Frame.round, Frame.roundItems, valuesAt, Option.bind_some, itemsAt,
-    List.mapM_nil, Option.pure_def, Option.getD_some, List.reverse_nil, List.append_nil,
-    List.reverse_singleton, List.singleton_append, Local.decidesAll, Local.decides, entryAt,
-    List.getElem?_cons_zero, inScope, orEnd, pure_bind, linked, childSized round,
-    Prod.mk.eta, bind_pure, answeredBy_map]
-  rcases answeredBy I answers (decision sizesDecided claim entry) with _ | output <;> rfl
-
-/-- The fold of the rounds of a loop of calls, on rounds that each hear one entry, from one value
-carried: the fold of the child's decisions, the output carried alone. -/
-theorem Block.fold_call
-    (linked : bench.children[protocolDecided]? = some decision)
-    (childSized : ∀ round, naturalsDecided.mapM
-      (sized bench.naturals (Block.roundIndices indices count round)) = .ok sizesDecided)
-    (frame : Frame I.carrier) :
-    (first : Nat) → (heard : List (Val I.carrier)) → (claim : Val I.carrier) →
-      Rounds.fold (fun round state entries => Block.roundStep I bench answers indices count []
-          (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-            playersDecided witnesses played outputType transcriptType results) [0] round
-          (frame, state) entries.1) first (heard.map fun one => ([one], ())) [claim] =
-        (heard.foldlM (fun claim entry => answeredBy I answers (decision sizesDecided claim entry))
-          claim).map fun output => [output]
-  | _, [], _ => rfl
-  | first, entry :: rest, claim => by
-    simp only [List.map_cons, Rounds.fold, List.foldlM_cons,
-      Block.roundStep_call bench answers indices linked childSized first frame claim entry]
-    cases answeredBy I answers (decision sizesDecided claim entry) with
-    | none => rfl
-    | some output => exact Block.fold_call linked childSized frame (first + 1) rest output
-
-/-- The rounds' transcripts of a loop of calls, each round's entry alone, as the loop binds
-them. -/
-theorem Block.sequenceOf_calls {carrier : Key → Type} (heard : List (Val carrier)) :
-    Block.sequenceOf (heard.map fun one => ([one], ())) =
-      .sequence (heard.map fun one => Val.tuple [one]).toArray := by
-  simp [Block.sequenceOf, Function.comp_def]
-
-/-- **The hearing of the rounds of a loop of calls**: the child's hearing at no claim at each
-round, each round's entry alone. -/
-theorem Block.rounds_call_hearing {carried : List (Ty × Nat)}
-    (linked : place.children[protocol]? = some hearing)
-    (childSized : ∀ round, naturals.mapM
-      (sized place.naturals (Block.roundIndices indices count round)) = .ok sizes)
-    (frame : Frame I.carrier) :
-    Rounds.toList count <$> (Block.rounds I place bench answers indices count []
-        (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-          playersDecided witnesses played outputType transcriptType results) [0] carried).hearing
-        frame =
-      List.map (fun entry => ([entry], ())) <$>
-        (List.range' 0 count).mapM fun _ => hearing sizes none := by
-  have listed := Interaction.iterate_hearing_by
-    (body := Block.round I place bench answers indices count []
-      (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-        playersDecided witnesses played outputType transcriptType results) [0])
-    (output := Block.roundOutput I bench answers indices count []
-      (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-        playersDecided witnesses played outputType transcriptType results) [0]) Prod.fst
-    (heard := fun round start => (Block.round I place bench answers indices count []
-      (Block.callBody protocol naturals players transcript protocolDecided naturalsDecided
-        playersDecided witnesses played outputType transcriptType results) [0]
-      round).hearing (start, [])) (fun _ _ => rfl) (fun _ _ _ => rfl) count 0
-    (frame, (valuesAt frame.decision (carried.map (·.2))).getD [])
-  simp only [Block.round_hearing] at listed
-  simp only [Block.rounds_eq, Interaction.inFrame, listed, ← mapM_map_each]
-  congr 1
-  funext round
-  have called := Block.call_hearing place bench answers (Block.roundIndices indices count round)
-    (heard := none) (players := players) (transcript := transcript) [] linked (childSized round)
-    frame
-  simp only [Block.interaction, Option.bind_none, List.length_singleton] at called
-  simp only [List.length_singleton]
-  have paired := congrArg (Hearing.map fun entries => (entries, ())) called
-  simp only [Hearing.map_eq_bind, Hearing.bind_assoc] at paired
-  exact paired
 
 end Calls
 

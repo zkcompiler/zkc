@@ -13,8 +13,9 @@ of one byte, is the scheme's (`QuodSchemes.RepeatedRound.Completeness.complete_h
 run of the generated prover and verifier rejects a true claim only where a slot misses a
 challenge. It rests on the tie of the speaking group's program to the record's prover at every
 count and top value, which is owed (`QuodSchemes.RepeatedRound.Completeness.speaker_ties`); here
-the kernel computes the program at one round and the size four and proves the tie there, and
-refuses it for a prover that says another value.
+the kernel computes the program at one round and the size four and proves the tie there, proves
+it at two rounds at the value two, where the record's prover carries its value from the first
+round to the second, and refuses it for a prover that says another value.
 
 A slot misses a challenge below the size three, where its byte cut to two bits is three, and
 misses none below the size four, a power of two; the stated error is at the share of a miss at
@@ -30,8 +31,9 @@ kernel decides them at naturals that are numbers. The reader of the transcript, 
 coin source, admits no hearer that draws a coin.
 
 The verifier rejects a proof with no bytes at once, at every count of rounds but none and every
-top value (`empty_rejected`, through the hearer's tie to the fold of its hearer): the hearer
-hears the first round's value before anything else, and the reader of the line finds no chunk;
+top value (`empty_rejected`, through the hearer's tie to the fold of its hearer and the
+protocol's agreement with the rounds of the round): the hearer hears the first round's value
+before anything else, and the reader of the line finds no chunk;
 at one round and at three the kernel computes it, through no hole. A sender at another root,
 whose coins are other than the verifier's, is not rejected here: a round's chunk is the prover's
 value, which does not depend on the coin, and the decision accepts a true claim at every coin.
@@ -76,7 +78,8 @@ theorem heard_one (known : Fin (challengeSize 3))
     (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
     Option.map Prod.fst
       (((valueInteraction L hearer decision [1, 3] .bool).hearing true).spokenPath
-        ((loopComplete noAnswers 1 3).speak (encode L.carrier .bool true) known) choose []) =
+        ((Loop.repeatedComplete noAnswers 1 3).speak (encode L.carrier .bool true) known) choose
+          []) =
       some [.heard (.nat known.val), .coin four (choose [.heard (.nat known.val)] four)] := by
   obtain ⟨value, below⟩ := known
   rcases value with _ | _ | _ | _ | value
@@ -85,6 +88,22 @@ theorem heard_one (known : Fin (challengeSize 3))
   · kernel_rfl
   · kernel_rfl
   · exact absurd below (by rw [challengeSize_eq]; omega)
+
+/-- The value two, below the size four. -/
+def two : Fin (challengeSize 3) := ⟨2, by rw [challengeSize_eq]; omega⟩
+
+/-- At two rounds and the size four, the hearing with the record's prover follows the prover's
+value at each round and the coin that the chooser gives after it: the record's prover carries
+its value from the first round to the second. -/
+theorem heard_two (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
+    Option.map Prod.fst
+      (((valueInteraction L hearer decision [2, 3] .bool).hearing true).spokenPath
+        ((Loop.repeatedComplete noAnswers 2 3).speak (encode L.carrier .bool true) two) choose
+          []) =
+      some [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four), .heard (.nat 2),
+        .coin four (choose [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four),
+          .heard (.nat 2)] four)] := by
+  kernel_rfl
 
 /-- At one round and the size four, the speaking group's program, against a chooser of coins,
 says the prover's value and hears the coin that the chooser gives after it. -/
@@ -111,7 +130,7 @@ theorem ties_one (stated : Bool) (known : Fin (challengeSize 3))
     SpeaksAs L (meaning L speaker [1, 3, 0, 1]
         [encode L.carrier .bool stated, encode L.carrier (.bounded (challengeSize 3)) known])
       ((valueInteraction L hearer decision [1, 3] .bool).hearing stated)
-      ((loopComplete noAnswers 1 3).speak (encode L.carrier .bool stated) known) := by
+      ((Loop.repeatedComplete noAnswers 1 3).speak (encode L.carrier .bool stated) known) := by
   have held : stated = true := Val.bool.inj (holds_of_relates related)
   subst held
   intro choose path transcript spoken
@@ -119,6 +138,24 @@ theorem ties_one (stated : Bool) (known : Fin (challengeSize 3))
   rw [spoken, Option.map_some, Option.some.injEq] at along
   subst along
   exact ⟨_, said_one known choose⟩
+
+/-- **The tie at two rounds**: the statement of `speaker_ties` at the count two and the size
+four, at the true claim and the value two, proved: the program says the value at each round and
+hears the coin that the chooser gives after it, as the record's prover does. -/
+theorem ties_two :
+    SpeaksAs L (meaning L speaker [2, 3, 0, 1]
+        [encode L.carrier .bool true, encode L.carrier (.bounded (challengeSize 3)) two])
+      ((valueInteraction L hearer decision [2, 3] .bool).hearing true)
+      ((Loop.repeatedComplete noAnswers 2 3).speak (encode L.carrier .bool true) two) := by
+  intro choose path transcript spoken
+  have along := heard_two choose
+  rw [spoken, Option.map_some, Option.some.injEq] at along
+  subst along
+  refine ⟨.tuple [.tuple [.sequence #[.tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2)]
+      four).val]], .tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2), .coin four
+      (choose [.heard (.nat 2)] four), .heard (.nat 2)] four).val]]]], .tuple [],
+    .tuple [.tuple []]], ?_⟩
+  kernel_rfl
 
 /-- The control: at one round and the size four, the program is not tied to a prover that says
 another value than its witness. -/
@@ -154,14 +191,26 @@ theorem value_hearing {hearing deciding : Resolved} {naturals : List Nat}
       hearingOf L (meaning L hearing naturals [encode L.carrier .bool stated]) := rfl
 
 /-- At every count of rounds but none and every top value, the hearer hears a value first: the
-first round's value. -/
+first round's value. The protocol is in step with the rounds of the round, whose first round
+hears the value said. -/
 theorem hearer_hears (count top : Nat) (stated : El L.carrier .bool) :
     ∃ next, (valueInteraction L hearer decision [count + 1, top] .bool).hearing stated =
       .hear next := by
   rw [Generated.hearing_same]
-  show ∃ next, Hearing.map _ (Hearing.bind
-    ((roundInteraction noAnswers top).hearing (encode L.carrier .bool stated)) _) = .hear next
-  rw [roundInteraction_hearing]
+  have inStep := (Loop.whole_agree_framed noAnswers (count + 1) top).1
+    (encode L.carrier .bool stated)
+  have framedHears : ∃ next, (Loop.framed noAnswers (count + 1) top).hearing
+      (encode L.carrier .bool stated) = .hear next := by
+    simp only [Loop.framed, Interaction.seq, Block.enter, Interaction.inFrame, Block.roundsOf,
+      Interaction.iterate, Block.roundOf, roundInteraction_hearing, roundHearing, Hearing.bind,
+      Hearing.map]
+    exact ⟨_, rfl⟩
+  obtain ⟨next, hears⟩ := framedHears
+  unfold Interaction.InsideAt at inStep
+  rw [hears] at inStep
+  generalize (repeatedExport.interaction L (decode L.carrier) noAnswers [count + 1, top]).hearing
+    (encode L.carrier .bool stated) = hearing at inStep ⊢
+  cases inStep
   exact ⟨_, rfl⟩
 
 /-- A process that asks only `receive` and `coin`, whose hearing hears a value first, performs a

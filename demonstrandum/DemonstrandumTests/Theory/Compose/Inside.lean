@@ -272,6 +272,34 @@ theorem honest_needs_inStep (speak : Path Bool Unit Bit → Option Bool) :
       Pr{let ended ← (ends true).honest speak}[ended = none] := by
   simp [Hearing.honest]
 
+-- `blocksAtMost`: the first part has one block, as its other form does.
+example (claim : Bool) : (guess.hearing claim).blocksAtMost 1 :=
+  (guess_inStep_swapped claim).blocksAtMost fun _ _ => trivial
+
+-- `blocks`: the same inside a block.
+example (claim : Bool) : (guess.hearing claim).blocksInside 1 :=
+  ((guess_inStep_swapped claim).blocks 1).2 fun _ _ => trivial
+
+/-- Control of `blocksAtMost`: a hearing that draws a coin has a block, one that ends has none;
+and the first part, in step with itself, has a block. -/
+theorem blocks_need_inStep : (ends true).blocksAtMost 0 ∧
+    ¬ (Hearing.coin () ends : Hearing Bool Unit Bit Bool).blocksAtMost 0 ∧
+      ¬ (guess.hearing false).blocksAtMost 0 :=
+  ⟨trivial, id, fun bounded => bounded true⟩
+
+-- `permitsWithin`: the first part draws one coin of the one type to a block, as its other form
+-- does.
+example (claim : Bool) : (guess.hearing claim).permitsWithin (· = ()) 1 0 :=
+  (guess_inStep_swapped claim).permitsWithin fun _ => ⟨rfl, fun _ => trivial⟩
+
+/-- Control of `permitsWithin`: a hearing that draws a coin is not permitted with no coin left, one
+that ends is; and the first part, in step with itself, draws a coin that a profile of no type does
+not permit. -/
+theorem permits_need_inStep : (ends true).permitsWithin (· = ()) 1 0 ∧
+    ¬ (Hearing.coin () ends : Hearing Bool Unit Bit Bool).permitsWithin (· = ()) 1 0 ∧
+      ¬ (guess.hearing false).permitsWithin (fun _ => False) 1 0 :=
+  ⟨trivial, id, fun permitted => (permitted true).1⟩
+
 /-! ## One interaction inside another -/
 
 /-- The first part and its other form agree. -/
@@ -640,6 +668,24 @@ example : (guess.seq (fun claim _ => claim) drawFirst).Agree
 -- Its control: the two schedules differ at the end where the check accepts nothing.
 example : checkClaim true false ≠ checkDefault true false ∧ ¬ scheduled.Agree defaulted :=
   ⟨Bool.noConfusion, scheduled_not_agree⟩
+
+-- `Agree.seq_after`: the check followed by the first part and by its other form.
+example : (check.seq checkClaim guess).Agree (check.seq checkClaim guessSwapped) :=
+  Interaction.Agree.seq_after checkClaim guess_agree_swapped
+
+/-- Its control: followed by the first part and by the open decision, which do not agree, the
+check gives sequences that do not agree: past the bit one, at the false claim, the open decision
+accepts the true output where the first part's is false. -/
+theorem seq_after_needs_agree :
+    ¬ (check.seq checkClaim guess).Agree (check.seq checkClaim acceptsAll) := by
+  intro agree
+  obtain ⟨_, reached, carries⟩ := (agree.2 false).endAt [.heard true, .heard true, .coin () false]
+    (later := (true, (true, false))) rfl
+  simp only [Interaction.seq, check, acceptsAll, guess, Hearing.bind, Hearing.map,
+    Hearing.advance, dite_true, Option.some.injEq, Hearing.done.injEq] at reached
+  subst reached
+  have accepted := (carries true ⟨⟨rfl, rfl⟩, trivial⟩).2
+  simp [guess, checkClaim, guessOutput] at accepted
 
 -- `seq_shape`: the two schedules over the second part of the tests have one shape.
 example (claim : Bool) : ((check.seq checkClaim drawFirst).hearing claim).shape =

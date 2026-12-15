@@ -1,6 +1,6 @@
 module
 
-public import QuodSchemes.RepeatedRound.Protocol
+public import QuodSchemes.RepeatedRound.Loop
 public import QuodSchemes.RepeatedRound.Spec
 public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Semantics.Checked.Law
@@ -16,12 +16,13 @@ scheme's deployment with the line's reader, into the wrapper of the line around 
 (`generated`), so the games of the scheme take a Boolean claim, bytes of a proof and the
 prover's value below the size as the witness (`inputs`).
 
-Read over universal values, the hearer is the hearing of the loop (`hearing_same`), since it is
-the fold of the loop's hearer (`hearing_code`); it asks only `receive` and `coin`, ends with a
-verdict on every path (`only`, `total`), and has at most as many blocks as rounds (`atMost`). A
+Read over universal values, the hearer is the hearing of the protocol's exported interaction
+(`hearing_same`), since it is the fold of the protocol's hearer (`hearing_code`); it asks only
+`receive` and `coin`, ends with a verdict on every path (`only`, `total`), and has at most as many
+blocks as rounds (`atMost`, from the shape of the rounds that the protocol agrees with). A
 transcript that it reaches reads at the decision's parameters (`decision_reads`), and read as
-deciding, the decision gives what the decision fold of the loop gives (`decision_answered`, from
-`decision_code`). A claim is valid exactly where the relation holds of it and some value below
+deciding, the decision gives what the decision fold of the protocol gives (`decision_answered`,
+from `decision_code`), which is what the protocol's exported interaction accepts. A claim is valid exactly where the relation holds of it and some value below
 the size (`related`). These facts serve the proofs of both goals.
 -/
 
@@ -210,39 +211,24 @@ theorem hearer_reads (count top : Nat) (stated : El I.carrier .bool) :
   rw [hearer_shape.2]
   exact (readsAll_cons I).mpr ⟨reads_encode I _ _, rfl⟩
 
-/-- The hearer of the scheme, read over universal values, is the hearing of the loop. -/
+/-- The hearer of the scheme, read over universal values, is the hearing of the protocol's
+exported interaction. -/
 theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
     (valueInteraction I hearer decision [count, top] .bool).hearing stated =
-      ((loopInteraction noAnswers count top).comap (encode I.carrier .bool)).hearing stated := by
+      (repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).hearing
+        (encode I.carrier .bool stated) := by
   unfold valueInteraction hearingOf hearer
   dsimp only
   rw [meaning_restrict_of_linked hearerCode hearerCode_linked]
-  exact (hearing_code (decode I.carrier) repeatedExport.supported hearerCode_projected
-    (sizes := [count, top]) rfl stated).trans (repeated_hearing noAnswers count top _)
+  exact hearing_code (decode I.carrier) repeatedExport.supported hearerCode_projected
+    (sizes := [count, top]) rfl stated
 
 /-- The hearer has at most as many blocks as rounds. -/
 theorem atMost (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).blocksAtMost
       count := by
   rw [hearing_same]
-  exact Hearing.blocksAtMost_map (bound count) _ (rounds_blocks noAnswers count top _)
-
-/-- A transcript that the hearing of the loop reaches is the one that the loop binds of some
-rounds. -/
-theorem reached_bound {count top : Nat} {claim : Val I.carrier}
-    {path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)} {transcript : Val I.carrier}
-    (reached : ((loopInteraction noAnswers count top).hearing claim).advance path =
-      some (.done transcript)) :
-    ∃ heard, transcript = bound count heard := by
-  change ((rounds noAnswers count top).hearing claim |>.map (bound count)).advance path = _
-    at reached
-  rw [Hearing.advance_map, Option.map_eq_some_iff] at reached
-  obtain ⟨ended, -, changed⟩ := reached
-  cases ended with
-  | done heard => exact ⟨heard, (Hearing.done.inj changed).symm⟩
-  | reject => cases changed
-  | hear _ => cases changed
-  | coin _ _ => cases changed
+  exact Loop.repeated_blocks noAnswers count top _
 
 /-- The claim and a transcript that the hearer reaches read at the decision's parameters: the
 hearer is checked, so the transcript at which it ends reads at its result. -/
