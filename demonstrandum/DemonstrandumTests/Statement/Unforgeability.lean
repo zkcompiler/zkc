@@ -5,6 +5,7 @@ import Demonstrandum.Bridge.Goal
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Replay
+import DemonstrandumTests.Support.KernelRfl
 
 /-!
 The template of unforgeability at a scheme of code written by hand: a key generation whose one
@@ -87,9 +88,10 @@ def signedBy (verify : Resolved) : Deployments := fixedDeployments verify signer
 def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
 
 example : signing.admitted vocabulary (signedBy acceptsAll) = true := by decide +kernel
-example : signing.signingInputs vocabulary (signedBy acceptsAll) =
-    some (⟨.bytes, .bool, .bool⟩, 0) := by
+example : signing.proverInputs vocabulary (signedBy acceptsAll) = some ⟨.bytes, .bool, .bool⟩ := by
   decide +kernel
+-- The key generation has one signer, the first role, whose result is the prover's witness.
+example : (signing.keysAt vocabulary .bool).map (·.front) = some [] := by decide +kernel
 -- The goal is covered: its error counts the signing oracle's queries, a class of the game.
 example : install.model.covers (signedBy acceptsAll) signing first = true := by decide +kernel
 -- Without the game's own class the count is refused.
@@ -116,15 +118,15 @@ example : install.model.covers (signedBy acceptsAll)
     { signing with stages := [silentStage vocabulary 0 .bytes] } first = false := by
   decide +kernel
 
-/-- The generated keys. -/
-def keys : Resolved := (signing.keys vocabulary).get (by decide +kernel)
+/-- The generated key generation with its signer. -/
+def keyed : KeysAt := (signing.keysAt vocabulary .bool).get (by decide +kernel)
 
-theorem keyed : signing.keys vocabulary = some keys :=
+theorem keysFound : signing.keysAt vocabulary .bool = some keyed :=
   (Option.some_get _).symm
 
 /-- The honest run of the keys: the public key false, and the signer's secret true. -/
-theorem setup_run : install.model.setup keys [] 2 =
-    pure (some (.bool false, .tuple [.bool true, .tuple []])) := rfl
+theorem setup_run : install.model.setup keyed.setup [] = pure (some (false, true, (), ())) := by
+  kernel_rfl
 
 theorem generated (verify : Resolved) :
     signing.verifier vocabulary (signedBy verify) = some verify := by
@@ -145,24 +147,23 @@ theorem signed (verify : Resolved) : signing.prover vocabulary (signedBy verify)
 
 /-- The template of unforgeability gives the game of forgery of the generated programs. -/
 theorem played (verify : Resolved)
-    (convention : signing.signingInputs vocabulary (signedBy verify) =
-      some (⟨.bytes, .bool, .bool⟩, 0))
+    (convention : signing.proverInputs vocabulary (signedBy verify) = some ⟨.bytes, .bool, .bool⟩)
     (budget : Budget) :
-    unforgeability (signedBy verify) install.model signing none budget =
-      some (install.model.forgery keys verify signer [] 2 0 .bytes .bool) := by
-  unfold unforgeability
-  rw [convention, generated, signed, keyed]
+    unforgeability.play (signedBy verify) install.model signing none budget =
+      some (install.model.forgery keyed verify signer [] .bytes .bool) := by
+  simp only [Template.play, unforgeability, Option.isSome_none, Bool.false_eq_true, ite_false,
+    convention, generated, signed, Option.bind_some, keysFound, Option.map_some]
   rfl
 
 /-! ## A forger -/
 
 /-- The player that asks nothing and gives the empty message with the proof false. -/
-noncomputable def forger : (install.model.forgery keys acceptsAll signer [] 2 0 .bytes .bool).Player :=
+noncomputable def forger : (install.model.forgery keyed acceptsAll signer [] .bytes .bool).Player :=
   fun _ => pure (ByteArray.empty, ByteArray.empty, false, ())
 
 /-- Against the verifier that accepts every proof, the forger always wins. -/
 theorem forger_wins :
-    (install.model.forgery keys acceptsAll signer [] 2 0 .bytes .bool).advantage forger = 1 := by
+    (install.model.forgery keyed acceptsAll signer [] .bytes .bool).advantage forger = 1 := by
   have certain : ∀ played : ProbComp Bool, played = pure true →
       Pr{let won ← played}[won = true] - 0 = 1 := by
     rintro _ rfl
@@ -191,8 +192,8 @@ theorem forged_false : ¬ GoalStatement (signedBy acceptsAll) install.model sign
 /-- The replay of a signature that the oracle gave wins nothing, at this scheme as at every
 other (`replay_loses`). -/
 example (verify : Resolved) (tag other message : ByteArray) :
-    (install.model.forgery keys verify signer [] 2 0 .bytes .bool).advantage
-      (replay install.model keys verify signer [] 2 0 .bytes .bool tag other message true) = 0 :=
+    (install.model.forgery keyed verify signer [] .bytes .bool).advantage
+      (replay install.model keyed verify signer [] .bytes .bool tag other message true) = 0 :=
   replay_loses ..
 
 end DemonstrandumTests.Statement.Unforgeability

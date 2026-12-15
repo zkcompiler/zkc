@@ -36,11 +36,12 @@ noncomputable def game : Game :=
   (model F).sound linkedVerify linkedRelation [] claimG transcriptG fieldG
 
 omit [Fintype F] in
-/-- The theory's template of soundness at the scheme gives that game. -/
-theorem plays (size : Nat) (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    soundness .transcriptAndChannel (model F) (scheme size) constructed budget = some (game F) :=
+/-- The theory's template of soundness at the scheme, at a goal with no constructed algorithm,
+gives that game. -/
+theorem plays (size : Nat) (budget : Budget) :
+    soundness.play .transcriptAndChannel (model F) (scheme size) none budget = some (game F) :=
   soundness_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
-    constructed budget
+    budget
 
 /-! ## The game carried onto state restoration -/
 
@@ -221,7 +222,7 @@ theorem sound : statement F request ⟨0, Nat.zero_lt_two⟩ := by
     goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩
       (template := soundness)
       (by simp [scheme, goal, property, Property.soundness, Property.completeness])
-      (plays F _ _) (fun _ _ absent => nomatch absent) (Route.ofBounded (bounded F))
+      (plays F _) (fun _ _ absent => nomatch absent) (Route.ofBounded (bounded F))
       (fun _ _ => rfl) (fun _ => .nil)
       fun budget _ _ => by
         have positive : Fintype.card F ≠ 0 := Fintype.card_ne_zero

@@ -3,6 +3,8 @@ module
 public import QuodSchemes.RepeatedRound.Generated
 public import QuodLibrary.Transport.Line
 public import Demonstrandum.Bridge.Assembly
+public import Demonstrandum.Bridge.Coverage
+public import Demonstrandum.Bridge.Goal
 
 /-!
 # A round repeated: the registry at every count
@@ -175,7 +177,8 @@ theorem relation_runs (count : Nat) : model.runsCode true [count] relationR = tr
 /-- The error of the goal of soundness has a value at every count, counting the model's class
 of the queries of the hash. -/
 theorem error_covered (count : Nat) :
-    Model.coversError [count] (model.classes.map (·.1) ++ ownClasses Property.soundness) 0
+    Model.coversError [count]
+      (model.classes.map (·.1) ++ (soundness (vocabulary := vocabulary)).ownClasses) 0
       goal.error = true := by
   simp only [goal, Model.coversError, Bool.and_eq_true]
   exact ⟨⟨by decide +kernel, by simp [ratioTerms, NatExpr.eval?]⟩,
@@ -184,23 +187,20 @@ theorem error_covered (count : Nat) :
 /-- The model covers the goal of soundness at every count. -/
 theorem covered_sound (count : Nat) :
     model.covers assembly.deployments (scheme count) ⟨0, Nat.zero_lt_two⟩ = true := by
-  unfold Model.covers
-  rw [generated count read, inputs count read,
-    show (scheme count).goals[(⟨0, Nat.zero_lt_two⟩ : Fin (scheme count).goals.length)] = goal
-      from rfl,
-    show (scheme count).keys vocabulary = none from rfl,
-    show (scheme count).naturals = [count] from rfl,
+  rw [model.covers_prepared (scheme := scheme count) (position := ⟨0, Nat.zero_lt_two⟩)
+    (template := soundness)
+    (by simp [scheme, goal, property, Property.completeness, Property.soundness])
+    (soundness_prepared (scheme count) (generated count read) rfl (inputs count read))]
+  simp only [soundness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
+    List.all_cons, List.all_nil, Bool.and_true]
+  rw [show (scheme count).naturals = [count] from rfl,
     show (scheme count).relation = relationR from rfl,
     show lineEntry purpose 0 1 1 hearer decision 1 [repeated.signature.claim,
-      repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl]
-  have unforged : (goal.property != Property.unforgeability) = true := by decide
-  have uncompleted : (goal.property != Property.completeness) = true := by decide
-  have unknown : (goal.property != Property.knowledge) = true := by decide
-  have templated : templated.contains goal.property = true := by decide
-  simp only [unforged, uncompleted, unknown, templated, Bool.true_or, Bool.true_and,
-    Option.any_some, verifier_runs, relation_runs, Option.all_none, Option.isSome_some,
-    show goal.reductions = [] from rfl, show goal.construction = none from rfl,
-    List.all_nil, List.length_nil, Bool.and_true]
+      repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl,
+    verifier_runs, relation_runs,
+    show (scheme count).goals[(⟨0, Nat.zero_lt_two⟩ : Fin (scheme count).goals.length)] = goal
+      from rfl]
+  simp only [show goal.reductions = [] from rfl, List.all_nil, List.length_nil, Bool.true_and]
   exact error_covered count
 
 /-- The generated prover, which is the same at every count. -/
@@ -215,24 +215,22 @@ theorem prover_runs (count : Nat) : model.runsCode false [count] proverCode = tr
 prover holds, and the model runs the prover. -/
 theorem covered_complete (count : Nat) :
     model.covers assembly.deployments (scheme count) ⟨1, Nat.one_lt_two⟩ = true := by
-  unfold Model.covers
-  rw [generated count read, inputs count read, proverInputs count read, proved count read,
-    show (scheme count).goals[(⟨1, Nat.one_lt_two⟩ : Fin (scheme count).goals.length)] =
-      complete from rfl,
-    show (scheme count).keys vocabulary = none from rfl,
-    show (scheme count).naturals = [count] from rfl,
+  have offline : (scheme count).deployment.coins ≠ .channel := nofun
+  rw [model.covers_prepared (scheme := scheme count) (position := ⟨1, Nat.one_lt_two⟩)
+    (template := completeness) (by simp [scheme, complete, property, Property.completeness])
+    (completeness_prepared (scheme count) (generated count read) (proved count read) rfl offline
+      (proverInputs count read))]
+  simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
+    List.cons_append, List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
+  rw [show (scheme count).naturals = [count] from rfl,
     show (scheme count).relation = relationR from rfl,
     show lineEntry purpose 0 1 1 hearer decision 1 [repeated.signature.claim,
       repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl,
     show senderInstance root 0 1 1 speaker 1 2 [.bool, .bool, speaker.signature.result] [] =
-      proverCode from rfl]
-  have unforged : (complete.property != Property.unforgeability) = true := by decide
-  have unknown : (complete.property != Property.knowledge) = true := by decide
-  have templated : templated.contains complete.property = true := by decide
-  simp only [unforged, unknown, templated, Bool.true_or, Bool.true_and, Option.any_some,
-    verifier_runs, relation_runs, prover_runs, Option.all_none, Option.isSome_some,
-    show complete.reductions = [] from rfl, show complete.construction = none from rfl,
-    List.all_nil, List.length_nil, Bool.and_true, Bool.or_true]
+      proverCode from rfl,
+    verifier_runs, relation_runs, prover_runs,
+    show (scheme count).goals[(⟨1, Nat.one_lt_two⟩ : Fin (scheme count).goals.length)] =
+      complete from rfl]
   simp [complete, Model.coversError, ratioTerms, NatExpr.eval?]
 
 /-! ## The statement -/

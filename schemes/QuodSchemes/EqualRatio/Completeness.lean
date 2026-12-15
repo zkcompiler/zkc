@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Bridge.Goal
 import Demonstrandum.Bridge.Worlds
+import Demonstrandum.Bridge.Coverage
 import Demonstrandum.Theory.Route.Carried
 public import QuodSchemes.EqualRatio.Services
 public import QuodSchemes.EqualRatio.Installation
@@ -64,16 +65,17 @@ variable [Fintype F] [SampleableType F]
 /-- The game of completeness of the scheme's generated prover and verifier and its relation
 in the model. -/
 noncomputable def game : Game :=
-  (model F).complete linkedVerify linkedProve linkedRelation [] claimG fieldG
+  (model F).complete linkedVerify linkedProve linkedRelation [] claimG transcriptG fieldG
 
 omit [Fintype F] in
-/-- The theory's template of completeness at the scheme gives that game. -/
-theorem plays (size : Nat) (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    completeness .transcriptAndChannel (model F) (scheme size) constructed budget =
+/-- The theory's template of completeness at the scheme, at a goal with no constructed
+algorithm, gives that game. -/
+theorem plays (size : Nat) (budget : Budget) :
+    completeness.play .transcriptAndChannel (model F) (scheme size) none budget =
       some (game F) :=
   completeness_of_generated (model F) (scheme size) (verifier_generated size)
     (prover_generated size) rfl (by simp [scheme, Deployment.direct]) (proverInputs size)
-    constructed budget
+    budget
 
 /-! ## The honest run -/
 
@@ -180,9 +182,21 @@ the coin that the prover was answered. -/
 theorem honest_accepts (tag : ByteArray) (g h x : F)
     (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
     (cache : (Asked F →ₒ F).QueryCache) :
-    ∀ result ∈ support (((model F).honest linkedVerify linkedProve [] (.bytes tag)
-        (ofClaim F g h (times F x g) (times F x h)) (ofField F x)).run
+    ∀ result ∈ support (((model F).honest linkedVerify linkedProve [] transcriptG
+        [.bytes tag, ofClaim F g h (times F x g) (times F x h)] (ofField F x)).run
           (stateOf F said sent cache)), result.1 = true := by
+  have reads : ∀ initial, ∀ ended ∈ support (((model F).runs linkedProve []
+      [.bytes tag, ofClaim F g h (times F x g) (times F x h), ofField F x]).run initial),
+      ∀ value, ended.1 = .ok value → Reads (model F).interpretation transcriptG value := by
+    intro initial ended member value returned
+    obtain ⟨said, sent, ⟨cache, ⟨⟩⟩, rfl⟩ := (model F).state_cases initial
+    obtain ⟨nonce, coin, held, -, made⟩ :=
+      prove_support F tag g h (times F x g) (times F x h) x said sent cache ended member
+    rw [made] at returned
+    cases returned
+    rfl
+  rw [(model F).honest_of_reads (leading := [.bytes tag, ofClaim F g h (times F x g) (times F x h)])
+    (known := ofField F x) reads]
   intro result mem
   erw [StateT.run_bind, mem_support_bind_iff] at mem
   obtain ⟨outcome, proved, mem⟩ := mem
@@ -202,8 +216,8 @@ theorem verdict_false (tag : ByteArray) (g h u v x : F)
     (said : List (Val (carrier F))) (sent : List (Sent (interpretation F)))
     (cache : (Asked F →ₒ F).QueryCache) :
     ∀ won ∈ support ((do
-        let accepted ← (model F).honest linkedVerify linkedProve [] (.bytes tag)
-          (ofClaim F g h u v) (ofField F x)
+        let accepted ← (model F).honest linkedVerify linkedProve [] transcriptG
+          [.bytes tag, ofClaim F g h u v] (ofField F x)
         pure (decide (relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x]) && !accepted) :
         StateT (model F).world.State ProbComp Bool).run' (stateOf F said sent cache)),
       won = false := by
@@ -239,7 +253,7 @@ theorem complete_holds : statement F request ⟨1, Nat.one_lt_two⟩ := by
     goalStatement_of_route (model F) (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩
       (template := completeness)
       (by simp [scheme, complete, property])
-      (plays F _ _) (fun _ _ absent => nomatch absent)
+      (plays F _) (fun _ _ absent => nomatch absent)
       (Route.ofBounded (error := fun _ => 0) fun _ player _ =>
         le_of_eq (advantage_eq_zero F player))
       (fun _ _ => rfl) (fun _ => .nil)

@@ -8,9 +8,9 @@ public import Demonstrandum.Statement.GoalStatement
 The registry gives its two parts at their keys. A reduction that names the identity part builds
 a solver of its problem from a player of a game of the problem's face, so a goal with a
 reduction is not false by construction: its solvers exist where the model has the problem and
-the faces agree. The straight-line part builds, from every player of a prover, the extractor
-that calls the code part once on the universal forms of the tag, the claim and the proof and
-reads what the call gives at the witness type.
+the faces agree. The straight-line part, which is marked as applying at every extractor's face, builds,
+from every player of a prover, the extractor that calls the code part once on the universal
+forms of the tag, the claim and the proof and reads what the call gives at the witness type.
 -/
 
 namespace Demonstrandum
@@ -53,29 +53,30 @@ theorem Model.solve_identity (model : Model vocabulary) (naturals : List Nat) (g
   rw [built]
   exact ⟨_, rfl, rfl⟩
 
+/-- The straight-line part gives the straight-line generic part at every face of an extractor. -/
+theorem GenericPart.straightLine_generic (source : Face) {Index : Type}
+    (oracles : OracleSpec.{0, 0} Index) (Value : Type)
+    (classes : List (Key × (Index → Bool))) :
+    GenericPart.straightLine.generic (Value := Value) source (Face.extracting oracles Value classes) =
+      some (Generic.straightLine source oracles Value classes) := by
+  unfold GenericPart.straightLine
+  exact dite_eq_left_of_eq_true (eq_true rfl)
+
 /-- The straight-line part builds, from every player of the prover's face, the extractor that
 calls the code part once on the universal forms of the tag, the claim and the proof, with no run
 of the player, and reads what the call gives at the witness type. -/
 theorem Model.extractor_straightLine (model : Model vocabulary) (naturals : List Nat)
-    (claim proof witness : GroundTy) (constructed : Constructed Resolved) (budget : Budget)
-    (straight : constructed.generic = GenericPart.straightLineKey) :
-    model.extractor naturals claim proof witness constructed budget =
-      some fun _ => model.readExtractor claim proof witness
-        fun values => model.call constructed.code naturals model.universalFace.oracles values := by
+    (claim proof witness : GroundTy) (code : Resolved) (budget : Budget) :
+    model.extractor naturals claim proof witness code .straightLine rfl budget =
+      fun _ => model.readExtractor claim proof witness
+        fun values => model.call code naturals model.universalFace.oracles values := by
+  funext player
   unfold Model.extractor
-  rw [straight, genericParts_straightLine]
-  dsimp only [GenericPart.straightLine]
-  split
-  · rw [Option.map_some, Option.some.injEq]
-    funext player
-    change model.readExtractor claim proof witness
-      ((Generic.straightLine (model.proverFace claim proof) model.universalFace.oracles
-        (Val model.interpretation.carrier)).build
-          (model.call constructed.code naturals model.universalFace.oracles) budget player) = _
-    congr 1
-    funext values
-    exact simulateQ_spec_query _ _
-  · next shaped => exact absurd rfl shaped
+  simp only [Model.universalFace, GenericPart.straightLine_generic, Option.get_some]
+  congr 1
+  funext values
+  simp only [Generic.build, Generic.composed, composedRun, Generic.straightLine]
+  erw [simulateQ_spec_query]
 
 /-- The identity part is within the counts of a construction that allows one run and no call
 at least. -/

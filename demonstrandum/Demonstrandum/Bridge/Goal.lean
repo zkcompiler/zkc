@@ -53,7 +53,8 @@ theorem goalStatement_of_route {deployments : Deployments} (model : Model vocabu
     (found : property scheme.goals[position].property = some template)
     {played : Game}
     (plays : ∀ budget,
-      template deployments model scheme scheme.goals[position].construction budget = some played)
+      template.play deployments model scheme scheme.goals[position].construction budget =
+        some played)
     (constructed : ∀ budget, ∀ algorithm ∈ scheme.goals[position].construction,
       algorithm.within scheme.naturals budget)
     {targets : List Game} (route : Route played targets)
@@ -77,6 +78,17 @@ theorem goalStatement_of_route {deployments : Deployments} (model : Model vocabu
           (route.bound budget player held).trans claimed.2⟩⟩⟩⟩
 
 
+/-- The preparation of soundness at a checked scheme with no setup, whose generated verifier and
+calling convention are given, for a goal with no constructed algorithm: the convention with no
+setup. -/
+theorem soundness_prepared {v : Vocabulary} {deployments : Deployments} (scheme : CheckedScheme)
+    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
+    (bare : scheme.setupStage = none) {inputs : GameInputs}
+    (convention : scheme.inputs v deployments = some inputs) :
+    (soundness (vocabulary := v)).prepare deployments scheme none =
+      some ⟨⟨verify, scheme.relation, scheme.naturals, inputs⟩, none⟩ := by
+  simp [soundness, CheckedScheme.convention, CheckedScheme.staging, convention, generated, bare]
+
 /-- The template of soundness at a checked scheme with no setup, whose generated verifier and
 calling convention are given, is the game of soundness of that verifier and the scheme's
 relation. -/
@@ -84,13 +96,25 @@ theorem soundness_of_generated {v : Vocabulary} {deployments : Deployments} (mod
     (scheme : CheckedScheme)
     {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
     (bare : scheme.setupStage = none) {inputs : GameInputs}
-    (convention : scheme.inputs v deployments = some inputs)
-    (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    soundness deployments model scheme constructed budget =
+    (convention : scheme.inputs v deployments = some inputs) (budget : Budget) :
+    soundness.play deployments model scheme none budget =
       some (model.sound verify scheme.relation scheme.naturals inputs.claim inputs.proof
         inputs.witness) := by
-  unfold soundness
-  rw [convention, generated, bare]
+  rw [Template.play, soundness_prepared scheme generated bare convention]
+  rfl
+
+/-- The preparation of completeness at a checked scheme with no setup whose deployment is not
+over a channel, whose generated verifier and prover and calling convention are given, for a
+goal with no constructed algorithm: the run offline with no setup. -/
+theorem completeness_prepared {v : Vocabulary} {deployments : Deployments}
+    (scheme : CheckedScheme)
+    {verify prove : Resolved} (generated : scheme.verifier v deployments = some verify)
+    (proving : scheme.prover v deployments = some prove) (bare : scheme.setupStage = none)
+    (offline : scheme.deployment.coins ≠ .channel)
+    {inputs : GameInputs} (convention : scheme.proverInputs v deployments = some inputs) :
+    (completeness (vocabulary := v)).prepare deployments scheme none =
+      some (.offline ⟨⟨verify, scheme.relation, scheme.naturals, inputs⟩, prove, none⟩) := by
+  simp [completeness, convention, generated, proving, CheckedScheme.staging, bare]
 
 /-- The template of completeness at a checked scheme with no setup whose deployment is not over
 a channel, whose generated verifier and prover and calling convention are given, is the game of
@@ -101,31 +125,42 @@ theorem completeness_of_generated {v : Vocabulary} {deployments : Deployments} (
     (proving : scheme.prover v deployments = some prove) (bare : scheme.setupStage = none)
     (offline : scheme.deployment.coins ≠ .channel)
     {inputs : GameInputs} (convention : scheme.proverInputs v deployments = some inputs)
-    (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    completeness deployments model scheme constructed budget =
+    (budget : Budget) :
+    completeness.play deployments model scheme none budget =
       some (model.complete verify prove scheme.relation scheme.naturals inputs.claim
-        inputs.witness) := by
-  unfold completeness
-  split
-  · contradiction
-  · rw [convention, generated, proving, bare]
+        inputs.proof inputs.witness) := by
+  rw [Template.play,
+    completeness_prepared scheme generated proving bare offline convention]
+  rfl
 
-/-- The template of soundness at a checked scheme with a setup stage, whose generated keys,
-verifier and calling convention are given, is the game of soundness after the setup: the keys
-run honestly before the player chooses the claim, and the verifier given their public output. -/
+/-- The preparation of soundness at a checked scheme with a setup stage, whose generated
+verifier, calling convention and setup are given, for a goal with no constructed algorithm: the
+convention after the setup. -/
+theorem soundness_prepared_after {v : Vocabulary} {deployments : Deployments}
+    (scheme : CheckedScheme) {verify : Resolved} {stage : ResolvedDescription} {setup : SetupAt}
+    (generated : scheme.verifier v deployments = some verify)
+    (staged : scheme.setupStage = some stage) (keyed : scheme.setupAt v = some setup)
+    {inputs : GameInputs} (convention : scheme.inputs v deployments = some inputs) :
+    (soundness (vocabulary := v)).prepare deployments scheme none =
+      some ⟨⟨verify, scheme.relation, scheme.naturals, inputs⟩, some setup⟩ := by
+  simp [soundness, CheckedScheme.convention, CheckedScheme.staging, convention, generated,
+    staged, keyed]
+
+/-- The template of soundness at a checked scheme with a setup stage, whose generated verifier,
+calling convention and setup are given, is the game of soundness after the setup: the keys run
+honestly before the player chooses the claim, and the verifier given their public output. -/
 theorem soundness_after_setup {v : Vocabulary} {deployments : Deployments} (model : Model v)
     (scheme : CheckedScheme)
-    {verify keys : Resolved} {setup : ResolvedDescription}
+    {verify : Resolved} {stage : ResolvedDescription} {setup : SetupAt}
     (generated : scheme.verifier v deployments = some verify)
-    (staged : scheme.setupStage = some setup)
-    (keyed : scheme.keys v = some keys) {inputs : GameInputs}
-    (convention : scheme.inputs v deployments = some inputs)
-    (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    soundness deployments model scheme constructed budget =
-      some (model.soundAfter keys verify scheme.relation scheme.naturals scheme.setupRoles
-        inputs.claim inputs.proof inputs.witness) := by
-  unfold soundness
-  rw [convention, generated, staged, keyed]
+    (staged : scheme.setupStage = some stage)
+    (keyed : scheme.setupAt v = some setup) {inputs : GameInputs}
+    (convention : scheme.inputs v deployments = some inputs) (budget : Budget) :
+    soundness.play deployments model scheme none budget =
+      some (model.soundAfter setup verify scheme.relation scheme.naturals inputs.claim
+        inputs.proof inputs.witness) := by
+  rw [Template.play, soundness_prepared_after scheme generated staged keyed convention]
+  rfl
 
 /-- A scheme whose generated verifier has no calling convention of the games (a tag, a claim
 and a proof of data, returning the empty tuple) has no game of soundness. -/
@@ -133,9 +168,8 @@ theorem soundness_of_refused {v : Vocabulary} {deployments : Deployments} (model
     (scheme : CheckedScheme)
     (refused : scheme.inputs v deployments = none)
     (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    soundness deployments model scheme constructed budget = none := by
-  unfold soundness
-  rw [refused]
+    soundness.play deployments model scheme constructed budget = none := by
+  simp [Template.play, soundness, CheckedScheme.convention, refused]
 
 /-- A scheme whose generated prover has no calling convention of the games offline, and whose
 generated programs have none over a channel, has no game of completeness. -/
@@ -143,9 +177,11 @@ theorem completeness_of_refused {v : Vocabulary} {deployments : Deployments} (mo
     (scheme : CheckedScheme) (refused : scheme.proverInputs v deployments = none)
     (unheard : scheme.channelInputs v deployments = none)
     (constructed : Option (Constructed Resolved)) (budget : Budget) :
-    completeness deployments model scheme constructed budget = none := by
-  unfold completeness
-  split <;> simp [refused, unheard]
+    completeness.play deployments model scheme constructed budget = none := by
+  simp only [Template.play, completeness, Option.map_eq_none_iff]
+  split
+  · rfl
+  · split <;> simp [refused, unheard]
 
 end
 

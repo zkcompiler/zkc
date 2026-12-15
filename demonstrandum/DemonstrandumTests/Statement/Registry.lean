@@ -163,18 +163,18 @@ theorem distinct (code : UInt8) (goodness : Bool) : (deploy code goodness).names
 
 /-- The game of completeness at a model. -/
 noncomputable def game (code : UInt8) (goodness : Bool) : Game :=
-  (model code goodness).complete verify prove relation [] (.primitive bit) (.tuple [])
+  (model code goodness).complete verify prove relation [] (.primitive bit) .bytes (.tuple [])
 
 theorem plays (code : UInt8) (goodness : Bool) (budget : Budget) :
-    completeness deployments (model code goodness) scheme none budget =
+    completeness.play deployments (model code goodness) scheme none budget =
       some (game code goodness) :=
   completeness_of_generated (model code goodness) scheme (verify := verify) (prove := prove)
     (by decide +kernel) (by decide +kernel) rfl (by decide)
-    (inputs := ⟨.primitive bit, .bytes, .tuple []⟩) (by decide +kernel) none budget
+    (inputs := ⟨.primitive bit, .bytes, .tuple []⟩) (by decide +kernel) budget
 
 /-- The honest run of a tag, the claim and the empty witness. -/
 noncomputable def honest (code : UInt8) (goodness : Bool) (tag : ByteArray) :=
-  (model code goodness).honest verify prove [] (.bytes tag) (.primitive bit ()) (.tuple [])
+  (model code goodness).honest verify prove [] .bytes [.bytes tag, .primitive bit ()] (.tuple [])
 
 theorem honest_zero (tag : ByteArray) : honest 0 true tag = pure true := by kernel_rfl
 theorem honest_one (tag : ByteArray) : honest 1 true tag = pure true := by kernel_rfl
@@ -231,8 +231,8 @@ theorem giver_wins {code : UInt8} {goodness : Bool}
     (rejects : ∀ tag, honest code goodness tag = pure false) :
     (game code goodness).advantage (giver code goodness) = 1 := by
   refine (Game.search_advantage _ _ _ _ _ _).trans ?_
-  have rejected : ∀ tag, (model code goodness).honest verify prove [] (.bytes tag)
-      (.primitive bit ()) (.tuple []) = pure false := rejects
+  have rejected : ∀ tag, (model code goodness).honest verify prove [] .bytes
+      [.bytes tag, .primitive bit ()] (.tuple []) = pure false := rejects
   erw [simulateQ_pure, StateT.run_pure, pure_bind, StateT.run'_eq, StateT.run_bind,
     rejected, StateT.run_pure, pure_bind, StateT.run_pure, map_pure]
   have related := related code goodness

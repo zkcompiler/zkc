@@ -371,8 +371,8 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
         (senderInstance (lineRoot purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] []) profile width capacity speaker
           naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
-        naturals (encode a.model.interpretation.carrier .bytes given.1)
-        (encode a.model.interpretation.carrier claim given.2.1)
+        naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
+          encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run' (a.state cache)),
       ∃ (answer : ByteArray → Seed width capacity)
         (outcome : Except Ending (Val a.model.interpretation.carrier)),
@@ -396,8 +396,8 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
       (senderInstance (lineRoot purpose profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType] []) profile width capacity speaker
         naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
-      naturals (encode a.model.interpretation.carrier .bytes given.1)
-      (encode a.model.interpretation.carrier claim given.2.1)
+      naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
+        encode a.model.interpretation.carrier claim given.2.1]
       (encode a.model.interpretation.carrier witness given.2.2.1) =
     accepts <$> Execution.run a.model.services
       ((simulateQ (senderTheory a.model.interpretation profile table.installation.admitted
@@ -420,10 +420,11 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
       (lineRoot purpose profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType] []) profile speaker naturals roles claimType
       witnessType speaker.signature.result keys claim witness typed given
-    unfold Model.honest Model.runs
+    unfold Model.honest Model.runsAt Model.runs
     erw [sender]
     unfold senderProcess
     rw [map_eq_bind_pure_comp, Execution.run_bind, Execution.run_bind]
+    erw [map_bind]
     simp only [map_bind]
     erw [bind_assoc]
     refine bind_congr fun result => ?_
@@ -432,14 +433,12 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
       cases which <;> rfl
     · dsimp only
       erw [Function.comp_apply, Execution.run_pure, pure_bind]
-      dsimp only
       have world := lineInstance_world a.model table.installation
         (lineRoot purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] []) profile hearing decision naturals claimType
         transcriptType outputType [] claim typed (given.1, given.2.1, ⟨ended.2.proof.toArray⟩, ())
       unfold Model.runs at world
-      erw [world]
-      rfl
+      exact congrArg (accepts <$> ·) world
   rw [honest] at member
   erw [StateT.run'_eq, StateT.run_map, support_map, support_map] at member
   obtain ⟨_, ⟨ended, run, rfl⟩, rfl⟩ := member
@@ -666,7 +665,10 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     rw [deployed]
     simp [lineDeployment]
   refine ⟨completeness, by rw [property]; simp [Demonstrandum.property], fun budget =>
-    ⟨_, completeness_of_generated a.model scheme generated proving bare offline convention _ budget,
+    ⟨_, by
+      rw [unconstructed]
+      exact completeness_of_generated a.model scheme generated proving bare offline convention
+        budget,
       by rw [unconstructed]; simp, fun player _ => ⟨[], by rw [alone]; rfl,
         by rw [alone]; exact .nil, ?_⟩⟩⟩
   obtain ⟨bound, valued⟩ := stated budget
@@ -691,8 +693,8 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
           scheme.naturals.length stage.source.signature.roles.length
           [stage.source.signature.claim, witnessType, speaker.signature.result]
           (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
-        scheme.naturals (encode a.model.interpretation.carrier .bytes given.1)
-        (encode a.model.interpretation.carrier claim given.2.1)
+        scheme.naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
+          encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run' (a.state cache)) := by
       rw [StateT.run'_eq, support_map]
       exact ⟨_, inside, rfl⟩

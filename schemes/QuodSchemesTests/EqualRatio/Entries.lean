@@ -81,14 +81,15 @@ example : parametersAt linkedRelation [] = [claimG, fieldG] := rfl
 
 -- So both games exist at the scheme, at any model of the vocabulary: the templates read the
 -- generated verifier and prover and the scheme's one relation.
-example (budget : Budget) : soundness Deployments.transcriptAndChannel m (scheme size) none budget =
-    some (m.sound linkedVerify linkedRelation [] claimG transcriptG fieldG) :=
-  soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) none budget
+example (budget : Budget) :
+    soundness.play Deployments.transcriptAndChannel m (scheme size) none budget =
+      some (m.sound linkedVerify linkedRelation [] claimG transcriptG fieldG) :=
+  soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) budget
 
-example (budget : Budget) : completeness .transcriptAndChannel m (scheme size) none budget =
-    some (m.complete linkedVerify linkedProve linkedRelation [] claimG fieldG) :=
+example (budget : Budget) : completeness.play .transcriptAndChannel m (scheme size) none budget =
+    some (m.complete linkedVerify linkedProve linkedRelation [] claimG transcriptG fieldG) :=
   completeness_of_generated m (scheme size) (verifier_generated size) (prover_generated size) rfl
-    (by simp [scheme, Deployment.direct]) (proverInputs size) none budget
+    (by simp [scheme, Deployment.direct]) (proverInputs size) budget
 
 /-- A registry of the tests whose one reader reads the deployment with no coin into the relation
 as the verifier, which takes no tag. -/
@@ -97,7 +98,7 @@ def untagged : Deployments :=
 
 -- A verifier that takes no tag has no calling convention of the games, so no game of
 -- soundness.
-example (budget : Budget) : soundness untagged m (scheme 0) none budget = none :=
+example (budget : Budget) : soundness.play untagged m (scheme 0) none budget = none :=
   soundness_of_refused m (scheme 0) (by decide +kernel) none budget
 
 -- Exercise the two runners on arbitrary submissions and initial states
@@ -148,6 +149,18 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
     (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
     (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) next final
 
+-- The model runs the generated prover, which reads the world's table rightly, so at a tag, a
+-- claim and a witness its typed run at the proof type is its run.
+example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F) :
+    Except.map (encode (interpretation F).carrier transcriptG) <$>
+        (model F).runsAt linkedProve []
+          (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG] (tag, claim, witness, ()))
+          transcriptG =
+      (model F).runs linkedProve []
+        (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG] (tag, claim, witness, ())) :=
+  (model F).runsAt_of_runsCode (statement := false) rfl (by decide +kernel) _
+    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _)
+
 /-! ## Totality -/
 
 /-- The check of totality admits the generated verifier: no exit `stop`, no guarded function and
@@ -162,32 +175,72 @@ example : (model F).total linkedVerify [] claimG transcriptG :=
 
 /-! ## Knowledge -/
 
-/-- A straight-line extractor: the generic part of the registry around the relation's code. -/
-def extractor : Constructed Resolved :=
+open QuodLibrary.Arithmetic (field)
+open QuodLibrary.Hash (claimTy)
+
+-- The port of an extractor at the scheme's calling convention: given the tag, the claim and the
+-- transcript, it gives a field element.
+example : (scheme 0).inputs vocabulary .transcriptAndChannel = some ⟨claimG, transcriptG, fieldG⟩ :=
+  inputs 0
+
+/-- A straight-line extractor whose code part is the relation: the generic part of the registry
+around code that is not of the port of an extractor. -/
+def relationExtractor : Constructed Resolved :=
   ⟨GenericPart.straightLineKey, linkedRelation, .natural (.literal 0), .natural (.literal 1)⟩
 
--- The template of straight-line knowledge gives a game at the scheme, at an extractor of the
--- registry, and none without one. The game is the game of knowledge at the witness type of the
--- calling convention, at the extractor that calls the code part once and reads what it gives at
--- that type.
+/-- The relation takes a claim and a witness, not a tag, a claim and a transcript, and gives a
+Boolean, not a field element: it does not take the port, so the template of knowledge gives no
+game at it. -/
+theorem relation_unported :
+    (extractorPort claimG transcriptG fieldG).takes vocabulary [] linkedRelation = false := by
+  decide +kernel
+
 example (size : Nat) (budget : Budget) :
-    knowledge .transcriptAndChannel (model F) (scheme size) (some extractor) budget =
+    knowledge.play .transcriptAndChannel (model F) (scheme size) (some relationExtractor) budget =
+      none := by
+  simp [Template.play, knowledge, CheckedScheme.convention, inputs, verifier_generated,
+    relationExtractor, genericParts_straightLine, show (scheme size).setupStage = none from rfl,
+    show (scheme size).naturals = [] from rfl, relation_unported]
+
+/-- Code of the port of an extractor at the scheme: it takes the proof out of the transcript and
+gives its response. -/
+def responseCode : Resolved :=
+  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
+        signature := ⟨0, [.bytes, claimTy, .tuple [proofTy]], field, ⟨[], []⟩⟩
+        body := .mk [.compute proofTy (.project 0 0), .compute field (.project 0 1)] 0 }
+    0 [] [] [] []
+
+/-- A straight-line extractor of the port: the generic part of the registry around the code
+that gives the response. -/
+def responseExtractor : Constructed Resolved :=
+  ⟨GenericPart.straightLineKey, responseCode, .natural (.literal 0), .natural (.literal 1)⟩
+
+theorem response_ported :
+    (extractorPort claimG transcriptG fieldG).takes vocabulary [] responseCode = true := by
+  decide +kernel
+
+-- The template of straight-line knowledge gives a game at the scheme at that extractor: the game
+-- of knowledge at the witness type of the calling convention, at the extractor that calls the
+-- code part once and reads what it gives at that type.
+example (size : Nat) (budget : Budget) :
+    knowledge.play .transcriptAndChannel (model F) (scheme size) (some responseExtractor) budget =
       some ((model F).knows linkedVerify linkedRelation [] claimG transcriptG fieldG fun _ =>
         (model F).readExtractor claimG transcriptG fieldG fun values =>
-          (model F).call linkedRelation [] (model F).universalFace.oracles values) :=
-  knowledge_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
-    ((model F).extractor_straightLine _ _ _ _ _ budget rfl)
+          (model F).call responseCode [] (model F).universalFace.oracles values) := by
+  rw [knowledge_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
+    (algorithm := responseExtractor) genericParts_straightLine rfl response_ported budget,
+    (model F).extractor_straightLine]
+  rfl
 
--- The code part is the relation, of two parameters: called on the three values of a tag, a
--- claim and a proof, it ends with a fault, so this extractor gives no witness.
-example (tag stated proof : Val (model F).interpretation.carrier) :
-    (model F).call linkedRelation [] (model F).universalFace.oracles [tag, stated, proof] =
-      pure none :=
+-- Called on a tag, a claim and a transcript, the code gives the response.
+example (tag : ByteArray) (g h u v a b z : F) :
+    (model F).call responseCode [] (model F).universalFace.oracles
+        [.bytes tag, ofClaim F g h u v, ofTranscript F a b z] =
+      pure (some (ofField F z)) :=
   rfl
 
 example (size : Nat) (budget : Budget) :
-    knowledge Deployments.transcriptAndChannel (model F) (scheme size) none budget = none := by
-  unfold knowledge
-  rw [inputs, verifier_generated, show (scheme size).setupStage = none from rfl]
+    knowledge.play Deployments.transcriptAndChannel (model F) (scheme size) none budget = none := by
+  simp [Template.play, knowledge]
 
 end QuodSchemesTests.EqualRatio.Entries
