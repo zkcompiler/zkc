@@ -7,6 +7,8 @@ import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Function
 import DemonstrandumTests.Support.Unwritten
+import Demonstrandum.Bridge.VectorLayout
+import Demonstrandum.Theory.Provider.Tree
 
 /-! The prover that the reader of the tree provider gives, run against the verifier in hand.
 
@@ -29,7 +31,14 @@ gives a proof: the frame of the root of the vector's tree, then the frames of th
 that the verifier hears, both at the position asked. The verifier in hand accepts that proof.
 The controls: a proof that opens another leaf, with its path, in place of the position asked is
 rejected; so is a proof that opens the position asked at a leaf that is not the vector's. Where
-the slot's byte decodes to no position, the prover gives no proof. -/
+the slot's byte decodes to no position, the prover gives no proof.
+
+The code's leaves against the theory's: at the vector of 5, 9 and 4, the theory's tree of the
+leaves that the serving of vectors gives (`Demonstrandum.vectorServing`, the fourth leaf the last
+item), built by `buildTree` under the same fixed functions, has the root that the code's
+commitment says, and its fourth leaf's digest is the sibling that the code's opening says; the
+theory's check accepts the opening of the fourth position; and with a zero item in place of the
+last at the fourth leaf, the root is another. -/
 
 namespace QuodLibraryTests.Tree.Prover
 
@@ -261,6 +270,71 @@ example : proofsAt [0, 1] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35], n
 example : verdictsAt [[2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
     [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27],
     [2, 139, 1, 4, 2, 9, 5, 35, 4, 2, 9, 5, 35]] = [some true, some false, some false] := by
+  decide +kernel
+
+/-! ## The code's leaves against the theory's
+
+The theory's tree of the leaves that the serving of vectors gives a payload
+(`Demonstrandum.vectorServing` over universal values, each leaf written in the format of the
+profile 0), built by `buildTree` under the same fixed functions as the code's hashes. -/
+
+/-- The kind's label. -/
+abbrev vectorLabel : OracleLabel := ⟨key% "vector", [], []⟩
+
+theorem vectorServed : servesItems (jointAt 3) (key% "vector") vectorLabel = true := by
+  decide +kernel
+
+/-- The leaves that the serving gives a vector of three naturals. -/
+noncomputable def servingLeaves (payload : Fin 3 → Nat) :
+    Fin (2 ^ vectorDepth (jointAt 3) vectorLabel) → Val library.interpretation.carrier :=
+  (vectorServing library.interpretation (LeafFormat.universal _) (key% "vector")).leaves
+    ⟨vectorLabel, vectorServed⟩ payload
+
+/-- A leaf's bytes: the format of the natural that it holds at the profile 0. -/
+def leafBytes : Val library.interpretation.carrier → ByteArray
+  | .nat item => ⟨(writeValue library.interpretation.formats 0 .nat item).toArray⟩
+  | _ => ⟨#[]⟩
+
+/-- A digest of one byte. -/
+def digestOf (byte : Nat) : Digest 1 := fun _ => ⟨byte % 256, Nat.mod_lt _ (by decide)⟩
+
+/-- The fixed functions as the theory's hash: of a leaf, one more than the sum of its bytes; of
+a node, three times the left byte, the right byte and seven. -/
+def fixedHash : QueryImpl (TreeHash ByteArray (Digest 1)) Id := ⟨fun asked =>
+  match asked with
+  | .inl bytes => digestOf (byteSum 1 bytes.data.toList)
+  | .inr (left, right) => digestOf (3 * (left 0).val + (right 0).val + 7)⟩
+
+/-- The theory's tree of a vector of leaves of depth two. -/
+def theoryTree (leaves : Fin (2 ^ 2) → Val library.interpretation.carrier) :
+    DigestTree (Digest 1) 2 :=
+  simulateQ fixedHash (buildTree 2 fun position => leafBytes (leaves position))
+
+/-- The root's byte of the theory's tree of the serving's leaves of a vector. -/
+noncomputable def theoryRoot (payload : Fin 3 → Nat) : Nat :=
+  ((theoryTree (servingLeaves payload)).digest 0).val
+
+-- The tree has depth two, and its fourth leaf holds the last item.
+example : vectorDepth (jointAt 3) vectorLabel = 2 := by decide +kernel
+example : leafBytes (servingLeaves ![5, 9, 4] ⟨3, by decide⟩) = leafBytes (.nat 4) := by
+  decide +kernel
+-- **The theory's root is the root that the code's commitment says**, 139 in the proof above,
+-- and the fourth leaf's digest is 5, the sibling that the code's opening of the position 2
+-- says.
+example : theoryRoot ![5, 9, 4] = 139 := by decide +kernel
+example : byteSum 1 (leafBytes (servingLeaves ![5, 9, 4] ⟨3, by decide⟩)).data.toList = 5 := by
+  decide +kernel
+-- The theory's check accepts the opening of the fourth position with its siblings from the
+-- root down, as the theory's tree gives them.
+example : (simulateQ fixedHash (checkOpening (Leaf := ByteArray) (Digest := Digest 1)
+    ⟨id, some, fun _ => rfl⟩ 2 ((theoryTree (servingLeaves ![5, 9, 4])).digest)
+    ⟨3, leafBytes (.nat 4), (theoryTree (servingLeaves ![5, 9, 4])).siblings 3⟩).run).isSome =
+    true := by
+  decide +kernel
+-- The control: with a zero item in place of the last at the fourth leaf, the root is another.
+example : ((theoryTree fun position =>
+    if position.val = 3 then .nat 0 else servingLeaves ![5, 9, 4] position).digest 0).val ≠
+      139 := by
   decide +kernel
 
 end QuodLibraryTests.Tree.Prover
