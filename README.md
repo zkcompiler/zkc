@@ -24,7 +24,8 @@ roles, stored messages and decisions.
 
 These results concern typed execution in Lean. The frontend, general deployment from
 a description, release checking and native execution are still ahead on this branch.
-[No proof hole is open](docs/holes.md). The [development guide](docs/development.md)
+The [table of holes](docs/holes.md) lists the proofs that are still open; the
+equal-ratio results rest on none of them. The [development guide](docs/development.md)
 lists the current libraries and their tests. The earlier implementation remains on
 [`main`](https://github.com/zkcompiler/zkc/tree/main).
 

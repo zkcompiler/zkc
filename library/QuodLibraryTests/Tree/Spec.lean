@@ -6,6 +6,8 @@ public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Statement.Games
 import Demonstrandum.Bridge.Deployed
+import Demonstrandum.Bridge.ProviderEntry
+import Demonstrandum.Bridge.Transport
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The meanings of the tree's unit: the bit of a position, whether a position is below two to a
@@ -121,7 +123,7 @@ example : (⟨narrow, sampling narrow narrowPlain,
 /-- The declarations of the transport unit and of the tree's unit, at one byte a slot, one slot
 and digests of one byte, in increasing order of keys. -/
 def joint : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
+  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside, opened,
       QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], []⟩
 
@@ -193,5 +195,80 @@ example : Model.coversError [] (model.model.classes.map (·.1)) 0 treeError = tr
 -- The model of the tree's hash alone does not cover it: no class counts the cells.
 example : Model.coversError [] (alone.model.classes.map (·.1)) 0 treeError = false := by
   kernel_rfl
+
+/-! ## The entry at the two services
+
+The model of the line's hash and the tree's hash, viewed as a table of two services: the line's
+cells and the tree's hash, a random function from the bytes of a leaf or two digests to a
+digest, which is the theory's hash of a tree over leaves of bytes. The entry at that view is
+stated at every verifier, provider of the tree's hash, interaction and line whose comparison holds,
+at the drawing of the line's slots. The control is a view whose two services have one name,
+which is no installation. -/
+
+/-- The model of the line's hash and the tree's hash as a table of two services. -/
+noncomputable def table :
+    ProviderTable joint ByteArray (QuodLibrary.Transport.Seed 1 1) (Asked 1) (Digest 1) where
+  library := both
+  sampling := sampling both jointPlain
+  lineName := key% "line"
+  lineCharge := lineCharge
+  linePorts := [QuodLibrary.Transport.port 1 1]
+  linePort := QuodLibrary.Transport.linePort B hashFound
+  hashName := key% "tree"
+  hashCharge := treeCharge
+  hashPorts := [leafPort 1, nodePort 1]
+  hashPort := treePort B jointLeaf jointNode
+
+-- The view's assembly is the model.
+example : table.assembly = model := rfl
+
+theorem tableValid : table.assembly.valid = true := by decide +kernel
+
+-- Refused: a view whose two services have one name is no installation, so the entry does not
+-- apply to it.
+example : ({ table with hashName := key% "line" }).assembly.valid = false := by decide +kernel
+
+-- The tree's hash is the theory's hash of a tree over leaves of bytes.
+example : (Asked 1 →ₒ Digest 1) = TreeHash ByteArray (Digest 1) := rfl
+
+-- The entry at the view: the built player keeps to the line's cells at the line's charge and
+-- the tree's queries at the tree's charge, and wins the compiled interaction's game at least as
+-- often.
+example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 ≤ ratio)
+    (each : SlotWithin (Fin 1 → Fin 256) (slotCoin B 1) ratio)
+    (verify relation : Resolved) (claim proof witness : GroundTy)
+    {Plain Label View Output : Type} {Position Reply Com Payload : Label → Type}
+    [DecidableEq Plain] [DecidableEq Label] [∀ label, DecidableEq (Com label)]
+    [∀ label, DecidableEq (Payload label)] [DecidableEq (El B.carrier claim)]
+    (P : Provider (TreeHash ByteArray (Digest 1)) Plain Label (CoinTypeOf joint) (CoinOf B)
+      Position Reply Com Payload)
+    (most : Label → Nat)
+    (names : NamedInteraction Plain Label (CoinTypeOf joint) (CoinOf B) Position Reply
+      (El B.carrier claim) View Output)
+    (line : Line (El B.carrier claim) (Heard Plain Label Com) ByteArray)
+    (valid : El B.carrier claim → Prop)
+    (read : ElAll B.carrier [.bytes, claim, proof] →
+      El B.carrier claim × Option (List (Heard Plain Label Com)))
+    (related : ∀ submitted, valid (read submitted).1 ↔
+      ∃ witnessed : El B.carrier witness,
+        relates B relation []
+          [encode B.carrier claim submitted.2.1, encode B.carrier witness witnessed])
+    (reads : ∀ submitted lineCache hashCache,
+      Pr{let accepted ← ((notRejected <$> table.model.runs verify []
+          (encodeAll B.carrier _ submitted)).run' (table.state lineCache hashCache))}[
+            accepted = true] ≤
+        Pr{let accepted ← (P.lineAccepts most names line
+          (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+          (Asked 1 →ₒ Digest 1).randomOracle (read submitted) lineCache hashCache)}[
+            accepted = true]) :
+    ∀ budget player,
+      (table.model.sound verify relation [] claim proof witness).within budget player →
+      (P.nonInteractive most names line
+          (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+          (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)] valid).within
+        (table.counts treeHashed budget) (table.toProvider read player) :=
+  (table.provider_entry_le (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin B 1) ratio one each)
+    treeHashed tableValid verify relation [] claim proof witness P most names line valid
+    read related reads).1
 
 end QuodLibraryTests.Tree.Spec

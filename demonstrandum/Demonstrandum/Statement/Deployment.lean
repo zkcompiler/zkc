@@ -30,8 +30,10 @@ that it supplies (`Demonstrandum.UnitSpec`), as the line's unit supplies the rea
 whose wrapper and sender compute the root of the deployment from the canonical bytes of the code
 that the wrapper links. The registry of an assembly is the statement layer's readers first and
 then those of its units (`Deployments.ofReaders`), so a reader that a unit supplies does not
-change what the statement layer's read (`Deployments.reader?_ofReaders`). No reader yet reads a
-provider: a scheme with an oracle message has no verifier.
+change what the statement layer's read (`Deployments.reader?_ofReaders`). A reader says which
+kinds of oracle message it serves (`DeploymentReader.serves`), and the registry reads a
+deployment into a verifier only where its reader serves each kind that the deployment gives a
+provider (`Deployments.verifier`); a reader that reads no provider serves no kind.
 -/
 
 namespace Demonstrandum
@@ -226,6 +228,10 @@ structure DeploymentReader where
     (hearer decision speaker : Resolved) → Option Resolved
   /-- Whether the reader's decoder draws a coin of a type from what the deployment has. -/
   decodes : Deployment → GroundTy → Bool
+  /-- Whether the reader serves a kind of oracle message, as a vocabulary declares it, that a
+  deployment that it reads gives a provider: every label of the kind that the vocabulary admits
+  is one that the provider serves. A reader that reads no provider serves no kind. -/
+  serves : Deployment → KindDecl → Bool := fun _ _ => false
 
 namespace DeploymentReader
 
@@ -302,11 +308,23 @@ variable (registry : Deployments) (deployment : Deployment)
 def reader? : Option DeploymentReader :=
   registry.readers.find? (·.reads deployment)
 
-/-- The verifier that the registry reads a deployment into. -/
+/-- Whether the registry's reader of a deployment serves each kind that the deployment gives a
+provider, as a vocabulary declares it; a kind that the vocabulary does not declare is not
+served. -/
+def serves (vocabulary : Vocabulary) : Bool :=
+  (registry.reader? deployment).any fun reader =>
+    deployment.providers.all fun choice =>
+      (vocabulary.kind? choice.kind).any (reader.serves deployment)
+
+/-- The verifier that the registry reads a deployment into: none where its reader does not serve
+a kind that the deployment gives a provider, as the decision's vocabulary declares it. -/
 def verifier (context : List Ty) (signature : DescriptionSignature) (hearer decision : Resolved) :
     Option Resolved :=
   (registry.reader? deployment).bind fun reader =>
-    reader.verifier deployment context signature hearer decision
+    if deployment.providers.all fun choice =>
+        ((Deployment.codeVocabulary decision).kind? choice.kind).any (reader.serves deployment)
+    then reader.verifier deployment context signature hearer decision
+    else none
 
 /-- The prover that the registry reads a deployment into. -/
 def prover (context : List Ty) (signature : DescriptionSignature)

@@ -214,9 +214,12 @@ of rounds) composes the record of the loop from the round's record, and it rests
 that cannot stop, of the bias of a slot and the draw of slots, and of the transfer of the
 trivial provider.
 
-No goal of a scheme with a kind of oracle message is selected, because no unit provides a kind
-yet. The tree's unit gives the hash of a binary tree, the check of a path against a root in
-code and the law of that check, with the theory's path as its theory; the package that
-provides a kind from the roots and openings that the line hears, and the reader of deployments
-that wraps a stage with it, are owed, so the route at a provider that is not trivial
-(`Provider.goal_of_deployed`) has no generated verifier to start from.
+No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
+of a binary tree, the check of a path against a root in code and the law of that check, with
+the theory's path as its theory, the provider of a binary hash tree as code over the line, and
+the reader of its deployments, which serves the kinds of fixed vectors and whose labels are
+those that the theory's tree provider serves; the entry of a verifier whose run does not reject
+at most as often as a compiled interaction is accepted, at a table of the line's hash and the
+tree's hash, is a [hole](holes.md), and the law of the provider's code that would give that
+comparison is owed and not stated, so the route at a provider that is not trivial (`Provider.goal_of_deployed`) has no
+statement of a goal at a generated verifier yet.

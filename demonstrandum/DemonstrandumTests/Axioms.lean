@@ -66,6 +66,7 @@ import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Deployed
+import Demonstrandum.Bridge.ProviderEntry
 import Demonstrandum.Bridge.Chunks
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Bridge.Assembly
@@ -215,7 +216,7 @@ record from the ideal game are proved. The checks of the datum, what an item of 
 reaches, the tag of a scheme and the cost of code are real, and two laws of the meaning of
 code are proved: checked code never ends with a fault, and code performs within its cost.
 
-Nine holes are open in the two libraries, and the list is the nine and what is over them.
+Ten holes are open in the two libraries, and the list is the ten and what is over them.
 Two are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
@@ -225,7 +226,9 @@ interaction with no oracle message over it; the deployed route of a verifier on 
 its bound and the statement of its goal rest on it. One is the bound of the transfer of a
 provider all of whose labels extract (`Provider.extracting_committed_le`), with its route and
 the transfer over it. One is the bound of the game of the provider of a binary hash tree at one
-opening (`Provider.tree_bounded`), with the provider's theorem over it. Three are about
+opening (`Provider.tree_bounded`), with the provider's theorem over it. One is the bound of the
+entry at a table of two services (`ProviderTable.provider_entry_le`), with the entry over it
+(`ProviderTable.providerEntry`). Three are about
 projection: that the hearing and the decision of a
 description, each a fold of one of its views, are the meanings of the code that projection
 gives (`hearing_code`, `decision_code`), and that projection gives checked code on the class
@@ -258,6 +261,8 @@ info: [Demonstrandum.meaning_neverStops,
  Demonstrandum.Provider.trivialTransfer,
  Demonstrandum.Provider.trivial_bounded,
  Demonstrandum.Provider.trivial_committed_le,
+ Demonstrandum.ProviderTable.providerEntry,
+ Demonstrandum.ProviderTable.provider_entry_le,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,
  Demonstrandum.Source.hearing_code]

@@ -73,7 +73,7 @@ hole changes that list.
 
 ## The holes
 
-Ten holes are open. Three are about projection on the class: that it gives every program,
+Eleven holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
@@ -83,7 +83,11 @@ bound of the transfer of a provider all of whose labels extract, on which the de
 the hash provider of the tests rests; at the provider of a commitment package a transfer of the
 same type is proved from the package's route. One is the bound of the game of the provider of a
 binary hash tree at one opening, on which its theorem and the deployed routes of the tree
-provider of the tests rest. One is about totality: that no path of the meaning of code that the
+provider of the tests rest. One is the bound of the entry at a table of two services, the line's
+hash and the hash of a provider's primitive, from the game of soundness of a verifier whose run
+does not reject at most as often as an interaction compiled by the provider is accepted, to the
+non-interactive game of that interaction; the law of the tree provider's code, which would give
+that comparison of its verifier, is owed and not stated. One is about totality: that no path of the meaning of code that the
 check of totality admits ends with a stop, at any reply; a run under the model's world is one
 way of replying, so the totality of an admitted verifier rests on it, and so do the totality of
 the hearer and the reading of the decision of a scheme deployed over the line. The goal of a
@@ -97,6 +101,7 @@ gives: its run is the speaking group's program under the writer of a proof of th
 | `provider.trivial` | `Provider.trivial_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Route.lean` | that the committed game of an interaction compiled at the trivial provider is carried onto its ideal game: the player built from a player of the committed game, which answers the primitive by a world of its own, keeps to the budget of the given one and wins as often |
 | `provider.extracting` | `Provider.extracting_committed_le` | `demonstrandum/Demonstrandum/Theory/Provider/Extracting.lean` | that the committed game of a provider all of whose labels extract, whose compiled interaction hears at most `messages` values and whose opening phase hears before it draws a coin, is carried onto its ideal game and its game at one opening: the cells of the interaction are answered alike under the resolution of commitments and under the player's own table, the cells of the opening phase alike under the map to the cells of the provider's game, and a run accepted on a claim that is not valid is won in the ideal game or breaks the provider at the commitments of its transcript |
 | `provider.tree` | `Provider.tree_bounded` | `demonstrandum/Demonstrandum/Theory/Provider/Tree.lean` | that the game of the provider of a binary hash tree at one opening, under the hash drawn as it is asked, with the depth bounded at each label that is opened, is bounded by its loss: the potential argument of the binding of a commitment package over the state of the hash, with the invariant `TreeKept` and the potential `treePotential`; a query drawn afresh keeps the invariant unless its digest is one of the log, a child of a node hashed before or a root noted, and where it holds every query of a path verified against a root is in the root's log, so the leaf answered is the leaf extracted |
+| `provider.entry` | `ProviderTable.provider_entry_le` | `demonstrandum/Demonstrandum/Bridge/ProviderEntry.lean` | that the game of soundness of a verifier whose run does not reject at most as often as an interaction compiled by a provider, replayed on the line at what is read of the proof, is accepted in the world of the provider's primitive, is carried onto the non-interactive game of the compiled interaction within the budget: as the entry at a table of one service, with the handler of the built player carrying the line's cells onto the line's table and the primitive's queries onto its random function, each operation by the step of its service, and the two verdicts compared at each proof and pair of caches that both games reach |
 | `slot.bias` | `slotCoin_within` | `demonstrandum/Demonstrandum/Bridge/Transport.lean` | that a slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a vocabulary with no primitive coin type: an induction over the coin type |
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |

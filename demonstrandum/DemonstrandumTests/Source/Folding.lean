@@ -682,9 +682,9 @@ The statement of a goal of soundness of a scheme whose claim's stage is the desc
 deployed by the tree provider, follows from the deployed route above, the author's evidence at
 the description's own ideal game, the value of the goal's error, and an entry of the game of
 soundness of the scheme's generated verifier into the non-interactive game of the compiled
-description (`Provider.goal_of_deployed`). It has no instance yet: no deployment generates a
-verifier that reads an opening, and no model answers the tree's hash beside the line's, so no
-entry is given.
+description (`Provider.goal_of_deployed`). It has no instance here: the tree's unit gives the
+verifier that reads an opening and the model that answers the tree's hash beside the line's, and
+the entry at that model rests on the law of the tree's code, which is owed.
 The error of the deployed route is the evidence's and the tree provider's loss at the budgets
 that the transfer carries; the loss is the value of an error of a goal written with the charges
 of a model of the line's service and the tree's hash, which such a model covers, and not with
@@ -763,10 +763,37 @@ def foldingScheme : CheckedScheme :=
 example : foldingScheme.kindsProvided = true := by decide +kernel
 example : { foldingScheme with deployment := .direct }.kindsProvided = false := by
   decide +kernel
--- No reader reads a provider yet: the statement layer's give no verifier, and the scheme is not
+-- The statement layer's readers read no provider: they give no verifier, and the scheme is not
 -- admitted.
 example : foldingScheme.verifier vocabulary .transcriptAndChannel = none := by decide +kernel
 example : foldingScheme.admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+
+/-- A reader of a deployment whose proof is the transcript that serves the kinds of one key:
+its verifier runs the decision on the transcript. -/
+def servingReader (served : Key) : DeploymentReader where
+  reads := fun deployment => deployment.coins == .transcript
+  verifier := fun _ _ _ _ decision => some (Deployment.directVerifier decision)
+  prover := fun _ _ _ _ _ _ => none
+  decodes := fun _ _ => true
+  serves := fun _ kind => kind.key == served
+
+-- A registry whose reader serves the description's kind gives a verifier, and then the reader
+-- serves every kind that the deployment gives a provider.
+example : (foldingScheme.verifier vocabulary ⟨[servingReader (key% "codeword")]⟩).isSome =
+    true := by
+  decide +kernel
+example : foldingScheme.kindsServed vocabulary ⟨[servingReader (key% "codeword")]⟩ = true :=
+  CheckedScheme.kindsServed_of_verifier vocabulary foldingScheme
+    (Option.some_get (by decide +kernel :
+      (foldingScheme.verifier vocabulary ⟨[servingReader (key% "codeword")]⟩).isSome = true)).symm
+-- Refused: a registry whose reader does not serve the description's kind gives no verifier,
+-- does not serve the kind, and does not admit the scheme.
+example : foldingScheme.verifier vocabulary ⟨[servingReader (key% "word")]⟩ = none := by
+  decide +kernel
+example : foldingScheme.kindsServed vocabulary ⟨[servingReader (key% "word")]⟩ = false := by
+  decide +kernel
+example : foldingScheme.admitted vocabulary ⟨[servingReader (key% "word")]⟩ = false := by
+  decide +kernel
 
 open Classical in
 /-- **The error of the description's deployed route**, with evidence of no target: the

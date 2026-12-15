@@ -1,14 +1,19 @@
 module
 
 public import QuodLibrary.Tree.Datum
+public import QuodLibrary.Tree.Wrapper
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle
 
 /-!
 # The meanings of the tree's unit, and its hash as one random function
 
-Whether a position is below two to a depth, the bit of a position at a level, and the equality
-of two digests, each by its bytes in order.
+Whether a position is below two to a depth, the bit of a position at a level, the equality of
+two digests, each by its bytes in order, and whether a position opened is the position asked.
+The record of the unit supplies the reader of deployments of the tree provider over the line
+(`entryWithReader`), at the line's sizes and the bounds of the handles and the openings that the
+reader is written at; the record with no reader (`entry`) serves a library that deploys nothing
+with the tree.
 
 The hash of a leaf and the hash of a node are one random function from what they are asked at,
 the bytes of a leaf or two digests, to a digest (`treePort`): two ports of one service, with one
@@ -37,7 +42,16 @@ def entry (carrier : Carriers) (width : Nat) : UnitSpec carrier where
         FunctionMeaning carrier (same width)),
      (.total fun _ (position, depth, ()) =>
         decide ((show Nat from position) < 2 ^ (show Nat from depth)) :
-        FunctionMeaning carrier inside), ())
+        FunctionMeaning carrier inside),
+     (.total fun _ (position, asked, ()) => decide ((show Nat from position) = asked.val) :
+        FunctionMeaning carrier opened), ())
+
+/-- The record of the unit with the reader of deployments of the tree provider over the line, at
+the line's width and capacity, at most `handles` handles and `openings` openings of each. -/
+def entryWithReader (carrier : Carriers) (width lineWidth lineCapacity handles openings : Nat) :
+    UnitSpec carrier :=
+  { entry carrier width with
+    deploymentReaders := [providerReader lineWidth lineCapacity width handles openings] }
 
 /-! ## The hash of the tree -/
 
