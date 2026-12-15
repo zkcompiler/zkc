@@ -4,7 +4,7 @@ import QuodLibrary.Transport.Line
 import DemonstrandumTests.Support.Sources
 
 /-! What admission compares at the registry of an assembly whose units supply the reader of the
-line (`lineDeployments`): the widest block of coins that the claim's hearer draws at the
+line at a width and a capacity of the seed (`lineDeployments`): the widest block of coins that the claim's hearer draws at the
 scheme's naturals against the capacity of the seed, and each coin type that it draws against
 the bytes of a slot.
 
@@ -32,12 +32,17 @@ def overLine (description : Description) (naturals : List Nat) (width capacity :
 
 -- Two adjacent coins are one block of two, and the third coin a block of its own.
 example : (overLine twoCoins [] 1 1).needs.map (·.1) = some 2 := by decide +kernel
-example : (overLine twoCoins [] 1 1).coinsPermitted lineDeployments = false := by decide +kernel
-example : (overLine twoCoins [] 1 2).coinsPermitted lineDeployments = true := by decide +kernel
+example : (overLine twoCoins [] 1 1).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
+example : (overLine twoCoins [] 1 2).coinsPermitted (lineDeployments 1 2) = true := by decide +kernel
+
+-- The reader of the line reads the line at the width and the capacity of its unit's seed alone,
+-- so a registry of a seed of one slot gives no coin to a deployment of two.
+example : (overLine twoCoins [] 1 2).coinsPermitted (lineDeployments 1 1) = false := by
+  decide +kernel
 
 -- Three rounds draw three coins, a block a round: a seed of one slot is enough.
 example : (overLine rounds [3] 1 1).needs.map (·.1) = some 1 := by decide +kernel
-example : (overLine rounds [3] 1 1).coinsPermitted lineDeployments = true := by decide +kernel
+example : (overLine rounds [3] 1 1).coinsPermitted (lineDeployments 1 1) = true := by decide +kernel
 
 -- The reader of the transcript has no source of coins for either; the reader of the channel
 -- gives coins of every type, with no bound on a block.

@@ -20,7 +20,9 @@ reads the scheme's deployment into at the programs of its description.
   them. Its verdict is how its run ends: the claim's stage has the empty tuple as its output,
   so the verifier accepts exactly where it returns a value.
 - The prover is the program of the claim's speaking group (its roles that are not the public
-  verifier), under the sender that the registry reads the deployment into.
+  verifier), under the sender that the registry reads the deployment into, which is given the
+  hearer and the decision as well (the line's sender computes the root of the wrapper from
+  them).
 - The keys are the program of the setup stage's roles together: its public output is what the
   verifier and the prover are given as their context, and the claim's stage reads it as the
   first of the pair that is its claim (the second is the statement that a player chooses), so
@@ -37,8 +39,8 @@ verifier reads as the description's hearer and decision is a theorem of the regi
 
 Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a registry: one or
 two stages, each checked (typed, its programs checked) and erasing (its public verifier's view
-has a hearer); every kind of oracle message that a stage declares given a provider by the
-deployment; what the claim's hearer needs of the source of its coins, read off its demand at
+has a hearer); the providers of the deployment chosen for exactly the kinds of oracle message
+that the stages declare, each once; what the claim's hearer needs of the source of its coins, read off its demand at
 the scheme's naturals, within the deployment: its widest block within the capacity of the
 source (none with the transcript, the slots of a seed on the line) and every coin type that it
 draws decoded by the registry's reader of the deployment; the claim's stage at the scheme's
@@ -111,11 +113,11 @@ def verifier (deployments : Deployments) : Option Resolved := do
     (← scheme.hearer v) (← scheme.decision v)
 
 /-- **The generated prover**: the claim's speaking group under the sender that the registry
-reads the deployment into. -/
+reads the deployment into, given the hearer and the decision of the claim's stage. -/
 def prover (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
   deployments.prover scheme.deployment scheme.context stage.source.signature
-    (← scheme.speaker v)
+    (← scheme.hearer v) (← scheme.decision v) (← scheme.speaker v)
 
 /-- **The generated keys**: the program of the setup stage's roles together. Its naturals are
 the scheme's and then the addresses of the roles. -/
@@ -130,12 +132,16 @@ checked, and its public verifier's view has a hearer. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
   stage.checked v && (match stage.source.hearer with | .ok _ => true | .error _ => false)
 
-/-- Every kind of oracle message that a stage declares is given a provider by the deployment.
--/
+/-- The kinds of oracle message that the stages declare, each once. -/
+def declaredKinds : List Key :=
+  (scheme.stages.flatMap fun stage => stage.source.vocabulary.kinds.map (·.key)).eraseDups
+
+/-- The providers of the deployment are chosen for exactly the kinds of oracle message that the
+stages declare: each declared kind once, and no other. -/
 def kindsProvided : Bool :=
-  scheme.stages.all fun stage =>
-    stage.source.vocabulary.kinds.all fun kind =>
-      scheme.deployment.providers.any (·.kind == kind.key)
+  let chosen := scheme.deployment.providers.map (·.kind)
+  decide chosen.Nodup && scheme.declaredKinds.all chosen.contains &&
+    chosen.all scheme.declaredKinds.contains
 
 /-- **What the claim's hearer needs of the source of its coins**, read off its demand at the
 scheme's naturals: the most coins of one block on any path, and the coin types it draws. None
@@ -188,7 +194,8 @@ def relationShaped : Bool :=
   | _, _ => false
 
 /-- **Admission** of a checked scheme at a registry of deployments: one or two stages, each
-checked and erasing; the kinds of its oracle messages given a provider by the deployment; the
+checked and erasing; the providers of the deployment chosen for exactly the declared kinds of
+oracle message; the
 widest block of its hearer within the capacity of the deployment's source of coins, and every
 coin type of it decoded by the registry's reader of the deployment; the claim's stage, the setup and
 the relation of their shapes; and a verifier generated and checked. -/

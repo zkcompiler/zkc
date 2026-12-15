@@ -32,7 +32,7 @@ def library : Library vocabulary where
 
 def install : Assembly vocabulary :=
   ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    [], []⟩
+    []⟩
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=

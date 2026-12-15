@@ -37,7 +37,7 @@ def library : Library whole where
   checked := rfl
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [⟨firstUnit, (), []⟩, ⟨secondUnit, (), []⟩]
+  units := [⟨firstUnit, (), [], []⟩, ⟨secondUnit, (), [], []⟩]
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
   supplied := rfl
@@ -76,11 +76,11 @@ def charge := key% "hash.queries"
 
 def together (port : Ideal.Port I [raw.key, grouped.key] ByteArray (Fin 2)) :
     Assembly whole :=
-  ⟨library, sampling, [.oracle cache charge [direct, group] port], []⟩
+  ⟨library, sampling, [.oracle cache charge [direct, group] port]⟩
 
 def separate : Assembly whole :=
   ⟨library, sampling, [.oracle cache charge [direct] rawPort,
-    .oracle (key% "other") (key% "other.queries") [group] groupedPort], []⟩
+    .oracle (key% "other") (key% "other.queries") [group] groupedPort]⟩
 
 def shared := together paired
 

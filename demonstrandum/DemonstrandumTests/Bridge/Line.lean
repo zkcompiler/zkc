@@ -159,8 +159,11 @@ def declarations : UnitData := ⟨⟨key% "guess", 1⟩, vocabulary, vocabulary�
 
 def carrier : Carriers := fun _ => Unit
 
+/-- The unit of the tests: its functions, and the reader of the tests at the verifier and the
+prover written by hand. -/
 def entry : UnitSpec carrier where
   declarations := declarations
+  deploymentReaders := [fixedReader linkedVerify linkedProve]
   functions :=
     ((.total fun _ (claim, proof, ()) => lineB claim proof : FunctionMeaning carrier lineOf),
      (.total fun _ (claim, ()) => holdsB claim : FunctionMeaning carrier isEmpty),
@@ -189,8 +192,7 @@ def port : Ideal.Port I [hash.key] ByteArray Bool where
     exact ⟨(show ByteArray × Unit from args).1, rfl⟩
 
 def table : OracleTable vocabulary ByteArray Bool :=
-  ⟨library, sampling, key% "cache", queries, [⟨declarations.name, hash.key, key% "identity"⟩], port,
-    [fixedReader linkedVerify linkedProve]⟩
+  ⟨library, sampling, key% "cache", queries, [⟨declarations.name, hash.key, key% "identity"⟩], port⟩
 
 theorem installed : table.assembly.valid = true := rfl
 

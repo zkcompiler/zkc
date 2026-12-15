@@ -73,7 +73,7 @@ hole changes that list.
 
 ## The holes
 
-Nine holes are open. Three are about projection on the class: that it gives every program,
+Ten holes are open. Three are about projection on the class: that it gives every program,
 and the two statements that tie the folds of a description to the code that projection gives,
 the hearing of the hearer and the decision. Two are about the coins of a block drawn from the
 slots of one seed. One is the bound of the transfer of the trivial provider, on which the
@@ -88,7 +88,8 @@ check of totality admits ends with a stop, at any reply; a run under the model's
 way of replying, so the totality of an admitted verifier rests on it, and so do the totality of
 the hearer and the reading of the decision of a scheme deployed over the line. The goal of a
 scheme deployed over the line rests on the draw of a block of slots and the transfer of the
-trivial provider.
+trivial provider. One is the law of the sender of the line, the prover that the line's reader
+gives: its run is the speaking group's program under the writer of a proof of the theory.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -100,6 +101,7 @@ trivial provider.
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing and the erasure do |
 | `source.hearing` | `hearing_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | on the class, at naturals of the signature's count, the hearer's code read as a hearing is the fold of the hearer, at every reader: an induction over the hearer from the step lemmas of the tie |
 | `source.decision` | `decision_code` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
+| `sender.law` | `senderInstance_process` | `library/QuodLibrary/Transport/Sender.lean` | that the run of the sender in hand at a root, on a tag, a claim and a witness, is the speaking group's program run under the writer of a proof (`Demonstrandum.lineWriter`) at the cell of the root and the input, with the frames of what was said as the proof: the steps of the sender's body up to the run of its package, as in the wrapper's equation, and the law that the writer simulates the package of the sender, from the steps of `send` and `getCoin`, as the reader simulates the line package |
 | `total.stopFree` | `meaning_neverStops` | `demonstrandum/Demonstrandum/Semantics/Checked/Stops.lean` | that no path of the meaning of checked code that the check of totality admits, at naturals of its count and values that read at its parameters, ends with a stop, at every reply: an induction over the code on the pattern of the law of checked code (`meaning_safe`), where an exit, a function and a natural stop only where the check refuses them, and an operation, a branch, a loop, a search, a call and a package stop only where the code that they reach does; that no run under a world ends with a stop follows (`Model.runs_no_stop`) |
 
 ## Bodies that stand in

@@ -57,7 +57,7 @@ def elsewhere : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
   ⟨QuodLibraryTests.Transport.Spec.wide, sampling, key% "line", queries,
     [{ port 1 1 with owner := ⟨key% "elsewhere", 1⟩ }],
     linePort QuodLibraryTests.Transport.Spec.wide.interpretation
-      QuodLibraryTests.Transport.Spec.found, [lineReader]⟩
+      QuodLibraryTests.Transport.Spec.found⟩
 
 example : elsewhere.assembly.valid = false := by decide +kernel
 

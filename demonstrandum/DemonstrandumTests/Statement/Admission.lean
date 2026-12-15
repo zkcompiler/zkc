@@ -11,8 +11,11 @@ import DemonstrandumTests.Support.Fixed
 /-!
 The checks of admission and coverage at concrete checked schemes of code written by hand. The
 verifier and the prover of each are written by hand and read by the reader of the tests
-(`fixedReader`), in the registry of an assembly whose units supply it (`fixedDeployments`),
-which every check names.
+(`fixedReader`), in the registry of an assembly whose units supply it (`fixedDeployments`, the
+registry of `installWith`, whose library has the unit of the tests), which every check names.
+The providers of a deployment are chosen for exactly the kinds of oracle message that the stages
+declare: a provider for a kind that no stage declares is refused, as is a declared kind with no
+provider or with two.
 
 The verifier returns the empty tuple, and its verdict is how its run ends. A verifier that
 returns a Boolean, false or true, is checked and its operations are answered, and the calling
@@ -41,13 +44,33 @@ def library : Library vocabulary where
 
 def install : Assembly vocabulary :=
   ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    [], []⟩
+    []⟩
+
+/-- The library of the unit of the tests, which supplies the reader of the tests at a verifier
+and a prover and declares nothing. -/
+def libraryWith (verify prove : Resolved) : Library vocabulary where
+  checked := rfl
+  carrier := fun _ => Unit
+  inhabited := fun _ => ⟨()⟩
+  units := [fixedUnit _ verify prove]
+  readers := ReadersAligned.empty rfl
+  formats := DemonstrandumTests.unwritten _
+  supplied := rfl
 
 /-- The assembly whose units supply the reader of the tests at a verifier and a prover. Its
 registry of deployments is `fixedDeployments verify prove`, and its model is the one of
 `install`. -/
 def installWith (verify prove : Resolved) : Assembly vocabulary :=
-  { install with deploymentReaders := [fixedReader verify prove] }
+  ⟨libraryWith verify prove,
+    ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩, []⟩
+
+/-- The names of every assembly of the unit of the tests. -/
+def request : ModelRequest := ⟨[fixedUnitName], [], []⟩
+
+example (verify prove : Resolved) : (installWith verify prove).names = request := rfl
+example (verify prove : Resolved) :
+    (installWith verify prove).deployments = fixedDeployments verify prove := rfl
+example (verify prove : Resolved) : (installWith verify prove).model = install.model := rfl
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -181,6 +204,18 @@ def treeChoice : ProviderChoice := ⟨key% "codeword", key% "tree", .bool, key% 
 
 example : { proper with deployment := ⟨.transcript, [treeChoice]⟩ }.verifier vocabulary
     .transcriptAndChannel = none := by decide +kernel
+-- The providers are chosen for exactly the kinds that the stages declare. The proper scheme's
+-- stage declares no kind, so a provider for a kind is refused, even at a registry whose reader
+-- reads that deployment into a verifier; with no provider the scheme is admitted there.
+/-- The deployment of the tests with the provider of a kind that no stage declares. -/
+def undeclared : Deployment := { fixedDeployment with providers := [treeChoice] }
+
+example : proper.kindsProvided = true := by decide +kernel
+example : { proper with deployment := undeclared }.kindsProvided = false := by decide +kernel
+example : { proper with deployment := undeclared }.admitted vocabulary
+    (.ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
+      reads := (· == undeclared) }]) = false := by decide +kernel
+example : proper.admitted vocabulary properAt = true := by decide +kernel
 -- The statement layer's readers come first in every assembly's registry: a reader that a unit
 -- supplies, even one that reads every deployment, does not change what they read.
 /-- A reader that reads every deployment into the verifier and the prover written by hand. -/
@@ -223,13 +258,14 @@ example (value : Bool) (position : Fin proper.goals.length) :
   change Fin 2 at position
   cases value <;> fin_cases position <;> decide +kernel
 
-/-- The names of the assembly name no unit twice. -/
-theorem distinct : install.names.units.Nodup := List.nodup_nil
+/-- The names of an assembly of the tests name no unit twice. -/
+theorem distinct (verify prove : Resolved) : (installWith verify prove).names.units.Nodup :=
+  List.nodup_singleton _
 
 example (value : Bool) :
     ¬ (installWith (returning value [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])).statement
-      install.names proper ⟨0, Nat.zero_lt_two⟩ := by
-  rw [Assembly.statement_iff (a := installWith _ _) distinct]
+      request proper ⟨0, Nat.zero_lt_two⟩ := by
+  rw [Assembly.statement_iff (a := installWith _ _) (distinct _ _)]
   rintro ⟨_, _, _, impossible, _⟩
   cases value <;> exact Bool.false_ne_true impossible
 
@@ -338,20 +374,20 @@ theorem proper_sound : GoalStatement properAt install.model proper first :=
 -- A verifier that returns the empty tuple and rejects by the exit is admitted: the statement
 -- holds at the assembly's names.
 example :
-    (installWith deciding (yes [.bytes, .bool, .bool])).statement install.names proper first :=
-  (Assembly.statement_iff (a := installWith _ _) distinct).mpr
+    (installWith deciding (yes [.bytes, .bool, .bool])).statement request proper first :=
+  (Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mpr
     ⟨rfl, rfl, by decide +kernel, by decide +kernel, proper_sound⟩
 
 /-! ## Four failures apart -/
 
 /-- The registry of an assembly of the tests at the request of its names. -/
 theorem found (verify prove : Resolved) :
-    (installWith verify prove).registry.denotes (.ofNames install.names) = some {install.model} :=
-  (Assembly.denotes_ofNames distinct _).trans (ite_eq_left ⟨rfl, rfl⟩)
+    (installWith verify prove).registry.denotes (.ofNames request) = some {install.model} :=
+  (Assembly.denotes_ofNames (distinct verify prove) _).trans (ite_eq_left ⟨rfl, rfl⟩)
 
 -- A malformed scheme: no stage. Its goal is not stated whatever the registry and the model.
 example : ¬ Stated (installWith deciding (yes [.bytes, .bool, .bool])).registry
-    (.ofNames install.names) { proper with stages := [] } first :=
+    (.ofNames request) { proper with stages := [] } first :=
   not_stated_of_malformed (by decide +kernel)
 -- A refused request: the unit named twice. The registry's interpretation is not reached.
 example : ¬ Stated (installWith deciding (yes [.bytes, .bool, .bool])).registry
@@ -359,7 +395,7 @@ example : ¬ Stated (installWith deciding (yes [.bytes, .bool, .bool])).registry
   not_stated_of_refused (by decide +kernel)
 -- A model that does not cover the goal: the verifier with no tag.
 example : ¬ Stated (installWith (accepting [.bool, .bool]) (yes [.bytes, .bool, .bool])).registry
-    (.ofNames install.names) proper ⟨0, Nat.zero_lt_two⟩ :=
+    (.ofNames request) proper ⟨0, Nat.zero_lt_two⟩ :=
   not_stated_of_uncovered (found _ _) rfl (by decide +kernel)
 
 /-- A relation that relates nothing: every claim is false, and the player that gives any
@@ -421,7 +457,7 @@ example : install.model.covers acceptingAll nothingRelated ⟨0, Nat.zero_lt_one
   decide +kernel
 example : ¬ Stated
     (installWith (accepting [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])).registry
-    (.ofNames install.names) nothingRelated ⟨0, Nat.zero_lt_one⟩ :=
+    (.ofNames request) nothingRelated ⟨0, Nat.zero_lt_one⟩ :=
   not_stated_of_false (found _ _) rfl nothing_false
 
 /-! ## The relation and the prover -/

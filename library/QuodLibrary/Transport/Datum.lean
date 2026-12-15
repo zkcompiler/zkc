@@ -38,6 +38,12 @@ wrapper here is the same at every root. Bytes left unread when
 the hearing program ends are a rejection. Code here ends a run only by a rejection: the
 equation of its run with the line reads no rejection, and a stop is no rejection.
 
+The sender (`lineSender`) is the prover of the line, of a tag, a claim and a witness: it starts
+the line with the wrapper's own statements (`lineStart`), runs the speaking group's program
+under the package of the sender, whose `getCoin` is the line package's `coin` and whose `send`
+appends the frame of the value's chunk to the bytes said and to the line, and gives the bytes
+said as the proof.
+
 The unit declares the hash and four functions with no domain condition: the guard, the
 concatenation and the equality of bytes, and the slot of a seed at a position.
 
@@ -232,6 +238,27 @@ def naturalsCode (profile width capacity count : Nat) : Def where
   body := .mk (.compute .bytes (.bytes ByteArray.empty) ::
     (List.range count).flatMap (frameStatements profile)) 0
 
+/-- The statements that start the line, shared by the wrapper of the verifier and the sender:
+the root, its frame and the frame of the tag (at `tag`, where the frame of the root is computed);
+the frames of the instance's naturals, from the slot `naturals`, and their frame; the claim's
+bytes in the format of its type, the first family (at `claimAt`, where they are computed), and
+their frame; the input, which is the frame of the tag, the frame of the naturals' frames and the
+frame of the claim's bytes; and the line, the frame of the root and the frame of the input,
+which is the last value. -/
+def lineStart (root : ByteArray) (profile tag naturals claimAt : Nat) : List Statement := [
+  .compute .bytes (.bytes root),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [tag]),
+  .call .bytes naturals [] [],
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩
+    [claimAt]),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+  .compute .bytes (.function concat.key noStatics [4, 2]),
+  .compute .bytes (.function concat.key noStatics [0, 1]),
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
+  .compute .bytes (.function concat.key noStatics [8, 0])]
+
 /-- The verifier of a proof: of a tag, a claim and the bytes of a proof. The proof is checked
 to be chunks end to end before any hash; the line starts with the frame of the root and the
 frame of the input, which is the frame of the tag, the frame of the frames of the instance's
@@ -248,18 +275,7 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
   signature := ⟨0, [.bytes, claim, .bytes], output, ⟨[(hash width capacity).key], [.direct 0]⟩⟩
   body := .mk [
     .compute .bool (.function chunked.key noStatics [0]),
-    .branch output .boolean 0 [ending .reject output, .mk [
-      .compute .bytes (.bytes root),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [5]),
-      .call .bytes 2 [] [],
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩ [7]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function concat.key noStatics [4, 2]),
-      .compute .bytes (.function concat.key noStatics [0, 1]),
-      .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-      .compute .bytes (.function concat.key noStatics [8, 0]),
+    .branch output .boolean 0 [ending .reject output, .mk (lineStart root profile 5 2 7 ++ [
       .compute Core.unit (.tuple []),
       .compute (blockType width capacity) (.inject 0 0),
       .compute (stateType width capacity) (.tuple [14, 2, 0]),
@@ -271,7 +287,7 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
       .compute .bytes (.bytes ByteArray.empty),
       .compute .bool (.function same.key noStatics [1, 0]),
       .branch output .boolean 0 [ending .reject output,
-        .mk [.call output 1 [] [22, 4]] 0]] 0]] 0
+        .mk [.call output 1 [] [22, 4]] 0]]) 0]] 0
 
 /-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
 description, each given the instance's naturals, the code of the frames of the naturals at
@@ -286,6 +302,93 @@ def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing deci
       (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
         (List.range naturals).map Size.parameter)]
     [(.mk (linePackage width capacity) 0 [] [] [] [], [])]
+
+/-! ## The sender -/
+
+/-- What `send` of the sender gives: its state and the empty tuple. -/
+def sentType (width capacity : Nat) : Ty := .tuple [stateType width capacity, Core.unit]
+
+/-- `send` at a type: the value written in the format of its type is the chunk; the frame of
+the chunk is appended to the bytes said so far and to the line, the same frame that `receive`
+appends to the line where it hears that chunk; the block closed. The state of the sender is the
+bytes said so far, the line and the block. -/
+def sendBody (width capacity : Nat) : Body :=
+  .mk [
+    .compute .bytes (.project 1 0),
+    .compute .bytes (.project 2 1),
+    .compute .bytes (.function Core.formatWrite.key ⟨[packageProfile], [Core.T]⟩ [2]),
+    .compute .bytes (.function Core.formatWrite.key ⟨[packageProfile], [.bytes]⟩ [0]),
+    .compute .bytes (.function concat.key noStatics [3, 0]),
+    .compute .bytes (.function concat.key noStatics [3, 1]),
+    .compute Core.unit (.tuple []),
+    .compute (blockType width capacity) (.inject 0 0),
+    .compute (stateType width capacity) (.tuple [3, 2, 0]),
+    .compute Core.unit (.tuple []),
+    .compute (sentType width capacity) (.tuple [1, 0])] 0
+
+/-- The package of the sender: it provides `send` and `getCoin` at every type and uses the hash.
+A coin is heard as the verifier draws it, by the package of the line's `coin` (`coinBody`):
+from the slots of the seed of one hash of the line where a block opens, with the same decoder.
+Its natural is the profile of the formats. -/
+def senderPackage (width capacity : Nat) : Package where
+  vocabulary := vocabulary width capacity
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  naturals := 1
+  parameters := []
+  state := stateType width capacity
+  uses := [(hash width capacity).key]
+  operations := [(Core.send.key, sendBody width capacity),
+    (Core.getCoin.key, coinBody width capacity)]
+
+/-- The type of a witness: the second family of the sender. -/
+def witness : Ty := .parameter 1 []
+
+/-- The type of what the speaking group's program gives: the third family. -/
+def spoken : Ty := .parameter 2 []
+
+/-- The speaking group's program: of the claim and a witness, it says and hears the coins, and
+it may perform what the sender's interface parameter is bound to. -/
+def speakerSlot : Signature :=
+  ⟨0, [claim, witness], spoken, ⟨[Core.send.key, Core.getCoin.key], [.direct 0]⟩⟩
+
+/-- The sender of a proof: of a tag, a claim and a witness, the bytes of the proof. The line
+starts as the verifier's does (`lineStart`), from the root, the tag, the instance's naturals
+(from the slot of the naturals) and the claim; the speaking group's program runs on the claim
+and the witness under the package of the sender from no bytes said, the line and a closed
+block; the bytes said are the proof. -/
+def lineSender (root : ByteArray) (profile width capacity : Nat) : Def where
+  vocabulary := vocabulary width capacity
+  families := [⟨0, .data⟩, ⟨0, .any⟩, ⟨0, .any⟩]
+  interfaces := [.localOnly]
+  slots := [speakerSlot, naturalsSlot]
+  packages := [(senderPackage width capacity).signature]
+  signature := ⟨0, [.bytes, claim, witness], .bytes, ⟨[(hash width capacity).key], [.direct 0]⟩⟩
+  body := .mk (lineStart root profile 4 1 6 ++ [
+    .compute .bytes (.bytes ByteArray.empty),
+    .compute Core.unit (.tuple []),
+    .compute (blockType width capacity) (.inject 0 0),
+    .compute (stateType width capacity) (.tuple [2, 3, 0]),
+    .run (.tuple [spoken, stateType width capacity])
+      (.mk [.call spoken 0 [] [16, 15]] 0) 0 [.literal profile] [] 0,
+    .compute (stateType width capacity) (.project 0 1),
+    .compute .bytes (.project 0 0)]) 0
+
+/-- The sender in hand at a root: the sender with the speaking group's program, given the
+instance's naturals and then the addresses of the description's roles, and the code of the
+frames of the naturals at the naturals, and the package of the sender. `naturals` is the
+number of the description's naturals, `roles` the number of its roles, `families` the claim's
+type, the witness's and the type of what the speaking group gives, and `local_` the operations
+of the speaking group that are no interaction. -/
+def senderInstance (root : ByteArray) (profile width capacity : Nat) (speaker : Resolved)
+    (naturals roles : Nat) (families : List Ty) (local_ : List OperationKey) : Resolved :=
+  .mk (lineSender root profile width capacity) naturals families [local_]
+    [(speaker, (List.range naturals).map Size.parameter ++ (List.range roles).map Size.literal),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
+        (List.range naturals).map Size.parameter)]
+    [(.mk (senderPackage width capacity) 0 [] [] [] [], [])]
 
 end
 

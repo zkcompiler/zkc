@@ -12,17 +12,20 @@ import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Line
+import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
+import QuodLibrary.Transport.Wrapper
 import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-No hole is open in the units. The goal of a scheme deployed over the line (`goal_of_line`)
-is the deployed route at the trivial provider, and rests on two holes of the formal library:
-the bias of a block of slots and the transfer of the trivial provider. -/
+One hole is open in the units: the law of the sender of the line (`senderInstance_process`).
+The goal of a scheme deployed over the line (`goal_of_line`) is the deployed route at the
+trivial provider, and rests on two holes of the formal library: the bias of a block of slots
+and the transfer of the trivial provider. -/
 
 /--
-info: [QuodLibrary.Transport.goal_of_line]
+info: [QuodLibrary.Transport.goal_of_line, QuodLibrary.Transport.senderInstance_process]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

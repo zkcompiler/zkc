@@ -1,22 +1,19 @@
 module
 
-public import QuodLibrary.Transport.Datum
+public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Bridge.Address
-public import Quod.Codec.Resolved
 
 /-!
-# The wrapper in hand, at the root of its deployment
+# The root of the wrapper as the root of a public specification
 
-The wrapper holds the root of its deployment and computes it from what it links: the root is
-the frames of the public specification of the deployment (`Demonstrandum.Public`), whose
-public semantics is the canonical bytes of the wrapper in hand with no root in it
-(`Quod.Datum.Resolved.write`), and whose profile and sizes are the profile of the formats and
-the width and capacity of the seed and the number of naturals. The root is built before its
-bytes are embedded, so it is no digest of a verifier that holds it. Two purposes of one
-verifier give two roots (`lineRoot_purpose`), and two decisions give two roots
-(`lineRoot_decision`): the canonical bytes of code in hand are read back, so they tell any two
-pieces of code apart. A private edit of a description leaves the programs that the wrapper
-links equal, and so the root equal.
+The root that the wrapper computes from what it links (`lineRoot`, in
+`QuodLibrary.Transport.Wrapper`) is the root of the public specification of its deployment
+(`Demonstrandum.Public`, `linePublic`): its fields are the fields of the specification, and the
+frame of a field is the frame of a chunk (`lineRoot_bytes`). So two purposes of one verifier
+give two roots (`lineRoot_purpose`), and two decisions give two roots (`lineRoot_decision`):
+the canonical bytes of code in hand are read back, so they tell any two pieces of code apart. A
+private edit of a description leaves the programs that the wrapper links equal, and so the root
+equal.
 
 SKELETON: real.
 -/
@@ -24,12 +21,9 @@ SKELETON: real.
 namespace QuodLibrary.Transport
 
 open Quod.Datum Demonstrandum
-open Quod.Datum.Bytes (writeNatural)
+open Quod.Datum.Bytes (writeNatural writeBytes)
 
 @[expose] public section
-
-/-- The version of the encoding of the line. -/
-def lineVersion : List UInt8 := [1]
 
 /-- The public specification of a deployment of the wrapper: the version, the canonical bytes
 of the wrapper in hand with no root in it, the profile, the sizes (the width and the capacity
@@ -45,24 +39,28 @@ def linePublic (purpose : List UInt8)
   setup := []
   purpose := purpose
 
-/-- The root of a deployment of the wrapper. -/
-def lineRoot (purpose : List UInt8)
-    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) (queries : List OperationKey) : ByteArray :=
-  ⟨(linePublic purpose profile width capacity hearing decision naturals families
-    queries).root.toArray⟩
-
-/-- The verifier in hand: the wrapper at the root that it computes from what it links. -/
-def lineEntry (purpose : List UInt8)
-    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) (queries : List OperationKey) : Resolved :=
-  lineInstance
-    (lineRoot purpose profile width capacity hearing decision naturals families queries)
-    profile width capacity hearing decision naturals families queries
-
 end
 
 public section
+
+/-- The frames of chunks are the canonical bytes of each chunk as a sequence of bytes. -/
+theorem chunkFrames_write (chunks : List (List UInt8)) :
+    chunkFrames.write chunks = chunks.flatMap writeBytes := by
+  induction chunks with
+  | nil => rfl
+  | cons chunk rest ih =>
+    rw [Frames.write, ih]
+    rfl
+
+/-- The fields of the public specification of a deployment are the fields that the root is
+the frames of. -/
+theorem linePublic_fields (purpose : List UInt8)
+    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
+    (families : List Ty) (queries : List OperationKey) :
+    (linePublic purpose profile width capacity hearing decision naturals families
+      queries).fields =
+      lineFields purpose profile width capacity hearing decision naturals families queries := by
+  simp [linePublic, Public.fields, lineFields, lineSizes, chunkFrames_write]
 
 theorem lineRoot_bytes (purpose : List UInt8)
     (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
@@ -71,7 +69,7 @@ theorem lineRoot_bytes (purpose : List UInt8)
       queries).data.toList =
       (linePublic purpose profile width capacity hearing decision naturals families
         queries).root := by
-  simp [lineRoot]
+  simp only [lineRoot, Public.root, chunkFrames_write, linePublic_fields]
 
 /-- Two purposes of one verifier give two roots. -/
 theorem lineRoot_purpose {purpose purpose' : List UInt8}

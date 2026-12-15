@@ -59,7 +59,7 @@ def cellOf (asked : Asked F) : Claim F × List (Said F) :=
 
 /-- The installation's random oracle of the challenge, as a table of seeds at what is asked. -/
 def table : OracleTable vocabulary (Asked F) F :=
-  ⟨library F, sampling F, cache, oracle, [QuodLibrary.Hash.typed], port F, []⟩
+  ⟨library F, sampling F, cache, oracle, [QuodLibrary.Hash.typed], port F⟩
 
 /-- The state of the model's world that a table of cells is: the random oracle of the challenge
 holds what the cells after a commitment hold, and nothing was said or sent. -/

@@ -1,6 +1,7 @@
 module
 
 import QuodLibraryTests.Transport.Table
+import QuodLibrary.Transport.Sender
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Sources
 import Demonstrandum.Bridge.Coins
@@ -87,12 +88,12 @@ def silentDecision : Def where
 def silentHearerR : Resolved := .mk silentHearer 0 [] [] [] []
 def silentDecisionR : Resolved := .mk silentDecision 0 [] [] [] []
 
-theorem lined_admitted : lined.admitted (vocabulary 1 1) lineDeployments = true := by
+theorem lined_admitted : lined.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
   decide +kernel
 theorem lined_heard : lined.hearer (vocabulary 1 1) = some silentHearerR := by decide +kernel
 theorem lined_decided : lined.decision (vocabulary 1 1) = some silentDecisionR := by decide +kernel
 theorem lined_inputs :
-    lined.inputs (vocabulary 1 1) lineDeployments = some ⟨.bool, .bytes, .tuple []⟩ := by
+    lined.inputs (vocabulary 1 1) (lineDeployments 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
   decide +kernel
 
 theorem silent_hears (stated : El L.carrier .bool) :
@@ -137,17 +138,17 @@ theorem silent_related (stated : El L.carrier .bool) :
         encode L.carrier (.tuple []) witnessed] :=
   ⟨fun _ => ⟨(), rfl⟩, fun _ => trivial⟩
 
-theorem lined_holds : GoalStatement lineDeployments table.model lined ⟨0, Nat.zero_lt_one⟩ := by
+theorem lined_holds : GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
-    purpose 0 rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
+    purpose 0 rfl rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
     silent_only silent_total rfl (fun _ => True) silentRecord 0 silent_atMost
     0 (fun _ _ => le_rfl) silent_related
     (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
 
 -- The verifier is the line's wrapper over the generated programs, by construction.
-example : lined.verifier (vocabulary 1 1) lineDeployments = some (lineEntry purpose 0 1 1
+example : lined.verifier (vocabulary 1 1) (lineDeployments 1 1) = some (lineEntry purpose 0 1 1
     silentHearerR silentDecisionR 0 [.bool, .tuple [], .tuple []] []) := by
   unfold CheckedScheme.verifier
   rw [lined_heard, lined_decided]
@@ -157,10 +158,10 @@ example : lined.verifier (vocabulary 1 1) lineDeployments = some (lineEntry purp
 -- wrapper has no frame for the setup's output.
 example :
     { lined with stages := [silentStage (vocabulary 1 1) 0 (.tuple []), silentClaim] }.verifier
-      (vocabulary 1 1) lineDeployments = none := by decide +kernel
+      (vocabulary 1 1) (lineDeployments 1 1) = none := by decide +kernel
 
 -- The registry of the table's assembly is the statement layer's readers and the line's.
-example : table.assembly.deployments = lineDeployments := rfl
+example : table.assembly.deployments = (lineDeployments 1 1) := rfl
 
 -- The control: the statement layer's readers alone do not read the line, so the scheme has no
 -- verifier there and is not admitted.
@@ -237,21 +238,21 @@ def guessDecision : Def where
 def guessHearerR : Resolved := .mk guessHearer 0 [] [] [] []
 def guessDecisionR : Resolved := .mk guessDecision 0 [] [] [(.mk passes 0 [] [] [] [], [])] []
 
-theorem guessed_admitted : guessed.admitted (vocabulary 1 1) lineDeployments = true := by
+theorem guessed_admitted : guessed.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
   decide +kernel
 theorem guessed_heard : guessed.hearer (vocabulary 1 1) = some guessHearerR := by decide +kernel
 theorem guessed_decided : guessed.decision (vocabulary 1 1) = some guessDecisionR := by
   decide +kernel
 theorem guessed_inputs :
-    guessed.inputs (vocabulary 1 1) lineDeployments = some ⟨.bool, .bytes, .tuple []⟩ := by
+    guessed.inputs (vocabulary 1 1) (lineDeployments 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
   decide +kernel
 
 -- The controls of admission: a seed of no slot has no room for the one coin of the block, and
 -- a slot of no byte none for a Boolean coin.
-example : (guessedAt 1 0).admitted (vocabulary 1 1) lineDeployments = false := by decide +kernel
-example : (guessedAt 1 0).coinsPermitted lineDeployments = false := by decide +kernel
-example : (guessedAt 0 1).admitted (vocabulary 1 1) lineDeployments = false := by decide +kernel
-example : (guessedAt 0 1).coinsPermitted lineDeployments = false := by decide +kernel
+example : (guessedAt 1 0).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by decide +kernel
+example : (guessedAt 1 0).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
+example : (guessedAt 0 1).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by decide +kernel
+example : (guessedAt 0 1).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
 
 /-! ### The hearer at any reader, in closed form -/
 
@@ -496,11 +497,11 @@ theorem guess_stated (budget : Budget) :
 /-- **The goal of soundness of the guess deployed over the line**, at the registry of the table
 of the line, from the record of its generated programs. -/
 theorem guessed_holds :
-    GoalStatement lineDeployments table.model guessed ⟨0, Nat.zero_lt_one⟩ := by
+    GoalStatement (lineDeployments 1 1) table.model guessed ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) 1 le_rfl each guessed ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
-    purpose 0 rfl rfl rfl rfl guessed_heard guessed_decided guessed_inputs rfl written
+    purpose 0 rfl rfl rfl rfl rfl guessed_heard guessed_decided guessed_inputs rfl written
     guess_only guess_total rfl (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) related guess_stated
 
@@ -519,5 +520,47 @@ example : guessed.admitted (vocabulary 1 1) .transcriptAndChannel = false := by 
 -- The stated error at no query is one half, the chance of a guess of the coin.
 example : errorAt guessed.naturals (fun _ => 0) [] guessGoal.error = some (1 / 2) := by
   simp [guessed, guessedAt, guessGoal, errorAt, ratioTerms, NatExpr.eval?]
+
+/-! ## The sender
+
+The line's reader gives the guess a prover: the sender at the root of the guess's verifier,
+around the speaking group's program, which takes the claim and the prover's witness, a bit. It
+is checked code, and it takes a tag, the claim and the witness and gives the bytes of a proof.
+The scheme's relation takes a witness of the empty tuple, not the speaking group's bit, so the
+calling convention of the prover does not hold, and the guess has no game of completeness. Its
+law (`senderInstance_process`) is stated at the installation of the table's unit, at the
+root of the guess's verifier, at every speaker and every tag, claim and witness. The controls:
+the reader gives no sender of a speaking group of no witness, nor over a context. -/
+
+example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).any
+    (·.checked (vocabulary 1 1) false) = true := by decide +kernel
+example : guessed.proverInputs (vocabulary 1 1) (lineDeployments 1 1) = none := by decide +kernel
+example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).map
+    (parametersAt · guessed.naturals) = some [.bytes, .bool, .bool] := by decide +kernel
+
+/-- The root of the guess's verifier, at which its sender starts the line. -/
+def guessRoot : ByteArray :=
+  lineRoot purpose 0 1 1 guessHearerR guessDecisionR 0
+    [.bool, .tuple [.bool, .bool], .tuple []] []
+
+-- The law of the sender at the installation of the table's unit and the root of the guess.
+example (speaker : Resolved) (spokenType : Ty)
+    (values : ElAll table.model.interpretation.carrier [.bytes, .bool, .bool]) :
+    meaning table.model.interpretation (senderInstance guessRoot 0 1 1 speaker 0 2
+        [.bool, .bool, spokenType] []) [] (encodeAll table.model.interpretation.carrier _ values) =
+      senderProcess table.model.interpretation 0 lineInstalled.installation.admitted
+        guessRoot.data.toList (lineInput table.model.interpretation 0 [] .bool values.1 values.2.1)
+        (meaning table.model.interpretation speaker ([] ++ List.range 2)
+          [encode table.model.interpretation.carrier .bool values.2.1,
+            encode table.model.interpretation.carrier .bool values.2.2.1]) :=
+  senderInstance_process lineInstalled.installation guessRoot 0 speaker [] 2 .bool .bool
+    spokenType [] .bool .bool rfl values
+
+-- The controls: a speaking group that takes no witness, or two, has no sender, and a stage over
+-- a context has none.
+example (purpose : List UInt8) (signature : DescriptionSignature) (hearing decision : Resolved) :
+    lineProver purpose 0 1 1 signature hearing decision guessHearerR = none := rfl
+example : (lineReader 1 1).prover (lineDeployment purpose 0 1 1) [.bool]
+    guessingLinked.source.signature guessHearerR guessDecisionR guessHearerR = none := rfl
 
 end QuodLibraryTests.Transport.Generated

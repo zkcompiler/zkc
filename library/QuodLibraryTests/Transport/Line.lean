@@ -518,11 +518,20 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only total decides
     given cache
 
-/-- The table of the tests whose units supply the reader of the tests in place of the line's:
-the registry of its assembly reads the scheme of the tests into the wrapper written by hand.
-Its model is the table's. -/
+/-- The library of the line's unit that supplies the reader of the tests in place of the
+line's: its declarations and its functions are the unit's. -/
+def handLibrary : Library (vocabulary 1 1) :=
+  { QuodLibraryTests.Transport.Spec.wide with
+    units := [{ entry _ 1 1 with deploymentReaders := [fixedReader verify proveR] }]
+    supplied := QuodLibraryTests.Transport.Spec.wide.supplied }
+
+/-- The table of the tests over that library: the registry of its assembly reads the scheme of
+the tests into the wrapper written by hand. Its model is the table's. -/
 def handTable : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
-  { table with deploymentReaders := [fixedReader verify proveR] }
+  { table with library := handLibrary }
+
+example : handTable.model = table.model := rfl
+example : handTable.assembly.deployments = deployments := rfl
 
 /-- The goal of soundness at the assembly of that table: the statement over the registry of its
 one model, which covers the goal, of a scheme with one relation. -/
