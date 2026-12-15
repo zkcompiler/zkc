@@ -108,6 +108,68 @@ noncomputable def hashDeployed {τ Bytes : Type} [DecidableEq Bytes]
   (hashProvider Unit).deployed (fun _ => 1) (point Vec) line drawing world start [] valid
     HashContext 2 1 (hashTransfer line drawing world start valid) evidence theorem_
 
+/-! ## The bound of the route at the hash provider
+
+The case split of the committed referee and the coupling that the bound rests on, at the hash
+provider and the point shape: the compiled interaction hears at most two values, and the
+opening phase hears the vectors before it draws a coin, so the replay of the compiled
+interaction is the walk of the point shape and the replay of the opening phase after it. -/
+
+/-- The replay of the point shape compiled at the hash provider is the walk of the point shape
+to its end and the replay of the opening phase after it. -/
+theorem hashReplayOpened (drawing : Drawing Unit Positions) (claim : Bool)
+    (heard : List (Heard Vec Unit fun _ => Digest)) :
+    Option.map Prod.snd <$> replay drawing.draw
+        (fun before => (Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed).randomOracle
+          (claim, before))
+        (((hashProvider Unit).compile (fun _ => 1) (point Vec)).hearing claim) [] heard =
+      (hashProvider Unit).replayOpened (fun _ => 1) (point Vec) drawing claim heard :=
+  (hashProvider Unit).replay_compile_eq_replayOpened (fun _ => 1) hashHearsFirst (point Vec)
+    drawing claim heard
+
+/-- The case split of the committed referee at one noted play, at the hash provider. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (valid : Bool → Prop) (claim : Bool)
+    (heard : List (Heard Vec Unit fun _ => Digest))
+    (trace : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest)
+    (cache : (Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed).QueryCache) :=
+  (hashProvider Unit).referee_le_of_extracts hashExtract hashExtracts (fun _ => 1) (point Vec) 2
+    hashHeardTwo hashHearsFirst drawing world valid claim heard trace cache
+
+/-- The case split of an accepted run at one commitment, with its log as the provider's game
+takes note of it. -/
+example {τ : Type} (world : QueryImpl HashSpec (StateT τ ProbComp)) (valid : Bool → Prop)
+    (trace : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) (claim : Bool)
+    (path : Path (Heard Vec Unit fun _ => Digest) Unit Positions) (view : Nat × Fin 4)
+    (opened : List Vec) :=
+  (hashProvider Unit).verdict_le_of_extracts hashExtract hashExtracts (fun _ => 1) (point Vec) 2
+    world valid trace claim path view [⟨(), pack sample⟩] opened (by simp)
+    (trace.2.2.note trace.2.1 [⟨(), pack sample⟩]) fun _ _ => rfl
+
+/-- The verdict of the provider's game at one opening of one commitment, at the hash provider. -/
+example {τ : Type} (world : QueryImpl HashSpec (StateT τ ProbComp))
+    (left : CommitmentPackage.Trace τ HashSpec Unit fun _ => Digest) (opened : List Vec) :=
+  (hashProvider Unit (Coin := Positions)).game_verdict_one 2 world left [⟨(), pack sample⟩] opened
+
+/-- The coupling that the bound of the route rests on, at the hash provider and the point
+shape: the instance of the hole `provider.extracting`. -/
+example {τ : Type} (drawing : Drawing Unit Positions)
+    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
+    (player : Unit → OracleComp ((unifSpec + HashSpec) +
+      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
+        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
+  (hashProvider Unit).extracting_referees_le hashExtract hashExtracts (point Vec) (fun _ => 1) 2
+    hashHeardTwo hashHearsFirst drawing world start [] valid player
+
+-- Where the opening phase draws a coin first, the opening phase after the interaction stands at
+-- a coin, and the replay of the compiled interaction is no walk of the interaction followed by
+-- a replay of the opening phase: its first coins share the seed of the last block.
+example (transcript : (Nat × Fin 4) × Handles Unit fun _ => Digest) :
+    (((Hearing.coin () fun _ => .done [] : Hearing Vec Unit Positions (List Vec)).reading
+      (plainOnly (Label := Unit) (Com := fun _ => Digest))).map
+        fun opened => (transcript, opened)).atCoin = true :=
+  rfl
+
 /-! ## What fails the hypotheses -/
 
 -- A provider that binds only has a label that does not extract: the shift provider and the

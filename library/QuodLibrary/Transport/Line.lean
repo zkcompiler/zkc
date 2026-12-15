@@ -48,8 +48,8 @@ equation of the verifier's run by the deployed route at the trivial provider
 (`Demonstrandum.OracleTable.goal_of_reads`): the line is the instance of the theory's route at
 the provider of no oracle message, not a route beside it.
 
-SKELETON: the composition is real and rests on bodies that are owed: the bias of a block of
-slots, in the theory of slots, and the transfer of the trivial provider. The goal of
+SKELETON: the composition is real and rests on a body that is owed: the bias of a block of
+slots, in the theory of slots. The goal of
 completeness is in `QuodLibrary.Transport.Complete`. Owed and not stated: a decoder of a
 primitive coin type at a width that the deployment's format names, with the bias of a slot
 stated for it, without which the line refuses a primitive coin type; and a format of proofs

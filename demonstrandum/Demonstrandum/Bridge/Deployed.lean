@@ -39,8 +39,7 @@ verifier on hashed lines (`OracleTable.goal_of_reads`) is the deployed route at 
 provider, not a route beside it.
 
 SKELETON: real. The bound and the goal of a verifier on hashed lines rest on the bound of the
-transfer of the trivial provider (`Provider.trivial_committed_le`), which is owed where it is
-stated. The entry of a provider that is not trivial is stated at a table of two services in
+transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry of a provider that is not trivial is stated at a table of two services in
 `Demonstrandum.Bridge.ProviderEntry`, from a comparison of the run of a verifier that reads an
 opening with the compiled interaction's acceptance, which the law of the provider's code owes.
 -/

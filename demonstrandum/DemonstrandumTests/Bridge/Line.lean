@@ -28,8 +28,8 @@ input and every cache, so it has the bound, and a player that asks nothing attai
 Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
 a cache, does not reject exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
-of the table, by the deployed route at the trivial provider (over one hole: the transfer of
-the trivial provider). The verifier is a straight line of code and its line is the meaning of
+of the table, by the deployed route at the trivial provider, whose transfer is proved. The
+verifier is a straight line of code and its line is the meaning of
 one function: it exercises every hypothesis of the theorem from a verifier's run to a goal's
 statement, and it is no verifier that reads frames under a package. The same code with a stop
 in place of its first rejection does not have the equation: a stop is no rejection, and the
