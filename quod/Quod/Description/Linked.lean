@@ -188,6 +188,23 @@ theorem ResolvedDescription.program_origin {v : Vocabulary} {request : Request}
     split at emitted <;> cases emitted
     rfl
 
+/-- The signature of a selected program is the request's signature of the description, read at
+the instance. -/
+theorem ResolvedDescription.program_signature {v : Vocabulary} {request : Request}
+    {source : Description} {own : Nat} {families : List Ty}
+    {bindings : List (List OperationKey)} {slots : List (Resolved × List Size)}
+    {packages : List (ResolvedPackage × List Size)}
+    {protocols : List (ResolvedDescription × List Size)} {r : Resolved}
+    (selected : (ResolvedDescription.mk source own families bindings slots packages
+      protocols).program? v request = some r) :
+    r.signature = (request.signature source.signature).atInstance own families bindings := by
+  obtain ⟨emitted, _⟩ := program_spec.mp selected
+  simp only [emit, Description.materialize, bind, Except.bind, pure, Except.pure] at emitted
+  cases built : request.generate source <;> simp only [built] at emitted
+  · contradiction
+  split at emitted <;> cases emitted
+  simp only [Resolved.signature, (Request.generate_header built).2.1]
+
 end
 
 end Quod.Datum

@@ -52,6 +52,36 @@ that case a group containing that player keeps both roles. -/
 def groupBelow (group players : List Nat) : List Nat :=
   (players.zipIdx.filter fun (player, _) => group.contains player).map Prod.snd
 
+/-- The records of the roles at the positions that a test holds of: as many as the positions
+below the number of roles that it holds of. -/
+theorem zipIdx_filter_length {α : Type} (test : Nat → Bool) :
+    (items : List α) → (start : Nat) →
+    ((items.zipIdx start).filter fun entry => test entry.2).length =
+      ((List.range' start items.length).filter test).length
+  | [], _ => rfl
+  | item :: rest, start => by
+    simp only [List.zipIdx_cons, List.length_cons, List.range'_succ, List.filter_cons]
+    have others := zipIdx_filter_length test rest (start + 1)
+    cases test start <;> simp [others]
+
+/-- **The public verifiers inside their own group are all of them**: the group of the public
+verifiers of a signature has as many roles inside as the signature has public verifiers. -/
+theorem RoleSet.inside_verifiers (signature : DescriptionSignature) :
+    ((RoleSet.of signature signature.verifiers).inside signature).length =
+      signature.verifiers.length := by
+  have held : ∀ role ∈ List.range signature.roles.length,
+      signature.verifiers.contains role =
+        (signature.roles[role]?.map (·.publicVerifier)).getD false := by
+    intro role within
+    simp [DescriptionSignature.verifiers, List.mem_range.mp within]
+  have members : (RoleSet.of signature signature.verifiers).members = signature.verifiers :=
+    List.filter_congr held
+  have counted := zipIdx_filter_length (signature.verifiers.contains ·) signature.roles 0
+  simp only [RoleSet.inside, RoleSet.records, RoleSet.has, members, List.filter_map,
+    List.length_map, Function.comp_def]
+  rw [counted, ← List.range_eq_range']
+  exact congrArg List.length (List.filter_congr held)
+
 end
 
 end Quod.Datum

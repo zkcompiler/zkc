@@ -202,6 +202,11 @@ def ResolvedDescription.roleProgram? (v : Vocabulary) (request : Request)
 
 /-! ## Laws -/
 
+/-- Restriction keeps the signature of code in hand. -/
+theorem Resolved.restrict_signature : (code : Resolved) →
+    code.restrict.signature = code.signature
+  | .mk .. => rfl
+
 /-- A role's program is the projected program, restricted. -/
 theorem ResolvedDescription.roleProgram_spec {v : Vocabulary} {request : Request}
     {d : ResolvedDescription} {r : Resolved} :

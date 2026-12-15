@@ -617,10 +617,10 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {"QuodSchemes.Example.Sound": [("QuodSchemes.Example.Release.Challenge", False)]},
      "which its layer does not"),
     ("the source of a description imports a law of the meaning",
-     {"Demonstrandum.Source.Hears": [("Demonstrandum.Semantics.Exits", False)]},
+     {"Demonstrandum.Source.Hearing": [("Demonstrandum.Semantics.Exits", False)]},
      "which its layer does not"),
     ("a bridge imports the source of a description",
-     {"Demonstrandum.Bridge.Reading": [("Demonstrandum.Source.Hears", False)]},
+     {"Demonstrandum.Bridge.Reading": [("Demonstrandum.Source.Hearing", False)]},
      "which its layer does not"),
     ("a module opens another privately",
      {"Demonstrandum.Semantics.Branch": [("Demonstrandum.Semantics.Spec.Eval", True)]},
@@ -668,8 +668,8 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Statement.GoalStatement", False),
         ("Demonstrandum.Construction.Fork", False), ("QuodLibrary.Hash.Spec", False)],
     "DemonstrandumTests.Semantics.Thread": [("QuodTests.Description.Thread", False)],
-    "Demonstrandum.Source.Hears": [
-        ("Quod.Description.Linked", False), ("Demonstrandum.Bridge.Reading", False)],
+    "Demonstrandum.Source.Hearing": [
+        ("Demonstrandum.Source.Meaning", False), ("Demonstrandum.Bridge.Reading", False)],
     "Demonstrandum.Source.Supported": [
         ("Demonstrandum.Source.Decides", False), ("Quod.Description.Typing", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],

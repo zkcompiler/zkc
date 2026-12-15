@@ -163,8 +163,8 @@ theorem prover_generated (size : Nat) :
   rw [show CheckedScheme.speakers stage.source.signature = [0] from rfl, speaker_generated]
   rfl
 
-/-- The scheme is admitted: its one stage is typed and erasing, and it has the shape of the
-games of the deployment with no coin. -/
+/-- The scheme is admitted: its one stage is typed, its verifier only hears, and it has the
+shape of the games of the deployment with no coin. -/
 theorem admitted (size : Nat) :
     (scheme size).admitted vocabulary Deployments.transcriptAndChannel = true := by
   change (CheckedScheme.mk [stage] linkedRelation .direct [] []).admitted vocabulary

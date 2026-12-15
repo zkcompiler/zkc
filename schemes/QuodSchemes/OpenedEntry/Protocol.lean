@@ -14,7 +14,7 @@ import Quod.Bytes.Frame
 # An entry opened: the hearing and the decision
 
 The opening, as what the scheme exports, is computed from its description. Its hearing is the
-fold of its hearer (`opening_hearing`): a handle of the kind is heard, and then one block of three
+run of its public verifier (`opening_hearing`): a handle of the kind is heard, and then one block of three
 coins is drawn, two positions and a natural below the size; the transcript is the four. A message
 that does not read as a handle of the kind is a rejection.
 
@@ -145,7 +145,7 @@ theorem opening_view : opening.view [1] = .ok ⟨[unit, .bool], .mk
 verifier computes nothing of the claim as it hears. -/
 theorem opening_hearing {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
     publicHearing I read openingLinked [] claim = openingHearing read := by
-  unfold publicHearing groupHearing
+  rw [publicHearing_eq]
   rw [show openingLinked.source.signature.verifiers = [1] from rfl,
     show openingLinked.source.signature.roles.length = 2 from rfl]
   simp only [openingLinked, ResolvedDescription.run, opening_view]

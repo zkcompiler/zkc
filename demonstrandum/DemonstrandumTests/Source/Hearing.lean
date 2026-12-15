@@ -19,8 +19,9 @@ evaluated bound, and a call joins the child's hearing in. Where a public computa
 no value, the hearing rejects.
 
 The hearer that the compiler gives, read as a hearing, has the ends of the hearing, transcript
-by transcript, on every path to a depth: the owed `Demonstrandum.Source.hearing_code` at these
-descriptions. A description whose verifiers do not only hear has no hearer.
+by transcript, on every path to a depth: `Demonstrandum.Source.hearing_code`, which is proved
+over the owed tie of a program to the run of its group, by evaluation at these descriptions. A
+description whose verifiers do not only hear has no hearer.
 -/
 
 namespace DemonstrandumTests.Hearing
@@ -247,9 +248,10 @@ example : endsAmong fourMessages 10 (heard countedCallerLinked [] (.tuple [])) =
 
 /-! ### The hearing of the hearer at the same descriptions
 
-The owed `hearing_code` at descriptions with loops, branches and calls: the hearer that the
-compiler gives, read as a hearing, has the same ends as the hearing, transcript by transcript,
-on every path as deep as the fuel. -/
+`hearing_code` at descriptions with loops, branches and calls, by evaluation: the hearer that
+the compiler gives, read as a hearing, has the same ends as the hearing, transcript by
+transcript, on every path as deep as the fuel. The theorem rests on the owed tie of a program
+to the run of its group; these comparisons rest on nothing. -/
 
 /-- The ends of a hearing over universal values, as many steps deep as the fuel, in order: the
 transcript of each end, or none for a rejection. -/
@@ -361,7 +363,8 @@ A view whose steps stand in a line has a bound on the values that it hears, and 
 hears at most that many; a loop, a branch and a call have no bound here. Heard at names, every
 hearing serves only the labels that the vocabulary admits. -/
 
--- The one challenge hears two bits, and its hearing no more.
+-- The one challenge hears two bits, and its hearing no more; the path above that ends with
+-- its transcript hears both, so no smaller bound holds.
 theorem challenge_bound :
     heardBound challengeLinked challengeLinked.source.signature.verifiers = some 2 := by
   decide +kernel

@@ -272,6 +272,45 @@ def protocolRuns (I : Interpretation vocabulary) (own : List Nat) :
 
 end
 
+/-- **A view ends with a transcript, an output and results**: what follows its run is read at
+such tuples alone. -/
+theorem View.run_bind_congr {β : Type} (place : LocalPlace I) (view : View)
+    (values : List (Val I.carrier)) (first second : Val I.carrier → Process I β)
+    (same : ∀ transcript output results,
+      first (.tuple [transcript, output, results]) =
+        second (.tuple [transcript, output, results])) :
+    view.run place values >>= first = view.run place values >>= second := by
+  unfold View.run
+  rw [bind_assoc, bind_assoc]
+  refine congrArg _ (funext fun last => ?_)
+  split
+  · rw [exit_bind, exit_bind]
+  · rename_i claim results _
+    rcases inScope (valuesAt last.1 results) with which | kept
+    · exact (exit_bind which first).trans (exit_bind which second).symm
+    · rcases inScope last.1[claim]? with which | output
+      · exact (exit_bind which first).trans (exit_bind which second).symm
+      · exact (pure_bind _ first).trans ((same _ _ _).trans (pure_bind _ second).symm)
+
+/-- **The run of a group ends with a transcript, an output and results**: what follows it is
+read at such tuples alone. -/
+theorem ResolvedDescription.run_bind_congr {β : Type} (root : ResolvedDescription)
+    (group : List Nat) (given : List Nat) (values : List (Val I.carrier))
+    (first second : Val I.carrier → Process I β)
+    (same : ∀ transcript output results,
+      first (.tuple [transcript, output, results]) =
+        second (.tuple [transcript, output, results])) :
+    root.run I group given values >>= first = root.run I group given values >>= second := by
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  simp only [ResolvedDescription.run]
+  split
+  · rw [exit_bind, exit_bind]
+  · split
+    · split
+      · exact View.run_bind_congr _ _ _ first second same
+      · rw [exit_bind, exit_bind]
+    · rw [exit_bind, exit_bind]
+
 set_option warn.sorry false in
 /-- **The live code of a group means what the group's local description means.** The program
 that projection gives for a group of roles of a linked description, at every list of naturals

@@ -115,18 +115,19 @@ to definition slots use the same layout as before.
 
 ## Select a program
 
-[Request.generate](../quod/Quod/Description/Project.lean) takes `.live roles`, `.decide`
-or `.hear claimed`. It refuses a description that does not type. An empty live group listens
+[Request.generate](../quod/Quod/Description/Project.lean) takes `.live roles` or `.decide`.
+It refuses a description that does not type. An empty live group listens
 to public events without any witnesses. A decision runs later on a claim and a transcript.
-The [hearer](../quod/Quod/Description/Hears.lean) is the erasure of the view of the public
-verifier: it hears what the other roles say, draws its coins, branches on what it holds, loops
-and calls, and its result is the transcript. The erasure refuses a step of the verifier's own,
-a branch on a value that the hearer does not hold, and a call where the verifier does not play
-exactly the child's verifier. It says whether the hearer reads its claim; a call at a claim
-that the hearer does not hold asks for the child's hearer without its claim (`.hear false`),
-which is refused where that hearer reads it. The [demand of coins](../quod/Quod/Description/Demand.lean)
-is a fold of the same hearer: how many coins of which type it draws in each maximal run of
-coins, where a heard value closes a run and a call continues the open one. A live selection must be in range.
+The [hearer](../quod/Quod/Description/Hearer.lean) has no generator of its own: it is a call of
+the live program of the group of the public verifiers, at the claim and no witness, of which it
+gives the transcript. So the public verifiers hear what the other roles say, draw their coins,
+compute in public, branch, loop and call as every group does. A description has a hearer where
+its public verifiers only hear: the test refuses a step of the verifier's own, a value that
+the verifier says or sends in private, a branch of the verifier's roles alone, and a call where
+the verifier does not play exactly the child's verifier. The
+[demand of coins](../quod/Quod/Description/Demand.lean)
+is a fold of the view of the same group: how many coins of which type it draws in each maximal
+run of coins, where a heard value closes a run and a call continues the open one. A live selection must be in range.
 Duplicates and permutations select the same group. Witnesses and private results
 stay in the original formal order. To specialize a child, include each child role
 whose player belongs to that group.
