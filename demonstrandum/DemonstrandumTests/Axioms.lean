@@ -73,6 +73,7 @@ import Demonstrandum.Bridge.Assembly
 import Demonstrandum.Bridge.Coverage
 import Demonstrandum.Bridge.Direct
 import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Knowledge
 import Demonstrandum.Bridge.Total
 import Demonstrandum.Bridge.Ownership
 import Demonstrandum.Bridge.Services

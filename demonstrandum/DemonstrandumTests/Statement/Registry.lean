@@ -236,7 +236,7 @@ theorem giver_wins {code : UInt8} {goodness : Bool}
   erw [simulateQ_pure, StateT.run_pure, pure_bind, StateT.run'_eq, StateT.run_bind,
     rejected, StateT.run_pure, pure_bind, StateT.run_pure, map_pure]
   have related := related code goodness
-  dsimp only [encode, encodeAll]
+  dsimp only [inRelation, encode, encodeAll]
   simp [related]
 
 /-- Where the honest run accepts at no tag, the goal fails: that player is within every

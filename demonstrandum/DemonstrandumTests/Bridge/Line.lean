@@ -614,7 +614,7 @@ theorem stopping_unrejected : (table.model.unrejected linkedStop linkedRelation 
   refine (Game.search_advantage _ _ _ _ _ stopping).trans ?_
   unfold stopping
   erw [simulateQ_pure, StateT.run_pure, pure_bind, runs_stop]
-  simp [notRejected, verdict, nonempty_false]
+  simp [notRejected, verdict, inRelation, nonempty_false]
   erw [StateT.run'_eq, StateT.run_pure, map_pure]
   simp
 

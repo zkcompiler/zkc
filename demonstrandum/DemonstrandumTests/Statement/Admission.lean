@@ -433,14 +433,14 @@ theorem nothing_false :
         (encodeAll install.model.interpretation.carrier [.bytes, .bool, .bool]
           (ByteArray.empty, false, false, ())) = pure (.ok (.tuple [])) := rfl
     have unrelated : ∀ witnessed : El install.model.interpretation.carrier .bool,
-        ¬ relates install.model.interpretation (returning false [.bool, .bool]) []
-          [encode install.model.interpretation.carrier .bool false,
-            encode install.model.interpretation.carrier .bool witnessed] := by
+        ¬ inRelation install.model.interpretation (returning false [.bool, .bool]) [] .bool .bool
+          false witnessed := by
       intro witnessed related
       have computed : meaning install.model.interpretation (returning false [.bool, .bool]) []
           [encode install.model.interpretation.carrier .bool false,
             encode install.model.interpretation.carrier .bool witnessed] = pure (.bool false) :=
         rfl
+      unfold inRelation at related
       rw [relates, computed, OracleComp.pure_inj] at related
       cases related
     refine (Game.search_advantage _ _ _ _ _ _).trans ?_
@@ -504,7 +504,8 @@ example (budget : Budget) :
     show proper.verifier vocabulary properAt = some deciding by decide +kernel,
     show proper.setupStage = none from rfl]
   simp only [Option.isSome_map]
-  exact install.model.extractor_straightLine _ _ _ _ budget rfl
+  rw [install.model.extractor_straightLine _ _ _ _ _ budget rfl]
+  rfl
 example (budget : Budget) : (knowledge properAt install.model proper none budget).isNone = true :=
   (by decide +kernel : (knowledge properAt install.model proper none fun _ => 0).isNone)
 

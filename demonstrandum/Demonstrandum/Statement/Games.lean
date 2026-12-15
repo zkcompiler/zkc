@@ -38,7 +38,10 @@ relation have these parameters at the scheme's naturals (`CheckedScheme.inputs`,
 The verdict of a verifier is how its run ends, and nothing else: the claim's stage has the
 empty tuple as its output, so the verifier accepts exactly where its run returns a value, and
 it rejects by the exit `reject`. A relation holds where its meaning is the value true with no
-operation: it computes, asks nothing and has no exit.
+operation: it computes, asks nothing and has no exit. The relation is code, whose meaning at a
+value outside the type of its parameter is whatever its branches say, so a game tests it only
+at a claim and a witness that are values of their types (`inRelation`, at their universal
+forms), or, after a setup, at the pair of the setup's public output and a statement of its type.
 
 How an end with no verdict is read is part of each game. In the soundness game the player has
 won where the verifier accepts and no witness is in the relation with the claim: a stop or a
@@ -63,7 +66,14 @@ The templates (`property`):
 - straight-line knowledge (`Model.knows`): the extractor is the goal's constructed algorithm,
   built by the theory's registry of generic parts (`genericParts`) from the adversary around
   the code part; the player has won where the verifier accepts and the extractor, run after
-  the verifier in the world as the verifier left it, gives no witness in the relation;
+  the verifier in the world as the verifier left it, gives no witness in the relation. The
+  game is stated over values of their types: the extractor is given the tag, the claim and the
+  proof as the player gave them and gives a witness of the witness type or none, and the
+  relation is tested as in the game of soundness (`inRelation`). A generic part works over
+  universal values, and the extractor that the template builds reads what it gives at the
+  witness type (`Model.readExtractor`): a value that does not read there is no witness. So a
+  claim that has no witness gives none, and every player wins the game of knowledge at least as
+  often as the game of soundness;
 - existential unforgeability under chosen messages (`Model.forgery`), at a scheme whose setup
   is a key generation with one speaking role, the signer: a search game with an oracle of the
   game's own (`Model.signingOracles`), which runs the generated prover at a statement that the
@@ -133,6 +143,15 @@ def relates (I : Interpretation vocabulary) (relation : Resolved) (naturals : Li
     (values : List (Val I.carrier)) : Prop :=
   meaning I relation naturals values = pure (.bool true)
 
+/-- A witness of a type is in a relation in code with a claim of a type where the relation holds
+of their universal forms. Each game tests the relation by it where the claim and the witness
+are both values of their types: what a player gives, and what an extractor gives once it is
+read at the witness type. -/
+def inRelation (I : Interpretation vocabulary) (relation : Resolved) (naturals : List Nat)
+    (claim witness : GroundTy) (stated : El I.carrier claim) (known : El I.carrier witness) :
+    Prop :=
+  relates I relation naturals [encode I.carrier claim stated, encode I.carrier witness known]
+
 /-- The run of an entry of a scheme under the model's world, from a state of the world. An
 operation that the model's world does not answer is a fault. -/
 noncomputable def Model.runs (model : Model vocabulary) (entry : Resolved) (naturals : List Nat)
@@ -163,9 +182,7 @@ noncomputable def Model.falseClaim (model : Model vocabulary)
     let outcome ← model.runs verify naturals (encodeAll model.interpretation.carrier _ given)
     pure (reading outcome &&
       decide (¬ ∃ witnessed : El model.interpretation.carrier witness,
-        relates model.interpretation relation naturals
-          [encode model.interpretation.carrier claim given.2.1,
-            encode model.interpretation.carrier witness witnessed]))
+        inRelation model.interpretation relation naturals claim witness given.2.1 witnessed))
 
 /-- The game of soundness of a verifier and a relation at the types of a claim, a proof and
 a witness. A player gives a tag, a claim and a proof. It has won where `verify` of them
@@ -222,7 +239,8 @@ noncomputable def Model.complete (model : Model vocabulary) (verify prove relati
     let stated := encode model.interpretation.carrier claim given.2.1
     let known := encode model.interpretation.carrier witness given.2.2.1
     let accepted ← model.honest verify prove naturals tag stated known
-    pure (decide (relates model.interpretation relation naturals [stated, known]) && !accepted)
+    pure (decide (inRelation model.interpretation relation naturals claim witness given.2.1
+      given.2.2.1) && !accepted)
 
 /-! ## A setup run honestly -/
 
@@ -324,7 +342,8 @@ noncomputable def Model.completeOverChannel (model : Model vocabulary)
     let known := encode model.interpretation.carrier witness given.2.2.1
     let accepted ← model.honestOverChannel verify prove naturals verifiers speakers tag stated
       known
-    pure (decide (relates model.interpretation relation naturals [stated, known]) && !accepted)
+    pure (decide (inRelation model.interpretation relation naturals claim witness given.2.1
+      given.2.2.1) && !accepted)
 
 /-! ## Unforgeability -/
 
@@ -438,38 +457,64 @@ def Model.proverFace (model : Model vocabulary) (claim proof : GroundTy) : Face 
   ⟨_, restrict model.interpretation (within model.asked), Unit,
     ElAll model.interpretation.carrier [.bytes, claim, proof]⟩
 
-/-- What an extractor is given and asks and what it gives: the values of the tag, the claim
-and the proof; it asks what a player asks, in the world as the verifier left it; it gives a
-witness or none. -/
-def Model.extractorFace (model : Model vocabulary) : Face :=
+/-- What an extractor is given and asks and what it gives, at the types of a claim, a proof and
+a witness: the tag, the claim and the proof as the player gave them; it asks what a player
+asks, in the world as the verifier left it; it gives a witness of the witness type or none. -/
+def Model.extractorFace (model : Model vocabulary) (claim proof witness : GroundTy) : Face :=
+  ⟨_, restrict model.interpretation (within model.asked),
+    ElAll model.interpretation.carrier [.bytes, claim, proof],
+    Option (El model.interpretation.carrier witness)⟩
+
+/-- The face of an extractor over universal values, which a generic part of the registry
+builds around a code part: it is given universal values, asks what a player asks and gives a
+universal value or none. Only the reading of an extractor at the types of a game
+(`Model.readExtractor`) sees it. -/
+def Model.universalFace (model : Model vocabulary) : Face :=
   ⟨_, restrict model.interpretation (within model.asked), List (Val model.interpretation.carrier),
     Option (Val model.interpretation.carrier)⟩
 
+/-- An extractor over universal values read at the types of a game: it is given the universal
+forms of the tag, the claim and the proof, and what it gives is read at the witness type. A
+value that does not read at the witness type is no witness, as a missing one is. -/
+def Model.readExtractor (model : Model vocabulary) (claim proof witness : GroundTy)
+    (extract : model.universalFace.Player) : (model.extractorFace claim proof witness).Player :=
+  fun given => (fun found => found.bind (decode model.interpretation.carrier witness)) <$>
+    extract (encodeAll model.interpretation.carrier [.bytes, claim, proof] given)
+
 open Classical in
-/-- The game of straight-line knowledge, at an extractor built from the player: the player
-gives a tag, a claim and a proof; it has won where the verifier accepts and the extractor, run
-in the world as the verifier left it on the values of the tag, the claim and the proof, gives
-no witness in the relation with the claim. -/
+/-- The referee of the game of straight-line knowledge at an extractor: on a tag, a claim and a
+proof, the verifier runs, and then the extractor, on them as the player gave them, in the world
+as the verifier left it. The player has won where the verifier accepts and the extractor gives
+no witness in the relation with the claim; a missing witness is none. -/
+noncomputable def Model.knowledgeReferee (model : Model vocabulary) (verify relation : Resolved)
+    (naturals : List Nat) (claim proof witness : GroundTy)
+    (extract : (model.extractorFace claim proof witness).Player)
+    (submitted : ElAll model.interpretation.carrier [.bytes, claim, proof]) :
+    StateT model.world.State ProbComp Bool := do
+  let outcome ← model.runs verify naturals (encodeAll model.interpretation.carrier _ submitted)
+  let found ← simulateQ (model.world.narrow model.asked_provided).handler (extract submitted)
+  pure (accepts outcome && !found.any fun witnessed =>
+    decide (inRelation model.interpretation relation naturals claim witness submitted.2.1
+      witnessed))
+
+/-- The game of straight-line knowledge, at the types of a claim, a proof and a witness and at
+an extractor built from the player: the player gives a tag, a claim and a proof; it has won
+where the verifier accepts and the extractor built from it, run in the world as the verifier
+left it on the tag, the claim and the proof, gives no witness in the relation with the claim.
+At each player it is the search game of the model whose referee runs the extractor built from
+that player (`Model.knowledgeReferee`). -/
 noncomputable def Model.knows (model : Model vocabulary) (verify relation : Resolved)
-    (naturals : List Nat) (claim proof : GroundTy)
-    (extract : (model.proverFace claim proof).Player → model.extractorFace.Player) : Game where
+    (naturals : List Nat) (claim proof witness : GroundTy)
+    (extract : (model.proverFace claim proof).Player →
+      (model.extractorFace claim proof witness).Player) : Game where
   Index := _
   oracles := restrict model.interpretation (within model.asked)
   Input := Unit
   Output := ElAll model.interpretation.carrier [.bytes, claim, proof]
   classes := model.classes
   advantage := fun player =>
-    Pr{let won ← (do
-        let world := (model.world.narrow model.asked_provided).handler
-        let given ← simulateQ world (player ())
-        let values := encodeAll model.interpretation.carrier _ given
-        let outcome ← model.runs verify naturals values
-        let found ← simulateQ world (extract player values)
-        pure (accepts outcome && !(match found with
-          | some witnessed => decide (relates model.interpretation relation naturals
-              [encode model.interpretation.carrier claim given.2.1, witnessed])
-          | none => false)) :
-        StateT model.world.State ProbComp Bool).run' model.world.initial}[won = true]
+    (model.search (model.knowledgeReferee verify relation naturals claim proof witness
+      (extract player))).advantage player
 
 /-! ## The calling convention of a checked scheme -/
 
@@ -615,28 +660,36 @@ noncomputable def completeness : Template vocabulary := fun deployments model sc
         scheme.setupRoles inputs.claim inputs.witness)
     | _, _, _, _, _ => none
 
-/-- The extractor that a constructed algorithm builds from a player, at a budget: the generic
-part of the theory's registry at the key, from the face of a prover to the face of an
-extractor, around the code part; none where the registry has no such part. -/
+/-- The extractor that a constructed algorithm builds from a player, at a budget and at the
+types of a claim, a proof and a witness: the generic part of the theory's registry at the key,
+from the face of a prover to the face of an extractor over universal values, around the code
+part, read at the types of the game (`Model.readExtractor`); none where the registry has no
+such part. -/
 noncomputable def Model.extractor (model : Model vocabulary) (naturals : List Nat)
-    (claim proof : GroundTy) (constructed : Constructed Resolved) (budget : Budget) :
-    Option ((model.proverFace claim proof).Player → model.extractorFace.Player) :=
+    (claim proof witness : GroundTy) (constructed : Constructed Resolved) (budget : Budget) :
+    Option ((model.proverFace claim proof).Player →
+      (model.extractorFace claim proof witness).Player) :=
   match genericParts constructed.generic with
   | some part =>
     (part.generic (Value := Val model.interpretation.carrier)
-      (model.proverFace claim proof) model.extractorFace).map fun generic =>
-        generic.build (model.call constructed.code naturals model.extractorFace.oracles) budget
+      (model.proverFace claim proof) model.universalFace).map fun generic player =>
+        model.readExtractor claim proof witness
+          (generic.build (model.call constructed.code naturals model.universalFace.oracles) budget
+            player)
   | none => none
 
 /-- The template of straight-line knowledge: the generated verifier, the relation, and the
-extractor that the goal's constructed algorithm builds. A scheme with a setup has none. -/
+extractor that the goal's constructed algorithm builds, at the types of the calling
+convention. A scheme with a setup has none. -/
 noncomputable def knowledge : Template vocabulary :=
     fun deployments model scheme constructed budget =>
   match scheme.inputs vocabulary deployments, scheme.verifier vocabulary deployments,
       scheme.setupStage, constructed with
   | some inputs, some verify, none, some algorithm =>
-    (model.extractor scheme.naturals inputs.claim inputs.proof algorithm budget).map fun extract =>
-      model.knows verify scheme.relation scheme.naturals inputs.claim inputs.proof extract
+    (model.extractor scheme.naturals inputs.claim inputs.proof inputs.witness algorithm
+        budget).map fun extract =>
+      model.knows verify scheme.relation scheme.naturals inputs.claim inputs.proof inputs.witness
+        extract
   | _, _, _, _ => none
 
 /-- The template of existential unforgeability under chosen messages: the generated keys,
