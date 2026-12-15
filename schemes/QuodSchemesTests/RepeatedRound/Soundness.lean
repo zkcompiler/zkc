@@ -42,7 +42,7 @@ open QuodSchemes.RepeatedRound.Generated (hearer hearer_checked hearer_stopFree 
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearerCode
+attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
   QuodSchemes.RepeatedRound.Generated.decisionCode
 
 /-- The interpretation of the scheme's assembly. -/

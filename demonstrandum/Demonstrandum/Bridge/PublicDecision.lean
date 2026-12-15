@@ -127,7 +127,7 @@ theorem selectedDecision_issued [DecidableEq (CoinTypeOf v)] {S : OracleLabel â†
     {path : Path (Heard (Val I.carrier) OracleLabel (Salted S (PayloadOf I)))
       (CoinTypeOf v) (CoinOf I)}
     (described : root.checked v = true)
-    (heard : root.program? v (.hear true) = some verifier)
+    (heard : root.hearer? v = some verifier)
     (picked : root.program? v .decide = some judge)
     (publicCoin : root.source.publicCoin = true)
     (hit : (Hearing.positioned before ((interactionOf I start
@@ -135,8 +135,8 @@ theorem selectedDecision_issued [DecidableEq (CoinTypeOf v)] {S : OracleLabel â†
         some (.done (wire, after))) :
     let p := meaning I judge sizes [encode I.carrier start.claim claim, wire]
     Access (Issued before.length after) p âˆ§ ReadsFrom (Sent.ofHandles after) p := by
-  have checked := (ResolvedDescription.program_origin heard).2
-  have known := (recorded checked (program_makesNoHandle described heard) hit).2
+  have checked := (ResolvedDescription.hearer_spec heard).2.choose_spec.2.2
+  have known := (recorded checked (hearer_makesNoHandle described heard) hit).2
   have first := data (Issued before.length after) start.data claim
   have legal := (ResolvedDescription.program_origin picked).2
   have only := Effects.of_checked I false judge legal sizes [encode I.carrier start.claim claim, wire]

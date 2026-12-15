@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Source.Ties
+import Demonstrandum.Source.Heard
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Coins
 import Demonstrandum.Theory.Provider.Tree
@@ -11,13 +11,13 @@ import DemonstrandumTests.Support.KernelRfl
 
 /-!
 The hearing and the decision of a description with oracle messages, the test of degree by
-folding (`QuodTests.Description.Folding`), on its source. The hearing fold hears each handle at
+folding (`QuodTests.Description.Folding`), on its source. The hearing hears each handle at
 the label of its step and rejects a handle of another label or a plain value in its place; the
 decision fold asks the check's queries at the label and the name of each handle, and with the
 queries answered from the messages sent it accepts the honest fold and rejects a fold that is
-wrong at the drawn position. The decision of the code that projection gives decides alike. The
-interaction at names that the two folds give is an interaction at names of the theory, with
-the types of its labels.
+wrong at the drawn position. The hearer and the decision that the compiler gives hear and
+decide alike. The interaction at names that the hearing and the decision fold give is an
+interaction at names of the theory, with the types of its labels.
 -/
 
 namespace DemonstrandumTests.Source.Folding
@@ -93,15 +93,11 @@ abbrev drawn {Message : Type} (position : Fin 2) :
 /-- The handle value of a codeword of a length, of a name. -/
 abbrev handleOf (length name : Nat) : Val I.carrier := .handle key% "codeword" [length] [.bool] name
 
-/-! ## The hearing fold -/
+/-! ## The hearing -/
 
 /-- The hearing of the public verifier over universal values. -/
 abbrev heard : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
   publicHearing I (decode I.carrier) linked [] (.tuple [])
-
--- It is the fold of the hearer's steps, which hears no child.
-example : heard = Hears.hearing ⟨decode I.carrier, [], [], []⟩ QuodTests.Description.Folding.hearer
-    (some (.tuple [])) := by kernel_rfl
 
 -- The honest path: the first handle, the challenge, the second handle, the plain value and the
 -- position give the transcript, at every challenge, plain value and position.
@@ -132,13 +128,13 @@ example (chunk : List UInt8) :
     (publicHearing I (chunkReader I 0) linked [] (.tuple [])).advance [.heard chunk] =
       some .reject := by kernel_rfl
 
-/-- The hearing of the hearer's code that projection gives, over universal values. -/
+/-- The hearing of the hearer that the compiler gives, over universal values. -/
 def codeHeard : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
-  match linked.program? vocabulary (.hear true) with
+  match linked.hearer? vocabulary with
   | some hearer => hearingOfBy I (decode I.carrier) (meaning I hearer [] [.tuple []])
   | none => .reject
 
--- The hearer's code hears as the fold on the honest path and on the rejected ones.
+-- The hearer hears as the hearing on the honest path and on the rejected ones.
 example (bit final : Bool) (position : Fin 2) :
     codeHeard.advance [said (handleOf 4 0), challenge bit, said (handleOf 2 1), said (.bool final),
       drawn position] = some (.done (transcriptOf bit final position)) := by kernel_rfl
@@ -605,11 +601,11 @@ example : ¬ ((joinProvider.compile joinMost joinNamed).answered joinHash).accep
   rw [refused] at verdict
   cases verdict
 
-/-- The hearer of the description has the bound three: two handles and a Boolean. -/
-example : hearerBound linked = some 3 := by decide +kernel
+/-- The view of the public verifier has the bound three: two handles and a Boolean. -/
+example : heardBound linked linked.source.signature.verifiers = some 3 := by decide +kernel
 
-/-- The interaction at names of the description hears at most three values: its hearer has
-the bound three. -/
+/-- The interaction at names of the description hears at most three values: the view of its
+public verifier has the bound three. -/
 theorem namedHeardThree (claim : El I.carrier (claimType linked [])) :
     (named.hearing claim).heardAtMost 3 :=
   Hearing.heardAtMost_reading _ _ _

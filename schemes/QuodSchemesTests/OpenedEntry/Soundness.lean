@@ -36,7 +36,7 @@ open QuodSchemes.OpenedEntry.Soundness (L check_law)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearerCode
+attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer
   QuodSchemes.OpenedEntry.Generated.decisionCode QuodSchemes.OpenedEntry.Generated.verifierCode
 
 /-- The coins are drawn by the uniform sampler of every coin type. -/

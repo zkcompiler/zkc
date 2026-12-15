@@ -23,12 +23,12 @@ value, a commitment of one label, or nothing more, where the interaction has end
 opening phase begins (`NamedInteraction.KindsByPlace`). An interaction may hear any number of
 commitments with coins between them and keep this: what turns on a coin is the values heard, not
 their kinds. An interaction that hears a commitment on one coin and a plain value on another,
-at the same place, does not. So it is a hypothesis that a scheme discharges. The fold of a
-description's hearer (`Demonstrandum.Source.Hears`) does not give it in general: a branch
+at the same place, does not. So it is a hypothesis that a scheme discharges. The hearing of a
+description (`Demonstrandum.Source.Hearing`) does not give it in general: a branch
 follows the arm that its subject selects, the subject may be a coin drawn before it, and two arms
 may hear different kinds, or different numbers of values, from one place; and a call hears a
 child at a claim that may be such a coin. A loop keeps it, since its count of rounds is a size
-of the naturals. So the fold gives it where no branch on a coin has arms that hear differently
+of the naturals. So the hearing gives it where no branch on a coin has arms that hear differently
 and no call passes a coin to a child whose kinds depend on its claim.
 
 **The count of commitments.** Code that keeps a bounded number of handles rejects past the

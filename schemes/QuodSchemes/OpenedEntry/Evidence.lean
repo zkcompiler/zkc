@@ -30,6 +30,9 @@ open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec O
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Relation
 
+/- The hearer in hand is read through its equations; the elaborator does not compute it. -/
+attribute [local irreducible] Generated.hearer
+
 @[expose] public section
 
 variable {I : Interpretation vocabulary}

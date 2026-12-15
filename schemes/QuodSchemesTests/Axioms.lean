@@ -35,9 +35,11 @@ import QuodSchemes.OpenedEntry.Prover
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
 
-Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the holes of
-projection (that the hearer and the decision that projection gives are the folds of the description,
-`hearing_code` and `decision_code`), on the law that code the check of totality admits never
+Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the two holes
+of projection that a scheme reads (that the live program of a group means the run of the group,
+`ResolvedDescription.program_run`, over which the hearer that the compiler gives hears as the
+description does, `hearing_code`; and that the decision that projection gives is the decision
+fold of the description, `decision_code`), on the law that code the check of totality admits never
 stops (`meaning_neverStops`), and on the hole that the goal over the line rests on, the
 line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
@@ -51,8 +53,8 @@ coin (`complete_of_line_missing`). The chance that a slot misses a challenge (`r
 proved. The record over the two programs (`record`) and what reads its prover (`readable`) rest
 on the two holes of projection, through which the record is carried; the bound of the blocks of
 the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
-the hearer. The records of soundness and of completeness of a round and of the
-protocol, composed from its blocks, the protocol's agreement with the rounds of the round, the
+the program alone. The records of soundness and of completeness of a round and of the
+protocol, composed round by round, the protocol's hearing and decision as its rounds in turn, the
 installation of the assembly, the admission at every count and top value that a slot holds, and
 the coverage at every count and top value rest on none.
 
@@ -64,7 +66,7 @@ deployed route of the tree provider rests on, on the draw of slots within a rati
 of projection. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
 on the two holes of projection alone, through which the ideal hearing and the decision are read,
 and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
-decision; the kinds of the hearer and its bounds rest on the hole of the hearer. The record of
+decision; the kinds of the hearer and its bounds rest on the hole of the program. The record of
 knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the two
 holes of projection alone, and the bound at the scheme's table (`knows_at_table`) on those and on
 the draw of slots within a ratio and the bias of a slot, at which the line's slots are drawn. The
@@ -77,14 +79,15 @@ coverage rest on none.
 
 The goal of completeness of the opened entry, at its statement at the scheme's assembly
 (`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
-tree's reader gives (`treeProverLaw`), and on the two holes of projection. The law at the scheme (`proverLaw`) rests on the law of the prover's code and on the
-hole of the hearer, through which the bound of commitments is read. The tie of the speaking
+tree's reader gives (`treeProverLaw`), and on the two holes of projection. The law at the scheme
+(`proverLaw`) rests on the law of the prover's code and on the hole of the program, through
+which the bound of commitments is read. The tie of the speaking
 group's program to the record's prover (`speaker_ties`), the payloads apart (`apart`) and the
 queries within the openings (`within`) rest on the two holes of projection, through the record
 and the closed forms of the hearing and the decision; the queries of an end (`asked`) on the hole
 of the decision; the closed hearings at leaf payloads and at payloads (`leaf_hearing`,
 `over_hearing`), the coins that the hearing draws (`permits`) and every coin drawn at every seed
-(`drawn`) on the hole of the hearer. The run of the speaking group's program at names
+(`drawn`) on the hole of the program. The run of the speaking group's program at names
 (`speaker_run`), the program that projection gives written out, the slot's decoding of every coin
 that the hearing draws, the generated prover, the error and the coverage of the goal rest on
 none. -/

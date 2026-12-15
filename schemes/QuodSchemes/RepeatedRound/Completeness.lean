@@ -12,9 +12,9 @@ The scheme's goal of completeness follows from
 `QuodLibrary.Transport.complete_of_line_missing` at every table of the line, every count of
 rounds and every top value that a slot of one byte holds, at the registry of deployments of the
 table's assembly where it reads the deployment with the line's reader, with the record of
-completeness of the protocol computed from the record of one round through the protocol's blocks
+completeness of the protocol computed from the record of one round, round by round
 (`QuodSchemes.RepeatedRound.Loop.repeatedComplete`). The record carries to the interaction of the
-two programs (`record`) because the hearer is the fold of the protocol's hearer
+two programs (`record`) because the hearer is the run of the protocol's public verifier
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts at least where the
 protocol does: where the decision fold of the protocol gives a value, the decision gives it too
 (`QuodSchemes.RepeatedRound.Generated.decision_answered`), so it does not reject (`accepts_more`).
@@ -38,9 +38,8 @@ holds (`complete_holds`).
 
 SKELETON: the tie of the speaking group's program to the prover of the protocol's record of
 completeness at every count and top value (`speaker_ties`) is owed. The program that projection
-gives of the speaking group at a count that is a variable is not computed, as the hearer that
-projection gives is not (`Demonstrandum.Source.hearing_code`); at naturals that are numbers the
-kernel computes it, and the tests prove the tie there.
+gives of the speaking group at a count that is a variable is not computed; at naturals that are
+numbers the kernel computes it, and the tests prove the tie there.
 -/
 
 namespace QuodSchemes.RepeatedRound.Completeness
@@ -50,7 +49,7 @@ open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode
+attribute [local irreducible] Generated.hearer decisionCode speakerCode
 
 @[expose] public section
 
@@ -135,17 +134,21 @@ theorem speaks (count top : Nat) (stated : El I.carrier .bool)
 /-- A round hears before it draws, and draws one coin below the size. -/
 theorem round_permits (top : Nat) (claim : Val I.carrier) :
     ((roundInteraction noAnswers top).hearing claim).permitsWithin (· = challengeCoin top) 1 0 := by
-  rw [roundInteraction_hearing]
+  rw [roundInteraction_heard]
   intro message
   change (match decode I.carrier (.bounded (challengeSize top)) message with
     | none => .reject
     | some value => .coin (challengeCoin top) fun drawn =>
-      .done (.tuple [.nat value.val, .nat drawn.val]) :
+      match passed top claim (.nat value.val) (.nat drawn.val) with
+      | some _ => .done (.tuple [.nat value.val, .nat drawn.val])
+      | none => .reject :
       Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)).permitsWithin
         (· = challengeCoin top) 1 1
   split
   · trivial
-  · exact ⟨rfl, fun _ => trivial⟩
+  · refine ⟨rfl, fun drawn => ?_⟩
+    beta_reduce
+    split <;> trivial
 
 /-- The hearer hears before it draws, and draws coins below the size one to a block: it is in step
 with the rounds of the round, each of which does. -/
@@ -153,15 +156,10 @@ theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permitsWithin
       (· = challengeCoin top) 1 0 := by
   rw [hearing_same]
-  refine ((Loop.whole_agree_framed noAnswers count top).1 _).permitsWithin ?_
-  refine Hearing.permitsWithin_bind (fun _ => Hearing.permitsWithin_map _ _ ?_) _ trivial
-  refine Hearing.permitsWithin_bind (fun _ => Hearing.permitsWithin_map _ _ ?_) _
-    (Interaction.iterate_permitsWithin (fun round start => by
-      simp only [Block.roundOf, Interaction.seq]
-      refine Hearing.permitsWithin_bind (fun _ => ?_) _ (round_permits top _)
-      exact trivial) count 0 _)
-  rw [Loop.rest_hearing]
-  trivial
+  refine ((Loop.repeated_agree noAnswers count top).1 _).permitsWithin ?_
+  exact Hearing.permitsWithin_bind
+    (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _
+    (Interaction.iterate_permitsWithin (fun _ start => round_permits top start) count 0 _)
 
 /-- That a seed misses a challenge: the first slot of its one block does not decode as a value
 below the size. -/
@@ -264,17 +262,17 @@ set_option warn.sorry false in
 /-- **The tie of the speaking group's program to the record's prover**, at every count of rounds
 and top value: at a claim and a value below the size that the relation relates, against every
 chooser of coins, wherever the hearing with the prover of the protocol's record of completeness
-(`QuodSchemes.RepeatedRound.Loop.repeatedComplete`, composed from the protocol's blocks with the
-round's record at each round of the loop) ends, the program that projection gives of the
+(`QuodSchemes.RepeatedRound.Loop.repeatedComplete`, composed from the round's record at each
+round of the loop) ends, the program that projection gives of the
 speaking group, at the count, the top value and the addresses of the two roles, ends having said
 that run's path. Its path is a round's at each round: the value said, and the coin heard.
 
 HOLE(repeated.speaks): the program that projection gives of the speaking group at naturals that
 are variables, run against a chooser of coins, is a loop of the count's rounds, each saying the
 prover's value below the size and hearing one coin below the size, which is what the prover of
-the protocol's record says in each round, the round's prover in the round's frame: an induction
-over the rounds with the steps of the interpreter at the loop, as the hearer's tie to the fold of
-its hearer (`Demonstrandum.Source.hearing_code`) is owed. -/
+the protocol's record says in each round: an induction over the rounds with the steps of the
+interpreter at the loop, or the run of the speaking group in closed form over the tie of a
+program to the run of its group (`Quod.Datum.ResolvedDescription.program_run`). -/
 theorem speaker_ties [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
     (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
     (related : relates I relationR [count, top]

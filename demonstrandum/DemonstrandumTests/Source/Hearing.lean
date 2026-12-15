@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Source.Ties
+import Demonstrandum.Source.Heard
 import Demonstrandum.Bridge.Transport
 import Quod.Description.Demand
 import DemonstrandumTests.Support.Sources
@@ -8,120 +8,27 @@ import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Reach
 
 /-!
-The hearing of a description as the fold of its hearer, on descriptions written by hand. The
-hearing of the one-challenge description, read from its hearer's code, is the fold of its
-hearer, with no hole: the code is generated from the layout, the view of the verifier and its
-erasure, and the equation is proved against the interpreter by the steps of the tie.
+The hearing of a description, the run of its public verifiers read as a hearing, on descriptions
+written by hand.
 
 Along a path the hearing over universal values hears a value at the type of its step and rejects
 one of another shape; the hearing over chunks of bytes rejects a chunk that is not the whole
 format of a value of that type. A coin selects what follows, a public branch follows the arm that
-a heard value or the claim selects, a loop repeats its rounds at the evaluated bound, and a call
-joins the child's hearing in. A description with no hearer, and an end inside a hearer, reject:
-the hearing is strict.
+a heard value, the claim or a value that all compute selects, a loop repeats its rounds at the
+evaluated bound, and a call joins the child's hearing in. Where a public computation ends with
+no value, the hearing rejects.
+
+The hearer that the compiler gives, read as a hearing, has the ends of the hearing, transcript
+by transcript, on every path to a depth: `Demonstrandum.Source.hearing_code`, which is proved
+over the owed tie of a program to the run of its group, by evaluation at these descriptions. A
+description whose verifiers do not only hear has no hearer.
 -/
 
-namespace DemonstrandumTests.Hears
+namespace DemonstrandumTests.Hearing
 
 open Demonstrandum Demonstrandum.Source Quod.Datum DemonstrandumTests.Sources
 
 abbrev I := interpretation
-
-/-- The erasure of the verifier's view of the one challenge: a bit heard, a coin drawn and a
-bit heard. -/
-def challengeHears : List Hears := [.hear .bool, .draw .bool, .hear .bool]
-
-theorem challenge_hearer : challenge.hearer = .ok challengeHears := by
-  kernel_rfl
-
-/-- The hearer's code of the one challenge, as the fold gives it. -/
-def challengeBody : Body :=
-  .mk [.op .bool Core.receive.key ⟨[], [.bool]⟩ [], .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
-    .op .bool Core.receive.key ⟨[], [.bool]⟩ [],
-    .compute (.tuple [.bool, .bool, .bool]) (.tuple [2, 1, 0])] 0
-
-theorem challenge_code :
-    Hears.code challenge.slots.length true challengeHears = .ok (challengeBody, #[]) := by
-  rfl
-
-/-- The hearer's program: the description's header, the hearer's signature and the body. -/
-def challengeHearer : Resolved :=
-  .mk { challenge.toHeader with
-      signature := challenge.signature.hearer true
-      body := challengeBody } 0 [] [] [(.mk equal 0 [] [] [] [], [])] []
-
-/-- **The one challenge's hearing is the hearing of its hearer's code**, at every reader of
-messages and every claim. -/
-theorem challenge_hearing_code {Message : Type} (read : Reader I Message)
-    (claim : Val I.carrier) :
-    hearingOfBy I read (meaning I challengeHearer [] [claim]) =
-      Hears.hearing ⟨read, [], [], []⟩ challengeHears (some claim) := by
-  let place : Place I Message := ⟨read, [], [], []⟩
-  let environment : Environment I :=
-    ⟨[], meanings I [] [(.mk equal 0 [] [] [] [], [])], packageMeanings I [] []⟩
-  change hearingOfBy I place.read
-      (evalStatements I environment place.naturals
-        [.op .bool Core.receive.key ⟨[], [.bool]⟩ [], .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
-          .op .bool Core.receive.key ⟨[], [.bool]⟩ [],
-          .compute (.tuple [.bool, .bool, .bool]) (.tuple [2, 1, 0])] 0 [] [claim]) = _
-  have folded : Hears.hearing place challengeHears (some claim) =
-      (heardAt place [] Core.receive.key ⟨[], [.bool]⟩).bind fun first =>
-        (heardAt place [] Core.coin.key ⟨[], [.bool]⟩).bind fun coin =>
-          (heardAt place [] Core.receive.key ⟨[], [.bool]⟩).bind fun second =>
-            .done (.tuple [first, coin, second]) := by
-    simp only [Hears.hearing, challengeHears, Hears.hearings, Hears.hearingOne,
-      Hearing.map_eq_bind, Hearing.bind_assoc]
-    rfl
-  rw [folded, evalStatements_cons, evalStatement_op,
-    hearing_node place environment [] [claim] _ _ rfl]
-  congr 1
-  funext first
-  rw [evalStatements_cons, evalStatement_op, hearing_node place environment [] _ _ _ rfl]
-  congr 1
-  funext coin
-  rw [evalStatements_cons, evalStatement_op, hearing_node place environment [] _ _ _ rfl]
-  congr 1
-
-
-/-! ## The owed statement at the one challenge -/
-
--- Projection gives the hearer above, and the hearing of the linked description is the fold of
--- its hearer at the place of no naturals, no family and no child.
-theorem challenge_projected :
-    challengeLinked.program? vocabulary (.hear true) = some challengeHearer := by kernel_rfl
-
-theorem challenge_public {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
-    publicHearing I read challengeLinked [] claim =
-      Hears.hearing ⟨read, [], [], []⟩ challengeHears (some claim) := by
-  simp only [publicHearing, challengeLinked, linkedHearing, challenge_hearer]
-  rfl
-
-/-- **The owed tie at the one challenge, with no hole**: the conclusion of `hearing_code`, at
-every reader and every claim, for the hearer that projection gives. -/
-theorem challenge_tie {Message : Type} (read : Reader I Message) {hearer : Resolved}
-    (projected : challengeLinked.program? vocabulary (.hear true) = some hearer)
-    (claim : El I.carrier (claimType challengeLinked [])) :
-    hearingOfBy I read (meaning I hearer [] [encode I.carrier _ claim]) =
-      publicHearing I read challengeLinked [] (encode I.carrier _ claim) := by
-  rw [challenge_projected, Option.some.injEq] at projected
-  subst projected
-  rw [challenge_hearing_code, challenge_public]
-
--- The owed statement applies at the challenge: the challenge is in the class, projection gives
--- its hearer, and it has no naturals. Its conclusion is `challenge_tie`, proved above.
-example {Message : Type} (read : Reader I Message)
-    (claim : El I.carrier (claimType challengeLinked [])) :
-    hearingOfBy I read (meaning I challengeHearer [] [encode I.carrier _ claim]) =
-      publicHearing I read challengeLinked [] (encode I.carrier _ claim) :=
-  hearing_code (I := I) read (by decide +kernel) challenge_projected rfl claim
-
--- A control: at more naturals than the description has, the hearer's code faults at once and
--- the fold reads the naturals it has, so the owed statement asks for exactly the naturals.
-example : hearingOfBy I (decode I.carrier) (meaning I challengeHearer [5] [.tuple []]) =
-    .reject := by kernel_rfl
-example : (publicHearing I (decode I.carrier) challengeLinked [5] (.tuple [])).advance
-    [.heard (.bool true), .coin ⟨.bool, rfl⟩ false, .heard (.bool false)] =
-    some (.done (.tuple [.bool true, .bool false, .bool false])) := by kernel_rfl
 
 /-! ## The hearing of a linked description -/
 
@@ -226,20 +133,25 @@ example : (heard callerLinked [] (.tuple [])).advance [said (.tuple []), bit tru
 -- The same call with no child linked rejects where the call stands.
 example : heard (alone caller) [] (.tuple []) = .reject := by kernel_rfl
 
-/-! ### No hearer -/
+/-! ### Public computations -/
 
--- A step of the verifier's own: the view does not erase, and the hearing rejects at once.
-example : heard (alone ownStep) [] (.tuple []) = .reject := by kernel_rfl
+-- A branch on a value that all compute: the verifiers compute it and follow its arm.
+example : (heard (alone computedBranch) [] (.tuple [])).advance [bit true] =
+    some (.done (.tuple [.inject 1 (.tuple [.bool true])])) := by kernel_rfl
 
--- A branch on a value that all compute and the verifier does not hear.
-example : heard (alone computedBranch) [] (.tuple []) = .reject := by kernel_rfl
+-- A computation of all roles that stops, after a bit is heard: the hearing rejects there.
+example : (heard (alone stopping) [] (.tuple [])).advance [said (.bool true)] =
+    some .reject := by kernel_rfl
 
 -- A coin type bounded by a natural is refused by typing, which admits a coin type only where it
--- is positive by form: no hearer, at any naturals.
+-- is positive by form: the description has no view, at any naturals.
 example : heard (alone (coinOf 1 (.bounded (.parameter 0)))) [3] (.tuple []) = .reject := by
   kernel_rfl
 
-/-! ### The readers and the parts of the fold -/
+-- At naturals that are not the description's, one too many, the run ends at once.
+example : heard challengeLinked [5] (.tuple []) = .reject := by kernel_rfl
+
+/-! ### The readers -/
 
 -- Over values, a value is read at its type and no other.
 example : decode I.carrier .bool (.bool true) = some true := rfl
@@ -267,27 +179,20 @@ example : naturalsOf challengeLinked = 0 := rfl
 example : claimType (alone onClaim) [] = .bool := rfl
 example : claimType challengeLinked [] = .tuple [] := rfl
 
--- The calls of a hearer, each with whether it gives the child its claim.
-example : (callerLinked.source.hearer.map Hears.calls) = .ok [(0, true)] := by kernel_rfl
-example : Hears.claimedAt [(0, true), (1, false)] 0 = true := rfl
-example : Hears.claimedAt [(0, true), (1, false)] 1 = false := rfl
-example : Hears.claimedAt [(0, true), (0, false)] 0 = false := rfl
+/-! ### What the hearing reaches -/
 
-/-! ### What the fold reaches -/
-
--- The fold reads typing, which decides whether there is a hearer, and the interpreter's
--- constructor of a node, so a heard value is the interpreter's own; it reaches no generated
--- code and no projection.
+-- The hearing reads the view of the verifiers and the interpreter's constructor of a node, so
+-- a heard value is the interpreter's own; it reaches no generated code and no projection.
 /-- info: [] -/
 #guard_msgs in
 #reached Quod.Description.Project Quod.Description.Code
   from Demonstrandum.Source.publicHearing Demonstrandum.chunkReader
 
--- A control: the reading of the hearer's code reaches projection and its code.
+-- A control: the hearer reaches projection and its code.
 /-- info: [Quod.Description.Project, Quod.Description.Code] -/
 #guard_msgs in
 #reached Quod.Description.Project Quod.Description.Code
-  from Quod.Datum.ResolvedDescription.program?
+  from Quod.Datum.ResolvedDescription.hearer?
 
 /-! ### Every end at two rounds -/
 
@@ -341,11 +246,12 @@ example : endsAmong fourMessages 10 (heard (alone naturalBranch) [] (.tuple []))
 example : endsAmong fourMessages 10 (heard countedCallerLinked [] (.tuple [])) = (4, 0) := by
   decide +kernel
 
-/-! ### The hearing of the hearer's code at the same descriptions
+/-! ### The hearing of the hearer at the same descriptions
 
-The owed `hearing_code` at descriptions with loops, branches and calls: the hearer that
-projection gives, read as a hearing, has the same ends as the fold, transcript by transcript,
-on every path as deep as the fuel. -/
+`hearing_code` at descriptions with loops, branches and calls, by evaluation: the hearer that
+the compiler gives, read as a hearing, has the same ends as the hearing, transcript by
+transcript, on every path as deep as the fuel. The theorem rests on the owed tie of a program
+to the run of its group; these comparisons rest on nothing. -/
 
 /-- The ends of a hearing over universal values, as many steps deep as the fuel, in order: the
 transcript of each end, or none for a rejection. -/
@@ -360,14 +266,23 @@ def endsOf (messages : List (Val I.carrier)) :
     endsOf messages fuel (next false) ++ endsOf messages fuel (next true)
   | _ + 1, .coin _ _ => []
 
-/-- The hearing of the hearer's code that projection gives, over universal values; a rejection
-where projection gives none. -/
+/-- The hearing of the hearer that the compiler gives, over universal values; a rejection
+where it gives none. -/
 def codeHeard (root : ResolvedDescription) (sizes : List Nat) (claim : Val I.carrier) :
     Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
-  match root.program? vocabulary (.hear true) with
+  match root.hearer? vocabulary with
   | some hearer => hearingOfBy I (decode I.carrier) (meaning I hearer sizes [claim])
   | none => .reject
 
+-- The owed statement applies at the challenge, at every reader and every claim.
+example {Message : Type} (read : Reader I Message) {hearer : Resolved}
+    (found : challengeLinked.hearer? vocabulary = some hearer) (claim : Val I.carrier) :
+    hearingOfBy I read (meaning I hearer [] [claim]) =
+      publicHearing I read challengeLinked [] claim :=
+  hearing_code read found rfl claim
+
+example : endsOf threeMessages 6 (codeHeard challengeLinked [] (.tuple [])) =
+    endsOf threeMessages 6 (heard challengeLinked [] (.tuple [])) := by kernel_rfl
 example : endsOf threeMessages 6 (codeHeard (alone rounds) [2] (.tuple [])) =
     endsOf threeMessages 6 (heard (alone rounds) [2] (.tuple [])) := by kernel_rfl
 example : endsOf fourMessages 10 (codeHeard sharedCallLinked [] (.tuple [])) =
@@ -392,12 +307,40 @@ example : endsOf fourMessages 10 (codeHeard callerLinked [] (.tuple [])) =
 example : ((endsOf fourMessages 10 (codeHeard carriedLoopLinked [2] (.tuple []))).filter
     Option.isSome).length = 16 := by decide +kernel
 
--- A control: at more naturals than the description has, the hearer's code rejects at once, and
--- the fold reads the naturals it has, so the comparison sees a difference where there is one.
+-- A branch on the claim, at each claim and at a claim of no Boolean; a branch on a value that
+-- all compute; a computation that stops; two roles of the verifier.
+example : endsOf fourMessages 10 (codeHeard (alone onClaim) [] (.bool false)) =
+    endsOf fourMessages 10 (heard (alone onClaim) [] (.bool false)) := by kernel_rfl
+example : endsOf fourMessages 10 (codeHeard (alone onClaim) [] (.bool true)) =
+    endsOf fourMessages 10 (heard (alone onClaim) [] (.bool true)) := by kernel_rfl
+example : endsOf fourMessages 10 (codeHeard (alone onClaim) [] (.nat 0)) =
+    endsOf fourMessages 10 (heard (alone onClaim) [] (.nat 0)) := by kernel_rfl
+example : endsOf fourMessages 10 (codeHeard (alone computedBranch) [] (.tuple [])) =
+    endsOf fourMessages 10 (heard (alone computedBranch) [] (.tuple [])) := by kernel_rfl
+example : endsOf fourMessages 10 (codeHeard (alone stopping) [] (.tuple [])) =
+    endsOf fourMessages 10 (heard (alone stopping) [] (.tuple [])) := by kernel_rfl
+example : endsOf fourMessages 10 (codeHeard (alone twoVerifiers) [] (.tuple [])) =
+    endsOf fourMessages 10 (heard (alone twoVerifiers) [] (.tuple [])) := by kernel_rfl
+
+-- The ends compared are not all rejections: the stopping computation rejects after each bit
+-- heard, and the branch on a computed value ends with two transcripts.
+example : endsOf fourMessages 10 (heard (alone stopping) [] (.tuple [])) =
+    [none, none, none, none] := by kernel_rfl
+example : ((endsOf fourMessages 10 (heard (alone computedBranch) [] (.tuple []))).filter
+    Option.isSome).length = 2 := by decide +kernel
+
+-- At naturals that are not the description's, one too many, the hearer and the hearing both
+-- reject at once.
 example : endsOf fourMessages 10 (codeHeard carriedLoopLinked [2, 7] (.tuple [])) = [none] := by
   kernel_rfl
-example : (endsOf fourMessages 10 (heard carriedLoopLinked [2, 7] (.tuple []))).length = 26 := by
-  decide +kernel
+example : endsOf fourMessages 10 (heard carriedLoopLinked [2, 7] (.tuple [])) = [none] := by
+  kernel_rfl
+
+-- A control: a step of the verifier's own. The description has no hearer, and the run of its
+-- verifiers hears, so the comparison sees a difference where there is one.
+example : codeHeard (alone ownStep) [] (.tuple []) = .reject := by kernel_rfl
+example : (heard (alone ownStep) [] (.tuple [])).advance [said (.bool true), bit false] =
+    some (.done (.tuple [.bool true, .bool false])) := by kernel_rfl
 
 -- The loop over a heard sequence: the sequence, then one coin a round, in one entry a round.
 example : (heard overLoopLinked [2] (.tuple [])).advance
@@ -414,9 +357,51 @@ example : (heard countedCallerLinked [] (.tuple [])).advance [bit true, bit fals
     some (.done (.tuple [.tuple [.sequence #[.tuple [.bool true], .tuple [.bool false]]]])) := by
   kernel_rfl
 
+/-! ## The values heard and the labels served
+
+A view whose steps stand in a line has a bound on the values that it hears, and the hearing
+hears at most that many; a loop, a branch and a call have no bound here. Heard at names, every
+hearing serves only the labels that the vocabulary admits. -/
+
+-- The one challenge hears two bits, and its hearing no more.
+theorem challenge_bound :
+    heardBound challengeLinked challengeLinked.source.signature.verifiers = some 2 := by
+  decide +kernel
+example (claim : Val I.carrier) :
+    (publicHearing I (decode I.carrier) challengeLinked [] claim).heardAtMost 2 :=
+  publicHearing_heardAtMost (decode I.carrier) challengeLinked [] claim 2 challenge_bound
+
+-- The bound is the least: after a first bit and the coin the hearing hears a second bit.
+unseal publicHearing groupHearing in
+example : ¬ (publicHearing I (decode I.carrier) challengeLinked [] (.tuple [])).heardAtMost 1 :=
+  fun bounded => bounded (.bool true) false
+
+-- A step of the verifier's own that computes hears nothing; a computation that stops ends the
+-- hearing, and the bound counts the steps all the same.
+example : heardBound (alone ownStep) [1] = some 1 := by decide +kernel
+example : heardBound (alone stopping) [1] = some 1 := by decide +kernel
+
+-- No bound is known at a loop, a branch or a call, nor of a group that says a value.
+example : heardBound (alone rounds) [1] = none := by decide +kernel
+example : heardBound (alone branches) [1] = none := by decide +kernel
+example : heardBound callerLinked [1] = none := by decide +kernel
+example : heardBound challengeLinked [0] = none := by decide +kernel
+
+-- A description with no view of the group hears nothing.
+example : heardBound (alone (coinOf 1 (.bounded (.parameter 0)))) [1] = some 0 := by
+  decide +kernel
+
+-- The hearing of a description with a loop and a call, heard at names, serves only the labels
+-- that the vocabulary admits, here none.
+example (claim : Val I.carrier) :
+    ((publicHearing I (decode I.carrier) countedCallerLinked [] claim).reading
+      (heardValue I)).ServesOnly fun label => label.admitted vocabulary = true :=
+  publicHearing_servesOnly (I := I) countedCallerLinked [] claim
+
 /-! ## The demand of coins
 
-The demand is a fold of the same hearer: for each type the most coins of it in one maximal run,
+The demand is a fold of the view of the verifiers: for each type the most coins of it in one
+maximal run,
 the most coins in one run, and the most runs on one path. A ground type has no decidable
 equality, so the counts are read, and the types by `GroundTy.same`. -/
 
@@ -446,17 +431,21 @@ example : counts ((alone naturalBranch).demand []) = some ([1], 1, 1) := by deci
 example : counts (countedCallerLinked.demand []) = some ([2], 2, 1) := by decide +kernel
 example : counts (callerLinked.demand []) = some ([1], 1, 1) := by decide +kernel
 
+/-- A call of the child at a protocol slot at naturals, as the demand reads it. -/
+def calls (protocol : Nat) (naturals : List Size) : Local :=
+  .invoke protocol naturals [] 0 [] [] unit .bool []
+
 -- A call continues the open run: a coin of the caller and the child's two coins are one run
 -- of three. Heard between them, they are two runs.
-example : counts ((Hears.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
-      [.draw .bool, .call 0 [.literal 2] [] none .bool] [] {}).map Demand.close) =
+example : counts ((Local.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
+      [.draw .bool, calls 0 [.literal 2]] [] {}).map Demand.close) =
     some ([3], 3, 1) := by decide +kernel
-example : counts ((Hears.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
-      [.draw .bool, .hear .bool, .call 0 [.literal 2] [] none .bool] [] {}).map Demand.close) =
+example : counts ((Local.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
+      [.draw .bool, .hear .bool, calls 0 [.literal 2]] [] {}).map Demand.close) =
     some ([2], 2, 2) := by decide +kernel
 
 -- The types are those at the naturals: two coins below five and a bit in one run.
-example : ((Hears.demands ⟨[5], [], []⟩
+example : ((Local.demands ⟨[5], [], []⟩
       [.draw (.bounded (.parameter 0)), .draw .bool, .draw (.bounded (.parameter 0))] [] {}).map
       fun demand => demand.current.map fun (type, count) =>
         (type.same (.bounded 5), type.same .bool, count)) =
@@ -464,18 +453,20 @@ example : ((Hears.demands ⟨[5], [], []⟩
 
 -- A branch joins its arms, each count at its most: one arm draws two bits, the other a bit
 -- and, after a heard value, a natural coin.
-example : ((Hears.demands ⟨[], [], []⟩
-      [.hear .bool, .branch .boolean 0 [[.draw .bool, .draw .bool], [.draw .bool, .hear .bool,
-        .draw (.bounded (.literal 4))]]] [] {}).map fun demand =>
+example : ((Local.demands ⟨[], [], []⟩
+      [.hear .bool, .branch .boolean 0 true [] [.mk [.draw .bool, .draw .bool] [],
+        .mk [.draw .bool, .hear .bool, .draw (.bounded (.literal 4))] []]] [] {}).map
+      fun demand =>
       (demand.current.map (·.2), demand.each.map (·.2), demand.widest, demand.runs)) =
     some ([2, 1], [1], 1, 1) := by decide +kernel
 
--- Controls: a loop bound out of scope, a slot with no child, and a description with no
--- hearer have no demand; their hearings reject.
-example : counts (Hears.demands ⟨[], [], []⟩ [.loop (.parameter 0) [.draw .bool]] [] {}) =
+-- Controls: a loop bound out of scope, a slot with no child, a step of the verifier's own and
+-- a description whose verifiers do not only hear have no demand.
+example : counts (Local.demands ⟨[], [], []⟩
+    [.loop (.parameter 0) [] [] (.mk [.draw .bool] [])] [] {}) = none := by decide +kernel
+example : counts (Local.demands ⟨[], [], []⟩ [calls 0 []] [] {}) = none := by decide +kernel
+example : counts (Local.demands ⟨[], [], []⟩ [.own (.compute unit (.tuple []))] [] {}) =
     none := by decide +kernel
-example : counts (Hears.demands ⟨[], [], []⟩ [.call 0 [] [] none .bool] [] {}) = none := by
-  decide +kernel
 example : counts ((alone ownStep).demand []) = none := by decide +kernel
 
-end DemonstrandumTests.Hears
+end DemonstrandumTests.Hearing

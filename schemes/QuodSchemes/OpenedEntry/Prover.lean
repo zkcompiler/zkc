@@ -41,7 +41,8 @@ hypotheses are taken at the instance:
 
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
 and its statement at the scheme's assembly (`complete_holds`). It rests on the law of the prover's
-code (`tree.prover`), and on the hearing that projection gives (`source.hearing`), through
+code (`tree.prover`), on the tie of a program to the run of its group (`source.program`), over
+which the hearer hears as the opening does and through
 which the record, the tie, the payloads, the bound of commitments and the coins are read, and on the
 decision that projection gives (`source.decision`), through which the queries are read.
 -/
@@ -56,7 +57,7 @@ open QuodSchemes.OpenedEntry.Soundness (L check_law installed canonical nat_read
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode verifierCode proverCode
+attribute [local irreducible] Generated.hearer decisionCode speakerCode verifierCode proverCode
 
 attribute [local instance] Soundness.coins Soundness.claimEquality
 

@@ -75,8 +75,9 @@ theorem repeated_demand (count top : Nat) (start : Demand) :
     linkedDemand repeatedLinked [count, top] start =
       ((List.range count).foldlM (fun before (_ : Nat) =>
         some (before.close.draw (.bounded (Protocol.challengeSize top)))) start).bind some := by
-  have hearer : repeated.hearer =
-      .ok [.loop (.parameter 0) [.call 0 [.parameter 1] [0, 1] none (roundTranscript 1)]] := rfl
+  have passive : repeated.passive = .ok () := by decide +kernel
+  have view : repeated.view repeated.signature.verifiers = .ok Loop.verifierView :=
+    Loop.repeated_view
   have counted : Size.at? [count, top] [] (Size.parameter 0) = some count := by
     simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
   have sized : ∀ round, [Size.parameter 1].mapM
@@ -85,8 +86,9 @@ theorem repeated_demand (count top : Nat) (start : Demand) :
     simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
   have child : (linkedDemands [] [(roundLinked, [])])[0]? =
       some fun given demand => linkedDemand roundLinked given demand := rfl
-  simp only [repeatedLinked, linkedDemand, hearer, Hears.demands, Hears.demandOne, List.drop_zero,
-    List.take_zero, counted, child, sized, Option.bind_eq_bind, Option.bind_some, round_demand]
+  simp only [repeatedLinked, linkedDemand, passive, view, Loop.verifierView, LocalBlock.steps,
+    Loop.calls, Local.demands, Local.demand, List.drop_zero, List.take_zero, counted, child,
+    sized, Option.bind_eq_bind, Option.bind_some, round_demand]
 
 /-- What the demand of the rounds keeps, at a type of coin: at most one coin in a closed block,
 coins of the type only, and at most one coin open. -/

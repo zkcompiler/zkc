@@ -1,17 +1,18 @@
 module
 
-public import Quod.Description.Hears
+public import Quod.Description.Code
 
 /-!
 # The programs of a description
 
 Check the requested roles before taking their set. Even a group with no members runs
-a live program. The decision instead reads the recorded transcript, and the hearer is the
-public verifier's live program as a hearing: it hears, draws and gives the transcript.
+a live program. The decision instead reads the recorded transcript. The public hearer has no
+generator of its own: it is the live program of the group of the public verifiers
+(`Quod.Description.Hearer`).
 
 Code is generated from the layout that typing returns, and from nothing else: the live program
-of a group is a fold of the group's view, the decision a fold of the view of no role, and the
-hearer a fold of the erasure of the public verifier's view. An untyped description has no code.
+of a group is a fold of the group's view, and the decision a fold of the view of no role. An
+untyped description has no code.
 
 Every generated definition starts with the source's ordinary slots. Each protocol
 instruction supplies one further slot. Use the same list of child requests for
@@ -22,33 +23,22 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- Select a group for live execution, read the public record after the interaction, or hear
-it live as the public verifier, given the claim where `claimed`. -/
+/-- Select a group for live execution, or read the public record after the interaction. -/
 inductive Request where
   | live (group : List Nat)
   | decide
-  | hear (claimed : Bool)
   deriving DecidableEq, Hashable
 
-/-- The roles of a child that a group plays, given the player of each of the child's roles:
-the inverse image of the group, in formal order. Two child roles can have the same player. In
-that case a group containing that player keeps both roles. -/
-def groupBelow (group players : List Nat) : List Nat :=
-  (players.zipIdx.filter fun (player, _) => group.contains player).map Prod.snd
-
-/-- The request of a child at a call: for a group, the roles of the child that it plays. A
-hearer's call gives the child's hearer its claim where `claimed`. -/
-def Request.below (request : Request) (players : List Nat) (claimed : Bool := true) : Request :=
+/-- The request of a child at a call: for a group, the roles of the child that it plays. -/
+def Request.below (request : Request) (players : List Nat) : Request :=
   match request with
   | .live group => .live (groupBelow group players)
   | .decide => .decide
-  | .hear _ => .hear claimed
 
 def Request.signature (request : Request) (signature : DescriptionSignature) : Signature :=
   match request with
   | .live group => signature.program (RoleSet.of signature group)
   | .decide => signature.decision
-  | .hear claimed => signature.hearer claimed
 
 /-- The slot to install for a static occurrence. -/
 structure ProjectedCall where
@@ -61,37 +51,26 @@ structure Projection where
   code : Def
   children : List ProjectedCall
 
-def Request.child (request : Request) (description : Description) (site : CallSite)
-    (claimed : Bool := true) : Except ProjectError ProjectedCall := do
+def Request.child (request : Request) (description : Description) (site : CallSite) :
+    Except ProjectError ProjectedCall := do
   let some callee := description.protocols[site.protocol]? | throw (.call site.protocol)
   unless site.players.length == callee.roles.length do throw (.call site.protocol)
-  let asked := request.below site.players claimed
+  let asked := request.below site.players
   pure ⟨site, asked, asked.signature callee⟩
 
 /-- The body of the requested code, a fold of a local description of the layout, and its
-calls, each with whether it gives the child its claim. -/
+calls. -/
 def Request.body (request : Request) (description : Description) (layout : Layout) :
-    Except ProjectError (Body × Array (CallSite × Bool)) := do
+    Except ProjectError (Body × Array CallSite) := do
   let base := description.slots.length
-  -- A map of the list, not of the array: `Array.map` is a well-founded recursion, which does
-  -- not unfold where a definition is reduced by `rfl`.
-  let given (sites : Array CallSite) : Array (CallSite × Bool) := ⟨sites.toList.map ((·, true))⟩
   match request with
   | .live roles => do
     roles.forM (roleBelow description.signature.roles.length)
     let view ← layout.view roles
-    let (body, sites) ← view.programBody description.signature
-      (RoleSet.of description.signature roles) base
-    pure (body, given sites)
+    view.programBody description.signature (RoleSet.of description.signature roles) base
   | .decide => do
     let view ← layout.view []
-    let (body, sites) ← view.decisionBody base
-    pure (body, given sites)
-  | .hear claimed => do
-    let view ← layout.view description.signature.verifiers
-    let hearer ← (view.erase description.protocols).mapError .unheard
-    if !claimed && Hears.readsClaim hearer then throw .readsClaim
-    Hears.code base claimed hearer
+    view.decisionBody base
 
 /-- Type the description and construct the requested code from its layout. Ordinary
 definition checking is a separate judgment. -/
@@ -99,7 +78,7 @@ def Request.generate (request : Request) (description : Description) :
     Except ProjectError Projection := do
   let layout ← description.layout.mapError .untyped
   let (body, sites) ← request.body description layout
-  let children ← sites.toList.mapM fun (site, claimed) => request.child description site claimed
+  let children ← sites.toList.mapM (request.child description)
   let code : Def := {
     vocabulary := description.vocabulary
     families := description.families
@@ -127,7 +106,6 @@ theorem Request.generate_header {request : Request} {source : Description} {resu
 Filtering an unchecked input could silently turn an invalid group into an observer. -/
 def Request.canonical (signature : DescriptionSignature) : Request → Request
   | .decide => .decide
-  | .hear claimed => .hear claimed
   | .live roles =>
     if roles.all (· < signature.roles.length) then .live (RoleSet.of signature roles).members
     else .live roles
@@ -148,7 +126,6 @@ theorem Request.generate_canonical (d : Description) (request : Request) :
     (request.canonical d.signature).generate d = request.generate d := by
   cases request with
   | decide => rfl
-  | hear => rfl
   | live group =>
     rw [canonical]
     split
@@ -171,8 +148,8 @@ theorem Request.generate_canonical (d : Description) (request : Request) :
       have body : (live members).body d = (live group).body d := by
         funext layout
         simp only [Request.body, valid_roles normalized, valid_roles valid, roles, viewed]
-      have child (site : CallSite) (claimed : Bool) :
-          (live members).child d site claimed = (live group).child d site claimed := by
+      have child : (live members).child d = (live group).child d := by
+        funext site
         simp only [Request.child, below, groupBelow, same]
       change (live members).generate d = _
       simp only [generate, body, child, signature, roles]

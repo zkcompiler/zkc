@@ -11,7 +11,7 @@ The test of degree by folding (`QuodTests.Description.Folding`) on the formal si
 interpretation of its vocabulary, the interaction at names that its source gives, and queries
 answered from the messages sent.
 
-The interaction at names is made of the two folds of the source: the hearing of the hearer over
+The interaction at names is made from the source: the hearing of its public verifier over
 universal values, read at names as the hearing of a program is (`Demonstrandum.heardValue`),
 and the decision fold, read as deciding (`Demonstrandum.decidingOf`). Its claim is a value of
 the type of the description's claim, as the claim of the interaction of code is.

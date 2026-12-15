@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Source.Hears
+public import Demonstrandum.Source.Hearing
 
 /-!
 # The decision of a description
@@ -50,6 +50,20 @@ def entryAt (transcript : Val I.carrier) (entry : Nat) : Process I (Val I.carrie
   match transcript with
   | .tuple items => orEnd (inScope items[entry]?)
   | _ => exit .fault
+
+/-- The arm of `count` arms that a subject selects in a branch of a form, and the values in the
+arm: the first arm for false and the second for true; the arm of a natural, and the last arm
+for the rest; the arm of the case of a variant, which binds its payload. None where the
+subject has no shape of the form. It is the selection of the interpreter's branch
+(`Demonstrandum.branchMeaning`). -/
+def selected {carrier : Key → Type} (form : BranchForm) (subject : Option (Val carrier))
+    (count : Nat) (values : List (Val carrier)) : Option (Nat × List (Val carrier)) :=
+  match form, subject with
+  | .boolean, some (.bool false) => some (0, values)
+  | .boolean, some (.bool true) => some (1, values)
+  | .natural, some (.nat chosen) => some (min chosen (count - 1), values)
+  | .variant, some (.inject position payload) => some (position, payload :: values)
+  | _, _ => none
 
 /-- The meaning of an action of every role where it stands. -/
 def actionMeaning (bench : Bench I) (indices : List Nat) (values : List (Val I.carrier)) :

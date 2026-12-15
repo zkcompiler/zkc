@@ -16,7 +16,7 @@ environment binds it again.
 
 Every consumer of a description is a fold of a local description: the transcript type
 (`LocalBlock.transcript`, here), the live code of a group and the decision's code
-(`Quod.Description.Code`), the hearer and its code (`Quod.Description.Hears`).
+(`Quod.Description.Code`), the demand of coins (`Quod.Description.Demand`).
 
 A local step binds, in order: one value for a hear, a draw, a given coin, a handle heard or
 said, a said value, a value sent in private or received, a computation and an own operation;

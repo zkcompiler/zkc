@@ -31,9 +31,9 @@ kernel decides them at naturals that are numbers. The reader of the transcript, 
 coin source, admits no hearer that draws a coin.
 
 The verifier rejects a proof with no bytes at once, at every count of rounds but none and every
-top value (`empty_rejected`, through the hearer's tie to the fold of its hearer and the
-protocol's agreement with the rounds of the round): the hearer hears the first round's value
-before anything else, and the reader of the line finds no chunk;
+top value (`empty_rejected`, through the hearer's tie to the protocol's hearing and that hearing
+as the rounds heard in turn): the hearer hears the first round's value before anything else, and
+the reader of the line finds no chunk;
 at one round and at three the kernel computes it, through no hole. A sender at another root,
 whose coins are other than the verifier's, is not rejected here: a round's chunk is the prover's
 value, which does not depend on the coin, and the decision accepts a true claim at every coin.
@@ -50,7 +50,7 @@ open QuodSchemes.RepeatedRound.Completeness (holds_of_relates)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearerCode
+attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
   QuodSchemes.RepeatedRound.Generated.decisionCode
 
 /-- The interpretation of the scheme's assembly. -/
@@ -191,26 +191,13 @@ theorem value_hearing {hearing deciding : Resolved} {naturals : List Nat}
       hearingOf L (meaning L hearing naturals [encode L.carrier .bool stated]) := rfl
 
 /-- At every count of rounds but none and every top value, the hearer hears a value first: the
-first round's value. The protocol is in step with the rounds of the round, whose first round
-hears the value said. -/
+first round's value. The protocol's hearing is its rounds heard in turn, the first of which hears
+the value said. -/
 theorem hearer_hears (count top : Nat) (stated : El L.carrier .bool) :
     ∃ next, (valueInteraction L hearer decision [count + 1, top] .bool).hearing stated =
       .hear next := by
-  rw [Generated.hearing_same]
-  have inStep := (Loop.whole_agree_framed noAnswers (count + 1) top).1
-    (encode L.carrier .bool stated)
-  have framedHears : ∃ next, (Loop.framed noAnswers (count + 1) top).hearing
-      (encode L.carrier .bool stated) = .hear next := by
-    simp only [Loop.framed, Interaction.seq, Block.enter, Interaction.inFrame, Block.roundsOf,
-      Interaction.iterate, Block.roundOf, roundInteraction_hearing, roundHearing, Hearing.bind,
-      Hearing.map]
-    exact ⟨_, rfl⟩
-  obtain ⟨next, hears⟩ := framedHears
-  unfold Interaction.InsideAt at inStep
-  rw [hears] at inStep
-  generalize (repeatedExport.interaction L (decode L.carrier) noAnswers [count + 1, top]).hearing
-    (encode L.carrier .bool stated) = hearing at inStep ⊢
-  cases inStep
+  rw [Generated.hearing_same, Loop.repeated_hearing_inTurn, Loop.inTurn_hearing,
+    Loop.roundsHearing, roundThen]
   exact ⟨_, rfl⟩
 
 /-- A process that asks only `receive` and `coin`, whose hearing hears a value first, performs a

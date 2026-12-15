@@ -10,18 +10,19 @@ public import Demonstrandum.Bridge.Restrict
 /-!
 # An entry opened: the programs that projection gives
 
-The scheme's hearer and decision are the programs that projection gives of the opening, with
-what they link that they do not reach taken away. At a registry whose readers read the scheme's
+The scheme's decision is the program that projection gives of the opening, with what it links
+that it does not reach taken away, and its hearer is the live program of the opening's public
+verifier, called at the claim. At a registry whose readers read the scheme's
 deployment with the reader of the tree provider, the scheme's verifier is the verifier in hand
 around them (`generated`, from `QuodLibrary.Tree.generated_providerInHand`), so the games of the
 scheme take a Boolean claim, bytes of a proof and the vector as the witness (`inputs`).
 
-Read at chunks, the hearer is the hearing of the opening (`hearing_same`), since it is the fold
-of the opening's hearer (`Demonstrandum.Source.hearing_code`); read as deciding, the decision
-gives what the decision fold of the opening gives (`deciding_same`, from
-`Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is fixed
-by the values heard before it (`kinds`), and it hears at most one commitment (`handlesAtMost`)
-and one value (`heardAtMost`).
+Read at chunks, the hearer is the hearing of the opening (`hearing_same`), since it is the run
+of the opening's public verifier (`Demonstrandum.Source.hearing_code`); read as deciding, the
+decision gives what the decision fold of the opening gives (`deciding_same`, from
+`Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is
+fixed by the values heard before it (`kinds`), and it hears at most one commitment
+(`handlesAtMost`) and one value (`heardAtMost`).
 
 The program of the speaking group, the prover, is the one that projection gives too
 (`speakerCode`, restricted as `speaker`): it sends the vector of its witness as the kind's oracle
@@ -39,9 +40,10 @@ open QuodSchemes.OpenedEntry.Protocol
 
 /-! ## The programs that projection gives -/
 
-/-- The program that hears the opening, as projection gives it. -/
-def hearerCode : Resolved :=
-  (openingLinked.program? vocabulary (.hear true)).get (by decide +kernel)
+/-- The hearer of the scheme: the live program of the opening's public verifier, called at the
+claim. -/
+def hearer : Resolved :=
+  (openingLinked.hearer? vocabulary).get (by decide +kernel)
 
 /-- The decision of the opening, as projection gives it. -/
 def decisionCode : Resolved :=
@@ -51,9 +53,8 @@ def decisionCode : Resolved :=
 def speakerCode : Resolved :=
   (openingLinked.program? vocabulary (.live [0])).get (by decide +kernel)
 
-/-- Projection gives the hearer of the opening. -/
-theorem hearerCode_projected :
-    openingLinked.program? vocabulary (.hear true) = some hearerCode :=
+/-- The opening has this hearer. -/
+theorem hearer_found : openingLinked.hearer? vocabulary = some hearer :=
   (Option.some_get _).symm
 
 /-- Projection gives the decision of the opening. -/
@@ -67,17 +68,12 @@ theorem speakerCode_projected :
 
 /- What projection gives is read through the equations above and decided by the kernel; the
 elaborator does not compute it. -/
-attribute [local irreducible] hearerCode decisionCode speakerCode
-
-theorem hearerCode_linked : hearerCode.linked vocabulary = true := by decide +kernel
+attribute [local irreducible] hearer decisionCode speakerCode
 
 theorem decisionCode_linked : decisionCode.linked vocabulary = true := by decide +kernel
 
-/-- The hearer of the scheme: the projected hearer, with what it links that it does not reach
-taken away. -/
-def hearer : Resolved := hearerCode.restrict
-
-/-- The decision of the scheme, restricted alike. -/
+/-- The decision of the scheme: the projected decision, with what it links that it does not
+reach taken away. -/
 def decision : Resolved := decisionCode.restrict
 
 /-- The program of the scheme's speaking group, restricted alike. -/
@@ -97,11 +93,10 @@ theorem decision_stopFree : decision.stopFree = true := by decide +kernel
 
 theorem relation_checked : relation.check = .ok () := by decide +kernel
 
-/-- The scheme's hearer is the projected hearer, restricted. -/
+/-- The scheme's hearer is the hearer of the opening. -/
 theorem heard : scheme.hearer vocabulary = some hearer := by
   simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, ResolvedDescription.roleProgram?, hearerCode_projected, Option.map_some,
-    hearer]
+    Option.bind_some, hearer_found]
 
 /-- The scheme's decision is the projected decision, restricted. -/
 theorem decided : scheme.decision vocabulary = some decision := by
@@ -188,10 +183,9 @@ variable {I : Interpretation vocabulary}
 theorem hearing_same (profile : Nat) (stated : El I.carrier .bool) :
     (namesOf I profile hearer decision [] .bool).hearing stated =
       openingHearing (heardChunk I profile) := by
-  show hearingOfBy I (heardChunk I profile) (meaning I hearerCode.restrict [] _) = _
-  rw [meaning_restrict_of_linked hearerCode hearerCode_linked]
-  exact (hearing_code (heardChunk I profile) openingExport.supported hearerCode_projected
-    (sizes := []) rfl stated).trans (opening_hearing _ _)
+  show hearingOfBy I (heardChunk I profile) (meaning I hearer [] _) = _
+  exact (hearing_code (heardChunk I profile) hearer_found (sizes := []) rfl _).trans
+    (opening_hearing _ _)
 
 /-- Read as deciding, the decision of the scheme gives what the decision fold of the opening
 gives, at every claim and transcript. -/

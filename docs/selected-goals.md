@@ -55,7 +55,7 @@ an oracle handler as a parameter.
    readers read.
 4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
    is admitted at a registry of deployments by a Boolean check: every stage
-   typed and erasing, a provider for exactly the kinds of oracle message that
+   typed with public verifiers that only hear, a provider for exactly the kinds of oracle message that
    the stages declare (each declared kind once, and no other),
    what the claim's hearer needs of its coins, read off its demand at the
    scheme's naturals, within the deployment (its widest block within the

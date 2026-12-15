@@ -1,25 +1,28 @@
 module
 
 public import Demonstrandum.Source.Supported
+import Demonstrandum.Bridge.Restrict
 
 /-!
-# The code of a description is the fold
+# The steps of a run, read as a hearing and as deciding
 
-Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing
-of the hearer's code follows the code statement by statement, and each construct of the code
-is the step of the fold: an operation of no argument is the value at its node, a branch the arm that
-the subject selects, a loop the rounds of the body read one by one, at a symbolic number of
-rounds (`rounds_map`), a call the hearing of what fills the slot. These are proved here
-against the interpreter.
+Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing of a run
+follows the run step by step: an operation of no argument is a heard or a drawn value at its
+node, a branch the arm that the subject selects, a loop the rounds of the body read one by one,
+at a symbolic number of rounds (`rounds_map`), a call the hearing of what fills the slot. These
+are proved here against the interpreter.
 
 Reading a process as deciding is a map of monads too (`decidingOf_bind`), and the
 decision's code is the decision fold step by step: a read of the transcript is its entry, a
 computation of every role is the action's meaning, a told check holds or the decision fails.
 
-What is owed is the induction that glues them (`hearing_code`, `decision_code`): the code binds
-values that the fold does not (the transcript of an arm, the state of a loop), so the two
-environments are related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds
-are packed into tuples.
+The hearer that the compiler gives is the hearing of the description (`hearing_code`): it is
+a call of the live program of the public verifiers (`eval_hearerCode`), whose meaning is their
+run (`Quod.Datum.ResolvedDescription.program_run`), at the claim. What is owed of the
+decision is the induction that glues the steps (`decision_code`): the code binds values that
+the fold does not (the transcript of an arm, the state of a loop), so the two environments are
+related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds are packed into
+tuples.
 -/
 
 namespace Demonstrandum.Source
@@ -106,22 +109,34 @@ theorem hearingOfBy_perform {α : Type} (read : Reader I Message) (operation : O
 
 /-! ## The steps of the tie -/
 
-/-- **A heard or drawn value**: the hearing of an operation of the code of no argument, and then
-the rest, is the fold's value at the node, and then the hearing of the rest with that value. It
-holds at every key: the reading of a node that neither hears nor draws is a rejection in both,
-and so is a node that does not stand. -/
-theorem hearing_node {α : Type} (place : Place I Message) (environment : Environment I)
-    (indices : List Nat) (values : List (Val I.carrier)) (key : OperationKey)
-    (statics : StaticArgs) (families : place.families = environment.families)
-    (rest : Val I.carrier → Process I α) :
-    hearingOfBy I place.read
-        (evalOperation I environment place.naturals indices values key statics [] >>= rest) =
-      (heardAt place indices key statics).bind fun value =>
-        hearingOfBy I place.read (rest value) := by
-  obtain ⟨read, naturals, known, children⟩ := place
-  dsimp only at families ⊢
-  subst families
-  unfold evalOperation heardAt nodeAt
+/-- The node of an operation of no argument at a key and statics, where a step of a run
+stands: the operation that the interpreter performs there (`Demonstrandum.evalOperation`), or
+none where it ends there instead (a size out of scope, an operation that the vocabulary does not
+admit). -/
+def nodeAt (families : List (List Nat → GroundTy)) (naturals indices : List Nat)
+    (key : OperationKey) (statics : StaticArgs) : Option (Operation I) :=
+  match (do
+      let sizes ← statics.naturals.mapM (sized naturals indices)
+      Operation.ofValues I key sizes
+        (statics.families.map (·.eval naturals families indices)) [] :
+      Except Ending (Operation I)) with
+  | .ok operation => some operation
+  | .error _ => none
+
+/-- **A heard or drawn value**: the hearing of an operation of no argument, and then the rest,
+is the reading of its node (`Demonstrandum.hearingAtBy`), and then the hearing of the rest with
+the value; a rejection where the node does not stand. It holds at every key: the reading of a
+node that neither hears nor draws is a rejection. -/
+theorem hearing_node {α : Type} (read : Reader I Message) (environment : Environment I)
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (key : OperationKey)
+    (statics : StaticArgs) (rest : Val I.carrier → Process I α) :
+    hearingOfBy I read
+        (evalOperation I environment naturals indices values key statics [] >>= rest) =
+      match nodeAt (I := I) environment.families naturals indices key statics with
+      | some operation => hearingAtBy I read operation fun reply =>
+        hearingOfBy I read (rest (encode I.carrier _ reply))
+      | none => .reject := by
+  unfold evalOperation nodeAt
   have same : ∀ (sizes : Except Ending (List Nat))
       (built : List Nat → List (Val I.carrier) → Except Ending (Operation I)),
       (do let given ← sizes; let found ← inScope (valuesAt values []); built given found) =
@@ -139,8 +154,7 @@ theorem hearing_node {α : Type} (place : Place I Message) (environment : Enviro
     rw [exit_bind]
     cases which <;> rfl
   | ok operation =>
-    rw [hearingOfBy_perform, hearingAtBy_bind]
-    rfl
+    rw [hearingOfBy_perform]
 
 /-- **Statements in order**: the hearing of a statement and then the rest. -/
 theorem hearing_sequence (read : Reader I Message) (environment : Environment I)
@@ -267,24 +281,175 @@ theorem deciding_rounds {σ : Type} (count : Nat) {ι : Fin count → Type}
   rounds_map (fun {_} => decidingOf I) (fun _ => rfl)
     (fun x f => decidingOf_bind x f) count body initial
 
-/-! ## Owed -/
+/-! ## The hearer -/
 
-set_option warn.sorry false in
-/-- On the class, the hearer that projection gives, at all the naturals of the description
-and a claim of the claim's type, read as a hearing at any reader of messages, is the hearing of
-the description: the fold of its hearer.
+/-- Computations of the empty tuple in turn bind as many empty tuples. -/
+theorem evalStatements_units (environment : Environment I) (naturals indices : List Nat)
+    (rest : List Statement) (result : Nat) :
+    (count : Nat) → (values : List (Val I.carrier)) →
+    evalStatements I environment naturals
+        (List.replicate count (.compute Core.unit (.tuple [])) ++ rest) result indices values =
+      evalStatements I environment naturals rest result indices
+        (List.replicate count (.tuple []) ++ values)
+  | 0, _ => rfl
+  | count + 1, values => by
+    rw [List.replicate_succ, List.cons_append, evalStatements_cons, evalStatement_compute]
+    change (pure (Val.tuple []) : Process I _) >>= _ = _
+    rw [pure_bind, evalStatements_units environment naturals indices rest result count,
+      List.replicate_succ', List.append_assoc]
+    rfl
 
-HOLE(source.hearing): an induction over the hearer relating the scope of its code
-(`Quod.Datum.HearerScope`) to the values of the fold, with the steps above at each construct:
-a node at `hearing_node`, a branch at `hearing_branch`, a loop at `hearing_rounds` with its
-rounds packed into tuples, and a call at `hearing_call` with the linked child's hearer. -/
+/-- The values at positions: the value at the first and the values at the others. -/
+theorem valuesAt_cons {α : Type} (values : List α) (position : Nat) (rest : List Nat) :
+    valuesAt values (position :: rest) =
+      match values[position]?, valuesAt values rest with
+      | some value, some others => some (value :: others)
+      | _, _ => none := by
+  rfl
+
+/-- The values at positions that all hold one value are as many of that value. -/
+theorem valuesAt_constant {α : Type} (values : List α) (item : α) :
+    (positions : List Nat) → (∀ position ∈ positions, values[position]? = some item) →
+    valuesAt values positions = some (List.replicate positions.length item)
+  | [], _ => rfl
+  | position :: rest, found => by
+    have others := valuesAt_constant values item rest fun position within =>
+      found position (List.mem_cons_of_mem _ within)
+    rw [valuesAt_cons, found position List.mem_cons_self, others]
+    rfl
+
+/-- The sizes that are written as literals are their values. -/
+theorem sized_literals (naturals indices : List Nat) : (values : List Nat) →
+    (values.map Size.literal).mapM (sized naturals indices) = .ok values
+  | [] => rfl
+  | value :: rest => by
+    rw [List.map_cons, List.mapM_cons, sized_literal, sized_literals naturals indices rest]
+    rfl
+
+/-- **The code of a hearer is a call of what fills its slot**, at the naturals and then the
+positions of the roles, the claim and a unit for each witness; of what the call gives, the
+first part. -/
+theorem eval_hearerCode (environment : Environment I) (callee : Meaning I)
+    (others : List (Meaning I)) (filled : environment.slots = callee :: others)
+    (vocabulary : Vocabulary) (held : v.holds vocabulary = true) (roles count : Nat)
+    (called : Signature) (claimType transcript : Ty) (sizes : List Nat)
+    (fits : sizes.length = called.naturals - roles) (claim : Val I.carrier) :
+    eval I environment (hearerCode vocabulary roles called count claimType transcript) sizes
+        [claim] =
+      callee (sizes ++ List.range roles) (claim :: List.replicate count (.tuple [])) >>=
+        fun value => orEnd (match value with
+          | .tuple items => inScope items[0]?
+          | _ => .error .fault) := by
+  have statics : ((List.range (called.naturals - roles)).map Size.parameter ++
+      (List.range roles).map Size.literal).mapM (sized sizes []) =
+        .ok (sizes ++ List.range roles) := by
+    rw [List.mapM_append, ← fits, sized_parameters, sized_literals]
+    rfl
+  have arguments : valuesAt (List.replicate count (Val.tuple []) ++ [claim])
+      (count :: List.range count) = some (claim :: List.replicate count (.tuple [])) := by
+    have units := valuesAt_constant (List.replicate count (Val.tuple []) ++ [claim])
+      (.tuple []) (List.range count) fun position within => by
+        have below := List.mem_range.mp within
+        rw [List.getElem?_append_left (by simpa using below)]
+        simp [below]
+    have last : (List.replicate count (Val.tuple []) ++ [claim])[count]? = some claim := by
+      simp
+    rw [valuesAt_cons, units, last, List.length_range]
+  have unfolded : eval I environment
+      (hearerCode vocabulary roles called count claimType transcript) sizes [claim] =
+        evalStatements I environment sizes
+          (List.replicate count (.compute Core.unit (.tuple [])) ++
+            [.call called.result 0
+              ((List.range (called.naturals - roles)).map Size.parameter ++
+                (List.range roles).map Size.literal) (count :: List.range count),
+              .compute transcript (.project 0 0)]) 0 [] [claim] := by
+    have checks : (v.holds vocabulary && sizes.length == called.naturals - roles &&
+        [claim].length == [claimType].length) = true := by
+      simp [held, fits]
+    change (if (v.holds vocabulary && sizes.length == called.naturals - roles &&
+        [claim].length == [claimType].length) = true then _ else _) = _
+    simp only [checks, ↓reduceIte]
+    change evalBody I environment sizes
+      (.mk ((List.range count).map (fun _ => .compute Core.unit (.tuple [])) ++ _) 0) [] _ = _
+    rw [evalBody_mk, List.map_const', List.length_range]
+    rfl
+  rw [unfolded, evalStatements_units, evalStatements_cons, evalStatement_call]
+  unfold callMeaning
+  rw [filled, statics, arguments]
+  change callee _ _ >>= _ = _
+  refine congrArg _ (funext fun value => ?_)
+  have projected : ∀ below : List (Val I.carrier),
+      evalExpression I environment sizes [] (value :: below) (.project 0 0) =
+        match value with
+        | .tuple items => inScope items[0]?
+        | _ => .error .fault := by
+    intro below
+    cases value <;> rfl
+  rw [evalStatements_cons, evalStatement_compute, projected]
+  have ends : ∀ (outcome : Except Ending (Val I.carrier)) (below : List (Val I.carrier)),
+      (orEnd outcome >>= fun first =>
+        evalStatements I environment sizes [] 0 [] (first :: below)) = orEnd outcome := by
+    intro outcome below
+    cases outcome with
+    | error which => exact exit_bind which _
+    | ok first => exact pure_bind _ _
+  exact ends _ _
+
+/-- **The hearer that the compiler gives is the hearing of the description.** At all the
+naturals of the description and a claim, the hearer of a linked description, read as a hearing
+at any reader of messages, is the hearing of the description: the hearer calls the live
+program of the public verifiers at the positions of the roles, the claim and no witness, the
+program means the run of their group (`Quod.Datum.ResolvedDescription.program_run`), and the
+run ends with its transcript first. -/
 theorem hearing_code {Message : Type} (read : Reader I Message) {root : ResolvedDescription}
-    {hearer : Resolved} (supported : Supported v root)
-    (projected : root.program? v (.hear true) = some hearer) {sizes : List Nat}
-    (sized : sizes.length = naturalsOf root) (claim : El I.carrier (claimType root sizes)) :
-    hearingOfBy I read (meaning I hearer sizes [encode I.carrier _ claim]) =
-      publicHearing I read root sizes (encode I.carrier _ claim) := by
-  sorry
+    {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}
+    (sized : sizes.length = naturalsOf root) (claim : Val I.carrier) :
+    hearingOfBy I read (meaning I hearer sizes [claim]) =
+      publicHearing I read root sizes claim := by
+  obtain ⟨_, live, program, built, checked⟩ := ResolvedDescription.hearer_spec found
+  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp program
+  have linked := Resolved.linked_of_checked full
+    (ResolvedDescription.program_spec.mp projected).2
+  have run := fun given values =>
+    (congrFun (congrFun (meaning_restrict_of_linked (I := I) full linked) given) values).trans
+      (ResolvedDescription.program_run (I := I) projected given values)
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  have signature := (Resolved.restrict_signature full).trans
+    (ResolvedDescription.program_signature projected)
+  unfold hearerOver at built
+  split at built
+  · rename_i claimType witnesses transcript _ _ parameters _
+    cases built
+    have count : witnesses.length = source.signature.verifiers.length := by
+      have lengths := congrArg List.length parameters
+      rw [signature] at lengths
+      simp only [Signature.atInstance, Request.signature, DescriptionSignature.program,
+        ResolvedDescription.source, List.length_map, List.length_cons,
+        RoleSet.inside_verifiers] at lengths
+      omega
+    have fits : sizes.length =
+        full.restrict.signature.naturals - source.signature.roles.length := by
+      rw [signature]
+      simp only [Signature.atInstance, Request.signature, DescriptionSignature.program]
+      simp only [naturalsOf] at sized
+      omega
+    have held : v.holds full.restrict.source.vocabulary = true := by
+      simp only [Resolved.checked, Bool.and_eq_true] at checked
+      exact checked.1.1.1.1
+    rw [meaning_mk, publicHearing_eq]
+    simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero,
+      ResolvedDescription.source]
+    simp only [ResolvedDescription.source] at run
+    rw [eval_hearerCode _ (fun given values => meaning I full.restrict given values) []
+      rfl _ held _ _ _ _ _ sizes fits claim]
+    rw [run, count, List.map_const',
+      ResolvedDescription.run_bind_congr _ _ _ _ _ (fun value => pure (wireOf value))
+        fun _ _ _ => rfl]
+    rw [hearingOfBy_bind, Hearing.map_eq_bind]
+    rfl
+  · cases built
+
+/-! ## Owed -/
 
 set_option warn.sorry false in
 /-- At all the naturals of a description, the decision that projection gives and the decision

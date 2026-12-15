@@ -59,8 +59,6 @@ def ProjectError.refusal : ProjectError → CheckError
   | .call _ => .scope "called description"
   | .results => .scope "results"
   | .untyped refusal => refusal
-  | .unheard refusal => refusal
-  | .readsClaim => .role "a call at a claim that the hearer does not hold, of a child that reads it"
 
 /-- Every reader has the value. Public readers include the observer with no roles. -/
 def Holders.covers (holders : Holders) : Holders → Bool

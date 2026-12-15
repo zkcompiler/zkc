@@ -274,7 +274,7 @@ def caller : Description :=
 def callerLinked : ResolvedDescription :=
   .mk caller 0 [] [] [] [] [(alone child, [])]
 
-/-! ## Outside the class -/
+/-! ## At the edge of the class -/
 
 /-- The verifier computes a value of its own before it draws. -/
 def ownStep : Description :=
@@ -282,7 +282,8 @@ def ownStep : Description :=
     [.send 0 .bool 1, .own 1 (.compute unit (.tuple [])), .coin 1 .bool,
       .shared (.compute unit (.tuple []))] [0, 0, 0]
 
-/-- A branch among everyone on a value computed by all, which the verifier does not hear. -/
+/-- A branch among everyone on a value computed by all, which the verifier computes as it
+hears; a description of the class. -/
 def computedBranch : Description :=
   described [prover, verifier] unit (.tuple [.variant [.tuple [], .tuple [.bool]]])
     [.shared (.compute .bool (.boolean true)),
