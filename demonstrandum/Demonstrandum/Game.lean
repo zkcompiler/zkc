@@ -51,6 +51,10 @@ structure Game where
   /-- The advantage of a player. -/
   advantage : (Input → OracleComp oracles Output) → ENNReal
 
+/-- The names of a game's classes, in the game's order. A budget is read at these names and at
+no other (`Game.within_names`). -/
+def Game.names (game : Game) : List Key := game.classes.map (·.1)
+
 /-- A player of a game: at an input, a computation over the game's oracles. -/
 abbrev Game.Player (game : Game) := game.Input → OracleComp game.oracles game.Output
 

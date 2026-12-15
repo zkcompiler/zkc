@@ -134,6 +134,45 @@ def coversError (naturals : List Nat) (classes : List Key) (reductions : Nat) : 
     coversError naturals classes reductions left && coversError naturals classes reductions right
   | .squareRoot inner => coversError naturals classes reductions inner
 
+/-- A count has a value at every budget and reads a budget at the listed classes only: each
+natural of it has a value at the scheme's naturals, also under a multiplier that is zero, and
+each class whose queries it counts is listed. -/
+def coversCount (naturals : List Nat) (classes : List Key) : Count → Bool
+  | .natural value => (value.eval? naturals []).isSome
+  | .queries counted => classes.contains counted
+  | .add left right | .mul left right =>
+    coversCount naturals classes left && coversCount naturals classes right
+
+/-- The counts that a reduction states of its solver, between the classes of the goal's game and
+the classes of the problem's game: no class is stated twice, each stated class is a class of the
+problem's game, and each count is covered at the classes of the goal's game. Of a class of the
+problem's game that is not stated, the solver asks nothing. -/
+def coversCounts (naturals : List Nat) (source target : List Key)
+    (counts : List (Key × Count)) : Bool :=
+  decide (counts.map (·.1)).Nodup &&
+    counts.all fun stated => target.contains stated.1 && coversCount naturals source stated.2
+
+/-- The counts of a constructed algorithm, its runs of the adversary and its calls of the code
+part, are covered at the classes of the goal's game. -/
+def coversConstructed (naturals : List Nat) (classes : List Key)
+    (constructed : Constructed Resolved) : Bool :=
+  coversCount naturals classes constructed.runs && coversCount naturals classes constructed.calls
+
+/-- A reduction is covered at the classes of the goal's game: the theory's registry has its
+generic part, the model has its problem, no two classes of the problem's game have one name, and
+the counts of its constructed algorithm and of its solver are covered. -/
+def coversReduction (naturals : List Nat) (source : List Key) (reduction : Reduction Resolved) :
+    Bool :=
+  genericKeys.contains reduction.construction.generic &&
+    (m.problem reduction.problem).any fun problem =>
+      decide problem.names.Nodup &&
+        coversConstructed naturals source reduction.construction &&
+        coversCounts naturals source problem.names reduction.counts
+
+/-- The names of the classes of a template's games at the model: the model's, and then the
+game's own (`Template.named`). -/
+def names (template : Template v) : List Key := m.classes.map (·.1) ++ template.ownClasses
+
 /-- Code that the model runs at the naturals: it is checked, it takes as many naturals, and its
 operations are among the model's services. -/
 def runsCode (statement : Bool) (naturals : List Nat) (code : Resolved) : Bool :=
@@ -145,10 +184,16 @@ template of the goal's property, and its preparation gives the pieces of the gam
 and the goal's constructed algorithm (`Template.prepare`), which decides every condition on the
 scheme and the algorithm: the calling convention, the setup, a key generation, a generic part
 and the port of its code part, and that a property that takes no algorithm is given none; the
-code that the game runs is code that the model runs, each at its naturals (`Template.code`); the
-goal's reductions name parts of the theory's registry and its problems are the model's; and the
-goal's error has a value, counting the model's classes and the game's own. A covered goal has a
-game at every budget, played by a player within it (`Demonstrandum.Model.game_of_covers`).
+code that the game runs is code that the model runs, each at its naturals (`Template.code`); no
+two classes of the game have one name, so a budget gives each class its own number; the counts
+of the goal's constructed algorithm are covered at the game's classes; each of the goal's
+reductions is covered (`Model.coversReduction`): it names a part of the theory's registry and a
+problem of the model, and what it states of its algorithm and of its solver reads the budget at
+the game's classes and names classes of the problem's game, each once; and the goal's error has
+a value, counting the game's classes. A covered goal has a game at every budget, played by a
+player within it (`Demonstrandum.Model.game_of_covers`), and each count that it states has a
+value at every budget, which a budget changes at the game's classes only
+(`Demonstrandum.Model.counts_of_covers`).
 
 Coverage does not fix that a reduction's solver exists: where a part applies between the face
 of the goal's game and the face of a problem is an equality of faces, which no check of data
@@ -165,11 +210,10 @@ noncomputable def covers (deployments : Deployments) (scheme : CheckedScheme)
     | none => false
     | some pieces =>
       (template.code pieces).all (fun code => m.runsCode code.statement code.naturals code.code) &&
-        goal.reductions.all (fun reduction =>
-          genericKeys.contains reduction.construction.generic &&
-            (m.problem reduction.problem).isSome) &&
-        coversError scheme.naturals (m.classes.map (·.1) ++ template.ownClasses)
-          goal.reductions.length goal.error
+        decide (m.names template).Nodup &&
+        goal.construction.all (coversConstructed scheme.naturals (m.names template)) &&
+        goal.reductions.all (m.coversReduction scheme.naturals (m.names template)) &&
+        coversError scheme.naturals (m.names template) goal.reductions.length goal.error
 
 end Model
 

@@ -265,8 +265,8 @@ theorem covered_complete (count top : Nat) :
     (template := completeness) (by simp [scheme, complete, property, Property.completeness])
     (completeness_prepared (scheme count top) (generated count top read) (proved count top read)
       rfl offline (proverInputs count top read))]
-  simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
-    List.cons_append, List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
+  simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.cons_append,
+    List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
     show (scheme count top).relation = relationR from rfl,
     show lineEntry purpose 0 1 1 hearer decision 2 [repeated.signature.claim,

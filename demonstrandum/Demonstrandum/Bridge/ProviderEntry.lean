@@ -122,7 +122,9 @@ noncomputable def toProvider {Claim Message : Type} {B : Type}
     translated a.handler () player input
 
 /-- The budget that the built player keeps to: the cells of the line at the charge of the line's
-hash, the queries of the primitive at the charge of its hash, and nothing else. -/
+hash, the queries of the primitive at the charge of its hash, and nothing else. It gives the two
+classes their two numbers where the primitive's class is apart from the line's cells; under one
+name it gives both the number of the line's cells. -/
 def counts (hashed : Key) (budget : Budget) : Budget :=
   fun key => if key = cells then budget a.lineCharge
     else if key = hashed then budget a.hashCharge else 0
@@ -176,7 +178,10 @@ proof, is accepted in the world of the primitive at the second cache, and whose 
 of the claim exactly where the claim read is valid: the built player keeps to the budget of the
 line's cells at the line's charge and the primitive's queries at its charge, and wins the
 non-interactive game of the compiled interaction, with the primitive answered by its random
-function from no query, at least as often.
+function from no query, at least as often. The class of the primitive's queries is apart from the
+class of the line's cells: under one name the budget that the built player keeps to gives the
+primitive's queries the number of the line's cells and not the number of the primitive's charge
+(`ProviderTable.counts`).
 
 HOLE(provider.entry): as the entry at a table of one service (`OracleTable.trivial_entry_le`):
 the game of soundness is won only where the verifier does not reject; the handler of the built
@@ -186,7 +191,7 @@ operation by the step of its service, so both games reach the same proof and cac
 each, by `reads` and `related`, the first game is won at most as often as the second, whose
 referee is the non-interactive game's at what the proof reads as. -/
 theorem ProviderTable.provider_entry_le
-    (drawing : Drawing CoinType Coin) (hashed : Key)
+    (drawing : Drawing CoinType Coin) (hashed : Key) (apart : hashed ≠ cells)
     (a : ProviderTable v X drawing.Seed A D) (installed : a.assembly.valid = true)
     (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
     (P : Provider (A →ₒ D) Plain Label CoinType Coin Position Reply Com Payload)
@@ -228,6 +233,7 @@ variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [Sample
 does not reject at most as often as an interaction compiled by a provider over the line is
 accepted, to the non-interactive game of that compiled interaction, with no loss. -/
 noncomputable def ProviderTable.providerEntry (drawing : Drawing CoinType Coin) (hashed : Key)
+    (apart : hashed ≠ cells)
     (a : ProviderTable v X drawing.Seed A D) (installed : a.assembly.valid = true)
     (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
     (P : Provider (A →ₒ D) Plain Label CoinType Coin Position Reply Com Payload)
@@ -250,7 +256,7 @@ noncomputable def ProviderTable.providerEntry (drawing : Drawing CoinType Coin) 
     Route (a.model.sound verify relation naturals claim proof witness)
       [P.nonInteractive most names line drawing (A →ₒ D).randomOracle ∅
         [(hashed, fun _ => true)] valid] :=
-  have law := a.provider_entry_le drawing hashed installed verify relation naturals claim proof
+  have law := a.provider_entry_le drawing hashed apart installed verify relation naturals claim proof
     witness P most names line valid read related reads
   Route.added ⟨a.toProvider read, a.counts hashed, law.1⟩ (fun _ => 0)
     fun budget player held => by

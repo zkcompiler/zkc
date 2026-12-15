@@ -705,4 +705,90 @@ example : Stated (⟨fun _ => some [], fun _ => some {withProblem}, properAt⟩ 
     ⟨[], [], []⟩ reduced ⟨0, Nat.zero_lt_one⟩ :=
   (stated_singleton_iff rfl).mpr ⟨by decide +kernel, by decide +kernel, reduced_holds⟩
 
+/-! ## What a reduction states of counts -/
+
+/-- A name that is a class of neither game. -/
+def unowned : Key := key% "unowned"
+
+/-- The name of a class of a problem's game. -/
+def asked : Key := key% "asked"
+
+/-- A problem of the face of the game of soundness with one class, of no query. -/
+noncomputable def counted : Game :=
+  { played with advantage := fun _ => 1, classes := [(asked, fun _ => false)] }
+
+/-- The model with that problem. -/
+noncomputable def withCounted : Model vocabulary :=
+  { install.model with problems := [(key% "problem", counted)] }
+
+/-- The reduced goal, stating the runs of the adversary and the counts of the solver. -/
+def stating (runs : Count) (counts : List (Key × Count)) : CheckedScheme :=
+  withGoal { reducedGoal with
+    reductions := [⟨⟨GenericPart.identityKey, deciding, runs, .natural (.literal 0)⟩,
+      key% "problem", counts⟩] }
+
+def once : Count := .natural (.literal 1)
+
+def seven : Count := .natural (.literal 7)
+
+/-- A count with no value: the natural under a multiplier that is zero has none. -/
+def unvalued : Count := .mul (.natural (.literal 0)) (.natural (.sub (.literal 2) (.literal 3)))
+
+def only : Fin (stating once []).goals.length := ⟨0, Nat.zero_lt_one⟩
+
+-- A count stated at the class of the problem's game is covered, and so is no count: of a class
+-- that is not stated the solver asks nothing.
+example : withCounted.covers properAt (stating once [(asked, once)]) only = true := by
+  decide +kernel
+example : withCounted.covers properAt (stating once []) only = true := by decide +kernel
+-- A count stated at a name that is not a class of the problem's game is refused: at the model
+-- whose problem has that class it is covered, and at the model whose problem has no class not.
+example : withCounted.covers properAt (stating once [(unowned, once)]) only = false := by
+  decide +kernel
+example : withProblem.covers properAt (stating once [(asked, once)]) only = false := by
+  decide +kernel
+-- A class stated twice is refused.
+example : withCounted.covers properAt (stating once [(asked, once), (asked, seven)]) only =
+    false := by decide +kernel
+-- Why: the budget of the solver reads the first of the two, so their order would change what
+-- the goal claims.
+example : (countsAt [] (fun _ => 0) [(asked, once), (asked, seven)]).map (· asked) = some 1 ∧
+    (countsAt [] (fun _ => 0) [(asked, seven), (asked, once)]).map (· asked) = some 7 := by
+  decide +kernel
+-- A count that reads the budget at a name that is not a class of the goal's game is refused, of
+-- the runs of the adversary and of the solver alike.
+example : withCounted.covers properAt (stating (.add once (.queries unowned)) []) only =
+    false := by decide +kernel
+example : withCounted.covers properAt (stating once [(asked, .queries unowned)]) only =
+    false := by decide +kernel
+-- A count with no value is refused, also where a multiplier of it is zero.
+example : withCounted.covers properAt (stating unvalued []) only = false := by decide +kernel
+example : countAt [] (fun _ => 0) unvalued = none := rfl
+-- A problem whose game has two classes of one name is refused: a budget has one number for the
+-- two.
+example : ({ install.model with problems := [(key% "problem", { counted with
+    classes := [(asked, fun _ => false), (asked, fun _ => true)] })] } : Model vocabulary).covers
+      properAt (stating once []) only = false := by decide +kernel
+
+/-- **Covered counts of a solver are a budget at every budget of the player**: one at the stated
+class, and nothing at every other name. -/
+example (budget : Budget) : ∃ counts, countsAt [] budget [(asked, once)] = some counts ∧
+    counts asked = 1 ∧ ∀ name, name ≠ asked → counts name = 0 := by
+  obtain ⟨value, total, -, stated, -, outside⟩ :=
+    Model.countsAt_of_covers (naturals := []) (source := []) (target := [asked])
+      (counts := [(asked, once)]) (by decide +kernel)
+  refine ⟨value budget, total budget, ?_, fun name other =>
+    outside budget name (by simpa using other)⟩
+  exact (Option.some.inj (stated budget (asked, once) (List.mem_singleton.mpr rfl))).symm
+
+/-- **What the covered goal states of counts**: its reduction's problem is the model's, and no two
+classes of the problem's game have one name. -/
+example : ∀ reduction ∈ (stating once [(asked, once)]).goals[only].reductions,
+    ∃ problem, withCounted.problem reduction.problem = some problem ∧ problem.names.Nodup := by
+  obtain ⟨_, -, -, -, -, reductions⟩ := withCounted.counts_of_covers (deployments := properAt)
+    (scheme := stating once [(asked, once)]) (position := only) (by decide +kernel)
+  intro reduction member
+  obtain ⟨problem, found, distinct, -⟩ := reductions reduction member
+  exact ⟨problem, found, distinct⟩
+
 end DemonstrandumTests.Statement.Admission
