@@ -6,13 +6,13 @@ public import Quod.Datum.Equality
 /-!
 # The generated programs of equal ratio
 
-Projection of the protocol gives three programs: the verifier's live program, which receives
-the proof, and which the hearer calls at the claim; the decision, which takes the proof out of
-the transcript and runs the check of a proof on it; and the prover's program, which draws, asks
-and says the proof. Each is written out here, and the kernel decides that projection gives it. The scheme's verifier and prover are the wrappers
-over them that the statement layer's reader of the transcript reads the deployment with no coin
-into, and the scheme is admitted at the registry of the statement layer's readers, which is the
-registry of its assembly.
+Projection of the protocol gives three programs: the verifier's live program, which receives the
+proof, and which the hearer calls at the claim; the decision, which takes the proof out of the
+transcript and runs the check of a proof on it; and the prover's program, which draws, asks and
+says the proof. Each is written out here, and the kernel decides that projection gives it. The
+scheme's verifier and prover are the wrappers over them that the statement layer's reader of the
+transcript reads the deployment with no coin into, and the scheme is admitted at the registry of
+the statement layer's readers, which is the registry of its assembly.
 -/
 
 namespace QuodSchemes.EqualRatio

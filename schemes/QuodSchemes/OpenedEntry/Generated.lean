@@ -18,11 +18,11 @@ around them (`generated`, from `QuodLibrary.Tree.generated_providerInHand`), so 
 scheme take a Boolean claim, bytes of a proof and the vector as the witness (`inputs`).
 
 Read at chunks, the hearer is the hearing of the opening (`hearing_same`), since it is the run
-of the opening's public verifier (`Demonstrandum.Source.hearing_code`); read as deciding, the decision
-gives what the decision fold of the opening gives (`deciding_same`, from
-`Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is fixed
-by the values heard before it (`kinds`), and it hears at most one commitment (`handlesAtMost`)
-and one value (`heardAtMost`).
+of the opening's public verifier (`Demonstrandum.Source.hearing_code`); read as deciding, the
+decision gives what the decision fold of the opening gives (`deciding_same`, from
+`Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is
+fixed by the values heard before it (`kinds`), and it hears at most one commitment
+(`handlesAtMost`) and one value (`heardAtMost`).
 
 The program of the speaking group, the prover, is the one that projection gives too
 (`speakerCode`, restricted as `speaker`): it sends the vector of its witness as the kind's oracle

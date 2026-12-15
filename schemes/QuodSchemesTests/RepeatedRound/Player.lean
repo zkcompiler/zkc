@@ -20,8 +20,9 @@ of one half (`bounded_two`). The proof is written by hand in the frames that the
 parses: a chunk per round, the length one and the byte zero.
 
 The run of the verifier is the acceptance of the line from the empty cache
-(`QuodLibrary.Transport.lineEntry_reads`); the kernel computes the hearing over chunks and the
-decision at the transcripts that it reaches, so no tie of projection is used. At each round the
+(`QuodLibrary.Transport.lineEntry_reads`); the kernel computes the hearing over chunks, at each
+coin since the hearer computes the round's check live, and the decision at the transcripts that it
+reaches, so no tie of projection is used. At each round the
 line hears the chunk, asks the random function once at the cell after the chunks heard so far,
 and draws the coin from the byte of the one slot of the seed, cut to two bits; every byte gives a
 coin, and a fourth of them give `0`. The line writes its cells injectively, so at two rounds the
@@ -34,11 +35,12 @@ admits. So the advantages rest on one hole, the law that code which that check a
 template gives rest on none.
 
 The control is a round at fault: its check compares the bytes of the value said with themselves,
-so every round passes. The variant is checked and admitted, its hearer is the scheme's, and the
-same player wins its game always, at one round and at two (`faulty_advantage`,
-`faulty_advantage_two`), so the statement of the goal of soundness with the scheme's error is
-false for it (`faulty_refuted`, `faulty_refuted_two`). At two rounds that error is one half, which
-the scheme's own player stays below. -/
+so every round passes. The variant is checked and admitted. Its hearer is not the scheme's, since
+the hearer runs the round's check live, but it hears the same chunks and draws the same coins
+(`faulty_hears_zero`, `faulty_hears_two_second`), and the same player wins its game always, at one
+round and at two (`faulty_advantage`, `faulty_advantage_two`), so the statement of the goal of
+soundness with the scheme's error is false for it (`faulty_refuted`, `faulty_refuted_two`). At two
+rounds that error is one half, which the scheme's own player stays below. -/
 
 namespace QuodSchemesTests.RepeatedRound.Player
 
@@ -46,7 +48,7 @@ open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleS
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
 open QuodSchemes.RepeatedRound.Generated (hearer decision decision_checked decision_keys)
 
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearerCode
+attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
   QuodSchemes.RepeatedRound.Generated.decisionCode
 
 /-- The interpretation of the scheme's assembly, at its table. -/
@@ -134,10 +136,30 @@ def firstHeard {Message CoinType : Type} {Coin : CoinType → Type} {Transcript 
   | .hear next => next
   | _ => fun _ => .reject
 
-/-- The hearing over chunks of the scheme's hearer at the false claim, at one round and the size
+/-- The hearing over chunks of a hearer at the false claim, at a count of rounds and the size
 four. -/
-abbrev falseHearing :=
-  (chunkInteraction L 0 hearer decision [1, 3] .bool).hearing false
+abbrev hearingOf (count : Nat) (hears : Resolved) :=
+  (chunkInteraction L 0 hears decision [count, 3] .bool).hearing false
+
+/-- The hearing over chunks of the scheme's hearer at the false claim, at one round. -/
+abbrev falseHearing := hearingOf 1 hearer
+
+/-- What a hearing does after a coin below the size four, where it draws one. -/
+def afterCoin {Message Transcript : Type} :
+    Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript → CoinOf L four →
+      Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript
+  | .coin type next, drawn => if same : four = type then next (same ▸ drawn) else .reject
+  | _, _ => .reject
+
+/-- A hearing that draws a coin below the size four goes on at each coin as it does after it. The
+kernel computes the hearing at each coin: what the hearer does after a coin depends on the check
+of the round at that coin. -/
+theorem drawn_each {Message Transcript : Type}
+    {hearing : Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript}
+    {ends : CoinOf L four → Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript}
+    (draws : hearing = .coin four (afterCoin hearing))
+    (each : ∀ drawn, afterCoin hearing drawn = ends drawn) : hearing = .coin four ends :=
+  draws.trans (congrArg _ (funext each))
 
 /-- The scheme's hearer hears a chunk first. -/
 theorem hears_first : falseHearing = .hear (firstHeard (falseHearing)) := by
@@ -147,18 +169,28 @@ theorem hears_first : falseHearing = .hear (firstHeard (falseHearing)) := by
 transcript of the value said and the coin. -/
 theorem hears_zero :
     firstHeard (falseHearing) zero = .coin four fun drawn => .done (heardWith drawn) := by
-  kernel_rfl
+  refine drawn_each (by kernel_rfl) fun drawn => ?_
+  obtain ⟨value, below⟩ := drawn
+  rcases value with _ | _ | _ | _ | value
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · exact absurd below (by rw [challengeSize_eq]; omega)
 
-/-- The replay of the chunk of the value `0` along the scheme's hearer draws the coin of one block
-from the seed of the cell after that chunk. -/
+/-- The replay of the chunk of the value `0` along a hearing that hears it and draws one coin
+below the size draws the coin of one block from the seed of the cell after that chunk. -/
 theorem replay_zero {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
     (draw : Nat → (type : CoinTypeOf vocabulary) → Seed → Option (CoinOf L type))
-    (cell : List (List UInt8) → m Seed) :
-    replay draw cell (falseHearing) [] [zero] =
+    (cell : List (List UInt8) → m Seed)
+    {hearing : Hearing (List UInt8) (CoinTypeOf vocabulary) (CoinOf L) (Val L.carrier)}
+    (first : hearing = .hear (firstHeard hearing))
+    (zeroed : firstHeard hearing zero = .coin four fun drawn => .done (heardWith drawn)) :
+    replay draw cell hearing [] [zero] =
       (fun seed => (draw 0 four seed).map fun drawn =>
         ([.heard zero, .coin four drawn], heardWith drawn)) <$> cell [zero] := by
-  rw [hears_first]
-  simp only [replay, settle, pure_bind, List.nil_append, hears_zero, map_eq_bind_pure_comp,
+  rw [first]
+  simp only [replay, settle, pure_bind, List.nil_append, zeroed, map_eq_bind_pure_comp,
     bind_assoc]
   refine bind_congr fun seed => ?_
   simp only [Function.comp_apply, pure_bind, Hearing.blockFrom]
@@ -224,15 +256,15 @@ theorem chance : Pr{let seed ← $ᵗ (Seed 1 1)}[(cut (seed 0 0)).val = 0] = 1 
 
 /-! ## The game at a decision -/
 
-/-- The verifier that the line's reader gives around the scheme's hearer and a decision. -/
-abbrev verifierWith (decides : Resolved) : Resolved :=
-  lineEntry purpose 0 1 1 hearer decides 2
+/-- The verifier that the line's reader gives around a hearer and a decision. -/
+abbrev verifierWith (hears decides : Resolved) : Resolved :=
+  lineEntry purpose 0 1 1 hears decides 2
     [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
 
 /-- The game of soundness at a count of rounds and the size four, at that verifier and the
 scheme's relation, in the model of the assembly's table. -/
-noncomputable abbrev gameWith (count : Nat) (decides : Resolved) : Game :=
-  table.model.sound (verifierWith decides) relationR [count, 3] .bool .bytes
+noncomputable abbrev gameWith (count : Nat) (hears decides : Resolved) : Game :=
+  table.model.sound (verifierWith hears decides) relationR [count, 3] .bool .bytes
     (.bounded (challengeSize 3))
 
 /-- The proof of one chunk, the value `0`, written by hand in the frames that the reader parses:
@@ -251,12 +283,12 @@ def givenWith (bytes : ByteArray) : ElAll L.carrier [.bytes, .bool, .bytes] :=
 abbrev given := givenWith proof
 
 /-- The player: it asks nothing and gives the false claim with a proof. -/
-noncomputable def fixedWith (count : Nat) (decides : Resolved) (bytes : ByteArray) :
-    (gameWith count decides).Player := fun _ => pure (givenWith bytes)
+noncomputable def fixedWith (count : Nat) (hears decides : Resolved) (bytes : ByteArray) :
+    (gameWith count hears decides).Player := fun _ => pure (givenWith bytes)
 
 /-- The player asks nothing. -/
-theorem fixed_free (count : Nat) (decides : Resolved) (bytes : ByteArray) :
-    (gameWith count decides).within (fun _ => 0) (fixedWith count decides bytes) :=
+theorem fixed_free (count : Nat) (hears decides : Resolved) (bytes : ByteArray) :
+    (gameWith count hears decides).within (fun _ => 0) (fixedWith count hears decides bytes) :=
   fun _ _ _ => isQueryBoundP_pure _ _ _
 
 /-- No witness is in the relation with the false claim. -/
@@ -279,37 +311,48 @@ theorem decides_of_checked (count : Nat) {decides : Resolved}
       [encode L.carrier .bool stated, transcript]
     rwa [quiet] at bound)
 
-/-- The line of the game at a decision, at a count of rounds: the line over chunks of the scheme's
-hearer and the decision, the drawing of slots with the ratio infinity, and the cells of the line's
-root at those naturals. -/
-noncomputable abbrev lineWith (count : Nat) (decides : Resolved) (bytes : ByteArray) :
+/-- The line of the game at a hearer and a decision, at a count of rounds: the line over chunks
+of the two, the drawing of slots with the ratio infinity, and the cells of the line's root at
+those naturals. -/
+noncomputable abbrev lineWith (count : Nat) (hears decides : Resolved) (bytes : ByteArray) :
     ProbComp Bool :=
-  lineAccepts ((chunkInteraction L 0 hearer decides [count, 3] .bool).comap Prod.snd)
+  lineAccepts ((chunkInteraction L 0 hears decides [count, 3] .bool).comap Prod.snd)
     ⟨Seed 1 1, lineDraw L 1 1, ⊤, fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing⟩
-    (taggedLine L (lineRoot purpose 0 1 1 hearer decides 2 [repeated.signature.claim,
+    (taggedLine L (lineRoot purpose 0 1 1 hears decides 2 [repeated.signature.claim,
       repeated.signature.transcript, repeated.signature.output] []) 0 [count, 3] .bool)
     (taggedRead L .bool (givenWith bytes)) ∅
 
-/-- **The advantage of the player** at the game of a checked decision that performs nothing, at a
-verifier that is total: the chance that the line accepts what it gives. The run of the verifier
-is the acceptance of the line (`QuodLibrary.Transport.lineEntry_reads`), from the empty cache, at
-the drawing of slots with the ratio infinity. -/
-theorem advantage_line (count : Nat) (bytes : ByteArray) {decides : Resolved}
-    (checked : decides.checked vocabulary false = true)
+/-- A hearer that the line takes at a count of rounds: it asks only `receive` and `coin`, and it
+ends with a verdict on every path. -/
+def Heard (count : Nat) (hears : Resolved) : Prop :=
+  (∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
+      (meaning L hears [count, 3] [encode L.carrier .bool stated])) ∧
+    ∀ stated, EndsByVerdict (meaning L hears [count, 3] [encode L.carrier .bool stated])
+
+/-- The scheme's hearer is one that the line takes. -/
+theorem hearer_heard (count : Nat) : Heard count hearer :=
+  ⟨Generated.only count 3, Generated.total count 3⟩
+
+/-- **The advantage of the player** at the game of a hearer that the line takes and a checked
+decision that performs nothing, at a verifier that is total: the chance that the line accepts
+what it gives. The run of the verifier is the acceptance of the line
+(`QuodLibrary.Transport.lineEntry_reads`), from the empty cache, at the drawing of slots with the
+ratio infinity. -/
+theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolved}
+    (heard : Heard count hears) (checked : decides.checked vocabulary false = true)
     (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith decides) [count, 3] .bool .bytes) :
-    (gameWith count decides).advantage (fixedWith count decides bytes) =
-      Pr{let won ← lineWith count decides bytes}[won = true] := by
-  have reads : (notRejected <$> table.model.runs (verifierWith decides) [count, 3]
+    (total : table.model.total (verifierWith hears decides) [count, 3] .bool .bytes) :
+    (gameWith count hears decides).advantage (fixedWith count hears decides bytes) =
+      Pr{let won ← lineWith count hears decides bytes}[won = true] := by
+  have reads : (notRejected <$> table.model.runs (verifierWith hears decides) [count, 3]
         (encodeAll L.carrier _ (givenWith bytes))).run' (table.state ∅) =
-      lineWith count decides bytes := lineEntry_reads table
+      lineWith count hears decides bytes := lineEntry_reads table
     (lineTable_installs table found rfl assembly_valid (List.mem_singleton_self _)) ⊤
-    (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hearer decides
+    (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hears decides
     [count, 3] repeated.signature.claim repeated.signature.transcript repeated.signature.output
-    .bool rfl (Generated.only count 3) (Generated.total count 3)
-    (decides_of_checked count checked quiet) (givenWith bytes) ∅
+    .bool rfl heard.1 heard.2 (decides_of_checked count checked quiet) (givenWith bytes) ∅
   rw [table.model.sound_eq_unrejected_of_total total]
-  refine (Game.search_advantage _ _ _ _ _ (fixedWith count decides bytes)).trans ?_
+  refine (Game.search_advantage _ _ _ _ _ (fixedWith count hears decides bytes)).trans ?_
   unfold fixedWith
   erw [simulateQ_pure, StateT.run_pure, pure_bind]
   have claimed : (givenWith bytes).2.1 = false := rfl
@@ -322,27 +365,31 @@ theorem advantage_line (count : Nat) (bytes : ByteArray) {decides : Resolved}
 /-- The cache of the line before any cell is drawn holds no cell. -/
 theorem fresh : ∀ line, (∅ : (ByteArray →ₒ Seed 1 1).QueryCache) line = none := fun _ => rfl
 
-/-- The advantage at one round: the chance that the coin from a uniform seed is one at whose
-transcript the decision does not reject. -/
-theorem advantage_with {decides : Resolved} (checked : decides.checked vocabulary false = true)
+/-- The advantage at one round, at a hearer that hears the chunk of the value `0` and then draws
+one coin below the size: the chance that the coin from a uniform seed is one at whose transcript
+the decision does not reject. -/
+theorem advantage_with {hears decides : Resolved} (heard : Heard 1 hears)
+    (first : hearingOf 1 hears = .hear (firstHeard (hearingOf 1 hears)))
+    (zeroed : firstHeard (hearingOf 1 hears) zero = .coin four fun drawn => .done (heardWith drawn))
+    (checked : decides.checked vocabulary false = true)
     (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith decides) [1, 3] .bool .bytes)
+    (total : table.model.total (verifierWith hears decides) [1, 3] .bool .bytes)
     (accepted : CoinOf L four → Prop)
     (accepts : ∀ drawn,
       meaning L decides [1, 3] [.bool false, heardWith drawn] ≠ exit .reject ↔ accepted drawn) :
-    (gameWith 1 decides).advantage (fixedWith 1 decides proof) =
+    (gameWith 1 hears decides).advantage (fixedWith 1 hears decides proof) =
       Pr{let seed ← $ᵗ (Seed 1 1)}[accepted (cut (seed 0 0))] := by
-  refine (advantage_line 1 proof checked quiet total).trans ?_
+  refine (advantage_line 1 proof heard checked quiet total).trans ?_
   have proved : given.2.2.1 = proof := rfl
   have hearing : (Interaction.comap Prod.snd
-      (chunkInteraction L 0 hearer decides [1, 3] .bool)).hearing
-        (given.1.data.toList, given.2.1) = falseHearing := rfl
+      (chunkInteraction L 0 hears decides [1, 3] .bool)).hearing
+        (given.1.data.toList, given.2.1) = hearingOf 1 hears := rfl
   have lineAccepted : ∀ drawn, (Interaction.comap Prod.snd
-      (chunkInteraction L 0 hearer decides [1, 3] .bool)).accepts
+      (chunkInteraction L 0 hears decides [1, 3] .bool)).accepts
         (given.1.data.toList, given.2.1) (heardWith drawn) () ↔ accepted drawn :=
     fun drawn => accepts drawn
-  simp only [lineWith, lineAccepts, taggedRead, proved, proof_parsed, hearing, replay_zero,
-    StateT.run_map, Functor.map_map]
+  simp only [lineWith, lineAccepts, taggedRead, proved, proof_parsed, hearing,
+    replay_zero _ _ first zeroed, StateT.run_map, Functor.map_map]
   erw [QueryImpl.withCaching_run_none _ (fresh _), uniformSampleImpl_apply, prEvent_map]
   simp only [draw_four, Option.map_some]
   exact congrArg (fun event => Pr{let seed ← $ᵗ (Seed 1 1)}[event seed])
@@ -352,13 +399,13 @@ theorem advantage_with {decides : Resolved} (checked : decides.checked vocabular
 /-! ## The player of the scheme's game -/
 
 /-- The game of soundness of the scheme at one round and the size four. -/
-noncomputable abbrev game : Game := gameWith 1 decision
+noncomputable abbrev game : Game := gameWith 1 hearer decision
 
 /-- The player of the scheme's game. -/
-noncomputable abbrev fixed : game.Player := fixedWith 1 decision proof
+noncomputable abbrev fixed : game.Player := fixedWith 1 hearer decision proof
 
 -- The scheme's game is at the installation's generated verifier.
-example : verifierWith decision = verifierCode := rfl
+example : verifierWith hearer decision = verifierCode := rfl
 
 /-- **The template gives the game**: the theory's template of soundness at the scheme, at one
 round and the size four and at every budget, is the game of the generated verifier and the
@@ -370,19 +417,20 @@ theorem plays (budget : Budget) :
     (Generated.inputs 1 3 read) budget
 
 /-- The generated verifier is total: the check of totality admits it. -/
-theorem verifier_total : table.model.total (verifierWith decision) [1, 3] .bool .bytes :=
+theorem verifier_total : table.model.total (verifierWith hearer decision) [1, 3] .bool .bytes :=
   table.model.total_of_stopFree _ [1, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
     (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
 
 /-- **The player wins with one chance in four.** -/
 theorem fixed_advantage : game.advantage fixed = 1 / 4 :=
-  (advantage_with decision_checked decision_keys verifier_total _ decision_accepts).trans chance
+  (advantage_with (hearer_heard 1) hears_first hears_zero decision_checked decision_keys
+    verifier_total _ decision_accepts).trans chance
 
 /-- **The stated bound is attained**: the player asks nothing, and the goal's error at no query
 and one round is its advantage. -/
 theorem attained : game.within (fun _ => 0) fixed ∧
     errorAt [1, 3] (fun _ => 0) [] goal.error = some (game.advantage fixed) := by
-  refine ⟨fixed_free 1 decision proof, ?_⟩
+  refine ⟨fixed_free 1 hearer decision proof, ?_⟩
   rw [fixed_advantage]
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
 
@@ -434,14 +482,54 @@ theorem faultyDecision_checked : faultyDecision.checked vocabulary false = true 
 
 theorem faultyDecision_keys : faultyDecision.signature.interface.keys = [] := by decide +kernel
 
-/-- The hearer of the variant is the scheme's: what it links that it does not reach is taken
-away. -/
+/-- The hearer of the loop at fault: the live program of its public verifier, called at the
+claim. -/
+def faultyHearer : Resolved :=
+  (faultyLoop.hearer? vocabulary).get (by decide +kernel)
+
+theorem faultyHearer_found : faultyLoop.hearer? vocabulary = some faultyHearer :=
+  (Option.some_get _).symm
+
+attribute [local irreducible] faultyHearer
+
+-- The control: the variant's hearer is not the scheme's. The hearer runs the round's check live,
+-- and the variant's check is another.
+example : faultyLoop.hearer? vocabulary ≠ repeatedLinked.hearer? vocabulary := by decide +kernel
+
+theorem faultyHearer_checked : faultyHearer.checked vocabulary false = true := by decide +kernel
+
+theorem faultyHearer_stopFree : faultyHearer.stopFree = true := by decide +kernel
+
+theorem faultyHearer_keys :
+    faultyHearer.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key] := by
+  decide +kernel
+
+theorem faultyHearer_shape :
+    faultyHearer.signature.naturals = 2 ∧ faultyHearer.signature.parameters = [.bool] := by
+  decide +kernel
+
+/-- A claim reads at the parameters of the variant's hearer. -/
+theorem faultyHearer_reads (count : Nat) (stated : El L.carrier .bool) :
+    ReadsAll L (groundAll [count, 3] [] [] faultyHearer.signature.parameters)
+      [encode L.carrier .bool stated] := by
+  rw [faultyHearer_shape.2]
+  exact (readsAll_cons L).mpr ⟨reads_encode L _ _, rfl⟩
+
+/-- The variant's hearer is one that the line takes: it is checked, asks only `receive` and
+`coin`, and cannot stop. -/
+theorem faultyHearer_heard (count : Nat) : Heard count faultyHearer :=
+  ⟨fun _ => (Effects.of_checked L false faultyHearer faultyHearer_checked [count, 3] _).mono
+      faultyHearer_keys,
+    fun stated => endsByVerdict_of_safe
+      (meaning_safe L false faultyHearer faultyHearer_checked [count, 3] _
+        faultyHearer_shape.1.symm (faultyHearer_reads count stated))
+      (meaning_neverStops L false faultyHearer faultyHearer_checked faultyHearer_stopFree
+        [count, 3] _ faultyHearer_shape.1.symm (faultyHearer_reads count stated))⟩
+
 theorem faulty_heard (count top : Nat) :
-    (faulty count top).hearer vocabulary = some Generated.hearer := by
-  have restricted : (faultyLoop.program? vocabulary (.hear true)).map Resolved.restrict =
-      some Generated.hearer := by kernel_rfl
-  simpa only [CheckedScheme.hearer, CheckedScheme.claimStage, faulty, List.getLast?_singleton,
-    Option.bind_some, ResolvedDescription.roleProgram?] using restricted
+    (faulty count top).hearer vocabulary = some faultyHearer := by
+  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, faulty, List.getLast?_singleton,
+    Option.bind_some, faultyHearer_found]
 
 theorem faulty_decided (count top : Nat) :
     (faulty count top).decision vocabulary = some faultyDecision := by
@@ -449,11 +537,11 @@ theorem faulty_decided (count top : Nat) :
     Option.bind_some, ResolvedDescription.roleProgram?, faultyDecisionCode_projected,
     Option.map_some, faultyDecision]
 
-/-- The variant's verifier is the wrapper of the line around the scheme's hearer and the
-decision at fault. -/
+/-- The variant's verifier is the wrapper of the line around its hearer and the decision at
+fault. -/
 theorem faulty_generated (count top : Nat) :
     (faulty count top).verifier vocabulary table.assembly.deployments =
-      some (verifierWith faultyDecision) := by
+      some (verifierWith faultyHearer faultyDecision) := by
   unfold CheckedScheme.verifier Deployments.verifier
   rw [faulty_heard, faulty_decided]
   simp only [show (faulty count top).deployment = lineDeployment purpose 0 1 1 from rfl]
@@ -469,11 +557,12 @@ theorem faulty_inputs (count top : Nat) :
 /-- The template of soundness at the variant gives the game of its verifier. -/
 theorem faulty_plays (count : Nat) (budget : Budget) :
     soundness.play table.assembly.deployments table.model (faulty count 3) none budget =
-      some (gameWith count faultyDecision) :=
+      some (gameWith count faultyHearer faultyDecision) :=
   soundness_of_generated table.model (faulty count 3) (faulty_generated count 3) rfl
     (faulty_inputs count 3) budget
 
-theorem faulty_total : table.model.total (verifierWith faultyDecision) [1, 3] .bool .bytes :=
+theorem faulty_total :
+    table.model.total (verifierWith faultyHearer faultyDecision) [1, 3] .bool .bytes :=
   table.model.total_of_stopFree _ [1, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
     (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
 
@@ -491,17 +580,39 @@ theorem faulty_accepts (drawn : CoinOf L four) :
     · exact absurd below (by rw [challengeSize_eq]; omega)
   exact iff_true_intro (stands_of_value (accepted drawn))
 
+/-- The variant's hearer hears a chunk first. -/
+theorem faulty_hears_first :
+    hearingOf 1 faultyHearer = .hear (firstHeard (hearingOf 1 faultyHearer)) := by
+  kernel_rfl
+
+/-- At the chunk of the value `0`, the variant's hearer draws one coin below the size and ends
+with the transcript of the value said and the coin, as the scheme's does. -/
+theorem faulty_hears_zero :
+    firstHeard (hearingOf 1 faultyHearer) zero =
+      .coin four fun drawn => .done (heardWith drawn) := by
+  refine drawn_each (by kernel_rfl) fun drawn => ?_
+  obtain ⟨value, below⟩ := drawn
+  rcases value with _ | _ | _ | _ | value
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · exact absurd below (by rw [challengeSize_eq]; omega)
+
 /-- **The player wins the variant's game always.** -/
 theorem faulty_advantage :
-    (gameWith 1 faultyDecision).advantage (fixedWith 1 faultyDecision proof) = 1 :=
-  (advantage_with faultyDecision_checked faultyDecision_keys faulty_total _ faulty_accepts).trans
+    (gameWith 1 faultyHearer faultyDecision).advantage
+      (fixedWith 1 faultyHearer faultyDecision proof) = 1 :=
+  (advantage_with (faultyHearer_heard 1) faulty_hears_first faulty_hears_zero
+    faultyDecision_checked faultyDecision_keys faulty_total _ faulty_accepts).trans
     ((SampleableType.prEvent_uniformSample_eq_one_iff _).mpr fun _ => trivial)
 
 /-- The statement of the goal of soundness with the scheme's error is false for the variant at a
 count of rounds where a player that asks nothing wins its game always and the goal's error at no
 query is below one. -/
 theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
-    (wins : (gameWith count faultyDecision).advantage (fixedWith count faultyDecision bytes) = 1)
+    (wins : (gameWith count faultyHearer faultyDecision).advantage
+      (fixedWith count faultyHearer faultyDecision bytes) = 1)
     (error : errorAt [count, 3] (fun _ => 0) [] goal.error = some bound) (small : bound < 1) :
     ¬ GoalStatement table.assembly.deployments table.model (faulty count 3)
       ⟨0, Nat.zero_lt_two⟩ := by
@@ -516,7 +627,8 @@ theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
   rw [faulty_plays] at plays'
   obtain rfl := Option.some.inj plays'
   obtain ⟨solved, built, -, stated, valued, below⟩ :=
-    players (fixedWith count faultyDecision bytes) (fixed_free count faultyDecision bytes)
+    players (fixedWith count faultyHearer faultyDecision bytes)
+      (fixed_free count faultyHearer faultyDecision bytes)
   change List.mapM _ [] = some solved at built
   obtain rfl : [] = solved := Option.some.inj built
   change errorAt [count, 3] (fun _ => 0) [] goal.error = some stated at valued
@@ -540,21 +652,16 @@ def heardTwo (first second : CoinOf L four) : Val L.carrier :=
   .tuple [.sequence #[.tuple [.tuple [.nat 0, .nat first.val]],
     .tuple [.tuple [.nat 0, .nat second.val]]]]
 
-/-- What a hearing does after a coin below the size four, where it draws one. -/
-def afterCoin {Message Transcript : Type} :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript → CoinOf L four →
-      Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Transcript
-  | .coin type next, drawn => if same : four = type then next (same ▸ drawn) else .reject
-  | _, _ => .reject
-
 /-- The hearing over chunks of the scheme's hearer at the false claim, at two rounds and the size
 four. -/
-abbrev twoHearing :=
-  (chunkInteraction L 0 hearer decision [2, 3] .bool).hearing false
+abbrev twoHearing := hearingOf 2 hearer
 
-/-- The hearing of the second round, after the chunk of the value `0` and the first coin. -/
-def secondHearing (first : CoinOf L four) :=
-  firstHeard (afterCoin (firstHeard twoHearing zero) first)
+/-- The hearing of the second round of a hearing, after the chunk of the value `0` and the first
+coin. -/
+def secondOf {Transcript : Type}
+    (hearing : Hearing (List UInt8) (CoinTypeOf vocabulary) (CoinOf L) Transcript)
+    (first : CoinOf L four) :=
+  firstHeard (afterCoin (firstHeard hearing zero) first)
 
 /-- The scheme's hearer at two rounds hears a chunk first. -/
 theorem hears_two_first : twoHearing = .hear (firstHeard twoHearing) := by
@@ -562,30 +669,51 @@ theorem hears_two_first : twoHearing = .hear (firstHeard twoHearing) := by
 
 /-- At the chunk of the value `0`, the hearer draws the first coin and hears again. -/
 theorem hears_two_zero :
-    firstHeard twoHearing zero = .coin four fun first => .hear (secondHearing first) := by
-  kernel_rfl
+    firstHeard twoHearing zero = .coin four fun first => .hear (secondOf twoHearing first) := by
+  refine drawn_each (by kernel_rfl) fun first => ?_
+  obtain ⟨value, below⟩ := first
+  rcases value with _ | _ | _ | _ | value
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · exact absurd below (by rw [challengeSize_eq]; omega)
 
 /-- At the second chunk of the value `0`, the hearer draws the second coin and ends with the
 transcript of the two rounds. -/
 theorem hears_two_second (first : CoinOf L four) :
-    secondHearing first zero = .coin four fun second => .done (heardTwo first second) := by
-  kernel_rfl
+    secondOf twoHearing first zero = .coin four fun second => .done (heardTwo first second) := by
+  obtain ⟨value, below⟩ := first
+  have small : value < 4 := by
+    rw [challengeSize_eq] at below
+    omega
+  interval_cases value <;>
+    refine drawn_each (by kernel_rfl) fun second => ?_ <;>
+    obtain ⟨other, beneath⟩ := second <;>
+    have little : other < 4 := (by rw [challengeSize_eq] at beneath; omega) <;>
+    interval_cases other <;> (show _ = _; kernel_rfl)
 
-/-- The replay of two chunks of the value `0` along the scheme's hearer draws each round's coin
-from the seed of the cell after that round's chunk. -/
+/-- The replay of two chunks of the value `0` along a hearing that hears each and draws one coin
+below the size after each draws each round's coin from the seed of the cell after that round's
+chunk. -/
 theorem replay_two {m : Type → Type} [Monad m] [LawfulMonad m]
-    (cell : List (List UInt8) → m (Seed 1 1)) :
-    replay (lineDraw L 1 1) cell twoHearing [] [zero, zero] =
+    (cell : List (List UInt8) → m (Seed 1 1))
+    {hearing : Hearing (List UInt8) (CoinTypeOf vocabulary) (CoinOf L) (Val L.carrier)}
+    (heard : hearing = .hear (firstHeard hearing))
+    (zeroed : firstHeard hearing zero = .coin four fun first => .hear (secondOf hearing first))
+    (again : ∀ first, secondOf hearing first zero =
+      .coin four fun second => .done (heardTwo first second)) :
+    replay (lineDraw L 1 1) cell hearing [] [zero, zero] =
       (do
         let first ← cell [zero]
         let second ← cell [zero, zero]
         pure (some ([.heard zero, .coin four (cut (first 0 0)), .heard zero,
             .coin four (cut (second 0 0))], heardTwo (cut (first 0 0)) (cut (second 0 0))))) := by
-  rw [hears_two_first]
-  simp only [replay, settle, pure_bind, List.nil_append, hears_two_zero, map_eq_bind_pure_comp,
+  rw [heard]
+  simp only [replay, settle, pure_bind, List.nil_append, zeroed, map_eq_bind_pure_comp,
     bind_assoc]
   refine bind_congr fun first => ?_
-  simp only [Function.comp_apply, pure_bind, Hearing.blockFrom, draw_four, hears_two_second,
+  simp only [Function.comp_apply, pure_bind, Hearing.blockFrom, draw_four, again,
     List.singleton_append, bind_assoc]
   refine bind_congr fun second => ?_
   simp
@@ -604,29 +732,37 @@ theorem cells_apart (root : ByteArray) (naturals : List Nat)
       taggedLine L root 0 naturals .bool (input, [zero, zero]) := fun same => by
   simpa using taggedLine_injective L root 0 naturals .bool Soundness.written same
 
-/-- The advantage at two rounds: the chance that the coins from two uniform seeds are ones at
-whose transcript the decision does not reject. The two cells differ, since the line writes its
-cells injectively, so the second is drawn fresh. -/
-theorem advantage_two {decides : Resolved} (checked : decides.checked vocabulary false = true)
+/-- The advantage at two rounds, at a hearer that hears the chunk of the value `0` and then draws
+one coin below the size, twice: the chance that the coins from two uniform seeds are ones at whose
+transcript the decision does not reject. The two cells differ, since the line writes its cells
+injectively, so the second is drawn fresh. -/
+theorem advantage_two {hears decides : Resolved} (heard : Heard 2 hears)
+    (first : hearingOf 2 hears = .hear (firstHeard (hearingOf 2 hears)))
+    (zeroed : firstHeard (hearingOf 2 hears) zero =
+      .coin four fun drawn => .hear (secondOf (hearingOf 2 hears) drawn))
+    (again : ∀ drawn, secondOf (hearingOf 2 hears) drawn zero =
+      .coin four fun second => .done (heardTwo drawn second))
+    (checked : decides.checked vocabulary false = true)
     (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith decides) [2, 3] .bool .bytes)
+    (total : table.model.total (verifierWith hears decides) [2, 3] .bool .bytes)
     (accepted : CoinOf L four → CoinOf L four → Prop)
     (accepts : ∀ first second, meaning L decides [2, 3] [.bool false, heardTwo first second] ≠
       exit .reject ↔ accepted first second) :
-    (gameWith 2 decides).advantage (fixedWith 2 decides proofTwo) =
+    (gameWith 2 hears decides).advantage (fixedWith 2 hears decides proofTwo) =
       Pr{let first ← $ᵗ (Seed 1 1); let second ← $ᵗ (Seed 1 1)}[
         accepted (cut (first 0 0)) (cut (second 0 0))] := by
-  refine (advantage_line 2 proofTwo checked quiet total).trans ?_
+  refine (advantage_line 2 proofTwo heard checked quiet total).trans ?_
   have proved : (givenWith proofTwo).2.2.1 = proofTwo := rfl
   have hearing : (Interaction.comap Prod.snd
-      (chunkInteraction L 0 hearer decides [2, 3] .bool)).hearing
-        ((givenWith proofTwo).1.data.toList, (givenWith proofTwo).2.1) = twoHearing := rfl
+      (chunkInteraction L 0 hears decides [2, 3] .bool)).hearing
+        ((givenWith proofTwo).1.data.toList, (givenWith proofTwo).2.1) = hearingOf 2 hears := rfl
   have lineAccepted : ∀ first second, (Interaction.comap Prod.snd
-      (chunkInteraction L 0 hearer decides [2, 3] .bool)).accepts
+      (chunkInteraction L 0 hears decides [2, 3] .bool)).accepts
         ((givenWith proofTwo).1.data.toList, (givenWith proofTwo).2.1) (heardTwo first second) ()
           ↔ accepted first second :=
     fun first second => accepts first second
-  simp only [lineWith, lineAccepts, taggedRead, proved, proofTwo_parsed, hearing, replay_two,
+  simp only [lineWith, lineAccepts, taggedRead, proved, proofTwo_parsed, hearing,
+    replay_two _ first zeroed again,
     StateT.run_bind, Functor.map_map, randomOracle.run_eq, fresh, bind_assoc, pure_bind,
     QueryCache.cacheQuery_of_ne _ _ (cells_apart _ _ _).symm, StateT.run_pure]
   simp only [prEvent_norm]
@@ -636,10 +772,10 @@ theorem advantage_two {decides : Resolved} (checked : decides.checked vocabulary
 /-! ## The scheme's game at two rounds -/
 
 /-- The game of soundness of the scheme at two rounds and the size four. -/
-noncomputable abbrev gameTwo : Game := gameWith 2 decision
+noncomputable abbrev gameTwo : Game := gameWith 2 hearer decision
 
 /-- The player of the scheme's game at two rounds: it says `0` at both. -/
-noncomputable abbrev fixedTwo : gameTwo.Player := fixedWith 2 decision proofTwo
+noncomputable abbrev fixedTwo : gameTwo.Player := fixedWith 2 hearer decision proofTwo
 
 /-- The template gives the game at two rounds. -/
 theorem plays_two (budget : Budget) :
@@ -649,7 +785,8 @@ theorem plays_two (budget : Budget) :
     (Generated.inputs 2 3 read) budget
 
 /-- The generated verifier is total at two rounds. -/
-theorem verifier_total_two : table.model.total (verifierWith decision) [2, 3] .bool .bytes :=
+theorem verifier_total_two :
+    table.model.total (verifierWith hearer decision) [2, 3] .bool .bytes :=
   table.model.total_of_stopFree _ [2, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
     (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
 
@@ -685,7 +822,8 @@ theorem miss : Pr{let seed ← $ᵗ (Seed 1 1)}[¬ (cut (seed 0 0)).val = 0] = 3
 /-- **The player wins the scheme's game at two rounds with seven chances in sixteen**: each
 round's coin comes from its own cell, and it loses where neither is `0`. -/
 theorem fixed_advantage_two : gameTwo.advantage fixedTwo = 7 / 16 := by
-  rw [advantage_two decision_checked decision_keys verifier_total_two _ decision_accepts_two]
+  rw [advantage_two (hearer_heard 2) hears_two_first hears_two_zero hears_two_second
+    decision_checked decision_keys verifier_total_two _ decision_accepts_two]
   have whole := prEvent_add_prEvent_not_eq_prEvent_true
     (do let first ← $ᵗ (Seed 1 1); let second ← $ᵗ (Seed 1 1); pure (first, second))
     fun both => (cut (both.1 0 0)).val = 0 ∨ (cut (both.2 0 0)).val = 0
@@ -716,7 +854,7 @@ query is one half, and the advantage is below it. -/
 theorem bounded_two : gameTwo.within (fun _ => 0) fixedTwo ∧
     errorAt [2, 3] (fun _ => 0) [] goal.error = some (1 / 2) ∧
     gameTwo.advantage fixedTwo < 1 / 2 := by
-  refine ⟨fixed_free 2 decision proofTwo, error_two, ?_⟩
+  refine ⟨fixed_free 2 hearer decision proofTwo, error_two, ?_⟩
   have half : (1 / 2 : ENNReal) = 8 / 16 := by
     rw [ENNReal.div_eq_div_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
     norm_num
@@ -726,7 +864,8 @@ theorem bounded_two : gameTwo.within (fun _ => 0) fixedTwo ∧
 /-! ## A round at fault, at two rounds -/
 
 /-- The variant's verifier is total at two rounds. -/
-theorem faulty_total_two : table.model.total (verifierWith faultyDecision) [2, 3] .bool .bytes :=
+theorem faulty_total_two :
+    table.model.total (verifierWith faultyHearer faultyDecision) [2, 3] .bool .bytes :=
   table.model.total_of_stopFree _ [2, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
     (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
 
@@ -743,10 +882,45 @@ theorem faulty_accepts_two (first second : CoinOf L four) :
   obtain ⟨small, little⟩ := small
   interval_cases value <;> interval_cases other <;> (show _ = _; kernel_rfl)
 
+/-- The variant's hearer at two rounds hears a chunk first. -/
+theorem faulty_hears_two_first :
+    hearingOf 2 faultyHearer = .hear (firstHeard (hearingOf 2 faultyHearer)) := by
+  kernel_rfl
+
+/-- At the chunk of the value `0`, the variant's hearer draws the first coin and hears again. -/
+theorem faulty_hears_two_zero :
+    firstHeard (hearingOf 2 faultyHearer) zero =
+      .coin four fun first => .hear (secondOf (hearingOf 2 faultyHearer) first) := by
+  refine drawn_each (by kernel_rfl) fun first => ?_
+  obtain ⟨value, below⟩ := first
+  rcases value with _ | _ | _ | _ | value
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · kernel_rfl
+  · exact absurd below (by rw [challengeSize_eq]; omega)
+
+/-- At the second chunk of the value `0`, the variant's hearer draws the second coin and ends with
+the transcript of the two rounds, as the scheme's does. -/
+theorem faulty_hears_two_second (first : CoinOf L four) :
+    secondOf (hearingOf 2 faultyHearer) first zero =
+      .coin four fun second => .done (heardTwo first second) := by
+  obtain ⟨value, below⟩ := first
+  have small : value < 4 := by
+    rw [challengeSize_eq] at below
+    omega
+  interval_cases value <;>
+    refine drawn_each (by kernel_rfl) fun second => ?_ <;>
+    obtain ⟨other, beneath⟩ := second <;>
+    have little : other < 4 := (by rw [challengeSize_eq] at beneath; omega) <;>
+    interval_cases other <;> (show _ = _; kernel_rfl)
+
 /-- **The player that says `0` at both rounds wins the variant's game always.** -/
 theorem faulty_advantage_two :
-    (gameWith 2 faultyDecision).advantage (fixedWith 2 faultyDecision proofTwo) = 1 := by
-  rw [advantage_two faultyDecision_checked faultyDecision_keys faulty_total_two _
+    (gameWith 2 faultyHearer faultyDecision).advantage
+      (fixedWith 2 faultyHearer faultyDecision proofTwo) = 1 := by
+  rw [advantage_two (faultyHearer_heard 2) faulty_hears_two_first faulty_hears_two_zero
+    faulty_hears_two_second faultyDecision_checked faultyDecision_keys faulty_total_two _
     faulty_accepts_two]
   simp only [OracleComp.prEvent_bind_const, prEvent_true_eq_one]
 

@@ -14,9 +14,9 @@ import Quod.Bytes.Frame
 # An entry opened: the hearing and the decision
 
 The opening, as what the scheme exports, is computed from its description. Its hearing is the
-run of its public verifier (`opening_hearing`): a handle of the kind is heard, and then one block of three
-coins is drawn, two positions and a natural below the size; the transcript is the four. A message
-that does not read as a handle of the kind is a rejection.
+run of its public verifier (`opening_hearing`): a handle of the kind is heard, and then one
+block of three coins is drawn, two positions and a natural below the size; the transcript is the
+four. A message that does not read as a handle of the kind is a rejection.
 
 Its decision is its told check (`opening_decision`), which computes the position asked as the sum
 of the two positions at the length by the position unit's function, asks the vector there, and

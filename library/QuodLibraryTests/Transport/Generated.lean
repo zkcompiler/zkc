@@ -71,15 +71,32 @@ def silentClaim : ResolvedDescription := silentStage (vocabulary 1 1) 0 .bool
 def lined : CheckedScheme :=
   ⟨[silentClaim], everythingR, lineDeployment purpose 0 1 1, [], [silentGoal]⟩
 
-/-- The hearer that projection gives: it hears nothing. -/
-def silentHearer : Def where
+/-- The live program of the verifier that projection gives: of the claim and no witness, at the
+address of its one role, it hears nothing, and gives the empty transcript, the output and the
+result of its role. -/
+def silentListener : Def where
   vocabulary := vocabulary 1 1
   families := []
   interfaces := []
   slots := []
   packages := []
+  signature := ⟨1, [.bool, .tuple []], .tuple [.tuple [], .tuple [], .tuple [.tuple []]], ⟨[], []⟩⟩
+  body := .mk [.compute (.tuple []) (.tuple []), .compute (.tuple []) (.tuple []),
+    .compute (.tuple [.tuple []]) (.tuple [1]),
+    .compute (.tuple [.tuple [], .tuple [], .tuple [.tuple []]]) (.tuple [1, 2, 0])] 0
+
+/-- The hearer that projection gives: it calls the verifier's live program at the claim, no
+witness and the address of the one role, and gives its transcript. It hears nothing. -/
+def silentHearer : Def where
+  vocabulary := vocabulary 1 1
+  families := []
+  interfaces := []
+  slots := [silentListener.signature]
+  packages := []
   signature := ⟨0, [.bool], .tuple [], ⟨[], []⟩⟩
-  body := .mk [.compute (.tuple []) (.tuple [])] 0
+  body := .mk [.compute (.tuple []) (.tuple []),
+    .call (.tuple [.tuple [], .tuple [], .tuple [.tuple []]]) 0 [.literal 0] [1, 0],
+    .compute (.tuple []) (.project 0 0)] 0
 
 /-- The decision that projection gives: it accepts. -/
 def silentDecision : Def where
@@ -91,10 +108,14 @@ def silentDecision : Def where
   signature := ⟨0, [.bool, .tuple []], .tuple [], ⟨[], []⟩⟩
   body := .mk [.compute (.tuple []) (.tuple [])] 0
 
-def silentHearerR : Resolved := .mk silentHearer 0 [] [] [] []
+def silentListenerR : Resolved := .mk silentListener 0 [] [] [] []
+def silentHearerR : Resolved := .mk silentHearer 0 [] [] [(silentListenerR, [])] []
 def silentDecisionR : Resolved := .mk silentDecision 0 [] [] [] []
 
 theorem lined_admitted : lined.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
+  decide +kernel
+theorem lined_listens :
+    silentClaim.roleProgram? (vocabulary 1 1) (.live [0]) = some silentListenerR := by
   decide +kernel
 theorem lined_heard : lined.hearer (vocabulary 1 1) = some silentHearerR := by decide +kernel
 theorem lined_decided : lined.decision (vocabulary 1 1) = some silentDecisionR := by decide +kernel
@@ -248,17 +269,38 @@ def guessedAt (width capacity : Nat) : CheckedScheme :=
 /-- The guess deployed over the line of the table: one slot of one byte. -/
 abbrev guessed : CheckedScheme := guessedAt 1 1
 
-/-- The hearer that projection gives: it receives the bit, draws the coin and gives both. -/
-def guessHearer : Def where
+/-- The live program of the verifier that projection gives: of the claim and no witness, at the
+addresses of the two roles, it receives the bit, draws the coin, and gives the transcript of
+both, the output and the result of its role. -/
+def guessListener : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [.bool], .tuple [.bool, .bool], [Core.receive.key, Core.coin.key]⟩
+  signature := ⟨2, [.bool, .tuple []],
+    .tuple [.tuple [.bool, .bool], .tuple [], .tuple [.tuple []]],
+    [Core.coin.key, Core.receive.key]⟩
   body := .mk [.op .bool Core.receive.key ⟨[], [.bool]⟩ [],
     .op .bool Core.coin.key ⟨[], [.bool]⟩ [],
-    .compute (.tuple [.bool, .bool]) (.tuple [1, 0])] 0
+    .compute (.tuple []) (.tuple []),
+    .compute (.tuple [.bool, .bool]) (.tuple [2, 1]),
+    .compute (.tuple [.tuple []]) (.tuple [1]),
+    .compute (.tuple [.tuple [.bool, .bool], .tuple [], .tuple [.tuple []]]) (.tuple [1, 2, 0])] 0
+
+/-- The hearer that projection gives: it calls the verifier's live program at the claim, no
+witness and the addresses of the two roles, and gives its transcript, the bit and the coin. -/
+def guessHearer : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := [guessListener.signature]
+  packages := []
+  signature := ⟨0, [.bool], .tuple [.bool, .bool], [Core.coin.key, Core.receive.key]⟩
+  body := .mk [.compute (.tuple []) (.tuple []),
+    .call (.tuple [.tuple [.bool, .bool], .tuple [], .tuple [.tuple []]]) 0
+      [.literal 0, .literal 1] [1, 0],
+    .compute (.tuple [.bool, .bool]) (.project 0 0)] 0
 
 /-- The decision that projection gives: it reads the bit and the coin, calls the check at the
 claim, the bit and the coin, and rejects where it is false. -/
@@ -276,10 +318,14 @@ def guessDecision : Def where
       .mk [.compute (.tuple []) (.tuple [])] 0],
     .compute (.tuple []) (.tuple [])] 0
 
-def guessHearerR : Resolved := .mk guessHearer 0 [] [] [] []
+def guessListenerR : Resolved := .mk guessListener 0 [] [] [] []
+def guessHearerR : Resolved := .mk guessHearer 0 [] [] [(guessListenerR, [])] []
 def guessDecisionR : Resolved := .mk guessDecision 0 [] [] [(.mk passes 0 [] [] [] [], [])] []
 
 theorem guessed_admitted : guessed.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
+  decide +kernel
+theorem guessed_listens :
+    guessingLinked.roleProgram? (vocabulary 1 1) (.live [1]) = some guessListenerR := by
   decide +kernel
 theorem guessed_heard : guessed.hearer (vocabulary 1 1) = some guessHearerR := by decide +kernel
 theorem guessed_decided : guessed.decision (vocabulary 1 1) = some guessDecisionR := by
@@ -507,10 +553,7 @@ noncomputable def guessRecord :
 theorem guess_only (stated : El L.carrier .bool) :
     Effects.Only [Core.coin.key, Core.receive.key]
       (meaning L guessHearerR [] [encode L.carrier .bool stated]) :=
-  (Effects.of_checked L false guessHearerR (by decide +kernel) [] _).mono fun key inside => by
-    change key ∈ [Core.receive.key, Core.coin.key] at inside
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at inside ⊢
-    exact inside.symm
+  Effects.of_checked L false guessHearerR (by decide +kernel) [] _
 
 /-- The generated hearer ends with a verdict on every path: it hears, draws and gives the two,
 and computes nothing that can stop. -/

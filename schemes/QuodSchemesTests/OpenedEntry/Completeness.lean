@@ -24,6 +24,9 @@ open QuodSchemes.OpenedEntry.Soundness (L check_law coins)
 
 attribute [local instance] coins
 
+/- The hearer in hand is read through its equations; the elaborator does not compute it. -/
+attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer
+
 -- The record at the scheme's table, at the ideal interaction of the scheme's names at the tree
 -- provider's reading, read with an output function of the view, with no error.
 noncomputable example :

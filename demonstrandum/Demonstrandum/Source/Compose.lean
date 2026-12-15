@@ -69,8 +69,8 @@ end Answered
 variable (I) in
 /-- The interaction of the public verifier of an export at its naturals, heard through a
 reader: the hearing of its public verifiers, and the decision fold read as deciding, with what
-it asks answered by a function. A decision that performs an operation other than a query of an oracle
-message accepts nothing here: its interaction is a game's matter. -/
+it asks answered by a function. A decision that performs an operation other than a query of an
+oracle message accepts nothing here: its interaction is a game's matter. -/
 def Exported.interaction {Message : Type} (read : Reader I Message)
     (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :
     Interaction Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) (Val I.carrier)
