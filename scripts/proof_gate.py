@@ -118,6 +118,10 @@ open OracleSpec OracleComp
     return export(folder, "EqualRatioChallenge", source, roots)
 
 
+class ComparisonError(Exception):
+    """The submitted export did not pass the comparator."""
+
+
 def compare(challenge: Path, solution: Path, pending: frozenset[str] = frozenset()) -> None:
     """Check both endpoints. Conditional checks use distinct names and cannot pass verify."""
     if not pending <= GOALS.keys():
@@ -137,8 +141,7 @@ def compare(challenge: Path, solution: Path, pending: frozenset[str] = frozenset
              "--challenge-from-export", challenge, "--solution-from-export", solution],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if result.returncode:
-            sys.stderr.write(result.stdout)
-            result.check_returncode()
+            raise ComparisonError(result.stdout.strip() or f"comparator exited with {result.returncode}")
 
 
 def main() -> None:
@@ -166,5 +169,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, subprocess.CalledProcessError) as error:
+    except (OSError, subprocess.CalledProcessError, ComparisonError) as error:
         sys.exit(f"proof gate failed: {error}")

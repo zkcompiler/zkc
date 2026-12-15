@@ -16,7 +16,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from proof_gate import GOALS, build, compare, digest, elaborate, export, freeze, snapshot, store
+from proof_gate import (
+    GOALS, ComparisonError, build, compare, digest, elaborate, export, freeze, snapshot, store,
+)
 
 
 @dataclass(frozen=True)
@@ -115,6 +117,11 @@ def main() -> None:
         cli.error("--requests needs a pending goal")
     if args.out and args.requests and args.out.resolve() == args.requests.resolve():
         cli.error("use separate files for the export and the requests")
+    # Catch a stale request path before writing its companion export. The final
+    # writes still use exclusive creation in case a path changes during the build.
+    for output in (args.out, args.requests):
+        if output and (output.exists() or output.is_symlink() or not output.parent.is_dir()):
+            cli.error(f"expected a new file in an existing directory: {output}")
     with TemporaryDirectory() as reader, TemporaryDirectory() as temp:
         folder = Path(temp)
         challenge = (snapshot(Path(reader), args.challenge, "challenge.ndjson")
@@ -142,5 +149,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+    except (OSError, subprocess.CalledProcessError, ComparisonError, ValueError) as error:
         sys.exit(f"assembly failed: {error}")

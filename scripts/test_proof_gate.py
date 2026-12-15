@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from assemble_proofs import DEFAULTS, solution
-from proof_gate import AXIOMS, GOALS, build, export, freeze
+from proof_gate import AXIOMS, GOALS, ComparisonError, build, compare, export, freeze
 
 
 def selected_names(path: Path) -> tuple[set[str], set[str]]:
@@ -42,7 +42,8 @@ class ProofGate(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         cls.folder = Path(tmp.name)
         cls.challenge = freeze(cls.folder)
-        build("QuodProofs", "QuodProofsTests", *(a.module for a in DEFAULTS.values()))
+        build("QuodProofs", "QuodProofsTests", "QuodSchemes.EqualRatio.Soundness",
+              "QuodSchemes.EqualRatio.Completeness")
 
     def assemble(self, name: str, *args: str) -> tuple[Path, str, set[str]]:
         path = self.folder / f"{name}.ndjson"
@@ -69,9 +70,19 @@ class ProofGate(unittest.TestCase):
             self.assertIn(goal.root, used)
             self.assertIn(DEFAULTS[key].theorem, used)
 
+    def test_registered_theorems(self) -> None:
+        # Check what an existing user gets from the original imports, separately
+        # from the declarations assembled under the same names by the CLI.
+        source = ("import QuodSchemes.EqualRatio.Soundness\n"
+                  "import QuodSchemes.EqualRatio.Completeness\n")
+        compare(self.challenge, self.candidate("Registered", source))
+
     def test_withhold_and_resume(self) -> None:
-        partial, report, used = self.assemble("partial", "--without", "soundness")
+        request = self.folder / "FieldRequest.lean"
+        partial, report, used = self.assemble("partial", "--without", "soundness",
+                                               "--requests", str(request))
         self.assertIn("1 pending", report)
+        self.assertIn(request.read_text(encoding="utf-8"), report)
         self.assertIn("def Requests.soundness", report)
         self.assertNotIn("def Requests.completeness", report)
         self.assertIn("Requests.soundness", used)
@@ -89,6 +100,56 @@ class ProofGate(unittest.TestCase):
         self.assertNotIn("pending", report)
         for goal in GOALS.values():
             self.assertIn(goal.root, used)
+
+    def test_answer_printed_request(self) -> None:
+        partial, report, used = self.assemble("other", "--without", "completeness")
+        self.assertIn("1 pending", report)
+        self.assertIn("Requests.completeness", used)
+        self.assertNotIn(DEFAULTS["completeness"].theorem, used)
+        self.assertIn(DEFAULTS["soundness"].theorem, used)
+        self.assertIn(GOALS["soundness"].root, used)
+        self.rejected(partial, "Const not found in solution: '" + GOALS["completeness"].root + "'")
+
+        author = self.folder / "Answer.lean"
+        source = """module
+public import EqualRatioRequests
+
+public theorem Answer.response : Requests.completeness := by
+  intro F inst g x r c
+  rw [add_mul, mul_assoc]
+"""
+        author.write_text(source, encoding="utf-8")
+        _, report, used = self.assemble("supplied", "--answer", "completeness",
+                                        str(author), "Answer.response")
+        self.assertEqual(author.read_text(encoding="utf-8"), source)
+        self.assertIn("Answer.response", used)
+        self.assertNotIn(DEFAULTS["completeness"].theorem, used)
+        self.assertNotIn("pending", report)
+
+        # Reusing the path and declaration name cannot reuse the previous result.
+        author.write_text("module\npublic theorem Answer.response : True := trivial\n",
+                          encoding="utf-8")
+        stale = self.folder / "stale.ndjson"
+        result = subprocess.run(
+            [sys.executable, "scripts/assemble_proofs.py", "--challenge", self.challenge,
+             "--answer", "completeness", author, "Answer.response", "--out", stale],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Type mismatch", result.stdout)
+        self.assertIn("Answer.response", result.stdout)
+        self.assertFalse(stale.exists())
+
+    def test_preserve_existing_file(self) -> None:
+        path = self.folder / "unused.ndjson"
+        request = self.folder / "Existing.lean"
+        request.write_text("-- existing request\n", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "scripts/assemble_proofs.py", "--without", "soundness",
+             "--out", path, "--requests", request], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("expected a new file", result.stderr)
+        self.assertEqual(request.read_text(encoding="utf-8"), "-- existing request\n")
+        self.assertFalse(path.exists())
 
     def test_challenge_is_not_a_solution(self) -> None:
         self.rejected(self.challenge, "Illegal axiom detected: 'sorryAx'")
@@ -109,6 +170,29 @@ class ProofGate(unittest.TestCase):
             f"axiom Assumed.unique : {GOALS['soundness'].law}\n\nopen OracleSpec")
         source = source.replace(DEFAULTS["soundness"].theorem, "Assumed.unique")
         self.rejected(self.candidate("Assumed", source), "Illegal axiom detected: 'Assumed.unique'")
+
+    def test_extra_premise_under_closed_name(self) -> None:
+        # The conditional theorem uses only permitted axioms. Giving it the
+        # expected name still cannot discharge the unconditional request.
+        goal = GOALS["soundness"]
+        source = solution(DEFAULTS).replace(goal.header(False),
+                                            f"theorem {goal.root} : {goal.claim(True)} :=")
+        source = source.replace(".finish " + DEFAULTS["soundness"].theorem, ".finish")
+        self.rejected(self.candidate("Weaker", source), "theorem statement do not match")
+
+    def test_impossible_premises(self) -> None:
+        # Keep the conditional headers and names. Each implication can now be
+        # proved without ever considering the protocol.
+        source = "import QuodSchemes.EqualRatio.Spec\nopen OracleSpec OracleComp\n\n"
+        for goal in GOALS.values():
+            source += f"def {goal.law} : Prop := False\n{goal.header(True)} fun h => False.elim h\n\n"
+        names = [goal.name(True) for goal in GOALS.values()]
+        vacuous = export(self.folder, "Impossible", source, names)
+        subprocess.run(["lake", "check", "--from-export", vacuous], check=True)
+        with self.assertRaises(ComparisonError) as failure:
+            compare(self.challenge, vacuous, frozenset(GOALS))
+        self.assertIn("Const does not match between challenge and target", str(failure.exception))
+        self.assertTrue(any(goal.law in str(failure.exception) for goal in GOALS.values()))
 
     def test_changed_definition(self) -> None:
         # Keep even the theorem headers identical. Only the body of the statement changes.

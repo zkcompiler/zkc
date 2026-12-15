@@ -62,10 +62,23 @@ and writes generated files separately. Output paths must be new. Both
 conditional run establishes only its displayed implications and closed goals.
 `verify` always requires both closed theorems.
 
+For example, after `--without completeness` this entire file is a valid answer
+to the generated request. Supply it with `--answer completeness FILE Answer.response`.
+
+```lean
+module
+public import EqualRatioRequests
+
+public theorem Answer.response : Requests.completeness := by
+  intro F inst g x r c
+  rw [add_mul, mul_assoc]
+```
+
 ## What is checked
 
 1. The [reader](../scripts/proof_gate.py) fixes theorem names, full types,
-   approved mathematical interfaces and the three permitted axioms. The
+   approved mathematical interfaces and the permitted axioms `propext`,
+   `Quot.sound` and `Classical.choice`. The
    challenge imports only the scheme specification and field propositions.
    In the [Lake comparator](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/)
    convention, its temporary theorem headers have `sorry` bodies. The challenge
@@ -93,13 +106,17 @@ For an untrusted submission, freeze the challenge in a separate trusted checkout
 retain the challenge and its digest, and run only `verify` on the submitted export.
 Use the reader's own script, pinned toolchain and challenge. Accepting a challenge
 provided by the solver would also let the solver change the request. The printed
-digests identify the bytes checked. They do not prove that an external source or
-binary corresponds to those bytes. See Lean's [validation guide](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
+digests identify the bytes checked. A successful comparison certifies the
+requested theorems. A solver may prove them by any valid route. Provenance of
+an external source, the solver's choice of proof and correspondence to a native
+binary are outside this check. See Lean's [validation guide](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
 
 `just check-proof-gate` exercises the [comparison controls](../scripts/test_proof_gate.py).
-Two exchanged true theorems and a change to the body of `statement` both pass
-standalone kernel replay. Both fail comparison. The tests also check a hidden
-axiom, open proofs, a missing root and replacement of a library answer.
+Three examples pass standalone kernel replay and fail comparison. They exchange
+two true theorems, weaken the body of `statement`, or redefine both pending
+field laws as `False` while retaining the conditional headers. The tests also
+check the original imports, an extra premise under a closed name, a hidden
+axiom, open proofs, a missing root and replacement of each library answer.
 [Lean tests](../proofs/QuodProofsTests/EqualRatio/Pending.lean) exercise
 the rendering and [the resumed application](../proofs/QuodProofsTests/EqualRatio/Resume.lean)
 at different service and error selections.
