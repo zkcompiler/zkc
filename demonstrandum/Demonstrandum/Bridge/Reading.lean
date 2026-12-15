@@ -2,6 +2,7 @@ module
 
 public import Quod.Description.Description
 public import Demonstrandum.Theory.Oracle
+public import Demonstrandum.Theory.Oracle.Served
 public import Demonstrandum.Statement.Messages
 public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Semantics.Spec.Eval
@@ -45,7 +46,10 @@ a query of a kind through a handle is a query at the handle's label and name, at
 position. The decision and the store share the typed request (`Operation.query?`). Every query
 reaches its continuation with the answer to that request (`decidingAt_query`). At a given view,
 the comparison of a whole decision with a run against stored messages is
-`ReadsFrom.idealInteraction` in `Demonstrandum.Bridge.Decision`.
+`ReadsFrom.idealInteraction` in `Demonstrandum.Bridge.Decision`. Read from universal values, a
+node rejects a handle at a label that the vocabulary does not admit (`hearingAtBy_refuses`): a
+value heard in public is of data, which holds no handle, and a receipt of a kind hears a handle
+of its own label, which the kind admits.
 
 The claim of the interaction of code is a typed value: a value of the type of the description's
 claim at the naturals, which is of data (`Start`), so what the hearer is given holds no handle.
@@ -314,6 +318,114 @@ def heardValue :
     Heard (Val I.carrier) OracleLabel (Name OracleLabel) → Option (Val I.carrier)
   | .plain value => if value.holdsHandle then none else some value
   | .oracle label name => some (.handle label.kind label.naturals label.types name)
+
+/-- A handle at a label that the vocabulary does not admit, in the universal form. -/
+def UnadmittedHandle (value : Val I.carrier) : Prop :=
+  ∃ (label : OracleLabel) (name : Nat),
+    value = .handle label.kind label.naturals label.types name ∧
+      label.admitted vocabulary = false
+
+/-- A handle value reads only at the type of handles of its own label. -/
+theorem decode_handle {carrier : Carriers} {kind : Key} {naturals : List Nat}
+    {types : List GroundTy} {name : Nat} : (type : GroundTy) →
+    (decode carrier type (.handle kind naturals types name)).isSome = true →
+    type = .handle kind naturals types
+  | .handle kind' naturals' types', found => by
+    change (if kind = kind' ∧ naturals = naturals' ∧ GroundTy.sameAll types types' = true then
+      some (⟨name⟩ : El carrier (.handle kind' naturals' types')) else none).isSome = true at found
+    split at found
+    · rename_i same
+      obtain ⟨rfl, rfl, held⟩ := same
+      rw [GroundTy.eq_of_sameAll _ _ held]
+    · cases found
+  | .bool, found | .nat, found | .bounded _, found | .bytes, found | .primitive _, found
+  | .sequence _ _, found | .tuple _, found | .variant _, found => by cases found
+
+variable {I} in
+/-- A node that hears a value whose type is a handle's is a receipt of a kind, and the label of
+the handle is admitted: a value heard in public is of data, which holds no handle. -/
+theorem Operation.handle_admitted {operation : Operation I}
+    (hears : Core.hearsValue operation.declaration.key = true) {kind : Key} {naturals : List Nat}
+    {types : List GroundTy} (handle : operation.reply = .handle kind naturals types) :
+    (⟨kind, naturals, types⟩ : OracleLabel).admitted vocabulary = true := by
+  cases key : operation.declaration.key with
+  | ofKind key' action =>
+    cases action with
+    | receive =>
+      rw [operation.receive_shape key] at handle
+      cases handle
+      exact operation.label_admitted key
+    | send => rw [key] at hears; cases hears
+    | query => rw [key] at hears; cases hears
+  | declared name =>
+    obtain ⟨declaration, naturals', types', admitted, _⟩ := operation
+    have receives : declaration = Core.receive := by
+      refine declaration_of_key Core.receive declaration naturals' types' admitted rfl ?_
+      simp only at key hears
+      rw [key] at hears ⊢
+      simpa [Core.hearsValue] using hears
+    subst receives
+    have data := admitted
+    simp only [admits, Bool.and_eq_true] at data
+    have typed := data.1.2
+    change admitsTypes vocabulary.coinType [.data] types' = true at typed
+    change (Statics.ofTypes naturals' types').ground (.parameter 0 []) = _ at handle
+    cases types' with
+    | nil => simp [admitsTypes] at typed
+    | cons type rest =>
+      cases rest with
+      | nil =>
+        simp only [admitsTypes, Bool.and_true] at typed
+        change type = _ at handle
+        subst handle
+        cases typed
+      | cons _ _ => simp [admitsTypes] at typed
+
+variable {I} in
+/-- **A node of a program rejects a handle at a label that the vocabulary does not admit**,
+read from universal values, where what follows it does. -/
+theorem hearingAtBy_refuses {α : Type} (operation : Operation I)
+    {after : El I.carrier operation.reply →
+      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) α}
+    (later : ∀ reply, (after reply).Refuses (UnadmittedHandle I)) :
+    (hearingAtBy I (decode I.carrier) operation after).Refuses (UnadmittedHandle I) := by
+  unfold hearingAtBy
+  split
+  · rename_i hears
+    intro message
+    refine ⟨fun ⟨label, name, heard, unadmitted⟩ => ?_, ?_⟩
+    · subst heard
+      cases found : decode I.carrier operation.reply
+          (.handle label.kind label.naturals label.types name) with
+      | none => simp only [found]
+      | some value =>
+        have admitted := operation.handle_admitted hears
+          (decode_handle _ (by rw [found]; rfl))
+        rw [unadmitted] at admitted
+        cases admitted
+    · dsimp only
+      split
+      · exact later _
+      · trivial
+  · split
+    · rename_i coin
+      obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
+      have same := declaration_of_key Core.coin declaration naturals types admitted rfl coin
+      subst same
+      exact fun value => later value
+    · trivial
+
+variable {I} in
+/-- The handle at a label that the vocabulary does not admit, heard at names, is read as the
+handle value of that label. -/
+theorem heardValue_unadmitted (heard : Heard (Val I.carrier) OracleLabel (Name OracleLabel))
+    (unadmitted : ∃ label name, heard = .oracle label name ∧
+      ¬ label.admitted vocabulary = true)
+    (value : Val I.carrier) (read : heardValue I heard = some value) :
+    UnadmittedHandle I value := by
+  obtain ⟨label, name, rfl, unadmitted⟩ := unadmitted
+  cases read
+  exact ⟨label, name, rfl, by simpa using unadmitted⟩
 
 /-- At an operation that is no query of a kind, the decision fails. So the operations that the
 decision reads are the ones that the datum's predicate of a public-coin description allows a

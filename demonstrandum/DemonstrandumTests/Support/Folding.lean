@@ -74,7 +74,7 @@ payload is of the query's label. A query is answered whatever it asks, so where 
 no answer (no message at the name, or one of another label) some answer stands in. -/
 noncomputable def answersFrom (sent : List (Sent I)) : QueryImpl (Asks I) Id :=
   ⟨fun asked =>
-    ((Sent.answer I sent asked).bind (decode I.carrier _)).getD (anyAnswer asked.2.2)⟩
+    ((Sent.answer I sent asked).bind (decode I.carrier _)).getD (someAnswer asked.2.2.property)⟩
 
 end Source
 
