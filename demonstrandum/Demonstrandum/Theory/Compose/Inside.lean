@@ -31,10 +31,7 @@ An interaction that hears alike and accepts no more is inside (`Interaction.insi
 the record at acceptance (`RoundByRound.atAcceptance`, `Export.atAcceptance`) and the record that
 the deployed route takes (`RoundByRound.idealAcceptance`) are records carried to an interaction
 inside. One that hears alike and accepts no less has the other inside it
-(`Interaction.inside_of_more`, its outputs `Interaction.same_outputs`), and an interaction with
-its transcript through a function with a left inverse agrees with it
-(`Interaction.throughTranscript_inside`, `Interaction.inside_throughTranscript`, its outputs
-`Interaction.throughTranscript_outputs`).
+(`Interaction.inside_of_more`, its outputs `Interaction.same_outputs`).
 -/
 
 namespace Demonstrandum
@@ -281,26 +278,6 @@ theorem Interaction.inside_of_more [DecidableEq CoinType]
   exact (Hearing.InStep.refl _).reached.weaken fun _ _ ⟨equal, path, reached, _⟩ result accepted =>
     equal ▸ more claim path _ result reached accepted
 
-/-- An interaction with its transcript through a function with a left inverse is inside the
-interaction. -/
-theorem Interaction.throughTranscript_inside {Later : Type} (change : First → Later)
-    (restore : Later → First) (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    (interaction.throughTranscript change restore).Inside interaction := fun claim =>
-  (Hearing.inStep_map (interaction.hearing claim) change).weaken
-    fun later transcript changed result accepted => by
-      subst changed
-      simpa [Interaction.throughTranscript, inverse] using accepted
-
-/-- An interaction is inside itself with its transcript through a function with a left
-inverse. -/
-theorem Interaction.inside_throughTranscript {Later : Type} (change : First → Later)
-    (restore : Later → First) (inverse : ∀ transcript, restore (change transcript) = transcript) :
-    interaction.Inside (interaction.throughTranscript change restore) := fun claim =>
-  (Hearing.inStep_map (interaction.hearing claim) change).swap.weaken
-    fun transcript later changed result accepted => by
-      subst changed
-      simpa [Interaction.throughTranscript, inverse] using accepted
-
 variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
   {Witness OutputWitness Candidate : Type} {relationIn : Claim → Witness → Prop}
   {relationOut : Output → OutputWitness → Prop}
@@ -320,24 +297,6 @@ theorem Interaction.same_outputs {read : Claim → First → Output}
   rw [same claim, left] at right
   cases right
   rfl
-
-omit [∀ type, SampleableType (Coin type)] in
-/-- At the ends that one path reaches in an interaction and in it with its transcript through a
-function with a left inverse, the output read off the restored transcript is the output read off
-the transcript: the outputs that `Complete.ofInside` asks of the two. -/
-theorem Interaction.throughTranscript_outputs {Later : Type} {read : Claim → First → Output}
-    (change : First → Later) (restore : Later → First)
-    (inverse : ∀ transcript, restore (change transcript) = transcript) (claim : Claim)
-    (path : Path Message CoinType Coin) (transcript : First) (later : Later)
-    (left : (interaction.hearing claim).advance path = some (.done transcript))
-    (right : ((interaction.throughTranscript change restore).hearing claim).advance path =
-      some (.done later))
-    (_ : interaction.accepts claim transcript (read claim transcript)) :
-    read claim (restore later) = read claim transcript := by
-  simp only [Interaction.throughTranscript, Hearing.advance_map, left, Option.map_some,
-    Hearing.map, Option.some.injEq] at right
-  cases right
-  simp [inverse]
 
 /-! ## Records at acceptance
 
