@@ -14,11 +14,11 @@ its domain, a natural with no strict value. Code that the check of totality admi
 (`Resolved.stopFree`) has none of the three, in itself or in what it calls or runs under, so
 no path of its meaning ends with a stop at any reply (`meaning_neverStops`, owed); a run under
 the model's world is one way of replying, so no run of it ends with a stop
-(`Model.runs_no_stop`). With the law of checked code, under
-which no run of code that makes no handle and whose operations the model answers ends with a
-fault (`Model.runs_no_fault`), every run of a checked verifier that makes no handle and that
-the check admits ends with a
-verdict: the verifier is total at the model (`Model.total_of_stopFree`), and the game of
+(`Model.runs_no_stop`). With the law of checked code, under which no run of code that reads the
+world's table rightly (`Execution.readsRightly`) and whose operations the model answers ends
+with a fault (`Model.runs_no_fault`), every run of a checked verifier that reads the table
+rightly and that the check admits ends with a verdict: the verifier is total at the model
+(`Model.total_of_stopFree`), and the game of
 soundness and the game in which the verifier does not reject a false claim are won alike by
 every player.
 -/
@@ -106,12 +106,13 @@ theorem Model.runs_no_stop {v : Vocabulary} (model : Model v) (st : model.world.
     (meaning_neverStops model.interpretation stmt r accepted free sizes args arity types) st hit
     rfl
 
-/-- **A verifier that cannot stop is total**: a checked verifier that makes no handle and that
-the check of totality admits, of a tag, a claim and a proof of data, whose operations the
-model's services answer, ends every run with a verdict. -/
+/-- **A verifier that cannot stop is total**: a checked verifier that reads the world's table
+rightly (it makes no handle, or its operations hold no query of a kind) and that the check of
+totality admits, of a tag, a claim and a proof of data, whose operations the model's services
+answer, ends every run with a verdict. -/
 theorem Model.total_of_stopFree {v : Vocabulary} (model : Model v) (verify : Resolved)
     (naturals : List Nat) (claim proof : GroundTy) (accepted : verify.checked v false = true)
-    (makesNone : verify.makesNoHandle = true) (free : verify.stopFree = true)
+    (rightly : Execution.readsRightly verify = true) (free : verify.stopFree = true)
     (arity : naturals.length = verify.signature.naturals)
     (parameters : parametersAt verify naturals = [.bytes, claim, proof])
     (data : GroundTy.isDataAll [.bytes, claim, proof] = true)
@@ -133,7 +134,7 @@ theorem Model.total_of_stopFree {v : Vocabulary} (model : Model v) (verify : Res
       exact absurd member (model.runs_no_stop state false verify accepted free naturals _ arity
         types out)
     | fault =>
-      exact absurd member (model.runs_no_fault state false verify accepted makesNone naturals _
+      exact absurd member (model.runs_no_fault state false verify accepted rightly naturals _
         arity types plain domain out)
 
 end
