@@ -684,7 +684,7 @@ the description's own ideal game, the value of the goal's error, and an entry of
 soundness of the scheme's generated verifier into the non-interactive game of the compiled
 description (`Provider.goal_of_deployed`). It has no instance here: the tree's unit gives the
 verifier that reads an opening and the model that answers the tree's hash beside the line's, and
-the entry at that model rests on the law of the tree's code, which is owed.
+the entry at that model rests on the law of the tree's code, a listed hole of the library.
 The error of the deployed route is the evidence's and the tree provider's loss at the budgets
 that the transfer carries; the loss is the value of an error of a goal written with the charges
 of a model of the line's service and the tree's hash, which such a model covers, and not with

@@ -97,6 +97,19 @@ structure PositionalReading {Claim Wire : Type}
   oneToOne : ∀ claim place (said said' : Wire) message, readAt claim place said = some message →
     readAt claim place said' = some message → said = said'
 
+/-- A reading by position at claims read through a map: each claim reads as the claim that it
+reads as. -/
+def PositionalReading.comap {Claim Wire Tagged : Type}
+    {other : Claim → Hearing Wire CoinType Coin Transcript}
+    {hearing : Claim → Hearing Message CoinType Coin Transcript}
+    (change : Tagged → Claim) (reading : PositionalReading other hearing) :
+    PositionalReading (fun tagged => other (change tagged))
+      (fun tagged => hearing (change tagged)) where
+  readAt tagged := reading.readAt (change tagged)
+  reads tagged := reading.reads (change tagged)
+  positional tagged := reading.positional (change tagged)
+  oneToOne tagged := reading.oneToOne (change tagged)
+
 /-- The key of a claim and wire messages, as the key of the claim and the messages that the wire
 messages read as. -/
 def PositionalReading.translate {Claim Wire : Type}

@@ -267,6 +267,10 @@ committed game with no loss. The entry of a verifier whose run does not reject a
 as a compiled interaction replayed on the line of wire messages is accepted, at a table of the
 line's hash and the tree's hash, rests on a [hole](holes.md), the step of the tree's hash at
 that table; the law of the provider's code, which gives the reading of its hearing of wire
-messages, is a hole too, and the comparison of its verifier that the entry takes is owed from
-that law and not stated, so the route at a provider that is not trivial has no statement of a
-goal at a generated verifier yet.
+messages and the comparison of its verifier that the entry takes, is a hole too. Over that law
+alone, the game of soundness of the verifier that the tree's reader gives routes to the
+committed game of the tree provider at chunks (`QuodLibrary.Tree.treeRoute`), and the goal of
+soundness of a scheme whose generated verifier that reader gives is stated from the law, the
+author's evidence at the ideal game of the tree provider at tagged claims and the value of the
+goal's error over the deployed route (`QuodLibrary.Tree.treeGoal`). No scheme with a kind of
+oracle message instantiates it yet.
