@@ -183,9 +183,20 @@ def oneByte (byte : Nat) : Val J.carrier := .sequence #[.nat byte]
 def byteSum (offset : Nat) (bytes : List UInt8) : Nat :=
   (bytes.foldl (fun sum byte => sum + byte.toNat) offset) % 256
 
+/-- The byte of a cell of the line at an offset, below 256: the cell's bytes mixed in order, each
+step 31 times what came before and the byte, so that two cells whose bytes have the same sum in
+another order have other bytes, and then the offset added. -/
+def cellByte (offset : Nat) (bytes : List UInt8) : Nat :=
+  (bytes.foldl (fun mixed byte => (31 * mixed + byte.toNat) % 256) 0 + offset) % 256
+
+-- Two cells whose bytes have the same sum in another order: the sum does not tell them apart,
+-- the cell's byte does.
+example : byteSum 0 [1, 2] = byteSum 0 [2, 1] ∧ cellByte 0 [1, 2] ≠ cellByte 0 [2, 1] := by
+  decide
+
 /-- The fixed functions at an operation, the reply in the universal form: the line's hash at a
 line, of a number of slots of one byte, is the seed whose slot at each place has the byte of the
-sum of the line's bytes from the offset and the place; the hash of a leaf is one more than the sum
+cell at the offset and the place (`cellByte`); the hash of a leaf is one more than the sum
 of its bytes, and of a node three times the left byte, the right byte and seven; none for any
 other operation. -/
 def answer (offset : Nat) (operation : Operation J) (capacity : Nat := 1) :
@@ -194,7 +205,7 @@ def answer (offset : Nat) (operation : Operation J) (capacity : Nat := 1) :
     match encodeAll J.carrier _ operation.arguments with
     | [.bytes line] => decode J.carrier operation.reply
         (.sequence (Array.ofFn (n := capacity) fun place =>
-          .sequence #[.nat (byteSum (offset + place.val) line.data.toList)]))
+          .sequence #[.nat (cellByte (offset + place.val) line.data.toList)]))
     | _ => none
   else if operation.declaration.key = (leafHash 1).key then
     match encodeAll J.carrier _ operation.arguments with
@@ -232,7 +243,7 @@ def runCached (offset : Nat) {α : Type} (p : Process J α) (start : Caches)
               | [.bytes line] =>
                 let cell := line.data.toList
                 if caches.1.any (·.1 == cell) then caches
-                else (caches.1 ++ [(cell, byteSum offset cell)], caches.2)
+                else (caches.1 ++ [(cell, cellByte offset cell)], caches.2)
               | _ => caches
             else
               let tag := if operation.declaration.key = (leafHash 1).key then "leaf" else "node"
@@ -276,19 +287,19 @@ def proofsAt (offsets : List Nat) : List (Option (List UInt8)) :=
       proofOf library.interpretation (some prover) offset [5, 9, 4]
   | none => []
 
-/-- The verdicts of the verifier in hand on proofs, at the offset 0. -/
+/-- The verdicts of the verifier in hand on proofs, at the offset 2. -/
 def verdictsAt (proofs : List (List UInt8)) : List (Option Bool) :=
   match verifyAt 3 2 with
-  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 0)
+  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 2)
   | none => []
 
--- The proof at the offset 0: the frame of the root's digest, 139, written in two bytes, which is
+-- The proof at the offset 2: the frame of the root's digest, 139, written in two bytes, which is
 -- the node of 35, the node of the leaves' digests 6 and 10 of 5 and 9, and 27, the node of the
 -- leaf's digest 5 of 4 and of its repeat; then the frames of the two openings, each the
 -- position, the leaf and the digests of its path from the leaf up. The coin is the position 2,
--- which the decision asks twice, so both openings are at it. At the offset 1 the slot's byte
+-- which the decision asks twice, so both openings are at it. At the offset 3 the slot's byte
 -- decodes to no position below three: the coin misses, and the prover gives no proof.
-example : proofsAt [0, 1] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35], none] := by
+example : proofsAt [2, 3] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35], none] := by
   decide +kernel
 
 -- **The verifier in hand accepts the prover's proof**, the first; the controls: a proof that
