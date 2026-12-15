@@ -24,8 +24,8 @@ proved:
   import descriptions, the reading of code as a hearing and the theory, whose composition
   they are read as; of the other layers the schemes, which state their records through
   them, and the tests import them;
-- no library imports its tests, and nothing imports a unit of the library or a scheme but
-  another of them.
+- no library imports its tests. Proof assembly consumes the scheme rules. No scheme
+  imports proof assembly.
 
 Additional rules for imports and coverage
 
@@ -39,6 +39,8 @@ Additional rules for imports and coverage
   reaches outside a wrapper; a wrapper's own reach is checked by its own rule;
 - the approved statement reaches the generic statement and its chosen unit specifications.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
+  The conditional applications cannot import the proofs of their premises. A field
+  law or an answer to it uses only the mathematical interface and mathematics.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
   source folder, with a name below the root: a library takes the modules under its root, so a
@@ -74,6 +76,7 @@ SOURCE_FOLDERS = {
     "demonstrandum": ("Demonstrandum", "DemonstrandumTests"),
     "library": ("QuodLibrary", "QuodLibraryTests"),
     "schemes": ("QuodSchemes", "QuodSchemesTests"),
+    "proofs": ("QuodProofs", "QuodProofsTests"),
 }
 
 # The roots of the modules that the toolchain ships. Any module may import them.
@@ -108,6 +111,8 @@ PREFIXES = (
     ("DemonstrandumTests", "tests of the formal library"),
     ("QuodLibraryTests", "tests of the units"),
     ("QuodSchemesTests", "tests of the schemes"),
+    ("QuodProofs", "proof assembly"),
+    ("QuodProofsTests", "tests of proof assembly"),
 )
 
 COMPILER = frozenset({"bytes", "datum", "description", "codec", "store"})
@@ -177,6 +182,10 @@ ALLOWED: dict[str, frozenset[str]] = {
         "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
         "scheme, data", "scheme, read", "challenge", "scheme", "tests of the formal library",
         "tests of the units", "tests of the schemes"},
+    "proof assembly": frozenset({"proof assembly", "scheme"}),
+    "tests of proof assembly": frozenset({
+        "proof assembly", "tests of proof assembly", "tests of the formal library", "scheme",
+        "requirement"}),
 }
 
 # The layer of the wrapper of a unit and the reader of its deployments, which imports the codec.
@@ -247,10 +256,16 @@ INDEPENDENT_PROOFS = {
     "QuodSchemes.RepeatedRound.Spec": (
         "QuodSchemes.RepeatedRound.Soundness", "QuodSchemes.RepeatedRound.Completeness"),
 }
+EQUAL_RATIO = "QuodSchemes.EqualRatio"
+FIELD_LAWS = EQUAL_RATIO + ".Algebra"
+FIELD_ANSWERS = frozenset({FIELD_LAWS + ".UniqueChallenge", FIELD_LAWS + ".HonestResponse"})
+AUTHOR = "QuodProofsTests.EqualRatio.Author"
+APPLICATIONS = "QuodProofs.EqualRatio"
 AUDITS = {
     "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),
     "QuodLibraryTests.Axioms": ("QuodLibrary",),
     "QuodSchemesTests.Axioms": ("QuodSchemes",),
+    "QuodProofsTests.Axioms": ("QuodProofs",),
 }
 
 Import = tuple[str, bool]  # the module imported, and whether it is opened privately
@@ -442,8 +457,23 @@ def check_proofs(modules: dict[str, list[Import]], statement: str, proofs: tuple
         if statement not in visible:
             findings.append(f"{proof} does not reach {statement}")
         for other in proofs:
-            if other != proof and other in visible:
-                findings.append(f"{proof} reaches {other} through its imports")
+            if other != proof:
+                for target in sorted(visible):
+                    if target == other or target.startswith(other + "."):
+                        findings.append(f"{proof} reaches {target} through its imports")
+    return findings
+
+
+def check_proof_inputs(modules: dict[str, list[Import]]) -> list[str]:
+    """A pre-author application is checked in the absence of the library answers."""
+    findings = []
+    unavailable = FIELD_ANSWERS | {AUTHOR, *INDEPENDENT_PROOFS[EQUAL_RATIO + ".Spec"]}
+    for target in sorted(reached(modules, APPLICATIONS) & unavailable):
+        findings.append(f"{APPLICATIONS} reaches a solution through its imports: {target}")
+    for source in sorted(FIELD_ANSWERS | {FIELD_LAWS, AUTHOR}):
+        for target, _ in modules.get(source, []):
+            if target != FIELD_LAWS and not target.startswith("Mathlib."):
+                findings.append(f"{source} imports {target} outside the field interface")
     return findings
 
 
@@ -559,6 +589,12 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      "no layer of the table has a module of this name"),
     ("the meaning imports a requirement",
      {"Demonstrandum.Semantics.Spec.Eval": [("Mathlib.Data.Nat.Basic", False)]},
+     "which its layer does not"),
+    ("a scheme imports proof assembly",
+     {"QuodSchemes.Example.Sound": [("QuodProofs.Application", False)]},
+     "which its layer does not"),
+    ("proof assembly imports its tests",
+     {"QuodProofs.Example": [("QuodProofsTests.Example.Author", False)]},
      "which its layer does not"),
     ("the meaning imports the probability",
      {"Demonstrandum.Semantics.Exits": [("Demonstrandum.Probability", False)]},
@@ -766,10 +802,20 @@ def self_test() -> list[str]:
     for bad in (
         {**independent, first: []},
         {**independent, second: [(first, False)]},
+        {**independent, second: [(first + ".Rule", False)]},
         {**independent, first: [("Shared", False)], "Shared": [(second, False)]},
     ):
         if not check_proofs(bad, root, proofs):
             failures.append("self-test: missing statement or dependent proofs accepted")
+    if check_proof_inputs({AUTHOR: [(FIELD_LAWS, False), ("Mathlib.Tactic.Ring", False)]}):
+        failures.append("self-test: a mathematical answer is refused")
+    for bad in (
+        {AUTHOR: [(EQUAL_RATIO + ".Spec", False)]},
+        {FIELD_LAWS: [(EQUAL_RATIO + ".Code", False)]},
+        {APPLICATIONS: [("Indirect", False)], "Indirect": [(FIELD_LAWS + ".UniqueChallenge", False)]},
+    ):
+        if not check_proof_inputs(bad):
+            failures.append("self-test: a proof leaked into a request or its answer")
     audit = "DemonstrandumTests.Axioms"
     if check_audit_command(audit, tokenize("#rests_on_holes Demonstrandum Quod")):
         failures.append("self-test: audit of both libraries refused")
@@ -836,6 +882,7 @@ def main() -> int:
         if module in AUDITS:
             findings += check_audit_command(module, tokens)
     findings += check_imports(modules)
+    findings += check_proof_inputs(modules)
     findings += check_coverage(modules)
     statements = {STATEMENT: frozenset(), **APPROVED}
     findings += check_scheme_roots(modules, APPROVED)

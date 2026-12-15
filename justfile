@@ -38,6 +38,19 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
+# Build proof assembly, its examples and its axiom audit.
+test-proofs:
+    lake build --iofail QuodProofs QuodProofsTests
+
+# Apply the equal-ratio rules and compare the result to the reader's demand.
+[positional-arguments]
+prove-equal-ratio *args:
+    @python3 scripts/assemble_proofs.py "$@"
+
+# Replay and compare selected exports, including submissions that must be refused.
+check-proof-gate:
+    python3 scripts/test_proof_gate.py
+
 # Check the public tree, documents, Lean sources, holes and import layers without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
