@@ -19,8 +19,9 @@ At the transcript and what the opening phase opened, the verdict at the state of
 primitive says yes no more often than two verdicts together, where every label extracts
 (`Provider.verdict_le_of_extracts`): the ideal decision at the commitments, each beside the
 payload extracted from the log at which it was seen, accepts a claim that is not valid; or the
-table that the check gives breaks the provider at the commitments, which is the verdict of the
-provider's game at one opening (`Provider.brokenVerdict`). Where the table answers every
+table that the check gives breaks the provider at the commitments (`Provider.brokenVerdict`),
+which is the verdict of the provider's game at one opening (`Provider.game_verdict_one`).
+Where the table answers every
 position of every commitment as the payload extracted for it is read, the compiled decision
 is the ideal one; where it does not, the provider is broken. At one noted play, the committed
 referee is bounded so by the two referees after the walk and the replay of the opening phase
@@ -143,28 +144,24 @@ breaks the provider at them, seen at the logs at which they were taken note of. 
 
 public section
 
-open Classical in
-/-- The verdict of the provider's game (`Provider.game`) at one opening of at most `messages`
-commitments, at its state, is `Provider.brokenVerdict` at that state. -/
+/-- The verdict of the provider's game (`Provider.gameVerdict`) at one opening, at the state
+at which the player left the primitive, is `Provider.brokenVerdict` there, at the commitments
+of the claim. -/
 theorem Provider.game_verdict_one
-    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) (messages : Nat)
-    (world : QueryImpl prim (StateT τ ProbComp)) (left : CommitmentPackage.Trace τ prim Label Com)
-    (handles : Handles Label Com) (opened : P.Opened) :
-    (if handles.length ≤ messages ∧ 1 ≤ 1 then do
-        let tables ← [opened].mapM fun one =>
-          simulateQ (CommitmentPackage.logged world) (P.check handles one).run
-        pure (decide (P.Broken handles (left.2.2.note left.2.1 handles) (tables.filterMap id)))
-      else pure false : StateT (CommitmentPackage.Trace τ prim Label Com) ProbComp Bool).run'
-        left =
-      P.brokenVerdict messages world left handles opened := by
-  by_cases fewer : handles.length ≤ messages
-  · simp only [fewer, le_refl, and_self, ↓reduceIte, Provider.brokenVerdict]
+    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) {Context : Type}
+    (messages : Nat) (world : QueryImpl prim (StateT τ ProbComp))
+    (left : CommitmentPackage.Trace τ prim Label Com) (claim : Context × Handles Label Com × Nat)
+    (once : claim.2.2 ≤ 1) (path : Path Plain CoinType Coin) (opened : P.Opened) :
+    (P.gameVerdict messages 1 world left claim path [opened] ()).run' left =
+      P.brokenVerdict messages world left claim.2.1 opened := by
+  by_cases fewer : claim.2.1.length ≤ messages
+  · simp only [Provider.gameVerdict, fewer, once, and_self, ↓reduceIte, Provider.brokenVerdict]
     simp only [List.mapM_cons, List.mapM_nil, StateT.run'_eq, StateT.run_bind, StateT.run_pure,
       map_bind, bind_assoc, pure_bind, map_pure, Functor.map_map]
     rw [map_eq_bind_pure_comp]
     refine bind_congr fun found => ?_
     rcases found with ⟨_ | table, state⟩ <;> rfl
-  · simp [fewer, Provider.brokenVerdict]
+  · simp [Provider.gameVerdict, fewer, Provider.brokenVerdict]
 
 omit [∀ label, DecidableEq (Com label)] in
 /-- The compiled decision under a world of the primitive: the check against the commitments

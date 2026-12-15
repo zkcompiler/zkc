@@ -15,6 +15,12 @@ to the end are those before and some heard values, the rest of the heard values 
 them, and the handles of the transcript are the ones before and the ones of those heard values
 (`splitAtEnd_positioned_filter`).
 
+A walk with the cells of a table keeps what the table held, and the replay of the process
+along the values that the walk heard, on the table it left, gives the walk's transcript
+(`replay_of_splitAtEnd`). The walks of a positioned process from two tables related through a
+map of heard values (`CellsRelated`), along the values and along them through the map, give
+one transcript in distribution (`splitAtEnd_coupled`).
+
 SKELETON: real.
 -/
 
@@ -73,6 +79,173 @@ end Split
 end
 
 public section
+
+section Morphism
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
+  {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m] [LawfulMonad n]
+  (change : {α : Type} → m α → n α)
+  (change_pure : ∀ {α : Type} (value : α), change (pure value) = pure value)
+  (change_bind : ∀ {α β : Type} (first : m α) (rest : α → m β),
+    change (first >>= rest) = change first >>= fun value => change (rest value))
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+
+include change_pure change_bind in
+/-- Walking with the cells of a map of computations is the map of walking. -/
+theorem splitAtEnd_of_monad_map :
+    ∀ (hearing : Hearing Message CoinType Coin Transcript) (before rest : List Message),
+      splitAtEnd draw (fun before => change (cell before)) hearing before rest =
+        change (splitAtEnd draw cell hearing before rest)
+  | hearing, before, [] => by
+    simp only [splitAtEnd, settle_of_monad_map change change_pure change_bind, change_bind]
+    refine bind_congr fun found => ?_
+    split <;> exact (change_pure _).symm
+  | hearing, before, message :: rest => by
+    simp only [splitAtEnd, settle_of_monad_map change change_pure change_bind, change_bind]
+    refine bind_congr fun found => ?_
+    split
+    · exact (change_pure _).symm
+    · exact splitAtEnd_of_monad_map _ (before ++ [message]) rest
+    · exact (change_pure _).symm
+
+end Morphism
+
+section Cached
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Claim Seed : Type}
+  [DecidableEq Claim] [DecidableEq Message] [SampleableType Seed]
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (claim : Claim)
+
+/-- A cell that a table holds is answered from it, and the table is kept. -/
+theorem randomOracle_run_of_some {key : Claim × List Message}
+    {cache : (Cells Claim Message Seed).QueryCache} {seed : Seed} (held : cache key = some seed) :
+    ((Cells Claim Message Seed).randomOracle key).run cache = pure (seed, cache) := by
+  rw [randomOracle.run_eq]
+  simp only [held]
+
+/-- **The replay of a walk on the table it leaves.** A walk of a process along heard values to
+its end, with the cells of a table, keeps what the table held; and the replay of the process
+along the values that the walk heard, on the table that it left or a larger one, gives the
+walk's transcript and keeps the table. -/
+theorem replay_of_splitAtEnd :
+    ∀ (rest : List Message) (hearing : Hearing Message CoinType Coin Transcript)
+      (before : List Message) (cache : (Cells Claim Message Seed).QueryCache)
+      (walked : Option (Transcript × List Message × List Message) ×
+        (Cells Claim Message Seed).QueryCache),
+      walked ∈ support ((splitAtEnd draw (fun before =>
+        (Cells Claim Message Seed).randomOracle (claim, before)) hearing before rest).run
+          cache) →
+      cache ≤ walked.2 ∧ ∀ found, walked.1 = some found → ∃ consumed,
+        found.2.1 = before ++ consumed ∧ ∀ larger, walked.2 ≤ larger → ∃ path,
+          (replay draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
+            hearing before consumed).run larger = pure (some (path, found.1), larger)
+  | [], hearing, before, cache, walked, member => by
+    rw [splitAtEnd.eq_1, settle_eq] at member
+    split at member
+    · next coin =>
+      simp only [StateT.run_bind, support_bind, Set.mem_iUnion] at member
+      obtain ⟨⟨seed, drawn⟩, cellMember, member⟩ := member
+      have grown := QueryImpl.withCaching_cache_le _ _ _ _ cellMember
+      have cached := QueryImpl.withCaching_run_caches _ _ _ _ cellMember
+      rcases block : Hearing.blockFrom draw 0 hearing seed with _ | ⟨coins, _ | _ | _ | _⟩ <;>
+        simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member <;>
+        subst member
+      all_goals refine ⟨grown, ?_⟩
+      all_goals rintro found found_eq
+      all_goals simp only [Option.some.injEq, reduceCtorEq] at found_eq
+      subst found_eq
+      refine ⟨[], by simp, fun larger larger_ge => ⟨coins, ?_⟩⟩
+      rw [replay.eq_1, settle_eq]
+      simp only [coin, ↓reduceIte]
+      rw [StateT.run_bind,
+        randomOracle_run_of_some (larger_ge cached)]
+      simp [block]
+    · next notCoin =>
+      cases hearing with
+      | done transcript =>
+        simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        refine ⟨le_rfl, fun found found_eq => ?_⟩
+        simp only [Option.some.injEq] at found_eq
+        subst found_eq
+        refine ⟨[], by simp, fun larger _ => ⟨[], ?_⟩⟩
+        simp [replay, settle]
+      | coin type next => simp [Hearing.atCoin] at notCoin
+      | _ =>
+        simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        exact ⟨le_rfl, fun found found_eq => by simp at found_eq⟩
+  | message :: rest, hearing, before, cache, walked, member => by
+    rw [splitAtEnd.eq_2, settle_eq] at member
+    split at member
+    · next coin =>
+      simp only [StateT.run_bind, support_bind, Set.mem_iUnion] at member
+      obtain ⟨⟨seed, drawn⟩, cellMember, member⟩ := member
+      have grown := QueryImpl.withCaching_cache_le _ _ _ _ cellMember
+      have cached := QueryImpl.withCaching_run_caches _ _ _ _ cellMember
+      rcases block : Hearing.blockFrom draw 0 hearing seed with _ | ⟨coins, _ | _ | next | _⟩
+      · simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        exact ⟨grown, fun found found_eq => by simp at found_eq⟩
+      · simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        refine ⟨grown, fun found found_eq => ?_⟩
+        simp only [Option.some.injEq] at found_eq
+        subst found_eq
+        refine ⟨[], by simp, fun larger larger_ge => ⟨coins, ?_⟩⟩
+        rw [replay.eq_1, settle_eq]
+        simp only [coin, ↓reduceIte]
+        rw [StateT.run_bind, randomOracle_run_of_some (larger_ge cached)]
+        simp [block]
+      · simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        exact ⟨grown, fun found found_eq => by simp at found_eq⟩
+      · simp only [block] at member
+        obtain ⟨inner, found⟩ := replay_of_splitAtEnd rest (next message) (before ++ [message])
+          drawn walked member
+        refine ⟨grown.trans inner, fun result result_eq => ?_⟩
+        obtain ⟨consumed, prefixed, replayed⟩ := found result result_eq
+        refine ⟨message :: consumed, by simp [prefixed], fun larger larger_ge => ?_⟩
+        obtain ⟨path, tail⟩ := replayed larger larger_ge
+        refine ⟨coins ++ .heard message :: path, ?_⟩
+        rw [replay.eq_2, settle_eq]
+        simp only [coin, ↓reduceIte]
+        rw [StateT.run_bind, randomOracle_run_of_some (larger_ge (inner cached)), pure_bind]
+        dsimp only
+        rw [block, StateT.run_bind, tail]
+        simp
+      · simp only [block, StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        exact ⟨grown, fun found found_eq => by simp at found_eq⟩
+    · next notCoin =>
+      cases hearing with
+      | done transcript =>
+        simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        refine ⟨le_rfl, fun found found_eq => ?_⟩
+        simp only [Option.some.injEq] at found_eq
+        subst found_eq
+        refine ⟨[], by simp, fun larger _ => ⟨[], ?_⟩⟩
+        simp [replay, settle]
+      | hear next =>
+        obtain ⟨inner, found⟩ := replay_of_splitAtEnd rest (next message) (before ++ [message])
+          cache walked member
+        refine ⟨inner, fun result result_eq => ?_⟩
+        obtain ⟨consumed, prefixed, replayed⟩ := found result result_eq
+        refine ⟨message :: consumed, by simp [prefixed], fun larger larger_ge => ?_⟩
+        obtain ⟨path, tail⟩ := replayed larger larger_ge
+        refine ⟨[] ++ .heard message :: path, ?_⟩
+        rw [replay.eq_2]
+        simp only [settle, pure_bind]
+        rw [StateT.run_bind, tail]
+        simp
+      | coin type next => simp [Hearing.atCoin] at notCoin
+      | reject =>
+        simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at member
+        subst member
+        exact ⟨le_rfl, fun found found_eq => by simp at found_eq⟩
+
+end Cached
 
 section Bind
 
@@ -249,6 +422,129 @@ theorem splitAtEnd_positioned_filter :
       | _ => simp [Hearing.positioned]
 
 end Positioned
+
+section Coupled
+
+variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {View Claim Seed : Type}
+  {Com Salted : Label → Type}
+  [DecidableEq Plain] [DecidableEq Label] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Salted label)] [DecidableEq Claim] [SampleableType Seed]
+  (attach : Heard Plain Label Com → Heard Plain Label Salted)
+  (messages : Nat) (claim : Claim)
+  (attachHandle : ((label : Label) × Com label) → ((label : Label) × Salted label))
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+
+/-- The block at which a positioned process stands, and the process positioned at the handles
+through `attachHandle`, drawn from two related tables: one block of coins at one seed, with the
+nodes after it again of one process at names. -/
+theorem settle_positioned_coupled (injective : Function.Injective attach)
+    (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
+    (table : Handles Label Com)
+    {committed : (Cells Claim (Heard Plain Label Com) Seed).QueryCache}
+    {ideal : (Cells Claim (Heard Plain Label Salted) Seed).QueryCache}
+    (related : CellsRelated attach messages claim committed ideal)
+    {before : List (Heard Plain Label Com)} (short : before.length ≤ messages) {α β γ : Type}
+    (left : Option (Path (Heard Plain Label Com) CoinType Coin ×
+      Hearing (Heard Plain Label Com) CoinType Coin (View × Handles Label Com)) →
+      StateT (Cells Claim (Heard Plain Label Com) Seed).QueryCache ProbComp α)
+    (right : Option (Path (Heard Plain Label Salted) CoinType Coin ×
+      Hearing (Heard Plain Label Salted) CoinType Coin (View × Handles Label Salted)) →
+      StateT (Cells Claim (Heard Plain Label Salted) Seed).QueryCache ProbComp β)
+    (leftMap : α → γ) (rightMap : β → γ)
+    (same : ∀ (drawn : Option (Path (Heard Plain Label (Name Label)) CoinType Coin ×
+        Hearing (Heard Plain Label (Name Label)) CoinType Coin View)) committed' ideal',
+      CellsRelated attach messages claim committed' ideal' →
+      (leftMap <$> (left (drawn.map fun block =>
+          (Path.coins block.1, block.2.positioned table))).run' committed') =ᵈ
+        (rightMap <$> (right (drawn.map fun block =>
+          (Path.coins block.1, block.2.positioned (table.map attachHandle)))).run' ideal')) :
+    (leftMap <$> (settle draw
+        (fun before => (Cells Claim (Heard Plain Label Com) Seed).randomOracle (claim, before))
+        (hearing.positioned table) before >>= left).run' committed) =ᵈ
+      (rightMap <$> (settle draw
+        (fun before => (Cells Claim (Heard Plain Label Salted) Seed).randomOracle (claim, before))
+        (hearing.positioned (table.map attachHandle)) (before.map attach) >>= right).run'
+          ideal) := by
+  cases hearing with
+  | coin type next =>
+    simp only [Hearing.positioned, settle, StateT.run'_eq, StateT.run_bind, map_bind,
+      bind_map_left]
+    refine cells_coupled attach messages claim injective related short
+      (fun seed c => leftMap <$> (fun x => x.1) <$> (left (Hearing.blockFrom draw 0
+        (Hearing.coin type fun value => (next value).positioned table) seed)).run c)
+      (fun seed i => rightMap <$> (fun x => x.1) <$> (right (Hearing.blockFrom draw 0
+        (Hearing.coin type fun value => (next value).positioned (table.map attachHandle))
+          seed)).run i) fun seed c i rel => ?_
+    have blockLeft := Hearing.blockFrom_positioned draw table 0 (Hearing.coin type next) seed
+    have blockRight := Hearing.blockFrom_positioned draw (table.map attachHandle) 0
+      (Hearing.coin type next) seed
+    simp only [Hearing.positioned] at blockLeft blockRight
+    rw [blockLeft, blockRight]
+    simpa only [StateT.run'_eq, Function.comp_def] using same _ c i rel
+  | done view =>
+    exact same (some ([], .done view)) committed ideal related
+  | reject => exact same (some ([], .reject)) committed ideal related
+  | hear next => exact same (some ([], .hear next)) committed ideal related
+
+/-- **The walks of a positioned process from two related tables.** The walk of a positioned
+process along heard values among the first `messages` and the walk of the process positioned
+at the handles through `attachHandle`, along the values through `attach`, give in distribution
+one transcript, values up to the end and values after it, through the two maps. -/
+theorem splitAtEnd_coupled (injective : Function.Injective attach)
+    (named : ∀ name message, (attach message).named name = message.named name)
+    (handlesAttach : ∀ message,
+      Heard.handles [attach message] = (Heard.handles [message]).map attachHandle) :
+    ∀ (heard : List (Heard Plain Label Com))
+      (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
+      (table : Handles Label Com) (before : List (Heard Plain Label Com))
+      (committed : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
+      (ideal : (Cells Claim (Heard Plain Label Salted) Seed).QueryCache),
+      before.length + heard.length ≤ messages →
+      CellsRelated attach messages claim committed ideal →
+      (Option.map (fun found : (View × Handles Label Com) × List (Heard Plain Label Com) ×
+          List (Heard Plain Label Com) =>
+          ((found.1.1, found.1.2.map attachHandle), found.2.1.map attach, found.2.2.map attach)) <$>
+        (splitAtEnd draw
+          (fun before => (Cells Claim (Heard Plain Label Com) Seed).randomOracle (claim, before))
+          (hearing.positioned table) before heard).run' committed) =ᵈ
+      (splitAtEnd draw
+          (fun before => (Cells Claim (Heard Plain Label Salted) Seed).randomOracle (claim, before))
+          (hearing.positioned (table.map attachHandle)) (before.map attach)
+          (heard.map attach)).run' ideal
+  | [], hearing, table, before, committed, ideal, short, related => by
+    have shortBefore : before.length ≤ messages := by simpa using short
+    rw [splitAtEnd.eq_1, List.map_nil, splitAtEnd.eq_1, ← id_map (StateT.run' _ ideal)]
+    refine settle_positioned_coupled attach messages claim attachHandle draw injective hearing
+      table related shortBefore _ _ _ _ fun drawn c i rel => ?_
+    rcases drawn with _ | ⟨coins, after⟩
+    · simp only [Option.map_none, StateT.run'_eq, StateT.run_pure, map_pure]
+      exact evalDistEq_pure rfl
+    · cases after <;>
+        simp only [Option.map_some, Hearing.positioned, StateT.run'_eq, StateT.run_pure,
+          map_pure] <;>
+        exact evalDistEq_pure rfl
+  | message :: rest, hearing, table, before, committed, ideal, short, related => by
+    have shortBefore : before.length ≤ messages := by simp at short; omega
+    rw [splitAtEnd.eq_2, List.map_cons, splitAtEnd.eq_2, ← id_map (StateT.run' _ ideal)]
+    refine settle_positioned_coupled attach messages claim attachHandle draw injective hearing
+      table related shortBefore _ _ _ _ fun drawn c i rel => ?_
+    rcases drawn with _ | ⟨coins, after⟩
+    · simp only [Option.map_none, StateT.run'_eq, StateT.run_pure, map_pure]
+      exact evalDistEq_pure rfl
+    · cases after with
+      | hear next =>
+        simp only [Option.map_some, Hearing.positioned, id_map]
+        rw [named, List.length_map, handlesAttach, ← List.map_append,
+          show before.map attach ++ [attach message] = (before ++ [message]).map attach by simp]
+        exact splitAtEnd_coupled injective named handlesAttach rest
+          (next (Heard.named table.length message)) (table ++ Heard.handles [message])
+          (before ++ [message]) c i (by simp at short ⊢; omega) rel
+      | _ =>
+        simp only [Option.map_some, Hearing.positioned, StateT.run'_eq, StateT.run_pure,
+          map_pure]
+        exact evalDistEq_pure rfl
+
+end Coupled
 
 end
 

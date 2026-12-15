@@ -323,7 +323,8 @@ theorem Provider.ofPackage_game_advantage (Context : Type) [DecidableEq Context]
   rw [Provider.ofPackage_openings_replay]
   simp only [StateT.run'_eq, StateT.run_pure, map_pure, pure_bind]
   rcases count with _ | _ | count <;> rcases heard with _ | ⟨value, _ | ⟨other, rest⟩⟩ <;>
-    simp [onceOpened, CommitmentPackage.extractionVerdict, Provider.not_broken_nil]
+    simp [onceOpened, CommitmentPackage.extractionVerdict, Provider.not_broken_nil,
+      Provider.gameVerdict]
   · rcases opened : package.opening value with _ | opening
     · split_ifs <;> simp [Provider.not_broken_nil]
     · simp only [Option.elim]
