@@ -19,6 +19,9 @@ end with no transcript is a rejection.
 
 The walk is written once for every kind of message: where a value of a ground type is heard,
 it asks a reader for the typed value that the message is, and keeps it in the universal form.
+A set of messages that every node rejects is rejected by the whole walk, so the public verifier
+of a linked description, heard at names from universal values, rejects a handle at a label that
+the vocabulary does not admit (`publicHearing_servesOnly`).
 -/
 
 namespace Demonstrandum.Source
@@ -329,6 +332,188 @@ theorem publicHearing_heardAtMost (read : Reader I Message) (root : ResolvedDesc
     rw [hearer] at found
     exact Hears.hearing_heardAtMost _ steps bound found _
   · trivial
+
+/-! ## The handles heard
+
+A hearer whose nodes reject a set of messages, where what follows each node does, rejects it at
+every node, a branch, a loop and a call among them (`linkedHearing_refuses`). Read from
+universal values, a node rejects a handle at a label that the vocabulary does not admit
+(`Demonstrandum.hearingAtBy_refuses`), so the public verifier of a linked description, heard at
+names, serves only the admitted labels (`publicHearing_servesOnly`). -/
+
+section Refuses
+
+variable {refused : Message → Prop}
+
+/-- Computations at the positions of a loop, over its state, each rejecting a set of
+messages, collected reject it. -/
+theorem collectFrom_refuses {σ : Type} {length : Nat} {β : Fin length → Type}
+    {each : (position : Fin length) → StateT σ (Hearing Message (CoinTypeOf v) (CoinOf I))
+      (β position)}
+    (refusing : ∀ position state, ((each position).run state).Refuses refused) :
+    (collected : Array ((position : Fin length) × β position)) → (remaining : Nat) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) → (state : σ) →
+    ((collectFrom each collected remaining within size inOrder).run state).Refuses refused
+  | _, 0, _, _, _, _ => trivial
+  | _, remaining + 1, _, _, _, state =>
+    Hearing.refuses_bind (fun _ => collectFrom_refuses refusing _ remaining _ _ _ _)
+      (refusing _ state)
+
+/-- The rounds of a loop, each rejecting a set of messages, reject it. -/
+theorem rounds_refuses {σ : Type} {bound : Nat} {ι : Fin bound → Type}
+    {body : (round : Fin bound) → σ →
+      Hearing Message (CoinTypeOf v) (CoinOf I) (σ × ι round)}
+    (refusing : ∀ round state, (body round state).Refuses refused) (initial : σ) :
+    (rounds bound body initial).Refuses refused :=
+  Hearing.refuses_bind (fun _ => by trivial)
+    (collectFrom_refuses (fun round state =>
+        Hearing.refuses_bind (fun _ => by trivial) (refusing round state))
+      _ bound _ _ _ initial)
+
+/-- A node of a hearer rejects a set of messages where every node of a program does. -/
+theorem heardAt_refuses (place : Place I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I place.read operation after).Refuses refused)
+    (indices : List Nat) (key : OperationKey) (statics : StaticArgs) :
+    (heardAt place indices key statics).Refuses refused := by
+  unfold heardAt
+  split
+  · exact nodes _ fun _ => trivial
+  · trivial
+
+mutual
+
+/-- A step of a hearer rejects a set of messages where every node of a program and every
+linked child's hearer does. -/
+theorem Hears.hearingOne_refuses (place : Place I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I place.read operation after).Refuses refused)
+    (children : ∀ child ∈ place.children, ∀ sizes claim, (child sizes claim).Refuses refused) :
+    (step : Hears) → (indices : List Nat) → (values : List (Val I.carrier)) →
+    (Hears.hearingOne place step indices values).Refuses refused
+  | .hear _, indices, _ =>
+    Hearing.refuses_bind (fun _ => by trivial) (heardAt_refuses place nodes indices _ _)
+  | .hearHandle _ _, indices, _ =>
+    Hearing.refuses_bind (fun _ => by trivial) (heardAt_refuses place nodes indices _ _)
+  | .draw _, indices, _ =>
+    Hearing.refuses_bind (fun _ => by trivial) (heardAt_refuses place nodes indices _ _)
+  | .branch form subject arms, indices, values => by
+    simp only [Hears.hearingOne]
+    split
+    · exact Hearing.refuses_bind (fun _ => by trivial)
+        (Hears.arm_refuses place nodes children arms _ indices _)
+    · trivial
+  | .loop bound body, indices, values => by
+    simp only [Hears.hearingOne]
+    split
+    · exact Hearing.refuses_bind (fun _ => by trivial) (rounds_refuses (fun _ _ =>
+        Hearing.refuses_bind (fun _ => by trivial)
+          (Hears.hearings_refuses place nodes children body _ values)) ())
+    · trivial
+  | .call protocol naturals _ claim _, indices, values => by
+    simp only [Hears.hearingOne]
+    split
+    · rename_i found _
+      exact Hearing.refuses_bind (fun _ => by trivial)
+        (children _ (List.mem_of_getElem? found) _ _)
+    · trivial
+
+/-- Steps of a hearer reject a set of messages where every node of a program and every linked
+child's hearer does. -/
+theorem Hears.hearings_refuses (place : Place I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I place.read operation after).Refuses refused)
+    (children : ∀ child ∈ place.children, ∀ sizes claim, (child sizes claim).Refuses refused) :
+    (steps : List Hears) → (indices : List Nat) → (values : List (Val I.carrier)) →
+    (Hears.hearings place steps indices values).Refuses refused
+  | [], _, _ => trivial
+  | step :: rest, indices, values =>
+    Hearing.refuses_bind
+      (fun after => Hears.hearings_refuses place nodes children rest indices after)
+      (Hears.hearingOne_refuses place nodes children step indices values)
+
+/-- An arm of a branch rejects a set of messages where every node of a program and every
+linked child's hearer does. -/
+theorem Hears.arm_refuses (place : Place I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I place.read operation after).Refuses refused)
+    (children : ∀ child ∈ place.children, ∀ sizes claim, (child sizes claim).Refuses refused) :
+    (arms : List (List Hears)) → (index : Nat) → (indices : List Nat) →
+    (values : List (Val I.carrier)) →
+    (Hears.arm place arms index indices values).Refuses refused
+  | [], _, _, _ => trivial
+  | block :: _, 0, indices, values =>
+    Hearing.refuses_bind (fun _ => by trivial)
+      (Hears.hearings_refuses place nodes children block indices values)
+  | _ :: rest, index + 1, indices, values =>
+    Hears.arm_refuses place nodes children rest index indices values
+
+end
+
+variable (I) in
+mutual
+
+/-- **The hearing of a linked description rejects a set of messages** where every node of a
+program does, its children's hearings among it. -/
+theorem linkedHearing_refuses (read : Reader I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I read operation after).Refuses refused) :
+    (root : ResolvedDescription) → (given : List Nat) → (claim : Option (Val I.carrier)) →
+    (linkedHearing I read root given claim).Refuses refused
+  | .mk d _ _ _ _ _ protocols, _, claim => by
+    simp only [linkedHearing]
+    split
+    · exact Hearing.refuses_map _ (Hears.hearings_refuses _ nodes
+        (linkedHearings_refuses read nodes _ protocols) _ [] claim.toList)
+    · trivial
+
+/-- The hearings of linked children reject a set of messages where every node of a program
+does. -/
+theorem linkedHearings_refuses (read : Reader I Message)
+    (nodes : ∀ (operation : Operation I) {after : El I.carrier operation.reply →
+        Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier)},
+      (∀ reply, (after reply).Refuses refused) →
+        (hearingAtBy I read operation after).Refuses refused)
+    (own : List Nat) : (protocols : List (ResolvedDescription × List Size)) →
+    ∀ child ∈ linkedHearings I read own protocols, ∀ sizes claim,
+      (child sizes claim).Refuses refused
+  | [], _, member, _, _ => nomatch member
+  | (child, leading) :: rest, hearing, member, sizes, claim => by
+    simp only [linkedHearings, List.mem_cons] at member
+    rcases member with same | member
+    · subst same
+      dsimp only
+      split
+      · exact linkedHearing_refuses read nodes child _ claim
+      · trivial
+    · exact linkedHearings_refuses read nodes own rest hearing member sizes claim
+
+end
+
+end Refuses
+
+/-- **The public verifier of a linked description serves only the admitted labels.** Heard at
+names from universal values, it rejects every handle at a label that the vocabulary does not
+admit. -/
+theorem publicHearing_servesOnly (root : ResolvedDescription) (sizes : List Nat)
+    (claim : Val I.carrier) :
+    ((publicHearing I (decode I.carrier) root sizes claim).reading (heardValue I)).ServesOnly
+      fun label => label.admitted v = true :=
+  Hearing.refuses_reading heardValue_unadmitted
+    (linkedHearing_refuses I (decode I.carrier) (fun operation _ later =>
+      hearingAtBy_refuses operation later) root sizes (some claim))
 
 /-- A loop whose bound is zero hears nothing and binds the empty sequence. -/
 example (place : Place I Message) (indices : List Nat) (values : List (Val I.carrier)) :

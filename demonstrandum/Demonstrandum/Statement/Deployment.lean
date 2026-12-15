@@ -71,12 +71,12 @@ def BlockSource.capacity : BlockSource → Option Nat
   | .line _ profile => some profile.capacity
   | .channel => none
 
-/-- The provider chosen for a kind of oracle message: the provider's key, the type of a leaf
-of the message, and the operation of the hash that its check asks. -/
+/-- The provider chosen for a kind of oracle message: the provider's key and the operation of
+the hash that its check asks. No type of an item is chosen: the type of an item at a label of
+the kind is the label's own. -/
 structure ProviderChoice where
   kind : Key
   provider : Key
-  item : GroundTy
   hash : Key
   deriving DecidableEq
 

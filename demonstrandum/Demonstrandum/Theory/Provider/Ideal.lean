@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Provider
 public import Demonstrandum.Theory.Oracle.Salt
+public import Demonstrandum.Theory.Oracle.Served
 public import Demonstrandum.Theory.StateRestoration.TableRuns
 public import VCVio.OracleComp.QueryTracking.RandomOracle.RoutingRelabel
 
@@ -10,25 +11,38 @@ public import VCVio.OracleComp.QueryTracking.RandomOracle.RoutingRelabel
 
 A provider's ideal game hears its own payloads and reads them by its own read, and a
 description's ideal game hears the description's payloads and reads them by the description's
-read. A map of salted payloads that is one-to-one at each label, and whose payloads read as the
-payloads before it, carries a player of the first game to a player of the second with no loss
-(`NamedInteraction.relabelRoute`): the built player asks each cell at the values heard through
+read. Two interactions whose hearing processes at salted payloads hear alike through a
+one-to-one map of heard values, and whose ideal interactions accept together at the transcripts
+carried, have a route between their ideal games with no loss
+(`NamedInteraction.alongRoute`): the built player asks each cell at the values heard through
 the map and gives the values heard through the map. So evidence at the second game is evidence
 at the first.
 
-The map need not be onto, and the salts of the two games need not be the same: a provider whose
-payloads hold more than the description's (a tree padded beyond the length of its vector) has
-the map that keeps its whole salted payload as the salt of the description's payload
-(`Provider.payloadRoute`), which is one-to-one whatever the payload map is. The map is given
-at every label: where the second payloads at a label are empty and the provider has a payload
-there, there is no such map, and this route does not apply.
+Two routes are of this one. A map of salted payloads that is one-to-one at each label, and
+whose payloads read as the payloads before it, routes the ideal game of an interaction at the
+first payloads to the one at the second (`NamedInteraction.relabelRoute`). The map need not be
+onto, and the salts of the two games need not be the same: a provider whose payloads hold more
+than the description's (a tree padded beyond the length of its vector) has the map that keeps
+its whole salted payload as the salt of the description's payload (`Provider.payloadRoute`),
+which is one-to-one whatever the payload map is. That map is given at every label.
+
+A provider that serves some labels only is a provider of the interaction at those labels
+(`NamedInteraction.served`). A map of its payloads to the interaction's payloads at the served
+labels, whose images read as the provider reads, routes its ideal game to the interaction's own
+ideal game at the interaction's own read (`Provider.servedRoute`), salted with the provider's
+whole salted payload where a label is served: the handle at a served label is heard at the
+label, and a query at a label that is not served is a refusal of the restriction. Nothing is
+asked at a label that is not served, so a label whose payloads are none needs nothing.
 
 The proof is a coupling of the two runs. Two hearing processes that hear alike through a map
 of heard values (`Hearing.Along`) draw the same coins at a block and replay the values heard
 through the map as they replay the values themselves (`replay_along`); a hearing process at
-names positioned at handles and at the handles through a map hear alike (`Hearing.along_positioned`).
-The cells of the second game, asked at the values through a one-to-one map, are a random
-oracle as the cells of the first are (`OracleComp.RandomOracleRouting.evalDistEq_run'_relabel`).
+names positioned at handles and at the handles through a map hear alike
+(`Hearing.along_positioned`), and so do the restriction positioned at handles of served labels
+and the interaction positioned at the handles carried to their labels
+(`Hearing.along_positioned_served`). The cells of the second game, asked at the values through
+a one-to-one map, are a random oracle as the cells of the first are
+(`OracleComp.RandomOracleRouting.evalDistEq_run'_relabel`).
 -/
 
 namespace Demonstrandum
@@ -205,6 +219,30 @@ theorem Hearing.along_positioned (change : ∀ label, Handle label → Other lab
   | .coin type next, table => .coin type fun value =>
     Hearing.along_positioned change (next value) table
 
+/-- A hearing process at names read at the served labels and positioned at handles there, and
+the process positioned at the handles carried to their labels through a map, hear alike through
+the map, and the transcript of the second keeps the handles carried. -/
+theorem Hearing.along_positioned_served (serves : Label → Prop) {Handle : Served serves → Type}
+    {Other : Label → Type} (change : ∀ label, Handle label → Other label.1) :
+    (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View) →
+    (table : Handles (Served serves) Handle) →
+    Hearing.Along (fun message => Heard.ofServed serves (Heard.mapHandle change message))
+      (fun transcript =>
+        (transcript.1, Handles.ofServed serves (Handles.mapHandle change transcript.2)))
+      ((hearing.reading fun heard => some (Heard.ofServed serves heard)).positioned table)
+      (hearing.positioned (Handles.ofServed serves (Handles.mapHandle change table)))
+  | .done view, table => .done (view, table)
+  | .reject, _ => .reject
+  | .hear next, table => .hear fun message => by
+    have inner := Hearing.along_positioned_served serves change
+      (next (Heard.ofServed serves (message.named table.length))) (table ++ Heard.handles [message])
+    rw [Handles.mapHandle_append, Handles.ofServed_append, ← Heard.handles_mapHandle,
+      ← Heard.handles_ofServed] at inner
+    rwa [Heard.named_ofServed, Heard.named_mapHandle, Handles.length_ofServed,
+      Handles.length_mapHandle]
+  | .coin type next, table => .coin type fun value =>
+    Hearing.along_positioned_served serves change (next value) table
+
 end Positioned
 
 /-! ## The cells asked through a map -/
@@ -323,6 +361,53 @@ theorem NamedInteraction.idealGame_advantage
           (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()) player)}[run.1.1 = true] :=
   Interaction.stateRestoration_advantage _ _ _ _ _ player
 
+/-- **The route between two ideal games that hear alike.** Two interactions at names whose
+hearing processes at salted payloads hear alike through a one-to-one map of heard values, and
+whose ideal interactions accept together at the transcripts carried: every player of the ideal
+game of the first is carried to the renamed player of the ideal game of the second, which asks
+as many cells, with no loss. -/
+noncomputable def NamedInteraction.alongRoute {Label' : Type} [DecidableEq Label']
+    {Position' Reply' : Label' → Type} {View' Output' : Type} {Com' Payload' : Label' → Type}
+    [∀ label, DecidableEq (Com' label)] [∀ label, DecidableEq (Payload' label)]
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (names' : NamedInteraction Plain Label' CoinType Coin Position' Reply' Claim View' Output')
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (read' : (label : Label') → Payload' label → Position' label → Reply' label)
+    (change : Heard Plain Label (Salted Com Payload) → Heard Plain Label' (Salted Com' Payload'))
+    (injective : Function.Injective change)
+    (carry : View × Handles Label (Salted Com Payload) →
+      View' × Handles Label' (Salted Com' Payload'))
+    (along : ∀ claim, Hearing.Along change carry ((names.hearing claim).positioned [])
+      ((names'.hearing claim).positioned []))
+    (accepts : ∀ claim transcript,
+      (names'.acceptance.ideal Com' read').accepts claim (carry transcript) () ↔
+        (names.acceptance.ideal Com read).accepts claim transcript ())
+    (drawing : Drawing CoinType Coin) (valid : Claim → Prop) :
+    Route (names.idealGame Com read drawing valid) [names'.idealGame Com' read' drawing valid] :=
+  Route.added
+    { build := renamedPlayer change
+      counts := fun budget => budget
+      within := fun budget player held input entry member => by
+        change entry ∈ (cells, Sum.isRight) :: ([] : List (Quod.Datum.Key × (_ → Bool))).map _
+          at member
+        rcases member with _ | ⟨_, ⟨⟩⟩
+        have bounded := held input _ (List.mem_singleton_self _)
+        refine (isQueryBoundP_map_iff _ _ _).mpr
+          (IsQueryBoundP.mapLens (cellLens change) ?_)
+        refine (isQueryBoundP_congr_pred fun asked => ?_).mp bounded
+        rcases asked with _ | _ <;> rfl }
+    (fun _ => 0)
+    (fun _ player _ => by
+      rw [add_zero]
+      refine le_of_eq ?_
+      rw [NamedInteraction.idealGame_advantage, NamedInteraction.idealGame_advantage]
+      erw [restorationExperiment_renamed drawing _ _ along _ _
+        (fun claim path transcript answer => ?_) player]
+      · exact (prEvent_randomOracleLoggedRun_cellLens injective _).symm
+      · simp only [Interaction.wins]
+        congr 1
+        exact propext (and_congr_left' (accepts claim transcript)))
+
 /-- **The route between two ideal games of one interaction.** A map of salted payloads that is
 one-to-one at each label, and whose payloads read as the payloads before it, carries every
 player of the ideal game at the first payloads to the renamed player of the ideal game at the
@@ -337,32 +422,12 @@ noncomputable def NamedInteraction.relabelRoute
       read' label (change label handle).2 position = read label handle.2 position)
     (drawing : Drawing CoinType Coin) (valid : Claim → Prop) :
     Route (names.idealGame Com read drawing valid) [names.idealGame Com' read' drawing valid] :=
-  Route.added
-    { build := renamedPlayer (Heard.mapHandle change)
-      counts := fun budget => budget
-      within := fun budget player held input entry member => by
-        change entry ∈ (cells, Sum.isRight) :: ([] : List (Quod.Datum.Key × (_ → Bool))).map _
-          at member
-        rcases member with _ | ⟨_, ⟨⟩⟩
-        have bounded := held input _ (List.mem_singleton_self _)
-        refine (isQueryBoundP_map_iff _ _ _).mpr
-          (IsQueryBoundP.mapLens (cellLens (Heard.mapHandle change)) ?_)
-        refine (isQueryBoundP_congr_pred fun asked => ?_).mp bounded
-        rcases asked with _ | _ <;> rfl }
-    (fun _ => 0)
-    (fun _ player _ => by
-      rw [add_zero]
-      refine le_of_eq ?_
-      rw [NamedInteraction.idealGame_advantage, NamedInteraction.idealGame_advantage]
-      erw [restorationExperiment_renamed drawing _ _
-        (fun claim => Hearing.along_positioned change ((names.acceptance.hearing) claim) [])
-        _ _ (fun claim path transcript answer => ?_) player]
-      · exact (prEvent_randomOracleLoggedRun_cellLens (Heard.mapHandle_injective injective)
-          _).symm
-      · simp only [Interaction.wins]
-        congr 1
-        exact propext (and_congr_left' (names.acceptance.accepts_ideal_mapHandle read read'
-          change commutes claim transcript.1 transcript.2 answer.1)))
+  names.alongRoute names read read' (Heard.mapHandle change) (Heard.mapHandle_injective injective)
+    (fun transcript => (transcript.1, Handles.mapHandle change transcript.2))
+    (fun claim => Hearing.along_positioned change (names.hearing claim) [])
+    (fun claim transcript => names.acceptance.accepts_ideal_mapHandle read read' change commutes
+      claim transcript.1 transcript.2 ())
+    drawing valid
 
 /-- **The route from a provider's ideal game to an ideal game at other payloads.** A map of the
 provider's payloads whose images read as the provider reads routes its ideal game, with no
@@ -382,6 +447,48 @@ noncomputable def Provider.payloadRoute {ι : Type} {prim : OracleSpec.{0, 0} ι
   names.relabelRoute P.read read' (fun label handle => (handle, payload label handle.2))
     (fun _ _ _ same => congrArg Prod.fst same)
     (fun label handle position => commutes label handle.2 position) drawing valid
+
+/-- The salt of a label at the ideal game of an interaction whose served labels a provider
+serves: the provider's whole salted payload at the label, where it is served. -/
+abbrev ServedSalt (serves : Label → Prop) (Com Payload : Served serves → Type) : Label → Type :=
+  fun label => (served : serves label) → Salted Com Payload ⟨label, served⟩
+
+/-- **The route from a provider at the served labels to the interaction's own ideal game.** A
+map of the provider's payloads to the interaction's payloads at their labels, whose images read
+as the provider reads, routes the provider's ideal game of the interaction at the served labels,
+with no loss, to the ideal game of the interaction itself at the interaction's own reading,
+salted with the provider's whole salted payload. Nothing is asked at a label that is not
+served, and nothing about the interaction's hearing: a label that is not served is where the
+interaction at the served labels refuses. -/
+noncomputable def Provider.servedRoute {ι : Type} {prim : OracleSpec.{0, 0} ι}
+    (serves : Label → Prop) [DecidablePred serves] {Kept Held : Served serves → Type}
+    [∀ label, DecidableEq (Kept label)] [∀ label, DecidableEq (Held label)]
+    (P : Provider prim Plain (Served serves) CoinType Coin (fun label => Position label.1)
+      (fun label => Reply label.1) Kept Held)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (read' : (label : Label) → Payload' label → Position label → Reply label)
+    (payload : ∀ label, Held label → Payload' label.1)
+    (commutes : ∀ label held position, read' label.1 (payload label held) position =
+      P.read label held position)
+    (drawing : Drawing CoinType Coin) (valid : Claim → Prop) :
+    Route (P.ideal (names.served serves) drawing valid)
+      [names.idealGame (ServedSalt serves Kept Held) read' drawing valid] :=
+  let change : ∀ label, Salted Kept Held label → Salted (ServedSalt serves Kept Held) Payload'
+      label.1 := fun label handle => (fun _ => handle, payload label handle.2)
+  (names.served serves).alongRoute names P.read read'
+    (fun message => Heard.ofServed serves (Heard.mapHandle change message))
+    (fun _ _ same => Heard.mapHandle_injective
+      (fun label _ _ equal => congrFun (congrArg Prod.fst equal) label.2)
+      (Heard.ofServed_injective serves same))
+    (fun transcript =>
+      (transcript.1, Handles.ofServed serves (Handles.mapHandle change transcript.2)))
+    (fun claim => Hearing.along_positioned_served serves change (names.hearing claim) [])
+    (fun claim transcript => by
+      rw [NamedInteraction.served_acceptance]
+      exact names.acceptance.accepts_ideal_served serves P.read read' change
+        (fun label handle position => commutes label handle.2 position) claim transcript.1
+        transcript.2 ())
+    drawing valid
 
 end Route
 

@@ -199,8 +199,8 @@ example : { proper with deployment := .channel }.admitted vocabulary .transcript
 -- not admitted: over the line, or with a provider of a kind of oracle message.
 example : { proper with deployment := { coins := .line [] ⟨0, 1, 1⟩ } }.admitted vocabulary
     .transcriptAndChannel = false := by decide +kernel
-/-- The choice of the tree provider for a kind of vectors of Boolean leaves. -/
-def treeChoice : ProviderChoice := ⟨key% "codeword", key% "tree", .bool, key% "hash"⟩
+/-- The choice of the tree provider for the kind of codewords. -/
+def treeChoice : ProviderChoice := ⟨key% "codeword", key% "tree", key% "hash"⟩
 
 example : { proper with deployment := ⟨.transcript, [treeChoice]⟩ }.verifier vocabulary
     .transcriptAndChannel = none := by decide +kernel
