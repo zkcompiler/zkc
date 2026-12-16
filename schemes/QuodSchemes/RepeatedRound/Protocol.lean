@@ -764,16 +764,6 @@ theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
       roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
   round_hearing_passed top (decode I.carrier) claim
 
-/-- The output of a round at a transcript of two values is what its check gives of the claim and
-the two, where it gives a value. -/
-theorem roundOutput_passed (answers : QueryImpl (Asks I) Id) {top : Nat}
-    {claim said drawn next : Val I.carrier} (gives : passed top claim said drawn = some next) :
-    roundOutput answers top claim (.tuple [said, drawn]) = next := by
-  have decided : answeredBy I answers (linkedDecision I roundLinked [top] claim
-      (.tuple [said, drawn])) = some next := by
-    rw [round_decision, passes_answered, gives]
-  exact congrArg (·.getD default) decided
-
 /-- The interaction of a round hears the closed form at a true claim, with no law of the unit.
 -/
 theorem roundInteraction_hearing_true (answers : QueryImpl (Asks I) Id) (top : Nat) :

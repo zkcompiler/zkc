@@ -219,7 +219,7 @@ theorem atMost (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).blocksAtMost
       count := by
   rw [hearing_same]
-  exact Loop.repeated_blocks noAnswers count top _
+  exact Loop.repeated_blocks _ noAnswers count top _
 
 /-- The claim and a transcript that the hearer reaches read at the decision's parameters: the
 hearer is checked, so the transcript at which it ends reads at its result. -/
