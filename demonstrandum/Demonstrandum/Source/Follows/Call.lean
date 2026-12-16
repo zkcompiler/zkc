@@ -18,10 +18,10 @@ holds as many results as the call keeps (`resultsAt`), so that where each later 
 does not depend on the packet.
 
 A linked child gives the first and the third of these by the link alone, with the child a
-variable (`FollowsAt.linked`): the call at the place of a linked description is the linked child's
-run for the roles below (`call_linked`), and the reader's child is the linked child's decision
-(`linkedDecisions_at`); so the part is the child's detailed interaction
-(`Exported.detailed`). What is left is about the two signatures and the parent's own frame: the
+variable (`FollowsAt.linked`): the call at the place of a linked description is the linked
+child's run for the roles below (`LocalPlace.call_filled`, `protocolRuns_at`), and the reader's
+child is the linked child's decision (`linkedDecisions_at`); so the part is the child's detailed
+interaction (`Exported.detailed`). What is left is about the two signatures and the parent's own frame: the
 roles below are the child's public verifiers, the sizes of the call with the addresses of the
 players are the child's sizes and the addresses `0, 1, …`, and the values named are the claim
 and no witness.
@@ -99,7 +99,8 @@ theorem partsOf_all (values : List (Val I.carrier)) :
 /-- **The frame after a call** that keeps a number of results: the group holds the results, the
 output claim and the wire of what the child's run returned, the reader the output claim and the
 wire. -/
-@[expose] def Frame.called (first : Frame I Before) (kept : Nat) : Frame I (Before × Val I.carrier) where
+@[expose] def Frame.called (first : Frame I Before) (kept : Nat) :
+    Frame I (Before × Val I.carrier) where
   live after := (resultsAt kept after.2).reverse ++ outputOf after.2 :: wireOf after.2 ::
     first.live after.1
   shown after := outputOf after.2 :: wireOf after.2 :: first.shown after.1

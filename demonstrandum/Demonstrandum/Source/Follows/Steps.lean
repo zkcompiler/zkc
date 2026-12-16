@@ -13,8 +13,11 @@ the values that the two folds hold, and the frame after is the frame with that v
   The group performs the node and the reader takes the next entry of the transcript, so the part
   is the reading of the node, its transcript the value, which is the one field on the wire.
 - A computation of every role (`FollowsAt.shared`): the group and the reader compute the value,
-  each at what it holds. Where both computations are one outcome that performs nothing, the part
-  ends at once with the value, or rejects where there is none; nothing is on the wire.
+  each by its own step at what it holds, since a view names a value by the position at which its
+  own group holds it. Where the group's computation hears nothing and gives what the reader's
+  gives, the part ends at once with the value, or rejects where there is none; nothing is on the
+  wire. Two computations that are one outcome that performs nothing are the instance
+  `FollowsAt.silent`.
 - A told check (`FollowsAt.check`): the group does nothing and the reader runs the check, so the
   part hears nothing and accepts where the check holds.
 
@@ -49,12 +52,13 @@ def Frame.with (first : Frame I Before) : Frame I (Before × Val I.carrier) wher
   live after := after.2 :: first.live after.1
   shown after := after.2 :: first.shown after.1
 
-/-- The hearing of an outcome that performs nothing: its value at once, or a rejection. -/
-def outcomeHearing {α : Type} (outcome : Except Ending α) :
+/-- The hearing of what a computation that hears nothing gives: its value at once, or a
+rejection where it gives none. -/
+def givenHearing {α : Type} (outcome : Option α) :
     Hearing Message (CoinTypeOf v) (CoinOf I) α :=
   match outcome with
-  | .ok value => .done value
-  | .error _ => .reject
+  | some value => .done value
+  | none => .reject
 
 /-- The reading of a node as a hearing that ends with the value heard or drawn. -/
 def nodeHearing (read : Reader I Message) (operation : Operation I) :
@@ -131,40 +135,65 @@ theorem Follows.draw (site : Site I Message) (first : Frame I Before) (type : Ty
       (fun frame value => (frame, value)) (fun _ value => [value]) :=
   Follows.node site first _ _ _ _ operation (fun _ _ => rfl) (fun _ _ _ _ => rfl) stands
 
-/-- **A computation of every role follows its outcome.** The group and the reader compute the
-value, each at what it holds; where the two computations are one outcome that performs nothing,
-the part ends at once with the value and rejects where there is none. Nothing is on the wire. -/
-theorem FollowsAt.shared (site : Site I Message) (first : Frame I Before) (action : Action)
-    (outcome : Before → Except Ending (Val I.carrier)) (frame : Before)
-    (lives : site.place.action site.indices (first.live frame) action = orEnd (outcome frame))
-    (shows : actionMeaning site.bench site.indices (first.shown frame) action =
-      orEnd (outcome frame)) :
-    FollowsAt site first first.with [.shared action] [.shared action]
-      (valuePart fun frame => outcomeHearing (outcome frame))
+/-- A process that ends at once, heard, is what it gives. -/
+theorem hearingOfBy_orEnd {α : Type} (read : Reader I Message) (outcome : Except Ending α) :
+    hearingOfBy I read (orEnd outcome : Process I α) = givenHearing outcome.toOption := by
+  cases outcome with
+  | ok value => rfl
+  | error which => exact hearingOfBy_exit read which
+
+/-- **A computation of every role follows what it gives.** The group and the reader compute the
+value, each by its own step at what it holds. Where the group's computation hears nothing and
+gives what the reader's gives, the part ends at once with the value and rejects where there is
+none. Nothing is on the wire. -/
+theorem FollowsAt.shared (site : Site I Message) (first : Frame I Before) (action shown : Action)
+    (gives : Before → Option (Val I.carrier)) (frame : Before)
+    (lives : hearingOfBy I site.read (site.place.action site.indices (first.live frame) action) =
+      givenHearing (gives frame))
+    (shows : answeredBy I site.answers
+      (actionMeaning site.bench site.indices (first.shown frame) shown) = gives frame) :
+    FollowsAt site first first.with [.shared action] [.shared shown]
+      (valuePart fun frame => givenHearing (gives frame))
       (fun frame value => (frame, value)) (fun _ _ => []) frame := by
   unfold FollowsAt
-  simp only [Local.runs, Local.run, lives, valuePart]
-  cases found : outcome frame with
-  | error which =>
-    simp only [orEnd, map_eq_bind_pure_comp, exit_bind, hearingOfBy_exit, outcomeHearing]
-    exact .reject
-  | ok value =>
-    simp only [orEnd, map_pure, pure_bind, hearingOfBy_pure, outcomeHearing, List.append_nil]
+  simp only [Local.runs, Local.run, map_eq_bind_pure_comp, bind_assoc, pure_bind,
+    Function.comp_apply, hearingOfBy_bind, lives, valuePart, List.append_nil]
+  cases found : gives frame with
+  | none => exact .reject
+  | some value =>
     refine .done ⟨rfl, fun before after result => ?_⟩
-    simp only [Local.decidesAll, Local.decides, shows, found, orEnd, map_pure, pure_bind,
-      answeredBy_pure, Option.some.injEq, List.append_nil, true_and, Frame.with]
+    simp only [Local.decidesAll, Local.decides, map_eq_bind_pure_comp, bind_assoc, pure_bind,
+      Function.comp_apply, answeredBy_bind, shows, found, Option.bind_some, answeredBy_pure,
+      Option.some.injEq, List.append_nil, true_and, Frame.with]
     exact eq_comm
+
+/-- **A computation that performs nothing follows its outcome**: the group's and the reader's
+are one outcome, a value or an end with none. -/
+theorem FollowsAt.silent (site : Site I Message) (first : Frame I Before) (action shown : Action)
+    (outcome : Before → Except Ending (Val I.carrier)) (frame : Before)
+    (lives : site.place.action site.indices (first.live frame) action = orEnd (outcome frame))
+    (shows : actionMeaning site.bench site.indices (first.shown frame) shown =
+      orEnd (outcome frame)) :
+    FollowsAt site first first.with [.shared action] [.shared shown]
+      (valuePart fun frame => givenHearing (outcome frame).toOption)
+      (fun frame value => (frame, value)) (fun _ _ => []) frame :=
+  FollowsAt.shared site first action shown (fun frame => (outcome frame).toOption) frame
+    (by rw [lives, hearingOfBy_orEnd])
+    (by
+      rw [shows]
+      cases outcome frame with
+      | ok value => exact answeredBy_pure value
+      | error which => exact answeredBy_exit which)
 
 /-- **A told check follows its condition.** The group does nothing and the reader runs the
 check at what it holds; the part hears nothing and accepts where the check holds. -/
 theorem FollowsAt.check (site : Site I Message) (first : Frame I Before) (slot : Nat)
-    (naturals : List Size) (arguments : List Nat) (holds : Before → Prop) (frame : Before)
+    (naturals : List Size) (arguments shown : List Nat) (holds : Before → Prop) (frame : Before)
     (judged : answeredBy I site.answers
         (callMeaning site.bench.environment site.bench.naturals site.indices (first.shown frame)
-          slot naturals arguments >>= checked) = some () ↔ holds frame) :
-    FollowsAt site first first [.check slot naturals arguments]
-      [.check slot naturals arguments] (checkPart holds) (fun frame _ => frame)
-      (fun _ _ => []) frame := by
+          slot naturals shown >>= checked) = some () ↔ holds frame) :
+    FollowsAt site first first [.check slot naturals arguments] [.check slot naturals shown]
+      (checkPart holds) (fun frame _ => frame) (fun _ _ => []) frame := by
   unfold FollowsAt
   simp only [Local.runs, Local.run, pure_bind, map_pure, hearingOfBy_pure, List.append_nil,
     checkPart]
