@@ -336,7 +336,10 @@ at the slot that the code of a call names.
 HOLE(source.program): the induction over the steps of a local description in an open scope,
 with the code's values and the group's related by the code's scope
 (`Quod.Datum.CodeScope`), the calls so far filled by the children's meanings for the groups
-below, and over the tree of a linked description. -/
+below, and over the tree of a linked description. The code reads its sizes, types and
+expressions at the naturals followed by the addresses of the roles, and the description at the
+naturals alone: the induction also owes that a step of a typed view reads no natural past those
+that the description declares. -/
 theorem ResolvedDescription.program_run {root : ResolvedDescription}
     {group : List Nat} {program : Resolved}
     (projected : root.program? vocabulary (.live group) = some program)
