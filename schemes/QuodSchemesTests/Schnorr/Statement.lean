@@ -9,9 +9,11 @@ import DemonstrandumTests.Support.Replay
 The Schnorr scheme as the statement reads it. The scheme is admitted, its key generation has
 one signer whose secret is the prover's witness, and the template of unforgeability gives the
 game of forgery of the generated keys, verifier and prover: the goal is ready. Its reduction
-names a generic part that the registry does not have, so no model covers it and its statement
-is false: no solver is built for its reduction, whatever the player. With a registered part in its place the model
-covers the goal, so that part is the only one missing. The code computes the check
+names a generic part that the registry does not have, so no model covers it and the goal as
+worded is false: no solver is built for its reduction, whatever the player. With a registered
+part in its place the model covers the goal, so that part is the only one missing. The scheme's
+statement is made at a generator whose multiples are the group, each once: at the zero generator
+the check accepts the pair of zeros. The code computes the check
 `z * G = R + c * X`, the relation `X = x * G` and the extraction `(z - z') / (c - c')`. A player
 that replays a signature that the oracle gave wins nothing.
 -/

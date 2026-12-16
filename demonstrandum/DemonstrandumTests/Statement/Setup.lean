@@ -250,4 +250,17 @@ theorem misread_incomplete : (install.model.completeAfter misread readsOutput pr
   erw [map_pure]
   simp
 
+/-- The player that states the output of the setup that gives its value, false. -/
+noncomputable def givesFalse : (install.model.completeAfter setup readsOutput proving
+    sameAsOutput [] .bool .bool .bool).Player :=
+  fun _ => pure (ByteArray.empty, false, false, ())
+
+/-- **The control**: after the setup that gives its value, the honest run accepts the statement
+that is its output, and the player that states it wins nothing. -/
+theorem setup_complete : (install.model.completeAfter setup readsOutput proving
+    sameAsOutput [] .bool .bool .bool).advantage givesFalse = 0 := by
+  simp only [Model.completeAfter, Model.searchAfter, Game.search, play, tsub_zero, setup_run]
+  erw [map_pure]
+  simp [accepts, verdict]
+
 end DemonstrandumTests.Statement.Setup
