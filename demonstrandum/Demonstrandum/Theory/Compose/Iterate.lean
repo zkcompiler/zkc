@@ -26,6 +26,10 @@ the output functions give round by round (`Interaction.iterate_accepts`); where 
 round gives the output that it accepts, it is the fold of the steps (`Interaction.iterate_accepts_fold`).
 Where each round's hearing turns only on a part of its claim that the output functions keep, the
 rounds' hearing is the rounds' hearings at that part in turn (`Interaction.iterate_hearing_by`).
+
+A body in a monad that passes a state on has its rounds too (`roundsFrom`): the rounds from a
+first one, with the list of their values, which a map of monads commutes with
+(`roundsFrom_map`). The run of a loop and the rounds of a speaker are such rounds.
 -/
 
 namespace Demonstrandum
@@ -371,6 +375,35 @@ theorem Backward.unitTo_along {Claim Output : Type} (claim : Claim) :
   | step :: rest, before, () => by
     simp only [Backward.along, Backward.unitTo_along claim rest (before ++ [step])]
     rfl
+
+/-! ## The rounds of a body in a monad -/
+
+section Rounds
+
+variable {m : Type → Type} [Monad m] {σ B : Type}
+
+/-- The rounds of a body from a first one, the state passed on, with the list of their
+values. -/
+def roundsFrom (body : Nat → σ → m (σ × B)) : (rounds first : Nat) → σ → m (σ × List B)
+  | 0, _, state => pure (state, [])
+  | rounds + 1, first, state =>
+    body first state >>= fun out =>
+      (fun rest => (rest.1, out.2 :: rest.2)) <$> roundsFrom body rounds (first + 1) out.1
+
+/-- A map of monads commutes with the rounds from a first one. -/
+theorem roundsFrom_map {n : Type → Type} [Monad n] [LawfulMonad m] [LawfulMonad n]
+    (φ : ∀ {α : Type}, m α → n α) (φ_pure : ∀ {α : Type} (a : α), φ (pure a) = pure a)
+    (φ_bind : ∀ {α β : Type} (x : m α) (f : α → m β), φ (x >>= f) = φ x >>= fun a => φ (f a))
+    (body : Nat → σ → m (σ × B)) : (rounds first : Nat) → (state : σ) →
+    φ (roundsFrom body rounds first state) =
+      roundsFrom (fun round state => φ (body round state)) rounds first state
+  | 0, _, _ => φ_pure _
+  | rounds + 1, first, state => by
+    simp only [roundsFrom, φ_bind, map_eq_bind_pure_comp, Function.comp_apply, φ_pure,
+      roundsFrom_map φ φ_pure φ_bind body rounds (first + 1)]
+    rfl
+
+end Rounds
 
 end
 

@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.LineReader
+public import Demonstrandum.Bridge.Speaking
 public import Demonstrandum.Theory.Compose.Complete
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
@@ -12,13 +13,14 @@ import Quod.Bytes.Natural.Laws
 # The speaker of a line, and the reader that hears it back
 
 The prover of a scheme over a line is a program that says values and hears coins (`send` and
-`getCoin`). Run against a chooser of coins (`chooserSpeaker`), which gives the coin of each
-`getCoin` from the path so far, it says a path: each value it says as heard, each coin it hears
-as drawn. Its tie to the prover of a record of completeness (`SpeaksAs`) is that against every
-chooser of coins, along every honest run of the hearing that ends, the program says that run's
-path and ends there: it says what the record's prover says, hears its coins where the hearing
-draws them, and says nothing past the end. This is the speaker's side of what the hearer's tie to
-its hearing is on the verifier's side.
+`getCoin`). Run against a chooser of coins (`chooserSpeaker` in
+`Demonstrandum.Bridge.Speaking`), which gives the coin of each `getCoin` from the path so far,
+it says a path: each value it says as heard, each coin it hears as drawn. Its tie to the prover
+of a record of completeness (`SpeaksAs`) is that against every chooser of coins, along every
+honest run of the hearing that ends, the program says that run's path and ends there: it says
+what the record's prover says, hears its coins where the hearing draws them, and says nothing
+past the end. This is the speaker's side of what the hearer's tie to its hearing is on the
+verifier's side.
 
 The bytes of a universal value (`writeUniversal`) are the bytes of the value at its type, read
 off its form (`writeValue_universal`), so the chunk of a value said does not depend on the type
@@ -342,9 +344,6 @@ section Speaker
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-- The path of a value of a line: its values heard and its coins drawn. -/
-abbrev ValuePath := Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)
-
 /-- The coins at the end of a path, after the last value heard: the index of the next coin of the
 open block. -/
 def Path.coinsSince {Message CoinType : Type} {Coin : CoinType → Type}
@@ -356,33 +355,6 @@ def Path.coinsSince {Message CoinType : Type} {Coin : CoinType → Type}
 /-- The chunks of the values heard along a path. -/
 def chunksOf (profile : Nat) (path : ValuePath I) : List (List UInt8) :=
   (Path.messages path).map (writeUniversal I.formats profile)
-
-/-- The value that a `send` says, in its universal form. -/
-def sentValue (operation : Operation I) : Option (Val I.carrier) :=
-  match encodeAll I.carrier _ operation.arguments with
-  | [value] => some value
-  | _ => none
-
-/-- The speaker against a chooser of coins, a handler of the speaker's operations in the
-program's monad: `send` appends the value said to the path, as heard; `getCoin` hears the coin
-that the chooser gives at the path so far and appends it, as drawn; every other operation and
-every end is passed on. Its state is the path. -/
-def chooserSpeaker (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) :
-    QueryImpl (signature I) (StateT (ValuePath I) (Process I)) :=
-  ⟨fun
-    | .inl operation => StateT.mk fun path =>
-      if operation.declaration.key = Core.send.key then
-        match sentValue I operation, decode I.carrier operation.reply (.tuple []) with
-        | some value, some reply => pure (reply, path ++ [.heard value])
-        | _, _ => exit .fault
-      else if operation.declaration.key = Core.getCoin.key then
-        if coin : GroundTy.isCoin vocabulary.coinType operation.reply = true then
-          pure (choose path ⟨operation.reply, coin⟩,
-            path ++ [.coin ⟨operation.reply, coin⟩ (choose path ⟨operation.reply, coin⟩)])
-        else exit .reject
-      else (·, path) <$> perform operation
-    | .inr which => liftM (liftM ((signature I).query (.inr which)) :
-        Process I (control.Range which))⟩
 
 /-- **The tie of a speaking group's program to the prover of a record of completeness**: against
 every chooser of coins, wherever the hearing run with the record's prover ends, the program ends
@@ -444,46 +416,6 @@ theorem sentChunk_send (profile : Nat) (operation : Operation I)
   show (decode I.carrier type (encode I.carrier type value)).map (writeValue I.formats profile type) =
     (some (encode I.carrier type value)).map (writeUniversal I.formats profile)
   rw [decode_encode, Option.map_some, Option.map_some, writeValue_universal]
-
-/-- The speaker at a `send`: the value said appended to the path, as heard. -/
-theorem chooserSpeaker_send
-    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (operation : Operation I) (sends : operation.declaration.key = Core.send.key)
-    (path : ValuePath I) :
-    (chooserSpeaker I choose (.inl operation)).run path =
-      (match sentValue I operation, decode I.carrier operation.reply (.tuple []) with
-      | some value, some reply => pure (reply, path ++ [.heard value])
-      | _, _ => exit .fault :
-        Process I ((signature I).Range (.inl operation) × ValuePath I)) := by
-  simp only [chooserSpeaker, sends]
-  rfl
-
-/-- The speaker at a `getCoin`: the chooser's coin at the path so far, appended to the path as
-drawn. -/
-theorem chooserSpeaker_getCoin
-    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (operation : Operation I) (hears : operation.declaration.key = Core.getCoin.key)
-    (path : ValuePath I) :
-    (chooserSpeaker I choose (.inl operation)).run path =
-      (if coin : GroundTy.isCoin vocabulary.coinType operation.reply = true then
-        pure (choose path ⟨operation.reply, coin⟩,
-          path ++ [.coin ⟨operation.reply, coin⟩ (choose path ⟨operation.reply, coin⟩)])
-      else exit .reject :
-        Process I ((signature I).Range (.inl operation) × ValuePath I)) := by
-  have other : (Core.getCoin.key = Core.send.key) = False := eq_false (by decide)
-  simp only [chooserSpeaker, hears, other]
-  rfl
-
-/-- The speaker at any other operation passes it on. -/
-theorem chooserSpeaker_other
-    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (operation : Operation I) (sends : operation.declaration.key ≠ Core.send.key)
-    (hears : operation.declaration.key ≠ Core.getCoin.key) (path : ValuePath I) :
-    (chooserSpeaker I choose (.inl operation)).run path =
-      ((·, path) <$> perform operation :
-        Process I ((signature I).Range (.inl operation) × ValuePath I)) := by
-  simp only [chooserSpeaker, sends, hears]
-  rfl
 
 /-- An exit is no return. -/
 theorem exit_ne_pure {α : Type} (which : Ending) (value : α) :

@@ -56,6 +56,9 @@ import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Compose.Iterate
 import Demonstrandum.Theory.Compose.Acceptance
 import Demonstrandum.Theory.Compose.Complete
+import Demonstrandum.Theory.Bounds
+import Demonstrandum.Theory.Speaking
+import Demonstrandum.Theory.Speaking.Bound
 import Demonstrandum.Theory.Compose.InStep
 import Demonstrandum.Theory.Compose.Inside
 import Demonstrandum.Theory.Compose.InsideSeq
@@ -127,6 +130,7 @@ import Demonstrandum.Bridge.Verdict
 import Demonstrandum.Bridge.Simulates
 import Demonstrandum.Bridge.Address
 import Demonstrandum.Bridge.LineReader
+import Demonstrandum.Bridge.Speaking
 import Demonstrandum.Bridge.Speaker
 import Demonstrandum.Bridge.Completeness
 import Demonstrandum.Bridge.Units
@@ -230,6 +234,7 @@ import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Provider.Package
 import DemonstrandumTests.Theory.Provider.Complete
+import DemonstrandumTests.Theory.Speaking
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -327,6 +332,15 @@ hole. -/
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum.Theory.Provider.Complete DemonstrandumTests.Theory.Provider.Complete
+
+/-! A prover as a program at the wire, the chance that it does not pass a hearing with its rules
+of a sequence, of rounds and of the leaves, and the speaker of a line as the handler that
+listens, with their instances and controls: their modules rest on no hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes Demonstrandum.Theory.Speaking Demonstrandum.Theory.Speaking.Bound
+  Demonstrandum.Theory.Bounds Demonstrandum.Bridge.Speaking DemonstrandumTests.Theory.Speaking
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
