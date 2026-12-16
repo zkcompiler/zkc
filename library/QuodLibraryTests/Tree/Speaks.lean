@@ -22,7 +22,9 @@ speaking group or the honest one, and a decision that asks nothing or asks the h
 (`QuodLibraryTests.Tree.SpeaksOwnHandle`); a decision that makes a handle below the count of
 commitments and past it (`QuodLibraryTests.Tree.SpeaksNamedHandle`); two commitments with a
 speaking group that gives the first handle or the second, and two commitments at a reader of one
-handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`). Where the code does not accept, the
+handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`); a transcript with a plain value that the
+decision reads and no query does, with a speaking group that gives another value in its place
+(`QuodLibraryTests.Tree.SpeaksPlainValue`). Where the code does not accept, the
 compiled side does not either, or the condition on what the program gives or the condition on
 the commitments heard excludes the case. -/
 
@@ -309,14 +311,15 @@ def transcriptShape : Val I.carrier → List Nat
 /-- **The condition on what the program gives, at a chooser**: where the speaking group's
 program at the wire returns against the chooser that gives a coin, with a path along which the
 hearing at leaf payloads ends, its result gives first the transcript at which that hearing ends;
-true where the program does not return or the hearing does not end. -/
+true where the program does not return or the hearing does not end. The two transcripts are
+compared by a shape, the stage's unless another is given. -/
 noncomputable def givesAt (hearer decision speaker : Resolved) (vector : List Nat)
-    (coin : Fin 3) : Bool :=
+    (coin : Fin 3) (shape : Val I.carrier → List Nat := transcriptShape) : Bool :=
   match Speaking.said unanswered (fun before type => some (chooseAt coin before type))
       (programOf speaker vector) [] with
   | some (.tuple (first :: _), path) =>
     match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).advance path with
-    | some (.done transcript) => transcriptShape transcript.1 == transcriptShape first
+    | some (.done transcript) => shape transcript.1 == shape first
     | _ => true
   | some (_, path) =>
     match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).advance path with
