@@ -133,6 +133,20 @@ theorem meaning_mk (code : Def) (own : Nat) (families : List Ty)
       else exit .fault := by
   rfl
 
+/-- **Code that is given other than its naturals faults.** -/
+theorem meaning_miscounted (program : Resolved) {given : List Nat}
+    (wrong : given.length ≠ program.signature.naturals) :
+    meaning I program given values = exit .fault := by
+  obtain ⟨code, own, families, interfaces, slots, packages⟩ := program
+  have counted : given.length ≠ own + code.signature.naturals := wrong
+  rw [meaning_mk]
+  split
+  · have dropped : ((given.drop own).length == code.signature.naturals) = false := by
+      rw [beq_eq_false_iff_ne, List.length_drop]
+      omega
+    simp only [eval, dropped, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  · rfl
+
 theorem packageMeaning_mk (code : Package) (own : Nat) (families : List Ty)
     (interfaces : List (List OperationKey)) (slots : List (Resolved × List Size))
     (packages : List (ResolvedPackage × List Size)) (given : List Nat) :

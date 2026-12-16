@@ -244,7 +244,7 @@ theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
   unfold decision
   rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
   unfold answeredBy
-  rw [decision_code decisionCode_projected (sizes := [count, top]) rfl]
+  rw [decision_code decisionCode_projected (sizes := [count, top])]
 
 /-- The hearer asks only `receive` and `coin`, as its checked interface says. -/
 theorem only (count top : Nat) (stated : El I.carrier .bool) :

@@ -39,7 +39,8 @@ Equal ratio rests on no hole. The goal of soundness of the repeated round rests 
 of projection that a scheme reads (that the live program of a group means the run of the group,
 `ResolvedDescription.program_run`, over which the hearer that the compiler gives hears as the
 description does, `hearing_code`; and that the decision that projection gives is the decision
-fold of the description, `decision_code`), and on the hole that the goal over the line rests on,
+fold of the description, `decision_code_counted`), and on the hole that the goal over the line
+rests on,
 the line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
 open statement of the bias of a slot. The goal of completeness of the repeated round

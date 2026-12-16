@@ -258,12 +258,37 @@ example : decided (alone computedBranch) [] unitValue (.tuple [.inject 0 (.tuple
 example : accepted (alone computedBranch) [] unitValue (.tuple [.inject 0 (.tuple [])]) =
     failure := by kernel_rfl
 
--- A control: at more naturals than the description has, the decision's code faults and the
--- fold reads the naturals it has, so the owed statement asks for exactly the naturals.
+-- A control: at other than the naturals of the description, the decision's code faults and so
+-- does the fold: at a natural more, at a description of none and at one of one natural, and at
+-- a natural fewer.
 example : decided challengeLinked [5] unitValue (.tuple [.bool true, .bool false, .bool false]) =
     failure := by kernel_rfl
 example : accepted challengeLinked [5] unitValue (.tuple [.bool true, .bool false, .bool false]) =
-    pure unitValue := by kernel_rfl
+    failure := by kernel_rfl
+example : decided echoLinked [2, 7] (.bool false) (twoRounds true true false false) =
+    failure := by kernel_rfl
+example : accepted echoLinked [2, 7] (.bool false) (twoRounds true true false false) =
+    failure := by kernel_rfl
+example : decided echoLinked [] (.bool false) (twoRounds true true false false) =
+    failure := by kernel_rfl
+example : accepted echoLinked [] (.bool false) (twoRounds true true false false) =
+    failure := by kernel_rfl
+
+-- `decision_code_miscounted` at the challenge and a natural more: both end with a fault,
+-- whatever the claim and the transcript.
+example (claim transcript : Val I.carrier) :
+    meaning I ((challengeLinked.program? vocabulary .decide).get (by decide +kernel)) [5]
+        [claim, transcript] = exit .fault ∧
+      linkedDecision I challengeLinked [5] claim transcript = exit .fault :=
+  decision_code_miscounted (Option.some_get _).symm (by decide) claim transcript
+
+-- That statement rests on no hole.
+/--
+info: 'Demonstrandum.Source.decision_code_miscounted' depends on axioms: [propext,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Source.decision_code_miscounted
 
 -- The hypotheses of the owed statement hold at the challenge.
 example : (challengeLinked.program? vocabulary .decide).isSome = true ∧
@@ -275,7 +300,14 @@ example (claim transcript : Val I.carrier) :
     decidingOf I (meaning I ((challengeLinked.program? vocabulary .decide).get
         (by decide +kernel)) [] [claim, transcript]) =
       decidingOf I (linkedDecision I challengeLinked [] claim transcript) :=
-  decision_code (Option.some_get _).symm rfl claim transcript
+  decision_code_counted (Option.some_get _).symm rfl claim transcript
+
+-- The statement at every list of naturals, at a natural more.
+example (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I ((challengeLinked.program? vocabulary .decide).get
+        (by decide +kernel)) [5] [claim, transcript]) =
+      decidingOf I (linkedDecision I challengeLinked [5] claim transcript) :=
+  decision_code (Option.some_get _).symm claim transcript
 
 /-! ## What the fold reaches -/
 

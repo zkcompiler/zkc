@@ -261,8 +261,10 @@ bytes (`slotCoin_within`). One is the bound of the game of the provider of a bin
 one opening (`Provider.tree_bounded`), with the provider's theorem over it. One is the bound of
 a search game of a table whose referee wins only where a run at the world leaves a missing seed
 (`OracleTable.search_missing`). Three are about projection: that the decision of a description,
-a fold of the view of no role, is the meaning of the code that projection gives
-(`decision_code`), that projection gives checked code on the class (`coverage`), and that the
+a fold of the view of no role, is the meaning of the code that projection gives, at the
+naturals of the description (`decision_code_counted`), with the statement at every list of
+naturals over it (`decision_code`), that projection gives checked code on the class
+(`coverage`), and that the
 live code of a group means what the group's local description means
 (`ResolvedDescription.program_run`), with the hearing of the hearer that the compiler gives over
 it (`hearing_code`): the hearer is a call of the live program of the public verifiers, and its
@@ -281,6 +283,7 @@ info: [Demonstrandum.slotCoin_within,
  Demonstrandum.Provider.tree_bounded,
  Demonstrandum.Source.coverage,
  Demonstrandum.Source.decision_code,
+ Demonstrandum.Source.decision_code_counted,
  Demonstrandum.Source.hearing_code,
  Quod.Datum.ResolvedDescription.program_run]
 -/
