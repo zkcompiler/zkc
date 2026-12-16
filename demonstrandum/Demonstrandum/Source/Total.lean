@@ -10,9 +10,8 @@ public import Demonstrandum.Bridge.Transport
 A process of code ends with a stop only where the code asks for one: an exit `stop`, a guarded
 function outside its domain, a natural with no strict value. Code that the check of totality
 admits (`Quod.Datum.Resolved.stopFree`) asks for none, so no path of its meaning ends with a
-stop, whatever replies what it performs gets (`Demonstrandum.meaning_neverStops`, owed). With
-the law of
-checked code, under which no path of its meaning ends with a fault, every path ends with its
+stop, whatever replies what it performs gets (`Demonstrandum.meaning_neverStops`). With the law
+of checked code, under which no path of its meaning ends with a fault, every path ends with its
 value or a rejection (`endsByVerdict_of_safe`): the program that hears ends with a verdict, as
 the line asks of it.
 

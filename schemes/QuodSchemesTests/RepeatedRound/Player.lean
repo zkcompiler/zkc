@@ -30,9 +30,9 @@ second cell differs from the first and is drawn fresh (`cells_apart`). The equat
 asks a bound of the bias of the slots, which is no part of the acceptance: the ratio infinity
 serves, for every draw (`drawWithin_top`). The game of soundness counts an acceptance, and the
 line counts what is not a rejection; the two agree at a verifier that the check of totality
-admits. So the advantages rest on one hole, the law that code which that check admits never stops
-(`Demonstrandum.meaning_neverStops`), at the verifier and at the hearer; the games that the
-template gives rest on none.
+admits, since code that the check admits never stops (`Demonstrandum.meaning_neverStops`), at the
+verifier and at the hearer; so the advantages and the games that the template gives rest on no
+hole.
 
 The control is a round at fault: its check compares the bytes of the value said with themselves,
 so every round passes. The variant is checked and admitted. Its hearer is not the scheme's, since
@@ -523,8 +523,7 @@ theorem faultyHearer_heard (count : Nat) : Heard count faultyHearer :=
     fun stated => endsByVerdict_of_safe
       (meaning_safe L false faultyHearer faultyHearer_checked [count, 3] _
         faultyHearer_shape.1.symm (faultyHearer_reads count stated))
-      (meaning_neverStops L false faultyHearer faultyHearer_checked faultyHearer_stopFree
-        [count, 3] _ faultyHearer_shape.1.symm (faultyHearer_reads count stated))⟩
+      (meaning_neverStops L faultyHearer faultyHearer_stopFree [count, 3] _)⟩
 
 theorem faulty_heard (count top : Nat) :
     (faulty count top).hearer vocabulary = some faultyHearer := by

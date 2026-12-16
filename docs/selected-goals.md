@@ -80,7 +80,9 @@ an oracle handler as a parameter.
    constructed algorithm has a value at the scheme's naturals, also under a
    multiplier that is zero, and reads the budget at classes of the game only;
    when every constructed algorithm of a reduction names a part of the
-   theory's registry, every problem is the model's, no two classes of the
+   theory's registry and has a code part that the part can call (checked
+   code that takes the scheme's naturals and performs no operation), every
+   problem is the model's, no two classes of the
    problem's game have one name, and what the reduction states of its solver
    names classes of the problem's game, each once; and when every term of the
    bound has a value, where a count may name a class of the game. A covered
@@ -165,8 +167,8 @@ the two games the same advantage for every player. The
 [check of totality](../quod/Quod/Datum/Check/Total.lean) admits code with no
 exit `stop`, no guarded function and no natural that may have no strict value;
 `Model.total_of_stopFree` makes a verifier that it admits and that reads the
-table rightly total, on the open
-statement `total.stopFree` of the [list of holes](holes.md).
+table rightly total: no path of the meaning of admitted code ends with a stop
+(`meaning_neverStops`).
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The

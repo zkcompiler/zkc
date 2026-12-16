@@ -241,10 +241,13 @@ package behind a line, the transfer of the provider of a package, the transfer o
 all of whose labels extract, the route of a line, the bound of state restoration, the miss of a
 block of slots and the route of a round-by-round record from the ideal game are proved. The
 checks of the datum, what an item of a store reaches, the tag of a scheme and the cost of code
-are real, and two laws of the meaning of code are proved: checked code never ends with a
-fault, and code performs within its cost.
+are real, and three laws of the meaning of code are proved: checked code never ends with a
+fault, code performs within its cost, and code that the check of totality admits never ends with
+a stop, at any reply (`meaning_neverStops`), with the same law of a run under the model's world
+(`Model.runs_no_stop`) and the totality of a verifier that the check admits and that reads the
+world's table rightly (`Model.total_of_stopFree`) over it.
 
-Eight holes are open in the two libraries, and the list is the eight and what is over them. Two
+Seven holes are open in the two libraries, and the list is the seven and what is over them. Two
 are about the coins of a block drawn from the slots of one seed: the bias of a block
 (`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
 coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
@@ -257,20 +260,14 @@ a fold of the view of no role, is the meaning of the code that projection gives
 live code of a group means what the group's local description means
 (`ResolvedDescription.program_run`), with the hearing of the hearer that the compiler gives over
 it (`hearing_code`): the hearer is a call of the live program of the public verifiers, and its
-tie is proved from the program's. One is the law that no path of the meaning of code that the
-check of totality admits ends with a stop, at any reply (`meaning_neverStops`), with the same
-law of a run under the model's world (`Model.runs_no_stop`) and the totality of a verifier that
-the check admits and that reads the world's table rightly (`Model.total_of_stopFree`) over it. A
-hole that is added, and every declaration over it, is seen here.
+tie is proved from the program's. A hole that is added, and every declaration over it, is seen
+here.
 -/
 
 /--
-info: [Demonstrandum.meaning_neverStops,
- Demonstrandum.slotCoin_within,
+info: [Demonstrandum.slotCoin_within,
  Demonstrandum.slotDraw_within,
  Demonstrandum.Drawing.slots,
- Demonstrandum.Model.runs_no_stop,
- Demonstrandum.Model.total_of_stopFree,
  Demonstrandum.OracleTable.search_missing,
  Demonstrandum.Profile.drawing,
  Demonstrandum.Profile.drawing_draw,

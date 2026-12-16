@@ -68,8 +68,7 @@ theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
   obtain ⟨output, gives, -⟩ := answeredBy_of_not_reject noAnswers only
     (meaning_safe I false decision decision_checked [count, top] _ decision_shape.1.symm
       readsBoth)
-    (meaning_neverStops I false decision decision_checked decision_stopFree [count, top] _
-      decision_shape.1.symm readsBoth) accepted
+    (meaning_neverStops I decision decision_stopFree [count, top] _) accepted
   rw [decision_answered] at gives
   exact ⟨output, gives⟩
 
