@@ -42,8 +42,8 @@ error at a related claim and witness (`speaker_passes`): it means the run of the
 prover (`speaker_meaning`), which passes the protocol's detailed interaction
 (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`). So against every chooser of coins
 it returns with a path that ends the hearer at a transcript that the decision accepts
-(`speaker_returns`). This is proved from the description and rests on no fact about the
-program's run; the goal below does not read it yet.
+(`speaker_returns`). It rests on the two holes of projection, through which the program and the
+two folds are read, and not on the tie below; the goal does not read it yet.
 
 SKELETON: the tie of the speaking group's program to the prover of the protocol's record of
 completeness at every count and top value (`speaker_ties`) is owed. The program that projection

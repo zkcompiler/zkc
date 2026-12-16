@@ -199,8 +199,8 @@ theorem chooserSpeaker_run {α : Type}
 hearing with no chance, no own operation answered, then against every chooser of coins the
 program, run by the line's speaker, returns with a path that ends the hearing at a transcript
 of which the condition holds, with what the program returned. -/
-theorem chooser_returns [DecidableEq (CoinTypeOf vocabulary)]
-    [∀ type, SampleableType (CoinOf I type)] {α Transcript : Type} {speaking : Process I α}
+theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcript : Type}
+    {speaking : Process I α}
     {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript}
     {good : Transcript → α → Prop}
     (perfect : FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly hearing

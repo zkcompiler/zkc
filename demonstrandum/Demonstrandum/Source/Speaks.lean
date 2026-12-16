@@ -51,8 +51,6 @@ theorem roundItems_of_good {Claim Transcript : Type}
   | rounds + 1, first, claim, transcript, _, ⟨_, rest, rfl, rfl, later⟩ => by
     rw [roundItems, ← roundItems_of_good fields output rounds (first + 1) _ transcript.2 rest later]
 
-variable [DecidableEq (CoinTypeOf v)]
-
 /-- **A loop of a speaking group against the rounds of its body's part**: the count of rounds
 times the error of a round. A round is owed at the rounds below the count and at the states of an
 invariant of the loop's public state and the carried values that the group holds. -/
@@ -108,8 +106,8 @@ theorem speaks_loop {Before State Transcript Inner : Type}
       refine ⟨(.tuple after, .tuple inner.2), by simp [kept], ⟨accepted, rfl⟩,
         ⟨after, rfl, kept'⟩, ?_⟩
       rw [items])
-  rw [Local.runs_single, Local.run_loop place bound carried steps positions indices held initial count
-    sizedHere found, simulateQ_bind,
+  rw [Local.runs_single, Local.run_loop place bound carried steps positions indices held initial
+    count sizedHere found, simulateQ_bind,
     roundsFrom_map (fun {_} => simulateQ (classify I)) (fun _ => simulateQ_pure _ _)
       (fun x f => simulateQ_bind _ x f)]
   change FailsAtMost answer source ((Interaction.iterate (fun round =>
@@ -122,7 +120,8 @@ theorem speaks_loop {Before State Transcript Inner : Type}
   subst same
   have unpack := partsOf_all (I := I) finals
   rw [wide _ _ _ (by simpa using invariant)] at unpack
-  refine ⟨_, by simp [unpack, orEnd]; rfl, ⟨_, accepted, rfl⟩, finals, by simpa using invariant, rfl⟩
+  refine ⟨_, by simp [unpack, orEnd]; rfl, ⟨_, accepted, rfl⟩, finals, by simpa using invariant,
+    rfl⟩
 
 /-- **A call of a speaking group against its child's hearing**: where the child's run for the
 group passes with a packet of three parts and as many results as the call keeps, the call passes

@@ -54,8 +54,8 @@ proved. That the program of the speaking group passes the hearer and the decisio
 (`speaker_passes`, with `speaker_meaning` and `speaker_returns`) rests on the two holes of
 projection alone, through which the program and the two folds are read, and not on that tie; the
 goal does not read it yet. The record over the two programs (`record`) and what reads its prover
-(`readable`) rest on the two holes of projection, through which the record is carried; the bound of the blocks of
-the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
+(`readable`) rest on the two holes of projection, through which the record is carried; the
+bound of the blocks of the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
 the program alone. That the hearer and the decision end with a verdict on every path (`total`,
 `decisive`), the records of soundness and of completeness of a round and of the
 protocol, composed round by round, the protocol's hearing and decision as its rounds in turn, the

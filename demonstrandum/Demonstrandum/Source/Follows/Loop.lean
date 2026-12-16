@@ -132,8 +132,8 @@ variable {v : Vocabulary} {I : Interpretation v} {Message Before State Transcrip
 /-- What the group does at one round of a loop that reads no sequence, of the tuple of the
 carried values: the body's steps at the round's indices, and then the tuple of the next carried
 values and the tuple of the round's fields. -/
-public def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat) (width : Nat)
-    (indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
+public def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat)
+    (width : Nat) (indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
     (state : Val I.carrier) : Process I (Val I.carrier × Val I.carrier) :=
   (orEnd (partsOf width state) >>= fun current =>
       Local.runs place steps (round :: (count - round - 1) :: indices)
@@ -145,8 +145,9 @@ public def groupRound (place : LocalPlace I) (steps : List Local) (positions : L
 
 /-- A round of the group at carried values: the body's steps before the loop's values, and then
 the next carried values with the round's fields. -/
-public theorem groupRound_eq (place : LocalPlace I) (steps : List Local) (positions indices : List Nat)
-    (held : List (Val I.carrier)) (count round : Nat) (current : List (Val I.carrier)) :
+public theorem groupRound_eq (place : LocalPlace I) (steps : List Local)
+    (positions indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
+    (current : List (Val I.carrier)) :
     groupRound place steps positions current.length indices held count round (.tuple current) =
       Local.runs place steps (round :: (count - round - 1) :: indices)
           (current.reverse ++ held) >>= fun inner =>
