@@ -32,6 +32,9 @@ acceptance gives a frame after fixed by the acceptance in the frame (`Interactio
 
 A part whose outputs are frames is closed by its last observation (`Interaction.observed`): the
 frame that follows each transcript and what is read off it as the output.
+The last observation of a child in a frame is a put of the child (`Interaction.observed_inFrame`),
+and a put of the output that a function selects agrees with the put of the output accepted
+(`Interaction.inFrame_selected`), so the records of a child cross both.
 -/
 
 namespace Demonstrandum
@@ -104,6 +107,40 @@ theorem Interaction.inFrame_agreeAt [DecidableEq CoinType] {Later : Type}
     · rintro ⟨output, accepted, rfl⟩
       exact ⟨output, (accepts transcript later holds output).mpr accepted,
         (puts transcript later holds output).symm⟩)
+
+/-- **A child carried in a frame at a put that does not read its output, closed by that put**,
+is the child carried in the frame at what is read off the put: the last observation of a call is
+a put of the call. -/
+theorem Interaction.observed_inFrame {Read : Type}
+    (child : Interaction Message CoinType Coin Claim Transcript Output) (claimOf : Frame → Claim)
+    (next : Frame → Transcript → After) (gives : After → Read) :
+    (child.inFrame claimOf fun frame transcript _ => next frame transcript).observed next gives =
+      child.inFrame claimOf fun frame transcript _ => gives (next frame transcript) := by
+  simp only [Interaction.observed, Interaction.inFrame, Interaction.mk.injEq, true_and]
+  funext frame transcript read
+  exact propext ⟨fun ⟨⟨output, accepted, _⟩, same⟩ => ⟨output, accepted, same⟩,
+    fun ⟨output, accepted, same⟩ => ⟨⟨output, accepted, trivial⟩, same⟩⟩
+
+/-- **A child carried in a frame agrees with itself at a put of the output that a function
+selects**: where an output function selects, the frame after may be put from what the function
+reads off the transcript in place of the output accepted. -/
+theorem Interaction.inFrame_selected [DecidableEq CoinType]
+    {child : Interaction Message CoinType Coin Claim Transcript Output}
+    {read : Claim → Transcript → Output} (selects : child.Selects read) (claimOf : Frame → Claim)
+    (put : Frame → Transcript → Output → After) :
+    (child.inFrame claimOf put).Agree
+      (child.inFrame claimOf fun frame transcript _ =>
+        put frame transcript (read (claimOf frame) transcript)) := by
+  refine Interaction.agree_of_agreeAt fun frame => Interaction.agreeAt_iff.mpr
+    ((Hearing.InStep.refl (child.hearing (claimOf frame))).reached.weaken ?_)
+  rintro transcript _ ⟨rfl, path, reached, -⟩ after
+  constructor
+  · rintro ⟨output, accepted, rfl⟩
+    exact ⟨output, accepted,
+      congrArg (put frame transcript) (selects _ path transcript output reached accepted).symm⟩
+  · rintro ⟨output, accepted, rfl⟩
+    exact ⟨output, accepted,
+      congrArg (put frame transcript) (selects _ path transcript output reached accepted)⟩
 
 /-- The backward maps in a frame: the child's on its candidate, the caller's part kept, and at
 the end the child's at the output read back off the frame before and the frame after. -/

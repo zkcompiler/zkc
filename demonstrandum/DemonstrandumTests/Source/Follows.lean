@@ -1,11 +1,11 @@
 module
 
-import Demonstrandum.Source.Follows.Call
-import Demonstrandum.Source.Follows.Steps
-import Demonstrandum.Source.Total
-import Demonstrandum.Semantics.Checked.Effects
-import Demonstrandum.Semantics.Steps
-import DemonstrandumTests.Support.Sources
+public import Demonstrandum.Source.Follows.Call
+public import Demonstrandum.Source.Follows.Steps
+public import Demonstrandum.Source.Total
+public import Demonstrandum.Semantics.Checked.Effects
+public import Demonstrandum.Semantics.Steps
+public import DemonstrandumTests.Support.Sources
 
 /-!
 Steps that follow a part, on descriptions written by hand.
@@ -31,6 +31,8 @@ output claim than its run, or whose run returns a value that is no packet.
 namespace DemonstrandumTests.Source.Follows
 
 open Demonstrandum Demonstrandum.Source Quod.Datum DemonstrandumTests.Sources OracleSpec OracleComp
+
+@[expose] public section
 
 abbrev I := interpretation
 
@@ -567,5 +569,7 @@ example (claim : Val I.carrier) :
       (List (Val I.carrier) × List (Val I.carrier))).advance [] = some (.done _) :=
     rejected ▸ reached
   cases ended
+
+end
 
 end DemonstrandumTests.Source.Follows
