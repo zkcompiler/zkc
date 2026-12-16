@@ -174,7 +174,7 @@ theorem Speaking.said_from (answer : QueryImpl own m) (source : (type : CoinType
 
 end Laws
 
-/-! ## Own operations passed on -/
+/-! ## A run at a chooser of coins -/
 
 section Onward
 
@@ -204,6 +204,56 @@ theorem Speaking.said_onward_of_some
       exact ih _ _ found
     · rw [Speaking.said_own] at found
       cases found
+
+/-- **Every coin of a run at a chooser is the chooser's.** Where a run with the coins of a
+chooser returns, its path extends the path it started from, and every coin of the extension is
+what the chooser gives at the path before it. -/
+theorem Speaking.said_chosen_coins (fixed : QueryImpl own Option)
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
+    (speaker : Speaking own Message Coin α) (start : Path Message CoinType Coin)
+    {out : α × Path Message CoinType Coin}
+    (found : Speaking.said fixed (fun path type => some (choose path type)) speaker start =
+      some out) :
+    ∃ after, out.2 = start ++ after ∧ ∀ more type value rest,
+      after = more ++ .coin type value :: rest → value = choose (start ++ more) type := by
+  induction speaker using OracleComp.inductionOn generalizing start with
+  | pure value =>
+    simp only [Speaking.said, simulateQ_pure, StateT.run_pure] at found
+    cases found
+    exact ⟨[], (List.append_nil _).symm, fun more type value rest split => by simp at split⟩
+  | query_bind asked next ih =>
+    rcases asked with (message | type) | asked
+    · rw [Speaking.said_say] at found
+      obtain ⟨after, extended, coins⟩ := ih _ _ found
+      refine ⟨.heard message :: after, by rw [extended, List.append_assoc]; rfl, ?_⟩
+      intro more kind value rest split
+      cases more with
+      | nil => cases split
+      | cons first more =>
+        simp only [List.cons_append, List.cons.injEq] at split
+        obtain ⟨rfl, split⟩ := split
+        have same := coins more kind value rest split
+        rwa [List.append_assoc] at same
+    · rw [Speaking.said_coin] at found
+      obtain ⟨after, extended, coins⟩ := ih _ _ found
+      refine ⟨.coin type (choose start type) :: after,
+        by rw [extended, List.append_assoc]; rfl, ?_⟩
+      intro more kind value rest split
+      cases more with
+      | nil =>
+        cases split
+        rw [List.append_nil]
+      | cons first more =>
+        simp only [List.cons_append, List.cons.injEq] at split
+        obtain ⟨rfl, split⟩ := split
+        have same := coins more kind value rest split
+        rwa [List.append_assoc] at same
+    · rw [Speaking.said_own] at found
+      rcases answered : fixed asked with _ | value
+      · rw [answered] at found
+        cases found
+      · rw [answered] at found
+        exact ih _ _ found
 
 end Onward
 

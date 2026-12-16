@@ -250,12 +250,12 @@ through the protocol's blocks, and it rests on open [holes](holes.md), of the ti
 projection gives. Its
 goal of completeness is not selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
-(`complete_holds`, at the same naturals) composes the protocol's record of completeness from the
-round's record through the protocol's blocks, with no error but where a slot misses a challenge, which no slot does at a size
-that is a power of two, and it rests on the holes of the ties between the folds and the code that
-projection gives, of code that cannot stop, of the tie of the speaking group's program to the
-prover of the protocol's record at every count and top value, and of the bound of a search game whose
-referee wins only where a run leaves a seed at which a slot misses.
+(`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
+against the hearer and the decision, composed round by round from the bound of a round, with no
+error but where a slot misses a challenge, which no slot does at a size that is a power of two,
+and it rests on the holes of the ties between the folds and the code that projection gives and
+of the bound of a search game whose referee wins only where a run leaves a seed at which a slot
+misses; nothing about the speaking group's program is owed.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
 of a binary tree, the check of a path against a root in code and the law of that check, with
