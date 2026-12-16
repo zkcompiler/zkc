@@ -45,14 +45,6 @@ section Wire
 
 variable {Message CoinType : Type} {Coin : CoinType → Type}
 
-/-- A value said. -/
-def say (message : Message) : Speaking privateBit Message Coin Unit :=
-  liftM ((wireSpec Message Coin + privateBit).query (.inl (.say message)))
-
-/-- A coin awaited. -/
-def await (type : CoinType) : Speaking privateBit Message Coin (Coin type) :=
-  liftM ((wireSpec Message Coin + privateBit).query (.inl (.coin type)))
-
 /-- The private bit asked. -/
 def flip : Speaking privateBit Message Coin Bool :=
   liftM ((wireSpec Message Coin + privateBit).query (.inr ()))
@@ -70,14 +62,14 @@ def bitThenCoin : Hearing Bool Unit Quarter (Bool × Fin 4) :=
 
 /-- The prover asks its private bit, says it and awaits the coin. -/
 def secret : Speaking privateBit Bool Quarter Unit :=
-  flip >>= fun bit => say bit >>= fun _ => await () >>= fun _ => pure ()
+  flip >>= fun bit => Speaking.say bit >>= fun _ => Speaking.await () >>= fun _ => pure ()
 
 /-- What the prover says: a bit and a coin, each uniform. -/
 theorem secret_said :
     (Speaking.said flips (fun _ => uniformly) secret []).run =
       ($ᵗ Bool >>= fun bit => $ᵗ (Fin 4) >>= fun value =>
         pure (some ((), [.heard bit, .coin () value]))) := by
-  simp only [secret, flip, say, await]
+  simp only [secret, flip, Speaking.say, Speaking.await]
   rw [Speaking.said_own]
   simp only [flips, OptionT.run_bind, OptionT.run_lift, Option.elimM, bind_assoc, pure_bind,
     Option.elim]
@@ -95,7 +87,7 @@ theorem secret_fails :
       (¬ Ends bitThenCoin (fun transcript (_ : Unit) => transcript.2 ≠ 0)
         (some ((), [.heard bit, .coin () value]))) ↔ value = 0 := by
     intro bit value
-    simp [Ends, bitThenCoin, Hearing.advance]
+    simp [bitThenCoin, Hearing.advance]
   refine (prEvent_bind_le_add _ _ (fun _ => False) _ (before := 0) (later := 1 / 4) (by simp)
     fun bit _ _ => ?_).trans (by simp)
   rw [bind_pure_comp, prEvent_map]
@@ -113,7 +105,7 @@ theorem secret_not_perfect :
   refine zero (some ((), [.heard true, .coin () 0])) ?_ ?_
   · simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨true, mem_support_uniformSample _, 0, mem_support_uniformSample _, rfl⟩
-  · simp [Ends, bitThenCoin, Hearing.advance]
+  · simp [bitThenCoin, Hearing.advance]
 
 -- With no own operation answered the prover does not return: it asks its private bit.
 example : Speaking.said (m := Option) ⟨fun _ => none⟩ (fun _ _ => some (0 : Fin 4)) secret [] =
@@ -134,14 +126,14 @@ def counter : Interaction Nat Unit Quarter Nat (Fin 4) Nat where
 /-- The prover of a round at the number that it knows: it says the number, awaits the coin, and
 returns the next number and the coin. -/
 def count (known : Nat) : Speaking privateBit Nat Quarter (Nat × Fin 4) :=
-  say known >>= fun _ => await () >>= fun value => pure (known + 1, value)
+  Speaking.say known >>= fun _ => Speaking.await () >>= fun value => pure (known + 1, value)
 
 /-- What the prover of a round says: its number and a uniform coin. -/
 theorem count_said (known : Nat) :
     (Speaking.said flips (fun _ => uniformly) (count known) []).run =
       ($ᵗ (Fin 4) >>= fun value =>
         pure (some ((known + 1, value), [.heard known, .coin () value]))) := by
-  simp only [count, say, await]
+  simp only [count, Speaking.say, Speaking.await]
   rw [Speaking.said_say, Speaking.said_coin]
   simp [uniformly, Speaking.said]
 
@@ -159,7 +151,7 @@ theorem count_round (claim : Nat) :
           counter.accepts claim transcript (claim + 1) ∧ out.1 = claim + 1 ∧ out.2 = transcript)
         (some ((claim + 1, value), [.heard claim, .coin () value]))) ↔ value = 0 := by
     intro value
-    simp [Ends, counter, Hearing.advance]
+    simp [counter, Hearing.advance]
   refine (le_of_eq (prEvent_congr _ _ _ fun value => event value)).trans ?_
   rw [SampleableType.prEvent_uniformSample_eq_singleton]
   simp
@@ -174,7 +166,7 @@ theorem count_not_perfect :
   refine zero (some ((1, 0), [.heard 0, .coin () 0])) ?_ ?_
   · simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨0, mem_support_uniformSample _, rfl⟩
-  · simp [Ends, counter, Hearing.advance]
+  · simp [counter, Hearing.advance]
 
 /-- **The rounds of the counter fail with the count of rounds times one quarter**, at a symbolic
 count, by the rule of rounds: the invariant is that the prover's number is the claim, and the
@@ -211,14 +203,14 @@ theorem count_stale_fails {error : ENNReal}
   · exact bound
   · simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at inside
     obtain ⟨value, -, rfl⟩ := inside
-    simp [Ends, counter, Hearing.advance]
+    simp [counter, Hearing.advance]
 
 -- At the chooser of the coin zero the run of a round does not pass, though it returns.
 example : ¬ Ends (counter.hearing 0) (fun transcript (_ : Nat × Fin 4) => transcript ≠ 0)
     (Speaking.said (m := Option) ⟨fun _ => none⟩ (fun _ _ => some 0) (count 0) []) := by
-  simp only [count, say, await]
+  simp only [count, Speaking.say, Speaking.await]
   rw [Speaking.said_say, Speaking.said_coin]
-  simp [Speaking.said, Ends, counter, Hearing.advance]
+  simp [Speaking.said, counter, Hearing.advance]
 
 /-! ## The leaves, a step after, and another transcript -/
 
@@ -232,7 +224,7 @@ def coinAlone : Hearing Nat Unit Quarter (Fin 4) :=
 
 /-- The prover says seven and returns the coin that it then hears. -/
 def seven : Speaking privateBit Nat Quarter (Fin 4) :=
-  say 7 >>= fun _ => await () >>= fun value => pure value
+  Speaking.say 7 >>= fun _ => Speaking.await () >>= fun value => pure value
 
 /-- **The prover passes with no error**, whatever answers its own operations, by the rules of
 the leaves: the transcript is seven and the coin that it returns. -/
@@ -267,12 +259,8 @@ example (choose : Path Nat Unit Quarter → (type : Unit) → Quarter type) :
 example (choose : Path Nat Unit Quarter → (type : Unit) → Quarter type) :
     ∃ out, Speaking.said onward (fun path type => pure (choose path type)) seven [] =
       pure out := by
-  have passed := (seven_passes (fixedly ⟨fun _ => none⟩)).chosen choose
-  rcases found : Speaking.said (m := Option) ⟨fun _ => none⟩
-      (fun path type => some (choose path type)) seven [] with _ | out
-  · rw [found] at passed
-    exact passed.elim
-  · exact ⟨out, Speaking.said_onward_of_some choose seven [] found⟩
+  obtain ⟨result, path, -, found, -⟩ := (seven_passes (fixedly ⟨fun _ => none⟩)).chosen choose
+  exact ⟨(result, path), Speaking.said_onward_of_some choose seven [] found⟩
 
 -- And every coin of its path is then the chooser's at the path before it.
 example (choose : Path Nat Unit Quarter → (type : Unit) → Quarter type)
@@ -294,11 +282,11 @@ def oneBit : Hearing Bool Unit Quarter Bool := .hear fun bit => .done bit
 and then nothing, with no error. -/
 theorem late_passes :
     FailsAtMost flips uniformly (oneBit.bind fun _ => (.done () : Hearing Bool Unit Quarter Unit))
-      ((pure () : Speaking privateBit Bool Quarter Unit) >>= fun _ => say true)
+      ((pure () : Speaking privateBit Bool Quarter Unit) >>= fun _ => Speaking.say true)
       (fun _ _ => True) 0 := by
   unfold FailsAtMost
-  rw [pure_bind, say, ← bind_pure (liftM _), Speaking.said_say]
-  simp [Speaking.said, Ends, oneBit, Hearing.bind, Hearing.advance]
+  rw [pure_bind, Speaking.say, ← bind_pure (liftM _), Speaking.said_say]
+  simp [Speaking.said, oneBit, Hearing.bind, Hearing.advance]
 
 /-- The first speaker alone does not pass the hearing of one bit: it fails with every chance
 below one. So a whole that passes does not give a first part that passes. -/
@@ -306,28 +294,29 @@ theorem silent_fails {error : ENNReal}
     (bound : FailsAtMost flips uniformly oneBit (pure () : Speaking privateBit Bool Quarter Unit)
       (fun _ _ => True) error) : 1 ≤ error := by
   unfold FailsAtMost at bound
-  simpa [Speaking.said, Ends, oneBit, Hearing.advance] using bound
+  simpa [Speaking.said, oneBit, Hearing.advance] using bound
 
 /-- A speaker that says a value more than the hearing hears fails with every chance below
 one. -/
 theorem extra_fails {error : ENNReal}
     (bound : FailsAtMost flips uniformly oneBit
-      (say true >>= fun _ => say false : Speaking privateBit Bool Quarter Unit)
+      (Speaking.say true >>= fun _ => Speaking.say false : Speaking privateBit Bool Quarter Unit)
       (fun _ _ => True) error) : 1 ≤ error := by
   unfold FailsAtMost at bound
-  rw [say, Speaking.said_say, say, ← bind_pure (liftM _), Speaking.said_say] at bound
-  simpa [Speaking.said, Ends, oneBit, Hearing.advance] using bound
+  rw [Speaking.say, Speaking.said_say, Speaking.say, ← bind_pure (liftM _),
+    Speaking.said_say] at bound
+  simpa [Speaking.said, oneBit, Hearing.advance] using bound
 
 /-- A speaker that awaits a coin of another type than the hearing draws fails with every chance
 below one. -/
 theorem other_type_fails {error : ENNReal}
     (bound : FailsAtMost flips uniformly
       (.coin true fun value => .done value : Hearing Bool Bool (fun _ => Bool) Bool)
-      (await false : Speaking privateBit Bool (fun _ : Bool => Bool) Bool)
+      (Speaking.await false : Speaking privateBit Bool (fun _ : Bool => Bool) Bool)
       (fun _ _ => True) error) : 1 ≤ error := by
   unfold FailsAtMost at bound
-  rw [await, ← bind_pure (liftM _), Speaking.said_coin] at bound
-  simpa [Speaking.said, Ends, Hearing.advance, uniformly, Option.elimM] using bound
+  rw [Speaking.await, ← bind_pure (liftM _), Speaking.said_coin] at bound
+  simpa [Speaking.said, Hearing.advance, uniformly, Option.elimM] using bound
 
 end
 

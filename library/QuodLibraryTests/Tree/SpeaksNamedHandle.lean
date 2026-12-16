@@ -20,9 +20,9 @@ example : (codeRun 1 (hearerAt 3) (namingDecision 0) (speakerAt 3) 0 [5, 9, 4]).
 
 -- The compiled side agrees: it passes below the count, and past it the compiled decision finds
 -- no commitment.
-example : compiledPasses (hearerAt 3) (namingDecision 0) (honestSpeak [5, 9, 4]) 1 = true := by
+example : compiledPasses (hearerAt 3) (namingDecision 0) (speakerAt 3) [5, 9, 4] 1 = true := by
   decide +kernel
-example : compiledPasses (hearerAt 3) (namingDecision 1) (honestSpeak [5, 9, 4]) 1 = false := by
+example : compiledPasses (hearerAt 3) (namingDecision 1) (speakerAt 3) [5, 9, 4] 1 = false := by
   decide +kernel
 
 end QuodLibraryTests.Tree.SpeaksNamedHandle

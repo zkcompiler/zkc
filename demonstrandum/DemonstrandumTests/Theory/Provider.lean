@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Provider.Compile
+public import Demonstrandum.Theory.Provider.Opens
 
 /-! Providers at three shapes of protocol, and two kinds in one protocol.
 
@@ -70,7 +71,7 @@ def hashProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
     | none => fun _ => false
   Kept := fun _ => Unit
   commit := fun _ vector => (fun digest => (digest, ())) <$> hashOf vector
-  respond := fun committed _ _ path => (committed.map fun entry => entry.2.2.1)[path.length]?
+  respond := fun committed _ _ => Speaking.sayAll (committed.map fun entry => entry.2.2.1)
 
 /-! ## The law of the hash provider's prover -/
 
@@ -141,19 +142,21 @@ theorem hashProvider_check (Label : Type) [DecidableEq Label] (answers : QueryIm
 /-- **The hash provider's prover passes its check.** The opening phase hears the payloads in
 order; each hashes to its commitment; and the first payload opened at the handle of a query is
 the payload of the query, as two payloads of one handle are one payload. -/
-theorem hashProvider_opens (Label : Type) [DecidableEq Label] :
+theorem hashProvider_opens (Label : Type) [DecidableEq Label] [DecidableEq CoinType] :
     (hashProvider Label (Coin := Coin)).Opens := by
   intro answers payloads most asked choose distinct members _
   have committed : ((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
       (fun entry => entry.2.2.1) = payloads.map (·.2) := by
     simp [Provider.commitAll, Function.comp_def]
-  refine ⟨payloads.map (·.2), ?_, ?_⟩
-  · change (hearList (payloads.map
-      ((hashProvider Label (Coin := Coin)).handleOf answers)).length).spoken
-      (fun path => (((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
-        fun entry => entry.2.2.1)[path.length]?) choose [] = _
-    rw [committed, hearList_spoken (payloads.map (·.2)) choose _ [] (by simp)]
-    rfl
+  change Ends (hearList (payloads.map
+      ((hashProvider Label (Coin := Coin)).handleOf answers)).length) _
+    (Speaking.said (answering answers) _ (Speaking.sayAll
+      (((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
+        fun entry => entry.2.2.1)) [])
+  rw [committed, Speaking.said_sayAll_alone]
+  refine ⟨(), _, payloads.map (·.2), rfl, ?_, ?_⟩
+  · have ends := hearList_advance (CoinType := CoinType) (Coin := Coin) (payloads.map (·.2))
+    simpa using ends
   refine ⟨tableOf Label (payloads.map ((hashProvider Label (Coin := Coin)).handleOf answers))
       (payloads.map (·.2)),
     hashProvider_check Label answers _ _ (by simp)
@@ -277,13 +280,12 @@ def positionsProvider : Provider PairHash (Fin 4 × Bool) Unit Unit Positions (f
     let third ← hashPair 2 (vector 2)
     let fourth ← hashPair 3 (vector 3)
     pure (![first, second, third, fourth], ())
-  respond := fun committed most asked path =>
-    let pairs := committed.flatMap fun entry =>
+  respond := fun committed most asked =>
+    Speaking.sayAll (committed.flatMap fun entry =>
       ((asked.filterMap fun (query : (_ : Unit) × Digests () × Fin 4) =>
           if query.2.1 = entry.2.1 then some query.2.2 else none) ++
         List.replicate (most entry.1) 0).take (most entry.1) |>.map
-          fun position => (position, entry.2.2.1 position)
-    pairs[path.length]?
+          fun position => (position, entry.2.2.1 position))
 
 /-- The hash of a position and a bit: the position twice, and the bit. -/
 def pairing : QueryImpl PairHash Id := ⟨fun pair => ⟨2 * pair.1.val + pair.2.toNat, by
@@ -337,18 +339,22 @@ example : ¬ ((positionsProvider.compile (fun _ => 1) (point (Fin 4 × Bool))).a
 
 -- The honest prover opens the position that it recorded.
 example : positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
-    [⟨(), sampleDigests, 1⟩] [] = some (1, false) := by
-  decide
+    [⟨(), sampleDigests, 1⟩] = Speaking.sayAll [(1, false)] :=
+  congrArg Speaking.sayAll (by decide)
 
 -- Over the bound: two queries recorded at the bound of one. The honest prover opens the first
 -- only, and the table that the check gives does not answer the second, so the decision would
 -- refuse it: the law holds within the bound and not beyond it.
-example : @Eq (Option (List (List (Fin 4 × Bool))))
-    ((positionsProvider.opening [⟨(), sampleDigests⟩] (fun _ => 1)).spoken
+example : Ends (positionsProvider.opening [⟨(), sampleDigests⟩] (fun _ => 1))
+    (fun opened (_ : Unit) => opened = [[(1, false)]])
+    (Speaking.said (answering pairing) (fun _ _ => some 0)
       (positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
-        [⟨(), sampleDigests, 1⟩, ⟨(), sampleDigests, 2⟩]) (fun _ _ => 0) [])
-      (some [[(1, false)]]) := by
-  decide
+        [⟨(), sampleDigests, 1⟩, ⟨(), sampleDigests, 2⟩]) []) := by
+  have opens : positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
+      [⟨(), sampleDigests, 1⟩, ⟨(), sampleDigests, 2⟩] = Speaking.sayAll [(1, false)] :=
+    congrArg Speaking.sayAll (by decide)
+  rw [opens, Speaking.said_sayAll_alone]
+  exact ⟨(), _, [[(1, false)]], rfl, rfl, rfl⟩
 
 example : ((simulateQ pairing (positionsProvider.check [⟨(), sampleDigests⟩]
     [[(1, false)]]).run).run.map fun table => table () sampleDigests 2) = some none := by
@@ -433,7 +439,7 @@ def shiftProvider (Label : Type) [DecidableEq Label] {CoinType : Type} {Coin : C
   commit := fun _ vector => do
     let shift ← liftM (SetupSpec.query ())
     pure (pack vector + shift, ())
-  respond := fun committed _ _ path => (committed.map fun entry => entry.2.2.1)[path.length]?
+  respond := fun committed _ _ => Speaking.sayAll (committed.map fun entry => entry.2.2.1)
 
 /-- The hash provider and the shift provider, each lifted to the sum of their primitives, as
 one provider. -/
@@ -495,11 +501,12 @@ example : ¬ ((twoKinds.compile (fun _ => 1) agree).answered both).accepts ()
   show ¬ (none : Option Unit) = some ()
   decide
 
--- The honest prover of the sum speaks as the first kind's prover and then as the second's.
-example : twoKinds.respond [⟨.inl (), pack sample, sample, ()⟩,
-    ⟨.inr (), pack other + 5, other, ()⟩] (fun _ => 1) [] [] = some sample := rfl
-example : twoKinds.respond [⟨.inl (), pack sample, sample, ()⟩,
-    ⟨.inr (), pack other + 5, other, ()⟩] (fun _ => 1) [] [.heard sample] = some other := rfl
+-- The honest prover of the sum says what the first kind's prover says and then what the
+-- second's says.
+example : Speaking.said (answering both) (fun _ _ => some 0)
+    (twoKinds.respond [⟨.inl (), pack sample, sample, ()⟩,
+      ⟨.inr (), pack other + 5, other, ()⟩] (fun _ => 1) []) [] =
+    some ((), [.heard sample, .heard other]) := rfl
 
 
 /-! ## What breaks a provider -/

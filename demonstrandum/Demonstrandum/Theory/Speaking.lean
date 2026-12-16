@@ -21,9 +21,10 @@ the verifier is not run beside the speaker: it reads the path afterwards
 What a speaker and then another say is what the first says and then, from its path, what the
 second says (`Speaking.said_bind`), with no hypothesis: this is the law that the composition of
 provers rests on. A step at the wire or an own step is one step of the handler
-(`Speaking.said_say`, `Speaking.said_coin`, `Speaking.said_own`). Where the source of coins does
-not read the path, what a speaker says from a path is what it says from the empty path, after
-that path (`Speaking.said_from`).
+(`Speaking.said_say`, `Speaking.said_coin`, `Speaking.said_own`). What a speaker says after a
+path in front is what it says without it, its coins drawn at the whole path, with that path in
+front (`Speaking.said_shift`); where the source of coins does not read the path, that is what it
+says from the empty path, after that path (`Speaking.said_from`).
 
 The own operations may be passed on unanswered, in the free monad of the own operations
 (`onward`). Where a run at a chooser of coins with no own operation answered returns, the run
@@ -31,6 +32,19 @@ that passes the own operations on is that return: the speaker performed none
 (`Speaking.said_onward_of_some`). Where a run with the coins of a chooser returns, its path
 extends the path it started from, and every coin of the extension is what the chooser gives at
 the path before it (`Speaking.said_chosen_coins`).
+
+The steps of a speaker have names: a value said (`Speaking.say`), a coin awaited
+(`Speaking.await`), a computation over its own operations, which says nothing
+(`Speaking.asking`), and a list of values said in order (`Speaking.sayAll`). A speaker is carried
+to another wire and other own operations by a handler of its steps (`Speaking.through`): each
+value said through a map, each coin awaited as it is, and each own operation by a computation
+over the other own operations; a path goes through the map with it (`Path.mapHeard`). A function
+that answers every own operation is a handler in the monad of options (`answering`). Their laws
+are in `Demonstrandum.Theory.Speaking.Through`.
+
+The two sides meet where an end of a run passes a hearing at a condition (`Ends`): the run
+returned, its path ends the hearing at a transcript, and the condition holds of the transcript
+and the result.
 -/
 
 namespace Demonstrandum
@@ -142,14 +156,14 @@ theorem Speaking.said_own (answer : QueryImpl own m)
   rw [run_query_bind]
   exact bind_map_left _ _ _
 
-/-- Where the source of coins does not read the path, what a speaker says after a path is what
-it says without it, with that path in front. -/
-theorem Speaking.said_after (answer : QueryImpl own m)
-    (source : (type : CoinType) → m (Coin type)) (speaker : Speaking own Message Coin α)
-    (start extra : Path Message CoinType Coin) :
-    Speaking.said answer (fun _ => source) speaker (start ++ extra) =
-      (fun out => (out.1, start ++ out.2)) <$>
-        Speaking.said answer (fun _ => source) speaker extra := by
+/-- **A path in front.** What a speaker says after a path in front is what it says without it,
+its coins drawn at the whole path, with that path in front. -/
+theorem Speaking.said_shift (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type))
+    (speaker : Speaking own Message Coin α) (front extra : Path Message CoinType Coin) :
+    Speaking.said answer draw speaker (front ++ extra) =
+      (fun out => (out.1, front ++ out.2)) <$>
+        Speaking.said answer (fun path => draw (front ++ path)) speaker extra := by
   induction speaker using OracleComp.inductionOn generalizing extra with
   | pure value => simp [Speaking.said]
   | query_bind asked next ih =>
@@ -165,6 +179,16 @@ theorem Speaking.said_after (answer : QueryImpl own m)
       congr 1
       funext value
       exact ih _ _
+
+/-- Where the source of coins does not read the path, what a speaker says after a path is what
+it says without it, with that path in front. -/
+theorem Speaking.said_after (answer : QueryImpl own m)
+    (source : (type : CoinType) → m (Coin type)) (speaker : Speaking own Message Coin α)
+    (start extra : Path Message CoinType Coin) :
+    Speaking.said answer (fun _ => source) speaker (start ++ extra) =
+      (fun out => (out.1, start ++ out.2)) <$>
+        Speaking.said answer (fun _ => source) speaker extra :=
+  Speaking.said_shift answer (fun _ => source) speaker start extra
 
 /-- What a speaker says from a path is what it says from the empty path, after that path. -/
 theorem Speaking.said_from (answer : QueryImpl own m) (source : (type : CoinType) → m (Coin type))
@@ -258,6 +282,90 @@ theorem Speaking.said_chosen_coins (fixed : QueryImpl own Option)
         exact ih _ _ found
 
 end Onward
+
+/-! ## The steps of a speaker by name, and a speaker carried to another wire -/
+
+section Steps
+
+variable {Other κ : Type} {other : OracleSpec.{0, 0} κ}
+
+/-- A path with each value heard through a map. -/
+def Path.mapHeard (change : Message → Other) (path : Path Message CoinType Coin) :
+    Path Other CoinType Coin :=
+  path.map (Path.Step.map change)
+
+/-- A function that answers every operation, as a handler in the monad of options. -/
+def answering {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl spec Id) : QueryImpl spec Option :=
+  ⟨fun asked => some (answers asked)⟩
+
+namespace Speaking
+
+/-- A value said. -/
+def say (message : Message) : Speaking own Message Coin Unit :=
+  liftM ((wireSpec Message Coin + own).query (.inl (.say message)))
+
+/-- A coin awaited. -/
+def await (type : CoinType) : Speaking own Message Coin (Coin type) :=
+  liftM ((wireSpec Message Coin + own).query (.inl (.coin type)))
+
+/-- A computation over the own operations, as a speaker that says nothing. -/
+def asking (computation : OracleComp own α) : Speaking own Message Coin α :=
+  simulateQ ⟨fun asked => liftM ((wireSpec Message Coin + own).query (.inr asked))⟩ computation
+
+/-- Values said in order. -/
+def sayAll : List Message → Speaking own Message Coin Unit
+  | [] => pure ()
+  | message :: rest => say message >>= fun _ => sayAll rest
+
+/-- **The handler that carries a speaker to another wire and other own operations**: a value
+said is said through the map, a coin awaited is awaited, and an own operation is the
+computation over the other own operations that stands for it. -/
+def through (change : Message → Other) (lift : QueryImpl own (OracleComp other)) :
+    QueryImpl (wireSpec Message Coin + own) (Speaking other Other Coin) :=
+  ⟨fun
+    | .inl (.say message) => say (change message)
+    | .inl (.coin type) => await type
+    | .inr asked => asking (lift asked)⟩
+
+end Speaking
+
+end Steps
+
+/-! ## An end of a run against a hearing -/
+
+section Ends
+
+variable [DecidableEq CoinType] {Transcript : Type}
+
+/-- An end of a speaker's run **passes** a hearing at a condition: the run returned a result and
+a path, the path ends the hearing at a transcript, and the condition holds of the transcript and
+the result. It says what exists and does not compute on the end, so reading it at a written
+program does not run the program. -/
+def Ends (hearing : Hearing Message CoinType Coin Transcript) (good : Transcript → α → Prop)
+    (ended : Option (α × Path Message CoinType Coin)) : Prop :=
+  ∃ result path transcript, ended = some (result, path) ∧
+    hearing.advance path = some (.done transcript) ∧ good transcript result
+
+/-- An end at a result and a path passes where the path ends the hearing at a transcript of
+which the condition holds. -/
+@[simp]
+theorem Ends.some_iff {hearing : Hearing Message CoinType Coin Transcript}
+    {good : Transcript → α → Prop} {result : α} {path : Path Message CoinType Coin} :
+    Ends hearing good (some (result, path)) ↔
+      ∃ transcript, hearing.advance path = some (.done transcript) ∧ good transcript result :=
+  ⟨fun ⟨_, _, transcript, same, reached, holds⟩ => by
+      cases same
+      exact ⟨transcript, reached, holds⟩,
+    fun ⟨transcript, reached, holds⟩ => ⟨result, path, transcript, rfl, reached, holds⟩⟩
+
+/-- A run that did not return passes at no condition. -/
+@[simp]
+theorem Ends.not_none {hearing : Hearing Message CoinType Coin Transcript}
+    {good : Transcript → α → Prop} :
+    ¬ Ends hearing good (none : Option (α × Path Message CoinType Coin)) :=
+  fun ⟨_, _, _, same, _⟩ => nomatch same
+
+end Ends
 
 end
 

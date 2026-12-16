@@ -10,7 +10,7 @@ claim and the vector of zeros, gives a proof that the verifier in hand accepts, 
 functions of `QuodLibraryTests.Tree.Prover` (`runCached`) at three slots a line and the offset
 zero of the line's hash: the frame of the root's digest, then the frame of the one opening, the
 position, the leaf and the digests of its path. A control where a hypothesis of the goal of
-completeness fails and the verifier refuses is `QuodSchemesTests.OpenedEntry.Untied`. -/
+completeness fails and the verifier refuses is `QuodSchemesTests.OpenedEntry.Swapped`. -/
 
 namespace QuodSchemesTests.OpenedEntry.Prover
 

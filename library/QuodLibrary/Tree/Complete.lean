@@ -10,17 +10,21 @@ public import Demonstrandum.Theory.Provider.Blocks
 
 A game of completeness is won where the honest run of a related claim does not accept. At a view
 of an assembly of two services, the line's hash and the tree's hash, the law of the prover's code
-(`TreeProverLaw`) and a record of perfect completeness at the ideal interaction of the stage at
-tagged claims say what an outcome of the honest run leaves (`tree_outcome`): the caches that it
-leaves complete to a table of seeds and a function of the tree's hash, at which, with the payloads
-of each end of the record's prover apart and its queries within the openings of each label, the
-compiled prover ends the compiled interaction with a path that it accepts
-(`Provider.compile_spoken_passes`, at the tree provider's law of the prover's side,
+(`TreeProverLaw`) and a bound with no error of the speaking group's program at the wire at names
+(`namesSpeaking`) against the hearing at leaf payloads say what an outcome of the honest run
+leaves (`tree_outcome`). The bound's condition (`TreeCompiles`) is that the program gives first
+the transcript at which the hearing ends, which is the law's condition, and that the transcript
+compiles at every function of the tree's hash: the ideal decision accepts it, its payloads are
+apart and its queries are within the openings of each label. A bound with no error passes at
+every chooser of coins (`FailsAtMost.chosen`), so the caches that the outcome leaves complete to
+a table of seeds and a function of the tree's hash at which the compiled prover returns with a
+path along which the compiled interaction ends at a transcript that it accepts
+(`Provider.speaking_ends`, at the tree provider's law of the prover's side,
 `Provider.tree_opens`); the new cells of the line start blocks of that path, and the outcome
 accepts where the slots draw every coin of it.
 
-The coins of the compiled interaction are those of the hearing at leaf payloads, which a record
-states: the opening phase draws none, and the hearing at names draws the same coins at commitments
+The coins of the compiled interaction are those of the hearing at leaf payloads: the opening
+phase draws none, and the hearing at names draws the same coins at commitments
 and at payloads (`treeCompiled_permits`). So where that hearing draws coins of types that every
 slot decodes, at most as many in a block as the line's capacity, every coin of every end of the
 compiled interaction is drawn by the slots at every seed (`treeCompiled_drawn`).
@@ -31,9 +35,6 @@ won from the state of any pair of caches (`ProviderTable.search_never`): `tree_n
 a scheme with no error (`treeComplete`) is that, at the scheme's generated verifier and prover.
 The goal where a slot can miss a coin is not stated: it will read what the law says of the new
 cells of the line.
-
-The record is at the interaction at names, read with any output of the view and any relation of
-outputs; the goal reads only that its decision accepts.
 -/
 
 namespace QuodLibrary.Tree
@@ -93,12 +94,33 @@ theorem treeCompiled_drawn
   rw [slotDraw_of_lt _ _ _ below]
   exact decodes type fits _
 
+/-- **A transcript of the hearing at leaf payloads and a result of the speaking group compile at
+the tree provider**: the result gives the transcript first, and at every function of the tree's
+hash the transcript compiles (`Provider.Compiles`): the ideal decision accepts it, its payloads
+have distinct handles, and the decision asks at each label at most the openings of the label.
+This is the condition of the bound of a speaking group's program that the goals take. -/
+@[expose] def TreeCompiles
+    (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
+      (Digest width))
+    (profile : Nat) (label : OracleLabel) (openings : Nat) (hearer decision : Resolved)
+    (naturals : List Nat) (claim : GroundTy)
+    (tagged : List UInt8 × El a.library.interpretation.carrier claim)
+    (transcript : Val a.library.interpretation.carrier ×
+      Handles OracleLabel (Provider.Unsalted (TreePayload a.library.interpretation profile)))
+    (result : Val a.library.interpretation.carrier) : Prop :=
+  (∃ rest, result = .tuple (transcript.1 :: rest)) ∧
+    ∀ answers : QueryImpl (TreeHash ByteArray (Digest width)) Id,
+      (treeProvider a.library.interpretation profile width).Compiles answers
+        (openingsAt label openings) (taggedNames a profile hearer decision naturals claim) tagged
+        transcript transcript.1
+
 /-- **What an outcome of the honest run at a related tagged claim leaves**: the state of a later
 pair of caches, and at their completion by a fallback seed and a fallback digest, the path with
-which the compiled prover ends the compiled interaction against the line's chooser at the cells of
-the line at the root. Every cell of the line that the later cache holds and the first did not is
-the cell of the chunks before a coin of that path that starts a block, and the outcome accepts
-where the completion's seed at the cell of each coin of the path draws that coin. -/
+which the compiled prover returns against the line's chooser at the cells of the line at the
+root, along which the compiled interaction ends. Every cell of the line that the later cache
+holds and the first did not is the cell of the chunks before a coin of that path that starts a
+block, and the outcome accepts where the completion's seed at the cell of each coin of the path
+draws that coin. -/
 theorem tree_outcome
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
       (Digest width))
@@ -108,48 +130,16 @@ theorem tree_outcome
     (claim witness : GroundTy)
     (law : TreeProverLaw a root profile label length openings roles hearer decision speaker verify
       prove naturals claim witness)
-    (output : List UInt8 × El a.library.interpretation.carrier claim →
-      Val a.library.interpretation.carrier → Val a.library.interpretation.carrier)
-    {OutputWitness : Type} (relationOut : Val a.library.interpretation.carrier → OutputWitness → Prop)
-    (complete : Complete (NamedInteraction.ideal (taggedNames a profile hearer decision naturals claim)
-        (fun _ => Unit) (treeProvider a.library.interpretation profile width).read)
-      (fun tagged transcript => output tagged transcript.1)
-      (fun tagged (known : El a.library.interpretation.carrier witness) =>
-        relates a.library.interpretation relation naturals
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
-      relationOut 0)
-    (tie : ∀ tagged known, relates a.library.interpretation relation naturals
+    (passes : ∀ tagged known, relates a.library.interpretation relation naturals
         [encode a.library.interpretation.carrier claim tagged.2,
           encode a.library.interpretation.carrier witness known] →
-      TreeSpeaksAs a.library.interpretation profile length label
-        (meaning a.library.interpretation speaker (naturals ++ List.range roles)
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
-        (leafHearing a profile hearer decision naturals claim tagged) (complete.speak tagged known))
-    (apart : ∀ (answers : QueryImpl (TreeHash ByteArray (Digest width)) Id) tagged known,
-      relates a.library.interpretation relation naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ first ∈ Provider.payloadsOf transcript.2, ∀ second ∈ Provider.payloadsOf transcript.2,
-        (treeProvider a.library.interpretation profile width).handleOf answers first =
-          (treeProvider a.library.interpretation profile width).handleOf answers second →
-        first = second)
-    (within : ∀ tagged known,
-      relates a.library.interpretation relation naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ other, ((treeProvider a.library.interpretation profile width).askedAt
-        (taggedNames a profile hearer decision naturals claim) tagged transcript).countP
-          (fun query => decide (query.1.1 = other)) ≤ openingsAt label openings other)
+      FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+        (leafHearing a profile hearer decision naturals claim tagged)
+        (namesSpeaking a.library.interpretation profile length label
+          (meaning a.library.interpretation speaker (naturals ++ List.range roles)
+            [encode a.library.interpretation.carrier claim tagged.2,
+              encode a.library.interpretation.carrier witness known]))
+        (TreeCompiles a profile label openings hearer decision naturals claim tagged) 0)
     (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, witness])
     (related : relates a.library.interpretation relation naturals
       [encode a.library.interpretation.carrier claim submitted.2.1,
@@ -180,10 +170,26 @@ theorem tree_outcome
                   fallback)).isSome) →
         ended.1 = true) := by
   classical
-  obtain ⟨lastLine, lastHash, same, holds⟩ := law.runs submitted
-    (complete.speak (submitted.1.data.toList, submitted.2.1) submitted.2.2.1)
-    (tie (submitted.1.data.toList, submitted.2.1) submitted.2.2.1 related) lineCache hashCache
-    ended member
+  have perfect := passes (submitted.1.data.toList, submitted.2.1) submitted.2.2.1 related
+  have gives : ∀ (choose : LeafPath a.library.interpretation profile → (type : CoinTypeOf v) →
+      CoinOf a.library.interpretation type) result path transcript,
+      Speaking.said (m := Option) ⟨fun _ => none⟩ (fun before type => some (choose before type))
+        (namesSpeaking a.library.interpretation profile length label
+          (meaning a.library.interpretation speaker (naturals ++ List.range roles)
+            [encode a.library.interpretation.carrier claim submitted.2.1,
+              encode a.library.interpretation.carrier witness submitted.2.2.1])) [] =
+        some (result, path) →
+      (leafHearing a profile hearer decision naturals claim
+        (submitted.1.data.toList, submitted.2.1)).advance path = some (.done transcript) →
+      ∃ rest, result = .tuple (transcript.1 :: rest) := by
+    intro choose result path transcript run reached
+    obtain ⟨other, reachedOther, given, -⟩ := Ends.some_iff.mp (run ▸ perfect.chosen choose)
+    have alike : other = transcript := by
+      have both := reachedOther.symm.trans reached
+      simpa using both
+    exact alike ▸ given
+  obtain ⟨lastLine, lastHash, same, holds⟩ := law.runs submitted gives lineCache hashCache ended
+    member
   refine ⟨lastLine, lastHash, same, ?_⟩
   let otherwise : CompiledPath a.library.interpretation width → (type : CoinTypeOf v) →
       CoinOf a.library.interpretation type := fun _ _ => Classical.ofNonempty
@@ -191,30 +197,40 @@ theorem tree_outcome
     fun cell => (lastLine cell).getD fallback
   let answers : QueryImpl (TreeHash ByteArray (Digest width)) Id :=
     ⟨fun asked => (lastHash asked).getD fun _ => 0⟩
-  have passes := Provider.compile_spoken_passes
-    (treeProvider a.library.interpretation profile width) (Provider.tree_opens _ _) answers
-    (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
-    (output := output)
-    (relationIn := fun tagged (known : El a.library.interpretation.carrier witness) =>
-      relates a.library.interpretation relation naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known])
-    (relationOut := relationOut) complete (claim := (submitted.1.data.toList, submitted.2.1))
-    (witness := submitted.2.2.1) related (apart answers _ _ related) (within _ _ related)
-    (treeChoose a.library.interpretation profile width (slotsDraw a)
-      (fun chunks => seeds (taggedLine a.library.interpretation root profile naturals claim
-        ((submitted.1.data.toList, submitted.2.1), chunks))) otherwise)
-  revert passes
-  rcases spoken : Hearing.spokenPath _ _ _ [] with _ | ⟨path, transcript⟩
-  · exact False.elim
-  intro passed
-  obtain ⟨own, along, reached, -, -⟩ := Hearing.spokenPath_reaches _ _ _ [] path transcript spoken
-  rw [List.nil_append] at along
-  subst along
+  let chooser := treeChoose a.library.interpretation profile width (slotsDraw a)
+    (fun chunks => seeds (taggedLine a.library.interpretation root profile naturals claim
+      ((submitted.1.data.toList, submitted.2.1), chunks))) otherwise
+  have viewed : Ends ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
+        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing
+          (submitted.1.data.toList, submitted.2.1))
+      ((treeProvider a.library.interpretation profile width).Compiles answers
+        (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
+        (submitted.1.data.toList, submitted.2.1))
+      (Speaking.said (m := Option) ⟨fun _ => none⟩
+        (fun path type => some (chooser (Path.mapHeard (Heard.mapHandle
+          ((treeProvider a.library.interpretation profile width).commitHandle answers)) path)
+          type))
+        (givenView a.library.interpretation <$>
+          namesSpeaking a.library.interpretation profile length label
+            (meaning a.library.interpretation speaker (naturals ++ List.range roles)
+              [encode a.library.interpretation.carrier claim submitted.2.1,
+                encode a.library.interpretation.carrier witness submitted.2.2.1])) []) := by
+    obtain ⟨result, path, transcript, run, reached, ⟨rest, given⟩, compiles⟩ :=
+      (perfect.chosen fun path => chooser (Path.mapHeard (Heard.mapHandle
+        ((treeProvider a.library.interpretation profile width).commitHandle answers))
+        path))
+    rw [map_eq_bind_pure_comp, Speaking.said_bind, run]
+    subst given
+    exact Ends.some_iff.mpr ⟨transcript, reached, compiles answers⟩
+  obtain ⟨⟨⟩, path, transcript, run, reached, output, accepted⟩ :=
+    (Provider.speaking_ends (treeProvider a.library.interpretation profile width)
+      (Provider.tree_opens _ _) answers (openingsAt label openings)
+      (taggedNames a profile hearer decision naturals claim) _ ⟨fun _ => none⟩
+      (submitted.1.data.toList, submitted.2.1) chooser viewed)
   obtain ⟨cells, accepting⟩ := holds seeds answers otherwise
     (fun cell seed held => by simp [seeds, held]) (fun asked digest held => by simp [answers, held])
-    path transcript spoken
-  exact ⟨path, transcript, reached, cells, fun drawn => accepting drawn ⟨_, passed.1⟩⟩
+    path transcript run reached
+  exact ⟨path, transcript, reached, cells, fun drawn => accepting drawn ⟨output, accepted⟩⟩
 
 /-- **No player wins the game of completeness at the tree provider**, where every coin of every end
 of the compiled interaction is drawn by the line's slots at every seed. -/
@@ -228,48 +244,16 @@ theorem tree_never
     (claim witness : GroundTy)
     (law : TreeProverLaw a root profile label length openings roles hearer decision speaker verify
       prove naturals claim witness)
-    (output : List UInt8 × El a.library.interpretation.carrier claim →
-      Val a.library.interpretation.carrier → Val a.library.interpretation.carrier)
-    {OutputWitness : Type} (relationOut : Val a.library.interpretation.carrier → OutputWitness → Prop)
-    (complete : Complete (NamedInteraction.ideal (taggedNames a profile hearer decision naturals claim)
-        (fun _ => Unit) (treeProvider a.library.interpretation profile width).read)
-      (fun tagged transcript => output tagged transcript.1)
-      (fun tagged (known : El a.library.interpretation.carrier witness) =>
-        relates a.library.interpretation relation naturals
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
-      relationOut 0)
-    (tie : ∀ tagged known, relates a.library.interpretation relation naturals
+    (passes : ∀ tagged known, relates a.library.interpretation relation naturals
         [encode a.library.interpretation.carrier claim tagged.2,
           encode a.library.interpretation.carrier witness known] →
-      TreeSpeaksAs a.library.interpretation profile length label
-        (meaning a.library.interpretation speaker (naturals ++ List.range roles)
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
-        (leafHearing a profile hearer decision naturals claim tagged) (complete.speak tagged known))
-    (apart : ∀ (answers : QueryImpl (TreeHash ByteArray (Digest width)) Id) tagged known,
-      relates a.library.interpretation relation naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ first ∈ Provider.payloadsOf transcript.2, ∀ second ∈ Provider.payloadsOf transcript.2,
-        (treeProvider a.library.interpretation profile width).handleOf answers first =
-          (treeProvider a.library.interpretation profile width).handleOf answers second →
-        first = second)
-    (within : ∀ tagged known,
-      relates a.library.interpretation relation naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ other, ((treeProvider a.library.interpretation profile width).askedAt
-        (taggedNames a profile hearer decision naturals claim) tagged transcript).countP
-          (fun query => decide (query.1.1 = other)) ≤ openingsAt label openings other)
+      FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+        (leafHearing a profile hearer decision naturals claim tagged)
+        (namesSpeaking a.library.interpretation profile length label
+          (meaning a.library.interpretation speaker (naturals ++ List.range roles)
+            [encode a.library.interpretation.carrier claim tagged.2,
+              encode a.library.interpretation.carrier witness known]))
+        (TreeCompiles a profile label openings hearer decision naturals claim tagged) 0)
     (drawn : ∀ tagged path transcript,
       ((treeCompiled a profile label openings hearer decision naturals claim).hearing
         tagged).advance path = some (.done transcript) →
@@ -288,8 +272,7 @@ theorem tree_never
       encode a.library.interpretation.carrier witness submitted.2.2.1]
   · obtain ⟨lastLine, -, -, path, transcript, reached, -, accepting⟩ := tree_outcome a root profile label
       length openings roles hearer decision speaker verify prove relation naturals claim witness law
-      output relationOut complete tie apart within submitted related lineCache hashCache _ inside
-      (fun _ _ => 0)
+      passes submitted related lineCache hashCache _ inside (fun _ _ => 0)
     have yes : accepted = true := accepting fun before type value rest split =>
       drawn _ path transcript reached before type value rest split _
     simp [yes]
@@ -299,12 +282,12 @@ theorem tree_never
 
 /-- **The goal of completeness of a scheme deployed at the tree provider over the line**, with
 no error, from the law of the prover's code at the scheme's generated verifier and prover, a
-record of perfect completeness at the ideal interaction of the claim's stage at tagged claims,
-with the scheme's relation, the tie of its speaking group's program to the record's prover, the
-payloads of each end apart at every function of the tree's hash, the queries of each end within
-the openings of each label, and every coin of every end of the compiled interaction drawn by the
-line's slots at every seed. The goal's error has a value at every budget, and the advantage of
-every player is zero (`tree_never`). -/
+bound with no error of the speaking group's program at the wire at names against the hearing at
+leaf payloads of the claim's stage at tagged claims, at the claims and witnesses of the scheme's
+relation, whose condition is that the program gives the transcript first and the transcript
+compiles at every function of the tree's hash (`TreeCompiles`), and every coin of every end of
+the compiled interaction drawn by the line's slots at every seed. The goal's error has a value
+at every budget, and the advantage of every player is zero (`tree_never`). -/
 theorem treeComplete
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
       (Digest width))
@@ -323,50 +306,16 @@ theorem treeComplete
     (hearer decision speaker : Resolved)
     (law : TreeProverLaw a root profile label length openings roles hearer decision speaker verify
       prove scheme.naturals claim witness)
-    (output : List UInt8 × El a.library.interpretation.carrier claim →
-      Val a.library.interpretation.carrier → Val a.library.interpretation.carrier)
-    {OutputWitness : Type} (relationOut : Val a.library.interpretation.carrier → OutputWitness → Prop)
-    (complete : Complete (NamedInteraction.ideal
-        (taggedNames a profile hearer decision scheme.naturals claim) (fun _ => Unit)
-        (treeProvider a.library.interpretation profile width).read)
-      (fun tagged transcript => output tagged transcript.1)
-      (fun tagged (known : El a.library.interpretation.carrier witness) =>
-        relates a.library.interpretation scheme.relation scheme.naturals
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
-      relationOut 0)
-    (tie : ∀ tagged known, relates a.library.interpretation scheme.relation scheme.naturals
+    (passes : ∀ tagged known, relates a.library.interpretation scheme.relation scheme.naturals
         [encode a.library.interpretation.carrier claim tagged.2,
           encode a.library.interpretation.carrier witness known] →
-      TreeSpeaksAs a.library.interpretation profile length label
-        (meaning a.library.interpretation speaker (scheme.naturals ++ List.range roles)
-          [encode a.library.interpretation.carrier claim tagged.2,
-            encode a.library.interpretation.carrier witness known])
+      FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
         (leafHearing a profile hearer decision scheme.naturals claim tagged)
-        (complete.speak tagged known))
-    (apart : ∀ (answers : QueryImpl (TreeHash ByteArray (Digest width)) Id) tagged known,
-      relates a.library.interpretation scheme.relation scheme.naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision scheme.naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ first ∈ Provider.payloadsOf transcript.2, ∀ second ∈ Provider.payloadsOf transcript.2,
-        (treeProvider a.library.interpretation profile width).handleOf answers first =
-          (treeProvider a.library.interpretation profile width).handleOf answers second →
-        first = second)
-    (within : ∀ tagged known,
-      relates a.library.interpretation scheme.relation scheme.naturals
-        [encode a.library.interpretation.carrier claim tagged.2,
-          encode a.library.interpretation.carrier witness known] →
-      ∀ path transcript, Path.SaidFrom (complete.speak tagged known) [] path →
-      ((NamedInteraction.over (taggedNames a profile hearer decision scheme.naturals claim)
-        (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing tagged).advance
-          path = some (.done transcript) →
-      ∀ other, ((treeProvider a.library.interpretation profile width).askedAt
-        (taggedNames a profile hearer decision scheme.naturals claim) tagged transcript).countP
-          (fun query => decide (query.1.1 = other)) ≤ openingsAt label openings other)
+        (namesSpeaking a.library.interpretation profile length label
+          (meaning a.library.interpretation speaker (scheme.naturals ++ List.range roles)
+            [encode a.library.interpretation.carrier claim tagged.2,
+              encode a.library.interpretation.carrier witness known]))
+        (TreeCompiles a profile label openings hearer decision scheme.naturals claim tagged) 0)
     (drawn : ∀ tagged path transcript,
       ((treeCompiled a profile label openings hearer decision scheme.naturals claim).hearing
         tagged).advance path = some (.done transcript) →
@@ -387,8 +336,7 @@ theorem treeComplete
   show (a.model.complete verify prove scheme.relation scheme.naturals claim .bytes
     witness).advantage player ≤ bound
   rw [tree_never a valid root profile label length openings roles hearer decision speaker verify
-    prove scheme.relation scheme.naturals claim witness law output relationOut complete tie apart
-    within drawn player]
+    prove scheme.relation scheme.naturals claim witness law passes drawn player]
   exact zero_le
 
 end

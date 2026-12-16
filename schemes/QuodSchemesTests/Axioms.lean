@@ -68,11 +68,12 @@ on the two holes of projection alone, through which the ideal hearing and the de
 and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
 decision; the kinds of the hearer and its bounds rest on the hole of the program. The record of
 knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the two
-holes of projection alone, and so does the bound at the scheme's table (`knows_at_table`). The
-record of completeness at the ideal interaction (`idealComplete`, `tableComplete`) rests on the
-two holes of projection, and the decision's output there (`ideal_outputs_iff`) on the hole of the
-decision. The laws that the check reads at the library's interpretation (`check_law`, with
-the position unit's sum), the meaning of the relation and its witnesses, the installation of the
+holes of projection alone, and so does the bound at the scheme's table (`knows_at_table`). That
+the ideal interaction accepts a related claim at a payload that answers each entry of the witness
+(`ideal_accepts_related`), and the decision's output there (`ideal_outputs_iff`), rest on the
+hole of the decision. The laws that the check reads at the library's interpretation
+(`check_law`, with the position unit's sum), the meaning of the relation and its witnesses, the
+installation of the
 tree unit, the decision as one query, the installation of the assembly, the admission and the
 coverage rest on none.
 
@@ -80,21 +81,20 @@ The goal of completeness of the opened entry, at its statement at the scheme's a
 (`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
 tree's reader gives (`treeProverLaw`), and on the two holes of projection. The law at the scheme
 (`proverLaw`) rests on the law of the prover's code and on the hole of the program, through
-which the bound of commitments is read. The tie of the speaking
-group's program to the record's prover (`speaker_ties`), the payloads apart (`apart`) and the
-queries within the openings (`within`) rest on the two holes of projection, through the record
-and the closed forms of the hearing and the decision; the queries of an end (`asked`) on the hole
-of the decision; the closed hearings at leaf payloads and at payloads (`leaf_hearing`,
-`over_hearing`), the coins that the hearing draws (`permits`) and every coin drawn at every seed
-(`drawn`) on the hole of the program. The run of the speaking group's program at names
-(`speaker_run`), the program that projection gives written out, the slot's decoding of every coin
-that the hearing draws, the generated prover, the error and the coverage of the goal rest on
-none. -/
+which the bound of commitments is read. That the speaking group's program at the wire
+at names passes the hearing at leaf payloads with no error, giving first the transcript's view at
+an end from which the tree provider compiles (`speaker_passes`), rests on the two holes of
+projection, through the closed form of the hearing and what an end compiles: what an end compiles
+(`end_compiles`) and its queries (`asked`) rest on the hole of the decision; the closed hearing at
+leaf payloads (`leaf_hearing`), the coins that the hearing draws (`permits`) and every coin drawn
+at every seed (`drawn`) on the hole of the program. The speaking group's program at the wire at
+names written out (`speaker_wire`, with `speaker_meaning`), the program that projection gives
+written out, the leaves of a witness, the slot's decoding of every coin that the hearing draws,
+the generated prover, the error and the coverage of the goal rest on none. -/
 
 /--
-info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
+info: [QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related,
  QuodSchemes.OpenedEntry.Completeness.ideal_outputs_iff,
- QuodSchemes.OpenedEntry.Completeness.tableComplete,
  QuodSchemes.OpenedEntry.Evidence.evidence,
  QuodSchemes.OpenedEntry.Evidence.evidence_error,
  QuodSchemes.OpenedEntry.Evidence.idealAcceptance_hearing,
@@ -111,17 +111,15 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.OpenedEntry.Knowledge.idealKnows,
  QuodSchemes.OpenedEntry.Knowledge.knows_at_table,
  QuodSchemes.OpenedEntry.Knowledge.knows_bounded,
- QuodSchemes.OpenedEntry.Prover.apart,
  QuodSchemes.OpenedEntry.Prover.asked,
  QuodSchemes.OpenedEntry.Prover.completeHolds,
  QuodSchemes.OpenedEntry.Prover.complete_holds,
  QuodSchemes.OpenedEntry.Prover.drawn,
+ QuodSchemes.OpenedEntry.Prover.end_compiles,
  QuodSchemes.OpenedEntry.Prover.leaf_hearing,
- QuodSchemes.OpenedEntry.Prover.over_hearing,
  QuodSchemes.OpenedEntry.Prover.permits,
  QuodSchemes.OpenedEntry.Prover.proverLaw,
- QuodSchemes.OpenedEntry.Prover.speaker_ties,
- QuodSchemes.OpenedEntry.Prover.within,
+ QuodSchemes.OpenedEntry.Prover.speaker_passes,
  QuodSchemes.OpenedEntry.Soundness.atMost,
  QuodSchemes.OpenedEntry.Soundness.deployed_error,
  QuodSchemes.OpenedEntry.Soundness.goalHolds,

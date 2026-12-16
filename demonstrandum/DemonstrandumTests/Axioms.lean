@@ -59,6 +59,7 @@ import Demonstrandum.Theory.Compose.Complete
 import Demonstrandum.Theory.Bounds
 import Demonstrandum.Theory.Speaking
 import Demonstrandum.Theory.Speaking.Bound
+import Demonstrandum.Theory.Speaking.Through
 import Demonstrandum.Theory.Compose.InStep
 import Demonstrandum.Theory.Compose.Heard
 import Demonstrandum.Theory.Compose.Inside
@@ -237,6 +238,7 @@ import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Provider.Package
 import DemonstrandumTests.Theory.Provider.Complete
 import DemonstrandumTests.Theory.Speaking
+import DemonstrandumTests.Theory.Speaking.Through
 import DemonstrandumTests.Theory.Compose.Heard
 
 /-!
@@ -328,23 +330,26 @@ the author's evidence: its module rests on no hole. -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.Provider.Package
 
-/-! The completeness of a compiled interaction from a record at payloads and the law of the
-prover's side, with its instance at the hash provider and its controls: its modules rest on no
-hole. -/
+/-! The compiled prover as one program over the wire and the primitive, and that its run ends
+the compiled hearing at an accepted transcript where the program at payloads ends the interaction
+at payloads with what the provider compiles from, by the law of the prover's side, with its
+instance at the hash provider and its controls: its modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum.Theory.Provider.Complete DemonstrandumTests.Theory.Provider.Complete
 
 /-! A prover as a program at the wire, the chance that it does not pass a hearing with its rules
-of a sequence, of rounds and of the leaves, the speaker of a line as the handler that listens,
+of a sequence, of rounds and of the leaves, a speaker carried to another wire and other own
+operations, the speaker of a line as the handler that listens,
 the rules of a loop and of a call of a speaking group, and the values that a hearing hears on
 the way to an end, with their instances and controls: their modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum.Theory.Speaking Demonstrandum.Theory.Speaking.Bound
-  Demonstrandum.Theory.Bounds Demonstrandum.Bridge.Speaking DemonstrandumTests.Theory.Speaking
+  Demonstrandum.Theory.Speaking.Through Demonstrandum.Theory.Bounds Demonstrandum.Bridge.Speaking
+  DemonstrandumTests.Theory.Speaking DemonstrandumTests.Theory.Speaking.Through
   Demonstrandum.Source.Speaks Demonstrandum.Theory.Compose.Heard
   DemonstrandumTests.Theory.Compose.Heard
 

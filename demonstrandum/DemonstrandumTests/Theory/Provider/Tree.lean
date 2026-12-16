@@ -53,7 +53,8 @@ abbrev treeProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
 
 /-- The tree provider keeps the law of the prover's side. -/
 theorem treeProvider_opens (Label : Type) [DecidableEq Label] {CoinType : Type}
-    {Coin : CoinType → Type} : (treeProvider Label (CoinType := CoinType) (Coin := Coin)).Opens :=
+    [DecidableEq CoinType] {Coin : CoinType → Type} :
+    (treeProvider Label (CoinType := CoinType) (Coin := Coin)).Opens :=
   Provider.tree_opens _ _
 
 /-- A hash with no collision on the trees of the tests: a bit to one or two, two digests to a
@@ -77,7 +78,8 @@ example : openOne = ⟨1, false, [15, 1]⟩ := by decide
 
 -- The honest prover opens the position of the query that it recorded.
 example : (treeProvider Unit (Coin := Positions)).respond [⟨(), sampleRoot, sample, sampleTree⟩]
-    (fun _ => 1) [⟨(), sampleRoot, 1⟩] [] = some openOne := by decide
+    (fun _ => 1) [⟨(), sampleRoot, 1⟩] = Speaking.sayAll [openOne] :=
+  congrArg Speaking.sayAll (by decide)
 
 -- The compiled hearing: the commitment, the coin, and the opening phase of one opening.
 example : (((treeProvider Unit).compile (fun _ => 1) (point Opening)).hearing false).advance
@@ -124,10 +126,17 @@ example : ¬ (((treeProvider Unit).compile (fun _ => 1) (point Opening)).answere
 
 -- Over the bound: two queries recorded at the bound of one. The honest prover opens the first
 -- only, and the table does not answer the second.
-example : ((treeProvider Unit (Coin := Positions)).opening [⟨(), sampleRoot⟩] (fun _ => 1)).spoken
-    ((treeProvider Unit).respond [⟨(), sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-      [⟨(), sampleRoot, 1⟩, ⟨(), sampleRoot, 2⟩]) (fun _ _ => 0) [] = some [[openOne]] := by
-  decide
+example : Ends ((treeProvider Unit (Coin := Positions)).opening [⟨(), sampleRoot⟩] (fun _ => 1))
+    (fun opened (_ : Unit) => opened = [[openOne]])
+    (Speaking.said (answering mixing) (fun _ _ => some 0)
+      ((treeProvider Unit).respond [⟨(), sampleRoot, sample, sampleTree⟩] (fun _ => 1)
+        [⟨(), sampleRoot, 1⟩, ⟨(), sampleRoot, 2⟩]) []) := by
+  have opens : (treeProvider Unit (Coin := Positions)).respond
+      [⟨(), sampleRoot, sample, sampleTree⟩] (fun _ => 1)
+      [⟨(), sampleRoot, 1⟩, ⟨(), sampleRoot, 2⟩] = Speaking.sayAll [openOne] :=
+    congrArg Speaking.sayAll (by decide)
+  rw [opens, Speaking.said_sayAll_alone]
+  exact ⟨(), _, [[openOne]], rfl, rfl, rfl⟩
 
 /-! ## What breaks the provider -/
 
@@ -351,16 +360,14 @@ abbrev twoTrees : Provider TreeSpec Opening (Unit ⊕ Fin 2) Unit Positions
 theorem twoTrees_opens : twoTrees.Opens :=
   Provider.Opens.sum (treeProvider_opens Unit) (treeProvider_opens (Fin 2))
 
--- The prover of the sum speaks as the first tree's prover and then as the second's.
+-- The prover of the sum says what the first tree's prover says and then what the second's
+-- says.
 example : twoTrees.respond [⟨.inl (), sampleRoot, sample, sampleTree⟩,
     ⟨.inr 0, sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-    [⟨.inl (), sampleRoot, (1 : Fin 4)⟩, ⟨.inr 0, sampleRoot, (1 : Fin 4)⟩] [] = some openOne := by
-  decide
-example : twoTrees.respond [⟨.inl (), sampleRoot, sample, sampleTree⟩,
-    ⟨.inr 0, sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-    [⟨.inl (), sampleRoot, (1 : Fin 4)⟩, ⟨.inr 0, sampleRoot, (1 : Fin 4)⟩] [.heard openOne] =
-      some openOne := by
-  decide
+    [⟨.inl (), sampleRoot, (1 : Fin 4)⟩, ⟨.inr 0, sampleRoot, (1 : Fin 4)⟩] =
+      (Speaking.sayAll [openOne] >>= fun _ => Speaking.sayAll [openOne]) :=
+  congrArg₂ (fun first second => Speaking.sayAll first >>= fun _ => Speaking.sayAll second)
+    (by decide) (by decide)
 
 end
 

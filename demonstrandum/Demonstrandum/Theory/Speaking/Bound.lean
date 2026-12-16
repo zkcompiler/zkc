@@ -11,9 +11,10 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 # The chance that a speaker does not pass a hearing
 
 A speaker's run ends at a result and a path, or with nothing where an own operation or the
-source of coins gives none. An end passes a hearing at a condition (`Ends`) where the run
-returned, its path ends the hearing at a transcript, and the condition holds of the transcript
-and the result. A speaker fails a hearing with at most a chance (`FailsAtMost`) where the chance
+source of coins gives none. An end passes a hearing at a condition (`Ends`, in
+`Demonstrandum.Theory.Speaking`) where the run returned, its path ends the hearing at a
+transcript, and the condition holds of the transcript and the result. A speaker fails a hearing
+with at most a chance (`FailsAtMost`) where the chance
 that its run does not pass is at most that, the own operations answered by a handler and the
 coins drawn from a source that does not read the path. Completeness of a prover at a claim is
 such a bound with the condition that the verifier accepts the transcript; the condition may
@@ -60,14 +61,6 @@ def uniformly [∀ type, SampleableType (Coin type)] (type : CoinType) :
     OptionT ProbComp (Coin type) :=
   OptionT.lift ($ᵗ (Coin type))
 
-/-- An end of a speaker's run **passes** a hearing at a condition: the run returned, its path
-ends the hearing at a transcript, and the condition holds of the transcript and the result. -/
-def Ends (hearing : Hearing Message CoinType Coin Transcript) (good : Transcript → α → Prop) :
-    Option (α × Path Message CoinType Coin) → Prop
-  | none => False
-  | some (result, path) =>
-    ∃ transcript, hearing.advance path = some (.done transcript) ∧ good transcript result
-
 /-- **A speaker fails a hearing with at most a chance**, at a source of coins that does not
 read the path. -/
 def FailsAtMost (answer : QueryImpl own (OptionT ProbComp))
@@ -91,9 +84,9 @@ theorem FailsAtMost.mono {α Transcript : Type} {answer : QueryImpl own (OptionT
   refine ((prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans bound).trans
     le
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  obtain ⟨transcript, reached, holds⟩ := passed
-  exact ⟨transcript, reached, weaker path transcript result reached holds⟩
+  · exact (Ends.not_none passed).elim
+  obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp passed
+  exact Ends.some_iff.mpr ⟨transcript, reached, weaker path transcript result reached holds⟩
 
 /-- A bound at a hearing with its transcript through a function. -/
 theorem FailsAtMost.map {α Transcript Later : Type} {answer : QueryImpl own (OptionT ProbComp)}
@@ -106,9 +99,9 @@ theorem FailsAtMost.map {α Transcript Later : Type} {answer : QueryImpl own (Op
       error := by
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans bound
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  obtain ⟨transcript, reached, holds⟩ := passed
-  refine ⟨change transcript, ?_, transcript, rfl, holds⟩
+  · exact (Ends.not_none passed).elim
+  obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp passed
+  refine Ends.some_iff.mpr ⟨change transcript, ?_, transcript, rfl, holds⟩
   rw [Hearing.advance_map, reached]
   rfl
 
@@ -128,8 +121,9 @@ theorem FailsAtMost.mapResult {α β Transcript : Type} {answer : QueryImpl own 
   rw [run, prEvent_map]
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans bound
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  · exact passed
+  · exact (Ends.not_none passed).elim
+  · obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp passed
+    exact Ends.some_iff.mpr ⟨transcript, reached, holds⟩
 
 /-- **A bound carries to a hearing in step**: the same speaker, the same error, the condition at
 the paired end. -/
@@ -145,10 +139,10 @@ theorem FailsAtMost.inStep {α Transcript Later : Type} {answer : QueryImpl own 
       error := by
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans bound
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  obtain ⟨transcript, reached, holds⟩ := passed
+  · exact (Ends.not_none passed).elim
+  obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp passed
   obtain ⟨later, found, paired⟩ := inStep.swap.endAt path reached
-  exact ⟨later, found, transcript, paired, holds⟩
+  exact Ends.some_iff.mpr ⟨later, found, transcript, paired, holds⟩
 
 /-! ## The leaves -/
 
@@ -166,7 +160,7 @@ theorem FailsAtMost.pure {α Transcript : Type} {answer : QueryImpl own (OptionT
   intro ended inside
   simp only [support_pure, Set.mem_singleton_iff] at inside
   subst inside
-  exact not_not.mpr ⟨transcript, rfl, holds⟩
+  exact not_not.mpr (Ends.some_iff.mpr ⟨transcript, rfl, holds⟩)
 
 /-- **A value said passes a node that hears**, and then the rest against what follows the
 value. -/
@@ -182,8 +176,9 @@ theorem FailsAtMost.say {α Transcript : Type} {answer : QueryImpl own (OptionT 
   rw [Speaking.said_say, List.nil_append, Speaking.said_from, OptionT.run_map, prEvent_map]
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans bound
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  · exact passed
+  · exact (Ends.not_none passed).elim
+  · obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp passed
+    exact Ends.some_iff.mpr ⟨transcript, reached, holds⟩
 
 /-- **A coin awaited passes a node that draws a coin of its type**, at the uniform source, and
 then the rest against what follows each value. -/
@@ -207,8 +202,8 @@ theorem FailsAtMost.coin [∀ type, SampleableType (Coin type)] {α Transcript :
   rw [Speaking.said_from, OptionT.run_map, prEvent_map]
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed passed => failed ?_).trans last
   rcases ended with _ | ⟨result, path⟩
-  · exact passed.elim
-  · simpa [Ends, Hearing.advance] using passed
+  · exact (Ends.not_none passed).elim
+  · simpa [Hearing.advance] using passed
 
 /-! ## A sequence -/
 
@@ -234,17 +229,18 @@ theorem FailsAtMost.seq {answer : QueryImpl own (OptionT ProbComp)}
   rw [Speaking.said_bind, OptionT.run_bind]
   refine prEvent_bind_le_add _ _ (fun ended => ¬ Ends hearing good ended) _ first ?_
   rintro (_ | ⟨result, path⟩) - passed
-  · exact (passed (fun impossible => impossible)).elim
-  obtain ⟨transcript, reached, holds⟩ := not_not.mp passed
+  · exact (passed Ends.not_none).elim
+  obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp (not_not.mp passed)
   have bound := second path transcript result reached holds
   unfold FailsAtMost at bound
   simp only [Option.elim]
   rw [Speaking.said_from, OptionT.run_map, prEvent_map]
   refine (prEvent_mono_of_support _ _ _ fun ended _ failed last => failed ?_).trans bound
   rcases ended with _ | ⟨final, rest⟩
-  · exact last.elim
-  obtain ⟨lastTranscript, lastReached, lastHolds⟩ := last
-  refine ⟨lastTranscript, ?_, path, transcript, result, reached, holds, lastHolds⟩
+  · exact (Ends.not_none last).elim
+  obtain ⟨lastTranscript, lastReached, lastHolds⟩ := Ends.some_iff.mp last
+  refine Ends.some_iff.mpr ⟨lastTranscript, ?_, path, transcript, result, reached, holds,
+    lastHolds⟩
   rw [Hearing.advance_append, Hearing.advance_bind_of_advance hearing after reached]
   exact lastReached
 

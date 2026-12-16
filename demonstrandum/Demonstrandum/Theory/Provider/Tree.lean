@@ -2,6 +2,8 @@ module
 
 public import Demonstrandum.Theory.Provider.Compile
 public import Demonstrandum.Theory.Provider.Opens
+import Demonstrandum.Theory.Compose.Seq
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # The provider of a binary hash tree
@@ -23,9 +25,11 @@ label is a position of the vector, and how a leaf is a reply there, is a layout
 A label extracts: the vector under a root is read from the log of the hash, walking down from
 the root through the first node hashed to each digest to the first leaf hashed to the digest
 at the bottom, with a fixed leaf where the log has no preimage (`extractLeaves`). The prover
-keeps the tree of digests, and opens at each commitment the positions of the queries recorded
-there, then the position zero, as many as the bound (`treeOpenings`). Its law holds
-(`Provider.tree_opens`).
+keeps the tree of digests, and its prover of the opening phase says, at each commitment, an
+opening of each position of the queries recorded there, then of the position zero, as many as
+the bound (`treeOpenings`). Its law holds (`Provider.tree_opens`): lists of values heard in turn
+end at the lists said one after another (`hearEach_advance`, in
+`Demonstrandum.Theory.Provider.Opens`).
 
 The provider's theorem (`Provider.treeTheorem`) is a route from its game at one opening to no
 problem, with a loss in the player's budget (`treeLoss`) under the hash drawn as it is asked.
@@ -289,8 +293,8 @@ abbrev Provider.tree [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Typ
   Kept := fun label => DigestTree Digest (layout.depth label)
   commit := fun label leaves =>
     (fun tree => (tree.digest, tree)) <$> buildTree (layout.depth label) leaves
-  respond := fun committed most asked path =>
-    (treeOpenings format layout committed most asked)[path.length]?
+  respond := fun committed most asked =>
+    Speaking.sayAll (treeOpenings format layout committed most asked)
 
 end Provider
 
@@ -468,11 +472,11 @@ theorem tree_check [Inhabited Leaf] (handles : Handles Label fun _ => Digest)
   simp only [lengths, ite_true, OptionT.run_bind, Option.elimM, simulateQ_bind]
   simp [passed]
 
-/-- **The tree provider's prover passes its check.** It opens at each commitment the positions
+/-- **The tree provider's prover passes its check.** It says at each commitment the positions
 of the queries recorded there, within the bound of its label, each with its leaf and the
 siblings of its position; each recomputes its root, and the first opening at the position of a
 query, at a handle of its payload, has the leaf of the payload there. -/
-theorem Provider.tree_opens [Inhabited Leaf] :
+theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
     (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Opens := by
   intro answers payloads most asked choose distinct members within
   let P := Provider.tree format layout (CoinType := CoinType) (Coin := Coin)
@@ -489,10 +493,10 @@ theorem Provider.tree_opens [Inhabited Leaf] :
   have commits : ∀ entry, P.commitOf answers entry = ((treeOf entry).digest, treeOf entry) :=
     tree_commitOf answers format layout
   have speaks : P.respond (P.commitAll answers payloads) most recorded =
-      fun path => ((payloads.map chunkOf).flatten)[path.length]? := by
-    funext path
-    change (treeOpenings format layout (P.commitAll answers payloads) most recorded)[
-      path.length]? = _
+      Speaking.sayAll ((payloads.map chunkOf).flatten) := by
+    change Speaking.sayAll (treeOpenings format layout (P.commitAll answers payloads) most
+      recorded) = _
+    congr 1
     unfold treeOpenings Provider.commitAll
     rw [List.flatMap_map, List.flatMap_def]
     simp only [commits]
@@ -501,11 +505,11 @@ theorem Provider.tree_opens [Inhabited Leaf] :
       (payloads.map chunkOf).map List.length := by
     simp only [List.map_map, Function.comp_def, chunkOf, List.length_map,
       length_openedPositions, Provider.handleOf]
-  refine ⟨payloads.map chunkOf, ?_, ?_⟩
-  · change (hearEach ((payloads.map (P.handleOf answers)).map fun handle =>
-      most handle.1)).spoken _ choose [] = _
-    rw [speaks, counts]
-    exact hearEach_spoken _ choose _ [] rfl
+  change Ends (hearEach ((payloads.map (P.handleOf answers)).map fun handle => most handle.1))
+    _ (Speaking.said (answering answers) _ (P.respond (P.commitAll answers payloads) most
+      recorded) [])
+  rw [speaks, counts, Speaking.said_sayAll_alone]
+  refine ⟨(), _, payloads.map chunkOf, rfl, hearEach_advance _, ?_⟩
   have zipped : (payloads.map (P.handleOf answers)).zip (payloads.map chunkOf) =
       payloads.map fun entry => (P.handleOf answers entry, chunkOf entry) :=
     List.zip_map'

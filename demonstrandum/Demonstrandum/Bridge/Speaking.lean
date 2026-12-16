@@ -51,10 +51,11 @@ operations are the operations and the ends of the vocabulary. -/
 abbrev LineSpeaking (α : Type) : Type :=
   Speaking (signature I) (Val I.carrier) (CoinOf I) α
 
-/-- An end with no value, in a speaker. -/
-def leave (which : Ending) {α : Type} : LineSpeaking I α :=
-  (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inr (.inr which))) :
-    LineSpeaking I _) >>= fun impossible => Empty.elim impossible
+/-- An end with no value, in a speaker at any wire. -/
+def leave {Message : Type} (which : Ending) {α : Type} :
+    Speaking (signature I) Message (CoinOf I) α :=
+  (liftM ((wireSpec Message (CoinOf I) + signature I).query (.inr (.inr which))) :
+    Speaking (signature I) Message (CoinOf I) _) >>= fun impossible => Empty.elim impossible
 
 /-- **The wire read off a program of the speaking group**: `send` says the value in its
 universal form, `getCoin` awaits the coin of its type, and every other operation and every end
@@ -213,14 +214,7 @@ theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcrip
         hearing.advance path = some (.done transcript) ∧ good transcript result ∧
         ∀ before type value rest, path = before ++ .coin type value :: rest →
           value = choose before type := by
-  have passed := perfect.chosen choose
-  rcases found : Speaking.said (m := Option) ⟨fun _ => none⟩
-      (fun path type => some (choose path type)) (simulateQ (classify I) speaking) []
-    with _ | ⟨result, path⟩
-  · rw [found] at passed
-    exact passed.elim
-  rw [found] at passed
-  obtain ⟨transcript, reached, holds⟩ := passed
+  obtain ⟨result, path, transcript, found, reached, holds⟩ := perfect.chosen choose
   obtain ⟨after, extended, coins⟩ := Speaking.said_chosen_coins _ choose _ [] found
   refine ⟨result, path, transcript, ?_, reached, holds, fun before type value rest split => ?_⟩
   · have returned := Speaking.said_onward_of_some choose _ [] found
