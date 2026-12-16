@@ -24,11 +24,10 @@ symbolic count of rounds and with no law of the unit:
 - the root: the protocol's interaction agrees with its part (`repeated_root`,
   `repeated_agree`).
 
-The records of the protocol are those of the round, carried across the loop and the root: its
-export, with the error of a round (`repeatedEvidence`, `repeatedEvidence_error_le`), and its
-record of completeness with no error (`repeatedComplete`), whose prover says a round's value
-(`repeatedComplete_says`). The protocol has at most as many blocks as rounds
-(`repeated_blocks`) and hears a value first at a round or more (`repeated_hears`).
+The export of the protocol is the round's, carried across the loop and the root, with the error
+of a round (`repeatedEvidence`, `repeatedEvidence_error_le`). The protocol has at most as many
+blocks as rounds (`repeated_blocks`) and hears a value first at a round or more
+(`repeated_hears`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Loop
@@ -350,100 +349,6 @@ theorem repeatedEvidence_error_le (claim : Val I.carrier)
     _ computedExport checked (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
 
 end Soundness
-
-/-! ## The record of completeness -/
-
-section Completeness
-
-variable [∀ type, SampleableType (CoinOf I type)]
-
-/-- The record of a round over its detailed interaction, read by the output claim of its
-packet: the round's, carried by agreement. -/
-noncomputable def roundDetailedComplete :
-    Complete (roundExport.detailed I (decode I.carrier) answers [top])
-      (fun _ packet => outputOf packet) (holdsWith top) (holdsWith top) 0 :=
-  Complete.ofInsideSelects
-    (Exported.interaction_agree_detailed (decode I.carrier) answers roundExport [top]).1
-    (roundComplete answers top) (round_selects (decode I.carrier) answers top)
-
-/-- The record of the rounds, from the round's at every round, with no error. -/
-noncomputable def roundsComplete :
-    Complete (roundsPart (decode I.carrier) answers count top)
-      (loopNext callFrame callWires callKeep id count) (holdsWith top)
-      (fun after known => holdsWith top after.1.2 known) 0 :=
-  (calledRoundsComplete (fun _ => roundExport.detailed I (decode I.carrier) answers [top]) id
-    count (holdsWith top) (fun _ => round_selects (decode I.carrier) answers top)
-    fun _ _ => roundDetailedComplete answers top).mono (by simp)
-
-/-- The told check passes where the last claim is true. -/
-noncomputable def checkedComplete :
-    Complete (checkPart (I := I) (Message := Val I.carrier)
-        fun after : (Val I.carrier × Val I.carrier) × Val I.carrier => after.1.2 = .bool true)
-      (fun frame _ => frame) (fun after known => holdsWith top after.1.2 known)
-      (fun _ (_ : Unit) => True) 0 :=
-  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ _ => ())
-    fun _ _ related => ⟨⟨related, rfl⟩, trivial⟩
-
-/-- The computation after the check passes. -/
-noncomputable def computedComplete :
-    Complete (valuePart (I := I) (Message := Val I.carrier)
-        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-          givenHearing (some (.tuple [])))
-      (fun frame value => (frame, value)) (fun _ (_ : Unit) => True)
-      (fun _ (_ : Unit) => True) 0 :=
-  Complete.ofDone (fun _ => .tuple []) (fun _ => rfl) (fun _ _ => ())
-    fun _ _ _ => ⟨rfl, trivial⟩
-
-/-- The record of the protocol's part, with no error. -/
-noncomputable def partComplete :
-    Complete (repeatedPart (decode I.carrier) answers count top) (repeatedNext count)
-      (holdsWith top) (fun _ (_ : Unit) => True) 0 :=
-  (((roundsComplete answers count top).seq (checkedComplete top)).seq computedComplete).mono
-    (by simp)
-
-/-- **The record of completeness of the protocol**, from the round's at every round, with no
-error and no law of the unit: at a true claim and a value below the size, the honest run passes,
-its output read by the protocol's own output function. -/
-noncomputable def repeatedComplete :
-    Complete (repeatedExport.interaction I (decode I.carrier) answers [count, top])
-      (repeatedExport.output answers [count, top]) (holdsWith top) (fun _ (_ : Unit) => True) 0 :=
-  ((partComplete answers count top).observed (fun after => after.2) (fun _ (_ : Unit) => True)
-    (fun known => known) fun _ _ _ => trivial).ofInsideSelects
-    (repeated_agree (decode I.carrier) answers count top).2
-    (Exported.output_fixes (decode I.carrier) answers repeatedExport [count, top]).selects
-
-/-- Every value that the prover of the rounds says is a natural below the size: a round's
-value. -/
-theorem roundsComplete_says (claim : Val I.carrier) (known : Fin (challengeSize top))
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (message : Val I.carrier)
-    (said : (roundsComplete answers count top).speak claim known path = some message) :
-    ∃ value : Fin (challengeSize top), message = .nat value.val :=
-  calledRoundsComplete_speak
-    (good := fun message => ∃ value : Fin (challengeSize top), message = .nat value.val)
-    (fun _ => roundExport.detailed I (decode I.carrier) answers [top]) id count (holdsWith top)
-    (fun _ => round_selects (decode I.carrier) answers top)
-    (fun _ _ => roundDetailedComplete answers top)
-    (fun _ _ _ value path message spoken => by
-      cases path with
-      | nil => exact ⟨value, (Option.some.inj spoken).symm⟩
-      | cons _ _ => cases spoken)
-    claim known path message said
-
-/-- **Every value that the protocol's prover says is a natural below the size**: a round's
-value. -/
-theorem repeatedComplete_says (claim : Val I.carrier) (known : Fin (challengeSize top))
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (message : Val I.carrier)
-    (said : (repeatedComplete answers count top).speak claim known path = some message) :
-    ∃ value : Fin (challengeSize top), message = .nat value.val :=
-  Complete.speak_seq
-    (former := (roundsComplete answers count top).seq (checkedComplete top))
-    (latter := computedComplete)
-    (Complete.speak_seq (former := roundsComplete answers count top)
-      (latter := checkedComplete top) (roundsComplete_says answers count top)
-      (fun _ _ _ _ spoken => (by cases spoken)))
-    (fun _ _ _ _ spoken => (by cases spoken)) claim known path message said
-
-end Completeness
 
 /-! ## The shape of the hearing -/
 

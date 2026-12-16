@@ -7,21 +7,20 @@ public import DemonstrandumTests.Theory.Compose.Inside
 A record in a frame, at the first part of the tests of a sequence called from a caller that holds
 a bit of its own beside the claim.
 
-While the part runs, the caller still owes that its bit is one. The part's export and its record
-of completeness carry into the frame: the relation of the frame is that the caller's bit is one
-and the claim holds, and the caller's output relation is that its bit is one and the output
-claim holds, which gives back what the caller owed and the part's output relation.
+While the part runs, the caller still owes that its bit is one. The part's export carries into
+the frame: the relation of the frame is that the caller's bit is one and the claim holds, and
+the caller's output relation is that its bit is one and the output claim holds, which gives back
+what the caller owed and the part's output relation.
 
-The controls: a caller whose output relation forgets what it owed has no record of soundness at
+The control: a caller whose output relation forgets what it owed has no record of soundness at
 the part's error, since at a frame where its bit is zero and the claim is true every end is
-accepted into that relation; and a caller that owes nothing, at that same output relation, has no
-record of completeness, since the frame after keeps the bit zero.
+accepted into that relation.
 -/
 
 namespace DemonstrandumTests.Theory.Compose.Frame
 
 open Demonstrandum OracleSpec OracleComp DemonstrandumTests.Theory.Compose.Seq
-  DemonstrandumTests.Theory.Compose.Complete DemonstrandumTests.Theory.Compose.Inside
+  DemonstrandumTests.Theory.Compose.Inside
 
 @[expose] public section
 
@@ -50,16 +49,6 @@ example : guessKeeping.accepts false (true, true) ((true, true), true) := ⟨tru
 theorem guessKeeping_keeps_transcript :
     ¬ guessKeeping.accepts false (true, true) ((false, false), true) :=
   fun ⟨_, _, after⟩ => Bool.noConfusion (Prod.mk.inj (Prod.mk.inj after).1).1
-
--- `inFrame_fixes`: the frame after the part's fixed output is fixed in the frame.
-example : guessInProduct.Fixes fun frame transcript => (frame.1, guessOutput frame.2 transcript) :=
-  Interaction.inFrame_fixes guessOutput_fixes Prod.snd fun frame _ output => (frame.1, output)
-
-/-- Control of `inFrame_fixes`: at the part's output function that is not fixed, the frame after
-it is not fixed either; at the frame of a false claim, the part accepts false. -/
-theorem one_inFrame_not_fixes : ¬ guessInProduct.Fixes fun frame _ => (frame.1, true) :=
-  fun fixes => Bool.noConfusion (Prod.mk.inj (fixes (true, false) (true, false) (true, false)
-    ⟨false, rfl, rfl⟩)).2
 
 /-! ## The backward maps in a frame -/
 
@@ -123,27 +112,6 @@ theorem forgetting_no_record {Candidate : Type}
     (fun _ held => Bool.noConfusion held.1) (fun _ => ⟨(false, true), ((), ()), ⟨true, rfl, rfl⟩,
       rfl⟩) true
   exact absurd charged (by norm_num)
-
-/-- **The part's record of completeness in the frame.** -/
-noncomputable def productComplete :
-    Complete guessInProduct (fun frame transcript => (frame.1, guessOutput frame.2 transcript))
-      (fun frame (witness : Unit × Unit) => owesOne frame witness.1 ∧ holdsTrue frame.2 witness.2)
-      bothOne 0 :=
-  guessComplete.inFrame Prod.snd (fun frame _ output => (frame.1, output)) owesOne bothOne Prod.mk
-    fun _ _ _ _ _ owes holds => ⟨owes, holds⟩
-
--- The prover is the part's at the claim read off the frame.
-example : productComplete.speak (true, true) ((), ()) [] = some true := rfl
-example : productComplete.carry (true, true) ((), ()) [] = some ((), ()) := rfl
-
-/-- **Control of `Complete.inFrame`**: a caller that owes nothing cannot give back its output
-relation; at the frame whose bit is zero there is no record below one. -/
-theorem owing_nothing_not_complete (failure : ENNReal) (below : failure < 1) :
-    ¬ Nonempty (Complete guessInProduct
-      (fun frame transcript => (frame.1, guessOutput frame.2 transcript))
-      (fun frame (witness : Unit × Unit) => True ∧ holdsTrue frame.2 witness.2) bothOne failure) :=
-  no_complete below (claim := (false, true)) (witness := ((), ())) ⟨trivial, rfl⟩
-    fun _ _ _ held => Bool.noConfusion held.1
 
 end
 

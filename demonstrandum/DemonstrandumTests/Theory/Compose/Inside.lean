@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Theory.Compose.InsideSeq
 public import Demonstrandum.Theory.Compose.Decided
-public import DemonstrandumTests.Theory.Compose.Complete
+public import DemonstrandumTests.Theory.Compose.Seq
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import VCVio.EvalDist.ProbabilityBounds
 
@@ -13,10 +13,10 @@ The first part of those tests (`guess`) hears a bit, says one, and accepts its o
 is compared with itself with the transcript the other way round (`guessSwapped`), with the
 interaction that hears alike and accepts every output (`acceptsAll`) and with the one that hears
 alike and accepts none (`acceptsNothing`, its decision closed). The two forms of `guess` agree,
-so its records carry to the other form; the closed one is inside `guess`, so it keeps the
-record of soundness, but it has no record of completeness; and the open one has `guess` inside
-it but is not inside `guess`, and no record of soundness carries to it: at a false claim every
-end is accepted with a true output, so the error of the block of its coin is one.
+so its record carries to the other form; the closed one is inside `guess`, so it keeps the
+record of soundness; and the open one has `guess` inside it but is not inside `guess`, and no
+record of soundness carries to it: at a false claim every end is accepted with a true output, so
+the error of the block of its coin is one.
 
 The rules of sequences are shown on a check followed by a part whose hearing turns on its claim:
 the check hears a bit and accepts, with its claim as output, only the bit one; the part after it
@@ -30,7 +30,6 @@ hearing does not turn on its claim they agree.
 namespace DemonstrandumTests.Theory.Compose.Inside
 
 open Demonstrandum OracleSpec OracleComp DemonstrandumTests.Theory.Compose.Seq
-  DemonstrandumTests.Theory.Compose.Complete
 
 @[expose] public section
 
@@ -245,7 +244,7 @@ example (claim : Bool) :
     cases found
     exact swapped⟩
 
-/-! ### The coins and the honest run -/
+/-! ### The coins of a block -/
 
 -- `block_prEvent`: the coins of the second part's block have the same law with its transcript
 -- swapped.
@@ -260,19 +259,6 @@ theorem block_needs_inStep :
     Pr{let drawn ← (Hearing.coin () ends : Hearing Bool Unit Bit Bool).block}[drawn.1 = []] ≠
       Pr{let drawn ← (ends true).block}[drawn.1 = []] := by
   simp [Hearing.block]
-
--- `honest_le`: a prover gives up on the other form no more often than on the first part.
-example (claim : Bool) (speak : Path Bool Unit Bit → Option Bool) :
-    Pr{let ended ← (guessSwapped.hearing claim).honest speak}[ended = none] ≤
-      Pr{let ended ← (guess.hearing claim).honest speak}[ended = none] :=
-  (guess_inStep_swapped claim).honest_le speak _ _ id fun _ _ _ _ _ _ given => by
-    cases given
-
-/-- Control of `honest_le`: a hearing that rejects fails more often than one that ends. -/
-theorem honest_needs_inStep (speak : Path Bool Unit Bit → Option Bool) :
-    ¬ Pr{let ended ← (.reject : Hearing Bool Unit Bit Bool).honest speak}[ended = none] ≤
-      Pr{let ended ← (ends true).honest speak}[ended = none] := by
-  simp [Hearing.honest]
 
 -- `blocksAtMost`: the first part has one block, as its other form does.
 example (claim : Bool) : (guess.hearing claim).blocksAtMost 1 :=
@@ -329,7 +315,7 @@ theorem acceptsNothing_inside : acceptsNothing.Inside guess :=
 
 /-- The first part is inside the open decision: it hears alike and accepts no less. -/
 theorem guess_inside_acceptsAll : guess.Inside acceptsAll :=
-  Interaction.inside_of_more (fun _ => rfl) open_more
+  Interaction.inside_of_fewer (fun _ => rfl) open_more
 
 /-- **Control: an interaction that accepts everything is not inside a sound one.** At a false
 claim, the open decision accepts the output true where the bit heard is one and the bit said
@@ -451,57 +437,6 @@ noncomputable def swappedSound :
     RoundByRound guessSwapped holdsTrue holdsTrue (keeps Bool Bool) fun _ _ => 1 / 2 :=
   guessSound.ofInside guess_agree_swapped.2
 
-/-- A record of completeness below one: where at a claim related to a witness no end is accepted
-with the output read off it and an output witness, every honest run fails. -/
-theorem no_complete {Message CoinType : Type} {Coin : CoinType → Type}
-    [∀ type, SampleableType (Coin type)] {Claim Transcript Output Witness OutputWitness : Type}
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    {read : Claim → Transcript → Output} {relationIn : Claim → Witness → Prop}
-    {relationOut : Output → OutputWitness → Prop} {failure : ENNReal} (below : failure < 1)
-    {claim : Claim} {witness : Witness} (related : relationIn claim witness)
-    (never : ∀ transcript, interaction.accepts claim transcript (read claim transcript) →
-      ∀ outputWitness, ¬ relationOut (read claim transcript) outputWitness) :
-    ¬ Nonempty (Complete interaction read relationIn relationOut failure) := by
-  rintro ⟨complete⟩
-  have fails := complete.fails claim witness related
-  rw [prEvent_eq_one_of_forall_mem_support _ _ fun ended _ => ?_] at fails
-  · exact absurd (lt_of_le_of_lt fails below) (lt_irrefl 1)
-  rcases ended with _ | ⟨path, transcript⟩
-  · exact id
-  · rintro ⟨accepted, outputWitness, _, holds⟩
-    exact never transcript accepted outputWitness holds
-
-/-- **Closing the decision loses completeness**: the closed decision has no record of
-completeness below one, at any output function. -/
-theorem closed_not_complete (read : Bool → Bool × Bool → Bool) (failure : ENNReal)
-    (below : failure < 1) : ¬ Nonempty (Complete acceptsNothing read holdsTrue holdsTrue failure) :=
-  no_complete below (claim := true) (witness := ()) rfl fun _ accepted => accepted.elim
-
-/-- The first part's record of completeness carries to the open decision, at the same output
-function. -/
-noncomputable def openComplete : Complete acceptsAll guessOutput holdsTrue holdsTrue 0 :=
-  guessComplete.ofInside guess_inside_acceptsAll
-    (fun claim path transcript later left right _ => by
-      rw [show acceptsAll.hearing claim = guess.hearing claim from rfl, left] at right
-      cases right
-      rfl) fun _ _ held => held
-
-/-- Control of the outputs of `Complete.ofInside`: at an output function that does not give the
-accepted output, the first part has no record of completeness. -/
-theorem guess_not_complete_at_one_false (failure : ENNReal) (below : failure < 1) :
-    ¬ Nonempty (Complete guess (fun _ _ => false) holdsTrue holdsTrue failure) :=
-  no_complete below (claim := true) (witness := ()) rfl fun transcript accepted => by
-    simp [guess, guessOutput] at accepted
-
-/-- The first part's record of completeness carries to its other form, at an output function
-that selects. -/
-noncomputable def swappedComplete :
-    Complete guessSwapped (fun claim transcript => guessOutput claim transcript.swap) holdsTrue
-      holdsTrue 0 :=
-  guessComplete.ofInsideSelects guess_agree_swapped.1 fun _ _ _ _ _ accepted => accepted.symm
-
-example : swappedComplete.speak true () [] = some true := rfl
-
 /-! ## The transports before, as cases -/
 
 /-- The second part with its transcript cut to the bit said, and read back with a zero heard:
@@ -533,8 +468,8 @@ noncomputable def drawSaidSound :
       fun _ _ => 1 / 2 :=
   drawSound.ofInside drawSaid_inside
 
--- `inside_of_fewer` and `inside_of_more` at the instances: above. Their controls: the open
--- decision is not inside, and the first part is not inside the closed one.
+-- `inside_of_fewer` at the instances: above. Its controls: the open decision is not inside, and
+-- the first part is not inside the closed one.
 example : ¬ acceptsAll.Inside guess ∧ ¬ guess.Inside acceptsNothing :=
   ⟨acceptsAll_not_inside, guess_not_inside_closed⟩
 
@@ -542,10 +477,6 @@ example : ¬ acceptsAll.Inside guess ∧ ¬ guess.Inside acceptsNothing :=
 noncomputable example := guessSound.ofInside
   (Interaction.inside_of_fewer (other := acceptsNothing) (interaction := guess) (fun _ => rfl)
     closed_fewer)
-noncomputable example := guessComplete.ofInside
-  (Interaction.inside_of_more (other := acceptsAll) (interaction := guess) (fun _ => rfl)
-    open_more)
-  (Interaction.same_outputs fun _ => rfl) fun _ _ held => held
 
 /-! ## Sequences -/
 
@@ -688,52 +619,7 @@ theorem joined_before_end : ((joined.hearing false).advance []).map Hearing.atCo
     (((drawFirst.hearing true).map fun later => ((true, true), later)).atCoin) = true :=
   ⟨rfl, rfl⟩
 
-/-! ## Outputs fixed by acceptance, and sequences at a claim -/
-
-/-- The output function of the first part is fixed by its acceptance. -/
-theorem guessOutput_fixes : guess.Fixes guessOutput :=
-  fun _ _ _ accepted => accepted.symm
-
-/-- Control of `Fixes`: an output function that gives one always is not fixed; at the false claim
-the first part accepts false where the bit heard is one and the bit said zero. -/
-theorem one_not_fixes : ¬ guess.Fixes fun _ _ => true :=
-  fun fixes => Bool.noConfusion (fixes false (true, false) false rfl)
-
--- `Fixes.selects`.
-example : guess.Selects guessOutput := guessOutput_fixes.selects
-
-/-- An interaction that hears nothing, ends with the bit one, and accepts the bit it ends with as
-output. -/
-def endsOne : Interaction Bool Unit Bit Bool Bool Bool where
-  hearing _ := .done true
-  accepts _ transcript output := output = transcript
-
-/-- Control of `Fixes.selects`: it does not go back. The output one selects, since every end that a
-path reaches holds the bit one, but it is not fixed, since at the transcript zero the interaction
-accepts zero. -/
-theorem endsOne_selects_not_fixes :
-    endsOne.Selects (fun _ _ => true) ∧ ¬ endsOne.Fixes fun _ _ => true := by
-  refine ⟨fun _ path transcript result reached accepted => ?_, fun fixes =>
-    Bool.noConfusion (fixes false false false rfl)⟩
-  cases path with
-  | nil =>
-    simp only [endsOne, Hearing.advance, Option.some.injEq, Hearing.done.injEq] at reached
-    subst reached
-    exact accepted.symm
-  | cons step rest => cases step <;> simp [endsOne, Hearing.advance] at reached
-
-/-- The part whose hearing turns on its claim accepts its claim, so the claim is fixed. -/
-theorem drawWhere_fixes : drawWhere.Fixes fun claim _ => claim :=
-  fun _ _ _ accepted => accepted.symm
-
--- `Fixes.seq`: the check's claim, read at the end of the schedule, is fixed by its acceptance.
-example : scheduled.Fixes fun claim transcript => checkClaim claim transcript.1 :=
-  Interaction.Fixes.seq drawWhere_fixes
-
-/-- Control of `Fixes.seq`: an output that is not the second part's fixed output is not fixed;
-at the false claim the schedule accepts false where the bit is one. -/
-theorem scheduled_one_not_fixes : ¬ scheduled.Fixes fun _ _ => true :=
-  fun fixes => Bool.noConfusion (fixes false (true, none) false ⟨⟨rfl, rfl⟩, rfl⟩)
+/-! ## Sequences at a claim -/
 
 -- `AgreeAt.refl`; its control is `guess_not_agree_open`, where the first part does not agree with
 -- the open decision at the false claim.
@@ -810,48 +696,6 @@ theorem rounds_not_agree :
     shapes
   revert advanced
   decide
-
-/-! ## Rounds whose body is not complete after the last
-
-A countdown takes a positive claim to the claim one less and rejects the claim zero. Its rounds
-are complete from the claim that is their number, and the record of the rounds asks a record of
-the body only at the rounds that are run: from the claim zero, which the last round leaves, the
-body has no record below the error one. -/
-
-/-- A body that hears nothing: it takes a positive claim to the claim one less, and rejects the
-claim zero. -/
-def countdown : Interaction Bool Unit (fun _ => Bool) Nat Unit Nat where
-  hearing _ := .done ()
-  accepts claim _ output := 1 ≤ claim ∧ output = claim - 1
-
-/-- A round of the countdown that is run, round `round` of `total`, is complete from the claim
-`total - round` to the claim one less. -/
-noncomputable def countdownRound (total round : Nat) (run : round < total) :
-    Complete countdown (fun claim _ => claim - 1) (fun claim (_ : Unit) => claim = total - round)
-      (fun claim (_ : Unit) => claim = total - (round + 1)) 0 :=
-  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ _ => ()) fun claim _ held => by
-    subst held
-    exact ⟨⟨by omega, rfl⟩, by omega⟩
-
-/-- **The rounds of the countdown are complete**, at every number of rounds, from the claim that
-is that number, with no error: the record of each round is given at the rounds that are run. -/
-noncomputable def countdownComplete (total : Nat) :
-    Complete (Interaction.iterate (fun _ => countdown) (fun _ claim _ => claim - 1) total 0)
-      (Interaction.iterateOutput (fun _ claim _ => claim - 1) total 0)
-      (fun claim (_ : Unit) => claim = total - 0)
-      (fun claim (_ : Unit) => claim = total - roundAfter 0 total) (total * 0) :=
-  Complete.iterate (fun round claim (_ : Unit) => claim = total - round) total 0
-    fun round _ run => countdownRound total round (by omega)
-
-/-- **Control**: from the claim zero, which the last round leaves, the countdown has no record
-below the error one, whatever the relation after. So a record of the body at the round after the
-last, which the rounds do not run, is not there to be asked. -/
-theorem countdown_not_after (relationOut : Nat → Unit → Prop) {failure : ENNReal}
-    (below : failure < 1) :
-    ¬ Nonempty (Complete countdown (fun claim _ => claim - 1) (fun claim (_ : Unit) => claim = 0)
-      relationOut failure) :=
-  no_complete below (claim := 0) (witness := ()) rfl fun _ accepted =>
-    absurd accepted.1 (by decide)
 
 end
 

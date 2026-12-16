@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Total
-public import Demonstrandum.Theory.Compose.Complete
 public import QuodSchemes.RepeatedRound.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
@@ -29,10 +28,9 @@ it gives nothing. Its record is at the relation that the claim is true, in and o
 error one in the size at its one block: a false claim becomes true only where the value said is
 the coin drawn after it (`roundSound`), and the round exports it (`roundEvidence`).
 
-The record of completeness of a round needs no law of the unit: at a true claim the check gives
-true before it compares anything. The prover of a round says its value, and the round's output
-claim is true whatever the coin, so the round is complete with no error at the relation that the
-claim is true, of the prover's value (`roundComplete`).
+Completeness of a round needs no law of the unit: at a true claim the check gives true before
+it compares anything (`round_decides_true`). Its relation is that the claim is true, of the
+prover's value (`holdsWith`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Protocol
@@ -41,7 +39,6 @@ open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-attribute [local instance] emptyTupleDefault
 
 /-! ## What the scheme exports -/
 
@@ -632,19 +629,6 @@ theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Messa
   rw [run, roundRun_heard, Hearing.map_eq_bind, roundThen_bind]
   rfl
 
-/-- **At a true claim a round hears the closed form**, at any reader, with no law of the unit:
-the check of its verifier gives true before it compares anything. -/
-theorem round_hearing_true {Message : Type} (top : Nat) (read : Reader I Message) :
-    publicHearing I read roundLinked [top] (.bool true) = roundHearing top read := by
-  rw [round_hearing_check]
-  refine congrArg Hearing.hear (funext fun message => ?_)
-  cases read (.bounded (challengeSize top)) message with
-  | none => rfl
-  | some said =>
-    refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
-    rw [passes_true]
-    rfl
-
 /-- **At a Boolean claim a round hears the closed form**, at any reader, where the
 interpretation applies the unit's equality of bytes as its law. -/
 theorem round_hearing {Message : Type} (same : SameBytes I) (top : Nat)
@@ -752,11 +736,6 @@ theorem round_output (same : SameBytes I) (answers : QueryImpl (Asks I) Id) {top
 def roundInteraction (answers : QueryImpl (Asks I) Id) (top : Nat) :=
   Exported.interaction I (decode I.carrier) answers roundExport [top]
 
-/-- The output of a round at a top value: the claim that its decision gives. -/
-def roundOutput (answers : QueryImpl (Asks I) Id) (top : Nat) :
-    Val I.carrier → Val I.carrier → Val I.carrier :=
-  Exported.output answers roundExport [top]
-
 /-- **The interaction of a round at any claim**, with no law of the unit, hears the round and
 then its transcript. -/
 theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
@@ -764,12 +743,6 @@ theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
     (roundInteraction answers top).hearing claim =
       roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
   round_hearing_passed top (decode I.carrier) claim
-
-/-- The interaction of a round hears the closed form at a true claim, with no law of the unit.
--/
-theorem roundInteraction_hearing_true (answers : QueryImpl (Asks I) Id) (top : Nat) :
-    (roundInteraction answers top).hearing (.bool true) = roundHearing top (decode I.carrier) :=
-  round_hearing_true top (decode I.carrier)
 
 /-- The interaction of a round hears the closed form at a Boolean claim, where the
 interpretation applies the unit's equality of bytes as its law. -/
@@ -887,56 +860,12 @@ noncomputable def roundEvidence [∀ type, SampleableType (CoinOf I type)] (same
   ⟨Unit, Backward.unitTo (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
     (Val I.carrier), fun _ _ => 1 / (challengeSize top : ENNReal), roundSound same answers top⟩
 
-/-! ## The records of completeness -/
+/-! ## The relation of completeness -/
 
 /-- The relation of a claim of a round, of the prover's value: the claim is true. The value is
 what the prover says; the claim holds or not whatever it is. -/
 def holdsWith (top : Nat) (claim : Val I.carrier) (_ : Fin (challengeSize top)) : Prop :=
   claim = .bool true
-
-/-- The prover of a round: its value where the round hears, at the empty path, and nothing
-elsewhere. -/
-def roundSpeak (top : Nat) : Val I.carrier → Fin (challengeSize top) →
-    Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) → Option (Val I.carrier)
-  | _, value, [] => some (.nat value.val)
-  | _, _, _ :: _ => none
-
-/-- The honest run of a round at a true claim: the value said, then a coin drawn; the transcript
-is the two. -/
-theorem round_honest [∀ type, SampleableType (CoinOf I type)] (top : Nat) (claim : Val I.carrier)
-    (value : Fin (challengeSize top)) :
-    ((roundInteraction answers top).hearing (.bool true)).honest (roundSpeak top claim value) =
-      (fun drawn => some ([.heard (.nat value.val), .coin (challengeCoin top) drawn],
-        .tuple [.nat value.val, .nat drawn.val])) <$> ($ᵗ (CoinOf I (challengeCoin top))) := by
-  have read : decode I.carrier (.bounded (challengeSize top)) (.nat value.val) = some value :=
-    decode_encode I.carrier (.bounded (challengeSize top)) value
-  rw [roundInteraction_hearing_true]
-  simp [roundHearing, Hearing.honest, roundSpeak, read]
-
-/-- **The record of completeness of a round**, with no error: at a true claim the prover says
-its value, and the round's output claim is true whatever the coin; the prover carries its value.
--/
-noncomputable def roundComplete [∀ type, SampleableType (CoinOf I type)] (top : Nat) :
-    Complete (roundInteraction answers top) (roundOutput answers top) (holdsWith top)
-      (holdsWith top) 0 where
-  speak := roundSpeak top
-  carry _ value _ := some value
-  fails claim value related := by
-    have held : claim = .bool true := related
-    subst held
-    refine le_of_eq ((prEvent_eq_zero_iff _ _).mpr fun ended inside failed => failed ?_)
-    rw [round_honest, support_map] at inside
-    obtain ⟨drawn, -, rfl⟩ := inside
-    have gives : answeredBy I answers (linkedDecision I roundLinked [top] (.bool true)
-        (.tuple [.nat value.val, .nat drawn.val])) = some (.bool true) := by
-      rw [round_decides_true, answeredBy_pure]
-    have output : roundOutput answers top (.bool true) (.tuple [.nat value.val, .nat drawn.val]) =
-        .bool true := by
-      change (answeredBy I answers (linkedDecision I roundLinked [top] (.bool true)
-        (.tuple [.nat value.val, .nat drawn.val]))).getD default = _
-      rw [gives]
-      rfl
-    exact ⟨gives.trans (congrArg some output.symm), value, rfl, output⟩
 
 end
 

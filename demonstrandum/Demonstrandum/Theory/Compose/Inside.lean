@@ -13,25 +13,18 @@ where the two hearings at that claim are in step and whatever the first accepts 
 second accepts at the paired end, the end that the same path reaches; it is inside the other
 (`Interaction.Inside`) where it is so at every claim, and the two agree (`Interaction.Agree`)
 where each is inside the other. An output function selects (`Interaction.Selects`) where, at
-every end that a path reaches, it gives the output that the interaction accepts there; it is
-fixed by acceptance (`Interaction.Fixes`) where it does so at every transcript, reached or not,
-which is what an output read off the decision does.
+every end that a path reaches, it gives the output that the interaction accepts there.
 
 A record carries along the relation, with nothing added:
 
 - a round-by-round record of an interaction is a record of every interaction inside it, with the
   same candidates, backward maps and errors (`RoundByRound.ofInside`, `Export.ofInside`): the
-  paths and the blocks are the same, and an end that the inner one accepts the outer one accepts;
-- a record of completeness carries the other way, to an interaction that the source is inside,
-  at a stronger input relation, where the output function of the target gives the output of the
-  source at the paired ends at which the source passes (`Complete.ofInside`); an output function
-  of the target that selects does so (`Complete.ofInsideSelects`).
+  paths and the blocks are the same, and an end that the inner one accepts the outer one accepts.
 
 An interaction that hears alike and accepts no more is inside (`Interaction.inside_of_fewer`): so
 the record at acceptance (`RoundByRound.atAcceptance`, `Export.atAcceptance`) and the record that
 the deployed route takes (`RoundByRound.idealAcceptance`) are records carried to an interaction
-inside. One that hears alike and accepts no less has the other inside it
-(`Interaction.inside_of_more`, its outputs `Interaction.same_outputs`).
+inside.
 -/
 
 namespace Demonstrandum
@@ -74,20 +67,6 @@ def Interaction.Selects [DecidableEq CoinType]
     (output : Claim → First → Output) : Prop :=
   ∀ claim path transcript result, (interaction.hearing claim).advance path = some (.done transcript) →
     interaction.accepts claim transcript result → output claim transcript = result
-
-/-- An output function **fixed by acceptance**: at every transcript, the output that the
-interaction accepts there, wherever it accepts one. -/
-def Interaction.Fixes (interaction : Interaction Message CoinType Coin Claim First Output)
-    (output : Claim → First → Output) : Prop :=
-  ∀ claim transcript result, interaction.accepts claim transcript result →
-    output claim transcript = result
-
-/-- An output function fixed by acceptance selects. -/
-theorem Interaction.Fixes.selects [DecidableEq CoinType]
-    {interaction : Interaction Message CoinType Coin Claim First Output}
-    {output : Claim → First → Output} (fixes : interaction.Fixes output) :
-    interaction.Selects output :=
-  fun claim _ transcript result _ accepted => fixes claim transcript result accepted
 
 section Relations
 
@@ -203,46 +182,6 @@ def Export.ofInside (inside : inner.Inside outer) (evidence : Export outer relat
   error := evidence.error
   record := evidence.record.ofInside inside
 
-/-- **A record of completeness carries to an interaction that the source is inside**, at a
-stronger input relation, where the output function of the target gives the source's output at
-the paired ends at which the source accepts its own: the prover, the witness carried and the
-error are the same. -/
-def Complete.ofInside {readInner : Claim → First → Output} {readOuter : Claim → Second → Output}
-    {relationOther : Claim → Witness → Prop} {failure : ENNReal}
-    (inside : inner.Inside outer)
-    (complete : Complete inner readInner relationIn relationOut failure)
-    (outputs : ∀ claim path transcript later,
-      (inner.hearing claim).advance path = some (.done transcript) →
-      (outer.hearing claim).advance path = some (.done later) →
-      inner.accepts claim transcript (readInner claim transcript) →
-        readOuter claim later = readInner claim transcript)
-    (stronger : ∀ claim witness, relationOther claim witness → relationIn claim witness) :
-    Complete outer readOuter relationOther relationOut failure where
-  speak := complete.speak
-  carry := complete.carry
-  fails claim witness related := by
-    refine le_trans ((inside claim).honest_le (complete.speak claim witness) _ _ ?_ ?_)
-      (complete.fails claim witness (stronger claim witness related))
-    · simp [Interaction.passes]
-    · intro path transcript later left right carries failed passed
-      apply failed
-      obtain ⟨accepted, outputWitness, carried, holds⟩ := passed
-      have same := outputs claim path transcript later left right accepted
-      exact ⟨same ▸ carries _ accepted, outputWitness, carried, same ▸ holds⟩
-
-/-- **A record of completeness carries to an interaction that the source is inside** where the
-output function of the target selects. -/
-def Complete.ofInsideSelects {readInner : Claim → First → Output}
-    {readOuter : Claim → Second → Output} {failure : ENNReal} (inside : inner.Inside outer)
-    (complete : Complete inner readInner relationIn relationOut failure)
-    (selects : outer.Selects readOuter) :
-    Complete outer readOuter relationIn relationOut failure :=
-  complete.ofInside inside (fun claim path transcript later left right accepted => by
-    obtain ⟨_, found, carries⟩ := (inside claim).endAt path right
-    rw [left] at found
-    cases found
-    exact selects claim path later _ right (carries _ accepted)) fun _ _ held => held
-
 end Records
 
 /-! ## The transports before, as cases -/
@@ -265,38 +204,11 @@ theorem Interaction.inside_of_fewer [DecidableEq CoinType]
   exact (Hearing.InStep.refl _).reached.weaken fun _ _ ⟨equal, path, reached, _⟩ result accepted =>
     equal ▸ fewer claim path _ result reached accepted
 
-/-- An interaction that hears alike and accepts no less at the ends that a path reaches has
-this one inside it. -/
-theorem Interaction.inside_of_more [DecidableEq CoinType]
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (more : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      interaction.accepts claim transcript result → other.accepts claim transcript result) :
-    interaction.Inside other := fun claim => by
-  unfold Interaction.InsideAt
-  rw [same claim]
-  exact (Hearing.InStep.refl _).reached.weaken fun _ _ ⟨equal, path, reached, _⟩ result accepted =>
-    equal ▸ more claim path _ result reached accepted
-
 variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
   {Witness OutputWitness Candidate : Type} {relationIn : Claim → Witness → Prop}
   {relationOut : Output → OutputWitness → Prop}
   {back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate}
   {error : Claim → Path Message CoinType Coin → ENNReal}
-
-omit [∀ type, SampleableType (Coin type)] in
-/-- At the ends that one path reaches in two interactions that hear alike, an output read off
-the transcript is the same: the outputs that `Complete.ofInside` asks of the two. -/
-theorem Interaction.same_outputs {read : Claim → First → Output}
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim) (claim : Claim)
-    (path : Path Message CoinType Coin) (transcript later : First)
-    (left : (interaction.hearing claim).advance path = some (.done transcript))
-    (right : (other.hearing claim).advance path = some (.done later))
-    (_ : interaction.accepts claim transcript (read claim transcript)) :
-    read claim later = read claim transcript := by
-  rw [same claim, left] at right
-  cases right
-  rfl
 
 /-! ## Records at acceptance
 

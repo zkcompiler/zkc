@@ -122,30 +122,6 @@ theorem Exported.interaction_agree_detailed {Message : Type} (read : Reader I Me
   · rintro packet _ rfl output accepted
     exact accepted
 
-/-- The empty tuple as the default universal value: an instance only where a module opens it, as
-this one does for the output function of an export. -/
-abbrev emptyTupleDefault {carrier : Key → Type} : Inhabited (Val carrier) := ⟨.tuple []⟩
-
-attribute [local instance] emptyTupleDefault
-
-/-- The output function of an export: the output that its decision gives, read as deciding with
-what it asks answered, and the default value where it gives none; with it, rounds of the export
-accept the outputs of the decision in order (`Interaction.iterate_accepts_fold`). -/
-def Exported.output (answers : QueryImpl (Asks I) Id) (exported : Exported v)
-    (sizes : List Nat) (claim transcript : Val I.carrier) : Val I.carrier :=
-  (answeredBy I answers (linkedDecision I exported.description sizes claim transcript)).getD
-    default
-
-/-- The output function of an export is fixed by its acceptance. -/
-theorem Exported.output_fixes {Message : Type} (read : Reader I Message)
-    (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :
-    (exported.interaction I read answers sizes).Fixes (exported.output answers sizes) := by
-  intro claim transcript result accepted
-  simp only [Exported.output]
-  rw [show answeredBy I answers (linkedDecision I exported.description sizes claim transcript) =
-    some result from accepted]
-  rfl
-
 theorem answeredBy_map {answers : QueryImpl (Asks I) Id} {α β : Type} (change : α → β)
     (process : Process I α) :
     answeredBy I answers (change <$> process) = change <$> answeredBy I answers process := by

@@ -209,8 +209,8 @@ variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
   (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
     (Digest width))
 
-/-- The hearing at leaf payloads of the stage at a tagged claim: the ideal interaction's, at which
-a record of completeness is stated. -/
+/-- The hearing at leaf payloads of the stage at a tagged claim: the ideal interaction's, against
+which the bound of the speaking group's program is stated. -/
 noncomputable abbrev leafHearing (profile : Nat) (hearer decision : Resolved)
     (naturals : List Nat) (claim : GroundTy)
     (tagged : List UInt8 × El a.library.interpretation.carrier claim) :=

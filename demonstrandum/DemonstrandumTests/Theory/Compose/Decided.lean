@@ -9,9 +9,6 @@ Records of an interaction whose acceptance settles the relation, at a check of t
 The check draws a bit and accepts, with its claim as output, only a true claim: its export from
 the implication has no error, though it draws a coin. The decision that hears a bit, draws one
 and accepts every output has no such implication: at a false claim it accepts a true output.
-The check that hears nothing is complete with a prover that says nothing; the same prover fails
-every run of a hearing that hears, and a check that hears nothing and accepts nothing has no
-record of completeness below one.
 -/
 
 namespace DemonstrandumTests.Theory.Compose.Decided
@@ -20,8 +17,6 @@ open Demonstrandum OracleSpec OracleComp DemonstrandumTests.Theory.Compose.Seq
   DemonstrandumTests.Theory.Compose.Inside
 
 @[expose] public section
-
-/-! ## Soundness -/
 
 /-- A check that draws a bit and accepts, with its claim as output, only a true claim. -/
 def drawsAndChecks : Interaction Bool Unit Bit Bool Bool Bool where
@@ -56,41 +51,6 @@ theorem acceptsAll_not_settled (pull : Bool → Bool → Unit → Unit) :
   intro settles
   exact Bool.noConfusion
     (settles false [.heard true, .coin () true] (true, true) true () rfl trivial rfl)
-
-/-! ## Completeness -/
-
-/-- A check that hears nothing and accepts, with its claim as output, only a true claim. -/
-def checksClaim : Interaction Bool Unit Bit Bool Unit Bool where
-  hearing _ := .done ()
-  accepts claim _ result := claim = true ∧ result = claim
-
-/-- **Instance of `Complete.ofDone`**: at a true claim the check accepts its claim, so it is
-complete with no error and a prover that says nothing. -/
-noncomputable def checksComplete :
-    Complete checksClaim (fun claim _ => claim) holdsTrue holdsTrue 0 :=
-  Complete.ofDone (fun _ => ()) (fun _ => rfl) (fun _ _ => ())
-    fun _ _ related => ⟨⟨related, rfl⟩, related⟩
-
-example (claim : Bool) (path : Path Bool Unit Bit) : checksComplete.speak claim () path = none :=
-  rfl
-
-/-- **Control of the hearing of `Complete.ofDone`**: the prover that says nothing fails every run
-of a hearing that hears, whatever it carries. -/
-theorem silent_fails (carry : Path Bool Unit Bit → Option Unit) :
-    Pr{let ended ← (guess.hearing true).honest (fun _ => none)}[
-      ¬ guess.passes guessOutput holdsTrue carry true ended] = 1 := by
-  simp [guess, Hearing.honest, Interaction.passes]
-
-/-- A check that hears nothing and accepts nothing. -/
-def checksNothing : Interaction Bool Unit Bit Bool Unit Bool where
-  hearing _ := .done ()
-  accepts _ _ _ := False
-
-/-- **Control of the acceptance of `Complete.ofDone`**: a check that hears nothing and accepts
-nothing has no record of completeness below one. -/
-theorem checksNothing_not_complete (failure : ENNReal) (below : failure < 1) :
-    ¬ Nonempty (Complete checksNothing (fun claim _ => claim) holdsTrue holdsTrue failure) :=
-  no_complete below (claim := true) (witness := ()) rfl fun _ accepted => accepted.elim
 
 end
 

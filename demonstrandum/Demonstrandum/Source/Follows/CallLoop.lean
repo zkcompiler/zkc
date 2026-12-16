@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Follows.Loop
-public import Demonstrandum.Theory.Compose.Complete
 public import Demonstrandum.Theory.Compose.Decided
 
 /-!
@@ -13,16 +12,11 @@ carries the output claim that the child's run returned to the next round. Its pa
 a round, with the packet of the call kept; it is the theory's rounds of the child in a frame
 (`calledRounds_eq`).
 
-The records of the child cross the loop, where the output claim that the child accepts is the
-one of its packet:
-
-- an export of the child at every round, at one relation of its claim and of its output claim,
-  gives the export of the rounds at that relation of the claim that the loop starts at and of
-  the claim that it ends with (`calledRoundsExport`), and the error of a position is at most a
-  round's where the child does not start at a coin (`calledRoundsExport_error_le`);
-- a record of completeness of the child at every round that is run gives the record of the
-  rounds, at the count of rounds times the failure of a round (`calledRoundsComplete`), and its
-  prover says only what a round's prover says (`calledRoundsComplete_speak`).
+The export of the child crosses the loop, where the output claim that the child accepts is the
+one of its packet: an export of the child at every round, at one relation of its claim and of
+its output claim, gives the export of the rounds at that relation of the claim that the loop
+starts at and of the claim that it ends with (`calledRoundsExport`), and the error of a position
+is at most a round's where the child does not start at a coin (`calledRoundsExport_error_le`).
 
 The rounds have at most the count of rounds times the blocks of a round
 (`calledRounds_blocksAtMost`).
@@ -153,70 +147,6 @@ theorem calledRoundsExport_error_le
     (below := fun round (held : Before × Val I.carrier) path => below round held.2 path)
     (start := fun round (held : Before × Val I.carrier) => hears round held.2) count 0
     (frame, start frame) path
-
-include selects in
-/-- The record of completeness of a round in its frame, from the child's at the round. -/
-noncomputable def calledRoundComplete {failure : ENNReal} (round : Nat)
-    (complete : Complete (child round) (fun _ packet => outputOf packet) relation relation
-      failure) :
-    Complete ((child round).inFrame (fun held : Before × Val I.carrier => held.2)
-        fun held packet _ => (held.1, outputOf packet))
-      (fun held packet => (held.1, outputOf packet)) (carriedRelation relation)
-      (carriedRelation relation) failure :=
-  Complete.ofInsideSelects
-    (Interaction.inFrame_selected (selects round)
-      (fun held : Before × Val I.carrier => held.2) fun held _ output => (held.1, output)).1
-    (Complete.inFrame complete (fun held : Before × Val I.carrier => held.2)
-      (fun held _ output => (held.1, output)) (fun _ (_ : Unit) => True)
-      (carriedRelation relation) (fun part witness => (part, witness))
-      (fun _ _ _ _ _ _ holds => ⟨trivial, holds⟩))
-    (fun _ _ _ _ _ ⟨_, _, same⟩ => same.symm)
-
-/-- **The record of completeness of the rounds from the child's at every round that is run**:
-the count of rounds times the failure of a round, read by the frame after the loop. -/
-noncomputable def calledRoundsComplete {failure : ENNReal}
-    (complete : ∀ round, round < count →
-      Complete (child round) (fun _ packet => outputOf packet) relation relation failure) :
-    Complete (calledRounds child start count) (loopNext callFrame callWires callKeep start count)
-      (fun frame (witness : Witness) => relation (start frame) witness)
-      (fun after (witness : Witness) => relation after.1.2 witness) (count * failure) :=
-  ((Complete.ofInsideSelects
-    (show (calledInFrame child start count).Inside (calledRounds child start count) by
-      rw [calledRounds_eq]
-      exact .refl _)
-    (Complete.inFrame
-      (Complete.iterate (fun _ => carriedRelation relation) count 0
-        fun round _ high => calledRoundComplete child relation selects round
-          (complete round (by omega)))
-      (fun frame => (frame, start frame))
-      (fun frame transcript last =>
-        (last, loopWire callWires callFrame callKeep start count frame transcript))
-      (fun _ (_ : Unit) => True) (fun after witness => carriedRelation relation after.1 witness)
-      (fun _ witness => witness) (fun _ _ _ _ _ _ holds => holds))
-    (fun frame _ transcript _ _ ⟨output, accepted, same⟩ => by
-      rw [same, Interaction.iterate_accepts _ _ count 0 _ transcript output accepted]
-      rfl)).changeInput
-    (fun _ witness => ((), (), witness)) fun _ _ holds => ⟨trivial, trivial, holds⟩).changeOutput
-    (fun _ _ witness => witness.2) fun _ _ _ _ _ _ holds => holds.2
-
-/-- **What the prover of the rounds says** is what the prover of a round says: where every value
-that a round's prover says passes a test, so does every value that the prover of the rounds
-says. -/
-theorem calledRoundsComplete_speak {failure : ENNReal} {good : Message → Prop}
-    (complete : ∀ round, round < count →
-      Complete (child round) (fun _ packet => outputOf packet) relation relation failure)
-    (eachGood : ∀ round below claim witness path message,
-      (complete round below).speak claim witness path = some message → good message)
-    (frame : Before) (witness : Witness) (path : Path Message (CoinTypeOf v) (CoinOf I))
-    (message : Message)
-    (said : (calledRoundsComplete child start count relation selects complete).speak frame
-      witness path = some message) : good message :=
-  Complete.speak_iterate count 0
-    (fun round _ high => calledRoundComplete (Before := Before) child relation selects round
-      (complete round (by omega)))
-    (fun round _ high held witness path message spoken =>
-      eachGood round (by omega) held.2 witness.2 path message spoken)
-    (frame, start frame) ((), witness) path message said
 
 end Records
 

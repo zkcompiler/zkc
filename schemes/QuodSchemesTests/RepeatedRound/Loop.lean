@@ -34,10 +34,8 @@ accepts the false claim at no end, since its part checks the last claim (`none_f
 
 The error of the protocol's export is at most one in the size, a quarter at the size four
 (`repeatedEvidence_error_le`), and none at no round; that a player attains a quarter at one round
-is shown in `QuodSchemesTests.RepeatedRound.Player`. The prover of the record of completeness
-(`repeatedComplete`) says its value where a round starts, at one round and at two, and nothing at
-no round and after the last round; what it says is a value below the size
-(`repeatedComplete_says`). The control: the false claim is related to no value.
+is shown in `QuodSchemesTests.RepeatedRound.Player`. The control of the relation of
+completeness: the false claim is related to no value.
 
 The protocol has at most as many blocks as rounds (`repeated_blocks`) and hears a value first at
 a round or more (`repeated_hears`). At the true claim a bound of fewer blocks than rounds is
@@ -298,36 +296,8 @@ example (claim : Val L.carrier) (path : Path (Val L.carrier) (CoinTypeOf vocabul
     (repeatedEvidence noAnswers 0 3 same).error claim path = 0 :=
   rfl
 
-/-- The value two, below the size four. -/
-abbrev two : Fin (challengeSize 3) := coinOf 2
-
--- At one round the prover of the protocol's record of completeness says its value at the empty
--- path.
-example : (repeatedComplete (I := L) noAnswers 1 3).speak (.bool true) two [] = some (.nat 2) := by
-  kernel_rfl
-
--- At two rounds it says its value again after the first round.
-example : (repeatedComplete (I := L) noAnswers 2 3).speak (.bool true) two
-    [.heard (.nat 2), .coin four (coinOf 1)] = some (.nat 2) := by
-  kernel_rfl
-
--- `repeatedComplete_says` at those values.
-example : ∃ value : Fin (challengeSize 3), (Val.nat 2 : Val L.carrier) = .nat value.val :=
-  repeatedComplete_says noAnswers 1 3 (.bool true) two [] (.nat 2) (by kernel_rfl)
-example : ∃ value : Fin (challengeSize 3), (Val.nat 2 : Val L.carrier) = .nat value.val :=
-  repeatedComplete_says noAnswers 2 3 (.bool true) two [.heard (.nat 2), .coin four (coinOf 1)]
-    (.nat 2) (by kernel_rfl)
-
--- The prover says nothing at no round, and nothing after the last round.
-example : (repeatedComplete (I := L) noAnswers 0 3).speak (.bool true) two [] = none := by
-  kernel_rfl
-example : (repeatedComplete (I := L) noAnswers 1 3).speak (.bool true) two
-    [.heard (.nat 2), .coin four (coinOf 1)] = none := by
-  kernel_rfl
-
-/-- **Control of the relation**: the false claim is related to no value, so the record of
-completeness bounds no run at it; the honest run there is rejected where the coin is not the
-value said (`last_false`). -/
+/-- **Control of the relation**: the false claim is related to no value, so completeness bounds
+no run at it; the run there is rejected where the coin is not the value said (`last_false`). -/
 theorem false_unrelated (value : Fin (challengeSize 3)) :
     ¬ holdsWith (I := L) 3 (.bool false) value :=
   nofun

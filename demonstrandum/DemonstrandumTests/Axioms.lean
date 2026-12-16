@@ -55,7 +55,6 @@ import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Compose.Iterate
 import Demonstrandum.Theory.Compose.Acceptance
-import Demonstrandum.Theory.Compose.Complete
 import Demonstrandum.Theory.Bounds
 import Demonstrandum.Theory.Speaking
 import Demonstrandum.Theory.Speaking.Bound
