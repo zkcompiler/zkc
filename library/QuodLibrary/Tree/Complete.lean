@@ -229,7 +229,7 @@ theorem tree_outcome
       (submitted.1.data.toList, submitted.2.1) chooser viewed)
   obtain ⟨cells, accepting⟩ := holds seeds answers otherwise
     (fun cell seed held => by simp [seeds, held]) (fun asked digest held => by simp [answers, held])
-    path transcript run reached
+    viewed path transcript run reached
   exact ⟨path, transcript, reached, cells, fun drawn => accepting drawn ⟨output, accepted⟩⟩
 
 /-- **No player wins the game of completeness at the tree provider**, where every coin of every end

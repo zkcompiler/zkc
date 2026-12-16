@@ -97,26 +97,29 @@ theorem installed : TreeInstallation L 1 where
       rfl
     · rename_i apart
       exact absurd rfl apart
+  opened length position asked := by
+    refine (library.apply_of_valid library_valid treeUnit_supplied
+      (key := QuodLibrary.Tree.opened.key)
+      (found := ⟨QuodLibrary.Tree.opened, treeUnit.functions.2.2.2.1⟩) rfl
+      (by exact (by decide : QuodLibrary.Tree.opened.key ∉ typedCore.map (·.key))) _ _).trans ?_
+    unfold FunctionMeaning.call
+    split
+    · have below : asked.val < (Size.parameter 0).eval [length] [] := by
+        rw [Size.eval_parameter]
+        exact asked.isLt
+      have decoded : decodeAll library.carrier
+          (Ty.evalAll [length] [] [] QuodLibrary.Tree.opened.parameters)
+          [.nat position, .nat asked.val] = some (position, ⟨asked.val, below⟩, ()) :=
+        decodeAll_encodeAll library.carrier
+          [.nat, .bounded ((Size.parameter 0).eval [length] [])] (position, ⟨asked.val, below⟩, ())
+      dsimp only
+      erw [decoded]
+      rfl
+    · rename_i apart
+      exact absurd rfl apart
 
-
-/-- **The tree unit's comparison at the library is its law.** -/
-theorem opened_law : OpenedLaw L := by
-  intro answer drawn
-  refine (library.apply_of_valid library_valid treeUnit_supplied
-    (key := QuodLibrary.Tree.opened.key)
-    (found := ⟨QuodLibrary.Tree.opened, treeUnit.functions.2.2.2.1⟩) rfl
-    (by exact (by decide : QuodLibrary.Tree.opened.key ∉ typedCore.map (·.key))) _ _).trans ?_
-  unfold FunctionMeaning.call
-  split
-  · have decoded : decodeAll library.carrier
-        (Ty.evalAll [size] [] [] QuodLibrary.Tree.opened.parameters)
-        [.nat answer, .nat drawn.val] = some (answer, drawn, ()) :=
-      decodeAll_encodeAll library.carrier [.nat, .bounded size] (answer, drawn, ())
-    dsimp only
-    erw [decoded]
-    rfl
-  · rename_i apart
-    exact absurd (by decide) apart
+/-- **The tree unit's comparison at the library is its law**, from the installation. -/
+theorem opened_law : OpenedLaw L := installed.opened size
 
 /-- The position unit, as the library holds it. -/
 theorem positionUnit_supplied : QuodLibrary.Position.entry library.carrier ∈ library.units :=

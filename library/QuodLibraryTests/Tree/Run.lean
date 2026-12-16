@@ -27,7 +27,9 @@ reads them from the leaf up.
 The law of the check (`pathCheck_meaning`) is instantiated at the library of the unit alone
 (`installed`), and its two sides, run against the fixed function, give the same verdict after
 the same queries; the control: the law's side with the siblings not reversed disagrees with the
-code. -/
+code. The control of the installation: a library whose comparison of an opened position says yes
+at every position is valid, answers its other functions as the unit does, and is no installation
+(`loose_uninstalled`). -/
 
 namespace QuodLibraryTests.Tree.Run
 
@@ -184,6 +186,43 @@ example : meaning N (pathCheckAt 0 1 .bool) [2]
     pathTheory N leafAdmitted nodeAdmitted 0 2 .bool true 2 (siblings.map digestOf)
       (digestOf (rootOf 2 true siblings)) :=
   pathCheck_meaning installed 0 .bool true 2 (siblings.map digestOf) _
+
+/-! ## The control of the installation: a library that compares positions otherwise -/
+
+/-- The unit with its comparison of an opened position answering yes at every position. -/
+def looseEntry : UnitSpec narrow.carrier :=
+  { entry narrow.carrier 1 with
+    functions := ((entry narrow.carrier 1).functions.1, (entry narrow.carrier 1).functions.2.1,
+      (entry narrow.carrier 1).functions.2.2.1,
+      (.total fun _ _ => true : FunctionMeaning narrow.carrier opened), ()) }
+
+/-- The library of that unit alone. -/
+def loose : Library (vocabulary 1) where
+  checked := by decide +kernel
+  carrier := narrow.carrier
+  inhabited := narrow.inhabited
+  units := [looseEntry]
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.empty rfl
+  supplied := rfl
+
+-- It is a valid library of the unit's vocabulary, and its other functions answer as the unit's.
+example : Ownership.valid (vocabulary 1) loose.declarations = true := by decide +kernel
+example : loose.interpretation.apply bit.key ⟨[], []⟩ [.nat 5, .nat 1] = .ok (.bool false) := by
+  kernel_rfl
+example : loose.interpretation.apply inside.key ⟨[], []⟩ [.nat 4, .nat 2] = .ok (.bool false) := by
+  kernel_rfl
+
+-- The unit's comparison says that position zero is not position one below two.
+example : N.apply opened.key ⟨[2], []⟩ [.nat 0, .nat 1] = .ok (.bool false) := by kernel_rfl
+
+/-- **The control**: the library that says yes at every position is no installation of the unit,
+by the law of the comparison alone. -/
+theorem loose_uninstalled : ¬ TreeInstallation loose.interpretation 1 := fun installation => by
+  have law := installation.opened 2 0 ⟨1, by decide⟩
+  have ran : loose.interpretation.apply opened.key ⟨[2], []⟩ [.nat 0, .nat 1] =
+      .ok (.bool true) := by kernel_rfl
+  exact absurd (Val.bool.inj (Except.ok.inj (law.symm.trans ran))) (by decide)
 
 /-- What the law says the check gives (`pathTheory`), run against the same fixed function. -/
 def law (depth position : Nat) (leaf : Bool) (siblings : List (Fin 256)) (root : Fin 256) :

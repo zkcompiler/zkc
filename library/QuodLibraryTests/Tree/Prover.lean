@@ -363,6 +363,9 @@ example : leafBytes (servingLeaves ![5, 9, 4] ⟨3, by decide⟩) = leafBytes (.
 example : theoryRoot ![5, 9, 4] = 139 := by decide +kernel
 example : byteSum 1 (leafBytes (servingLeaves ![5, 9, 4] ⟨3, by decide⟩)).data.toList = 5 := by
   decide +kernel
+-- Two vectors with one root under the fixed functions: at them the payloads committed have one
+-- handle, the case that the law of the prover's code leaves out.
+example : theoryRoot ![0, 0, 64] = theoryRoot ![0, 0, 0] := by decide +kernel
 -- The theory's check accepts the opening of the fourth position with its siblings from the
 -- root down, as the theory's tree gives them.
 example : (simulateQ fixedHash (checkOpening (Leaf := ByteArray) (Digest := Digest 1)

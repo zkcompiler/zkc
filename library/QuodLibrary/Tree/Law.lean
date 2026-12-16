@@ -188,6 +188,9 @@ structure TreeInstallation {v : Vocabulary} (I : Interpretation v) (width : Nat)
   same : ∀ left right : El I.carrier (digestType width),
     I.apply (same width).key ⟨[], []⟩ [encode I.carrier _ left, encode I.carrier _ right] =
       .ok (.bool (decide (bytesOf left = bytesOf right)))
+  opened : ∀ (length position : Nat) (asked : Fin length),
+    I.apply opened.key ⟨[length], []⟩ [.nat position, .nat asked.val] =
+      .ok (.bool (decide (position = asked.val)))
 
 /-- **The installation at a library that holds the unit**: a valid library whose vocabulary
 holds the unit's and admits its two operations. -/
@@ -228,6 +231,26 @@ theorem TreeInstallation.ofLibrary {v : Vocabulary} {width : Nat} (library : Lib
             some (left, right, ()) :=
         decodeAll_encodeAll library.carrier [digestType width, digestType width]
           (left, right, ())
+      dsimp only
+      erw [decoded]
+      rfl
+    · rename_i apart
+      exact absurd rfl apart
+  opened length position asked := by
+    refine (library.apply_of_valid valid supplied (key := QuodLibrary.Tree.opened.key)
+      (found := ⟨QuodLibrary.Tree.opened,
+      (entry library.carrier width).functions.2.2.2.1⟩) rfl
+      (by exact (by decide : QuodLibrary.Tree.opened.key ∉ typedCore.map (·.key))) _ _).trans ?_
+    unfold FunctionMeaning.call
+    split
+    · have below : asked.val < (Size.parameter 0).eval [length] [] := by
+        rw [Size.eval_parameter]
+        exact asked.isLt
+      have decoded : decodeAll library.carrier
+          (Ty.evalAll [length] [] [] QuodLibrary.Tree.opened.parameters)
+          [.nat position, .nat asked.val] = some (position, ⟨asked.val, below⟩, ()) :=
+        decodeAll_encodeAll library.carrier
+          [.nat, .bounded ((Size.parameter 0).eval [length] [])] (position, ⟨asked.val, below⟩, ())
       dsimp only
       erw [decoded]
       rfl
