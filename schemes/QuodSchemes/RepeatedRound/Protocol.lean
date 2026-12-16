@@ -155,8 +155,8 @@ theorem round_view : round.view [1] = .ok ⟨[unit, .bool], .mk
       .shared (.compute unit (.tuple []))] [1, 0]⟩ :=
   rfl
 
-/-- The run of a round's public verifier at a claim: the meaning of its view at the top value
-and the addresses of the two roles, of the claim and no witness. -/
+/-- The run of a round's public verifier at a claim: the meaning of its view at the top value,
+with the addresses of the two roles after it, of the claim and no witness. -/
 abbrev roundRun (I : Interpretation vocabulary) (top : Nat) (claim : Val I.carrier) :
     Process I (Val I.carrier) :=
   roundLinked.run I [1] [top, 0, 1] [claim, .tuple []]
@@ -176,16 +176,17 @@ theorem roundRun_hearing {Message : Type} (top : Nat) (read : Reader I Message)
           .tuple [.tuple [.nat said.val, .nat drawn.val], output, .tuple [.tuple []]] := by
   simp only [roundRun, roundLinked, ResolvedDescription.run, round_view]
   rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
+  have naturals : List.take round.signature.naturals [top, 0, 1] = [top] := rfl
   simp only [View.run, LocalBlock.steps, LocalBlock.results, Local.runs, Local.run,
     LocalPlace.operation, LocalPlace.action, map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply, hearing_node, List.drop_zero, List.nil_append, List.cons_append,
-    said_at, drawn_at]
+    naturals, said_at, drawn_at]
   rw [hearingAtBy_saidNode]
   refine congrArg Hearing.hear (funext fun message => ?_)
   cases read (.bounded (challengeSize top)) message with
   | none => rfl
   | some said =>
-    have sizes : List.mapM (sized [top, 0, 1] []) [Size.parameter 0] =
+    have sizes : List.mapM (sized [top] []) [Size.parameter 0] =
         (Except.ok [top] : Except Ending (List Nat)) := by
       simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
     simp only [callMeaning, meanings_cons, meanings_nil, sizes, valuesAt, inScope, orEnd,

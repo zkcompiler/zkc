@@ -17,7 +17,9 @@ since a list in the wrong order is the mistake to expect, a loop that carries tw
 types and a branch that yields two, each read afterwards, and a call of a child whose roles
 have witnesses and results of two types, which the caller's roles end with. A linked
 description whose code is not checked is outside the statement: a control has one filler too
-many, and its code calls the filler where the meaning calls the child.
+many, and its code calls the filler where the meaning calls the child. The addresses of the
+roles are told apart from the naturals: a role that sends in private runs otherwise at other
+addresses, and a verifier that only hears alike.
 -/
 
 namespace DemonstrandumTests.Source.Meaning
@@ -174,6 +176,19 @@ def ownSample : Description :=
       .shared (.compute unit (.tuple []))] [0, 0, 0]
 
 #guard agreed (tied I (alone privateTalk) [] (values.take 3) values 4)
+
+-- The addresses of the roles reach a private send: the prover that sends in private runs
+-- otherwise at other addresses, and the same at its own. The verifier beside it, which only
+-- hears, runs alike at the two lists.
+#guard agree (fun _ _ _ => false) values 5 ""
+  ((alone privateTalk).run I [0] [10, 11, 12] [.tuple [], .bool true])
+  ((alone privateTalk).run I [0] [0, 1, 2] [.tuple [], .bool true]) = .error ": two operations"
+#guard agreed (agree (fun _ _ _ => false) values 5 ""
+  ((alone privateTalk).run I [0] [10, 11, 12] [.tuple [], .bool true])
+  ((alone privateTalk).run I [0] [10, 11, 12] [.tuple [], .bool true]))
+#guard agreed (agree (fun _ _ _ => false) values 5 ""
+  ((alone privateTalk).run I [2] [10, 11, 12] [.tuple [], .tuple []])
+  ((alone privateTalk).run I [2] [0, 1, 2] [.tuple [], .tuple []]))
 #guard agreed (tied I (alone loopBranch) [2] values values)
 #guard agreed (tied I (.mk loopCaller 0 [] [] [] [] [(alone child, [])]) [2] values values)
 #guard agreed (tied I (.mk otherCaller 0 [] [] [] [] [(alone child, [])]) [] (values.take 3)

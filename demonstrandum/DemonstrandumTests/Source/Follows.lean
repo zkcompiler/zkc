@@ -331,12 +331,11 @@ theorem twice_follows (fitsFirst : Fits read first [3, own])
     (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
     start twice 1 [] [] [] []
     [(first.description, [.literal 3]), (second.description, [.parameter 0])] [instanced, own]
-    rfl rfl (by simp)
+    rfl rfl rfl
     0 [.parameter 0] [0, 1] 1 [0] [false, true] .bool (.tuple [.bool, .bool]) [unit]
     [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] first [.literal 3] [3] [own] id
-    claim rfl (sized_literals _ _ [3])
-    (by rw [signedFirst]; exact sized_parameters [own, 0, 1]) (sized_parameters [own])
-    (by rw [signedFirst]; rfl)
+    claim rfl (sized_literals _ _ [3]) (sized_parameters [own]) rfl
+    (by rw [signedFirst]; rfl) (by rw [signedFirst]; rfl)
     (by rw [signedFirst]; rfl) rfl fitsFirst.1 (fitsFirst.2 claim)
   have two : ∀ packet, FollowsAt
       (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
@@ -350,13 +349,12 @@ theorem twice_follows (fitsFirst : Fits read first [3, own])
       (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
       (start.called 1) twice 1 [] [] [] []
       [(first.description, [.literal 3]), (second.description, [.parameter 0])] [instanced, own]
-      rfl rfl (by simp)
+      rfl rfl rfl
       1 [.parameter 0] [0, 1] 1 [3] [false, true] .bool (.tuple [.bool, .bool]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] second [.parameter 0]
       [instanced] [own] (fun frame => outputOf frame.2) (claim, packet) rfl
-      (sized_parameters [instanced])
-      (by rw [signedSecond]; exact sized_parameters [own, 0, 1]) (sized_parameters [own])
-      (by rw [signedSecond]; rfl) (by rw [signedSecond]; rfl) rfl
+      (sized_parameters [instanced]) (sized_parameters [own]) rfl
+      (by rw [signedSecond]; rfl) (by rw [signedSecond]; rfl) (by rw [signedSecond]; rfl) rfl
       fitsSecond.1 (fitsSecond.2 _)
   have computed : ∀ frame, FollowsAt
       (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
@@ -402,12 +400,11 @@ theorem delayed_follows (fits : Fits read first [instanced, own]) (claim : Val I
   have one := FollowsAt.linked
     (siteOf I read noAnswers (delayedWith first.description) [instanced, own])
     start delayed 1 [] [] [] [] [(first.description, [.parameter 0])] [instanced, own] rfl rfl
-    (by simp)
+    rfl
     0 [.parameter 0] [0, 1] 1 [0] [false, true] .bool (.tuple [.bool, .bool]) [unit]
     [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] first [.parameter 0] [instanced]
-    [own] id claim rfl (sized_parameters [instanced])
-    (by rw [signedFirst]; exact sized_parameters [own, 0, 1]) (sized_parameters [own])
-    (by rw [signedFirst]; rfl)
+    [own] id claim rfl (sized_parameters [instanced]) (sized_parameters [own]) rfl
+    (by rw [signedFirst]; rfl) (by rw [signedFirst]; rfl)
     (by rw [signedFirst]; rfl) rfl fits.1 (fits.2 claim)
   have drawn := Follows.draw
     (siteOf I read noAnswers (delayedWith first.description) [instanced, own])
@@ -522,7 +519,7 @@ def stubSite (returned selected : Val I.carrier) : Site I Message where
     { environment := ⟨[], [], []⟩
       child := fun _ _ => some fun _ _ => pure returned
       naturals := []
-      addresses := 0 }
+      addresses := [] }
   bench := ⟨[], ⟨[], [], []⟩, [fun _ _ _ => pure selected]⟩
   indices := []
   read := read

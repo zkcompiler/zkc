@@ -182,7 +182,7 @@ theorem repeated_loop (claim : Val I.carrier) :
     [calls] [decidedCall] [1] [0] count
     (calledRound fun _ => roundExport.detailed I read answers [top]) callFrame callWires
     callKeep id (fun _ _ => True) claim ?_ ?_ rfl rfl rfl trivial ?_ ?_
-  · show sized [count, top, 0, 1] [] (Size.parameter 0) = .ok count
+  · show sized [count, top] [] (Size.parameter 0) = .ok count
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · show sized [count, top] [] (Size.parameter 0) = .ok count
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
@@ -190,20 +190,15 @@ theorem repeated_loop (claim : Val I.carrier) :
     exact FollowsAt.linked
       ((siteOf I read answers repeatedLinked [count, top]).atRound count round)
       (start.carried carriedClaim) repeated 0 [] [] [(.mk holds 0 [] [] [] [], [])] []
-      [(roundLinked, [])] [count, top] rfl rfl (Nat.zero_le _)
+      [(roundLinked, [])] [count, top] rfl rfl rfl
       0 [.parameter 1] [0, 1] 0 [1] [false, true] .bool (.tuple [challenge 1, challenge 1]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [challenge 1, challenge 1]) [] roundExport []
       [] [top] (fun held => held.2) (claim, held) rfl rfl
       (by
-        show List.mapM (sized [count, top, 0, 1] [round, count - round - 1])
-          [Size.parameter 1, Size.parameter (2 + 0), Size.parameter (2 + 1)] = .ok [top, 0, 1]
-        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-        rfl)
-      (by
         show List.mapM (sized [count, top] [round, count - round - 1]) [Size.parameter 1] =
           .ok [top]
         simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
-      rfl rfl rfl (round_selects read answers top)
+      rfl rfl rfl rfl rfl (round_selects read answers top)
       fun path packet reached => round_shaped read answers top held path packet reached
   · intro round held path packet _ _ _
     exact ⟨outputOf packet, rfl, rfl, rfl, trivial⟩

@@ -197,6 +197,14 @@ theorem sized_literal (naturals indices : List Nat) (value : Nat) :
     sized naturals indices (.literal value) = .ok value := by
   simp [sized_eq, Size.wellScoped_literal, Size.eval_literal]
 
+/-- The sizes that are written as literals are their values. -/
+theorem sized_literals (naturals indices : List Nat) : (values : List Nat) →
+    (values.map Size.literal).mapM (sized naturals indices) = .ok values
+  | [] => rfl
+  | value :: rest => by
+    rw [List.map_cons, List.mapM_cons, sized_literal, sized_literals naturals indices rest]
+    rfl
+
 /-- The parameters from a position on, at naturals that hold others before them, are the
 naturals after the others. -/
 theorem sized_parametersFrom (naturals before : List Nat) :

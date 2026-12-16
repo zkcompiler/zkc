@@ -109,14 +109,13 @@ theorem looped_loop (fits : FitsRounds read instanced own child good) (claim : V
       (loopedRounds read instanced own child) (loopNext callFrame callWires callKeep id own)
       (fun frame transcript => [loopWire callWires callFrame callKeep id own frame transcript])
       claim := by
-  have indexLive : (Size.index 0).wellScoped 3 2 = true := by decide
   have indexShown : (Size.index 0).wellScoped 1 2 = true := by decide
   refine FollowsAt.loop
     (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start carriedClaim
     ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
     [loopedCall] [loopedShown] [1] [0] own (calledRound (childAt read instanced child))
     callFrame callWires callKeep id (fun _ held => good held) claim ?_ ?_ rfl rfl rfl starts ?_ ?_
-  · show sized [own, 0, 1] [] (Size.parameter 0) = .ok own
+  · show sized [own] [] (Size.parameter 0) = .ok own
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · show sized [own] [] (Size.parameter 0) = .ok own
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
@@ -125,20 +124,15 @@ theorem looped_loop (fits : FitsRounds read instanced own child good) (claim : V
       ((siteOf I read noAnswers (loopedWith child.description) [instanced, own]).atRound own
         round)
       (start.carried carriedClaim) looped 1 [] [] [] [] [(child.description, [.parameter 0])]
-      [instanced, own] rfl rfl (by simp)
+      [instanced, own] rfl rfl rfl
       0 [.index 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] child [.parameter 0]
       [instanced] [round] (fun held => held.2) (claim, held) rfl (sized_parameters [instanced])
       (by
-        rw [signed]
-        show List.mapM (sized [own, 0, 1] [round, own - round - 1])
-          [Size.index 0, Size.parameter (1 + 0), Size.parameter (1 + 1)] = .ok [round, 0, 1]
-        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter, Size.eval_index, indexLive]
-        rfl)
-      (by
         show List.mapM (sized [own] [round, own - round - 1]) [Size.index 0] = .ok [round]
         simp [sized_eq, Size.eval_index, indexShown])
-      (by rw [signed]; rfl) (by rw [signed]; rfl) rfl (fits round below).1
+      rfl
+      (by rw [signed]; rfl) (by rw [signed]; rfl) (by rw [signed]; rfl) rfl (fits round below).1
       fun path packet reached => ((fits round below).2 held invariant path packet reached).1
   · intro round held path packet below invariant reached
     exact ⟨outputOf packet, rfl, rfl, rfl,

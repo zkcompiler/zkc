@@ -21,10 +21,13 @@ A linked child gives the first and the third of these by the link alone, with th
 variable (`FollowsAt.linked`): the call at the place of a linked description is the linked
 child's run for the roles below (`LocalPlace.call_filled`, `protocolRuns_at`), and the reader's
 child is the linked child's decision (`linkedDecisions_at`); so the part is the child's detailed
-interaction (`Exported.detailed`). What is left is about the two signatures and the parent's own frame: the
-roles below are the child's public verifiers, the sizes of the call with the addresses of the
-players are the child's sizes and the addresses `0, 1, …`, and the values named are the claim
-and no witness.
+interaction (`Exported.detailed`). What is left is about the two signatures and the parent's
+own frame: the players are roles of the parent, the roles below are the child's public
+verifiers, and the values named are the claim and no witness; and about the child, that its
+public verifiers run at the addresses of the players as at `0, 1, …`, which is so as written
+where the call names the child's roles in order, and otherwise is closed level by level of the
+child's tree (`Quod.Datum.ResolvedDescription.run_moved`). The place keeps the addresses apart
+from the naturals, so the live group and the reader size the call at the same naturals.
 -/
 
 namespace Demonstrandum.Source
@@ -37,18 +40,32 @@ variable {v : Vocabulary} {I : Interpretation v} {Message : Type} {Before : Type
 
 /-! ## The link -/
 
+/-- The players of a call that are roles of a description at the addresses `0, 1, …` have
+themselves as their addresses. -/
+theorem addresses_range (roles : Nat) : (players : List Nat) →
+    players.all (· < roles) = true → players.mapM ((List.range roles)[·]?) = some players
+  | [], _ => rfl
+  | player :: rest, within => by
+    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at within
+    simp [List.mapM_cons, List.getElem?_range within.1, addresses_range roles rest within.2]
+
 /-- A call at a place is what fills the child's place, at the sizes of the call followed by the
 addresses of its players, and at the values named. -/
 theorem LocalPlace.call_filled (place : LocalPlace I) (indices : List Nat)
     (held : List (Val I.carrier)) (protocol : Nat) (naturals : List Size)
-    (players arguments : List Nat) (filler : Meaning I) (sizes : List Nat)
+    (players arguments : List Nat) (filler : Meaning I) (sizes addresses : List Nat)
     (values : List (Val I.carrier)) (filled : place.child protocol players = some filler)
-    (sizedHere : (naturals ++ players.map (Size.parameter <| place.addresses + ·)).mapM
-        (sized place.naturals indices) = .ok sizes)
+    (sizedHere : naturals.mapM (sized place.naturals indices) = .ok sizes)
+    (addressed : players.mapM (place.addresses[·]?) = some addresses)
     (found : valuesAt held arguments = some values) :
-    place.call indices held protocol naturals players arguments = filler sizes values := by
-  simp only [LocalPlace.call, callMeaning, filled, Option.toList, List.getElem?_cons_zero,
-    sizedHere, found, inScope, bind, Except.bind, pure, Except.pure]
+    place.call indices held protocol naturals players arguments =
+      filler (sizes ++ addresses) values := by
+  have all : (naturals ++ addresses.map Size.literal).mapM (sized place.naturals indices) =
+      .ok (sizes ++ addresses) := by
+    rw [List.mapM_append, sizedHere, sized_literals]
+    rfl
+  simp only [LocalPlace.call, addressed, callMeaning, filled, Option.toList,
+    List.getElem?_cons_zero, all, found, inScope, bind, Except.bind, pure, Except.pure]
 
 /-- The run that links a child at a position: the child's run, its leading sizes first. -/
 theorem protocolRuns_at (own : List Nat) :
@@ -182,11 +199,13 @@ theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
 
 /-- **A call of a linked child follows the child's detailed interaction**, with the child a
 variable. The steps stand at the place and the bench of the parent, at any public naturals in
-scope. Of the two signatures and the parent's frame: the roles of the child that the parent's
-public verifiers play are the child's public verifiers; the sizes of the call with the addresses
-of its players are the child's sizes and the addresses of its roles in order; the values named
-are the claim and no witness. Of the child: a packet reached has as many results as the call
-keeps, and at a reached acceptance the output is the packet's. -/
+scope. Of the two signatures and the parent's frame: the players are roles of the parent; the
+roles of the child that the parent's public verifiers play are the child's public verifiers; the
+values named are the claim and no witness. Of the child: its public verifiers run at the
+players as at the addresses `0, 1, …`, which is so as written where the call names the child's
+roles in order; a packet reached has as many results as the call keeps, and at a reached
+acceptance the output is the packet's. The live group and the reader size the call at the same
+naturals, since a place keeps the addresses apart. -/
 theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
     (source : Description) (own : Nat) (families : List Ty) (bindings : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
@@ -195,7 +214,7 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
       source.signature.verifiers (given ++ List.range source.signature.roles.length))
     (benched : site.bench =
       benchOf I (.mk source own families bindings slots packages protocols) given)
-    (fits : own ≤ given.length)
+    (counted : given.length = own + source.signature.naturals)
     (protocol : Nat) (naturals : List Size) (players : List Nat) (claimAt : Nat)
     (witnesses : List Nat) (played : List Bool) (output wire : Ty) (results : List Ty)
     (readerPlayers : List Nat) (shownAt : Nat) (readerWitnesses : List Nat)
@@ -204,12 +223,15 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
     (claim : Before → Val I.carrier) (frame : Before)
     (linked : protocols[protocol]? = some (child.description, leading))
     (leads : leading.mapM (sized (given.take own) []) = .ok leadingSizes)
-    (sizedLive : (naturals ++ players.map (Size.parameter <| source.signature.naturals + ·)).mapM
-        (sized ((given ++ List.range source.signature.roles.length).drop own) site.indices) =
-      .ok (sizes ++ List.range child.description.source.signature.roles.length))
-    (sizedShown : naturals.mapM (sized (given.drop own) site.indices) = .ok sizes)
+    (sizedHere : naturals.mapM (sized (given.drop own) site.indices) = .ok sizes)
+    (roles : players.all (· < source.signature.roles.length) = true)
     (below : groupBelow source.signature.verifiers players =
       child.description.source.signature.verifiers)
+    (moved : child.description.run I child.description.source.signature.verifiers
+        (leadingSizes ++ (sizes ++ players)) =
+      child.description.run I child.description.source.signature.verifiers
+        (leadingSizes ++
+          (sizes ++ List.range child.description.source.signature.roles.length)))
     (named : valuesAt (first.live frame) (claimAt :: witnesses) =
       some (claim frame :: child.description.source.signature.verifiers.map fun _ => .tuple []))
     (argument : (first.shown frame)[shownAt]? = some (claim frame))
@@ -228,27 +250,38 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
       ((child.detailed I site.read site.answers (leadingSizes ++ sizes)).inFrame claim
         fun frame packet _ => (frame, packet))
       (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) frame := by
+  have fits : own ≤ given.length := by omega
   have taken : (given ++ List.range source.signature.roles.length).take own = given.take own :=
     List.take_append_of_le_length fits
+  have dropped : (given ++ List.range source.signature.roles.length).drop own =
+      given.drop own ++ List.range source.signature.roles.length :=
+    List.drop_append_of_le_length fits
+  have held : (given.drop own).length = source.signature.naturals := by
+    rw [List.length_drop]
+    omega
+  have live : site.place.naturals = given.drop own := by
+    rw [placed]
+    simp only [placeOf, dropped, List.take_left' held]
+  have addresses : site.place.addresses = List.range source.signature.roles.length := by
+    rw [placed]
+    simp only [placeOf, dropped, List.drop_left' held]
   refine FollowsAt.call site first protocol naturals players claimAt witnesses played output wire
     results readerPlayers shownAt readerWitnesses readerPlayed readerOutput readerWire
     readerResults _ claim frame selected ?_ shaped
     (fun given claim transcript =>
       linkedDecision I child.description (leadingSizes ++ given) claim transcript) sizes ?_
-    (by rw [benched]; exact sizedShown) argument (fun _ _ => Iff.rfl)
+    (by rw [benched]; exact sizedHere) argument (fun _ _ => Iff.rfl)
   · rw [LocalPlace.call_filled site.place site.indices (first.live frame) protocol naturals
       players (claimAt :: witnesses)
       (fun given values => child.description.run I (groupBelow source.signature.verifiers players)
         (leadingSizes ++ given) values)
-      (sizes ++ List.range child.description.source.signature.roles.length) _ ?_ ?_
-      named]
-    · simp only [Exported.detailed, below, List.append_assoc]
+      sizes players _ ?_ (by rw [live]; exact sizedHere)
+      (by rw [addresses]; exact addresses_range _ players roles) named]
+    · simp only [Exported.detailed, below, moved, List.append_assoc]
     · rw [placed]
       simp only [placeOf, taken,
         protocolRuns_at (I := I) (given.take own) protocols protocol child.description leading
           leadingSizes linked leads, Option.map_some]
-    · rw [placed]
-      exact sizedLive
   · rw [benched]
     exact linkedDecisions_at (I := I) (given.take own) protocols protocol child.description
       leading leadingSizes linked leads

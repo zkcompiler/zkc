@@ -27,7 +27,9 @@ meaning of the group's view, where a call is the meaning of the child for the ro
 that the group plays. It is given the naturals of the description and then the address of each
 role, the claim and the witnesses of the group's roles; it gives the transcript, the output
 claim and the results of the group's roles. Where the naturals or the values are not as many
-as the description declares, it ends with a fault.
+as the description declares, it ends with a fault. The place of a run (`LocalPlace`) keeps the
+addresses apart from the naturals: a size, a type and an expression are read at the naturals
+alone, as typing scopes them, and only a private send and a call read an address.
 
 The live code that projection gives for a group is a fold of the same view
 (`Quod.Datum.View.programBody`). That its meaning is this one is
@@ -62,10 +64,10 @@ structure LocalPlace (I : Interpretation vocabulary) where
   /-- What fills the place of a child: the meaning of the protocol at a slot, for the players
   that a call names. -/
   child : Nat → List Nat → Option (Meaning I)
-  /-- The naturals of the run: the description's and then the address of each role. -/
+  /-- The naturals of the description. -/
   naturals : List Nat
-  /-- The natural that is the address of role 0. -/
-  addresses : Nat
+  /-- The address of each role, which only a private send and a call read. -/
+  addresses : List Nat
 
 /-- The value of an action at the values that a group holds. -/
 def LocalPlace.action (place : LocalPlace I) (indices : List Nat) (held : List (Val I.carrier)) :
@@ -81,18 +83,26 @@ def LocalPlace.operation (place : LocalPlace I) (indices : List Nat) (held : Lis
     Process I (Val I.carrier) :=
   evalOperation I place.environment place.naturals indices held key statics arguments
 
-/-- The channel between two roles: their addresses and the type of what is sent. -/
-def LocalPlace.channel (place : LocalPlace I) (sender receiver : Nat) (type : Ty) : StaticArgs :=
-  ⟨[.parameter (place.addresses + sender), .parameter (place.addresses + receiver)], [type]⟩
+/-- The channel between two roles: their addresses and the type of what is sent. None where
+one of the two is no role of the description. -/
+def LocalPlace.channel (place : LocalPlace I) (sender receiver : Nat) (type : Ty) :
+    Option StaticArgs := do
+  let origin ← place.addresses[sender]?
+  let target ← place.addresses[receiver]?
+  pure ⟨[.literal origin, .literal target], [type]⟩
 
-/-- The call of a child at naturals, players and values of the group. -/
+/-- The call of a child at naturals, players and values of the group: the child is given the
+naturals of the call and then the addresses of the players. A fault where a player is no role of
+the description. -/
 def LocalPlace.call (place : LocalPlace I) (indices : List Nat) (held : List (Val I.carrier))
     (protocol : Nat) (naturals : List Size) (players arguments : List Nat) :
     Process I (Val I.carrier) :=
-  callMeaning
-    { place.environment with slots := (place.child protocol players).toList }
-    place.naturals indices held 0
-    (naturals ++ players.map (.parameter <| place.addresses + ·)) arguments
+  match players.mapM (place.addresses[·]?) with
+  | some chosen =>
+    callMeaning
+      { place.environment with slots := (place.child protocol players).toList }
+      place.naturals indices held 0 (naturals ++ chosen.map .literal) arguments
+  | none => exit .fault
 
 /-- A group's values after a step, the latest first, and what the step put on the wire, in
 order. -/
@@ -135,11 +145,13 @@ def Local.run (place : LocalPlace I) :
     (fun handle => (handle :: held, [handle])) <$>
       place.operation indices held (.ofKind kind .send) statics [payload]
   | .sendTo sender receiver type value, indices, held =>
-    place.operation indices held Core.sendTo.key (place.channel sender receiver type) [value]
-      >>= fun _ => (fun sent => (sent :: held, [])) <$> orEnd (inScope held[value]?)
+    orEnd (inScope (place.channel sender receiver type)) >>= fun channel =>
+      place.operation indices held Core.sendTo.key channel [value]
+        >>= fun _ => (fun sent => (sent :: held, [])) <$> orEnd (inScope held[value]?)
   | .receiveFrom sender receiver type, indices, held =>
-    (fun value => (value :: held, [])) <$>
-      place.operation indices held Core.receiveFrom.key (place.channel sender receiver type) []
+    orEnd (inScope (place.channel sender receiver type)) >>= fun channel =>
+      (fun value => (value :: held, [])) <$>
+        place.operation indices held Core.receiveFrom.key channel []
   | .pass value, _, held =>
     (fun passed => (passed :: held, [])) <$> orEnd (inScope held[value]?)
   | .shared action, indices, held =>
@@ -229,8 +241,9 @@ def View.run (place : LocalPlace I) (view : View)
 mutual
 
 /-- **The meaning of a linked description for a group of its roles**: the meaning of the
-group's view at the description's naturals and the addresses of its roles, where a call is the
-meaning of the child for the roles of the child that the group plays. A fault where the
+group's view at the description's naturals and the addresses of its roles, which it is given
+after the naturals and keeps apart from them, where a call is the meaning of the child for the
+roles of the child that the group plays. A fault where the
 description has no view for the group, and where the naturals or the values are not as many as
 it declares. -/
 def ResolvedDescription.run (I : Interpretation vocabulary) :
@@ -252,8 +265,8 @@ def ResolvedDescription.run (I : Interpretation vocabulary) :
               child := fun protocol players =>
                 (protocolRuns I (given.take own) protocols)[protocol]?.map
                   (· (groupBelow group players))
-              naturals := given.drop own
-              addresses := source.signature.naturals }
+              naturals := (given.drop own).take source.signature.naturals
+              addresses := (given.drop own).drop source.signature.naturals }
             values
         else exit .fault
       else exit .fault
@@ -323,7 +336,10 @@ at the slot that the code of a call names.
 HOLE(source.program): the induction over the steps of a local description in an open scope,
 with the code's values and the group's related by the code's scope
 (`Quod.Datum.CodeScope`), the calls so far filled by the children's meanings for the groups
-below, and over the tree of a linked description. -/
+below, and over the tree of a linked description. The code reads its sizes, types and
+expressions at the naturals followed by the addresses of the roles, and the description at the
+naturals alone: the induction also owes that a step of a typed view reads no natural past those
+that the description declares. -/
 theorem ResolvedDescription.program_run {root : ResolvedDescription}
     {group : List Nat} {program : Resolved}
     (projected : root.program? vocabulary (.live group) = some program)

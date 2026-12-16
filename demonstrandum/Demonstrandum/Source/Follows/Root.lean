@@ -30,7 +30,8 @@ variable {v : Vocabulary}
 
 variable (I : Interpretation v) in
 /-- Where a linked description runs for a group, at the naturals that it is given: the
-instance's, the description's own and the address of each role. -/
+instance's, the description's own and the address of each role, which the place keeps apart
+from the naturals. -/
 def placeOf : ResolvedDescription → List Nat → List Nat → LocalPlace I
   | .mk source own families _ slots packages protocols, group, given =>
     { environment :=
@@ -39,8 +40,8 @@ def placeOf : ResolvedDescription → List Nat → List Nat → LocalPlace I
       child := fun protocol players =>
         (protocolRuns I (given.take own) protocols)[protocol]?.map
           (· (groupBelow group players))
-      naturals := given.drop own
-      addresses := source.signature.naturals }
+      naturals := (given.drop own).take source.signature.naturals
+      addresses := (given.drop own).drop source.signature.naturals }
 
 variable (I : Interpretation v) in
 /-- Where a linked description is decided, at its naturals: the instance's and the

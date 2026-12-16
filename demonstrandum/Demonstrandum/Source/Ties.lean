@@ -320,14 +320,6 @@ theorem valuesAt_constant {α : Type} (values : List α) (item : α) :
     rw [valuesAt_cons, found position List.mem_cons_self, others]
     rfl
 
-/-- The sizes that are written as literals are their values. -/
-theorem sized_literals (naturals indices : List Nat) : (values : List Nat) →
-    (values.map Size.literal).mapM (sized naturals indices) = .ok values
-  | [] => rfl
-  | value :: rest => by
-    rw [List.map_cons, List.mapM_cons, sized_literal, sized_literals naturals indices rest]
-    rfl
-
 /-- **The code of a hearer is a call of what fills its slot**, at the naturals and then the
 positions of the roles, the claim and a unit for each witness; of what the call gives, the
 first part. -/
