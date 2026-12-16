@@ -73,6 +73,7 @@ import Demonstrandum.Statement.Scheme
 import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hearing
+import Demonstrandum.Source.Speaks
 import Demonstrandum.Source.Heard
 import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Addresses
@@ -334,13 +335,15 @@ hole. -/
 #rests_on_holes Demonstrandum.Theory.Provider.Complete DemonstrandumTests.Theory.Provider.Complete
 
 /-! A prover as a program at the wire, the chance that it does not pass a hearing with its rules
-of a sequence, of rounds and of the leaves, and the speaker of a line as the handler that
-listens, with their instances and controls: their modules rest on no hole. -/
+of a sequence, of rounds and of the leaves, the speaker of a line as the handler that listens,
+and the rules of a loop and of a call of a speaking group, with their instances and controls:
+their modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum.Theory.Speaking Demonstrandum.Theory.Speaking.Bound
   Demonstrandum.Theory.Bounds Demonstrandum.Bridge.Speaking DemonstrandumTests.Theory.Speaking
+  Demonstrandum.Source.Speaks
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

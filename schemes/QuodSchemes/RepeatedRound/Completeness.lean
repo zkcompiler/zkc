@@ -3,6 +3,7 @@ module
 public import QuodSchemes.RepeatedRound.Generated
 public import QuodSchemes.RepeatedRound.Installation
 public import QuodLibrary.Transport.Missing
+public import QuodSchemes.RepeatedRound.Speaks
 import Demonstrandum.Bridge.Coins
 
 /-!
@@ -36,6 +37,14 @@ size that is a power of two (`errorAt_complete_pow`). At the table of the scheme
 is the statement of the goal of completeness at every count and every top value that a slot
 holds (`complete_holds`).
 
+The program of the speaking group, read at the wire, passes the hearer and the decision with no
+error at a related claim and witness (`speaker_passes`): it means the run of the protocol's
+prover (`speaker_meaning`), which passes the protocol's detailed interaction
+(`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`). So against every chooser of coins
+it returns with a path that ends the hearer at a transcript that the decision accepts
+(`speaker_returns`). This is proved from the description and rests on no fact about the
+program's run; the goal below does not read it yet.
+
 SKELETON: the tie of the speaking group's program to the prover of the protocol's record of
 completeness at every count and top value (`speaker_ties`) is owed. The program that projection
 gives of the speaking group at a count that is a variable is not computed; at naturals that are
@@ -46,6 +55,7 @@ namespace QuodSchemes.RepeatedRound.Completeness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
+open QuodSchemes.RepeatedRound.Speaks
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
@@ -292,6 +302,63 @@ theorem speaker_ties [∀ type, SampleableType (CoinOf I type)] (count top : Nat
       ((Loop.repeatedComplete noAnswers count top).speak (encode I.carrier .bool stated)
         known) := by
   sorry
+
+/-! ## The speaking group's program against the hearer -/
+
+/-- The code of the speaking group is linked. -/
+theorem speakerCode_linked : speakerCode.linked vocabulary = true := by decide +kernel
+
+/-- The program of the scheme's speaking group means the run of the protocol's prover. -/
+theorem speaker_meaning (given : List Nat) (values : List (Val I.carrier)) :
+    meaning I speaker given values = repeatedLinked.run I [0] given values :=
+  (congrFun (congrFun (meaning_restrict_of_linked (I := I) speakerCode speakerCode_linked) given)
+    values).trans (ResolvedDescription.program_run (I := I) speakerCode_projected given values)
+
+/-- **The program of the scheme's speaking group passes the scheme's hearer and decision**, with
+no error, at every count and top value, at a claim and a witness that the relation relates. -/
+theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
+    (answer : QueryImpl (signature I) (OptionT ProbComp)) (count top : Nat)
+    (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
+    (related : relates I relationR [count, top]
+      [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) :
+    FailsAtMost answer uniformly
+      ((valueInteraction I hearer decision [count, top] .bool).hearing stated)
+      (simulateQ (classify I) (meaning I speaker [count, top, 0, 1]
+        [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]))
+      (fun transcript mine => wireOf mine = transcript ∧
+        (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript ())
+      0 := by
+  have held : encode I.carrier .bool stated = .bool true := holds_of_relates related
+  rw [hearing_same, speaker_meaning]
+  change FailsAtMost answer uniformly
+    (publicHearing I (decode I.carrier) repeatedLinked [count, top] (encode I.carrier .bool stated))
+    _ _ _
+  rw [publicHearing_eq, held]
+  refine ((repeated_speaks_detailed answer noAnswers count top known).map wireOf).mono ?_ le_rfl
+  rintro - transcript mine - ⟨packet, rfl, rfl, result, accepted⟩
+  refine ⟨rfl, fun rejects => ?_⟩
+  have gives := (decision_answered count top _ _).trans accepted
+  rw [held] at rejects
+  rw [rejects, answeredBy_exit] at gives
+  cases gives
+
+/-- Against every chooser of coins, the program of the scheme's speaking group returns, and the
+path that it said ends the hearer at a transcript that the decision accepts. -/
+theorem speaker_returns [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
+    (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
+    (related : relates I relationR [count, top]
+      [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known])
+    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) :
+    ∃ result path transcript,
+      (simulateQ (chooserSpeaker I choose) (meaning I speaker [count, top, 0, 1]
+        [encode I.carrier .bool stated,
+          encode I.carrier (.bounded (challengeSize top)) known])).run [] =
+        pure (result, path) ∧
+      ((valueInteraction I hearer decision [count, top] .bool).hearing stated).advance path =
+        some (.done transcript) ∧
+      (wireOf result = transcript ∧
+        (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript ()) :=
+  chooser_returns (speaker_passes _ count top stated known related) choose
 
 /-! ## The goal -/
 
