@@ -21,7 +21,7 @@ hypothesis that every coin is drawn at every seed is not carried by `decodes` th
 the library's stage at a kind of three shows the prover giving no proof where the coin misses
 (`QuodLibraryTests.Tree.Prover`). -/
 
-namespace QuodSchemesTests.OpenedEntry.Untied
+namespace QuodSchemesTests.OpenedEntry.Swapped
 
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp QuodSchemes.OpenedEntry
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
@@ -142,4 +142,4 @@ theorem swapped_fails : ¬ ∀ (tagged : List UInt8 × El L.carrier .bool)
 
 end
 
-end QuodSchemesTests.OpenedEntry.Untied
+end QuodSchemesTests.OpenedEntry.Swapped

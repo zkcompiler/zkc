@@ -49,8 +49,8 @@ def firstZero : El L.carrier witnessType :=
   fun place => if place.val = 0 then (0 : Nat) else (5 : Nat)
 
 -- The control: zero and then fives has an entry zero, so it would be a witness of the true claim
--- under the relation that some entry is zero; its honest prover is refused at the positions one
--- and zero and the natural zero.
+-- under the relation that some entry is zero; the ideal decision refuses it at the leaves of
+-- that vector, at the positions one and zero and the natural zero.
 example : ∃ place, entryOf firstZero place = 0 := ⟨⟨0, by decide⟩, rfl⟩
 example : ¬ ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts ([], true)
     (openedView ⟨1, by decide⟩ ⟨0, by decide⟩ ⟨0, by decide⟩,

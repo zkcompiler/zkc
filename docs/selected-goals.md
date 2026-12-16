@@ -322,15 +322,13 @@ committed game of the tree provider, and the goal of knowledge of the model at t
 assembly, whose extractor is code that performs no operation called on the proof, which holds
 the root and one opening and not the leaves.
 
-The record of completeness at the ideal interaction has no error
-([completeness](../schemes/QuodSchemes/OpenedEntry/Completeness.lean), `tableComplete`), in the
-form that the route of completeness through a provider takes: the honest prover commits its
-witness, the vector of zeros, and the decision gives the empty tuple at every two positions and
-natural. It rests on the holes of projection. The route of completeness through a provider
-(`Provider.compile_spoken_passes`) applies to it at the tree provider and the scheme's names, where
-the payloads that the honest prover commits have apart handles and the decision asks each label
-within the bound; the relation that some entry is zero would admit a witness whose honest prover
-is refused ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)).
+The ideal interaction accepts a related claim with no error
+([completeness](../schemes/QuodSchemes/OpenedEntry/Completeness.lean), `ideal_accepts_related`):
+where the payload committed answers each entry of the witness, the vector of zeros, the decision
+gives the empty tuple at every two positions and natural. It rests on the hole of the decision
+that projection gives. At the scheme's table the payload is the leaves of the witness, which the
+tree provider reads back; the relation that some entry is zero would admit a witness that the
+ideal decision refuses ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)).
 
 The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)
@@ -338,16 +336,18 @@ The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is n
 (`QuodLibrary.Tree.treeComplete`), every hypothesis discharged at the scheme: the law of the
 prover's code at the generated verifier and prover, at the sizes of the law of soundness; the
 generated prover, the prover in hand around the program of the speaking group that projection
-gives, with the calling convention of the games; the record of completeness as it is; the tie of
-that program to the record's prover at every choice of coins, which rests on the program written
-out, decided equal to the projected one by the kernel, read by the steps of the interpreter and
-of the speaker at names, and on the closed form of the hearing; the one commitment of each end;
-the decision's one query at the sum of the positions; and every coin drawn at every seed, since
+gives, with the calling convention of the games; one bound of that program at the wire at names,
+that it passes the hearing at leaf payloads with no error and gives first the view of the
+transcript, at an end from which the tree provider compiles (the ideal decision accepts, the one
+commitment, and the decision's one query at the sum of the positions), which rests on the
+program written out, decided equal to the projected one by the kernel, read by the steps of the
+interpreter as a program that says the leaves and awaits three coins, and on the closed form of
+the hearing; and every coin drawn at every seed, since
 the hearing draws one block of two positions below four and a natural below the size, which a
 slot of one byte decodes at every byte. It rests on the [holes](holes.md) of the law of the
 prover's code, and the hearing and the decision that projection
 gives. The verifier in hand accepts the honest proof at the scheme's fixed test functions
-([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group whose
-transcript swaps the first position for the second, the tie fails and the verifier refuses the
-proof of the prover in hand around it
-([tests](../schemes/QuodSchemesTests/OpenedEntry/Untied.lean)).
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group that gives
+the second position in place of the first in its view, the bound fails and the verifier refuses
+the proof of the prover in hand around it
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Swapped.lean)).

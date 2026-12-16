@@ -90,7 +90,8 @@ over the hearing of wire messages and the line at its root, the comparison that 
 two services takes; the route from that verifier to the committed game of the tree provider
 takes the law as a hypothesis and rests on no other hole. One is the law of
 the tree provider's code at the prover and the verifier that its reader gives: an outcome of the
-honest run of the two at a related claim, with a speaking group tied to a prover at leaf payloads,
+honest run of the two, where the speaking group's program at the wire gives first the view of
+the transcript at which it ends,
 from a pair of caches, leaves later caches whose new cells of the line start blocks of the path
 of the compiled prover against the line's chooser at any completion of those caches, and accepts
 wherever the line's slots draw every coin of that path and the compiled interaction accepts it;

@@ -487,9 +487,9 @@ accepted with a false claim with exactly one in the size, the position asked com
 coins (at positions one and two, the entry at three), the player that commits zero, zero, zero
 and five with a true claim attaining the error of knowledge of a block exactly, the vector of
 zeros in the relation, the error of the evidence of soundness at the scheme's table below the
-bound of knowledge there, the route of completeness through the tree provider applying to the
-ideal interaction at the scheme's names, a vector with an entry zero that the relation of some entry
-zero would admit and that the ideal decision refuses, that the goal's error cannot leave out the
+bound of knowledge there, a related claim accepted by the ideal interaction at the leaves of its
+witness, a vector with an entry zero that the relation of some entry zero would admit and that
+the ideal decision refuses, that the goal's error cannot leave out the
 tree provider's loss, the honest proof of the generated prover accepted by the generated
 verifier at fixed functions, and, at a speaking group that swaps the first position for the
 second in the view that it gives, the bound failing and that prover's proof refused.
