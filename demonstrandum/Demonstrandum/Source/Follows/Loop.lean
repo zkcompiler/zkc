@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Source.Follows.Call
 public import Demonstrandum.Theory.Compose.Iterate
-import Demonstrandum.Semantics.Value
 
 /-!
 # A loop that follows the rounds of its body
