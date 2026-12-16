@@ -19,7 +19,8 @@ ends in a rejection.
 The protocol's part (`repeatedPart`) at one round hears the round and ends with its packet; at
 two rounds the second round is heard at the claim that the first round's check gives
 (`one_heard`, `two_heard`). The control: at a claim that is no Boolean the part hears a value and
-a coin and then rejects (`refused_round`).
+a coin and then rejects (`refused_round`), so no path takes the protocol to an end there
+(`refused_ends`).
 
 The decision of a round at the false claim gives whether the value said is the coin drawn, at
 the true claim true, and at a claim that is no Boolean nothing. The kernel computes the decision
@@ -141,21 +142,13 @@ theorem two_heard {Message : Type} (read : Reader L Message) (claim : Val L.carr
   erw [Hearing.map_eq_bind, roundThen_bind, roundThen_bind, roundThen_bind]
   rfl
 
-/-- A value heard and a coin drawn, and then a rejection. -/
-def refusal {Message α : Type} (read : Reader L Message) :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf L) α :=
-  .hear fun said =>
-    match read (.bounded (challengeSize 3)) said with
-    | none => .reject
-    | some _ => .coin four fun _ => .reject
-
 /-- **Control of the claim**: at a claim that is no Boolean, a round hears a value and a coin and
 then rejects, whatever follows it, since its check gives nothing there. -/
 theorem refused_round {Message α : Type} (read : Reader L Message) {claim : Val L.carrier}
     (notBool : ∀ bit, claim ≠ .bool bit)
     (after : Val L.carrier → Val L.carrier →
       Hearing Message (CoinTypeOf vocabulary) (CoinOf L) α) :
-    roundThen 3 read claim after = refusal read := by
+    roundThen 3 read claim after = roundRefusal 3 read := by
   refine congrArg Hearing.hear (funext fun message => ?_)
   cases read (.bounded (challengeSize 3)) message with
   | none => rfl
@@ -164,13 +157,27 @@ theorem refused_round {Message α : Type} (read : Reader L Message) {claim : Val
     rw [passed_faults 3 notBool]
 
 example {Message : Type} (read : Reader L Message) :
-    (repeatedPart read noAnswers 1 3).hearing five = refusal read := by
+    (repeatedPart read noAnswers 1 3).hearing five = roundRefusal 3 read := by
   rw [one_heard, refused_round read five_notBool]
   rfl
-example {Message : Type} (read : Reader L Message) :
-    (repeatedPart read noAnswers 2 3).hearing five = refusal read := by
+
+theorem two_refused {Message : Type} (read : Reader L Message) :
+    (repeatedPart read noAnswers 2 3).hearing five = roundRefusal 3 read := by
   rw [two_heard, refused_round read five_notBool]
   rfl
+
+/-- No path takes the protocol at two rounds and a claim that is no Boolean to an end: its part
+has none there, and the two are in step. -/
+theorem refused_ends (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf L))
+    (transcript : Val L.carrier) :
+    ((repeatedExport.interaction L (decode L.carrier) noAnswers [2, 3]).hearing five).advance
+      path ≠ some (.done transcript) := by
+  intro reached
+  obtain ⟨later, ended, -⟩ :=
+    ((repeated_agree (decode L.carrier) noAnswers 2 3).1 five).swap.endAt path reached
+  have refused : (roundRefusal 3 (decode L.carrier)).advance path = some (.done later) :=
+    two_refused (decode L.carrier) ▸ ended
+  exact roundRefusal_done refused
 
 /-! ## The decision -/
 

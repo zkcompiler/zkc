@@ -301,16 +301,16 @@ theorem roundHearing_blocks {Message : Type} (top : Nat) (read : Reader I Messag
 
 /-- What a round hears at a claim that is no Boolean: a value and a coin, and then a rejection,
 since the check of the round's verifier branches on the claim. -/
-def roundRefusal {Message : Type} (top : Nat) (read : Reader I Message) :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
+def roundRefusal {Message α : Type} (top : Nat) (read : Reader I Message) :
+    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α :=
   .hear fun said =>
     match read (.bounded (challengeSize top)) said with
     | none => .reject
     | some _ => .coin (challengeCoin top) fun _ => .reject
 
 /-- No path takes a round at a claim that is no Boolean to an end. -/
-theorem roundRefusal_done {Message : Type} {top : Nat} {read : Reader I Message}
-    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)} {transcript : Val I.carrier}
+theorem roundRefusal_done {Message α : Type} {top : Nat} {read : Reader I Message}
+    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)} {transcript : α}
     (found : (roundRefusal top read).advance path = some (.done transcript)) : False := by
   rcases path with _ | ⟨_ | ⟨_, _⟩, rest⟩
   · cases found

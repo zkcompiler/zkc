@@ -19,7 +19,7 @@ prover's value below the size as the witness (`inputs`).
 Read over universal values, the hearer is the hearing of the protocol's exported interaction
 (`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); it
 asks only `receive` and `coin`, ends with a verdict on every path (`only`, `total`), and has at
-most as many blocks as rounds (`atMost`, from the shape of the rounds that the protocol agrees
+most as many blocks as rounds (`atMost`, from the shape of the part that the protocol agrees
 with). A transcript that it reaches reads at the decision's parameters (`decision_reads`), and
 read as deciding, the decision gives what the decision fold of the protocol gives
 (`decision_answered`, from `decision_code`), which is what the protocol's exported interaction

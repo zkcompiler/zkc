@@ -353,7 +353,29 @@ noncomputable def loopedComplete {failure : ENNReal}
         (fun witness => witness) fun _ _ holds => holds)
     (looped_selects read instanced own child signed selects shaped supported)
 
+/-- **What the prover of the rounds says is what a round's prover says**, the child a variable:
+a test that every value of a round's prover passes, every value of the rounds' prover passes. -/
+example {failure : ENNReal} (passes : Message → Prop)
+    (complete : ∀ round, Complete (child.detailed I read noAnswers [instanced, round])
+      (fun _ packet => outputOf packet) related related failure)
+    (each : ∀ round claim witness path message,
+      (complete round).speak claim witness path = some message → passes message)
+    (claim : Val I.carrier) (witness : Witness)
+    (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) (message : Message)
+    (said : (calledRoundsComplete (childAt read instanced child) id own related selects
+      fun round _ => complete round).speak claim witness path = some message) :
+    passes message :=
+  calledRoundsComplete_speak (childAt read instanced child) id own related selects
+    (fun round _ => complete round) (fun round _ => each round) claim witness path message said
+
 end Records
+
+/-- **The rounds have at most the count of rounds times the blocks of the child**, a variable. -/
+example (blocks : Nat) (atMost : ∀ round claim,
+      ((child.detailed I read noAnswers [instanced, round]).hearing claim).blocksAtMost blocks)
+    (claim : Val I.carrier) :
+    ((loopedRounds read instanced own child).hearing claim).blocksAtMost (own * blocks) :=
+  calledRounds_blocksAtMost (childAt read instanced child) id own atMost claim
 
 /-! ## The parent at the child in hand -/
 

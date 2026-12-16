@@ -393,12 +393,13 @@ before outputs and at the top value, its second natural, with a told check of th
 its goals, the library of the transport unit alone and the assembly, and the statement over the
 assembly's registry. `Protocol` gives the round's interaction and its records of soundness and
 of completeness from its folds, the record of soundness under the unit's law of the equality of
-bytes. `Loop` splits the protocol's description into its blocks, the loop of rounds, the told
-check of the last claim and the shared output, reads the loop by the law of a loop of calls as
-the rounds of the round, each in its round's frame, and composes the protocol's export and its
-record of completeness from the round's records at every round, through the exports and the
-records of the rounds of calls and of the blocks in sequence, with the equations of their errors
-and their prover and the shape of the protocol's hearing, at most as many blocks as rounds.
+bytes. `Loop` composes the protocol from its round by the rules of what a run follows: the loop of
+calls follows the rounds of the round by the rule of a loop at the rule of a linked call, the
+protocol follows its part, the rounds, the told check of the last claim and the shared output,
+and its interaction agrees with that part by the rule of the root. It carries the round's export
+and its record of completeness across the loop and the root, with the error of a round and what
+the prover says, and gives the shape of the protocol's hearing, at most as many blocks as rounds
+and a value heard first.
 `Generated` writes out the hearer, the decision and the speaking group's program that projection
 gives and the verifier and the prover that the line's reader gives over them; `Installation`
 proves the installation of the assembly, the admission of the scheme at every count and every
