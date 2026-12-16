@@ -255,7 +255,7 @@ against the hearer and the decision, composed round by round from the bound of a
 error but where a slot misses a challenge, which no slot does at a size that is a power of two,
 and it rests on the holes of the ties between the folds and the code that projection gives and
 of the bound of a search game whose referee wins only where a run leaves a seed at which a slot
-misses; nothing about the speaking group's program is owed.
+misses, and on no hole particular to the scheme.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
 of a binary tree, the check of a path against a root in code and the law of that check, with

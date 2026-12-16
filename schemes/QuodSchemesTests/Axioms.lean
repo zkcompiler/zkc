@@ -46,7 +46,7 @@ within a ratio and the bias of a slot, which its statement at the scheme's assem
 repeated round (`complete_holds`) rests on the two holes of projection and, over the line, on
 the bound of a search game whose referee wins only where a run leaves a missing seed
 (`OracleTable.search_missing`), through the statement of completeness where a slot may miss a
-coin (`complete_of_line_missing`); nothing about the speaking group's program is owed. The
+coin (`complete_of_line_missing`), and on no hole particular to the scheme. The
 chance that a slot misses a challenge (`rare`) is proved. That the program of the speaking group
 passes the hearer and the decision with no error (`speaker_passes`, with `speaker_meaning`),
 which the goal reads, rests on the two holes of projection alone, through which the program and

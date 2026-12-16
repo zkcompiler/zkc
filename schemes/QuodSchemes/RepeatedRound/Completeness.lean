@@ -39,8 +39,8 @@ completeness is zero at every size that is a power of two (`errorAt_complete_pow
 of the scheme's assembly this is the statement of the goal of completeness at every count and
 every top value that a slot holds (`complete_holds`).
 
-Nothing about the speaking group's program is owed here. The goal rests on the two holes of
-projection, through which the program and the two folds are read, and on the bound of the
+No hole particular to the scheme remains. The goal rests on the two holes of projection, through
+which the program of the speaking group and the two folds are read, and on the bound of the
 search game over the line.
 -/
 

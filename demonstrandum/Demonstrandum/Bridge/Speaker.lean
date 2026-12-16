@@ -20,7 +20,9 @@ of a record of completeness (`SpeaksAs`) is that against every chooser of coins,
 honest run of the hearing that ends, the program says that run's path and ends there: it says
 what the record's prover says, hears its coins where the hearing draws them, and says nothing
 past the end. This is the speaker's side of what the hearer's tie to its hearing is on the
-verifier's side.
+verifier's side. The goal of completeness at the tree provider reads it; the goal over the line
+alone reads a bound of the program at the wire (`chooser_returns` in
+`Demonstrandum.Bridge.Speaking`).
 
 The bytes of a universal value (`writeUniversal`) are the bytes of the value at its type, read
 off its form (`writeValue_universal`), so the chunk of a value said does not depend on the type

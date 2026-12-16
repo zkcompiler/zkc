@@ -28,7 +28,9 @@ that path (`Speaking.said_from`).
 The own operations may be passed on unanswered, in the free monad of the own operations
 (`onward`). Where a run at a chooser of coins with no own operation answered returns, the run
 that passes the own operations on is that return: the speaker performed none
-(`Speaking.said_onward_of_some`).
+(`Speaking.said_onward_of_some`). Where a run with the coins of a chooser returns, its path
+extends the path it started from, and every coin of the extension is what the chooser gives at
+the path before it (`Speaking.said_chosen_coins`).
 -/
 
 namespace Demonstrandum

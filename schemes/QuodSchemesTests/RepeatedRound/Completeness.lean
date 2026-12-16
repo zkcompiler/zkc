@@ -90,9 +90,6 @@ theorem said_one (known : Fin (challengeSize 3))
   · kernel_rfl
   · exact absurd below (by rw [challengeSize_eq]; omega)
 
-/-- The value two, below the size four. -/
-def two : Fin (challengeSize 3) := ⟨2, by rw [challengeSize_eq]; omega⟩
-
 -- At two rounds and the size four, at the value two, the program says the value at each round
 -- and hears the coin that the chooser gives after it.
 example (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :

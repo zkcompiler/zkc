@@ -23,7 +23,8 @@ coin awaited (`classify_send`, `classify_getCoin`): these are the leaves at whic
 program meets the rules of the theory. Where the wire read off a program fails a hearing with no
 chance, with no own operation answered and at the uniform source, the program returns against
 every chooser of coins, with a path that ends the hearing at a transcript of which the bound's
-condition holds (`chooser_returns`): the form in which a line reads a perfect bound.
+condition holds, and every coin of that path is the chooser's at the path before it
+(`chooser_returns`): the form in which a line reads a perfect bound.
 -/
 
 namespace Demonstrandum

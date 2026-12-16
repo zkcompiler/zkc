@@ -425,8 +425,9 @@ the run of the protocol's prover, so read at the wire it fails the hearer and th
 no chance at a related claim, and the hearer hears only naturals below the size on the way to
 an end, which read back from their chunks. The line's reader gives the scheme a sender, whose
 speaking group takes a value below the size as its witness, which is the relation's, so the
-calling convention of the prover holds. Nothing about the speaking group's program is owed; the
-tests compute it at one round and at two, and show that it does not pass at the false claim.
+calling convention of the prover holds. No hole particular to the scheme remains: the program of
+the speaking group is read through the hole of projection, as the hearer is. The tests compute
+the program at one round and at two, and show that it does not pass at the false claim.
 The error of soundness is the queries and the
 rounds each at one in the size, at most one half where twice their number is at most the size;
 the error of completeness is the queries and the rounds each at the share of a slot that misses a
