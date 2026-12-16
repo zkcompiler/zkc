@@ -296,6 +296,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Source.Follows.Steps` | the rules of one step: a value heard and a coin drawn follow the reading of their node, a computation of every role its outcome, and a told check its condition |
 | `Demonstrandum.Source.Follows.Call` | a call follows its child, the child any part whose transcript is what its run returns; a call of a linked child follows the child's detailed interaction with the child a variable, from the link alone |
 | `Demonstrandum.Source.Follows.Loop` | a loop that reads no sequence follows the rounds of its body in turn, at a symbolic count of rounds: the body's steps are owed at the rounds below the count and at the states of an invariant, and the frame after holds the last state and the sequence of the rounds' fields |
+| `Demonstrandum.Source.Follows.CallLoop` | a loop of calls of one child that carries a claim: its part as the theory's rounds of the child in a frame, the child's export and its record of completeness carried across the loop, with the error of a position at most a round's and the failure the count of rounds times a round's, and the bound on its blocks |
 | `Demonstrandum.Source.Total` | with the law of checked code and the law that code that cannot stop never stops, the hearer's code ends with a verdict, a decision that performs nothing gives its value where it does not reject, and a transcript that a hearer reaches reads at its type |
 | `Demonstrandum.Source.Meaning` | the meaning of a local description, directly as a process at the values that a group holds, through the interpreter's own functions of a construct; the meaning of a view and of a linked description for a group of its roles, where a call is the meaning of the child for the roles of the child that the group plays; the run of a group ends with a transcript, an output and results; owed, that the live code that projection emits for a group means this |
 | `Demonstrandum.Theory.Provider` | a provider of a kind of oracle message: a commitment in place of the message, an opening phase sized by a bound on the queries of each label, a check that gives the table of answers it verified, the reading of a payload and how a commitment holds it, and the prover's side with its law; the compiled interaction, which answers the decision from the checked table and refuses a query outside it; the trivial provider, the provider of a commitment package, the sum of two providers and the lift to a larger primitive; the ideal game, the non-interactive game over a hearing of wire messages and over the compiled hearing as its instance, the committed game, the provider's game with its verdict and its theorem, and the deployed route, over an interaction of any output, of which the games read only whether it accepts |
@@ -392,12 +393,13 @@ before outputs and at the top value, its second natural, with a told check of th
 its goals, the library of the transport unit alone and the assembly, and the statement over the
 assembly's registry. `Protocol` gives the round's interaction and its records of soundness and
 of completeness from its folds, the record of soundness under the unit's law of the equality of
-bytes. `Loop` splits the protocol's description into its blocks, the loop of rounds, the told
-check of the last claim and the shared output, reads the loop by the law of a loop of calls as
-the rounds of the round, each in its round's frame, and composes the protocol's export and its
-record of completeness from the round's records at every round, through the exports and the
-records of the rounds of calls and of the blocks in sequence, with the equations of their errors
-and their prover and the shape of the protocol's hearing, at most as many blocks as rounds.
+bytes. `Loop` composes the protocol from its round by the rules of what a run follows: the loop of
+calls follows the rounds of the round by the rule of a loop at the rule of a linked call, the
+protocol follows its part, the rounds, the told check of the last claim and the shared output,
+and its interaction agrees with that part by the rule of the root. It carries the round's export
+and its record of completeness across the loop and the root, with the error of a round and what
+the prover says, and gives the shape of the protocol's hearing, at most as many blocks as rounds
+and a value heard first.
 `Generated` writes out the hearer, the decision and the speaking group's program that projection
 gives and the verifier and the prover that the line's reader gives over them; `Installation`
 proves the installation of the assembly, the admission of the scheme at every count and every

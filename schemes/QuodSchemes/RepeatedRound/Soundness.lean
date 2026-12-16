@@ -80,9 +80,9 @@ noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (same : SameB
     RoundByRound (valueInteraction I hearer decision [count, top] .bool)
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True)
       (Backward.unit _ _ _ _)
-      (fun stated => (Loop.repeatedEvidence noAnswers same count top).error
+      (fun stated => (Loop.repeatedEvidence noAnswers count top same).error
         (encode I.carrier .bool stated)) :=
-  (((Loop.repeatedEvidence noAnswers same count top).atAcceptance
+  (((Loop.repeatedEvidence noAnswers count top same).atAcceptance
       fun _ _ _ _ => ⟨(), trivial⟩).record.comap (encode I.carrier .bool)).ofInside
     (Interaction.inside_of_fewer (hearing_same count top) (accepts_fewer count top))
 
@@ -146,7 +146,7 @@ theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (sound (lineTable_installs a found line installed supplied).installation.functions.same
       count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
-    (fun stated path => Loop.repeatedEvidence_error_le noAnswers _ count top _ path)
+    (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ _ path)
     (related count top)
     (fun budget => by rw [charged]; exact stated count top budget)
 

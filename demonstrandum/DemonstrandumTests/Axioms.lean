@@ -80,6 +80,7 @@ import Demonstrandum.Source.Follows.Root
 import Demonstrandum.Source.Follows.Steps
 import Demonstrandum.Source.Follows.Call
 import Demonstrandum.Source.Follows.Loop
+import Demonstrandum.Source.Follows.CallLoop
 import Demonstrandum.Source.Total
 import Demonstrandum.Source.Meaning
 import Demonstrandum.Semantics.Checked.Stops

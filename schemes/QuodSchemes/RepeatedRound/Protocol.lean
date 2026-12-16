@@ -301,16 +301,16 @@ theorem roundHearing_blocks {Message : Type} (top : Nat) (read : Reader I Messag
 
 /-- What a round hears at a claim that is no Boolean: a value and a coin, and then a rejection,
 since the check of the round's verifier branches on the claim. -/
-def roundRefusal {Message : Type} (top : Nat) (read : Reader I Message) :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
+def roundRefusal {Message α : Type} (top : Nat) (read : Reader I Message) :
+    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α :=
   .hear fun said =>
     match read (.bounded (challengeSize top)) said with
     | none => .reject
     | some _ => .coin (challengeCoin top) fun _ => .reject
 
 /-- No path takes a round at a claim that is no Boolean to an end. -/
-theorem roundRefusal_done {Message : Type} {top : Nat} {read : Reader I Message}
-    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)} {transcript : Val I.carrier}
+theorem roundRefusal_done {Message α : Type} {top : Nat} {read : Reader I Message}
+    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)} {transcript : α}
     (found : (roundRefusal top read).advance path = some (.done transcript)) : False := by
   rcases path with _ | ⟨_ | ⟨_, _⟩, rest⟩
   · cases found
@@ -763,16 +763,6 @@ theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
     (roundInteraction answers top).hearing claim =
       roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
   round_hearing_passed top (decode I.carrier) claim
-
-/-- The output of a round at a transcript of two values is what its check gives of the claim and
-the two, where it gives a value. -/
-theorem roundOutput_passed (answers : QueryImpl (Asks I) Id) {top : Nat}
-    {claim said drawn next : Val I.carrier} (gives : passed top claim said drawn = some next) :
-    roundOutput answers top claim (.tuple [said, drawn]) = next := by
-  have decided : answeredBy I answers (linkedDecision I roundLinked [top] claim
-      (.tuple [said, drawn])) = some next := by
-    rw [round_decision, passes_answered, gives]
-  exact congrArg (·.getD default) decided
 
 /-- The interaction of a round hears the closed form at a true claim, with no law of the unit.
 -/

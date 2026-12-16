@@ -191,14 +191,12 @@ theorem value_hearing {hearing deciding : Resolved} {naturals : List Nat}
       hearingOf L (meaning L hearing naturals [encode L.carrier .bool stated]) := rfl
 
 /-- At every count of rounds but none and every top value, the hearer hears a value first: the
-first round's value. The protocol's hearing is its rounds heard in turn, the first of which hears
-the value said. -/
+first round's value (`QuodSchemes.RepeatedRound.Loop.repeated_hears`). -/
 theorem hearer_hears (count top : Nat) (stated : El L.carrier .bool) :
     ∃ next, (valueInteraction L hearer decision [count + 1, top] .bool).hearing stated =
       .hear next := by
-  rw [Generated.hearing_same, Loop.repeated_hearing_inTurn, Loop.inTurn_hearing,
-    Loop.roundsHearing, roundThen]
-  exact ⟨_, rfl⟩
+  rw [Generated.hearing_same]
+  exact Loop.repeated_hears _ noAnswers count top _
 
 /-- A process that asks only `receive` and `coin`, whose hearing hears a value first, performs a
 `receive` first. -/

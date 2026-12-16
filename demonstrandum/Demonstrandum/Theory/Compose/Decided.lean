@@ -35,6 +35,12 @@ the claim and the path, the prover and the error stay and the witness carried is
 the function, since the honest run ends only at ends that its path reaches. Both rules read
 only the accepted ends: an output relation that some value meets and no accepted end gives
 cannot be dropped, and an export that dropped it may be false.
+
+**Another input relation.** A record composed of parts carries the witnesses of its parts side
+by side. An export changes its input relation forward (`Export.changeInput`), where a witness of
+the old relation gives one of the new through a function of the claim, and a record of
+completeness changes it backward (`Complete.changeInput`); the first backward map alone reads
+through the function (`Backward.changeFirst_along`).
 -/
 
 namespace Demonstrandum
@@ -220,6 +226,73 @@ theorem Complete.changeOutput_speak_carry {read : Claim → Transcript → Outpu
       ∀ claim witness path, (complete.changeOutput change gives).carry claim witness path =
         (complete.carry claim witness path).map (change claim path) :=
   ⟨rfl, fun _ _ _ => rfl⟩
+
+/-! ## Another input relation -/
+
+/-- The backward maps with another witness of the claim: the witness that the first map gives is
+taken through a function of the claim; every step and the last are the same. -/
+def Backward.changeFirst {Candidate Other : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (change : Claim → Witness → Other) :
+    Backward Message CoinType Coin Claim Output Other OutputWitness Candidate where
+  step := back.step
+  first claim candidate := (back.first claim candidate).map (change claim)
+  last := back.last
+
+omit [DecidableEq CoinType] [∀ type, SampleableType (Coin type)] in
+/-- Along every segment the backward maps with another witness of the claim are the same: the
+start is not on a segment. -/
+theorem Backward.changeFirst_along {Candidate Other : Type}
+    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
+    (change : Claim → Witness → Other) (claim : Claim) :
+    ∀ (before segment : Path Message CoinType Coin) (candidate : Candidate),
+      (back.changeFirst change).along claim before segment candidate =
+        back.along claim before segment candidate
+  | _, [], _ => rfl
+  | before, step :: rest, candidate => by
+    rw [Backward.along, Backward.along,
+      Backward.changeFirst_along back change claim (before ++ [step]) rest candidate]
+    rfl
+
+/-- **An export at another input relation.** Where a witness of the claim gives, through a
+function of the claim, a witness of the other relation, the export gives one at the other
+relation: the same candidates, predicate and error, and at the start the witness taken through
+the function. -/
+def Export.changeInput {Other : Type} {relationOther : Claim → Other → Prop}
+    (evidence : Export interaction relationIn relationOut) (change : Claim → Witness → Other)
+    (gives : ∀ claim witness, relationIn claim witness →
+      relationOther claim (change claim witness)) :
+    Export interaction relationOther relationOut where
+  Candidate := evidence.Candidate
+  back := evidence.back.changeFirst change
+  error := evidence.error
+  record := {
+    holds := evidence.record.holds
+    start := fun claim candidate held => by
+      obtain ⟨witness, found, related⟩ := evidence.record.start claim candidate held
+      exact ⟨change claim witness, by simp only [Backward.changeFirst, found, Option.map_some],
+        gives claim witness related⟩
+    heard := evidence.record.heard
+    finish := evidence.record.finish
+    bound := fun claim path hearing reached atCoin => by
+      simp only [Backward.changeFirst_along]
+      exact evidence.record.bound claim path hearing reached atCoin }
+
+/-- **A record of completeness at another input relation.** Where a witness of the other
+relation gives, through a function of the claim, a witness of this one, the record gives one at
+the other relation: the prover and the witness carried are the record's at the witness taken
+through the function, and the error is the same. -/
+def Complete.changeInput {read : Claim → Transcript → Output} {failure : ENNReal} {Other : Type}
+    {relationOther : Claim → Other → Prop}
+    (complete : Complete interaction read relationIn relationOut failure)
+    (change : Claim → Other → Witness)
+    (gives : ∀ claim witness, relationOther claim witness →
+      relationIn claim (change claim witness)) :
+    Complete interaction read relationOther relationOut failure where
+  speak claim witness := complete.speak claim (change claim witness)
+  carry claim witness := complete.carry claim (change claim witness)
+  fails claim witness related :=
+    complete.fails claim (change claim witness) (gives claim witness related)
 
 end
 

@@ -155,10 +155,19 @@ theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permitsWithin
       (· = challengeCoin top) 1 0 := by
   rw [hearing_same]
-  refine ((Loop.repeated_agree noAnswers count top).1 _).permitsWithin ?_
+  refine ((Loop.repeated_agree _ noAnswers count top).1 _).permitsWithin ?_
+  have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
+      (encode I.carrier .bool stated)).permitsWithin (· = challengeCoin top) 1 0 := by
+    unfold Loop.roundsPart
+    rw [calledRounds_eq]
+    exact Interaction.iterate_permitsWithin
+      (fun _ (held : Val I.carrier × Val I.carrier) =>
+        ((Exported.interaction_agree_detailed (decode I.carrier) noAnswers roundExport
+          [top]).2 held.2).permitsWithin (round_permits top held.2)) count 0 _
   exact Hearing.permitsWithin_bind
-    (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _
-    (Interaction.iterate_permitsWithin (fun _ start => round_permits top start) count 0 _)
+    (fun _ => Hearing.permitsWithin_map _ (Hearing.done (Val.tuple [])) trivial) _
+    (Hearing.permitsWithin_bind
+      (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _ rounds)
 
 /-- That a seed misses a challenge: the first slot of its one block does not decode as a value
 below the size. -/
