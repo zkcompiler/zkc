@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Compose.Complete
+public import Demonstrandum.Theory.Compose.Seq
 public import Demonstrandum.Theory.Transport.Slots
 import VCVio.EvalDist.ProbabilityBounds
 
@@ -22,9 +22,7 @@ that one path reaches are related (`InStep.endAt`); the two together give it bac
 one of at most a number of blocks has at most that number (`InStep.blocksAtMost`), and one in step
 with one that a profile permits is permitted (`InStep.permitsWithin`), a path of the second
 reaches a process in step with the one that the path reaches in the first (`InStep.follow`),
-the coins of a block have the same law on both (`InStep.block_prEvent`), and an honest run of
-one prover is as likely to fail on one as on the other, where a failing end of the second gives
-a failing end of the first at the end that the same path reaches (`InStep.honest_le`).
+and the coins of a block have the same law on both (`InStep.block_prEvent`).
 -/
 
 namespace Demonstrandum
@@ -302,40 +300,6 @@ theorem Hearing.InStep.block_prEvent (inStep : Hearing.InStep related hearing ot
   have shapes := congrArg (fun forgotten : Hearing Message CoinType Coin Unit =>
     Pr{let drawn ← forgotten.block}[event drawn.1]) inStep.shape_eq
   simpa only [Hearing.shape, Hearing.block_map, prEvent_map] using shapes
-
-/-- **An honest run on two hearings in step**: a prover fails on the second no more often than
-on the first, where a prover that gives up on the second gives up on the first and a failing end
-of the second is failing at the end that the same path reaches in the first. -/
-theorem Hearing.InStep.honest_le [DecidableEq CoinType]
-    (inStep : Hearing.InStep related hearing other) (speak : Path Message CoinType Coin → Option Message)
-    (before : Option (Path Message CoinType Coin × Transcript) → Prop)
-    (after : Option (Path Message CoinType Coin × Later) → Prop)
-    (quit : after none → before none)
-    (transfer : ∀ path transcript later, hearing.advance path = some (.done transcript) →
-      other.advance path = some (.done later) → related transcript later →
-        after (some (path, later)) → before (some (path, transcript))) :
-    Pr{let ended ← other.honest speak}[after ended] ≤
-      Pr{let ended ← hearing.honest speak}[before ended] := by
-  let failing : Option (Path Message CoinType Coin × Unit) → Prop
-    | none => before none
-    | some (path, _) => ∃ transcript, hearing.advance path = some (.done transcript) ∧
-        before (some (path, transcript))
-  refine le_trans (b := Pr{let ended ← other.shape.honest speak}[failing ended]) ?_ ?_
-  · rw [Hearing.shape, Hearing.honest_map, prEvent_map]
-    refine prEvent_mono_of_support _ _ _ fun ended inside failed => ?_
-    rcases ended with _ | ⟨path, later⟩
-    · exact quit failed
-    · have found := Hearing.honest_reaches _ _ _ _ inside
-      obtain ⟨transcript, reached, holds⟩ := inStep.endAt path found
-      exact ⟨transcript, reached, transfer path transcript later reached found holds failed⟩
-  · rw [← inStep.shape_eq, Hearing.shape, Hearing.honest_map, prEvent_map]
-    refine prEvent_mono_of_support _ _ _ fun ended inside failed => ?_
-    rcases ended with _ | ⟨path, transcript⟩
-    · exact failed
-    · obtain ⟨_, atEnd, fails⟩ := failed
-      rw [Hearing.honest_reaches _ _ _ _ inside] at atEnd
-      cases atEnd
-      exact fails
 
 end Laws
 

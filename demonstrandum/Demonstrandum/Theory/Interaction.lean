@@ -39,9 +39,10 @@ Soundness is the instance whose witness is a unit.
 
 SKELETON: real. Owed:
 
-- The prover's side. An interaction here is what the verifier hears and whether it accepts,
-  so completeness and zero knowledge have no notion over it: they need the honest prover's
-  process and, for zero knowledge, the view that a simulator is compared with.
+- Zero knowledge. An interaction here is what the verifier hears and whether it accepts; the
+  prover is a program at the wire beside it (`Demonstrandum.Theory.Speaking`), over which
+  completeness is stated. Zero knowledge has no notion yet: it needs the view that a simulator
+  is compared with.
 - The reading of a description's call as two interactions in sequence
   (`Demonstrandum.Theory.Compose.Seq`). Until then a lemma about a called description is not
   used in its caller.
@@ -292,196 +293,11 @@ def Hearing.HearsFirst {Message CoinType : Type} {Coin : CoinType → Type} {α 
   | .coin _ _ => False
   | _ => True
 
-/-! ## A hearing process run with a speaker
+/-! ## Values heard in turn -/
 
-A hearing process run with a speaker and a chooser of coins (`Hearing.spoken`) hears at each
-value what the speaker says at the path so far, and draws at each coin what the chooser gives.
-With its path (`Hearing.spokenPath`) the run carries the step from one process to the next: a
-process followed by another runs the other from the path at which the first ended
-(`Hearing.spoken_bind_spokenPath`), two speakers that agree wherever the process has not ended
-run it alike (`Hearing.spokenPath_congr`), and after that path the process has ended
-(`Hearing.after_spokenPath`). A number of values heard in turn (`hearList`) and lists of them
-(`hearEach`), run with a speaker that says the item at the length of the path so far, hear those
-items. -/
+section HeardInTurn
 
-section Spoken
-
-variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Later : Type}
-
-/-- A hearing process run with a speaker and a chooser of coins: at a heard value the value
-that the speaker says at the path so far, and at a coin the coin that the chooser gives. None
-where the speaker has nothing to say or the process rejects. `before` is the path so far. -/
-def Hearing.spoken (speak : Path Message CoinType Coin → Option Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
-    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin → Option Transcript
-  | .done transcript, _ => some transcript
-  | .reject, _ => none
-  | .hear next, before =>
-    match speak before with
-    | some message => (next message).spoken speak choose (before ++ [.heard message])
-    | none => none
-  | .coin type next, before =>
-    (next (choose before type)).spoken speak choose (before ++ [.coin type (choose before type)])
-
-/-- Where a path runs a hearing process to its end, the transcript and the rest of the path
-after the end; none where the path leaves the process or stops before its end. -/
-def Hearing.after [DecidableEq CoinType] :
-    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin →
-      Option (Transcript × Path Message CoinType Coin)
-  | .done transcript, rest => some (transcript, rest)
-  | .hear next, .heard message :: rest => (next message).after rest
-  | .coin type next, .coin said value :: rest =>
-    if same : said = type then (next (same ▸ value)).after rest else none
-  | _, _ => none
-
-/-- A hearing process run with a speaker and a chooser of coins, with its path: the path so far
-and then what the process heard and drew, at its end, and the transcript. -/
-def Hearing.spokenPath (speak : Path Message CoinType Coin → Option Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
-    Hearing Message CoinType Coin Transcript → Path Message CoinType Coin →
-      Option (Path Message CoinType Coin × Transcript)
-  | .done transcript, before => some (before, transcript)
-  | .reject, _ => none
-  | .hear next, before =>
-    match speak before with
-    | some message => (next message).spokenPath speak choose (before ++ [.heard message])
-    | none => none
-  | .coin type next, before =>
-    (next (choose before type)).spokenPath speak choose
-      (before ++ [.coin type (choose before type)])
-
-section Laws
-
-variable (speak : Path Message CoinType Coin → Option Message)
-  (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
-
-/-- The run of a hearing process is its run with its path, without the path. -/
-theorem Hearing.spoken_eq_spokenPath :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      hearing.spoken speak choose before = (hearing.spokenPath speak choose before).map Prod.snd
-  | .done _, _ => rfl
-  | .reject, _ => rfl
-  | .hear next, before => by
-    simp only [Hearing.spoken, Hearing.spokenPath]
-    cases speak before with
-    | none => rfl
-    | some message => exact Hearing.spoken_eq_spokenPath (next message) _
-  | .coin type next, before => by
-    simp only [Hearing.spoken, Hearing.spokenPath]
-    exact Hearing.spoken_eq_spokenPath (next _) _
-
-/-- A hearing process mapped, run with a speaker and a chooser, is the run mapped. -/
-theorem Hearing.spoken_map (change : Transcript → Later) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      (hearing.map change).spoken speak choose before =
-        (hearing.spoken speak choose before).map change
-  | .done _, _ => rfl
-  | .reject, _ => rfl
-  | .hear next, before => by
-    simp only [Hearing.map, Hearing.spoken]
-    cases speak before with
-    | none => rfl
-    | some message => exact Hearing.spoken_map change (next message) _
-  | .coin type next, before => by
-    simp only [Hearing.map, Hearing.spoken]
-    exact Hearing.spoken_map change (next _) _
-
-/-- A hearing process followed by another, run with a speaker and a chooser: the other one at
-the transcript of the first, from the path at its end. -/
-theorem Hearing.spoken_bind_spokenPath (after : Transcript → Hearing Message CoinType Coin Later) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      (hearing.bind after).spoken speak choose before =
-        match hearing.spokenPath speak choose before with
-        | some (path, transcript) => (after transcript).spoken speak choose path
-        | none => none
-  | .done _, _ => rfl
-  | .reject, _ => rfl
-  | .hear next, before => by
-    simp only [Hearing.bind, Hearing.spoken, Hearing.spokenPath]
-    cases speak before with
-    | none => rfl
-    | some message => exact Hearing.spoken_bind_spokenPath after (next message) _
-  | .coin type next, before => by
-    simp only [Hearing.bind, Hearing.spoken, Hearing.spokenPath]
-    exact Hearing.spoken_bind_spokenPath after (next _) _
-
-/-- A run from a path is the run from the rest of it, with the speaker and the chooser told the
-start. -/
-theorem Hearing.spoken_shift (start : Path Message CoinType Coin) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      hearing.spoken speak choose (start ++ before) =
-        hearing.spoken (fun path => speak (start ++ path)) (fun path => choose (start ++ path))
-          before
-  | .done _, _ => rfl
-  | .reject, _ => rfl
-  | .hear next, before => by
-    simp only [Hearing.spoken]
-    cases speak (start ++ before) with
-    | none => rfl
-    | some message =>
-      dsimp only
-      rw [List.append_assoc]
-      exact Hearing.spoken_shift start (next message) _
-  | .coin type next, before => by
-    simp only [Hearing.spoken]
-    rw [List.append_assoc]
-    exact Hearing.spoken_shift start (next _) _
-
-variable [DecidableEq CoinType]
-
-/-- Two speakers that agree wherever a hearing process has not ended run it alike. `root` is
-the process from the start, and `hearing` the process after `before`. -/
-theorem Hearing.spokenPath_congr (root : Hearing Message CoinType Coin Transcript)
-    (other : Path Message CoinType Coin → Option Message)
-    (agree : ∀ path, root.after path = none → speak path = other path) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (before : Path Message CoinType Coin) →
-      (∀ rest, root.after (before ++ rest) = hearing.after rest) →
-        hearing.spokenPath speak choose before = hearing.spokenPath other choose before
-  | .done _, _, _ => rfl
-  | .reject, _, _ => rfl
-  | .hear next, before, along => by
-    have same : speak before = other before :=
-      agree before (by simpa [Hearing.after] using along [])
-    simp only [Hearing.spokenPath, same]
-    cases other before with
-    | none => rfl
-    | some message =>
-      exact Hearing.spokenPath_congr root other agree (next message) _ fun rest => by
-        rw [List.append_assoc, along]
-        simp [Hearing.after]
-  | .coin type next, before, along => by
-    simp only [Hearing.spokenPath]
-    exact Hearing.spokenPath_congr root other agree (next _) _ fun rest => by
-      rw [List.append_assoc, along]
-      simp [Hearing.after]
-
-/-- Where a run ends, the process ends after the path that it heard and drew, whatever comes
-after. -/
-theorem Hearing.after_spokenPath :
-    (hearing : Hearing Message CoinType Coin Transcript) →
-      (before path : Path Message CoinType Coin) → (transcript : Transcript) →
-      hearing.spokenPath speak choose before = some (path, transcript) →
-        ∃ own, path = before ++ own ∧ ∀ rest, hearing.after (own ++ rest) = some (transcript, rest)
-  | .done _, before, path, transcript, ended => by
-    simp only [Hearing.spokenPath, Option.some.injEq, Prod.mk.injEq] at ended
-    obtain ⟨rfl, rfl⟩ := ended
-    exact ⟨[], by simp, fun rest => by simp [Hearing.after]⟩
-  | .reject, _, _, _, ended => by simp [Hearing.spokenPath] at ended
-  | .hear next, before, path, transcript, ended => by
-    simp only [Hearing.spokenPath] at ended
-    cases said : speak before with
-    | none => simp [said] at ended
-    | some message =>
-      simp only [said] at ended
-      obtain ⟨own, rfl, ends⟩ := Hearing.after_spokenPath (next message) _ _ _ ended
-      exact ⟨.heard message :: own, by simp, fun rest => by simpa [Hearing.after] using ends rest⟩
-  | .coin type next, before, path, transcript, ended => by
-    simp only [Hearing.spokenPath] at ended
-    obtain ⟨own, rfl, ends⟩ := Hearing.after_spokenPath (next _) _ _ _ ended
-    exact ⟨.coin type (choose before type) :: own, by simp,
-      fun rest => by simpa [Hearing.after] using ends rest⟩
-
-end Laws
+variable {Message CoinType : Type} {Coin : CoinType → Type}
 
 /-- A number of values heard in turn, in order. -/
 def hearList (count : Nat) : Hearing Message CoinType Coin (List Message) :=
@@ -499,69 +315,7 @@ def hearEach (counts : List Nat) : Hearing Message CoinType Coin (List (List Mes
   counts.foldr (fun count rest => (hearList count).bind fun first => rest.map (first :: ·))
     (.done [])
 
-/-- A number of values heard from a speaker that says the item at the length of the path so
-far: the items from that length on. -/
-theorem hearList_spoken (items : List Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
-    (count : Nat) → (before : Path Message CoinType Coin) → before.length + count = items.length →
-      (hearList count).spoken (fun path => items[path.length]?) choose before =
-        some (items.drop before.length)
-  | 0, before, total => by
-    simp only [Nat.add_zero] at total
-    simp [hearList_zero, Hearing.spoken, total]
-  | count + 1, before, total => by
-    have inside : before.length < items.length := by omega
-    simp only [hearList_succ, Hearing.spoken, List.getElem?_eq_getElem inside]
-    rw [Hearing.spoken_map, hearList_spoken items choose count _ (by simp; omega),
-      List.length_append, List.length_singleton, List.drop_eq_getElem_cons inside]
-    rfl
-
-/-- A number of values heard from a speaker that says the item at the length of the path so
-far, and then another process: the other process at the items heard, after them. -/
-theorem hearList_bind_spoken (items : List Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
-    (after : List Message → Hearing Message CoinType Coin Later) :
-    (count : Nat) → (before : Path Message CoinType Coin) → count ≤ items.length - before.length →
-      ((hearList count).bind after).spoken (fun path => items[path.length]?) choose before =
-        (after ((items.drop before.length).take count)).spoken (fun path => items[path.length]?)
-          choose (before ++ ((items.drop before.length).take count).map .heard)
-  | 0, before, _ => by simp [hearList_zero, Hearing.bind]
-  | count + 1, before, total => by
-    have inside : before.length < items.length := by omega
-    simp only [hearList_succ, Hearing.bind, Hearing.spoken, List.getElem?_eq_getElem inside]
-    rw [Hearing.bind_map, hearList_bind_spoken items choose _ count _ (by simp; omega)]
-    have first : (items.drop before.length).take (count + 1) =
-        items[before.length] :: (items.drop (before.length + 1)).take count := by
-      rw [List.drop_eq_getElem_cons inside, List.take_succ_cons]
-    simp only [List.length_append, List.length_singleton, first, List.map_cons,
-      List.append_assoc, List.singleton_append]
-
-/-- Lists heard in turn from a speaker that says the item at the length of the path so far,
-where the items from there on are the lists one after another: the lists. -/
-theorem hearEach_spoken (items : List Message)
-    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type) :
-    (chunks : List (List Message)) → (before : Path Message CoinType Coin) →
-      items.drop before.length = chunks.flatten →
-      (hearEach (chunks.map List.length)).spoken (fun path => items[path.length]?) choose
-        before = some chunks
-  | [], _, _ => rfl
-  | chunk :: rest, before, rests => by
-    have total : chunk.length ≤ items.length - before.length := by
-      have := congrArg List.length rests
-      simp only [List.length_drop, List.flatten_cons, List.length_append] at this
-      omega
-    have taken : (items.drop before.length).take chunk.length = chunk := by
-      rw [rests, List.flatten_cons, List.take_left]
-    have dropped : items.drop (before ++ chunk.map Path.Step.heard).length = rest.flatten := by
-      rw [List.length_append, List.length_map, ← List.drop_drop, rests, List.flatten_cons,
-        List.drop_left]
-    change ((hearList chunk.length).bind fun first =>
-      (hearEach (rest.map List.length)).map (first :: ·)).spoken _ choose before = _
-    rw [hearList_bind_spoken items choose _ chunk.length before total, taken, Hearing.spoken_map,
-      hearEach_spoken items choose rest _ dropped]
-    rfl
-
-end Spoken
+end HeardInTurn
 
 /-! ## Bounds on the values heard -/
 

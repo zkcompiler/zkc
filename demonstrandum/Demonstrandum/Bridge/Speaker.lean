@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.LineReader
 public import Demonstrandum.Bridge.Speaking
-public import Demonstrandum.Theory.Compose.Complete
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.Interaction.Paths
@@ -15,13 +14,8 @@ import Quod.Bytes.Natural.Laws
 The prover of a scheme over a line is a program that says values and hears coins (`send` and
 `getCoin`). Run against a chooser of coins (`chooserSpeaker` in
 `Demonstrandum.Bridge.Speaking`), which gives the coin of each `getCoin` from the path so far,
-it says a path: each value it says as heard, each coin it hears as drawn. Its tie to the prover
-of a record of completeness (`SpeaksAs`) is that against every chooser of coins, along every
-honest run of the hearing that ends, the program says that run's path and ends there: it says
-what the record's prover says, hears its coins where the hearing draws them, and says nothing
-past the end. This is the speaker's side of what the hearer's tie to its hearing is on the
-verifier's side. The goal of completeness at the tree provider reads it; the goal over the line
-alone reads a bound of the program at the wire (`chooser_returns` in
+it says a path: each value it says as heard, each coin it hears as drawn. The goals of
+completeness read a bound of the program at the wire (`chooser_returns` in
 `Demonstrandum.Bridge.Speaking`).
 
 The bytes of a universal value (`writeUniversal`) are the bytes of the value at its type, read
@@ -357,16 +351,6 @@ def Path.coinsSince {Message CoinType : Type} {Coin : CoinType → Type}
 /-- The chunks of the values heard along a path. -/
 def chunksOf (profile : Nat) (path : ValuePath I) : List (List UInt8) :=
   (Path.messages path).map (writeUniversal I.formats profile)
-
-/-- **The tie of a speaking group's program to the prover of a record of completeness**: against
-every chooser of coins, wherever the hearing run with the record's prover ends, the program ends
-having said that run's path. -/
-def SpeaksAs {α Transcript : Type} (speaking : Process I α)
-    (hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript)
-    (speak : ValuePath I → Option (Val I.carrier)) : Prop :=
-  ∀ (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) path transcript,
-    hearing.spokenPath speak choose [] = some (path, transcript) →
-      ∃ result, (simulateQ (chooserSpeaker I choose) speaking).run [] = pure (result, path)
 
 /-- Every coin of a path is the draw of the line at a table of seeds: the draw of the seed of the
 cell of the chunks heard before its block, at its index in the block. -/

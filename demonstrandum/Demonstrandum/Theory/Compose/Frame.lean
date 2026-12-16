@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Compose.Inside
-public import Demonstrandum.Theory.Compose.Complete
 import VCVio.EvalDist.ProbabilityBounds
 
 /-!
@@ -16,28 +15,21 @@ frame after is the caller's part beside the output (`Interaction.inProduct`); a 
 the child's transcript too puts it in the frame.
 
 The caller still owes something on its part of the frame while the child runs. Its record in the
-frame carries the child's:
-
-- for soundness (`Export.inFrame`), the relation of the frame is what the caller owes with the
-  child's relation at the claim read off the frame, and a candidate is the caller's part beside
-  the child's candidate, which the child's backward maps take back while the caller's part is
-  kept; at the end, what the caller's output relation asks of the frame after gives what the
-  caller owed and the child's output relation, at the output read back off the frame;
-- for completeness (`Complete.inFrame`), the child's prover at the claim read off the frame, its
-  witness carried and packed with the caller's part, where what the caller owed and the child's
-  output relation give the caller's output relation of the frame after.
+frame carries the child's (`Export.inFrame`): the relation of the frame is what the caller owes
+with the child's relation at the claim read off the frame, and a candidate is the caller's part
+beside the child's candidate, which the child's backward maps take back while the caller's part
+is kept; at the end, what the caller's output relation asks of the frame after gives what the
+caller owed and the child's output relation, at the output read back off the frame.
 
 The errors are the child's at the claim read off the frame. An output of the child fixed by its
 acceptance gives a frame after fixed by the acceptance in the frame (`Interaction.inFrame_fixes`).
 
 A part whose outputs are frames is closed by its last observation (`Interaction.observed`): the
 frame that follows each transcript and what is read off it as the output.
-The last observation of a child in a frame is a put of the child (`Interaction.observed_inFrame`),
-and a put of the output that a function selects agrees with the put of the output accepted
-(`Interaction.inFrame_selected`), so the records of a child cross both.
-A record of completeness crosses the last observation (`Complete.observed`), and so does an
-export (`Export.observed`), whose last backward map takes the frame that follows the transcript
-of the path as the part's output.
+The last observation of a child in a frame is a put of the child
+(`Interaction.observed_inFrame`). An export crosses the last observation (`Export.observed`):
+its last backward map takes the frame that follows the transcript of the path as the part's
+output.
 -/
 
 namespace Demonstrandum
@@ -123,27 +115,6 @@ theorem Interaction.observed_inFrame {Read : Type}
   funext frame transcript read
   exact propext ⟨fun ⟨⟨output, accepted, _⟩, same⟩ => ⟨output, accepted, same⟩,
     fun ⟨output, accepted, same⟩ => ⟨⟨output, accepted, trivial⟩, same⟩⟩
-
-/-- **A child carried in a frame agrees with itself at a put of the output that a function
-selects**: where an output function selects, the frame after may be put from what the function
-reads off the transcript in place of the output accepted. -/
-theorem Interaction.inFrame_selected [DecidableEq CoinType]
-    {child : Interaction Message CoinType Coin Claim Transcript Output}
-    {read : Claim → Transcript → Output} (selects : child.Selects read) (claimOf : Frame → Claim)
-    (put : Frame → Transcript → Output → After) :
-    (child.inFrame claimOf put).Agree
-      (child.inFrame claimOf fun frame transcript _ =>
-        put frame transcript (read (claimOf frame) transcript)) := by
-  refine Interaction.agree_of_agreeAt fun frame => Interaction.agreeAt_iff.mpr
-    ((Hearing.InStep.refl (child.hearing (claimOf frame))).reached.weaken ?_)
-  rintro transcript _ ⟨rfl, path, reached, -⟩ after
-  constructor
-  · rintro ⟨output, accepted, rfl⟩
-    exact ⟨output, accepted,
-      congrArg (put frame transcript) (selects _ path transcript output reached accepted).symm⟩
-  · rintro ⟨output, accepted, rfl⟩
-    exact ⟨output, accepted,
-      congrArg (put frame transcript) (selects _ path transcript output reached accepted)⟩
 
 /-- The backward maps in a frame: the child's on its candidate, the caller's part kept, and at
 the end the child's at the output read back off the frame before and the frame after. -/
@@ -231,56 +202,6 @@ noncomputable def Export.inFrame (evidence : Export child relationIn relationOut
       refine ⟨candidate, held, ?_⟩
       rintro ⟨before, found, kept⟩
       exact lost ⟨(part, before), by simp [Backward.inFrame_along, found], owes, kept⟩ }
-
-/-- **A child's record of completeness in a frame.** The child's prover at the claim read off the
-frame, with the child's witness; the witness carried is packed with the caller's part, and what
-the caller owed with the child's output relation gives the caller's output relation of the frame
-after. The output of the frame is the frame after at the child's output. -/
-noncomputable def Complete.inFrame {read : Claim → Transcript → Output} {failure : ENNReal}
-    (complete : Complete child read relationIn relationOut failure)
-    (claimOf : Frame → Claim) (put : Frame → Transcript → Output → After)
-    (owed : Frame → Part → Prop) (relationAfter : After → Given → Prop)
-    (pack : Part → OutputWitness → Given)
-    (gives : ∀ frame transcript output part witness, owed frame part →
-      relationOut output witness → relationAfter (put frame transcript output) (pack part witness)) :
-    Complete (child.inFrame claimOf put)
-      (fun frame transcript => put frame transcript (read (claimOf frame) transcript))
-      (fun frame (witness : Part × Witness) => owed frame witness.1 ∧
-        relationIn (claimOf frame) witness.2) relationAfter failure where
-  speak frame witness := complete.speak (claimOf frame) witness.2
-  carry frame witness path := (complete.carry (claimOf frame) witness.2 path).map (pack witness.1)
-  fails frame witness related := by
-    refine le_trans (prEvent_mono_of_support _ _ _ ?_)
-      (complete.fails (claimOf frame) witness.2 related.2)
-    rintro (_ | ⟨path, transcript⟩) _ failed
-    · simp [Interaction.passes]
-    rintro ⟨accepted, outputWitness, carried, holds⟩
-    exact failed ⟨⟨_, accepted, rfl⟩, pack witness.1 outputWitness,
-      by simp only [carried, Option.map_some],
-      gives frame transcript _ witness.1 outputWitness related.1 holds⟩
-
-/-- **A record of completeness crosses the last observation.** The part's record, read by the
-frame that follows each transcript, gives the record of the part closed by that frame and what
-is read off it, where a witness of the frame after gives, through a function, a witness of what
-is read: the prover and the error are the same. -/
-def Complete.observed {part : Interaction Message CoinType Coin Claim Transcript After}
-    {next : Claim → Transcript → After} {relationAfter : After → Given → Prop}
-    {failure : ENNReal} {Read Other : Type}
-    (complete : Complete part next relationIn relationAfter failure) (gives : After → Read)
-    (relationRead : Read → Other → Prop) (change : Given → Other)
-    (holds : ∀ after witness, relationAfter after witness →
-      relationRead (gives after) (change witness)) :
-    Complete (part.observed next gives) (fun claim transcript => gives (next claim transcript))
-      relationIn relationRead failure where
-  speak := complete.speak
-  carry claim witness path := (complete.carry claim witness path).map change
-  fails claim witness related := by
-    refine le_trans (prEvent_mono_of_support _ _ _ ?_) (complete.fails claim witness related)
-    rintro (_ | ⟨path, transcript⟩) _ failed
-    · simp [Interaction.passes]
-    rintro ⟨accepted, given, carried, held⟩
-    exact failed ⟨⟨accepted, rfl⟩, change given, by simp only [carried, Option.map_some],
-      holds _ _ held⟩
 
 /-- The backward maps of a part closed by its last observation: at the end, the frame that
 follows the transcript of the path is the part's output, and a witness of what is read off it is

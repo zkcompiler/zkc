@@ -14,10 +14,10 @@ alone, and what it asks of a claim is given at the claims of an invariant alone,
 output claims that the child's run returns keep; so the loop follows its rounds from any claim
 of the invariant, at a symbolic count.
 
-The records of the theory cross the loop and the parent's root: an export and a record of
-completeness of the child's detailed interaction at every round, as variables, give the same
-two records of the parent's own detailed interaction, at the child's relation, so a parent gives
-a parent of its own what it asked of its child.
+The export of the theory crosses the loop and the parent's root: an export of the child's
+detailed interaction at every round, a variable, gives the export of the parent's own detailed
+interaction, at the child's relation, so a parent gives a parent of its own what it asked of its
+child.
 
 The parent is then taken at the child in hand, and its decisions are computed at counts of
 rounds. Controls, at a place that is not a linked description's: a loop does not follow its
@@ -318,49 +318,6 @@ example (evidence : ∀ round,
     (calledRoundsExport_error_le (childAt read instanced child) id own related selects evidence
       largest below hears)
     (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
-
-/-- The record of completeness of the computation after the rounds. -/
-noncomputable def computedComplete :
-    Complete (valuePart (I := I) (Message := Message)
-        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-          givenHearing (some (.tuple [])))
-      (fun frame value => (frame, value))
-      (fun after (witness : Witness) => related after.1.2 witness)
-      (fun last (witness : Witness) => related last.1.1.2 witness) 0 :=
-  Complete.ofDone (fun _ => .tuple []) (fun _ => rfl) (fun _ witness => witness)
-    fun _ _ holds => ⟨rfl, holds⟩
-
-include signed shaped in
-/-- **The record of completeness of the parent from the child's at every round**: the count of
-rounds times the failure of a round, read by the output claim of the parent's packet. -/
-noncomputable def loopedComplete {failure : ENNReal}
-    (complete : ∀ round, Complete (child.detailed I read noAnswers [instanced, round])
-      (fun _ packet => outputOf packet) related related failure) :
-    Complete (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-        [instanced, own]) (fun _ packet => outputOf packet) related related
-      (own * failure + 0) :=
-  Complete.ofInsideSelects
-    (looped_agree read instanced own child signed selects shaped supported).2
-    (((calledRoundsComplete (childAt read instanced child) id own related selects
-        fun round _ => complete round).seq
-      (computedComplete related)).observed (fun after => after.1.1.2) related
-        (fun witness => witness) fun _ _ holds => holds)
-    (looped_selects read instanced own child signed selects shaped supported)
-
-/-- **What the prover of the rounds says is what a round's prover says**, the child a variable:
-a test that every value of a round's prover passes, every value of the rounds' prover passes. -/
-example {failure : ENNReal} (passes : Message → Prop)
-    (complete : ∀ round, Complete (child.detailed I read noAnswers [instanced, round])
-      (fun _ packet => outputOf packet) related related failure)
-    (each : ∀ round claim witness path message,
-      (complete round).speak claim witness path = some message → passes message)
-    (claim : Val I.carrier) (witness : Witness)
-    (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) (message : Message)
-    (said : (calledRoundsComplete (childAt read instanced child) id own related selects
-      fun round _ => complete round).speak claim witness path = some message) :
-    passes message :=
-  calledRoundsComplete_speak (childAt read instanced child) id own related selects
-    (fun round _ => complete round) (fun round _ => each round) claim witness path message said
 
 end Records
 
