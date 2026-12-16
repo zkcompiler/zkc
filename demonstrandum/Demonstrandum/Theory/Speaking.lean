@@ -1,0 +1,212 @@
+module
+
+public import Demonstrandum.Theory.Interaction
+public import VCVio.OracleComp.SimSemantics.SimulateQ
+
+/-!
+# A prover as a program at the wire
+
+A prover is a program (`Speaking`) over two kinds of operations: the wire's (`Wire`), at which
+it says a value or awaits a coin of a type, and its own, which the wire does not see: private
+randomness, a store, a random function. It is an object of its own, beside the interaction of
+the verifier, and no part of it.
+
+The handler that listens (`listen`) runs such a program alone. Its state is the path so far: a
+value said is appended as heard, a coin awaited is drawn from a source at the path so far and
+appended as drawn, and an own operation is answered by a handler of the own operations. What a
+speaker says from a path (`Speaking.said`) is its result and the path after it. The hearing of
+the verifier is not run beside the speaker: it reads the path afterwards
+(`Demonstrandum.Hearing.advance`), so the two sides meet at a path and at nothing else.
+
+What a speaker and then another say is what the first says and then, from its path, what the
+second says (`Speaking.said_bind`), with no hypothesis: this is the law that the composition of
+provers rests on. A step at the wire or an own step is one step of the handler
+(`Speaking.said_say`, `Speaking.said_coin`, `Speaking.said_own`). Where the source of coins does
+not read the path, what a speaker says from a path is what it says from the empty path, after
+that path (`Speaking.said_from`).
+
+The own operations may be passed on unanswered, in the free monad of the own operations
+(`onward`). Where a run at a chooser of coins with no own operation answered returns, the run
+that passes the own operations on is that return: the speaker performed none
+(`Speaking.said_onward_of_some`).
+-/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+variable {Message CoinType : Type} {Coin : CoinType → Type}
+
+/-- What a speaker does at the wire: it says a value, or awaits a coin of a type. -/
+inductive Wire (Message CoinType : Type) where
+  | say (message : Message)
+  | coin (type : CoinType)
+
+/-- The wire as an interface: a value said answers nothing, a coin answers its value. -/
+@[reducible] def wireSpec (Message : Type) {CoinType : Type} (Coin : CoinType → Type) :
+    OracleSpec.{0, 0} (Wire Message CoinType) :=
+  fun | .say _ => Unit | .coin type => Coin type
+
+/-- **A speaker**: a program over the wire and its own operations. -/
+abbrev Speaking {ι : Type} (own : OracleSpec.{0, 0} ι) (Message : Type) {CoinType : Type}
+    (Coin : CoinType → Type) (α : Type) : Type :=
+  OracleComp (wireSpec Message Coin + own) α
+
+variable {ι : Type} {own : OracleSpec.{0, 0} ι} {α β : Type} {m : Type → Type} [Monad m]
+
+/-- **The handler that listens**: a value said is appended to the path as heard; a coin awaited
+is drawn from the source at the path so far and appended as drawn; an own operation is answered.
+Its state is the path. -/
+def listen (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type)) :
+    QueryImpl (wireSpec Message Coin + own) (StateT (Path Message CoinType Coin) m) :=
+  ⟨fun
+    | .inl (.say message) => StateT.mk fun path => pure ((), path ++ [.heard message])
+    | .inl (.coin type) => StateT.mk fun path =>
+      draw path type >>= fun value => pure (value, path ++ [.coin type value])
+    | .inr asked => StateT.mk fun path => (·, path) <$> answer asked⟩
+
+/-- **What a speaker says**: its result and the path after it, from a path. -/
+def Speaking.said (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type))
+    (speaker : Speaking own Message Coin α) (start : Path Message CoinType Coin) :
+    m (α × Path Message CoinType Coin) :=
+  (simulateQ (listen answer draw) speaker).run start
+
+/-! ## The laws of the handler -/
+
+section Laws
+
+variable [LawfulMonad m]
+
+/-- A speaker and then another: what the whole says is what the first says and then, from its
+path, what the second says. No hypothesis. -/
+theorem Speaking.said_bind (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type))
+    (speaker : Speaking own Message Coin α) (next : α → Speaking own Message Coin β)
+    (start : Path Message CoinType Coin) :
+    Speaking.said answer draw (speaker >>= next) start =
+      Speaking.said answer draw speaker start >>= fun out =>
+        Speaking.said answer draw (next out.1) out.2 := by
+  simp only [Speaking.said, simulateQ_bind, StateT.run_bind]
+
+theorem run_query_bind {κ σ : Type} {spec : OracleSpec.{0, 0} κ}
+    (impl : QueryImpl spec (StateT σ m)) (asked : spec.Domain)
+    (next : spec.Range asked → OracleComp spec β) (state : σ) :
+    (simulateQ impl (liftM (spec.query asked) >>= next)).run state =
+      (impl asked).run state >>= fun answer => (simulateQ impl (next answer.1)).run answer.2 := by
+  rw [simulateQ_query_bind, StateT.run_bind]
+  rfl
+
+/-- A value said, and then the rest. -/
+theorem Speaking.said_say (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type)) (message : Message)
+    (next : (wireSpec Message Coin + own).Range (.inl (.say message)) →
+      Speaking own Message Coin α) (start : Path Message CoinType Coin) :
+    Speaking.said answer draw
+        (liftM ((wireSpec Message Coin + own).query (.inl (.say message))) >>= next) start =
+      Speaking.said answer draw (next ()) (start ++ [.heard message]) := by
+  unfold Speaking.said
+  rw [run_query_bind]
+  exact pure_bind _ _
+
+/-- A coin awaited, and then the rest. -/
+theorem Speaking.said_coin (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type)) (type : CoinType)
+    (next : (wireSpec Message Coin + own).Range (.inl (.coin type)) →
+      Speaking own Message Coin α) (start : Path Message CoinType Coin) :
+    Speaking.said answer draw
+        (liftM ((wireSpec Message Coin + own).query (.inl (.coin type))) >>= next) start =
+      draw start type >>= fun value =>
+        Speaking.said answer draw (next value) (start ++ [.coin type value]) := by
+  unfold Speaking.said
+  rw [run_query_bind]
+  refine (bind_assoc (draw start type) _ _).trans ?_
+  congr 1
+  funext value
+  exact pure_bind _ _
+
+/-- An own operation, and then the rest. -/
+theorem Speaking.said_own (answer : QueryImpl own m)
+    (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type)) (asked : ι)
+    (next : (wireSpec Message Coin + own).Range (.inr asked) → Speaking own Message Coin α)
+    (start : Path Message CoinType Coin) :
+    Speaking.said answer draw
+        (liftM ((wireSpec Message Coin + own).query (.inr asked)) >>= next) start =
+      answer asked >>= fun value => Speaking.said answer draw (next value) start := by
+  unfold Speaking.said
+  rw [run_query_bind]
+  exact bind_map_left _ _ _
+
+/-- Where the source of coins does not read the path, what a speaker says after a path is what
+it says without it, with that path in front. -/
+theorem Speaking.said_after (answer : QueryImpl own m)
+    (source : (type : CoinType) → m (Coin type)) (speaker : Speaking own Message Coin α)
+    (start extra : Path Message CoinType Coin) :
+    Speaking.said answer (fun _ => source) speaker (start ++ extra) =
+      (fun out => (out.1, start ++ out.2)) <$>
+        Speaking.said answer (fun _ => source) speaker extra := by
+  induction speaker using OracleComp.inductionOn generalizing extra with
+  | pure value => simp [Speaking.said]
+  | query_bind asked next ih =>
+    rcases asked with (message | type) | asked
+    · rw [Speaking.said_say, Speaking.said_say, List.append_assoc]
+      exact ih _ _
+    · rw [Speaking.said_coin, Speaking.said_coin, map_bind]
+      congr 1
+      funext value
+      rw [List.append_assoc]
+      exact ih _ _
+    · rw [Speaking.said_own, Speaking.said_own, map_bind]
+      congr 1
+      funext value
+      exact ih _ _
+
+/-- What a speaker says from a path is what it says from the empty path, after that path. -/
+theorem Speaking.said_from (answer : QueryImpl own m) (source : (type : CoinType) → m (Coin type))
+    (speaker : Speaking own Message Coin α) (start : Path Message CoinType Coin) :
+    Speaking.said answer (fun _ => source) speaker start =
+      (fun out => (out.1, start ++ out.2)) <$>
+        Speaking.said answer (fun _ => source) speaker [] := by
+  simpa using Speaking.said_after answer source speaker start []
+
+end Laws
+
+/-! ## Own operations passed on -/
+
+section Onward
+
+/-- The handler that passes each own operation on, in the free monad of the own operations. -/
+def onward : QueryImpl own (OracleComp own) := ⟨fun asked => liftM (own.query asked)⟩
+
+/-- Where a run at a chooser with no own operation answered returns, the run that passes the
+own operations on is that return: the speaker performed none. -/
+theorem Speaking.said_onward_of_some
+    (choose : Path Message CoinType Coin → (type : CoinType) → Coin type)
+    (speaker : Speaking own Message Coin α) (start : Path Message CoinType Coin)
+    {out : α × Path Message CoinType Coin}
+    (found : Speaking.said (m := Option) ⟨fun _ => none⟩
+      (fun path type => some (choose path type)) speaker start = some out) :
+    Speaking.said onward (fun path type => pure (choose path type)) speaker start = pure out := by
+  induction speaker using OracleComp.inductionOn generalizing start with
+  | pure value =>
+    simp only [Speaking.said, simulateQ_pure, StateT.run_pure] at found ⊢
+    cases found
+    rfl
+  | query_bind asked next ih =>
+    rcases asked with (message | type) | asked
+    · rw [Speaking.said_say] at found ⊢
+      exact ih _ _ found
+    · rw [Speaking.said_coin] at found ⊢
+      rw [pure_bind]
+      exact ih _ _ found
+    · rw [Speaking.said_own] at found
+      cases found
+
+end Onward
+
+end
+
+end Demonstrandum
