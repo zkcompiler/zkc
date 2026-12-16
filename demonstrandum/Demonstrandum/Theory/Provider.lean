@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Theory.Commitment
 public import Demonstrandum.Theory.Route
 public import Demonstrandum.Theory.StateRestoration
-public import Demonstrandum.Theory.Speaking.Through
+public import Demonstrandum.Theory.Speaking
 
 /-!
 # Providers: one structure for a kind of oracle message

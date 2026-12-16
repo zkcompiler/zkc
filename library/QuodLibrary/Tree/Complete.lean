@@ -117,9 +117,10 @@ This is the condition of the bound of a speaking group's program that the goals 
 /-- **What an outcome of the honest run at a related tagged claim leaves**: the state of a later
 pair of caches, and at their completion by a fallback seed and a fallback digest, the path with
 which the compiled prover returns against the line's chooser at the cells of the line at the
-root, along which the compiled interaction ends. Every cell of the line that the later cache holds and the first did not is
-the cell of the chunks before a coin of that path that starts a block, and the outcome accepts
-where the completion's seed at the cell of each coin of the path draws that coin. -/
+root, along which the compiled interaction ends. Every cell of the line that the later cache
+holds and the first did not is the cell of the chunks before a coin of that path that starts a
+block, and the outcome accepts where the completion's seed at the cell of each coin of the path
+draws that coin. -/
 theorem tree_outcome
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
       (Digest width))

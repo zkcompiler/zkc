@@ -33,6 +33,15 @@ that passes the own operations on is that return: the speaker performed none
 extends the path it started from, and every coin of the extension is what the chooser gives at
 the path before it (`Speaking.said_chosen_coins`).
 
+The steps of a speaker have names: a value said (`Speaking.say`), a coin awaited
+(`Speaking.await`), a computation over its own operations, which says nothing
+(`Speaking.asking`), and a list of values said in order (`Speaking.sayAll`). A speaker is carried
+to another wire and other own operations by a handler of its steps (`Speaking.through`): each
+value said through a map, each coin awaited as it is, and each own operation by a computation
+over the other own operations; a path goes through the map with it (`Path.mapHeard`). A function
+that answers every own operation is a handler in the monad of options (`answering`). Their laws
+are in `Demonstrandum.Theory.Speaking.Through`.
+
 The two sides meet where an end of a run passes a hearing at a condition (`Ends`): the run
 returned, its path ends the hearing at a transcript, and the condition holds of the transcript
 and the result.
@@ -273,6 +282,54 @@ theorem Speaking.said_chosen_coins (fixed : QueryImpl own Option)
         exact ih _ _ found
 
 end Onward
+
+/-! ## The steps of a speaker by name, and a speaker carried to another wire -/
+
+section Steps
+
+variable {Other κ : Type} {other : OracleSpec.{0, 0} κ}
+
+/-- A path with each value heard through a map. -/
+def Path.mapHeard (change : Message → Other) (path : Path Message CoinType Coin) :
+    Path Other CoinType Coin :=
+  path.map (Path.Step.map change)
+
+/-- A function that answers every operation, as a handler in the monad of options. -/
+def answering {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl spec Id) : QueryImpl spec Option :=
+  ⟨fun asked => some (answers asked)⟩
+
+namespace Speaking
+
+/-- A value said. -/
+def say (message : Message) : Speaking own Message Coin Unit :=
+  liftM ((wireSpec Message Coin + own).query (.inl (.say message)))
+
+/-- A coin awaited. -/
+def await (type : CoinType) : Speaking own Message Coin (Coin type) :=
+  liftM ((wireSpec Message Coin + own).query (.inl (.coin type)))
+
+/-- A computation over the own operations, as a speaker that says nothing. -/
+def asking (computation : OracleComp own α) : Speaking own Message Coin α :=
+  simulateQ ⟨fun asked => liftM ((wireSpec Message Coin + own).query (.inr asked))⟩ computation
+
+/-- Values said in order. -/
+def sayAll : List Message → Speaking own Message Coin Unit
+  | [] => pure ()
+  | message :: rest => say message >>= fun _ => sayAll rest
+
+/-- **The handler that carries a speaker to another wire and other own operations**: a value
+said is said through the map, a coin awaited is awaited, and an own operation is the
+computation over the other own operations that stands for it. -/
+def through (change : Message → Other) (lift : QueryImpl own (OracleComp other)) :
+    QueryImpl (wireSpec Message Coin + own) (Speaking other Other Coin) :=
+  ⟨fun
+    | .inl (.say message) => say (change message)
+    | .inl (.coin type) => await type
+    | .inr asked => asking (lift asked)⟩
+
+end Speaking
+
+end Steps
 
 /-! ## An end of a run against a hearing -/
 

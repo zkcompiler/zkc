@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Compose.Seq
 public import Demonstrandum.Theory.Provider.Ideal
+public import Demonstrandum.Theory.Speaking.Through
 public import Demonstrandum.Theory.Commitment.Notes
 import Demonstrandum.Theory.Commitment.Referee
 import Demonstrandum.Theory.StateRestoration.Replay

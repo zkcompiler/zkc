@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Provider
+public import Demonstrandum.Theory.Speaking.Through
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.StateRestoration.Replay
 

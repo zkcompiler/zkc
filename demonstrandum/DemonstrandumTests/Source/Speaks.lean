@@ -67,7 +67,7 @@ theorem exit_fails (which : Ending)
     rcases reply with _ | impossible
     · simp only [Option.elim, support_pure, Set.mem_singleton_iff] at inside
       subst inside
-      exact id
+      exact Ends.not_none
     · exact impossible.elim
 
 /-! ## A loop -/

@@ -5,25 +5,20 @@ public import Demonstrandum.Theory.Speaking
 /-!
 # A speaker through a change of its wire and of its own operations
 
-The steps of a speaker have names: a value said (`Speaking.say`), a coin awaited
-(`Speaking.await`), a computation over its own operations, which says nothing
-(`Speaking.asking`), and a list of values said in order (`Speaking.sayAll`). A computation over
-the own operations is answered by the handler of the own operations and leaves the path as it
-is (`Speaking.said_asking`); a list of values said is appended to the path, as heard
+The laws of the named steps of a speaker and of the handler that carries it, whose definitions
+are with the speaker (`Demonstrandum.Theory.Speaking`). A computation over the own operations is
+answered by the handler of the own operations and leaves the path as it is
+(`Speaking.said_asking`); a list of values said is appended to the path, as heard
 (`Speaking.said_sayAll`).
 
-A speaker is carried to another wire and other own operations by a handler of its steps
-(`Speaking.through`): each value said through a map, each coin awaited as it is, and each own
-operation by a computation over the other own operations. What the carried speaker says is what
-the speaker says, with each value heard along its path through the map
-(`Path.mapHeard`), its own operations answered as the computations are, and its coins drawn at
-the path through the map (`Speaking.said_through`). No hypothesis: the law is an induction on
-the program.
+What a speaker carried to another wire and other own operations says (`Speaking.through`) is
+what the speaker says, with each value heard along its path through the map (`Path.mapHeard`),
+its own operations answered as the computations are, and its coins drawn at the path through
+the map (`Speaking.said_through`). No hypothesis: the law is an induction on the program.
 
-A function that answers every own operation is a handler in the monad of options
-(`answering`), and a computation under it is the computation answered by the function
-(`simulateQ_answering`): the form in which a prover that asks a primitive is run where the
-primitive answers as one function.
+A computation under a function that answers every own operation (`answering`) is the
+computation answered by the function (`simulateQ_answering`): the form in which a prover that
+asks a primitive is run where the primitive answers as one function.
 -/
 
 namespace Demonstrandum
@@ -35,11 +30,6 @@ open OracleSpec OracleComp
 variable {Message Other CoinType : Type} {Coin : CoinType → Type}
 
 /-! ## A path through a map -/
-
-/-- A path with each value heard through a map. -/
-def Path.mapHeard (change : Message → Other) (path : Path Message CoinType Coin) :
-    Path Other CoinType Coin :=
-  path.map (Path.Step.map change)
 
 /-- A path through a map, appended, is the paths through the map. -/
 theorem Path.mapHeard_append (change : Message → Other)
@@ -60,10 +50,6 @@ variable {ι κ : Type} {own : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} 
 
 /-! ## One function that answers -/
 
-/-- A function that answers every operation, as a handler in the monad of options. -/
-def answering {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl spec Id) : QueryImpl spec Option :=
-  ⟨fun asked => some (answers asked)⟩
-
 /-- A computation under a function that answers is the computation answered by the function. -/
 theorem simulateQ_answering {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl spec Id)
     (computation : OracleComp spec α) :
@@ -77,23 +63,6 @@ theorem simulateQ_answering {spec : OracleSpec.{0, 0} ι} (answers : QueryImpl s
 /-! ## The steps of a speaker -/
 
 namespace Speaking
-
-/-- A value said. -/
-def say (message : Message) : Speaking own Message Coin Unit :=
-  liftM ((wireSpec Message Coin + own).query (.inl (.say message)))
-
-/-- A coin awaited. -/
-def await (type : CoinType) : Speaking own Message Coin (Coin type) :=
-  liftM ((wireSpec Message Coin + own).query (.inl (.coin type)))
-
-/-- A computation over the own operations, as a speaker that says nothing. -/
-def asking (computation : OracleComp own α) : Speaking own Message Coin α :=
-  simulateQ ⟨fun asked => liftM ((wireSpec Message Coin + own).query (.inr asked))⟩ computation
-
-/-- Values said in order. -/
-def sayAll : List Message → Speaking own Message Coin Unit
-  | [] => pure ()
-  | message :: rest => say message >>= fun _ => sayAll rest
 
 variable {m : Type → Type} [Monad m] [LawfulMonad m]
 
@@ -137,16 +106,6 @@ theorem said_sayAll_alone (answer : QueryImpl own m)
       pure ((), start ++ messages.map .heard) := by
   rw [← bind_pure (sayAll messages), said_sayAll]
   simp [Speaking.said]
-
-/-- **The handler that carries a speaker to another wire and other own operations**: a value
-said is said through the map, a coin awaited is awaited, and an own operation is the
-computation over the other own operations that stands for it. -/
-def through (change : Message → Other) (lift : QueryImpl own (OracleComp other)) :
-    QueryImpl (wireSpec Message Coin + own) (Speaking other Other Coin) :=
-  ⟨fun
-    | .inl (.say message) => say (change message)
-    | .inl (.coin type) => await type
-    | .inr asked => asking (lift asked)⟩
 
 /-- **What a carried speaker says** is what the speaker says, each value heard along its path
 through the map, its own operations answered as the computations that stand for them are, and
