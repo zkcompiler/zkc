@@ -16,6 +16,7 @@ import QuodSchemes.RepeatedRound.Datum
 import QuodSchemes.RepeatedRound.Spec
 import QuodSchemes.RepeatedRound.Protocol
 import QuodSchemes.RepeatedRound.Loop
+import QuodSchemes.RepeatedRound.Speaks
 import QuodSchemes.RepeatedRound.Generated
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
@@ -49,9 +50,12 @@ program to the prover of the protocol's record of completeness at every count an
 a run leaves a missing seed
 (`OracleTable.search_missing`), through the statement of completeness where a slot may miss a
 coin (`complete_of_line_missing`). The chance that a slot misses a challenge (`rare`) is
-proved. The record over the two programs (`record`) and what reads its prover (`readable`) rest
-on the two holes of projection, through which the record is carried; the bound of the blocks of
-the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
+proved. That the program of the speaking group passes the hearer and the decision with no error
+(`speaker_passes`, with `speaker_meaning` and `speaker_returns`) rests on the two holes of
+projection alone, through which the program and the two folds are read, and not on that tie; the
+goal does not read it yet. The record over the two programs (`record`) and what reads its prover
+(`readable`) rest on the two holes of projection, through which the record is carried; the
+bound of the blocks of the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
 the program alone. That the hearer and the decision end with a verdict on every path (`total`,
 `decisive`), the records of soundness and of completeness of a round and of the
 protocol, composed round by round, the protocol's hearing and decision as its rounds in turn, the
@@ -136,6 +140,9 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.RepeatedRound.Completeness.hearer_permits,
  QuodSchemes.RepeatedRound.Completeness.readable,
  QuodSchemes.RepeatedRound.Completeness.record,
+ QuodSchemes.RepeatedRound.Completeness.speaker_meaning,
+ QuodSchemes.RepeatedRound.Completeness.speaker_passes,
+ QuodSchemes.RepeatedRound.Completeness.speaker_returns,
  QuodSchemes.RepeatedRound.Completeness.speaker_ties,
  QuodSchemes.RepeatedRound.Generated.atMost,
  QuodSchemes.RepeatedRound.Generated.decision_answered,
@@ -147,6 +154,14 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes
+
+/-! That the repeated round's prover passes the protocol's detailed interaction with no error at
+a true claim, at every count of rounds and top value, rests on no hole: it is proved from the
+description, with no fact about the prover's run assumed. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemes.RepeatedRound.Speaks
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

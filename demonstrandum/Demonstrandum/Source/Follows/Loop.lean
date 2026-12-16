@@ -132,8 +132,8 @@ variable {v : Vocabulary} {I : Interpretation v} {Message Before State Transcrip
 /-- What the group does at one round of a loop that reads no sequence, of the tuple of the
 carried values: the body's steps at the round's indices, and then the tuple of the next carried
 values and the tuple of the round's fields. -/
-def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat) (width : Nat)
-    (indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
+public def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat)
+    (width : Nat) (indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
     (state : Val I.carrier) : Process I (Val I.carrier × Val I.carrier) :=
   (orEnd (partsOf width state) >>= fun current =>
       Local.runs place steps (round :: (count - round - 1) :: indices)
@@ -143,12 +143,30 @@ def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat
     | .tuple [next, item] => pure (next, item)
     | _ => exit .fault
 
+/-- A round of the group at carried values: the body's steps before the loop's values, and then
+the next carried values with the round's fields. -/
+public theorem groupRound_eq (place : LocalPlace I) (steps : List Local)
+    (positions indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
+    (current : List (Val I.carrier)) :
+    groupRound place steps positions current.length indices held count round (.tuple current) =
+      Local.runs place steps (round :: (count - round - 1) :: indices)
+          (current.reverse ++ held) >>= fun inner =>
+        match valuesAt inner.1 positions with
+        | some next => pure (.tuple next, .tuple inner.2)
+        | none => exit .fault := by
+  simp only [groupRound, partsOf_all, orEnd, pure_bind, List.reverse_nil, List.append_nil,
+    bind_assoc]
+  refine bind_congr fun inner => ?_
+  cases valuesAt inner.1 positions with
+  | none => simp [inScope, map_eq_bind_pure_comp]
+  | some next => simp [inScope]
+
 theorem ok_bind {ε α β : Type} (value : α) (next : α → Except ε β) :
     (Except.ok value >>= next) = next value := rfl
 
 /-- **The run of a loop that reads no sequence** is the rounds of the group from zero, and then
 the sequence of their fields before the last carried values. -/
-theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : List (Ty × Nat))
+public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : List (Ty × Nat))
     (steps : List Local) (positions : List Nat) (indices : List Nat)
     (held initial : List (Val I.carrier)) (count : Nat)
     (sizedHere : sized place.naturals indices bound = .ok count)

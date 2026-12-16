@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Reading
-public import Demonstrandum.Theory.Speaking
+public import Demonstrandum.Theory.Speaking.Bound
 
 /-!
 # The wire of a speaking program
@@ -15,7 +15,15 @@ own, so the theory's handler that listens (`Demonstrandum.listen`) runs it.
 The speaker against a chooser of coins (`chooserSpeaker`) is that handler after the wire is
 read, the own operations passed on and each coin given by the chooser at the path so far. It is
 no handler of its own: its steps are the handler's (`chooserSpeaker_send`,
-`chooserSpeaker_getCoin`, `chooserSpeaker_other`).
+`chooserSpeaker_getCoin`, `chooserSpeaker_other`), and a program that it runs is the wire read
+off the program, heard by the handler (`chooserSpeaker_run`).
+
+A `send` whose value and reply are read is a value said, and a `getCoin` of a coin type is a
+coin awaited (`classify_send`, `classify_getCoin`): these are the leaves at which a bound of a
+program meets the rules of the theory. Where the wire read off a program fails a hearing with no
+chance, with no own operation answered and at the uniform source, the program returns against
+every chooser of coins, with a path that ends the hearing at a transcript of which the bound's
+condition holds (`chooser_returns`): the form in which a line reads a perfect bound.
 -/
 
 namespace Demonstrandum
@@ -154,6 +162,65 @@ theorem chooserSpeaker_other
   rw [← bind_pure (liftM _)]
   exact (Speaking.said_own onward (chosen I choose) (.inl operation) pure path).trans
     (map_eq_bind_pure_comp _ _ _).symm
+
+/-- A value sent, read at the wire: the value said. -/
+theorem classify_send (operation : Operation I)
+    (sends : operation.declaration.key = Core.send.key) {value : Val I.carrier}
+    {reply : El I.carrier operation.reply} (sent : sentValue I operation = some value)
+    (replied : decode I.carrier operation.reply (.tuple []) = some reply) :
+    classify I (.inl operation) =
+      ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+        (.inl (.say value))) : LineSpeaking I Unit) >>= fun _ => pure reply) := by
+  simp only [classify, sends, sent, replied]
+  rfl
+
+/-- A coin heard, read at the wire: the coin of its type awaited. -/
+theorem classify_getCoin (operation : Operation I)
+    (hears : operation.declaration.key = Core.getCoin.key)
+    (coin : GroundTy.isCoin vocabulary.coinType operation.reply = true) :
+    classify I (.inl operation) =
+      (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+        (.inl (.coin ⟨operation.reply, coin⟩))) : LineSpeaking I _) := by
+  have other : (Core.getCoin.key = Core.send.key) = False := eq_false (by decide)
+  simp only [classify, hears, other, ite_false, ite_true]
+  exact dite_eq_left_of_eq_true (eq_true coin)
+
+/-- A program run by the speaker is the wire read off it, heard by the handler that listens. -/
+theorem chooserSpeaker_run {α : Type}
+    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type)
+    (speaking : Process I α) (start : ValuePath I) :
+    (simulateQ (chooserSpeaker I choose) speaking).run start =
+      Speaking.said onward (chosen I choose) (simulateQ (classify I) speaking) start := by
+  unfold Speaking.said
+  rw [← QueryImpl.simulateQ_compose]
+  rfl
+
+/-- **A perfect bound at every chooser of coins.** Where the wire read off a program fails a
+hearing with no chance, no own operation answered, then against every chooser of coins the
+program, run by the line's speaker, returns with a path that ends the hearing at a transcript
+of which the condition holds, with what the program returned. -/
+theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcript : Type}
+    {speaking : Process I α}
+    {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript}
+    {good : Transcript → α → Prop}
+    (perfect : FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly hearing
+      (simulateQ (classify I) speaking) good 0)
+    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) :
+    ∃ result path transcript,
+      (simulateQ (chooserSpeaker I choose) speaking).run [] = pure (result, path) ∧
+        hearing.advance path = some (.done transcript) ∧ good transcript result := by
+  have passed := perfect.chosen choose
+  rcases found : Speaking.said (m := Option) ⟨fun _ => none⟩
+      (fun path type => some (choose path type)) (simulateQ (classify I) speaking) []
+    with _ | ⟨result, path⟩
+  · rw [found] at passed
+    exact passed.elim
+  rw [found] at passed
+  obtain ⟨transcript, reached, holds⟩ := passed
+  refine ⟨result, path, transcript, ?_, reached, holds⟩
+  have returned := Speaking.said_onward_of_some choose _ [] found
+  rw [chooserSpeaker_run]
+  exact returned
 
 end Steps
 
