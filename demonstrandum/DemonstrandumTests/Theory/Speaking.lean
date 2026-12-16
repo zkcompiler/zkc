@@ -10,7 +10,7 @@ instances.
 
 A prover with a private bit says the bit and hears a coin of four values; the verifier accepts
 unless the coin is zero. The bit is the prover's own operation, answered at random, and the
-prover fails with the chance one quarter and with no smaller one.
+prover fails with at most the chance one quarter, and not with none.
 
 A counter: the verifier's claim is a number, it hears a number and rejects one that is not its
 claim, draws a coin of four values, accepts unless the coin is zero, and its output claim is
