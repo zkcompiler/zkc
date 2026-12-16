@@ -109,8 +109,7 @@ theorem decisive (count top : Nat) (stated : El I.carrier .bool)
   endsByVerdict_of_safe
     (meaning_safe I false decision decision_checked [count, top] _ decision_shape.1.symm
       (decision_reads reached))
-    (meaning_neverStops I false decision decision_checked decision_stopFree [count, top] _
-      decision_shape.1.symm (decision_reads reached))
+    (meaning_neverStops I decision decision_stopFree [count, top] _)
 
 /-- Every value that the record's prover says reads back from its chunk: it is a natural below
 the size. -/

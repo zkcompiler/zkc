@@ -159,11 +159,14 @@ def coversConstructed (naturals : List Nat) (classes : List Key)
   coversCount naturals classes constructed.runs && coversCount naturals classes constructed.calls
 
 /-- A reduction is covered at the classes of the goal's game: the theory's registry has its
-generic part, the model has its problem, no two classes of the problem's game have one name, and
-the counts of its constructed algorithm and of its solver are covered. -/
+generic part, a generic part calls its code part at the scheme's naturals (`callable`), the
+model has its problem, no two classes of the problem's game have one name, and the counts of its
+constructed algorithm and of its solver are covered. The types of what the code part is given
+and gives are not fixed here: a part states no port for a reduction. -/
 def coversReduction (naturals : List Nat) (source : List Key) (reduction : Reduction Resolved) :
     Bool :=
   genericKeys.contains reduction.construction.generic &&
+    callable v naturals reduction.construction.code &&
     (m.problem reduction.problem).any fun problem =>
       decide problem.names.Nodup &&
         coversConstructed naturals source reduction.construction &&
@@ -188,9 +191,10 @@ code that the game runs is code that the model runs, each at its naturals (`Temp
 two classes of the game have one name, so a budget gives each class its own number; the counts
 of the goal's constructed algorithm are covered at the game's classes; each of the goal's
 reductions is covered (`Model.coversReduction`): it names a part of the theory's registry and a
-problem of the model, and what it states of its algorithm and of its solver reads the budget at
-the game's classes and names classes of the problem's game, each once; and the goal's error has
-a value, counting the game's classes. A covered goal has a game at every budget, played by a
+problem of the model, its code part is code that a generic part calls (checked, at the scheme's
+naturals, performing no operation), and what it states of its algorithm and of its solver reads
+the budget at the game's classes and names classes of the problem's game, each once; and the
+goal's error has a value, counting the game's classes. A covered goal has a game at every budget, played by a
 player within it (`Demonstrandum.Model.game_of_covers`), and each count that it states has a
 value at every budget, which a budget changes at the game's classes only
 (`Demonstrandum.Model.counts_of_covers`).

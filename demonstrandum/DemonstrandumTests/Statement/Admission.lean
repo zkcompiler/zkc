@@ -678,6 +678,23 @@ example : withProblem.covers properAt reduced ⟨0, Nat.zero_lt_one⟩ = true :=
 example : install.model.covers properAt reduced ⟨0, Nat.zero_lt_one⟩ = false := by
   decide +kernel
 
+/-- The reduced goal with another code part. -/
+def reducedBy (code : Resolved) : CheckedScheme :=
+  withGoal { reducedGoal with
+    reductions := [⟨⟨GenericPart.identityKey, code, .natural (.literal 1),
+      .natural (.literal 0)⟩, key% "problem", []⟩] }
+
+-- A reduction's code part is code that a generic part calls: checked, at the scheme's naturals,
+-- performing no operation. Code that is checked and takes a natural more than the scheme has, or
+-- may sample, is refused, though the identity part never calls it.
+example : withProblem.covers properAt (reducedBy (portCode 0 [])) ⟨0, Nat.zero_lt_one⟩ = true := by
+  decide +kernel
+example : withProblem.covers properAt (reducedBy (portCode 1 [])) ⟨0, Nat.zero_lt_one⟩ = false := by
+  decide +kernel
+example : withProblem.covers properAt (reducedBy (portCode 0 [Core.sample.key]))
+    ⟨0, Nat.zero_lt_one⟩ = false := by
+  decide +kernel
+
 theorem mapM_singleton (solve : Reduction Resolved → Option Solver) (reduction : Reduction Resolved)
     (solver : Solver) (solved : solve reduction = some solver) :
     [reduction].mapM solve = some [solver] := by

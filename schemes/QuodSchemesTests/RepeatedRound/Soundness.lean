@@ -166,8 +166,7 @@ example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool 
 /-- The law of code that cannot stop, at the scheme's hearer at every count and top value. -/
 example (count top : Nat) (stated : Bool) :
     NeverStops (meaning L hearer [count, top] [encode L.carrier .bool stated]) :=
-  meaning_neverStops L false hearer hearer_checked hearer_stopFree [count, top] _
-    hearer_shape.1.symm (hearer_reads count top stated)
+  meaning_neverStops L hearer hearer_stopFree [count, top] _
 
 /-- The predecessor of a natural: a subtraction, which has no strict value at zero. -/
 def predecessor : Def where

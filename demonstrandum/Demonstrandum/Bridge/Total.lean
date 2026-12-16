@@ -12,8 +12,8 @@ import Demonstrandum.Semantics.Signature
 A run ends with a stop only where code asks for it: an exit `stop`, a guarded function outside
 its domain, a natural with no strict value. Code that the check of totality admits
 (`Resolved.stopFree`) has none of the three, in itself or in what it calls or runs under, so
-no path of its meaning ends with a stop at any reply (`meaning_neverStops`, owed); a run under
-the model's world is one way of replying, so no run of it ends with a stop
+no path of its meaning ends with a stop at any reply (`meaning_neverStops`); a run under the
+model's world is one way of replying, so no run of it ends with a stop
 (`Model.runs_no_stop`). With the law of checked code, under which no run of code that reads the
 world's table rightly (`Execution.readsRightly`) and whose operations the model answers ends
 with a fault (`Model.runs_no_fault`), every run of a checked verifier that reads the table
@@ -90,21 +90,15 @@ theorem run_no_stop {α : Type} {process : Process I α} (never : NeverStops pro
 
 end Execution
 
-/-- No run of checked code that cannot stop, at as many naturals as its signature has and at
-values that read at its parameters, from any state of the model's world, ends with a stop: no
-path of its meaning does, at any reply (`meaning_neverStops`), and a run is one way of
-replying. -/
+/-- No run of code that cannot stop, at any naturals and values, from any state of the model's
+world, ends with a stop: no path of its meaning does, at any reply (`meaning_neverStops`), and a
+run is one way of replying. -/
 theorem Model.runs_no_stop {v : Vocabulary} (model : Model v) (st : model.world.State)
-    (stmt : Bool) (r : Resolved) (accepted : r.checked v stmt = true)
-    (free : r.stopFree = true) (sizes : List Nat)
-    (args : List (Val model.interpretation.carrier))
-    (arity : sizes.length = r.signature.naturals)
-    (types : ReadsAll model.interpretation (parametersAt r sizes) args)
-    (out : model.world.State) :
+    (r : Resolved) (free : r.stopFree = true) (sizes : List Nat)
+    (args : List (Val model.interpretation.carrier)) (out : model.world.State) :
     (.error .stop, out) ∉ support ((model.runs r sizes args).run st) :=
   fun hit => Execution.run_no_stop model.services
-    (meaning_neverStops model.interpretation stmt r accepted free sizes args arity types) st hit
-    rfl
+    (meaning_neverStops model.interpretation r free sizes args) st hit rfl
 
 /-- **A verifier that cannot stop is total**: a checked verifier that reads the world's table
 rightly (it makes no handle, or its operations hold no query of a kind) and that the check of
@@ -131,8 +125,7 @@ theorem Model.total_of_stopFree {v : Vocabulary} (model : Model v) (verify : Res
     cases which with
     | reject => simp [verdict]
     | stop =>
-      exact absurd member (model.runs_no_stop state false verify accepted free naturals _ arity
-        types out)
+      exact absurd member (model.runs_no_stop state verify free naturals _ out)
     | fault =>
       exact absurd member (model.runs_no_fault state false verify accepted rightly naturals _
         arity types plain domain out)

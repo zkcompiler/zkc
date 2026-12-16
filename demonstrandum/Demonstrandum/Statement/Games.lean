@@ -529,12 +529,17 @@ tag, the claim and the proof, and gives a witness. The face of an extractor is s
 abbrev extractorPort (claim proof witness : GroundTy) : Port :=
   ⟨[.bytes, claim, proof], witness⟩
 
-/-- Code takes a port at naturals: it is checked code, it takes as many naturals, it performs
-no operation, so that the call of it as a code part answers it, and its parameters and its
-result at the naturals are the port's. -/
-def Port.takes (v : Vocabulary) (port : Port) (naturals : List Nat) (code : Resolved) : Bool :=
+/-- **Code that a generic part calls** at naturals: it is checked code, it takes as many
+naturals, and it performs no operation, so that the call of it as a code part answers it
+(`Model.call`). The code part of an extractor and of a reduction alike. -/
+def callable (v : Vocabulary) (naturals : List Nat) (code : Resolved) : Bool :=
   code.checked v false && naturals.length == code.signature.naturals &&
-    code.signature.interface.keys.isEmpty &&
+    code.signature.interface.keys.isEmpty
+
+/-- Code takes a port at naturals: a generic part calls it (`callable`), and its parameters and
+its result at the naturals are the port's. -/
+def Port.takes (v : Vocabulary) (port : Port) (naturals : List Nat) (code : Resolved) : Bool :=
+  callable v naturals code &&
     GroundTy.sameAll (parametersAt code naturals) port.parameters &&
     (code.signature.result.eval naturals [] []).same port.result
 

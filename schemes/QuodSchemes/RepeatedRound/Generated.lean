@@ -258,8 +258,7 @@ theorem total (count top : Nat) (stated : El I.carrier .bool) :
   endsByVerdict_of_safe
     (meaning_safe I false hearer hearer_checked [count, top] _ hearer_shape.1.symm
       (hearer_reads count top stated))
-    (meaning_neverStops I false hearer hearer_checked hearer_stopFree [count, top] _
-      hearer_shape.1.symm (hearer_reads count top stated))
+    (meaning_neverStops I hearer hearer_stopFree [count, top] _)
 
 /-- The relation's meaning is the claim. -/
 theorem relation_meaning (count top : Nat) (stated : El I.carrier .bool)

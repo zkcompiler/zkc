@@ -39,21 +39,21 @@ Equal ratio rests on no hole. The goal of soundness of the repeated round rests 
 of projection that a scheme reads (that the live program of a group means the run of the group,
 `ResolvedDescription.program_run`, over which the hearer that the compiler gives hears as the
 description does, `hearing_code`; and that the decision that projection gives is the decision
-fold of the description, `decision_code`), on the law that code the check of totality admits never
-stops (`meaning_neverStops`), and on the hole that the goal over the line rests on, the
-line's draw of slots within a ratio; the bias of a slot
+fold of the description, `decision_code`), and on the hole that the goal over the line rests on,
+the line's draw of slots within a ratio; the bias of a slot
 is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
 open statement of the bias of a slot. The goal of completeness of the repeated round
-(`complete_holds`) rests on the two holes of projection, on the law that checked code never stops
-(at the decision, `decisive`), on the tie of the speaking group's program to the prover of the
-protocol's record of completeness at every count and top value (`speaker_ties`), and, over the
-line, on the bound of a search game whose referee wins only where a run leaves a missing seed
+(`complete_holds`) rests on the two holes of projection, on the tie of the speaking group's
+program to the prover of the protocol's record of completeness at every count and top value
+(`speaker_ties`), and, over the line, on the bound of a search game whose referee wins only where
+a run leaves a missing seed
 (`OracleTable.search_missing`), through the statement of completeness where a slot may miss a
 coin (`complete_of_line_missing`). The chance that a slot misses a challenge (`rare`) is
 proved. The record over the two programs (`record`) and what reads its prover (`readable`) rest
 on the two holes of projection, through which the record is carried; the bound of the blocks of
 the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
-the program alone. The records of soundness and of completeness of a round and of the
+the program alone. That the hearer and the decision end with a verdict on every path (`total`,
+`decisive`), the records of soundness and of completeness of a round and of the
 protocol, composed round by round, the protocol's hearing and decision as its rounds in turn, the
 installation of the assembly, the admission at every count and top value that a slot holds, and
 the coverage at every count and top value rest on none.
@@ -134,7 +134,6 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.RepeatedRound.Completeness.accepts_more,
  QuodSchemes.RepeatedRound.Completeness.completeHolds,
  QuodSchemes.RepeatedRound.Completeness.complete_holds,
- QuodSchemes.RepeatedRound.Completeness.decisive,
  QuodSchemes.RepeatedRound.Completeness.drawn,
  QuodSchemes.RepeatedRound.Completeness.hearer_permits,
  QuodSchemes.RepeatedRound.Completeness.readable,
@@ -143,7 +142,6 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.RepeatedRound.Generated.atMost,
  QuodSchemes.RepeatedRound.Generated.decision_answered,
  QuodSchemes.RepeatedRound.Generated.hearing_same,
- QuodSchemes.RepeatedRound.Generated.total,
  QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
  QuodSchemes.RepeatedRound.Soundness.goalHolds,
  QuodSchemes.RepeatedRound.Soundness.sound,
