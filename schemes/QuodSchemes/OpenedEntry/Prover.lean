@@ -19,20 +19,21 @@ hypotheses are taken at the instance:
 - **The generated programs**: the scheme's verifier and prover are those in hand
   (`QuodSchemes.OpenedEntry.Generated.generated`, `QuodSchemes.OpenedEntry.Generated.proved`), and
   the calling convention of the prover holds (`QuodSchemes.OpenedEntry.Generated.proverInputs`).
-- **The record** of perfect completeness at the ideal interaction, at the tree provider's reading
-  (`QuodSchemes.OpenedEntry.Completeness.tableComplete`), as it is.
-- **The tie** of the speaking group's program that projection gives to the record's prover, at
-  every choice of coins (`speaker_ties`). The program is written out and named by an equation that
-  the kernel decides (`speaker_written`); its meaning is computed by the steps of the interpreter
-  (`speaker_meaning`), and its run against a chooser at names by the steps of the speaker at names
-  (`speaker_run`): it says the leaves of the witness's vector as the kind's oracle message, hears
-  the three coins, and gives the transcript of the handle named zero and the three coins. The
-  hearing at leaf payloads is read through its closed form (`QuodSchemes.OpenedEntry.Evidence`),
-  where the record's prover says the leaves of the witness (`witnessLeaves`), which are the leaves
-  that the speaker at names says (`leaves_eq`).
-- **The payloads apart** (`apart`): an end of the hearing at payloads holds one commitment.
-- **The queries within the openings** (`within`): the decision asks the vector once, at the sum
-  of the two positions.
+- **The bound of the speaking group's program**, with no error (`speaker_passes`). The program
+  that projection gives is written out and named by an equation that the kernel decides
+  (`speaker_written`); its meaning is computed by the steps of the interpreter
+  (`speaker_meaning`), and its wire at names by the steps of the wire (`speaker_wire`,
+  `QuodLibrary.Tree.classifyNames`): it says
+  the leaves of the witness's vector as the kind's oracle message, awaits the three coins, and
+  gives the transcript of the handle named zero and the three coins. The hearing at leaf
+  payloads is read through its closed form (`QuodSchemes.OpenedEntry.Evidence`), and the bound
+  follows by the rules of the leaves: a value said at a node that hears, three coins awaited at
+  three nodes that draw, and the end. At the end the condition of the bound holds: the program
+  gives the transcript of the hearing; the ideal decision accepts it at a related claim, the
+  leaves that the wire says being those that the tree provider reads back (`leaves_eq`,
+  `QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related`); the end holds one commitment,
+  so its payloads are apart; and the decision asks the vector once, at the sum of the two
+  positions (`asked`), within the one opening.
 - **Every coin drawn at every seed** (`drawn`): the hearing at leaf payloads draws one block of a
   position below four, another and a natural below the size (`permits`), and a slot of one byte
   decodes each of those at every byte (`decodes`), so by `QuodLibrary.Tree.treeCompiled_drawn`
@@ -42,9 +43,9 @@ hypotheses are taken at the instance:
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
 and its statement at the scheme's assembly (`complete_holds`). It rests on the law of the prover's
 code (`tree.prover`), on the tie of a program to the run of its group (`source.program`), over
-which the hearer hears as the opening does and through
-which the record, the tie, the payloads, the bound of commitments and the coins are read, and on the
-decision that projection gives (`source.decision`), through which the queries are read.
+which the hearer hears as the opening does and through which the hearing of the bound, the bound
+of commitments and the coins are read, and on the decision that projection gives
+(`source.decision`), through which the acceptance and the queries are read.
 -/
 
 namespace QuodSchemes.OpenedEntry.Prover
@@ -180,61 +181,29 @@ theorem speaker_meaning (claim : Bool) (known : El I.carrier witnessType) :
     orEnd, evalStatements_nil]
   rfl
 
-/-- At names, the kind's `send` of the witness appends the leaves of its vector as the oracle
-message of the kind's label and replies the handle that the count of the oracle messages said
-names. -/
-theorem names_send (choose : LeafPath I 0 → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (known : El I.carrier witnessType) (path : LeafPath I 0) :
-    ((namesSpeaker I 0 length entriesLabel choose) (.inl (sendNode known))).run path =
-      pure (⟨handlesSaid path⟩, path ++ [.heard (.oracle entriesLabel ((),
-        vectorLeaves I 0 length entriesLabel (encode I.carrier witnessType known)))]) := by
-  rfl
-
-/-- At names, a position heard is the chooser's coin at the path so far, appended. -/
-theorem names_position (choose : LeafPath I 0 → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (path : LeafPath I 0) :
-    ((namesSpeaker I 0 length entriesLabel choose) (.inl positionDraw)).run path =
-      pure (choose path positionCoin, path ++ [.coin positionCoin (choose path positionCoin)]) := by
-  rfl
-
-/-- At names, the natural heard is the chooser's coin at the path so far, appended. -/
-theorem names_target (choose : LeafPath I 0 → (type : CoinTypeOf vocabulary) → CoinOf I type)
-    (path : LeafPath I 0) :
-    ((namesSpeaker I 0 length entriesLabel choose) (.inl targetDraw)).run path =
-      pure (choose path targetCoin, path ++ [.coin targetCoin (choose path targetCoin)]) := by
-  rfl
-
-/-- The path of the speaking group at names after the oracle message of the witness. -/
-abbrev sentPath (known : El I.carrier witnessType) : LeafPath I 0 :=
-  [.heard (.oracle entriesLabel ((),
-    vectorLeaves I 0 length entriesLabel (encode I.carrier witnessType known)))]
-
-/-- **The run of the speaking group's program at names** against a chooser of coins: it says the
-oracle message of the witness and the three coins that the chooser gives, and gives the
-transcript of the handle named zero and the three coins. -/
-theorem speaker_run (claim : Bool) (known : El I.carrier witnessType)
-    (choose : LeafPath I 0 → (type : CoinTypeOf vocabulary) → CoinOf I type) :
-    (simulateQ (namesSpeaker I 0 length entriesLabel choose)
-      (meaning I speakerWritten [0, 1] [.bool claim, encode I.carrier witnessType known])).run [] =
-    let first := choose (sentPath known) positionCoin
-    let second := choose (sentPath known ++ [.coin positionCoin first]) positionCoin
-    let drawn := choose (sentPath known ++ [.coin positionCoin first, .coin positionCoin second])
-      targetCoin
-    pure (.tuple [.tuple [.handle entries.key [] [] 0, .nat first.val, .nat second.val,
-        .nat drawn.val], .tuple [], .tuple [.tuple []]],
-      sentPath known ++ [.coin positionCoin first, .coin positionCoin second,
-        .coin targetCoin drawn]) := by
-  rw [speaker_meaning]
-  simp only [simulateQ_bind, simulateQ_map, simulateQ_pure, simulateQ_perform, StateT.run_bind,
-    StateT.run_pure, List.nil_append, List.cons_append]
+/-- **The speaking group's program at the wire at names**: it says the oracle message of the
+witness, awaits the three coins, and gives the transcript of the handle named zero and the
+three coins. -/
+theorem speaker_wire (claim : Bool) (known : El I.carrier witnessType) :
+    namesSpeaking I 0 length entriesLabel
+      (meaning I speakerWritten [0, 1] [.bool claim, encode I.carrier witnessType known]) =
+    (Speaking.say (.oracle entriesLabel ((),
+        vectorLeaves I 0 length entriesLabel (encode I.carrier witnessType known))) >>= fun _ =>
+      Speaking.await positionCoin >>= fun first =>
+      Speaking.await positionCoin >>= fun second =>
+      Speaking.await targetCoin >>= fun drawn =>
+      pure (.tuple [.tuple [.handle entries.key [] [] 0, .nat first.val, .nat second.val,
+        .nat drawn.val], .tuple [], .tuple [.tuple []]]) : LeafSpeaking I 0 _) := by
+  rw [namesSpeaking, speaker_meaning]
+  simp only [simulateQ_bind, simulateQ_pure, simulateQ_perform, bind_map_left]
   rfl
 
 end Meaning
 
-/-! ## The tie of the speaking group to the record's prover -/
+/-! ## The bound of the speaking group's program -/
 
-/-- The leaves that the speaking group says at names are those that the record's prover commits:
-each entry of the witness in the format of the profile. -/
+/-- The leaves that the speaking group says at names are those that the tree provider reads
+back: each entry of the witness in the format of the profile. -/
 theorem leaves_eq (known : El L.carrier witnessType) :
     vectorLeaves L 0 length entriesLabel (encode L.carrier witnessType known) =
       witnessLeaves known := by
@@ -245,65 +214,6 @@ theorem leaves_eq (known : El L.carrier witnessType) :
 theorem leaf_hearing (tagged : List UInt8 × El L.carrier .bool) :
     leafHearing table 0 hearer decision [] .bool tagged = idealHearing :=
   idealNames_hearing (treeProvider L 0 1).read (fun _ => Unit) 0 tagged
-
-/-- **The tie of the speaking group's program to the record's prover**, at every tagged claim,
-witness and chooser of coins: where the hearing at leaf payloads, with the record's prover, ends,
-the program at names says the same path and gives that transcript first. -/
-theorem speaker_ties (tagged : List UInt8 × El L.carrier .bool) (known : El L.carrier witnessType) :
-    TreeSpeaksAs L 0 length entriesLabel
-      (meaning L speaker ([] ++ List.range 2)
-        [encode L.carrier .bool tagged.2, encode L.carrier witnessType known])
-      (leafHearing table 0 hearer decision [] .bool tagged) (tableComplete.speak tagged known) := by
-  intro choose path transcript spoken
-  rw [leaf_hearing] at spoken
-  have closed : idealHearing.spokenPath (tableComplete.speak tagged known) choose [] =
-      let held : Provider.Unsalted (TreePayload L 0) entriesLabel := ((), witnessLeaves known)
-      let first := choose [.heard (.oracle entriesLabel held)] positionCoin
-      let second := choose [.heard (.oracle entriesLabel held), .coin positionCoin first]
-        positionCoin
-      let drawn := choose [.heard (.oracle entriesLabel held), .coin positionCoin first,
-        .coin positionCoin second] targetCoin
-      some (fullPath held first second drawn,
-        (openedView first second drawn, [⟨entriesLabel, held⟩])) := by
-    rfl
-  rw [closed] at spoken
-  obtain ⟨rfl, rfl⟩ := Option.some.inj spoken |> Prod.mk.inj
-  refine ⟨[.tuple [], .tuple [.tuple []]], ?_⟩
-  rw [speaker_written]
-  refine (speaker_run (I := L) tagged.2 known choose).trans ?_
-  rw [sentPath, leaves_eq]
-  rfl
-
-/-! ## The payloads, the queries and the coins -/
-
-/-- The hearing at payloads of the scheme at a tagged claim is the closed form. -/
-theorem over_hearing (tagged : List UInt8 × El L.carrier .bool) :
-    ((NamedInteraction.over (taggedNames table 0 hearer decision [] .bool)
-      (Provider.Unsalted (TreePayload L 0))).hearing tagged) = idealHearing := by
-  show ((namesOf L 0 hearer decision [] .bool).hearing tagged.2).positioned [] = _
-  rw [hearing_same, ideal_hearing]
-
-/-- **The payloads of an end are apart**: an end of the hearing at payloads holds one
-commitment. -/
-theorem apart (answers : QueryImpl (TreeHash ByteArray (Digest 1)) Id)
-    (tagged : List UInt8 × El L.carrier .bool) (known : El L.carrier witnessType)
-    (_ : relates L scheme.relation scheme.naturals
-      [encode L.carrier .bool tagged.2, encode L.carrier witnessType known])
-    (path : LeafPath L 0) (transcript : Val L.carrier ×
-      Handles OracleLabel (Provider.Unsalted (TreePayload L 0)))
-    (_ : Path.SaidFrom (tableComplete.speak tagged known) [] path)
-    (reached : ((NamedInteraction.over (taggedNames table 0 hearer decision [] .bool)
-      (Provider.Unsalted (TreePayload L 0))).hearing tagged).advance path =
-        some (.done transcript)) :
-    ∀ first ∈ Provider.payloadsOf transcript.2, ∀ second ∈ Provider.payloadsOf transcript.2,
-      (treeProvider L 0 1).handleOf answers first = (treeProvider L 0 1).handleOf answers second →
-        first = second := by
-  rw [over_hearing] at reached
-  obtain ⟨held, _, _, _, -, rfl⟩ := idealHearing_done reached
-  intro first inFirst second inSecond _
-  simp only [Provider.payloadsOf, List.map_cons, List.map_nil, List.mem_singleton]
-    at inFirst inSecond
-  rw [inFirst, inSecond]
 
 /-- The queries that the decision asks at an end of the hearing at payloads: the vector once, at
 the sum of the two positions. -/
@@ -323,27 +233,59 @@ theorem asked (tagged : List UInt8 × El L.carrier .bool)
   simp [OptionT.run_bind, Option.elimM, byPosition, queriesOf]
   split <;> simp
 
-/-- **The queries of an end are within the openings**: the decision asks the vector once, and
-no other label. -/
-theorem within (tagged : List UInt8 × El L.carrier .bool) (known : El L.carrier witnessType)
-    (_ : relates L scheme.relation scheme.naturals
+/-- **An end of the hearing at the witness's leaves compiles**, at a related claim: the ideal
+decision accepts it; it holds one commitment, so its payloads are apart; and the decision asks
+the vector once, within the one opening. -/
+theorem end_compiles (tagged : List UInt8 × El L.carrier .bool) (known : El L.carrier witnessType)
+    (related : relates L scheme.relation scheme.naturals
       [encode L.carrier .bool tagged.2, encode L.carrier witnessType known])
-    (path : LeafPath L 0) (transcript : Val L.carrier ×
-      Handles OracleLabel (Provider.Unsalted (TreePayload L 0)))
-    (_ : Path.SaidFrom (tableComplete.speak tagged known) [] path)
-    (reached : ((NamedInteraction.over (taggedNames table 0 hearer decision [] .bool)
-      (Provider.Unsalted (TreePayload L 0))).hearing tagged).advance path =
-        some (.done transcript)) (other : OracleLabel) :
-    ((treeProvider L 0 1).askedAt (taggedNames table 0 hearer decision [] .bool) tagged
-      transcript).countP (fun query => decide (query.1.1 = other)) ≤
-        openingsAt entriesLabel 1 other := by
-  rw [over_hearing] at reached
-  obtain ⟨held, first, second, drawn, -, rfl⟩ := idealHearing_done reached
-  rw [asked]
-  by_cases same : other = entriesLabel
-  · subst same
-    simp [openingsAt]
-  · simp [openingsAt, same, Ne.symm same]
+    (first second : Fin length) (drawn : Fin size)
+    (answers : QueryImpl (TreeHash ByteArray (Digest 1)) Id) :
+    (treeProvider L 0 1).Compiles answers (openingsAt entriesLabel 1)
+      (taggedNames table 0 hearer decision [] .bool) tagged
+      (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves known)⟩])
+      (openedView first second drawn) := by
+  refine ⟨rfl, ⟨.tuple [], ideal_accepts_related (treeProvider L 0 1).read check_law 0
+    witnessLeaves witnessLeaves_readsBack tagged known related first second drawn⟩, ?_, ?_⟩
+  · intro one inOne other inOther _
+    simp only [Provider.payloadsOf, List.map_cons, List.map_nil, List.mem_singleton]
+      at inOne inOther
+    rw [inOne, inOther]
+  · intro other
+    rw [asked]
+    by_cases same : other = entriesLabel
+    · subst same
+      simp [openingsAt]
+    · simp [openingsAt, same, Ne.symm same]
+
+/-- **The speaking group's program passes the hearing at leaf payloads with no error**, at
+every related tagged claim and witness, at an end that compiles and with the transcript of the
+hearing given first: a value said at the node that hears, three coins awaited at the three
+nodes that draw, and the end. -/
+theorem speaker_passes (tagged : List UInt8 × El L.carrier .bool)
+    (known : El L.carrier witnessType)
+    (related : relates L scheme.relation scheme.naturals
+      [encode L.carrier .bool tagged.2, encode L.carrier witnessType known]) :
+    FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      (leafHearing table 0 hearer decision scheme.naturals .bool tagged)
+      (namesSpeaking L 0 length entriesLabel
+        (meaning L speaker (scheme.naturals ++ List.range 2)
+          [encode L.carrier .bool tagged.2, encode L.carrier witnessType known]))
+      (TreeCompiles table 0 entriesLabel 1 hearer decision scheme.naturals .bool tagged) 0 := by
+  have wire := speaker_wire (I := L) tagged.2 known
+  rw [leaves_eq] at wire
+  have hearing : leafHearing table 0 hearer decision scheme.naturals .bool tagged =
+      idealHearing := leaf_hearing tagged
+  rw [hearing, speaker_written]
+  refine wire ▸ ?_
+  refine FailsAtMost.say ?_
+  simp only [↓reduceDIte]
+  refine FailsAtMost.coin fun first => FailsAtMost.coin fun second => FailsAtMost.coin fun drawn =>
+    FailsAtMost.pure ?_
+  exact ⟨⟨[.tuple [], .tuple [.tuple []]], rfl⟩,
+    fun answers => end_compiles tagged known related first second drawn answers⟩
+
+/-! ## The coins -/
 
 /-- The coins that the hearing at leaf payloads draws: positions below the length and naturals
 below the size. -/
@@ -411,9 +353,7 @@ deployments: the honest prover's proof of a related claim is always accepted. -/
 theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
   treeComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl rfl (by decide)
     (generated found) (proved found) (proverInputs found) root 0 entriesLabel length 1 2 hearer
-    decision speaker proverLaw (fun _ _ => .tuple []) (fun _ (_ : Unit) => True) tableComplete
-    (fun tagged known _ => speaker_ties tagged known)
-    apart within drawn (fun budget => ⟨0, errorAt_complete budget⟩)
+    decision speaker proverLaw speaker_passes drawn (fun budget => ⟨0, errorAt_complete budget⟩)
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's
 assembly. -/

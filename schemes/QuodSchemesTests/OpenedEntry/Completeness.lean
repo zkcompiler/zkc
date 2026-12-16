@@ -1,18 +1,15 @@
 module
 
 import QuodSchemes.OpenedEntry.Completeness
-import Demonstrandum.Theory.Provider.Complete
 
-/-! The controls of completeness of the opened entry at the ideal interaction. The record at the
-scheme's table, with no error, is `QuodSchemes.OpenedEntry.Completeness.tableComplete`, in the form
-that the route of completeness through a provider takes: the route applies to it at the tree
-provider and the scheme's names.
+/-! The controls of completeness of the opened entry at the ideal interaction.
 
-The honest prover's vector of zeros with the true claim is decided with the empty tuple at every
-two positions and natural drawn. The relation that some entry is zero would not admit a record
-with no error: zero and then five at each other position would be a witness of the true claim,
-and the honest prover that commits it is refused at the positions one and zero and the natural
-zero.
+At the scheme's table, the ideal decision accepts a related claim at the leaves of its witness,
+at every two positions and natural drawn
+(`QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related`); the vector of zeros with the
+true claim is the instance. The relation that some entry is zero would not do: zero and then
+five at each other position would be a witness of the true claim, and the honest prover that
+commits it is refused at the positions one and zero and the natural zero.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Completeness
@@ -27,28 +24,16 @@ attribute [local instance] coins
 /- The hearer in hand is read through its equations; the elaborator does not compute it. -/
 attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer
 
--- The record at the scheme's table, at the ideal interaction of the scheme's names at the tree
--- provider's reading, read with an output function of the view, with no error.
-noncomputable example :
-    Complete ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read)
-    (fun claim transcript =>
-      (fun (_ : List UInt8 × El L.carrier .bool) (_ : Val L.carrier) =>
-        (.tuple [] : Val L.carrier)) claim transcript.1)
-    (fun tagged witness => inRelation L relationR [] .bool witnessType tagged.2 witness)
-    (fun _ (_ : Unit) => True) 0 :=
-  tableComplete
-
--- The record is in the form that the route of completeness through a provider takes: the route
--- applies to it at the tree provider and the scheme's names, and gives that the compiled honest
--- prover passes at a witness in the relation, where the payloads that the honest prover commits
--- have apart handles and the decision asks each label within the bound.
-example (answers) (most : OracleLabel → Nat) (witness : El L.carrier witnessType)
-    (related : inRelation L relationR [] .bool witnessType true witness) :=
-  Provider.compile_spoken_passes (treeProvider L 0 1) (Provider.tree_opens _ _) answers most
-    (idealNames L 0) (output := fun _ _ => (.tuple [] : Val L.carrier))
-    (relationIn := fun tagged witness =>
-      inRelation L relationR [] .bool witnessType tagged.2 witness)
-    (relationOut := fun _ (_ : Unit) => True) tableComplete (claim := ([], true)) related
+-- A related claim is accepted at the leaves of its witness, at every two positions and natural
+-- drawn: the tree provider reads back the leaves.
+example (tagged : List UInt8 × El L.carrier .bool) (witness : El L.carrier witnessType)
+    (related : inRelation L relationR [] .bool witnessType tagged.2 witness)
+    (first second : Fin length) (drawn : Fin size) :
+    ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts tagged
+      (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves witness)⟩])
+      (.tuple []) :=
+  ideal_accepts_related (treeProvider L 0 1).read check_law 0 witnessLeaves
+    witnessLeaves_readsBack tagged witness related first second drawn
 
 -- The vector of zeros with the true claim is decided with the empty tuple at every two positions
 -- and natural drawn.

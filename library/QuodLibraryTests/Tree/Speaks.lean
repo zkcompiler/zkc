@@ -7,22 +7,24 @@ public import Demonstrandum.Bridge.Coins
 /-! The attacks on the law of the prover's code at the tree provider, each evaluated at the stage
 of `QuodLibraryTests.Tree.Prover` under fixed functions: on the code's side, the proof that the
 reader's prover gives at an offset of the line's hash and the verdict of the reader's verifier
-on it (`codeRun`); on the compiled side, whether the interaction compiled by the tree provider
-accepts the compiled prover of a record's prover at leaf payloads, against a chooser that gives a
-coin (`compiledPasses`); and whether the speaking group's program at names is tied to that
-record's prover at that chooser (`tieAt`).
+on it (`codeRun`); on the compiled side, whether the compiled prover of the speaking group's
+program at the wire, against a chooser that gives a coin, returns with a path along which the
+interaction compiled by the tree provider ends at a transcript that it accepts
+(`compiledPasses`); and the law's condition on what the program gives at that chooser
+(`givesAt`).
 
 This module holds the programs of the attacks, checked, the two sides, the honest stage's
-compiled side and tie, and the law's chooser against the code's coins. The cases, each evaluated
-on both sides in a module of its own: the honest stage, a speaking group that makes its handle
-through a package of its own, and a decision that provides the kind's query itself
+compiled side and condition, and the law's chooser against the code's coins. The cases, each
+evaluated on both sides in a module of its own: the honest stage, a speaking group that makes
+its handle through a package of its own, and a decision that provides the kind's query itself
 (`QuodLibraryTests.Tree.SpeaksHonestHearer`); a hearer that makes its handle itself, with that
 speaking group or the honest one, and a decision that asks nothing or asks the handle
 (`QuodLibraryTests.Tree.SpeaksOwnHandle`); a decision that makes a handle below the count of
 commitments and past it (`QuodLibraryTests.Tree.SpeaksNamedHandle`); two commitments with a
 speaking group that gives the first handle or the second, and two commitments at a reader of one
-handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`). Where the code and the compiled side
-differ, the tie or the condition on the commitments heard excludes the case. -/
+handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`). Where the code does not accept, the
+compiled side does not either, or the condition on what the program gives or the condition on
+the commitments heard excludes the case. -/
 
 namespace QuodLibraryTests.Tree.Speaks
 
@@ -69,27 +71,33 @@ noncomputable def namesAt (hearer decision : Resolved) :=
 def leavesOf (vector : List Nat) : TreePayload I 0 vectorLabel :=
   vectorLeaves I 0 3 vectorLabel (.sequence (vector.map Val.nat).toArray)
 
-/-- The record's prover of the stage: the vector as the oracle message of the label, then
-nothing. -/
-def honestSpeak (vector : List Nat) : LeafPath I 0 →
-    Option (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I 0)))
-  | [] => some (.oracle vectorLabel ((), leavesOf vector))
-  | _ => none
+/-- No operation of the vocabulary is answered: a program at the wire has none left. -/
+def unanswered : QueryImpl (signature I) Option := ⟨fun _ => none⟩
 
-/-- Whether the compiled prover of a record's prover passes the compiled interaction whose
-primitive answers as the fixed functions, against the chooser that gives a coin. -/
-noncomputable def compiledPasses (hearer decision : Resolved)
-    (speak : LeafPath I 0 →
-      Option (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I 0))))
+/-- The program of a speaking group at the wire at names, at a vector for its witness. -/
+noncomputable def programOf (speaker : Resolved) (vector : List Nat) :
+    LeafSpeaking I 0 (Val I.carrier) :=
+  namesSpeaking I 0 3 vectorLabel
+    (meaning I speaker [] [.tuple [], .sequence (vector.map Val.nat).toArray])
+
+/-- Whether the compiled prover of a speaking group's program, with the primitive answering as
+the fixed functions and against the chooser that gives a coin, returns with a path along which
+the compiled interaction ends at a transcript that its decision accepts. -/
+noncomputable def compiledPasses (hearer decision speaker : Resolved) (vector : List Nat)
     (coin : Fin 3) : Bool :=
-  match ((P.compile most (namesAt hearer decision)).hearing ()).spokenPath
-      (P.speaker fixedHash most (namesAt hearer decision) speak ()) (chooseAt coin) [] with
-  | some (_, transcript) =>
-    ((simulateQ fixedHash ((P.compile most (namesAt hearer decision)).decision ()
-      transcript).run).run).isSome
+  match Speaking.said (unanswered + answering fixedHash)
+      (fun before type => some (chooseAt coin before type))
+      (P.speaking most (namesAt hearer decision) (givenView I <$> programOf speaker vector) ())
+      [] with
+  | some (_, path) =>
+    match ((P.compile most (namesAt hearer decision)).hearing ()).advance path with
+    | some (.done transcript) =>
+      ((simulateQ fixedHash ((P.compile most (namesAt hearer decision)).decision ()
+        transcript).run).run).isSome
+    | _ => false
   | none => false
 
-example : compiledPasses (hearerAt 3) (decisionAt 3 2) (honestSpeak [5, 9, 4]) 2 = true := by
+example : compiledPasses (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 2 = true := by
   decide +kernel
 
 /-! ## The programs of the attacks -/
@@ -291,59 +299,50 @@ def codeRun (handles : Nat) (hearer decision speaker : Resolved) (offset : Nat)
     offset))
 
 
-/-! ## The compiled side and the tie -/
-
-/-- The record's prover of two vectors: the vector, then the vector of zeros, then nothing. -/
-noncomputable def twoSpeak (vector : List Nat) : LeafPath I 0 →
-    Option (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I 0)))
-  | [] => some (.oracle vectorLabel ((), leavesOf vector))
-  | [_] => some (.oracle vectorLabel ((), leavesOf [0, 0, 0]))
-  | _ => none
-
-/-- The record's prover that says nothing. -/
-noncomputable def silentSpeak : LeafPath I 0 →
-    Option (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I 0))) :=
-  fun _ => none
-
-/-- A path's shape: the chunk of a plain message, the leaves of an oracle message, and a coin
-written after an empty marker. -/
-noncomputable def pathShape : LeafPath I 0 → List (List (List UInt8))
-  | [] => []
-  | .heard (.plain chunk) :: rest => [chunk] :: pathShape rest
-  | .heard (.oracle _ handle) :: rest =>
-    (List.ofFn fun position => (handle.2 position).data.toList) :: pathShape rest
-  | .coin type value :: rest =>
-    [[], writeUniversal I.formats 0 (encode I.carrier type.val value)] :: pathShape rest
+/-! ## The condition on what the program gives -/
 
 /-- The shape of a transcript of the stage: the name of its handle and its position. -/
 def transcriptShape : Val I.carrier → List Nat
   | .tuple [.handle _ _ _ name, .nat position] => [name, position]
   | _ => []
 
-/-- **The tie at a chooser**: where the hearing at leaf payloads with the record's prover ends
-against the chooser that gives a coin, the speaking group's program at names says its path and
-gives its transcript first; true where the hearing does not end. -/
-noncomputable def tieAt (hearer decision speaker : Resolved)
-    (speak : LeafPath I 0 →
-      Option (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I 0))))
-    (vector : List Nat) (coin : Fin 3) : Bool :=
-  match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).spokenPath speak
-      (chooseAt coin) [],
-    runFixed I 0 ((simulateQ (namesSpeaker I 0 3 vectorLabel (chooseAt coin))
-      (meaning I speaker [] [.tuple [], .sequence (vector.map Val.nat).toArray])).run []) with
-  | none, _ => true
-  | some (path, transcript), .ok (.tuple (first :: _), said) =>
-    pathShape path == pathShape said && transcriptShape transcript.1 == transcriptShape first
-  | some _, _ => false
+/-- **The condition on what the program gives, at a chooser**: where the speaking group's
+program at the wire returns against the chooser that gives a coin, with a path along which the
+hearing at leaf payloads ends, its result gives first the transcript at which that hearing ends;
+true where the program does not return or the hearing does not end. -/
+noncomputable def givesAt (hearer decision speaker : Resolved) (vector : List Nat)
+    (coin : Fin 3) : Bool :=
+  match Speaking.said unanswered (fun before type => some (chooseAt coin before type))
+      (programOf speaker vector) [] with
+  | some (.tuple (first :: _), path) =>
+    match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).advance path with
+    | some (.done transcript) => transcriptShape transcript.1 == transcriptShape first
+    | _ => true
+  | some (_, path) =>
+    match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).advance path with
+    | some (.done _) => false
+    | _ => true
+  | none => true
 
--- The honest stage: the compiled side passes at each coin, and the tie holds at each (the tie
--- at the coins 0 and 1 is below). The code's runs of the honest stage and of each attack are in
--- the modules that the module's documentation names.
-example : compiledPasses (hearerAt 3) (decisionAt 3 2) (honestSpeak [5, 9, 4]) 0 = true ∧
-    compiledPasses (hearerAt 3) (decisionAt 3 2) (honestSpeak [5, 9, 4]) 1 = true := by
+/-- Whether the hearing at leaf payloads ends along the path with which the program returns. -/
+noncomputable def endsAt (hearer decision speaker : Resolved) (vector : List Nat)
+    (coin : Fin 3) : Bool :=
+  match Speaking.said unanswered (fun before type => some (chooseAt coin before type))
+      (programOf speaker vector) [] with
+  | some (_, path) =>
+    match (((namesAt hearer decision).ideal (fun _ => Unit) P.read).hearing ()).advance path with
+    | some (.done _) => true
+    | _ => false
+  | none => false
+
+-- The honest stage: the compiled side passes at each coin, and the program gives the
+-- transcript of the hearing at each (at the coins 0 and 1 below). The code's runs of the honest
+-- stage and of each attack are in the modules that the module's documentation names.
+example : compiledPasses (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 0 = true ∧
+    compiledPasses (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 1 = true := by
   decide +kernel
-example : tieAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) (honestSpeak [5, 9, 4]) [5, 9, 4] 2 =
-    true := by
+example : endsAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 2 = true ∧
+    givesAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 2 = true := by
   decide +kernel
 
 /-! ## The law's chooser against the code's coins -/
@@ -372,11 +371,9 @@ noncomputable def lawCoin (offset : Nat) : Nat :=
 -- chunk being the format of its digest, gives the same.
 example : lawCoin 2 = 2 ∧ lawCoin 0 = 0 ∧ lawCoin 1 = 1 := by decide +kernel
 
--- The tie of the honest stage holds at the other two coins too.
-example : tieAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) (honestSpeak [5, 9, 4]) [5, 9, 4] 0 =
-    true ∧
-    tieAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) (honestSpeak [5, 9, 4]) [5, 9, 4] 1 =
-    true := by
+-- The honest stage's program gives the transcript of the hearing at the other two coins too.
+example : givesAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 0 = true ∧
+    givesAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 1 = true := by
   decide +kernel
 
 end

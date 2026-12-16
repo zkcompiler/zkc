@@ -121,21 +121,22 @@ theorem positionsProvider_opens : positionsProvider.Opens := by
     rw [List.countP_eq_length.mpr fun _ _ => decide_eq_true rfl] at counted
     simpa [recorded] using counted
   have speaks : positionsProvider.respond (positionsProvider.commitAll answers payloads) most
-      recorded = fun path => ((payloads.map chunkOf).flatten)[path.length]? := by
-    funext path
-    change ((positionsProvider.commitAll answers payloads).flatMap fun entry =>
+      recorded = Speaking.sayAll ((payloads.map chunkOf).flatten) := by
+    change Speaking.sayAll ((positionsProvider.commitAll answers payloads).flatMap fun entry =>
       (positionsAt (most entry.1) recorded entry.2.1).map fun position =>
-        (position, entry.2.2.1 position))[path.length]? = _
+        (position, entry.2.2.1 position)) = _
+    congr 1
     simp only [Provider.commitAll, List.flatMap_def, List.map_map]
     rfl
   have counts : ((payloads.map (positionsProvider.handleOf answers)).map fun handle =>
       most handle.1) = (payloads.map chunkOf).map List.length := by
     simp only [List.map_map, Function.comp_def, chunkOf, List.length_map, length_positionsAt]
-  refine ⟨payloads.map chunkOf, ?_, ?_⟩
-  · change (hearEach ((payloads.map (positionsProvider.handleOf answers)).map fun handle =>
-      most handle.1)).spoken _ choose [] = _
-    rw [speaks, counts]
-    exact hearEach_spoken _ choose _ [] rfl
+  change Ends (hearEach ((payloads.map (positionsProvider.handleOf answers)).map fun handle =>
+      most handle.1)) _
+    (Speaking.said (answering answers) _ (positionsProvider.respond
+      (positionsProvider.commitAll answers payloads) most recorded) [])
+  rw [speaks, counts, Speaking.said_sayAll_alone]
+  refine ⟨(), _, payloads.map chunkOf, rfl, hearEach_advance _, ?_⟩
   have zipped : (payloads.map (positionsProvider.handleOf answers)).zip (payloads.map chunkOf) =
       payloads.map fun entry => (positionsProvider.handleOf answers entry, chunkOf entry) :=
     zip_map_map _ _ payloads

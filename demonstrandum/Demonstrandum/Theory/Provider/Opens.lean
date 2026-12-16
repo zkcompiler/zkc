@@ -1,6 +1,8 @@
 module
 
 public import Demonstrandum.Theory.Provider
+import Demonstrandum.Theory.Compose.Seq
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # The law of the prover's side under the operations on providers
@@ -12,12 +14,13 @@ it (`restrictAnswers`), and the lifted provider commits, opens and checks as the
 under those answers.
 
 Two providers over one primitive that keep the law keep it as their sum (`Provider.Opens.sum`).
-A check that verifies each item of an opening passes where each item does (`forM_passes`).
+A check that verifies each item of an opening passes where each item does (`forM_passes`), and
+an opening phase that hears lists of values in turn ends at the lists said one after another
+(`hearList_advance`, `hearEach_advance`).
 The payloads and the queries of the left labels are those of the left provider
-(`leftEntries`, `leftQueries`), and likewise on the right; the left prover speaks until the
-left opening phase ends, and the right one after it, with the coins chosen after the path of
-the left phase. A run of a hearing process with its path (`Hearing.spokenPath`, in
-`Demonstrandum.Theory.Interaction`) carries the step from one phase to the next.
+(`leftEntries`, `leftQueries`), and likewise on the right; the prover of the opening phase is
+the left prover and then the right one, which says from the path of the left phase, with the
+coins chosen after that path (`Speaking.said_bind`, `Speaking.said_shift`).
 
 SKELETON: real.
 -/
@@ -45,6 +48,41 @@ theorem forM_passes {ι : Type} {spec : OracleSpec.{0, 0} ι} (answers : QueryIm
     simp only [OptionT.run_bind, Option.elimM, simulateQ_bind]
     simp [first]
     exact later
+
+section Heard
+
+variable {Message : Type} [DecidableEq CoinType]
+
+/-- A number of values heard ends at the values said. -/
+theorem hearList_advance :
+    (values : List Message) →
+      (hearList values.length : Hearing Message CoinType Coin (List Message)).advance
+        (values.map .heard) = some (.done values)
+  | [] => rfl
+  | value :: rest => by
+    change ((hearList rest.length : Hearing Message CoinType Coin (List Message)).map
+      (value :: ·)).advance (rest.map .heard) = _
+    rw [Hearing.advance_map, hearList_advance rest]
+    rfl
+
+/-- **Lists of values heard in turn end at the lists said one after another.** -/
+theorem hearEach_advance :
+    (chunks : List (List Message)) →
+      (hearEach (chunks.map List.length) :
+        Hearing Message CoinType Coin (List (List Message))).advance
+          (chunks.flatten.map .heard) = some (.done chunks)
+  | [] => rfl
+  | chunk :: rest => by
+    change ((hearList chunk.length).bind fun first =>
+      (hearEach (rest.map List.length) :
+        Hearing Message CoinType Coin (List (List Message))).map (first :: ·)).advance _ = _
+    rw [List.flatten_cons, List.map_append, Hearing.advance_append,
+      Hearing.advance_bind_of_advance _ _ (hearList_advance chunk)]
+    simp only [Option.bind_some, Hearing.bind]
+    rw [Hearing.advance_map, hearEach_advance rest]
+    rfl
+
+end Heard
 
 section Lift
 
@@ -76,7 +114,8 @@ theorem Provider.lift_commitOf (logOf : QueryLog larger → QueryLog prim)
 
 /-- **The law of the prover's side, lifted.** A provider that keeps the law keeps it lifted to a
 larger primitive that holds its own. -/
-theorem Provider.Opens.lift [DecidableEq Label] (logOf : QueryLog larger → QueryLog prim)
+theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
+    (logOf : QueryLog larger → QueryLog prim)
     {P : Provider prim Plain Label CoinType Coin Position Reply Com Payload} (opens : P.Opens) :
     (P.lift larger logOf).Opens := by
   intro answers payloads most asked choose distinct members within
@@ -91,19 +130,32 @@ theorem Provider.Opens.lift [DecidableEq Label] (logOf : QueryLog larger → Que
     simp only [Provider.commitAll]
     rw [commits]
     rfl
-  obtain ⟨opened, spoken, table, checked, answered⟩ :=
-    opens (restrictAnswers answers) payloads most asked choose
+  obtain ⟨⟨⟩, path, opened, found, reached, table, checked, answered⟩ :=
+    (opens (restrictAnswers answers) payloads most asked choose
       (fun first inFirst second inSecond same =>
-        distinct first inFirst second inSecond (by rw [handles]; exact same)) members within
-  refine ⟨opened, ?_, table, ?_, ?_⟩
-  · rw [handles, committed, commits]
-    exact spoken
-  · rw [handles]
-    change (simulateQ answers (liftComp (P.check _ opened).run larger)).run = some table
-    rw [simulateQ_liftComp_restrict]
-    exact checked
-  · rw [commits]
-    exact answered
+        distinct first inFirst second inSecond (by rw [handles]; exact same)) members
+      within)
+  have restricted : (⟨fun asked => simulateQ (answering answers)
+      (liftM (prim.query asked) : OracleComp larger _)⟩ : QueryImpl prim Option) =
+      answering (restrictAnswers answers) := by
+    congr 1
+  have run := Speaking.said_through (fun plain : Plain => plain)
+    (⟨fun asked => liftM (prim.query asked)⟩ : QueryImpl prim (OracleComp larger))
+    (answering answers) (fun path type => some (choose path type))
+    (P.respond (P.commitAll (restrictAnswers answers) payloads) most (asked.map fun query =>
+      ⟨query.1.1, (P.commitOf (restrictAnswers answers) query.1).1, query.2⟩)) []
+  have unchanged : (fun out : Unit × Path Plain CoinType Coin => (out.1, out.2)) = id := rfl
+  rw [restricted] at run
+  simp only [Path.mapHeard_id] at run
+  rw [unchanged, id_map] at run
+  change Ends (P.opening (payloads.map ((P.lift larger logOf).handleOf answers)) most) _
+    (Speaking.said (answering answers) _ (simulateQ (Speaking.through _ _)
+      (P.respond ((P.lift larger logOf).commitAll answers payloads) most _)) [])
+  rw [handles, committed, commits, run, found]
+  refine Ends.some_iff.mpr ⟨opened, reached, table, ?_, answered⟩
+  change (simulateQ answers (liftComp (P.check _ opened).run larger)).run = some table
+  rw [simulateQ_liftComp_restrict]
+  exact checked
 
 end Lift
 
@@ -425,60 +477,58 @@ theorem Provider.Opens.sum [DecidableEq L₁] [DecidableEq L₂] (leftOpens : le
     obtain ⟨_, values⟩ := Sigma.mk.inj whole
     obtain rfl := eq_of_heq values
     rfl
-  obtain ⟨first, firstSpoken, firstTable, firstChecked, firstAnswered⟩ :=
-    leftOpens answers (leftEntries payloads) (fun label => most (.inl label)) (leftQueries asked)
-      choose leftDistinct
+  obtain ⟨⟨⟩, own, opened, leftRun, reachedLeft, firstTable, firstChecked, firstAnswered⟩ :=
+    (leftOpens answers (leftEntries payloads) (fun label => most (.inl label))
+      (leftQueries asked) choose leftDistinct
       (fun query member => leftEntries_mem payloads
         (members _ (mem_leftQueries asked query member)))
-      (fun label => (countP_leftQueries label asked).trans_le (within (.inl label)))
-  rw [Hearing.spoken_eq_spokenPath] at firstSpoken
-  obtain ⟨⟨path, opened⟩, found, rfl⟩ := Option.map_eq_some_iff.mp firstSpoken
-  obtain ⟨own, along, ends⟩ := Hearing.after_spokenPath _ choose _ [] path _ found
-  rw [along, List.nil_append] at found
-  obtain ⟨second, secondSpoken, secondTable, secondChecked, secondAnswered⟩ :=
-    rightOpens answers (rightEntries payloads) (fun label => most (.inr label))
+      (fun label => (countP_leftQueries label asked).trans_le (within (.inl label))))
+  obtain ⟨⟨⟩, later, second, rightRun, reachedRight, secondTable, secondChecked,
+      secondAnswered⟩ :=
+    (rightOpens answers (rightEntries payloads) (fun label => most (.inr label))
       (rightQueries asked) (fun later => choose (own ++ later)) rightDistinct
       (fun query member => rightEntries_mem payloads
         (members _ (mem_rightQueries asked query member)))
-      (fun label => (countP_rightQueries label asked).trans_le (within (.inr label)))
+      (fun label => (countP_rightQueries label asked).trans_le (within (.inr label))))
   have speaks : (left.sum right).respond ((left.sum right).commitAll answers payloads) most
       (asked.map fun query =>
         ⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩) =
-      fun later =>
-        match (left.opening ((leftEntries payloads).map (left.handleOf answers))
-            fun label => most (.inl label)).after later with
-        | some (_, rest) => right.respond (right.commitAll answers (rightEntries payloads))
-            (fun label => most (.inr label)) ((rightQueries asked).map fun query =>
-              ⟨query.1.1, (right.commitOf answers query.1).1, query.2⟩) rest
-        | none => left.respond (left.commitAll answers (leftEntries payloads))
-            (fun label => most (.inl label)) ((leftQueries asked).map fun query =>
-              ⟨query.1.1, (left.commitOf answers query.1).1, query.2⟩) later := by
-    funext later
-    rw [← leftEntries_sum_handles left right answers payloads,
-      ← sum_commitAll_handles left right answers payloads,
-      ← leftEntries_sum_commitAll left right answers payloads,
+      (left.respond (left.commitAll answers (leftEntries payloads))
+        (fun label => most (.inl label)) ((leftQueries asked).map fun query =>
+          ⟨query.1.1, (left.commitOf answers query.1).1, query.2⟩) >>= fun _ =>
+        right.respond (right.commitAll answers (rightEntries payloads))
+          (fun label => most (.inr label)) ((rightQueries asked).map fun query =>
+            ⟨query.1.1, (right.commitOf answers query.1).1, query.2⟩)) := by
+    rw [← leftEntries_sum_commitAll left right answers payloads,
       ← rightEntries_sum_commitAll left right answers payloads,
       ← leftEntries_sum_recorded left right answers asked,
       ← rightEntries_sum_recorded left right answers asked]
     rfl
-  refine ⟨(opened, second), ?_, joinTables firstTable secondTable, ?_, ?_⟩
+  have whole : Speaking.said (answering answers) (fun path type => some (choose path type))
+      ((left.sum right).respond ((left.sum right).commitAll answers payloads) most
+        (asked.map fun query =>
+          ⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩)) [] =
+      some ((), own ++ later) := by
+    rw [speaks, Speaking.said_bind]
+    refine (congrArg (· >>= _) leftRun).trans ?_
+    have moved := (Speaking.said_shift (answering answers)
+      (fun path type => some (choose path type)) _ own []).trans
+      (congrArg (Functor.map fun out : Unit × Path Plain CoinType Coin =>
+        (out.1, own ++ out.2)) rightRun)
+    rw [List.append_nil] at moved
+    exact moved
+  rw [whole]
+  refine Ends.some_iff.mpr ⟨(opened, second), ?_, joinTables firstTable secondTable, ?_, ?_⟩
   · change ((left.opening (leftEntries (payloads.map ((left.sum right).handleOf answers)))
         fun label => most (.inl label)).bind fun first =>
           (right.opening (rightEntries (payloads.map ((left.sum right).handleOf answers)))
-            fun label => most (.inr label)).map fun second => (first, second)).spoken _ choose
-        [] = _
-    rw [leftEntries_sum_handles, rightEntries_sum_handles, speaks,
-      Hearing.spoken_bind_spokenPath,
-      Hearing.spokenPath_congr _ choose
-        (left.opening ((leftEntries payloads).map (left.handleOf answers))
-          fun label => most (.inl label)) _ (fun later ended => ?_) _ []
-        (fun _ => rfl), found]
-    · dsimp only
-      rw [Hearing.spoken_map, ← List.append_nil own, Hearing.spoken_shift]
-      simp only [ends]
-      exact congrArg (Option.map fun second => (opened, second)) secondSpoken
-    · simp only [ended]
-      rfl
+            fun label => most (.inr label)).map fun second => (first, second)).advance
+        (own ++ later) = _
+    rw [leftEntries_sum_handles, rightEntries_sum_handles, Hearing.advance_append,
+      Hearing.advance_bind_of_advance _ _ reachedLeft]
+    simp only [Option.bind_some, Hearing.bind]
+    rw [Hearing.advance_map, reachedRight]
+    rfl
   · have checks : ∀ handles (opened : left.Opened × right.Opened),
         (left.sum right).check handles opened = (do
           let first ← left.check (leftEntries handles) opened.1

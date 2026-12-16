@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Theory.Commitment
 public import Demonstrandum.Theory.Route
 public import Demonstrandum.Theory.StateRestoration
+public import Demonstrandum.Theory.Speaking.Through
 
 /-!
 # Providers: one structure for a kind of oracle message
@@ -19,12 +20,13 @@ position of a payload is read (`Provider.read`), and how a commitment holds its 
 binds only.
 
 The prover's side is part of a provider: a commitment to a payload with what the prover keeps
-of it (`Provider.commit`), and the plain values of the opening phase at the queries that the
-prover recorded (`Provider.respond`). Its law (`Provider.Opens`) is that, where the primitive
-answers as one function and distinct payloads have distinct commitments, an honest commitment
-and opening of payloads, at queries within the bound, pass the check with the payloads'
-answers, whatever coins the opening phase says. The opening phase is run with the prover as
-its speaker (`Hearing.spoken`, in `Demonstrandum.Theory.Interaction`).
+of it (`Provider.commit`), and the prover of the opening phase at the queries that the prover
+recorded (`Provider.respond`), a program at the wire of plain values that may ask the primitive
+(`Speaking`, in `Demonstrandum.Theory.Speaking`). Its law (`Provider.Opens`) is that, where the
+primitive answers as one function and distinct payloads have distinct commitments, the prover
+of the opening phase of payloads honestly committed, at queries within the bound, ends the
+opening phase at what passes the check with the payloads' answers, whatever coins the opening
+phase says (`Ends`).
 
 The compiled interaction of a provider (`Provider.compile`) hears the interaction at
 commitments and then the opening phase, and decides from the checked table. Four providers
@@ -116,13 +118,11 @@ structure Provider {ι : Type} (prim : OracleSpec.{0, 0} ι) (Plain Label CoinTy
   Kept : Label → Type
   /-- The prover's commitment to a payload, asking the primitive. -/
   commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label)
-  /-- The prover's next plain value in the opening phase: for what it committed to, in the
-  order of the oracle messages, the bound on the queries of each label, the queries of the
-  decision that it recorded and the path of the opening phase so far. None where it has
-  nothing to say. -/
+  /-- The prover of the opening phase, a program at the wire of plain values that may ask the
+  primitive: for what it committed to, in the order of the oracle messages, the bound on the
+  queries of each label and the queries of the decision that it recorded. -/
   respond : List ((label : Label) × Com label × Payload label × Kept label) → (Label → Nat) →
-    List ((label : Label) × Com label × Position label) → Path Plain CoinType Coin →
-      Option Plain
+    List ((label : Label) × Com label × Position label) → Speaking prim Plain Coin Unit
 
 namespace Provider
 
@@ -151,11 +151,12 @@ def commitAll (answers : QueryImpl prim Id) (payloads : List ((label : Label) ×
     ⟨entry.1, (P.commitOf answers entry).1, entry.2, (P.commitOf answers entry).2⟩
 
 /-- **The law of the prover's side.** Where the primitive answers as one function and two
-payloads with one handle are one payload, the honest commitments and opening of payloads, at
-queries of them with at most the bound of each label, pass the check with a table that answers
-each query as the payload reads, whatever coins the opening phase says. A query is given by its
-payload, which is one of the payloads, and a position. -/
-def Opens [DecidableEq Label] : Prop :=
+payloads with one handle are one payload, the prover of the opening phase of payloads honestly
+committed, at queries of them with at most the bound of each label, ends the opening phase at
+what passes the check with a table that answers each query as the payload reads, whatever coins
+the opening phase says. A query is given by its payload, which is one of the payloads, and a
+position. -/
+def Opens [DecidableEq Label] [DecidableEq CoinType] : Prop :=
   ∀ (answers : QueryImpl prim Id) (payloads : List ((label : Label) × Payload label))
     (most : Label → Nat)
     (asked : List ((entry : (label : Label) × Payload label) × Position entry.1))
@@ -164,15 +165,14 @@ def Opens [DecidableEq Label] : Prop :=
         P.handleOf answers first = P.handleOf answers second → first = second) →
     (∀ query ∈ asked, query.1 ∈ payloads) →
     (∀ label, asked.countP (fun query => decide (query.1.1 = label)) ≤ most label) →
-    ∃ opened,
-      (P.opening (payloads.map (P.handleOf answers)) most).spoken
-          (P.respond (P.commitAll answers payloads) most (asked.map fun query =>
-            ⟨query.1.1, (P.commitOf answers query.1).1, query.2⟩))
-          choose [] = some opened ∧
-        ∃ table, (simulateQ answers
-            (P.check (payloads.map (P.handleOf answers)) opened).run).run = some table ∧
-          ∀ query ∈ asked, table query.1.1 (P.commitOf answers query.1).1 query.2 =
-            some (P.read query.1.1 query.1.2 query.2)
+    Ends (P.opening (payloads.map (P.handleOf answers)) most)
+      (fun opened (_ : Unit) => ∃ table, (simulateQ answers
+          (P.check (payloads.map (P.handleOf answers)) opened).run).run = some table ∧
+        ∀ query ∈ asked, table query.1.1 (P.commitOf answers query.1).1 query.2 =
+          some (P.read query.1.1 query.1.2 query.2))
+      (Speaking.said (answering answers) (fun path type => some (choose path type))
+        (P.respond (P.commitAll answers payloads) most (asked.map fun query =>
+          ⟨query.1.1, (P.commitOf answers query.1).1, query.2⟩)) [])
 
 end Prover
 
@@ -219,12 +219,13 @@ def Provider.trivial {ι : Type} (prim : OracleSpec.{0, 0} ι) (Plain CoinType :
   holding := fun label => label.elim
   Kept := Empty.elim
   commit := fun label => label.elim
-  respond := fun _ _ _ _ => none
+  respond := fun _ _ _ => pure ()
 
 /-- The provider of a commitment package of the theory: the opening phase hears one plain
 value, the package's opening; the check reads it and runs the package's; each label extracts
 by the package. The prover's side is given: what is kept of a commitment, the commitment, and
-the plain value of the opening for what was committed and the queries recorded. -/
+the plain value of the opening for what was committed and the queries recorded, which the
+prover of the opening phase says. -/
 abbrev Provider.ofPackage {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
     {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Opening : Type}
     (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
@@ -244,10 +245,7 @@ abbrev Provider.ofPackage {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label
   holding := fun label => .extracts (package.extract label)
   Kept := Kept
   commit := commit
-  respond := fun committed _ asked path =>
-    match path with
-    | [] => some (opens committed asked)
-    | _ :: _ => none
+  respond := fun committed _ asked => Speaking.say (opens committed asked)
 
 /-! ## Several kinds: the sum of two providers, and the lift to a larger primitive -/
 
@@ -283,8 +281,8 @@ variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {Plain : Type}
 
 /-- Two kinds over one primitive as one provider: the left opening phase and then the right
 one, both checks, and the two tables joined. A query of the sum is at one label, so one table
-answers it: no query is shared by two kinds. The prover speaks as the left prover until the
-left opening phase ends, and then as the right one. -/
+answers it: no query is shared by two kinds. The prover of the opening phase is the left
+prover and then the right one. -/
 def Provider.sum [DecidableEq CoinType]
     (left : Provider prim Plain L₁ CoinType Coin Position₁ Reply₁ Com₁ Payload₁)
     (right : Provider prim Plain L₂ CoinType Coin Position₂ Reply₂ Com₂ Payload₂) :
@@ -309,13 +307,11 @@ def Provider.sum [DecidableEq CoinType]
   commit
     | .inl label => left.commit label
     | .inr label => right.commit label
-  respond := fun committed most asked path =>
-    match (left.opening (leftEntries (committed.map fun entry => ⟨entry.1, entry.2.1⟩))
-        fun label => most (.inl label)).after path with
-    | some (_, rest) => right.respond (rightEntries committed) (fun label => most (.inr label))
-        (rightEntries asked) rest
-    | none => left.respond (leftEntries committed) (fun label => most (.inl label))
-        (leftEntries asked) path
+  respond := fun committed most asked =>
+    left.respond (leftEntries committed) (fun label => most (.inl label))
+        (leftEntries asked) >>= fun _ =>
+      right.respond (rightEntries committed) (fun label => most (.inr label))
+        (rightEntries asked)
 
 end Sum
 
@@ -333,9 +329,9 @@ def rightLog {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0
   | ⟨.inl _, _⟩ :: rest => rightLog rest
   | ⟨.inr asked, reply⟩ :: rest => ⟨asked, reply⟩ :: rightLog rest
 
-/-- A provider over a primitive, over a larger one that holds it: its commitments and check ask
-the provider's part only, and an extracting label extracts from that part of the log, which
-`logOf` gives. -/
+/-- A provider over a primitive, over a larger one that holds it: its commitments, its check and
+its prover of the opening phase ask the provider's part only, and an extracting label extracts
+from that part of the log, which `logOf` gives. -/
 def Provider.lift {ι κ : Type} {prim : OracleSpec.{0, 0} ι} (larger : OracleSpec.{0, 0} κ)
     [prim ⊂ₒ larger] (logOf : QueryLog larger → QueryLog prim)
     {Plain Label : Type} {Position Reply Com Payload : Label → Type}
@@ -351,7 +347,10 @@ def Provider.lift {ι κ : Type} {prim : OracleSpec.{0, 0} ι} (larger : OracleS
     | .binds => .binds
   Kept := P.Kept
   commit := fun label payload => liftComp (P.commit label payload) _
-  respond := P.respond
+  respond := fun committed most asked =>
+    simulateQ (Speaking.through (fun plain => plain)
+        (⟨fun asked => liftM (prim.query asked)⟩ : QueryImpl prim (OracleComp larger)))
+      (P.respond committed most asked)
 
 /-! ## The games -/
 
