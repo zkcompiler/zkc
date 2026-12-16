@@ -93,15 +93,32 @@ theorem run_of_view (root : ResolvedDescription) (group given : List Nat)
   simp only [ResolvedDescription.run, viewed', fits, ite_true, holds, List.length_drop, naturals,
     count, beq_self_eq_true, Bool.and_self, placeOf]
 
-/-- The decision of a linked description with a view of no role is the decision of that view
-at its bench. -/
+/-- A linked description that runs at naturals with an address a role is at its count of
+naturals. -/
+theorem sized_of_runsAt {root : ResolvedDescription} {group sizes : List Nat} {values : Nat}
+    (runs : runsAt v root group (sizes.length + root.source.signature.roles.length) values =
+      true) : sizes.length = naturalsOf root := by
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  simp only [runsAt, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at runs
+  obtain ⟨⟨⟨fits, -⟩, naturals⟩, -⟩ := runs
+  have within : own ≤ sizes.length + source.signature.roles.length := fits
+  have counted : sizes.length + source.signature.roles.length - own =
+      source.signature.naturals + source.signature.roles.length := naturals
+  simp only [naturalsOf]
+  omega
+
+/-- The decision of a linked description with a view of no role, at its count of naturals, is
+the decision of that view at its bench. -/
 theorem linkedDecision_of_view (root : ResolvedDescription) (sizes : List Nat)
-    (claim transcript : Val I.carrier) {view : View} (viewed : root.source.view [] = .ok view) :
+    (claim transcript : Val I.carrier) {view : View} (viewed : root.source.view [] = .ok view)
+    (sized : sizes.length = naturalsOf root) :
     linkedDecision I root sizes claim transcript =
       View.decides (benchOf I root sizes) view claim transcript := by
   obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
   have viewed' : source.view [] = .ok view := viewed
-  simp only [linkedDecision, viewed', benchOf]
+  have counted : sizes.length = own + source.signature.naturals := sized
+  simp only [linkedDecision, viewed', benchOf, counted, ↓reduceIte]
+
 
 variable {Transcript After : Type}
 
@@ -147,7 +164,7 @@ theorem FollowsAt.exported {read : Reader I Message} {answers : QueryImpl (Asks 
   refine closed.weaken ?_
   rintro packet transcript ⟨rfl, judged⟩
   refine ⟨rfl, fun result => ?_⟩
-  rw [linkedDecision_of_view _ _ _ _ decided]
+  rw [linkedDecision_of_view _ _ _ _ decided (sized_of_runsAt runs)]
   exact judged result
 
 /-- What the detailed interaction of an export hears to an end has three parts, its results as

@@ -19,10 +19,12 @@ computation of every role is the action's meaning, a told check holds or the dec
 The hearer that the compiler gives is the hearing of the description (`hearing_code`): it is
 a call of the live program of the public verifiers (`eval_hearerCode`), whose meaning is their
 run (`Quod.Datum.ResolvedDescription.program_run`), at the claim. What is owed of the
-decision is the induction that glues the steps (`decision_code`): the code binds values that
-the fold does not (the transcript of an arm, the state of a loop), so the two environments are
-related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds are packed into
-tuples.
+decision is the induction that glues the steps, at the naturals of the description
+(`decision_code_counted`): the code binds values that the fold does not (the transcript of an
+arm, the state of a loop), so the two environments are related by the code's scope
+(`Quod.Datum.CodeScope`), and the loop's rounds are packed into tuples. At another count of
+naturals the code and the fold both end with a fault (`decision_code_miscounted`), so the
+decision's code and the fold are one decision at every list of naturals (`decision_code`).
 -/
 
 namespace Demonstrandum.Source
@@ -461,12 +463,38 @@ decision's code (`Quod.Datum.CodeScope`) to the values of the fold, with the ste
 read at `decides_entry`, a told check at `decides_check`, statements at `deciding_sequence`, a
 loop at `deciding_rounds` with the round's transcript as the last item, and a call through
 the slot of the linked child's decision. -/
-theorem decision_code {root : ResolvedDescription} {decision : Resolved}
+theorem decision_code_counted {root : ResolvedDescription} {decision : Resolved}
     (projected : root.program? v .decide = some decision) {sizes : List Nat}
     (sized : sizes.length = naturalsOf root) (claim transcript : Val I.carrier) :
     decidingOf I (meaning I decision sizes [claim, transcript]) =
       decidingOf I (linkedDecision I root sizes claim transcript) := by
   sorry
+
+/-- **At other than the naturals of a description, neither the decision's code nor the fold
+decides**: each ends with a fault. -/
+theorem decision_code_miscounted {root : ResolvedDescription} {decision : Resolved}
+    (projected : root.program? v .decide = some decision) {sizes : List Nat}
+    (wrong : sizes.length ≠ naturalsOf root) (claim transcript : Val I.carrier) :
+    meaning I decision sizes [claim, transcript] = exit .fault ∧
+      linkedDecision I root sizes claim transcript = exit .fault := by
+  refine ⟨meaning_miscounted I _ decision ?_,
+    linkedDecision_miscounted root claim transcript wrong⟩
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  rw [ResolvedDescription.program_signature projected]
+  exact wrong
+
+/-- **The decision that projection gives and the decision fold are one decision**, at every
+list of naturals: at the naturals of the description by the induction that is owed, and at
+another count because both end with a fault. -/
+theorem decision_code {root : ResolvedDescription} {decision : Resolved}
+    (projected : root.program? v .decide = some decision) {sizes : List Nat}
+    (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I decision sizes [claim, transcript]) =
+      decidingOf I (linkedDecision I root sizes claim transcript) := by
+  by_cases sized : sizes.length = naturalsOf root
+  · exact decision_code_counted projected sized claim transcript
+  · obtain ⟨code, fold⟩ := decision_code_miscounted (I := I) projected sized claim transcript
+    rw [code, fold]
 
 end
 

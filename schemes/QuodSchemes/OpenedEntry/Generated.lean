@@ -194,7 +194,7 @@ theorem deciding_same (claim transcript : Val I.carrier) :
       decidingOf I (linkedDecision I openingLinked [] claim transcript) := by
   unfold decision
   rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
-  exact decision_code decisionCode_projected (sizes := []) rfl claim transcript
+  exact decision_code decisionCode_projected (sizes := []) claim transcript
 
 /-! ## What the interaction at names hears -/
 

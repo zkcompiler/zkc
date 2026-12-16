@@ -179,16 +179,20 @@ mutual
 /-- The decision of a linked description, at its naturals (the instance's, then the
 description's own), its claim and its transcript: the decision of the view of no role, where
 each call decides the linked child. A description with no view of no role, which is outside
-the class, ends with a fault. -/
+the class, ends with a fault, and so does a description that is given other than its naturals,
+as its run and the decision's code do. -/
 def linkedDecision : ResolvedDescription → ChildDecision I
   | .mk d n families _ slots packages protocols => fun given claim transcript =>
-    let own := given.take n
-    let environment : Environment I :=
-      ⟨families.map (Ty.family own [] []), meanings I own slots, packageMeanings I own packages⟩
-    let bench : Bench I := ⟨given.drop n, environment, linkedDecisions own protocols⟩
-    match d.view [] with
-    | .ok view => View.decides bench view claim transcript
-    | .error _ => exit .fault
+    if given.length = n + d.signature.naturals then
+      let own := given.take n
+      let environment : Environment I :=
+        ⟨families.map (Ty.family own [] []), meanings I own slots,
+          packageMeanings I own packages⟩
+      let bench : Bench I := ⟨given.drop n, environment, linkedDecisions own protocols⟩
+      match d.view [] with
+      | .ok view => View.decides bench view claim transcript
+      | .error _ => exit .fault
+    else exit .fault
 
 /-- The decisions of the linked children, each with its leading naturals at the naturals of the
 instance that links it. -/
@@ -203,6 +207,15 @@ def linkedDecisions (own : List Nat) :
       linkedDecisions own rest
 
 end
+
+/-- **A linked description that is given other than its naturals is not decided**: its decision
+ends with a fault, as its run and the decision's code do. -/
+theorem linkedDecision_miscounted (root : ResolvedDescription) {sizes : List Nat}
+    (claim transcript : Val I.carrier) (wrong : sizes.length ≠ naturalsOf root) :
+    linkedDecision I root sizes claim transcript = exit .fault := by
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  have miscounted : ¬ sizes.length = own + source.signature.naturals := wrong
+  simp only [linkedDecision, miscounted, ↓reduceIte]
 
 end
 
