@@ -685,8 +685,14 @@ def reducedBy (code : Resolved) : CheckedScheme :=
       .natural (.literal 0)⟩, key% "problem", []⟩] }
 
 -- A reduction's code part is code that a generic part calls: checked, at the scheme's naturals,
--- performing no operation. Code that is checked and takes a natural more than the scheme has, or
--- may sample, is refused, though the identity part never calls it.
+-- performing no operation. Code that is not checked (its body gives the tag where it declares a
+-- Boolean), and code that is checked and takes a natural more than the scheme has, or may sample,
+-- is refused, though the identity part never calls it.
+example : (code [.bytes, .bool, .bool] .bool (.mk [] 2)).checked vocabulary false = false := by
+  decide +kernel
+example : withProblem.covers properAt (reducedBy (code [.bytes, .bool, .bool] .bool (.mk [] 2)))
+    ⟨0, Nat.zero_lt_one⟩ = false := by
+  decide +kernel
 example : withProblem.covers properAt (reducedBy (portCode 0 [])) ⟨0, Nat.zero_lt_one⟩ = true := by
   decide +kernel
 example : withProblem.covers properAt (reducedBy (portCode 1 [])) ⟨0, Nat.zero_lt_one⟩ = false := by
