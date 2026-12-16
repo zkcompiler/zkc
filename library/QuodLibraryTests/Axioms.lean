@@ -67,6 +67,18 @@ info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Tree.treeCode
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary
 
+/-! What each hole of the units states, as a hash of its statement and a hash of the statement
+with every declaration of the libraries that it is stated over. -/
+
+/--
+info: QuodLibrary.Tree.treeCodeLaw: 3308516808,
+  stated over 2155 declarations: 11917709612696510310
+QuodLibrary.Tree.treeProverLaw: 2247074209,
+  stated over 2166 declarations: 16537516633141568208
+-/
+#guard_msgs (whitespace := lax) in
+#hole_statements QuodLibrary.Tree.treeCodeLaw QuodLibrary.Tree.treeProverLaw
+
 /-- info: [] -/
 #guard_msgs in
 #declared_twice QuodLibrary Demonstrandum Quod
