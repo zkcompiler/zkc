@@ -13,6 +13,11 @@ verifiers (the run of their group read as a hearing, `publicHearing`), its decis
 decision fold, `linkedDecision`), which is a process that may perform the operations of its
 interface, and, where what the decision asks is answered by a function, its interaction
 (`Exported.interaction`), which the evidence of each property is stated over.
+
+The run of the public verifiers returns more than the transcript: the output claim and the
+results that a caller goes on with. The detailed interaction (`Exported.detailed`) keeps all of
+it as its transcript, and is what a caller composes with; it agrees with the interaction
+(`Exported.interaction_agree_detailed`), so a record over one is a record over the other.
 -/
 
 namespace Demonstrandum.Source

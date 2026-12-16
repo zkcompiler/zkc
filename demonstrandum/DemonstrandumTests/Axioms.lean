@@ -75,6 +75,10 @@ import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
+import Demonstrandum.Source.Follows
+import Demonstrandum.Source.Follows.Root
+import Demonstrandum.Source.Follows.Steps
+import Demonstrandum.Source.Follows.Call
 import Demonstrandum.Source.Total
 import Demonstrandum.Source.Meaning
 import Demonstrandum.Semantics.Checked.Stops

@@ -29,7 +29,8 @@ later steps owed only at the frames that the earlier part reaches.
 
 The steps of a whole view close (`FollowsAt.view`): the run of the group's view ends with the
 packet of the wire, the output claim and the results, and the decision of the reader's view on
-the wire gives its output exactly where the part accepts.
+the wire gives its output exactly where the part accepts. What the run of any view returns has
+these three parts, with as many results as the view yields (`View.run_shaped`).
 -/
 
 namespace Demonstrandum.Source

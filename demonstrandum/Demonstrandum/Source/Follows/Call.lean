@@ -13,7 +13,9 @@ hearing is the call's, that a packet reached has its three parts and as many res
 keeps, that the reader's child judges the packet's wire as the part accepts the packet, and that
 at an acceptance that a path reaches the output accepted is the packet's
 (`Interaction.Selects`). The frame after holds the packet: a later step of the parent runs on
-what the child's run returned, whether or not its decision accepts.
+what the child's run returned, whether or not its decision accepts. Of the packet the group
+holds as many results as the call keeps (`resultsAt`), so that where each later value stands
+does not depend on the packet.
 
 A linked child gives the first and the third of these by the link alone, with the child a
 variable (`FollowsAt.linked`): the call at the place of a linked description is the linked child's
@@ -94,6 +96,14 @@ theorem partsOf_all (values : List (Val I.carrier)) :
   | nil => rfl
   | cons head rest => simp [partsOf]
 
+/-- **The frame after a call** that keeps a number of results: the group holds the results, the
+output claim and the wire of what the child's run returned, the reader the output claim and the
+wire. -/
+@[expose] def Frame.called (first : Frame I Before) (kept : Nat) : Frame I (Before × Val I.carrier) where
+  live after := (resultsAt kept after.2).reverse ++ outputOf after.2 :: wireOf after.2 ::
+    first.live after.1
+  shown after := outputOf after.2 :: wireOf after.2 :: first.shown after.1
+
 /-- **A call follows its child.** The child is any part whose transcript is the packet that its
 run returns. Of the child: its hearing is the call's, a packet that a path reaches has its three
 parts and as many results as the call keeps, the reader's child judges the packet's wire as the
@@ -120,10 +130,7 @@ theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
       answeredBy I site.answers (decision sizes (claim frame) (wireOf packet)) = some result ↔
         child.accepts (claim frame) packet result) :
     FollowsAt site first
-      (⟨fun after => (resultsOf after.2).reverse ++ outputOf after.2 :: wireOf after.2 ::
-          first.live after.1,
-        fun after => outputOf after.2 :: wireOf after.2 :: first.shown after.1⟩ :
-        Frame I (Before × Val I.carrier))
+      (first.called results.length)
       [.invoke protocol naturals players claimAt witnesses played output wire results]
       [.invoke protocol naturals readerPlayers shownAt readerWitnesses readerPlayed readerOutput
         readerWire readerResults]
@@ -144,7 +151,9 @@ theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
   simp only [show partsOf 3 (.tuple [fields, given, .tuple kept] : Val I.carrier) =
     .ok [fields, given, .tuple kept] from rfl,
     bind, Except.bind, unpack, pure, Except.pure]
-  refine Hearing.InStep.done ⟨rfl, ?_⟩
+  have kept' : resultsAt results.length (.tuple [fields, given, .tuple kept] : Val I.carrier) =
+      kept := lengthEq ▸ padded_all kept
+  refine Hearing.InStep.done ⟨by simp only [Frame.called, kept']; rfl, ?_⟩
   intro before after result
   have judge := fun accepted => judged (.tuple [fields, given, .tuple kept]) accepted
   have chosen := fun accepted =>
@@ -162,11 +171,11 @@ theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
     have yes := (judge accepted).mp passed
     have same := chosen accepted yes
     subst same
-    exact ⟨⟨_, yes, trivial⟩, by simp [outputOf, wireOf]⟩
+    exact ⟨⟨_, yes, trivial⟩, by simp [Frame.called, outputOf, wireOf]⟩
   · rintro ⟨⟨accepted, yes, _⟩, rfl⟩
     have same := chosen accepted yes
     subst same
-    exact ⟨_, ⟨_, (judge _).mpr yes, rfl⟩, by simp [outputOf, wireOf]⟩
+    exact ⟨_, ⟨_, (judge _).mpr yes, rfl⟩, by simp [Frame.called, outputOf, wireOf]⟩
 
 /-! ## A call of a linked child -/
 
@@ -211,10 +220,7 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
       ∃ fields returned kept, packet = .tuple [fields, returned, .tuple kept] ∧
         kept.length = results.length) :
     FollowsAt site first
-      (⟨fun after => (resultsOf after.2).reverse ++ outputOf after.2 :: wireOf after.2 ::
-          first.live after.1,
-        fun after => outputOf after.2 :: wireOf after.2 :: first.shown after.1⟩ :
-        Frame I (Before × Val I.carrier))
+      (first.called results.length)
       [.invoke protocol naturals players claimAt witnesses played output wire results]
       [.invoke protocol naturals readerPlayers shownAt readerWitnesses readerPlayed readerOutput
         readerWire readerResults]

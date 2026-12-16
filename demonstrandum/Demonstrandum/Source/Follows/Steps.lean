@@ -49,11 +49,6 @@ def Frame.with (first : Frame I Before) : Frame I (Before × Val I.carrier) wher
   live after := after.2 :: first.live after.1
   shown after := after.2 :: first.shown after.1
 
-/-- The frame with one more value, held by the group alone. -/
-def Frame.withOwn (first : Frame I Before) : Frame I (Before × Val I.carrier) where
-  live after := after.2 :: first.live after.1
-  shown after := first.shown after.1
-
 /-- The hearing of an outcome that performs nothing: its value at once, or a rejection. -/
 def outcomeHearing {α : Type} (outcome : Except Ending α) :
     Hearing Message (CoinTypeOf v) (CoinOf I) α :=
@@ -84,20 +79,20 @@ theorem Reads.entry {step : Local} {entry : List (Val I.carrier)} (value : Val I
     Option.some.injEq, true_and, List.length_append, List.length_cons, List.length_nil]
   exact eq_comm
 
-/-- **A step at a node follows the reading of the node.** The step is one that the group
-performs at a node of no argument and the reader takes as the next entry: a value heard, a coin
-drawn, a coin given, a handle heard. -/
-theorem Follows.node (site : Site I Message) (first : Frame I Before) (step : Local)
+/-- **A step at a node follows the reading of the node.** The group's step is one that it
+performs at a node of no argument, and the reader's step takes the next entry: a value heard, a
+coin that the group draws and the reader is given, a handle heard. -/
+theorem Follows.node (site : Site I Message) (first : Frame I Before) (step taken : Local)
     (key : OperationKey) (statics : StaticArgs) (operation : Operation I)
     (performs : ∀ indices held, step.run site.place indices held =
       (fun value => (value :: held, [value])) <$>
         site.place.operation indices held key statics [])
     (takes : ∀ indices transcript position values,
-      Local.decides site.bench step indices transcript position values =
+      Local.decides site.bench taken indices transcript position values =
         (fun value => (position + 1, value :: values)) <$> entryAt transcript position)
     (stands : nodeAt (I := I) site.place.environment.families site.place.naturals site.indices
       key statics = some operation) :
-    Follows site first first.with [step] [step]
+    Follows site first first.with [step] [taken]
       (valuePart fun _ => nodeHearing site.read operation)
       (fun frame value => (frame, value)) (fun _ value => [value]) := by
   intro frame
@@ -114,6 +109,27 @@ theorem Follows.node (site : Site I Message) (first : Frame I Before) (step : Lo
   refine (Hearing.inStep_map _ _).weaken ?_
   rintro _ value rfl
   exact ⟨rfl, (Reads.entry value takes).congr (by simp [valuePart])⟩
+
+/-- A value heard follows the reading of the node at which it is received. -/
+theorem Follows.hear (site : Site I Message) (first : Frame I Before) (type : Ty)
+    (operation : Operation I)
+    (stands : nodeAt (I := I) site.place.environment.families site.place.naturals site.indices
+      Core.receive.key ⟨[], [type]⟩ = some operation) :
+    Follows site first first.with [.hear type] [.hear type]
+      (valuePart fun _ => nodeHearing site.read operation)
+      (fun frame value => (frame, value)) (fun _ value => [value]) :=
+  Follows.node site first _ _ _ _ operation (fun _ _ => rfl) (fun _ _ _ _ => rfl) stands
+
+/-- A coin that the group draws, and that the reader is given, follows the reading of the node
+at which it is drawn. -/
+theorem Follows.draw (site : Site I Message) (first : Frame I Before) (type : Ty)
+    (operation : Operation I)
+    (stands : nodeAt (I := I) site.place.environment.families site.place.naturals site.indices
+      Core.coin.key ⟨[], [type]⟩ = some operation) :
+    Follows site first first.with [.draw type] [.given type]
+      (valuePart fun _ => nodeHearing site.read operation)
+      (fun frame value => (frame, value)) (fun _ value => [value]) :=
+  Follows.node site first _ _ _ _ operation (fun _ _ => rfl) (fun _ _ _ _ => rfl) stands
 
 /-- **A computation of every role follows its outcome.** The group and the reader compute the
 value, each at what it holds; where the two computations are one outcome that performs nothing,
@@ -137,28 +153,6 @@ theorem FollowsAt.shared (site : Site I Message) (first : Frame I Before) (actio
     refine .done ⟨rfl, fun before after result => ?_⟩
     simp only [Local.decidesAll, Local.decides, shows, found, orEnd, map_pure, pure_bind,
       answeredBy_pure, Option.some.injEq, List.append_nil, true_and, Frame.with]
-    exact eq_comm
-
-/-- **A computation of a role of the group follows its outcome.** The group computes the value
-and the reader has no such step; where the computation is an outcome that performs nothing, the
-part ends at once with the value and rejects where there is none. -/
-theorem FollowsAt.own (site : Site I Message) (first : Frame I Before) (action : Action)
-    (outcome : Before → Except Ending (Val I.carrier)) (frame : Before)
-    (lives : site.place.action site.indices (first.live frame) action = orEnd (outcome frame)) :
-    FollowsAt site first first.withOwn [.own action] []
-      (valuePart fun frame => outcomeHearing (outcome frame))
-      (fun frame value => (frame, value)) (fun _ _ => []) frame := by
-  unfold FollowsAt
-  simp only [Local.runs, Local.run, lives, valuePart]
-  cases found : outcome frame with
-  | error which =>
-    simp only [orEnd, map_eq_bind_pure_comp, exit_bind, hearingOfBy_exit, outcomeHearing]
-    exact .reject
-  | ok value =>
-    simp only [orEnd, map_pure, pure_bind, hearingOfBy_pure, outcomeHearing, List.append_nil]
-    refine .done ⟨rfl, fun before after result => ?_⟩
-    simp only [Local.decidesAll, answeredBy_pure, Option.some.injEq, List.append_nil, true_and,
-      Frame.withOwn]
     exact eq_comm
 
 /-- **A told check follows its condition.** The group does nothing and the reader runs the

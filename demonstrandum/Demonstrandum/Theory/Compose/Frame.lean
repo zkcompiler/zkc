@@ -29,6 +29,9 @@ frame carries the child's:
 
 The errors are the child's at the claim read off the frame. An output of the child fixed by its
 acceptance gives a frame after fixed by the acceptance in the frame (`Interaction.inFrame_fixes`).
+
+A part whose outputs are frames is closed by its last observation (`Interaction.observed`): the
+frame that follows each transcript and what is read off it as the output.
 -/
 
 namespace Demonstrandum
