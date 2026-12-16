@@ -26,9 +26,10 @@ The parents are then taken at the child in hand, where what the rules ask holds,
 decisions are computed on wires that they accept and refuse, with a second child that checks
 nothing in either slot. A third parent calls a child that is a variable a round after another,
 as many rounds as a natural, each at the output claim of the one before; at the child in hand
-its decisions are computed at counts of rounds. Controls: a child of another signature does not link; and at a place
-that is not a linked description's, a call does not follow a child whose decision gives another
-output claim than its run, or whose run returns a value that is no packet.
+its decisions are computed at counts of rounds. Controls: a child of another signature does not
+link; and at a place that is not a linked description's, a call does not follow a child whose
+decision gives another output claim than its run, or whose run returns a value that is no
+packet.
 -/
 
 namespace DemonstrandumTests.Source.Follows
