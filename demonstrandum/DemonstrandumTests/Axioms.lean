@@ -92,6 +92,7 @@ import Demonstrandum.Bridge.OracleTable
 import Demonstrandum.Bridge.Restoration
 import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Transport
+import Demonstrandum.Bridge.UniformRead
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.ProviderEntry
@@ -254,11 +255,10 @@ a stop, at any reply (`meaning_neverStops`), with the same law of a run under th
 (`Model.runs_no_stop`) and the totality of a verifier that the check admits and that reads the
 world's table rightly (`Model.total_of_stopFree`) over it.
 
-Seven holes are open in the two libraries, and the list is the seven and what is over them. Two
-are about the coins of a block drawn from the slots of one seed: the bias of a block
-(`slotDraw_within`), with the drawing of slots over it (`Drawing.slots`) and the drawing of a
-coin profile over that (`Profile.drawing`, `Profile.drawing_draw`), and the bias of a slot of
-bytes (`slotCoin_within`). One is the bound of the game of the provider of a binary hash tree at
+Five holes are open in the two libraries, and the list is the five and what is over them. The
+bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
+(`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
+no hole. One is the bound of the game of the provider of a binary hash tree at
 one opening (`Provider.tree_bounded`), with the provider's theorem over it. One is the bound of
 a search game of a table whose referee wins only where a run at the world leaves a missing seed
 (`OracleTable.search_missing`). Three are about projection: that the decision of a description,
@@ -274,12 +274,7 @@ here.
 -/
 
 /--
-info: [Demonstrandum.slotCoin_within,
- Demonstrandum.slotDraw_within,
- Demonstrandum.Drawing.slots,
- Demonstrandum.OracleTable.search_missing,
- Demonstrandum.Profile.drawing,
- Demonstrandum.Profile.drawing_draw,
+info: [Demonstrandum.OracleTable.search_missing,
  Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
  Demonstrandum.Source.coverage,

@@ -55,15 +55,14 @@ the hearing at leaf payloads, every one at every seed where the slots decode the
 whose hearer is checked and makes no handle itself holds only handles issued on its path
 (`namesOf_recorded`), which the hole's condition on the stage's hearer is for. The goal of a
 scheme deployed over the line (`goal_of_line`)
-is the deployed route at the trivial provider, and rests on one hole of the formal library, the
-bias of a block of slots. The goal of completeness of a scheme deployed over the line
-(`complete_of_line`) rests on no hole; where a slot can miss a coin (`complete_of_line_missing`),
+is the deployed route at the trivial provider, and rests on no hole, and neither does the goal of
+completeness of a scheme deployed over the line
+(`complete_of_line`); where a slot can miss a coin (`complete_of_line_missing`),
 it rests on the bound of a search game whose referee wins only at a missing seed. -/
 
 /--
-info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Transport.goal_of_line,
- QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeGoal,
- QuodLibrary.Tree.treeProverLaw]
+info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Tree.treeCodeLaw,
+ QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeProverLaw]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

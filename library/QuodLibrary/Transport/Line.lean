@@ -28,7 +28,7 @@ and the signature of, so a decision with an empty interface ends with a value or
 (`Demonstrandum.Effects.orEnd_of_only`); nothing is stated about chunks, a hash or a seed. Two
 hypotheses are about bytes: that the claim is written injectively, which formats that read back
 what they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
-of a slot of the seed against a uniform coin, which is owed for a vocabulary with no primitive
+of a slot of the seed against a uniform coin, which is proved for a vocabulary with no primitive
 coin type (`Demonstrandum.slotCoin_within`).
 
 The claim of the line is the tag with the claim, and the record is carried to it through the
@@ -48,8 +48,7 @@ equation of the verifier's run by the deployed route at the trivial provider
 (`Demonstrandum.OracleTable.goal_of_reads`): the line is the instance of the theory's route at
 the provider of no oracle message, not a route beside it.
 
-SKELETON: the composition is real and rests on a body that is owed: the bias of a block of
-slots, in the theory of slots. The goal of completeness is in `QuodLibrary.Transport.Complete`
+SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`
 and `QuodLibrary.Transport.Missing`. Owed and not stated: a decoder of a primitive coin type at a
 width that the deployment's format names, with the bias of a slot stated for it, without which
 the line refuses a primitive coin type; and a format of proofs other than chunks by length.

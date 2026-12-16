@@ -247,7 +247,7 @@ assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, a
 of rounds and every top value whose bits fit a slot of one byte, with the error of the queries
 and the rounds each at one in the size) composes the protocol's export from the round's record
 through the protocol's blocks, and it rests on open [holes](holes.md), of the ties between the folds and the code that
-projection gives, of code that cannot stop, and of the bias of a slot and the draw of slots. Its
+projection gives. Its
 goal of completeness is not selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
 (`complete_holds`, at the same naturals) composes the protocol's record of completeness from the
@@ -297,7 +297,7 @@ whatever the positions drawn, under the laws of the check (the tree unit's compa
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on the [holes](holes.md) of
 the law of the tree's code, the bound of the tree provider's game,
-the draw of slots and the bias of a slot, and the hearing and the decision that projection
+and the hearing and the decision that projection
 gives. A player that commits the vector of zeros and makes the false claim is accepted at the
 ideal interaction with exactly one in the size, at every two positions; at the positions one and
 two, the false claim is accepted exactly at the entry at three
@@ -312,7 +312,7 @@ by the cells asked and one at the error of a block, three in four and one in a t
 twenty-four. The check reads one entry, so a vector zero at all positions but one passes with a
 true claim wherever the sum of the positions is a zero; the record's error is that chance over
 the block's three coins, which a player attains exactly, not a union over the coins. It rests on
-the holes of projection, the draw of slots and the bias of a slot. The bound of soundness that
+the holes of projection. The bound of soundness that
 knowledge gives is weaker than the direct one: at the scheme's table the error of the evidence of
 soundness, one in the size a block, is below the bound of knowledge
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
