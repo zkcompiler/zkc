@@ -39,7 +39,6 @@ open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-attribute [local instance] emptyTupleDefault
 
 /-! ## What the scheme exports -/
 

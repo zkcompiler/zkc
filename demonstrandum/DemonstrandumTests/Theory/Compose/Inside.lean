@@ -315,7 +315,7 @@ theorem acceptsNothing_inside : acceptsNothing.Inside guess :=
 
 /-- The first part is inside the open decision: it hears alike and accepts no less. -/
 theorem guess_inside_acceptsAll : guess.Inside acceptsAll :=
-  Interaction.inside_of_more (fun _ => rfl) open_more
+  Interaction.inside_of_fewer (fun _ => rfl) open_more
 
 /-- **Control: an interaction that accepts everything is not inside a sound one.** At a false
 claim, the open decision accepts the output true where the bit heard is one and the bit said
@@ -468,8 +468,8 @@ noncomputable def drawSaidSound :
       fun _ _ => 1 / 2 :=
   drawSound.ofInside drawSaid_inside
 
--- `inside_of_fewer` and `inside_of_more` at the instances: above. Their controls: the open
--- decision is not inside, and the first part is not inside the closed one.
+-- `inside_of_fewer` at the instances: above. Its controls: the open decision is not inside, and
+-- the first part is not inside the closed one.
 example : ¬ acceptsAll.Inside guess ∧ ¬ guess.Inside acceptsNothing :=
   ⟨acceptsAll_not_inside, guess_not_inside_closed⟩
 
@@ -619,52 +619,7 @@ theorem joined_before_end : ((joined.hearing false).advance []).map Hearing.atCo
     (((drawFirst.hearing true).map fun later => ((true, true), later)).atCoin) = true :=
   ⟨rfl, rfl⟩
 
-/-! ## Outputs fixed by acceptance, and sequences at a claim -/
-
-/-- The output function of the first part is fixed by its acceptance. -/
-theorem guessOutput_fixes : guess.Fixes guessOutput :=
-  fun _ _ _ accepted => accepted.symm
-
-/-- Control of `Fixes`: an output function that gives one always is not fixed; at the false claim
-the first part accepts false where the bit heard is one and the bit said zero. -/
-theorem one_not_fixes : ¬ guess.Fixes fun _ _ => true :=
-  fun fixes => Bool.noConfusion (fixes false (true, false) false rfl)
-
--- `Fixes.selects`.
-example : guess.Selects guessOutput := guessOutput_fixes.selects
-
-/-- An interaction that hears nothing, ends with the bit one, and accepts the bit it ends with as
-output. -/
-def endsOne : Interaction Bool Unit Bit Bool Bool Bool where
-  hearing _ := .done true
-  accepts _ transcript output := output = transcript
-
-/-- Control of `Fixes.selects`: it does not go back. The output one selects, since every end that a
-path reaches holds the bit one, but it is not fixed, since at the transcript zero the interaction
-accepts zero. -/
-theorem endsOne_selects_not_fixes :
-    endsOne.Selects (fun _ _ => true) ∧ ¬ endsOne.Fixes fun _ _ => true := by
-  refine ⟨fun _ path transcript result reached accepted => ?_, fun fixes =>
-    Bool.noConfusion (fixes false false false rfl)⟩
-  cases path with
-  | nil =>
-    simp only [endsOne, Hearing.advance, Option.some.injEq, Hearing.done.injEq] at reached
-    subst reached
-    exact accepted.symm
-  | cons step rest => cases step <;> simp [endsOne, Hearing.advance] at reached
-
-/-- The part whose hearing turns on its claim accepts its claim, so the claim is fixed. -/
-theorem drawWhere_fixes : drawWhere.Fixes fun claim _ => claim :=
-  fun _ _ _ accepted => accepted.symm
-
--- `Fixes.seq`: the check's claim, read at the end of the schedule, is fixed by its acceptance.
-example : scheduled.Fixes fun claim transcript => checkClaim claim transcript.1 :=
-  Interaction.Fixes.seq drawWhere_fixes
-
-/-- Control of `Fixes.seq`: an output that is not the second part's fixed output is not fixed;
-at the false claim the schedule accepts false where the bit is one. -/
-theorem scheduled_one_not_fixes : ¬ scheduled.Fixes fun _ _ => true :=
-  fun fixes => Bool.noConfusion (fixes false (true, none) false ⟨⟨rfl, rfl⟩, rfl⟩)
+/-! ## Sequences at a claim -/
 
 -- `AgreeAt.refl`; its control is `guess_not_agree_open`, where the first part does not agree with
 -- the open decision at the false claim.

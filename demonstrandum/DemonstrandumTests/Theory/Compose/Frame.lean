@@ -50,16 +50,6 @@ theorem guessKeeping_keeps_transcript :
     ¬ guessKeeping.accepts false (true, true) ((false, false), true) :=
   fun ⟨_, _, after⟩ => Bool.noConfusion (Prod.mk.inj (Prod.mk.inj after).1).1
 
--- `inFrame_fixes`: the frame after the part's fixed output is fixed in the frame.
-example : guessInProduct.Fixes fun frame transcript => (frame.1, guessOutput frame.2 transcript) :=
-  Interaction.inFrame_fixes guessOutput_fixes Prod.snd fun frame _ output => (frame.1, output)
-
-/-- Control of `inFrame_fixes`: at the part's output function that is not fixed, the frame after
-it is not fixed either; at the frame of a false claim, the part accepts false. -/
-theorem one_inFrame_not_fixes : ¬ guessInProduct.Fixes fun frame _ => (frame.1, true) :=
-  fun fixes => Bool.noConfusion (Prod.mk.inj (fixes (true, false) (true, false) (true, false)
-    ⟨false, rfl, rfl⟩)).2
-
 /-! ## The backward maps in a frame -/
 
 -- `inFrame_along`: the part's backward maps, the caller's bit kept.

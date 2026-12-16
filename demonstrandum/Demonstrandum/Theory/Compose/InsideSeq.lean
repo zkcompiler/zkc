@@ -15,9 +15,8 @@ needs to agree only at the claims that the first part's accepted outputs reach, 
 part that agrees only at some claims, as a call does at the frames where the hearer's and the
 decision's claim are one value, is put into a sequence.
 
-The same rule both ways is agreement at a claim (`Interaction.AgreeAt.seq`), and an output
-function of the second part fixed by acceptance gives one of the sequence
-(`Interaction.Fixes.seq`). From it: the rule for one inside the other at every claim
+The same rule both ways is agreement at a claim (`Interaction.AgreeAt.seq`). From it: the rule
+for one inside the other at every claim
 (`Interaction.Inside.seq`); three interactions in sequence, either way round
 (`Interaction.seq_assoc_agree`); for parts
 that agree, sequences that agree exactly where the second parts hear alike at every end of the
@@ -136,14 +135,6 @@ theorem Interaction.AgreeAt.seq {claim : Claim} (first : before.AgreeAt claim be
     cases found
     exact (rejected path heard heardOther reached reachedOther
       fun result acceptedThere => refuses result (carries result acceptedThere)).symm
-
-omit [DecidableEq CoinType] in
-/-- **An output function of the second part fixed by acceptance** gives one of the sequence. -/
-theorem Interaction.Fixes.seq {secondOutput : Middle → Third → Output}
-    (fixes : after.Fixes secondOutput) :
-    (before.seq output after).Fixes fun claim transcript =>
-      secondOutput (output claim transcript.1) transcript.2 :=
-  fun _ _ _ accepted => fixes _ _ _ accepted.2
 
 /-- **Three interactions in sequence agree either way round**, the output function of the
 first two that of the second after the first's. -/

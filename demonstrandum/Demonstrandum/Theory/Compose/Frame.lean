@@ -21,8 +21,7 @@ beside the child's candidate, which the child's backward maps take back while th
 is kept; at the end, what the caller's output relation asks of the frame after gives what the
 caller owed and the child's output relation, at the output read back off the frame.
 
-The errors are the child's at the claim read off the frame. An output of the child fixed by its
-acceptance gives a frame after fixed by the acceptance in the frame (`Interaction.inFrame_fixes`).
+The errors are the child's at the claim read off the frame.
 
 A part whose outputs are frames is closed by its last observation (`Interaction.observed`): the
 frame that follows each transcript and what is read off it as the output.
@@ -66,16 +65,6 @@ abbrev Interaction.inProduct {Part : Type}
     (child : Interaction Message CoinType Coin Claim Transcript Output) :
     Interaction Message CoinType Coin (Part × Claim) Transcript (Part × Output) :=
   child.inFrame Prod.snd fun frame _ output => (frame.1, output)
-
-/-- The frame after a child's output fixed by acceptance is fixed by the acceptance of the child
-in the frame. -/
-theorem Interaction.inFrame_fixes {child : Interaction Message CoinType Coin Claim Transcript Output}
-    {read : Claim → Transcript → Output} (fixes : child.Fixes read) (claimOf : Frame → Claim)
-    (put : Frame → Transcript → Output → After) :
-    (child.inFrame claimOf put).Fixes fun frame transcript =>
-      put frame transcript (read (claimOf frame) transcript) := by
-  rintro frame transcript after ⟨output, accepted, rfl⟩
-  exact congrArg (put frame transcript) (fixes _ _ _ accepted)
 
 /-- **Two children in step, carried in a frame**, agree there: their hearings at the claim read off
 the frame are in step at a relation of their transcripts, at which they accept the same outputs

@@ -13,9 +13,7 @@ where the two hearings at that claim are in step and whatever the first accepts 
 second accepts at the paired end, the end that the same path reaches; it is inside the other
 (`Interaction.Inside`) where it is so at every claim, and the two agree (`Interaction.Agree`)
 where each is inside the other. An output function selects (`Interaction.Selects`) where, at
-every end that a path reaches, it gives the output that the interaction accepts there; it is
-fixed by acceptance (`Interaction.Fixes`) where it does so at every transcript, reached or not,
-which is what an output read off the decision does.
+every end that a path reaches, it gives the output that the interaction accepts there.
 
 A record carries along the relation, with nothing added:
 
@@ -26,8 +24,7 @@ A record carries along the relation, with nothing added:
 An interaction that hears alike and accepts no more is inside (`Interaction.inside_of_fewer`): so
 the record at acceptance (`RoundByRound.atAcceptance`, `Export.atAcceptance`) and the record that
 the deployed route takes (`RoundByRound.idealAcceptance`) are records carried to an interaction
-inside. One that hears alike and accepts no less has the other inside it
-(`Interaction.inside_of_more`).
+inside.
 -/
 
 namespace Demonstrandum
@@ -70,20 +67,6 @@ def Interaction.Selects [DecidableEq CoinType]
     (output : Claim → First → Output) : Prop :=
   ∀ claim path transcript result, (interaction.hearing claim).advance path = some (.done transcript) →
     interaction.accepts claim transcript result → output claim transcript = result
-
-/-- An output function **fixed by acceptance**: at every transcript, the output that the
-interaction accepts there, wherever it accepts one. -/
-def Interaction.Fixes (interaction : Interaction Message CoinType Coin Claim First Output)
-    (output : Claim → First → Output) : Prop :=
-  ∀ claim transcript result, interaction.accepts claim transcript result →
-    output claim transcript = result
-
-/-- An output function fixed by acceptance selects. -/
-theorem Interaction.Fixes.selects [DecidableEq CoinType]
-    {interaction : Interaction Message CoinType Coin Claim First Output}
-    {output : Claim → First → Output} (fixes : interaction.Fixes output) :
-    interaction.Selects output :=
-  fun claim _ transcript result _ accepted => fixes claim transcript result accepted
 
 section Relations
 
@@ -220,19 +203,6 @@ theorem Interaction.inside_of_fewer [DecidableEq CoinType]
   rw [same claim]
   exact (Hearing.InStep.refl _).reached.weaken fun _ _ ⟨equal, path, reached, _⟩ result accepted =>
     equal ▸ fewer claim path _ result reached accepted
-
-/-- An interaction that hears alike and accepts no less at the ends that a path reaches has
-this one inside it. -/
-theorem Interaction.inside_of_more [DecidableEq CoinType]
-    (same : ∀ claim, other.hearing claim = interaction.hearing claim)
-    (more : ∀ claim path transcript result,
-      (interaction.hearing claim).advance path = some (.done transcript) →
-      interaction.accepts claim transcript result → other.accepts claim transcript result) :
-    interaction.Inside other := fun claim => by
-  unfold Interaction.InsideAt
-  rw [same claim]
-  exact (Hearing.InStep.refl _).reached.weaken fun _ _ ⟨equal, path, reached, _⟩ result accepted =>
-    equal ▸ more claim path _ result reached accepted
 
 variable [DecidableEq CoinType] [∀ type, SampleableType (Coin type)]
   {Witness OutputWitness Candidate : Type} {relationIn : Claim → Witness → Prop}
