@@ -6,6 +6,7 @@ public import Demonstrandum.Theory.Interaction.Reads
 public import Demonstrandum.Theory.Transport.Slots
 public import Demonstrandum.Theory.Transport.Stream
 public import Demonstrandum.Semantics.Spec.Format
+public import Demonstrandum.Bridge.UniformRead
 
 /-!
 # A program heard over chunks of bytes
@@ -39,10 +40,13 @@ never where the size is a power of two (`slotMiss_bounded_pow`), and with a chan
 (`slotMiss_bounded_lt_half`). Each value below the size has the chance of one value of the bits
 (`slotHit_bounded`), at most its chance under a uniform coin of the size.
 
-SKELETON: real, but for the bias of a slot where the vocabulary has no primitive coin type
-(`slotCoin_within`, at the end), which is owed; at a bounded coin type the chance of each value
-gives it. Owed and not stated: the bias of a slot with a primitive coin type, from a law of the
-format of its coins, and the miss of a slot at a coin type that is not bounded.
+A slot of uniform bytes is within the ratio one of a uniform coin at every coin type of a
+vocabulary with no primitive coin type (`slotCoin_within`): the read of such a type takes a
+fixed number of bytes and gives every coin with one chance (`readCoin_uniform`, over
+`Demonstrandum.Bridge.UniformRead`).
+
+SKELETON: real. Owed and not stated: the bias of a slot with a primitive coin type, from a law
+of the format of its coins, and the miss of a slot at a coin type that is not bounded.
 -/
 
 namespace Demonstrandum
@@ -395,19 +399,159 @@ theorem slotMiss_bounded_lt_half (I : Interpretation vocabulary) (width size : N
   norm_cast
   omega
 
-set_option warn.sorry false in
+end
+
+/-! ## The bias of a slot
+
+Every read of a coin type with no primitive part takes a fixed number of bytes and gives every
+coin of the type with one chance (`readCoin_uniform`), by an induction over the type: a bounded
+natural by the chance of each value of its bits, a Boolean as a natural below two, and a sequence
+and a tuple as reads of their parts from bytes that do not overlap. -/
+
+public section
+
+variable {vocabulary : Vocabulary}
+
+/-- Where a natural of a number of bytes is read, the bytes are that number more than the bytes
+left. -/
+theorem readLittleEndian_length {count : Nat} {bytes rest : List UInt8} {value : Nat}
+    (read : readLittleEndian count bytes = some (value, rest)) :
+    bytes.length = count + rest.length := by
+  induction count generalizing value bytes with
+  | zero =>
+    simp only [readLittleEndian, Option.some.injEq, Prod.mk.injEq] at read
+    simp [read.2]
+  | succ count step =>
+    cases bytes with
+    | nil => contradiction
+    | cons byte bytes =>
+      rw [readLittleEndian] at read
+      obtain ⟨⟨high, after⟩, earlier, joined⟩ := Option.map_eq_some_iff.mp read
+      have same : after = rest := congrArg Prod.snd joined
+      subst same
+      rw [List.length_cons, step earlier]
+      omega
+
+/-- The read of a natural below a size takes the bytes that its bits need and gives every value
+below the size with the chance of one value of the bits. -/
+theorem readBelow_uniform (I : Interpretation vocabulary) (size : Nat) (positive : 0 < size) :
+    UniformRead (Value := Fin size) (readBelow size) ((bitLength (size - 1) + 7) / 8)
+      ((2 ^ bitLength (size - 1) : Nat) : ENNReal)⁻¹ := by
+  refine ⟨fun slot => (readBelow size (slotAsBytes slot)).map Prod.fst, ?_, ?_, ?_⟩
+  · intro slot rest
+    dsimp only
+    unfold readBelow slotAsBytes
+    dsimp only
+    have alone := readLittleEndian_ofFn _ slot []
+    rw [List.append_nil] at alone
+    simp only [readLittleEndian_ofFn, alone]
+    split <;> rfl
+  · intro bytes value rest found
+    change readBelow size bytes = _ at found
+    unfold readBelow at found
+    dsimp only at found
+    split at found
+    · rename_i natural after read
+      split at found
+      · exact (congrArg List.length (congrArg Prod.snd (Option.some.inj found)) :
+          after.length = rest.length) ▸ readLittleEndian_length read
+      · contradiction
+    · contradiction
+  · intro value
+    exact slotHit_bounded I _ size positive le_rfl value
+
+/-- The read of a Boolean coin is the read of a natural below two, one for true. -/
+theorem readCoin_bool {carrier : Carriers} (formats : Formats carrier) (coin : Key → Bool) :
+    (readCoin formats coin .bool : Reading Bool) =
+      fun bytes => (readBelow 2 bytes).map fun found => (finTwoEquiv found.1, found.2) := by
+  funext bytes
+  cases bytes with
+  | nil => rfl
+  | cons byte rest =>
+    have small : byte.toNat % 2 < 2 := Nat.mod_lt _ (by decide)
+    change some (byte.toNat % 2 == 1, rest) = Option.map _
+      (if below : byte.toNat % 2 < 2 then some ((⟨byte.toNat % 2, below⟩ : Fin 2), rest)
+        else none)
+    rw [dite_eq_left small]
+    rfl
+
+/-- The read of the coins of a tuple is the read of the first and then of the others, from the
+bytes that the first leaves. -/
+theorem readCoinAll_cons {carrier : Carriers} (formats : Formats carrier) (coin : Key → Bool)
+    (type : GroundTy) (rest : List GroundTy) :
+    (readCoinAll formats coin (type :: rest) :
+      Reading (El carrier type × ElAll carrier rest)) =
+      fun bytes => (readCoin formats coin type bytes).bind fun head =>
+        (readCoinAll formats coin rest head.2).map fun tail => ((head.1, tail.1), tail.2) := by
+  funext bytes
+  rw [readCoinAll]
+  cases readCoin formats coin type bytes with
+  | none => rfl
+  | some head =>
+    simp only [Option.bind_some]
+    cases readCoinAll formats coin rest head.2 <;> rfl
+
+mutual
+
+/-- The read of a coin type of a vocabulary with no primitive coin type takes a fixed number of
+bytes and gives every coin of the type with one chance. -/
+theorem readCoin_uniform (I : Interpretation vocabulary)
+    (plain : ∀ key, vocabulary.coinType key = false) :
+    (type : GroundTy) → type.isCoin vocabulary.coinType = true →
+      ∃ count chance,
+        UniformRead (readCoin I.formats vocabulary.coinType type) count chance
+  | .bool, _ => by
+    change ∃ count chance, UniformRead (Value := Bool) _ count chance
+    rw [readCoin_bool]
+    exact ⟨_, _, (readBelow_uniform I 2 (by decide)).map finTwoEquiv⟩
+  | .bounded size, isCoin =>
+    ⟨_, _, readBelow_uniform I size (by simpa [GroundTy.isCoin] using isCoin)⟩
+  | .primitive key, isCoin => by simp [GroundTy.isCoin, plain] at isCoin
+  | .sequence length item, isCoin => by
+    have items := fun position : Fin length =>
+      readCoin_uniform I plain (item position) (everyPosition_eq_true.mp isCoin position)
+    choose counts chances uniform using items
+    exact ⟨_, _, UniformRead.collect length
+      (fun position => readCoin I.formats vocabulary.coinType (item position)) counts chances
+      uniform⟩
+  | .tuple items, isCoin => readCoinAll_uniform I plain items isCoin
+  | .nat, isCoin | .bytes, isCoin | .variant _, isCoin | .handle _ _ _, isCoin => by
+    contradiction
+termination_by structural type => type
+
+/-- The read of the coins of a tuple of coin types takes a fixed number of bytes and gives every
+tuple of coins with one chance. -/
+theorem readCoinAll_uniform (I : Interpretation vocabulary)
+    (plain : ∀ key, vocabulary.coinType key = false) :
+    (types : List GroundTy) → GroundTy.isCoinAll vocabulary.coinType types = true →
+      ∃ count chance,
+        UniformRead (readCoinAll I.formats vocabulary.coinType types) count chance
+  | [], _ => ⟨0, 1, UniformRead.of_subsingleton ()⟩
+  | type :: rest, isCoin => by
+    simp only [GroundTy.isCoinAll, Bool.and_eq_true] at isCoin
+    obtain ⟨_, _, first⟩ := readCoin_uniform I plain type isCoin.1
+    obtain ⟨_, _, others⟩ := readCoinAll_uniform I plain rest isCoin.2
+    rw [readCoinAll_cons]
+    exact ⟨_, _, first.pair others⟩
+termination_by structural types => types
+
+end
+
 /-- A slot of uniform bytes is within the ratio one of a uniform coin, at every coin type of
 a vocabulary with no primitive coin type: a Boolean is the parity of a byte, a bounded natural
 is kept only where the bits read are below the bound, and the parts of a sequence and of a
-tuple are read from bytes of the slot that do not overlap.
-
-HOLE(slot.bias): an induction over the coin type, with the uniform bytes of the slot split at
-the bytes that each part reads. With a primitive coin type it needs a law of the format of
-its coins, which is not stated yet. -/
+tuple are read from bytes of the slot that do not overlap. -/
 theorem slotCoin_within (I : Interpretation vocabulary)
     [∀ type, SampleableType (CoinOf I type)] (width : Nat)
     (plain : ∀ key, vocabulary.coinType key = false) :
-    SlotWithin (Fin width → Fin 256) (slotCoin I width) 1 := sorry
+    SlotWithin (Fin width → Fin 256) (slotCoin I width) 1 := by
+  intro type value
+  have fixed : ∃ count chance, UniformRead (Value := CoinOf I type)
+      (readCoin I.formats vocabulary.coinType type.val) count chance :=
+    readCoin_uniform I plain type.val type.property
+  obtain ⟨count, chance, uniform⟩ := fixed
+  rw [one_mul]
+  exact uniform.slot_le width value
 
 end
 

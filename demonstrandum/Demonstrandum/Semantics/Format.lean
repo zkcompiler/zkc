@@ -25,7 +25,9 @@ A natural is read back as it is written, by the one writer and reader of a natur
 the canonical bytes of the datum use too; that law is a law of bytes
 (`Quod.Bytes.Natural.Laws`). A read of a
 sequence, which goes through its positions in order, takes every item where each item is
-read from the bytes that the one before it leaves (`collect_reads`), and where each item's
+read from the bytes that the one before it leaves (`collect_reads`), and only there
+(`collect_eq_some_iff`), so a read of one more item is the read of the first and then of the
+rest (`collect_succ`); and where each item's
 read takes only the bytes of its item, a read of the whole has read the bytes of its items
 (`collect_canonical`).
 
@@ -95,6 +97,114 @@ theorem collect_reads {σ : Type} {length : Nat} {β : Fin length → Type}
   have start : state (length - length) = state 0 := by rw [Nat.sub_self]
   rw [start] at whole
   exact whole
+
+/-- The converse of `collectFrom_reads`: where the positions from `length - remaining` on, read
+in order from a state, give values and leave a state, the values agree with those collected
+before, and there is a state at every position from `length - remaining` on, the first the
+state read from and the last the state left, such that each position's read takes its value
+from the state before it and leaves the state before the next. -/
+theorem collectFrom_states {σ : Type} {length : Nat} {β : Fin length → Type}
+    (each : (position : Fin length) → StateT σ Option (β position)) :
+    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    (start : σ) → (value : (position : Fin length) → β position) → (final : σ) →
+    collectFrom each collected remaining within size inOrder start = some (value, final) →
+      (∀ (index : Nat) (below : index < collected.size),
+        value (collected[index]'below).1 = (collected[index]'below).2) ∧
+      ∃ state : Nat → σ, state (length - remaining) = start ∧ state length = final ∧
+        ∀ position : Fin length, length - remaining ≤ position.val →
+          each position (state position.val) = some (value position, state (position.val + 1))
+  | 0, collected, _, size, inOrder, start, value, final, read => by
+    simp only [collectFrom] at read
+    change some (_, start) = some (value, final) at read
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+    refine ⟨fun index below => ?_, fun _ => _, rfl, rfl, fun position past => by omega⟩
+    have same : collected[(collected[index]'below).1.val]'(by
+        rw [inOrder index below]; exact below) = collected[index]'below := by
+      simp only [inOrder index below]
+    exact second_of_eq _ _ _ same _
+  | remaining + 1, collected, within, size, inOrder, start, value, final, read => by
+    simp only [collectFrom] at read
+    change (each _ start).bind _ = _ at read
+    obtain ⟨⟨first, middle⟩, step, rest⟩ := Option.bind_eq_some_iff.mp read
+    obtain ⟨held, state, begins, ends, steps⟩ :=
+      collectFrom_states each remaining _ _ _ _ middle value final rest
+    have new := held collected.size (by simp)
+    rw [Array.getElem_push_eq] at new
+    change value ⟨length - (remaining + 1), _⟩ = first at new
+    refine ⟨?_, (fun index => if index = length - (remaining + 1) then start else state index),
+      ite_eq_left rfl, ?_, ?_⟩
+    · intro index below
+      have kept := held index (by simp; omega)
+      rw [Array.getElem_push_lt below] at kept
+      exact kept
+    · dsimp only
+      rw [ite_eq_right (show length ≠ length - (remaining + 1) by omega), ends]
+    · intro position past
+      dsimp only
+      rw [ite_eq_right (show position.val + 1 ≠ length - (remaining + 1) by omega)]
+      by_cases here : position.val = length - (remaining + 1)
+      · have named : position = ⟨length - (remaining + 1), by omega⟩ := Fin.ext here
+        rw [ite_eq_left here, show position.val + 1 = length - remaining by omega, begins, named,
+          new]
+        exact step
+      · rw [ite_eq_right here]
+        exact steps position (by omega)
+
+/-- A read of a whole sequence gives values and leaves a state exactly where there is a state at
+every position, the first the state read from and the last the state left, such that each
+position's read takes its value from the state before it and leaves the state before the
+next. -/
+theorem collect_eq_some_iff {σ : Type} {length : Nat} {β : Fin length → Type}
+    (each : (position : Fin length) → StateT σ Option (β position))
+    (start : σ) (value : (position : Fin length) → β position) (final : σ) :
+    collect (m := StateT σ Option) length each start = some (value, final) ↔
+      ∃ state : Nat → σ, state 0 = start ∧ state length = final ∧
+        ∀ position : Fin length,
+          each position (state position.val) = some (value position, state (position.val + 1)) := by
+  constructor
+  · intro read
+    obtain ⟨_, state, begins, ends, steps⟩ := collectFrom_states each length
+      (Array.mkEmpty length) le_rfl (by simp) (fun index below => by simp at below) start value
+      final read
+    rw [Nat.sub_self] at begins steps
+    exact ⟨state, begins, ends, fun position => steps position (Nat.zero_le _)⟩
+  · rintro ⟨state, rfl, rfl, steps⟩
+    exact collect_reads each value state steps
+
+/-- A read of a sequence of one more position is the read of the first position and then the
+read of the rest, from the state that the first leaves. -/
+theorem collect_succ {σ : Type} {length : Nat} {β : Fin (length + 1) → Type}
+    (each : (position : Fin (length + 1)) → StateT σ Option (β position)) (start : σ) :
+    collect (m := StateT σ Option) (length + 1) each start =
+      (each 0 start).bind fun first =>
+        (collect (m := StateT σ Option) length (β := fun position => β position.succ)
+          (fun position => each position.succ) first.2).map
+            fun rest => (Fin.cons first.1 rest.1, rest.2) := by
+  apply Option.ext
+  rintro ⟨value, final⟩
+  rw [collect_eq_some_iff]
+  constructor
+  · rintro ⟨state, rfl, rfl, steps⟩
+    have rest := (collect_eq_some_iff (β := fun position => β position.succ)
+      (fun position => each position.succ) (state 1) (fun position => value position.succ)
+      (state (length + 1))).mpr
+      ⟨fun index => state (index + 1), rfl, rfl, fun position => steps position.succ⟩
+    have first := steps 0
+    simp only [Fin.val_zero, Nat.zero_add] at first
+    rw [first, Option.bind_some, rest, Option.map_some]
+    exact congrArg (fun whole => some (whole, state (length + 1)))
+      (Fin.cons_self_tail value)
+  · intro read
+    obtain ⟨⟨first, middle⟩, head, mapped⟩ := Option.bind_eq_some_iff.mp read
+    obtain ⟨⟨others, last⟩, rest, joined⟩ := Option.map_eq_some_iff.mp mapped
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj joined
+    obtain ⟨state, rfl, rfl, steps⟩ := (collect_eq_some_iff _ _ _ _).mp rest
+    refine ⟨(fun | 0 => start | index + 1 => state index), rfl, rfl, ?_⟩
+    intro position
+    exact Fin.cases head (fun later => steps later) position
 
 /-- The positions from `length - remaining` on, read in order from `start`, where each
 position's read takes the bytes of the value it gives and nothing else: where the whole gives

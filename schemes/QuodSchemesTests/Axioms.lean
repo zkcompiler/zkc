@@ -39,11 +39,10 @@ Equal ratio rests on no hole. The goal of soundness of the repeated round rests 
 of projection that a scheme reads (that the live program of a group means the run of the group,
 `ResolvedDescription.program_run`, over which the hearer that the compiler gives hears as the
 description does, `hearing_code`; and that the decision that projection gives is the decision
-fold of the description, `decision_code_counted`), and on the hole that the goal over the line
-rests on,
-the line's draw of slots within a ratio; the bias of a slot
-is its hypothesis, which its statement at the scheme's assembly (`sound_holds`) takes from the
-open statement of the bias of a slot. The goal of completeness of the repeated round
+fold of the description, `decision_code_counted`), and on no other: the line's draw of slots
+within a ratio and the bias of a slot, which its statement at the scheme's assembly
+(`sound_holds`) takes as the goal's hypothesis, are proved. The goal of completeness of the
+repeated round
 (`complete_holds`) rests on the two holes of projection, on the tie of the speaking group's
 program to the prover of the protocol's record of completeness at every count and top value
 (`speaker_ties`), and, over the line, on the bound of a search game whose referee wins only where
@@ -62,15 +61,14 @@ the coverage at every count and top value rest on none.
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
 (`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives
 (`treeCodeLaw`), on the bound of the tree provider's game (`Provider.tree_bounded`), which the
-deployed route of the tree provider rests on, on the draw of slots within a ratio and the bias of a slot
-(`slotDraw_within`, `slotCoin_within`), at which the line's slots are drawn, and on the two holes
-of projection. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
+deployed route of the tree provider rests on, and on the two holes
+of projection; that the line's slots draw each block within the ratio one (`within`) rests on
+none. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
 on the two holes of projection alone, through which the ideal hearing and the decision are read,
 and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
 decision; the kinds of the hearer and its bounds rest on the hole of the program. The record of
 knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the two
-holes of projection alone, and the bound at the scheme's table (`knows_at_table`) on those and on
-the draw of slots within a ratio and the bias of a slot, at which the line's slots are drawn. The
+holes of projection alone, and so does the bound at the scheme's table (`knows_at_table`). The
 record of completeness at the ideal interaction (`idealComplete`, `tableComplete`) rests on the
 two holes of projection, and the decision's output there (`ideal_outputs_iff`) on the hole of the
 decision. The laws that the check reads at the library's interpretation (`check_law`, with
@@ -131,7 +129,6 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.OpenedEntry.Soundness.law,
  QuodSchemes.OpenedEntry.Soundness.sound_holds,
  QuodSchemes.OpenedEntry.Soundness.stated,
- QuodSchemes.OpenedEntry.Soundness.within,
  QuodSchemes.RepeatedRound.Completeness.accepts_more,
  QuodSchemes.RepeatedRound.Completeness.completeHolds,
  QuodSchemes.RepeatedRound.Completeness.complete_holds,
