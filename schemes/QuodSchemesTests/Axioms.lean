@@ -53,8 +53,8 @@ which the goal reads, rests on the two holes of projection alone, through which 
 the two folds are read. The bound of the blocks of the hearer (`atMost`), the values that it
 hears (`readable`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
 the program alone. That the hearer and the decision end with a verdict on every path (`total`,
-`decisive`), the records of soundness and of completeness of a round and of the protocol,
-composed round by round, the protocol's hearing and decision as its rounds in turn, the
+`decisive`), the record of soundness of a round and the export of the protocol, composed round
+by round, the protocol's hearing and decision as its rounds in turn, the
 installation of the assembly, the admission at every count and top value that a slot holds, and
 the coverage at every count and top value rest on none.
 
