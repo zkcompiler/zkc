@@ -235,7 +235,8 @@ reduction.
 A new deployment must justify the transcript, challenge distribution and
 any extra error. The [Schnorr scheme](../schemes/QuodSchemes/Schnorr/Spec.lean)
 has a setup and states unforgeability with a reduction to the discrete
-logarithm; it is no selected goal: its game is prepared, but the registry has no part that
+logarithm, at a generator whose multiples by the scalars are the group, each
+once; it is no selected goal: its game is prepared, but the registry has no part that
 forks the adversary, so no model covers the goal and its
 [statement is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)

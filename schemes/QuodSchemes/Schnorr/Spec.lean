@@ -90,12 +90,15 @@ noncomputable def assembly : Assembly vocabulary where
 
 noncomputable def model := (assembly F G generator).model
 
-/-- The scheme is instantiated at the order of the group, the number of scalars. The statement
-is the statement over the registry of the assembly's one model, with admission: the scheme is
-admitted and the model covers the goal. -/
+/-- The scheme is instantiated at the order of the group, the number of scalars, and stated at
+a generator whose multiples by the scalars are the elements of the group, each once: at the zero
+generator every public key is zero and the pair of zeros is a signature of every message. The
+statement is the statement over the registry of the assembly's one model, with admission: the
+scheme is admitted and the model covers the goal. -/
 def statement [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
-  (assembly F G generator).statement names (scheme (Fintype.card F)) position
+  Function.Bijective (fun scalar : F => scalar • generator) →
+    (assembly F G generator).statement names (scheme (Fintype.card F)) position
 
 end
 

@@ -80,6 +80,20 @@ example (publicKey commitment : G) (message : ByteArray) (challenged response : 
       pure (.bool (decide (response • generator = commitment + challenged • publicKey))) :=
   rfl
 
+/-- **The control of the generator**: at the zero generator the public key of every secret is
+zero and the check accepts the pair of zeros at every message and challenge, so the statement is
+made at a generator whose multiples are the group, each once. -/
+example (message : ByteArray) (challenged secret : F) :
+    meaning (interpretation F G (0 : G)) linkedCheck []
+        [.tuple [groupValue F G (secret • (0 : G)), .bytes message], groupValue F G 0,
+          fieldValue F G challenged, fieldValue F G 0] = pure (.bool true) := by
+  have check : meaning (interpretation F G (0 : G)) linkedCheck []
+      [.tuple [groupValue F G (secret • (0 : G)), .bytes message], groupValue F G 0,
+        fieldValue F G challenged, fieldValue F G 0] =
+      pure (.bool (decide ((0 : F) • (0 : G) = 0 + challenged • secret • (0 : G)))) := rfl
+  rw [check]
+  simp
+
 /-- The relation: `X = x * G`. -/
 example (publicKey : G) (message : ByteArray) (secret : F) :
     meaning (interpretation F G generator) linkedRelation []

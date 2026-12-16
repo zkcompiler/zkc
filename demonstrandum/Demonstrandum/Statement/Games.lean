@@ -341,14 +341,16 @@ open Classical in
 /-- The game of completeness after a setup: the keys run honestly and the player is given their
 public output, at its type; it gives a tag, a statement and a witness, and has won where the
 witness is in the relation with the claim, which is the typed pair of the public output and the
-statement, and the honest run, given the public output as its context, is no acceptance. -/
+statement, and the honest run, given the public output as its context, is no acceptance. A setup
+that does not end with a value of its type is won by every player: the keys are the scheme's, so
+their failure is a failure of the honest run. -/
 noncomputable def Model.completeAfter (model : Model vocabulary) (setup : SetupAt)
     (verify prove relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy) :
     Game :=
   model.searchAfter (model.setup setup naturals)
     fun made (given : ElAll model.interpretation.carrier [.bytes, claim, witness]) =>
       match made with
-      | none => pure false
+      | none => pure true
       | some output => do
         let tag := encode model.interpretation.carrier .bytes given.1
         let stated := encode model.interpretation.carrier claim given.2.1

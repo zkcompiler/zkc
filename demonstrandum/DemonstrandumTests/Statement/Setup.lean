@@ -13,7 +13,8 @@ output and the statement, and the verifier accepts where the statement is the se
 The template of soundness runs the generated keys before the player chooses, and the statement
 of soundness with error zero holds. The control is a verifier that reads the Boolean true
 where the setup gave its output: a player that states true wins against it, and the statement
-is false.
+is false. A setup that gives no value counts against completeness: where the keys' output is
+read at another type, a player that asks nothing wins the game of completeness.
 -/
 
 namespace DemonstrandumTests.Statement.Setup
@@ -226,5 +227,27 @@ theorem reads_true_false : ¬ GoalStatement (setupBy readsTrue) install.model af
       .bool).advantage statesTrue ≤ 0 := below
   rw [wins] at lost
   exact absurd lost (by simp)
+
+/-! ## A setup that gives no value -/
+
+/-- The setup with its public output read at the naturals: the keys give a Boolean, so the run
+of the setup gives no value. -/
+def misread : SetupAt := { setup with output := .nat }
+
+theorem misread_run : install.model.setup misread [] = pure none := by
+  kernel_rfl
+
+/-- A player of the game of completeness that states true with the witness true. -/
+noncomputable def givesTrue : (install.model.completeAfter misread readsOutput proving
+    sameAsOutput [] .bool .bool .bool).Player :=
+  fun _ => pure (ByteArray.empty, true, true, ())
+
+/-- **A setup that gives no value counts against completeness**: the player wins the game of
+completeness after it, whatever it states. -/
+theorem misread_incomplete : (install.model.completeAfter misread readsOutput proving
+    sameAsOutput [] .bool .bool .bool).advantage givesTrue = 1 := by
+  simp only [Model.completeAfter, Model.searchAfter, Game.search, play, tsub_zero, misread_run]
+  erw [map_pure]
+  simp
 
 end DemonstrandumTests.Statement.Setup
