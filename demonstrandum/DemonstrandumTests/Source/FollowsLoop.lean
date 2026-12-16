@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Source.Follows.Loop
 import Demonstrandum.Theory.Compose.Complete
+import Demonstrandum.Theory.Compose.Decided
 import Demonstrandum.Bridge.Coins
 import DemonstrandumTests.Source.Follows
 
@@ -18,7 +19,9 @@ of the invariant, at a symbolic count.
 The records of the theory cross the part of the loop: from an export and a record of
 completeness of the child's detailed interaction at every round, as variables, the same two of
 the rounds, with the error of a position at most a round's and the failure the count times a
-round's.
+round's. With the parent's root they give the same two records of the parent's own detailed
+interaction, at the child's relation, so a parent gives a parent of its own what it asked of
+its child.
 
 The parent is then taken at the child in hand, and its decisions are computed at counts of
 rounds. Controls, at a place that is not a linked description's: a loop does not follow its
@@ -193,6 +196,32 @@ theorem looped_follows (fits : FitsRounds read instanced own child good) (claim 
     fun _ _ _ => computed _
 
 include signed in
+/-- The root of the parent, the child a variable: its detailed interaction hears in step with
+its part, the packet is the rounds' wires, the last claim and the role's result, and the
+decision accepts where the part accepts, with the last claim. -/
+theorem looped_root (fits : FitsRounds read instanced own child good)
+    (supported : Supported vocabulary (loopedWith child.description)) (claim : Val I.carrier)
+    (starts : good claim) :
+    Hearing.InStep (fun packet transcript =>
+        packet = .tuple [.tuple ([loopWire wires packed passedOn id own claim transcript.1] ++ []),
+          (loopNext packed wires passedOn id own claim transcript.1).1.2,
+          .tuple [transcript.2]] ∧
+        ∀ result, (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+            [instanced, own]).accepts claim packet result ↔
+          (loopedPart read instanced own child).accepts claim transcript
+              (loopNext packed wires passedOn id own claim transcript.1, transcript.2) ∧
+            result = (loopNext packed wires passedOn id own claim transcript.1).1.2)
+      ((Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+        [instanced, own]).hearing claim)
+      ((loopedPart read instanced own child).hearing claim) :=
+  FollowsAt.exported
+    (exported := ⟨loopedWith child.description, supported⟩) (sizes := [instanced, own])
+    looped_view looped_reader rfl
+    (looped_follows read instanced own child signed good fits claim starts)
+    rfl rfl rfl (output := fun after => after.1.1.2) (kept := fun after => [after.2])
+    (fun _ => rfl) (fun _ => rfl) rfl (gives := fun after => after.1.1.2) (fun _ => rfl)
+
+include signed in
 /-- **The parent's detailed interaction agrees with the rounds of its child**, the child a
 variable and the count of rounds symbolic: it accepts where every round accepts at the output
 claim that the run of the one before returned, and its output claim is the last. -/
@@ -205,12 +234,11 @@ theorem looped_agrees (fits : FitsRounds read instanced own child good)
         (fun claim transcript =>
           (loopNext packed wires passedOn id own claim transcript.1, transcript.2))
         fun after => after.1.1.2) :=
-  Exported.detailed_agreeAt (FollowsAt.exported
-    (exported := ⟨loopedWith child.description, supported⟩) (sizes := [instanced, own])
-    looped_view looped_reader rfl
-    (looped_follows read instanced own child signed good fits claim starts)
-    rfl rfl rfl (output := fun after => after.1.1.2) (kept := fun after => [after.2])
-    (fun _ => rfl) (fun _ => rfl) rfl (gives := fun after => after.1.1.2) (fun _ => rfl))
+  Exported.detailed_agreeAt
+    (next := fun claim (transcript : _ × _) =>
+      (loopNext packed wires passedOn id own claim transcript.1, transcript.2))
+    (gives := fun after => after.1.1.2)
+    (looped_root read instanced own child signed good fits supported claim starts)
 
 end Opaque
 
@@ -295,7 +323,8 @@ noncomputable def roundsExport
 
 /-- **The error of a position of the rounds is at most a round's**, where the child's hearing
 does not start at a coin. -/
-example (evidence : ∀ round,
+theorem roundsExport_error_le
+    (evidence : ∀ round,
       Export (child.detailed I read noAnswers [instanced, round]) related related)
     (largest : ENNReal) (below : ∀ round claim path, (evidence round).error claim path ≤ largest)
     (hears : ∀ round claim,
@@ -352,6 +381,124 @@ noncomputable def roundsComplete {failure : ENNReal}
     (fun claim _ transcript _ _ ⟨output, accepted, same⟩ => by
       rw [same, Interaction.iterate_accepts _ _ own 0 _ transcript output accepted]
       rfl)
+
+/-! ## The records of the parent, from the child's -/
+
+variable (shaped : ∀ round claim path packet,
+    ((child.detailed I read noAnswers [instanced, round]).hearing claim).advance path =
+      some (.done packet) →
+    ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧ kept.length = 1)
+  (supported : Supported vocabulary (loopedWith child.description))
+
+include selects shaped in
+/-- A child that gives what the rules ask at every round gives what the loop asks. -/
+theorem fitsEvery : FitsRounds read instanced own child fun _ => True :=
+  fun round _ => ⟨selects round, fun claim _ path packet reached =>
+    ⟨shaped round claim path packet reached, trivial⟩⟩
+
+include signed selects shaped in
+/-- The parent's detailed interaction agrees with its part closed, at every claim. -/
+theorem looped_agree :
+    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+        [instanced, own]).Agree
+      ((loopedPart read instanced own child).observed
+        (fun claim transcript =>
+          (loopNext packed wires passedOn id own claim transcript.1, transcript.2))
+        fun after => after.1.1.2) :=
+  Interaction.agree_of_agreeAt fun claim =>
+    looped_agrees read instanced own child signed (fun _ => True)
+      (fitsEvery read instanced own child selects shaped) supported claim trivial
+
+include signed selects shaped in
+/-- **The output claim that the parent's decision accepts is the one that its run returned**:
+the parent gives a parent of its own what it asked of its child. -/
+theorem looped_selects :
+    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+        [instanced, own]).Selects fun _ packet => outputOf packet :=
+  Exported.detailed_selects (part := loopedPart read instanced own child)
+    (next := fun claim transcript =>
+      (loopNext packed wires passedOn id own claim transcript.1, transcript.2))
+    (fields := fun claim transcript =>
+      [loopWire wires packed passedOn id own claim transcript.1] ++ [])
+    (output := fun after => after.1.1.2) (gives := fun after => after.1.1.2)
+    (kept := fun after => [after.2])
+    (fun claim => looped_root read instanced own child signed (fun _ => True)
+      (fitsEvery read instanced own child selects shaped) supported claim trivial)
+    fun _ _ _ => rfl
+
+/-- The export of the computation after the rounds: it hears nothing and keeps the frame. -/
+noncomputable def computedExport :
+    Export (valuePart (I := I) (Message := Message)
+        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
+          givenHearing (some (.tuple [])))
+      (fun after (witness : Unit × Witness) => carriedRelation related after.1 witness)
+      (fun last (witness : Witness) => related last.1.1.2 witness) :=
+  Export.ofAccepts (fun _ _ witness => ((), witness))
+    fun frame _ _ output witness _ accepted holds => by
+      have same : output = (frame, _) := accepted
+      subst same
+      exact ⟨trivial, holds⟩
+
+include signed shaped in
+/-- **The export of the parent from the child's export at every round**, at the child's
+relation of its claim and of its output claim. -/
+noncomputable def loopedExport
+    (evidence : ∀ round,
+      Export (child.detailed I read noAnswers [instanced, round]) related related) :
+    Export (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+      [instanced, own]) related related :=
+  ((((Export.seq (loopNext packed wires passedOn id own)
+      (roundsExport read instanced own child related selects evidence)
+      (computedExport related)).observed
+      (fun claim transcript =>
+        (loopNext packed wires passedOn id own claim transcript.1, transcript.2))
+      (fun after => after.1.1.2) related (fun _ witness => witness)
+      fun _ _ holds => holds).changeInput
+      (fun _ witness => witness.2.2) fun _ _ holds => holds.2.2).ofInside
+    (looped_agree read instanced own child signed selects shaped supported).1)
+
+/-- **The error of a position of the parent is at most a round's**, where the child's hearing
+does not start at a coin. -/
+example (evidence : ∀ round,
+      Export (child.detailed I read noAnswers [instanced, round]) related related)
+    (largest : ENNReal) (below : ∀ round claim path, (evidence round).error claim path ≤ largest)
+    (hears : ∀ round claim,
+      ((child.detailed I read noAnswers [instanced, round]).hearing claim).atCoin = false)
+    (claim : Val I.carrier) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
+    (loopedExport read instanced own child signed related selects shaped supported
+      evidence).error claim path ≤ largest :=
+  le_trans (Export.seq_error_le
+    (roundsExport read instanced own child related selects evidence) (computedExport related)
+    (roundsExport_error_le read instanced own child related selects evidence largest below hears)
+    (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
+
+/-- The record of completeness of the computation after the rounds. -/
+noncomputable def computedComplete :
+    Complete (valuePart (I := I) (Message := Message)
+        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
+          givenHearing (some (.tuple [])))
+      (fun frame value => (frame, value))
+      (fun after (witness : Unit × Witness) => carriedRelation related after.1 witness)
+      (fun last (witness : Witness) => related last.1.1.2 witness) 0 :=
+  Complete.ofDone (fun _ => .tuple []) (fun _ => rfl) (fun _ witness => witness.2)
+    fun _ _ holds => ⟨rfl, holds.2⟩
+
+include signed shaped in
+/-- **The record of completeness of the parent from the child's at every round**: the count of
+rounds times the failure of a round, read by the output claim of the parent's packet. -/
+noncomputable def loopedComplete {failure : ENNReal}
+    (complete : ∀ round, Complete (child.detailed I read noAnswers [instanced, round])
+      (fun _ packet => outputOf packet) related related failure) :
+    Complete (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+        [instanced, own]) (fun _ packet => outputOf packet) related related
+      (own * failure + 0) :=
+  Complete.ofInsideSelects
+    (looped_agree read instanced own child signed selects shaped supported).2
+    ((((roundsComplete read instanced own child related selects complete).seq
+      (computedComplete related)).observed (fun after => after.1.1.2) related
+        (fun witness => witness) fun _ _ holds => holds).changeInput
+      (fun _ witness => ((), (), witness)) fun _ _ holds => ⟨trivial, trivial, holds⟩)
+    (looped_selects read instanced own child signed selects shaped supported)
 
 end Records
 

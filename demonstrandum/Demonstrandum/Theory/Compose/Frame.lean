@@ -35,6 +35,9 @@ frame that follows each transcript and what is read off it as the output.
 The last observation of a child in a frame is a put of the child (`Interaction.observed_inFrame`),
 and a put of the output that a function selects agrees with the put of the output accepted
 (`Interaction.inFrame_selected`), so the records of a child cross both.
+A record of completeness crosses the last observation (`Complete.observed`), and so does an
+export (`Export.observed`), whose last backward map takes the frame that follows the transcript
+of the path as the part's output.
 -/
 
 namespace Demonstrandum
@@ -255,6 +258,91 @@ noncomputable def Complete.inFrame {read : Claim → Transcript → Output} {fai
     exact failed ⟨⟨_, accepted, rfl⟩, pack witness.1 outputWitness,
       by simp only [carried, Option.map_some],
       gives frame transcript _ witness.1 outputWitness related.1 holds⟩
+
+/-- **A record of completeness crosses the last observation.** The part's record, read by the
+frame that follows each transcript, gives the record of the part closed by that frame and what
+is read off it, where a witness of the frame after gives, through a function, a witness of what
+is read: the prover and the error are the same. -/
+def Complete.observed {part : Interaction Message CoinType Coin Claim Transcript After}
+    {next : Claim → Transcript → After} {relationAfter : After → Given → Prop}
+    {failure : ENNReal} {Read Other : Type}
+    (complete : Complete part next relationIn relationAfter failure) (gives : After → Read)
+    (relationRead : Read → Other → Prop) (change : Given → Other)
+    (holds : ∀ after witness, relationAfter after witness →
+      relationRead (gives after) (change witness)) :
+    Complete (part.observed next gives) (fun claim transcript => gives (next claim transcript))
+      relationIn relationRead failure where
+  speak := complete.speak
+  carry claim witness path := (complete.carry claim witness path).map change
+  fails claim witness related := by
+    refine le_trans (prEvent_mono_of_support _ _ _ ?_) (complete.fails claim witness related)
+    rintro (_ | ⟨path, transcript⟩) _ failed
+    · simp [Interaction.passes]
+    rintro ⟨accepted, given, carried, held⟩
+    exact failed ⟨⟨accepted, rfl⟩, change given, by simp only [carried, Option.map_some],
+      holds _ _ held⟩
+
+/-- The backward maps of a part closed by its last observation: at the end, the frame that
+follows the transcript of the path is the part's output, and a witness of what is read off it is
+taken to one of the frame through a function; every step and the first are the part's. -/
+def Backward.observed {Candidate Read Other : Type}
+    (back : Backward Message CoinType Coin Claim After Witness Given Candidate)
+    (part : Interaction Message CoinType Coin Claim Transcript After)
+    (next : Claim → Transcript → After) (change : After → Other → Given) :
+    Backward Message CoinType Coin Claim Read Witness Other Candidate where
+  step := back.step
+  first := back.first
+  last claim path _ witness :=
+    match (part.hearing claim).advance path with
+    | some (.done transcript) =>
+      back.last claim path (next claim transcript) (change (next claim transcript) witness)
+    | _ => none
+
+omit [∀ type, SampleableType (Coin type)] in
+/-- Along every segment the backward maps of the closed part are the part's: the end is not on
+a segment. -/
+theorem Backward.observed_along {Candidate Read Other : Type}
+    (back : Backward Message CoinType Coin Claim After Witness Given Candidate)
+    (part : Interaction Message CoinType Coin Claim Transcript After)
+    (next : Claim → Transcript → After) (change : After → Other → Given) (claim : Claim) :
+    ∀ (before segment : Path Message CoinType Coin) (candidate : Candidate),
+      (back.observed (Read := Read) part next change).along claim before segment candidate =
+        back.along claim before segment candidate
+  | _, [], _ => rfl
+  | before, step :: rest, candidate => by
+    rw [Backward.along, Backward.along,
+      Backward.observed_along back part next change claim (before ++ [step]) rest candidate]
+    rfl
+
+/-- **An export crosses the last observation.** The part's export gives the export of the part
+closed by the frame that follows each transcript and what is read off it, where a witness of
+what is read gives, through a function, a witness of the frame: the same candidates, predicate
+and error. -/
+def Export.observed {part : Interaction Message CoinType Coin Claim Transcript After}
+    {relationAfter : After → Given → Prop} {Read Other : Type}
+    (evidence : Export part relationIn relationAfter) (next : Claim → Transcript → After)
+    (gives : After → Read) (relationRead : Read → Other → Prop) (change : After → Other → Given)
+    (holds : ∀ after witness, relationRead (gives after) witness →
+      relationAfter after (change after witness)) :
+    Export (part.observed next gives) relationIn relationRead where
+  Candidate := evidence.Candidate
+  back := evidence.back.observed part next change
+  error := evidence.error
+  record := {
+    holds := evidence.record.holds
+    start := evidence.record.start
+    heard := evidence.record.heard
+    finish := fun claim path transcript read witness reached accepted related => by
+      obtain ⟨candidate, found, held⟩ := evidence.record.finish claim path transcript
+        (next claim transcript) (change (next claim transcript) witness) reached accepted.1
+        (holds _ _ (accepted.2 ▸ related))
+      refine ⟨candidate, ?_, held⟩
+      have reachedPart : (part.hearing claim).advance path = some (.done transcript) := reached
+      simp only [Backward.observed, reachedPart]
+      exact found
+    bound := fun claim path hearing reached atCoin => by
+      simp only [Backward.observed_along]
+      exact evidence.record.bound claim path hearing reached atCoin }
 
 end
 
