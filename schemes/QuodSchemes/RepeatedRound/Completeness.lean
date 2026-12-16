@@ -12,43 +12,36 @@ import Demonstrandum.Bridge.Coins
 The scheme's goal of completeness follows from
 `QuodLibrary.Transport.complete_of_line_missing` at every table of the line, every count of
 rounds and every top value that a slot of one byte holds, at the registry of deployments of the
-table's assembly where it reads the deployment with the line's reader, with the record of
-completeness of the protocol computed from the record of one round, round by round
-(`QuodSchemes.RepeatedRound.Loop.repeatedComplete`). The record carries to the interaction of the
-two programs (`record`) because the hearer is the run of the protocol's public verifier
-(`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts at least where the
-protocol does: where the decision fold of the protocol gives a value, the decision gives it too
-(`QuodSchemes.RepeatedRound.Generated.decision_answered`), so it does not reject (`accepts_more`).
-A claim related to a value below the size is true, as the record of the protocol asks. The record
-needs no law of the unit: at a true claim the check of a round gives true before it compares.
+table's assembly where it reads the deployment with the line's reader, from a bound on the
+program of its speaking group: read at the wire, the program fails the hearer and the decision
+with no chance at a related claim and witness (`speaker_passes`). The program means the run of
+the protocol's prover (`speaker_meaning`), which passes the protocol's detailed interaction
+round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`); the hearer is the
+run of the protocol's public verifier (`QuodSchemes.RepeatedRound.Generated.hearing_same`); and
+where the decision fold of the protocol gives a value, the decision gives it too
+(`QuodSchemes.RepeatedRound.Generated.decision_answered`), so it does not reject. A claim related
+to a value below the size is true (`holds_of_relates`). The bound needs no law of the unit: at a
+true claim the check of a round gives true before it compares.
 
 The other conditions of the line: the decision ends with a verdict at every transcript that the
-hearer reaches, since it is checked and cannot stop (`decisive`); every value that the record's
-prover says is a natural below the size, which reads back from its chunk (`readable`); the
-speaking group's program says values and hears coins (`speaks`); and every coin of a path that
-the hearer follows comes right after a value heard and is below the size (`hearer_permits`). A
-slot decodes such a coin except where its byte, cut to the bits of the top value, is not below
-the size (`missing`), so every coin of such a path decodes from a seed whose first slot does not
-miss (`drawn`). A uniform slot misses with the share of the values of those bits not below the
-size (`rare`, `miss`), none where the size is a power of two (`miss_pow`), which the line charges
-at each query and each round (`stated`, `errorAt_complete`, which holds at every top value, as
-the error reads the bit length of the top value); so the error of completeness is zero at every
-size that is a power of two (`errorAt_complete_pow`). At the table of the scheme's assembly this
-is the statement of the goal of completeness at every count and every top value that a slot
-holds (`complete_holds`).
+hearer reaches, since it is checked and cannot stop (`decisive`); every value that the hearer
+hears on the way to an end is a natural below the size, which reads back from its chunk
+(`readable`), a fact of the hearer alone, from a round's (`round_readable`) by the rules of the
+hearings; the speaking group's program says values and hears coins (`speaks`); and every coin
+of a path that the hearer follows comes right after a value heard and is below the size
+(`hearer_permits`). A slot decodes such a coin except where its byte, cut to the bits of the top
+value, is not below the size (`missing`), so every coin of such a path decodes from a seed whose
+first slot does not miss (`drawn`). A uniform slot misses with the share of the values of those
+bits not below the size (`rare`, `miss`), none where the size is a power of two (`miss_pow`),
+which the line charges at each query and each round (`stated`, `errorAt_complete`, which holds
+at every top value, as the error reads the bit length of the top value); so the error of
+completeness is zero at every size that is a power of two (`errorAt_complete_pow`). At the table
+of the scheme's assembly this is the statement of the goal of completeness at every count and
+every top value that a slot holds (`complete_holds`).
 
-The program of the speaking group, read at the wire, passes the hearer and the decision with no
-error at a related claim and witness (`speaker_passes`): it means the run of the protocol's
-prover (`speaker_meaning`), which passes the protocol's detailed interaction
-(`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`). So against every chooser of coins
-it returns with a path that ends the hearer at a transcript that the decision accepts
-(`speaker_returns`). It rests on the two holes of projection, through which the program and the
-two folds are read, and not on the tie below; the goal does not read it yet.
-
-SKELETON: the tie of the speaking group's program to the prover of the protocol's record of
-completeness at every count and top value (`speaker_ties`) is owed. The program that projection
-gives of the speaking group at a count that is a variable is not computed; at naturals that are
-numbers the kernel computes it, and the tests prove the tie there.
+No hole particular to the scheme remains. The goal rests on the two holes of projection, through
+which the program of the speaking group and the two folds are read, and on the bound of the
+search game over the line.
 -/
 
 namespace QuodSchemes.RepeatedRound.Completeness
@@ -63,7 +56,7 @@ attribute [local irreducible] Generated.hearer decisionCode speakerCode
 
 @[expose] public section
 
-/-! ## The record over the two programs -/
+/-! ## A related claim -/
 
 variable {I : Interpretation vocabulary}
 
@@ -75,37 +68,6 @@ theorem holds_of_relates {count top : Nat} {stated : El I.carrier .bool}
     holdsWith top (encode I.carrier .bool stated) known := by
   obtain ⟨_, held⟩ := (Generated.related count top stated).mpr ⟨known, related⟩
   exact held
-
-/-- **The decision accepts at least where the protocol does**: where the decision fold of the
-protocol gives a value, so does the decision. -/
-theorem accepts_more (count top : Nat) (stated : El I.carrier .bool)
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
-    (result : Unit)
-    (_ : ((((repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).acceptedWhere
-      fun _ => True).comap (encode I.carrier .bool)).hearing stated).advance path =
-        some (.done transcript))
-    (accepted : (((repeatedExport.interaction I (decode I.carrier) noAnswers
-      [count, top]).acceptedWhere fun _ => True).comap (encode I.carrier .bool)).accepts stated
-        transcript result) :
-    (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript result := by
-  obtain ⟨_, accepted, -⟩ := accepted
-  have gives := (decision_answered count top _ _).trans accepted
-  intro rejects
-  rw [rejects, answeredBy_exit] at gives
-  cases gives
-
-/-- **The record of completeness of the scheme's two programs**, with no error, carried from the
-record of the protocol, which is computed from the record of one round. -/
-noncomputable def record [∀ type, SampleableType (CoinOf I type)] (count top : Nat) :
-    Complete (valueInteraction I hearer decision [count, top] .bool) (fun _ _ => ())
-      (fun stated known => relates I relationR [count, top]
-        [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known])
-      (fun _ (_ : Unit) => True) 0 :=
-  (((Loop.repeatedComplete noAnswers count top).acceptedWhere (check := fun _ => True)
-      fun _ _ _ => trivial).comap (encode I.carrier .bool)).ofInside
-    (Interaction.inside_of_more (hearing_same count top) (accepts_more count top))
-    (Interaction.same_outputs (hearing_same count top))
-    fun _ _ related => holds_of_relates related
 
 /-! ## The conditions of the line -/
 
@@ -121,15 +83,59 @@ theorem decisive (count top : Nat) (stated : El I.carrier .bool)
       (decision_reads reached))
     (meaning_neverStops I decision decision_stopFree [count, top] _)
 
-/-- Every value that the record's prover says reads back from its chunk: it is a natural below
-the size. -/
-theorem readable [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
-    (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
-    (before : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (message : Val I.carrier)
-    (said : (record count top).speak stated known before = some message) :
-    ReadsBack (I := I) 0 message := by
-  obtain ⟨value, rfl⟩ := Loop.repeatedComplete_says noAnswers count top _ known before message said
-  exact readsBack_bounded 0 value.val
+/-- A round hears only a natural below the size, which reads back from its chunk. -/
+theorem round_readable (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Val I.carrier) :
+    ((roundExport.detailed I (decode I.carrier) answers [top]).hearing claim).HearsOnly
+      (ReadsBack (I := I) 0) := by
+  rw [Loop.roundDetailed_heard]
+  intro path ended reached message inside
+  rcases path with _ | ⟨_ | ⟨_, _⟩, rest⟩
+  · cases reached
+  · rename_i heard
+    simp only [roundThen, Hearing.advance] at reached
+    split at reached
+    · rcases rest with _ | ⟨_, _⟩ <;> cases reached
+    · rename_i said reads
+      have same := decode_bounded reads
+      rcases rest with _ | ⟨_ | ⟨type, drawn⟩, rest⟩
+      · cases reached
+      · cases reached
+      · simp only [Hearing.advance] at reached
+        split at reached
+        · rename_i sameType
+          subst sameType
+          cases gives : passed top claim (.nat said.val) (.nat drawn.val) with
+          | none =>
+            simp only [gives] at reached
+            rcases rest with _ | ⟨_, _⟩ <;> cases reached
+          | some next =>
+            simp only [gives] at reached
+            rcases rest with _ | ⟨_, _⟩
+            · simp only [Path.messages, List.mem_singleton] at inside
+              subst inside
+              rw [same]
+              exact readsBack_bounded 0 _
+            · cases reached
+        · cases reached
+  · cases reached
+
+/-- **Every value that the hearer hears on the way to an end reads back from its chunk**, at
+every count and top value: a fact of the hearing alone, from a round's by the rules of the
+hearings. -/
+theorem readable (count top : Nat) (stated : El I.carrier .bool) :
+    ((valueInteraction I hearer decision [count, top] .bool).hearing stated).HearsOnly
+      (ReadsBack (I := I) 0) := by
+  rw [hearing_same]
+  refine Hearing.HearsOnly.of_inStep ((Loop.repeated_agree _ noAnswers count top).1 _) ?_
+  have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
+      (encode I.carrier .bool stated)).HearsOnly (ReadsBack (I := I) 0) := by
+    unfold Loop.roundsPart
+    rw [calledRounds_eq]
+    exact Interaction.iterate_hearsOnly
+      (fun _ (held : Val I.carrier × Val I.carrier) => round_readable noAnswers top held.2)
+      count 0 _
+  exact (rounds.bind fun _ => (Hearing.HearsOnly.done ()).map _).bind fun _ =>
+    (Hearing.HearsOnly.done (Val.tuple [])).map _
 
 /-- The speaking group's program says values and hears coins, as its checked interface says. -/
 theorem speaks (count top : Nat) (stated : El I.carrier .bool)
@@ -276,33 +282,6 @@ theorem errorAt_complete_pow (count exponent : Nat) (budget : Budget) :
     errorAt [count, 2 ^ exponent - 1] budget [] complete.error = some 0 := by
   rw [errorAt_complete, miss_pow, mul_zero]
 
-set_option warn.sorry false in
-/-- **The tie of the speaking group's program to the record's prover**, at every count of rounds
-and top value: at a claim and a value below the size that the relation relates, against every
-chooser of coins, wherever the hearing with the prover of the protocol's record of completeness
-(`QuodSchemes.RepeatedRound.Loop.repeatedComplete`, composed from the round's record at each
-round of the loop) ends, the program that projection gives of the
-speaking group, at the count, the top value and the addresses of the two roles, ends having said
-that run's path. Its path is a round's at each round: the value said, and the coin heard.
-
-HOLE(repeated.speaks): the program that projection gives of the speaking group at naturals that
-are variables, run against a chooser of coins, is a loop of the count's rounds, each saying the
-prover's value below the size and hearing one coin below the size, which is what the prover of
-the protocol's record says in each round: an induction over the rounds with the steps of the
-interpreter at the loop, or the run of the speaking group in closed form over the tie of a
-program to the run of its group (`Quod.Datum.ResolvedDescription.program_run`). -/
-theorem speaker_ties [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
-    (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
-    (related : relates I relationR [count, top]
-      [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) :
-    SpeaksAs I
-      (meaning I speaker [count, top, 0, 1]
-        [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known])
-      ((valueInteraction I hearer decision [count, top] .bool).hearing stated)
-      ((Loop.repeatedComplete noAnswers count top).speak (encode I.carrier .bool stated)
-        known) := by
-  sorry
-
 /-! ## The speaking group's program against the hearer -/
 
 /-- The code of the speaking group is linked. -/
@@ -342,24 +321,6 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
   rw [rejects, answeredBy_exit] at gives
   cases gives
 
-/-- Against every chooser of coins, the program of the scheme's speaking group returns, and the
-path that it said ends the hearer at a transcript that the decision accepts. -/
-theorem speaker_returns [∀ type, SampleableType (CoinOf I type)] (count top : Nat)
-    (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
-    (related : relates I relationR [count, top]
-      [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known])
-    (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) :
-    ∃ result path transcript,
-      (simulateQ (chooserSpeaker I choose) (meaning I speaker [count, top, 0, 1]
-        [encode I.carrier .bool stated,
-          encode I.carrier (.bounded (challengeSize top)) known])).run [] =
-        pure (result, path) ∧
-      ((valueInteraction I hearer decision [count, top] .bool).hearing stated).advance path =
-        some (.done transcript) ∧
-      (wireOf result = transcript ∧
-        (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript ()) :=
-  chooser_returns (speaker_passes _ count top stated known related) choose
-
 /-! ## The goal -/
 
 /-- **The goal of completeness of the repeated round**, at every table of the line with one slot
@@ -382,8 +343,10 @@ theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
   complete_of_line_missing a found line installed supplied (scheme count top) ⟨1, Nat.one_lt_two⟩
     rfl rfl rfl purpose 0 rfl read rfl rfl rfl (heard count top) (decided count top)
     (spoke count top) speaker_shape.2.1 (proverInputs count top read) rfl (only count top)
-    decision_keys (speaks count top) (record count top) (readable count top)
-    (speaker_ties count top) (decisive count top) count (atMost count top)
+    decision_keys (speaks count top)
+    (fun stated known related => (speaker_passes _ count top stated known related).mono
+      (fun _ _ _ _ both => both.2) le_rfl)
+    (readable count top) (decisive count top) count (atMost count top)
     (missing a.model.interpretation top) (miss top) (rare a.model.interpretation fits).le
     (drawn count top) (fun budget => by rw [charged]; exact stated count top budget)
 

@@ -20,13 +20,13 @@ fail with the count of rounds times one quarter by the rule of rounds, whose inv
 the prover's number is the claim. The controls: a round is not perfect, and a prover whose
 number is not the claim fails with every chance below one.
 
-A prover that says seven and returns the coin that it hears passes with no error by the rules
-of the leaves, keeps passing with a step that returns at once after it, and passes the same
-tree with another transcript. With no error it passes at every chooser of coins, with no own
-operation answered. The controls of the leaves: a prover that says nothing where the hearing
-hears, one that says a value more, and one that awaits a coin of another type each fail with
-every chance below one. A whole that passes does not give a first part that passes: the rule of
-a sequence is one way.
+A prover that says seven and returns the coin that it hears passes with no error by the rules of
+the leaves, keeps passing with a step that returns at once after it, and passes the same tree
+with another transcript. With no error it passes at every chooser of coins, with no own
+operation answered, and every coin of its path is then the chooser's. The controls of the
+leaves: a prover that says nothing where the hearing hears, one that says a value more, and one
+that awaits a coin of another type each fail with every chance below one. A whole that passes
+does not give a first part that passes: the rule of a sequence is one way.
 -/
 
 namespace DemonstrandumTests.Theory.Speaking
@@ -273,6 +273,17 @@ example (choose : Path Nat Unit Quarter → (type : Unit) → Quarter type) :
   · rw [found] at passed
     exact passed.elim
   · exact ⟨out, Speaking.said_onward_of_some choose seven [] found⟩
+
+-- And every coin of its path is then the chooser's at the path before it.
+example (choose : Path Nat Unit Quarter → (type : Unit) → Quarter type)
+    {out : Fin 4 × Path Nat Unit Quarter}
+    (found : Speaking.said (m := Option) ⟨fun _ => none⟩
+      (fun path type => some (choose path type)) seven [] = some out) :
+    ∀ before value rest, out.2 = before ++ .coin () value :: rest → value = choose before () := by
+  obtain ⟨after, extended, coins⟩ := Speaking.said_chosen_coins _ choose seven [] found
+  rw [List.nil_append] at extended
+  intro before value rest split
+  simpa using coins before () value rest (extended.symm.trans split)
 
 /-! ## The controls of the leaves, and the sequence one way -/
 

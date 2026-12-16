@@ -43,22 +43,18 @@ description does, `hearing_code`; and that the decision that projection gives is
 fold of the description, `decision_code_counted`), and on no other: the line's draw of slots
 within a ratio and the bias of a slot, which its statement at the scheme's assembly
 (`sound_holds`) takes as the goal's hypothesis, are proved. The goal of completeness of the
-repeated round
-(`complete_holds`) rests on the two holes of projection, on the tie of the speaking group's
-program to the prover of the protocol's record of completeness at every count and top value
-(`speaker_ties`), and, over the line, on the bound of a search game whose referee wins only where
-a run leaves a missing seed
+repeated round (`complete_holds`) rests on the two holes of projection and, over the line, on
+the bound of a search game whose referee wins only where a run leaves a missing seed
 (`OracleTable.search_missing`), through the statement of completeness where a slot may miss a
-coin (`complete_of_line_missing`). The chance that a slot misses a challenge (`rare`) is
-proved. That the program of the speaking group passes the hearer and the decision with no error
-(`speaker_passes`, with `speaker_meaning` and `speaker_returns`) rests on the two holes of
-projection alone, through which the program and the two folds are read, and not on that tie; the
-goal does not read it yet. The record over the two programs (`record`) and what reads its prover
-(`readable`) rest on the two holes of projection, through which the record is carried; the
-bound of the blocks of the hearer (`atMost`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
+coin (`complete_of_line_missing`), and on no hole particular to the scheme. The
+chance that a slot misses a challenge (`rare`) is proved. That the program of the speaking group
+passes the hearer and the decision with no error (`speaker_passes`, with `speaker_meaning`),
+which the goal reads, rests on the two holes of projection alone, through which the program and
+the two folds are read. The bound of the blocks of the hearer (`atMost`), the values that it
+hears (`readable`) and the coins that it draws (`hearer_permits`, `drawn`) rest on the hole of
 the program alone. That the hearer and the decision end with a verdict on every path (`total`,
-`decisive`), the records of soundness and of completeness of a round and of the
-protocol, composed round by round, the protocol's hearing and decision as its rounds in turn, the
+`decisive`), the records of soundness and of completeness of a round and of the protocol,
+composed round by round, the protocol's hearing and decision as its rounds in turn, the
 installation of the assembly, the admission at every count and top value that a slot holds, and
 the coverage at every count and top value rest on none.
 
@@ -133,17 +129,13 @@ info: [QuodSchemes.OpenedEntry.Completeness.idealComplete,
  QuodSchemes.OpenedEntry.Soundness.law,
  QuodSchemes.OpenedEntry.Soundness.sound_holds,
  QuodSchemes.OpenedEntry.Soundness.stated,
- QuodSchemes.RepeatedRound.Completeness.accepts_more,
  QuodSchemes.RepeatedRound.Completeness.completeHolds,
  QuodSchemes.RepeatedRound.Completeness.complete_holds,
  QuodSchemes.RepeatedRound.Completeness.drawn,
  QuodSchemes.RepeatedRound.Completeness.hearer_permits,
  QuodSchemes.RepeatedRound.Completeness.readable,
- QuodSchemes.RepeatedRound.Completeness.record,
  QuodSchemes.RepeatedRound.Completeness.speaker_meaning,
  QuodSchemes.RepeatedRound.Completeness.speaker_passes,
- QuodSchemes.RepeatedRound.Completeness.speaker_returns,
- QuodSchemes.RepeatedRound.Completeness.speaker_ties,
  QuodSchemes.RepeatedRound.Generated.atMost,
  QuodSchemes.RepeatedRound.Generated.decision_answered,
  QuodSchemes.RepeatedRound.Generated.hearing_same,

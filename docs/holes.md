@@ -73,7 +73,7 @@ hole changes that list.
 
 ## The holes
 
-Eight holes are open. Two are about projection on the class: that it gives every program,
+Seven holes are open. Two are about projection on the class: that it gives every program,
 and that the decision that projection gives decides as the decision fold of a description. One
 is about projection of every description: that the live program of a group of roles means what
 the group's local description means, an equation of processes at every list of naturals and of
@@ -97,15 +97,14 @@ wherever the line's slots draw every coin of that path and the compiled interact
 the goal of completeness at the tree provider with no error takes the law as a hypothesis and
 rests on no other hole;
 the goal where a slot can miss a coin is not stated, so no theorem reads yet what the law says of
-the new cells of the line, and the tests' rejected runs are its evidence. One is the tie of the
-program of
-the speaking group of the repeated round, at a count of rounds and a top value of a challenge
-that are variables, to the prover of the scheme's record of completeness, on which its goal of
-completeness rests; at naturals that are numbers the tests prove it. One is the bound of a
+the new cells of the line, and the tests' rejected runs are its evidence. One is the bound of a
 search game of a table whose referee, the verdict of a run at the world, wins only where the run
 leaves a missing seed and at most a number of new cells; the goal of completeness of a scheme
 deployed over the line where a slot can miss a coin rests on it, and so does the goal of
-completeness of the repeated round. That a block of slots is within the bias of a slot to the
+completeness of the repeated round. That the program of the speaking group of the repeated
+round passes its hearer and decision with no error, at every count of rounds and top value, is
+proved over the holes of projection (`speaker_passes`), from the bound of its prover against
+the rounds heard in turn, which rests on no hole. That a block of slots is within the bias of a slot to the
 power of the capacity of uniform coins is proved (`slotDraw_within`), and so is the bias of a slot
 of bytes at a vocabulary with no primitive coin type (`slotCoin_within`); the goal of soundness of
 a scheme deployed over the line and its goal of completeness where no slot misses a coin rest on
@@ -133,7 +132,6 @@ proved from the package's route.
 | `source.coverage` | `coverage` | `demonstrandum/Demonstrandum/Source/Supported.lean` | on the class, projection gives a live program for every group of roles, the decision and the hearer: an induction over the layout, that each fold of code succeeds where typing does and the verifiers only hear |
 | `source.decision` | `decision_code_counted` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
 | `source.program` | `ResolvedDescription.program_run` | `demonstrandum/Demonstrandum/Source/Meaning.lean` | that the meaning of the program that projection gives for a group of roles of a linked description is the meaning of the description for the group, at every list of naturals and of values: an induction over the steps of a local description in an open scope, with the code's values and the group's related by the code's scope and the calls so far filled by the children's meanings, and over the tree of a linked description, where the check of the code gives a filler for each declared slot and no other; the code reads its sizes, types and expressions at the naturals followed by the addresses of the roles and the description at the naturals alone, so the induction also owes that a step of a typed view reads no natural past those that the description declares |
-| `repeated.speaks` | `speaker_ties` | `schemes/QuodSchemes/RepeatedRound/Completeness.lean` | that the program that projection gives of the speaking group of the repeated round, at every count of rounds, every top value of a challenge and the addresses of its two roles, run against a chooser of coins, says the path of the honest run of the hearer with the prover of the protocol's record of completeness composed from its blocks (`repeatedComplete`, the round's prover in the round's frame at each round of the loop): at each round the prover's value below the size said and one coin below the size heard; an induction over the rounds with the steps of the interpreter at the loop, on the pattern of the hearer's tie to the fold of its hearer |
 
 ## Bodies that stand in
 

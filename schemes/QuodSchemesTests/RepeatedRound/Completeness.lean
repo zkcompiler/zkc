@@ -11,11 +11,13 @@ import DemonstrandumTests.Support.KernelRfl
 completeness at its assembly, at every count of rounds and every top value whose bits fit a slot
 of one byte, is the scheme's (`QuodSchemes.RepeatedRound.Completeness.complete_holds`): the honest
 run of the generated prover and verifier rejects a true claim only where a slot misses a
-challenge. It rests on the tie of the speaking group's program to the record's prover at every
-count and top value, which is owed (`QuodSchemes.RepeatedRound.Completeness.speaker_ties`); here
-the kernel computes the program at one round and the size four and proves the tie there, proves
-it at two rounds at the value two, where the record's prover carries its value from the first
-round to the second, and refuses it for a prover that says another value.
+challenge. It rests on the bound of the speaking group's program against the hearer and the
+decision at every count and top value (`QuodSchemes.RepeatedRound.Completeness.speaker_passes`);
+here the kernel computes the program against a chooser of coins at one round and the size four,
+and at two rounds at the value two, where it says its value again in the second round; the
+bound gives that the path computed at one round ends the hearer at a transcript that the
+decision accepts; and at the false claim the program does not pass with no chance, since the
+decision rejects where the coin is not the value said.
 
 A slot misses a challenge below the size three, where its byte cut to two bits is three, and
 misses none below the size four, a power of two; the stated error is at the share of a miss at
@@ -46,7 +48,6 @@ namespace QuodSchemesTests.RepeatedRound.Completeness
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
 open QuodSchemes.RepeatedRound.Generated (hearer decision speaker)
-open QuodSchemes.RepeatedRound.Completeness (holds_of_relates)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
@@ -67,43 +68,10 @@ example (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
   Completeness.complete_holds count fits
 example : statement request 2 3 ⟨1, Nat.one_lt_two⟩ := Completeness.complete_holds 2 (by decide)
 
-/-! ## The tie at one round -/
+/-! ## The speaking group's program at numbers -/
 
 /-- The size four, at the top value three. -/
 abbrev four := challengeCoin 3
-
-/-- At one round and the size four, the hearing with the record's prover, against a chooser of
-coins, follows the prover's value and the coin that the chooser gives after it. -/
-theorem heard_one (known : Fin (challengeSize 3))
-    (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
-    Option.map Prod.fst
-      (((valueInteraction L hearer decision [1, 3] .bool).hearing true).spokenPath
-        ((Loop.repeatedComplete noAnswers 1 3).speak (encode L.carrier .bool true) known) choose
-          []) =
-      some [.heard (.nat known.val), .coin four (choose [.heard (.nat known.val)] four)] := by
-  obtain ⟨value, below⟩ := known
-  rcases value with _ | _ | _ | _ | value
-  · kernel_rfl
-  · kernel_rfl
-  · kernel_rfl
-  · kernel_rfl
-  · exact absurd below (by rw [challengeSize_eq]; omega)
-
-/-- The value two, below the size four. -/
-def two : Fin (challengeSize 3) := ⟨2, by rw [challengeSize_eq]; omega⟩
-
-/-- At two rounds and the size four, the hearing with the record's prover follows the prover's
-value at each round and the coin that the chooser gives after it: the record's prover carries
-its value from the first round to the second. -/
-theorem heard_two (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
-    Option.map Prod.fst
-      (((valueInteraction L hearer decision [2, 3] .bool).hearing true).spokenPath
-        ((Loop.repeatedComplete noAnswers 2 3).speak (encode L.carrier .bool true) two) choose
-          []) =
-      some [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four), .heard (.nat 2),
-        .coin four (choose [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four),
-          .heard (.nat 2)] four)] := by
-  kernel_rfl
 
 /-- At one round and the size four, the speaking group's program, against a chooser of coins,
 says the prover's value and hears the coin that the chooser gives after it. -/
@@ -122,64 +90,68 @@ theorem said_one (known : Fin (challengeSize 3))
   · kernel_rfl
   · exact absurd below (by rw [challengeSize_eq]; omega)
 
-/-- **The tie at one round**: the statement of `speaker_ties` at the count one and the size four,
-proved. -/
-theorem ties_one (stated : Bool) (known : Fin (challengeSize 3))
-    (related : relates L relationR [1, 3]
-      [encode L.carrier .bool stated, encode L.carrier (.bounded (challengeSize 3)) known]) :
-    SpeaksAs L (meaning L speaker [1, 3, 0, 1]
-        [encode L.carrier .bool stated, encode L.carrier (.bounded (challengeSize 3)) known])
-      ((valueInteraction L hearer decision [1, 3] .bool).hearing stated)
-      ((Loop.repeatedComplete noAnswers 1 3).speak (encode L.carrier .bool stated) known) := by
-  have held : stated = true := Val.bool.inj (holds_of_relates related)
-  subst held
-  intro choose path transcript spoken
-  have along := heard_one known choose
-  rw [spoken, Option.map_some, Option.some.injEq] at along
-  subst along
-  exact ⟨_, said_one known choose⟩
-
-/-- **The tie at two rounds**: the statement of `speaker_ties` at the count two and the size
-four, at the true claim and the value two, proved: the program says the value at each round and
-hears the coin that the chooser gives after it, as the record's prover does. -/
-theorem ties_two :
-    SpeaksAs L (meaning L speaker [2, 3, 0, 1]
-        [encode L.carrier .bool true, encode L.carrier (.bounded (challengeSize 3)) two])
-      ((valueInteraction L hearer decision [2, 3] .bool).hearing true)
-      ((Loop.repeatedComplete noAnswers 2 3).speak (encode L.carrier .bool true) two) := by
-  intro choose path transcript spoken
-  have along := heard_two choose
-  rw [spoken, Option.map_some, Option.some.injEq] at along
-  subst along
-  refine ⟨.tuple [.tuple [.sequence #[.tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2)]
-      four).val]], .tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2), .coin four
-      (choose [.heard (.nat 2)] four), .heard (.nat 2)] four).val]]]], .tuple [],
-    .tuple [.tuple []]], ?_⟩
+-- At two rounds and the size four, at the value two, the program says the value at each round
+-- and hears the coin that the chooser gives after it.
+example (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
+    (simulateQ (chooserSpeaker L choose)
+        (meaning L speaker [2, 3, 0, 1] [.bool true, .nat 2])).run [] =
+      pure (.tuple [.tuple [.sequence #[.tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2)]
+          four).val]], .tuple [.tuple [.nat 2, .nat (choose [.heard (.nat 2), .coin four
+          (choose [.heard (.nat 2)] four), .heard (.nat 2)] four).val]]]], .tuple [],
+        .tuple [.tuple []]],
+        [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four), .heard (.nat 2),
+          .coin four (choose [.heard (.nat 2), .coin four (choose [.heard (.nat 2)] four),
+            .heard (.nat 2)] four)]) := by
   kernel_rfl
 
-/-- The control: at one round and the size four, the program is not tied to a prover that says
-another value than its witness. -/
+-- The bound at one round and the size four: against every chooser of coins, the path that the
+-- kernel computes ends the hearer at a transcript that the decision accepts.
+example (known : Fin (challengeSize 3))
+    (related : relates L relationR [1, 3]
+      [encode L.carrier .bool true, encode L.carrier (.bounded (challengeSize 3)) known])
+    (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
+    ∃ transcript, ((valueInteraction L hearer decision [1, 3] .bool).hearing true).advance
+        [.heard (.nat known.val), .coin four (choose [.heard (.nat known.val)] four)] =
+          some (.done transcript) ∧
+      (valueInteraction L hearer decision [1, 3] .bool).accepts true transcript () := by
+  obtain ⟨result, path, transcript, said, reached, ⟨-, accepted⟩, -⟩ :=
+    chooser_returns (Completeness.speaker_passes _ 1 3 true known related) choose
+  have same := said.symm.trans (said_one known choose)
+  rw [OracleComp.pure_inj] at same
+  obtain ⟨-, rfl⟩ := Prod.mk.inj same
+  exact ⟨transcript, reached, accepted⟩
+
+/-- A chooser of coins that gives zero at the size four. -/
+noncomputable def zeros : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type :=
+  fun _ type =>
+    if same : type = four then same ▸ (⟨0, challengeSize_pos 3⟩ : CoinOf L four)
+    else Classical.ofNonempty
+
+-- The control: at the false claim the program does not pass with no chance. At one round and
+-- the size four, against the chooser of zero, it says the value one and hears zero, and the
+-- decision rejects the two at the false claim.
 example :
-    ¬ SpeaksAs L (meaning L speaker [1, 3, 0, 1] [.bool true, .nat 0])
-      ((valueInteraction L hearer decision [1, 3] .bool).hearing true)
-      (fun _ => some (.nat 1)) := by
-  intro tie
-  let choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type :=
-    fun _ _ => Classical.ofNonempty
-  have heard : Option.map Prod.fst
-      (((valueInteraction L hearer decision [1, 3] .bool).hearing true).spokenPath
-        (fun _ => some (.nat 1)) choose []) =
-      some [.heard (.nat 1), .coin four (choose [.heard (.nat 1)] four)] := by
+    ¬ FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      ((valueInteraction L hearer decision [1, 3] .bool).hearing false)
+      (simulateQ (classify L) (meaning L speaker [1, 3, 0, 1] [.bool false, .nat 1]))
+      (fun transcript _ =>
+        (valueInteraction L hearer decision [1, 3] .bool).accepts false transcript ()) 0 := by
+  intro passes
+  obtain ⟨result, path, transcript, said, reached, kept, -⟩ := chooser_returns passes zeros
+  have computed : Prod.snd <$> (simulateQ (chooserSpeaker L zeros)
+      (meaning L speaker [1, 3, 0, 1] [.bool false, .nat 1])).run [] =
+        pure [.heard (.nat 1), .coin four ⟨0, challengeSize_pos 3⟩] := by
     kernel_rfl
-  rcases found : ((valueInteraction L hearer decision [1, 3] .bool).hearing true).spokenPath
-      (fun _ => some (.nat 1)) choose [] with _ | ⟨path, transcript⟩
-  · rw [found] at heard
-    cases heard
-  · rw [found, Option.map_some, Option.some.injEq] at heard
-    subst heard
-    obtain ⟨_, said⟩ := tie choose _ _ found
-    rw [said_one ⟨0, challengeSize_pos 3⟩, OracleComp.pure_inj] at said
-    simp at said
+  rw [said, map_pure, OracleComp.pure_inj] at computed
+  change path = _ at computed
+  subst computed
+  have ended : ((valueInteraction L hearer decision [1, 3] .bool).hearing false).advance
+      [.heard (.nat 1), .coin four ⟨0, challengeSize_pos 3⟩] =
+        some (.done (.tuple [.sequence #[.tuple [.tuple [.nat 1, .nat 0]]]])) := by
+    kernel_rfl
+  obtain rfl := Hearing.done.inj (Option.some.inj (ended.symm.trans reached))
+  refine kept (eq_exit_of_exitAt ?_)
+  kernel_rfl
 
 /-! ## A proof with no bytes -/
 

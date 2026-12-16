@@ -26,15 +26,17 @@ that hears and draws; its decision calls the told check, linked as a child. The 
 guess of a coin at one half; the error stated is one half at each line asked and at the proof.
 Its statement at the assembly of the table is that of an admitted scheme: the widest block of
 its hearer, one coin, fits the seed of one slot, and a Boolean coin fits a slot of one byte.
-Its goal of completeness, with no error, follows from `complete_of_line`: the record of its
-honest prover, the bit said and any coin, and the tie of the program that projection gives of
-its speaking group to that prover, which the kernel computes against every chooser of coins.
+Its goal of completeness, with no error, follows from `complete_of_line`: the program that
+projection gives of its speaking group, which the kernel reads at the wire as the bit said and
+a coin awaited, fails the hearer and the decision with no chance at a true claim, by the rules
+of a value said, a coin awaited and a return; and the one value that the hearer hears on the
+way to an end is a bit, which reads back from its chunk.
 
 The controls: the guess over a seed of no slot, or over slots of no byte, is refused, and so
 is the guess at the statement layer's readers alone, which read no line; at the false claim the
 decision rejects where the bit is not the coin and accepts where it is; the stated error at no
-query is one half; and a prover that says the other bit is not tied to the speaking group's
-program. -/
+query is one half; and at the false claim the speaking group's program does not pass with no
+chance, since the decision rejects where the coin is not its bit. -/
 
 namespace QuodLibraryTests.Transport.Generated
 
@@ -654,13 +656,13 @@ example : (lineReader 1 1).prover (lineDeployment purpose 0 1 1) [.bool]
 /-! ## The goal of completeness
 
 The goal of completeness of the guess, with no error, follows from `complete_of_line` with
-every hypothesis discharged. The record of completeness over universal values: the prover says
-its bit at the start and nothing after, and the decision accepts a true claim at every coin.
-The speaking group's program that projection gives says the bit and hears the coin; the kernel
-computes it against every chooser of coins, which ties it to the record's prover. The decision
-ends with a verdict at every transcript; the one coin follows the bit heard, at the first slot,
-and a Boolean coin is read from every byte, so the line adds no error. The control: a prover
-that says the other bit is not tied to the program. -/
+every hypothesis discharged. The speaking group's program that projection gives says the bit
+and awaits the coin, which the kernel reads at the wire; at a true claim it fails the hearer
+and the decision with no chance, since the decision accepts a true claim at every coin. The
+hearer hears one value on the way to an end, a bit, which reads back from its chunk. The
+decision ends with a verdict at every transcript; the one coin follows the bit heard, at the
+first slot, and a Boolean coin is read from every byte, so the line adds no error. The control:
+at the false claim the program does not pass with no chance. -/
 
 /-- The program of the speaking group that projection gives: it says the witness, hears the
 coin, and gives the transcript of the two, the output and its own output. -/
@@ -685,61 +687,65 @@ def guessSpeakerR : Resolved := .mk guessSpeaker 0 [] [] [] []
 theorem guessed_spoke : guessed.speaker (vocabulary 1 1) = some guessSpeakerR := by
   decide +kernel
 
-/-- What the honest prover says: its bit at the start, and nothing after. -/
-def guessSays (known : Bool) : Path (Val L.carrier) Coins (CoinOf L) → Option (Val L.carrier)
-  | [] => some (.bool known)
-  | _ :: _ => none
-
-/-- The honest run of the guess with the prover of a bit: the bit said, then a coin drawn; the
-transcript is the two. -/
-theorem guess_honest (stated : El L.carrier .bool) (known : Bool) :
-    ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).honest
-        (guessSays known) =
-      (fun coin => some ([.heard (.bool known), .coin boolCoin coin],
-        .tuple [.bool known, .bool coin])) <$> ($ᵗ (CoinOf L boolCoin)) := by
-  have read : decode L.carrier .bool (.bool known) = some known := rfl
-  rw [guess_hearing guessDecisionR stated]
-  simp [guessBy, guessAfter, Hearing.honest, guessSays, read]
-
 /-- At the true claim the decision accepts every bit and coin. -/
 theorem guess_accepts (guess coin : Bool) :
     meaning L guessDecisionR [] [.bool true, .tuple [.bool guess, .bool coin]] =
       pure (.tuple []) := by
   cases guess <;> cases coin <;> rfl
 
-/-- **The record of completeness of the guess** over universal values, with no error: a related
-claim is true, the prover says its bit, and the decision accepts a true claim at every coin. -/
-noncomputable def guessHonest :
-    Complete (valueInteraction L guessHearerR guessDecisionR [] .bool) (fun _ _ => ())
-      (fun stated (known : El L.carrier .bool) => relates L guessRelationR []
-        [encode L.carrier .bool stated, encode L.carrier .bool known])
-      (fun _ (_ : Unit) => True) 0 where
-  speak _ known := guessSays known
-  carry _ _ _ := some ()
-  fails stated known related := by
-    have held : stated = true := (guess_related stated).mpr ⟨known, related⟩
-    refine le_of_eq ((prEvent_eq_zero_iff _ _).mpr fun ended inside failed => failed ?_)
-    change ended ∈ support (Hearing.honest (guessSays known)
-      ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated)) at inside
-    rw [guess_honest stated known, support_map] at inside
-    obtain ⟨coin, -, rfl⟩ := inside
-    refine ⟨?_, (), rfl, trivial⟩
-    show meaning L guessDecisionR [] [.bool stated, .tuple [.bool known, .bool coin]] ≠
-      exit .reject
-    rw [held, guess_accepts known coin]
-    exact fun same => exit_ne_pure _ _ same.symm
+/-- The speaking group's program, read at the wire: the bit said, a coin awaited, and the
+transcript of the two with the outputs. -/
+theorem guess_wire (stated known : Bool) :
+    simulateQ (classify L)
+        (meaning L guessSpeakerR ([] ++ List.range 2) [.bool stated, .bool known]) =
+      ((liftM ((wireSpec (Val L.carrier) (CoinOf L) + signature L).query
+        (.inl (.say (.bool known)))) : LineSpeaking L Unit) >>= fun _ =>
+      (liftM ((wireSpec (Val L.carrier) (CoinOf L) + signature L).query
+        (.inl (.coin boolCoin))) : LineSpeaking L (CoinOf L boolCoin)) >>= fun coin =>
+      pure (.tuple [.tuple [.bool known, .bool coin], .tuple [], .tuple [.tuple []]])) := by
+  cases stated <;> cases known <;> kernel_rfl
 
-/-- At a claim, the hearing with the record's prover, against a chooser of coins, follows the
-prover's bit and the coin that the chooser gives after it. -/
-theorem guess_spoken (stated : El L.carrier .bool) (known : Bool)
-    (choose : ValuePath L → (type : Coins) → CoinOf L type) :
-    ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).spokenPath
-        (guessSays known) choose [] =
-      some ([.heard (.bool known), .coin boolCoin (choose [.heard (.bool known)] boolCoin)],
-        .tuple [.bool known, .bool (choose [.heard (.bool known)] boolCoin)]) := by
+/-- **The speaking group's program passes the hearer and the decision of the guess**, with no
+chance of failure, at a related claim: the claim is true, the hearer hears the bit said and
+draws the coin awaited, and the decision accepts a true claim at every coin. -/
+theorem guess_passes (stated : El L.carrier .bool) (known : Bool)
+    (related : relates L guessRelationR []
+      [encode L.carrier .bool stated, encode L.carrier .bool known]) :
+    FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated)
+      (simulateQ (classify L) (meaning L guessSpeakerR ([] ++ List.range 2)
+        [encode L.carrier .bool stated, encode L.carrier .bool known]))
+      (fun transcript _ =>
+        (valueInteraction L guessHearerR guessDecisionR [] .bool).accepts stated transcript ())
+      0 := by
+  have held : stated = true := (guess_related stated).mpr ⟨known, related⟩
   have read : decode L.carrier .bool (.bool known) = some known := rfl
-  rw [guess_hearing guessDecisionR stated]
-  simp [guessBy, guessAfter, Hearing.spokenPath, guessSays, read]
+  rw [guess_hearing]
+  subst held
+  change FailsAtMost _ _ _ (simulateQ (classify L)
+    (meaning L guessSpeakerR ([] ++ List.range 2) [.bool true, .bool known])) _ _
+  rw [guess_wire]
+  unfold guessBy
+  refine FailsAtMost.say ?_
+  simp only [read]
+  refine FailsAtMost.coin fun coin => ?_
+  refine FailsAtMost.pure ?_
+  show meaning L guessDecisionR [] [.bool true, .tuple [.bool known, .bool coin]] ≠ exit .reject
+  rw [guess_accepts known coin]
+  exact fun same => exit_ne_pure _ _ same.symm
+
+/-- **The one value that the hearer of the guess hears on the way to an end reads back from its
+chunk**: it is a bit. -/
+theorem guess_readable (stated : El L.carrier .bool) :
+    ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).HearsOnly
+      (ReadsBack (I := L) 0) := by
+  intro path transcript reached message inside
+  rw [guess_hearing] at reached
+  obtain ⟨first, guess, coin, rfl, reads, -⟩ := guessBy_done reached
+  simp only [Path.messages, List.mem_singleton] at inside
+  subst inside
+  rw [← encode_of_decode reads]
+  exact readsBack_bool 0 guess
 
 /-- The speaking group's program, against a chooser of coins, says the prover's bit and hears the
 coin that the chooser gives after it. -/
@@ -752,30 +758,36 @@ theorem guess_said (stated known : Bool)
         [.heard (.bool known), .coin boolCoin (choose [.heard (.bool known)] boolCoin)]) := by
   cases stated <;> cases known <;> kernel_rfl
 
-/-- **The tie of the speaking group's program to the record's prover**: wherever the hearing with
-the record's prover ends against a chooser of coins, the program ends having said its path. -/
-theorem guess_ties (stated known : El L.carrier .bool) :
-    SpeaksAs L (meaning L guessSpeakerR ([] ++ List.range 2)
-        [encode L.carrier .bool stated, encode L.carrier .bool known])
-      ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated)
-      (guessHonest.speak stated known) := by
-  intro choose path transcript spoken
-  change Hearing.spokenPath (guessSays known) choose
-    ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated) [] =
-      some (path, transcript) at spoken
-  rw [guess_spoken stated known choose] at spoken
-  obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj spoken)
-  exact ⟨_, guess_said stated known choose⟩
+/-- A chooser of coins that gives the other bit at the Boolean coin. -/
+noncomputable def otherBit (known : Bool) : ValuePath L → (type : Coins) → CoinOf L type :=
+  fun _ type =>
+    if same : type = boolCoin then same ▸ (!known : CoinOf L boolCoin) else Classical.ofNonempty
 
--- The control: a prover that says the other bit is not tied to the program.
-example (stated known : Bool) (choose : ValuePath L → (type : Coins) → CoinOf L type) :
-    ¬ SpeaksAs L (meaning L guessSpeakerR ([] ++ List.range 2) [.bool stated, .bool known])
-      ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated)
-      (guessSays (!known)) := by
-  intro tie
-  obtain ⟨_, said⟩ := tie choose _ _ (guess_spoken stated (!known) choose)
-  rw [guess_said] at said
-  cases known <;> simp at said
+-- The control: at the false claim the program does not pass with no chance. Against the chooser
+-- of the other bit it says its bit and hears the other, and the decision rejects the two.
+example (known : Bool) :
+    ¬ FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing false)
+      (simulateQ (classify L) (meaning L guessSpeakerR ([] ++ List.range 2)
+        [.bool false, .bool known]))
+      (fun transcript _ =>
+        (valueInteraction L guessHearerR guessDecisionR [] .bool).accepts false transcript ())
+      0 := by
+  intro passes
+  obtain ⟨result, path, transcript, said, reached, kept, -⟩ :=
+    chooser_returns passes (otherBit known)
+  have other : otherBit known [.heard (.bool known)] boolCoin = !known :=
+    dite_eq_left_of_eq_true (eq_true rfl)
+  rw [guess_said, other, OracleComp.pure_inj] at said
+  obtain ⟨-, rfl⟩ := Prod.mk.inj said
+  have ended : ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing false).advance
+      [.heard (.bool known), .coin boolCoin !known] =
+        some (.done (.tuple [.bool known, .bool !known])) :=
+    (congrArg (Hearing.advance · _) (guess_hearing guessDecisionR false)).trans rfl
+  obtain rfl : Val.tuple [.bool known, .bool !known] = transcript :=
+    Hearing.done.inj (Option.some.inj (ended.symm.trans reached))
+  exact kept (guess_rejects (by cases known <;> decide))
+
 /-- The decision ends with a verdict at every transcript that the hearing reaches: it accepts or
 rejects, and computes nothing that can stop. -/
 theorem guess_decisive (stated : El L.carrier .bool)
@@ -817,21 +829,16 @@ theorem guess_complete_stated (budget : Budget) :
   ⟨0, by simp [guessed, guessedAt, guessComplete, errorAt, ratioTerms, NatExpr.eval?]⟩
 
 /-- **The goal of completeness of the guess deployed over the line**, with no error, at the
-registry of the table of the line, from the record of its generated programs and the tie of its
-speaking group's program. -/
+registry of the table of the line, from the bound of its speaking group's program against its
+hearer and decision. -/
 theorem guessed_complete :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact complete_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
     (List.mem_singleton_self _) guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl purpose 0 rfl rfl rfl rfl
     rfl guessed_heard guessed_decided guessed_spoke rfl guessed_proverInputs rfl guess_only rfl
-    (fun _ _ => Effects.of_checked L false guessSpeakerR (by decide +kernel) _ _) guessHonest
-    (fun _ known before message said => by
-      cases before with
-      | nil => exact (Option.some.inj said) ▸ readsBack_bool 0 known
-      | cons _ _ => cases said)
-    (fun stated known _ => guess_ties stated known) guess_decisive guess_drawn
-    guess_complete_stated
+    (fun _ _ => Effects.of_checked L false guessSpeakerR (by decide +kernel) _ _) guess_passes
+    guess_readable guess_decisive guess_drawn guess_complete_stated
 
 /-- The goal of completeness stated at the assembly of the table. -/
 theorem guessed_complete_stated :

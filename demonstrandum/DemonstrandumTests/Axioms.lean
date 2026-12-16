@@ -60,6 +60,7 @@ import Demonstrandum.Theory.Bounds
 import Demonstrandum.Theory.Speaking
 import Demonstrandum.Theory.Speaking.Bound
 import Demonstrandum.Theory.Compose.InStep
+import Demonstrandum.Theory.Compose.Heard
 import Demonstrandum.Theory.Compose.Inside
 import Demonstrandum.Theory.Compose.InsideSeq
 import Demonstrandum.Theory.Compose.Frame
@@ -236,6 +237,7 @@ import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Provider.Package
 import DemonstrandumTests.Theory.Provider.Complete
 import DemonstrandumTests.Theory.Speaking
+import DemonstrandumTests.Theory.Compose.Heard
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -336,14 +338,15 @@ hole. -/
 
 /-! A prover as a program at the wire, the chance that it does not pass a hearing with its rules
 of a sequence, of rounds and of the leaves, the speaker of a line as the handler that listens,
-and the rules of a loop and of a call of a speaking group, with their instances and controls:
-their modules rest on no hole. -/
+the rules of a loop and of a call of a speaking group, and the values that a hearing hears on
+the way to an end, with their instances and controls: their modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum.Theory.Speaking Demonstrandum.Theory.Speaking.Bound
   Demonstrandum.Theory.Bounds Demonstrandum.Bridge.Speaking DemonstrandumTests.Theory.Speaking
-  Demonstrandum.Source.Speaks
+  Demonstrandum.Source.Speaks Demonstrandum.Theory.Compose.Heard
+  DemonstrandumTests.Theory.Compose.Heard
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

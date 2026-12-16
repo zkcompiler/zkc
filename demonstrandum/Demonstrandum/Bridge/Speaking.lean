@@ -23,7 +23,8 @@ coin awaited (`classify_send`, `classify_getCoin`): these are the leaves at whic
 program meets the rules of the theory. Where the wire read off a program fails a hearing with no
 chance, with no own operation answered and at the uniform source, the program returns against
 every chooser of coins, with a path that ends the hearing at a transcript of which the bound's
-condition holds (`chooser_returns`): the form in which a line reads a perfect bound.
+condition holds, and every coin of that path is the chooser's at the path before it
+(`chooser_returns`): the form in which a line reads a perfect bound.
 -/
 
 namespace Demonstrandum
@@ -198,7 +199,8 @@ theorem chooserSpeaker_run {α : Type}
 /-- **A perfect bound at every chooser of coins.** Where the wire read off a program fails a
 hearing with no chance, no own operation answered, then against every chooser of coins the
 program, run by the line's speaker, returns with a path that ends the hearing at a transcript
-of which the condition holds, with what the program returned. -/
+of which the condition holds, with what the program returned; and every coin of the path is the
+chooser's at the path before it. -/
 theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcript : Type}
     {speaking : Process I α}
     {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript}
@@ -208,7 +210,9 @@ theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcrip
     (choose : ValuePath I → (type : CoinTypeOf vocabulary) → CoinOf I type) :
     ∃ result path transcript,
       (simulateQ (chooserSpeaker I choose) speaking).run [] = pure (result, path) ∧
-        hearing.advance path = some (.done transcript) ∧ good transcript result := by
+        hearing.advance path = some (.done transcript) ∧ good transcript result ∧
+        ∀ before type value rest, path = before ++ .coin type value :: rest →
+          value = choose before type := by
   have passed := perfect.chosen choose
   rcases found : Speaking.said (m := Option) ⟨fun _ => none⟩
       (fun path type => some (choose path type)) (simulateQ (classify I) speaking) []
@@ -217,10 +221,13 @@ theorem chooser_returns [∀ type, SampleableType (CoinOf I type)] {α Transcrip
     exact passed.elim
   rw [found] at passed
   obtain ⟨transcript, reached, holds⟩ := passed
-  refine ⟨result, path, transcript, ?_, reached, holds⟩
-  have returned := Speaking.said_onward_of_some choose _ [] found
-  rw [chooserSpeaker_run]
-  exact returned
+  obtain ⟨after, extended, coins⟩ := Speaking.said_chosen_coins _ choose _ [] found
+  refine ⟨result, path, transcript, ?_, reached, holds, fun before type value rest split => ?_⟩
+  · have returned := Speaking.said_onward_of_some choose _ [] found
+    rw [chooserSpeaker_run]
+    exact returned
+  · rw [List.nil_append] at extended
+    exact coins before type value rest (extended.symm.trans split)
 
 end Steps
 
