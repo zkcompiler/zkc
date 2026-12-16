@@ -72,6 +72,7 @@ import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hearing
 import Demonstrandum.Source.Heard
 import Demonstrandum.Source.Decides
+import Demonstrandum.Source.Addresses
 import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
