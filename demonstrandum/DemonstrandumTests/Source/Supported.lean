@@ -131,7 +131,8 @@ example : ¬ Supported vocabulary (alone (coinOf 1 (.bounded (.parameter 0)))) :
 /-! ## The programs of a description of the class -/
 
 -- On the class every group projects, here at every subset of the roles and some repeated,
--- and so do the decision and the hearer: the conclusion of the owed coverage at instances.
+-- and so do the decision and the hearer. That it is so at every description of the class is
+-- owed and not stated.
 example : [[], [0], [1], [0, 1], [1, 0], [0, 0]].all
     (fun group => (challengeLinked.program? vocabulary (.live group)).isSome) = true := by
   decide +kernel
@@ -147,12 +148,7 @@ example : ((alone twoVerifiers).hearer? vocabulary).isSome = true := by decide +
 example : (echoLinked.program? vocabulary .decide).isSome = true := by decide +kernel
 example : (countedCallerLinked.hearer? vocabulary).isSome = true := by decide +kernel
 
--- The owed coverage applies at the challenge, which is in the class.
-example : (challengeLinked.hearer? vocabulary).isSome = true :=
-  (coverage (v := vocabulary) (by decide +kernel)).2.2
-
--- A control: a group with a role that the description does not have projects to nothing, which
--- the owed coverage excludes by its hypothesis on the group.
+-- A control: a group with a role that the description does not have projects to nothing.
 example : (challengeLinked.program? vocabulary (.live [7])).isNone = true := by decide +kernel
 
 /-! ## What the class reaches -/

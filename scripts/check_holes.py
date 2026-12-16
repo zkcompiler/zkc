@@ -35,7 +35,9 @@ tracks or would track and refuses:
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
 - a missing axiom audit command for a library root, or a module that its audit does
-  not import. The command only examines declarations from the listed roots that it sees.
+  not import. The command only examines declarations from the listed roots that it sees;
+- a hole whose declaration no audit names in a `#hole_statements` command, which reports a
+  hash of what the hole states, and a name in such a command that is no hole of the sources.
 
 It reads text and builds nothing, so it is a first check and not the proof: a source can
 spell a refused word in a way that no reading of text sees. What says that the libraries and
@@ -310,6 +312,44 @@ def lake_files() -> list[Path]:
     return sorted(path for path in paths if path.is_file())
 
 
+def reported(tokens: list[Token]) -> set[str]:
+    """The names that the `#hole_statements` commands of an audit are given."""
+    names: set[str] = set()
+    idx = 0
+    while idx < len(tokens):
+        if not _is(tokens[idx], "CMD", "#hole_statements"):
+            idx += 1
+            continue
+        idx += 1
+        while idx < len(tokens) and tokens[idx].kind == "IDENT":
+            parts = [tokens[idx].text]
+            idx += 1
+            while (idx + 1 < len(tokens) and _is(tokens[idx], "PUNCT", ".")
+                   and tokens[idx + 1].kind == "IDENT"):
+                parts.append(tokens[idx + 1].text)
+                idx += 2
+            names.add(".".join(parts))
+    return names
+
+
+def check_reported(holes: list[Hole], names: set[str]) -> list[str]:
+    """Each hole is reported by an audit under a name that ends with its declaration, and an
+    audit reports nothing else."""
+    findings = []
+    matched: set[str] = set()
+    for marker, declaration, source in holes:
+        found = {name for name in names
+                 if name == declaration or name.endswith("." + declaration)}
+        if not found:
+            findings.append(f"no audit reports the statement of the hole `{marker}` "
+                            f"(`#hole_statements` with `{declaration}` of {source})")
+        matched |= found
+    for name in sorted(names - matched):
+        findings.append(
+            f"an audit reports the statement of `{name}`, which is no hole of the sources")
+    return findings
+
+
 def listed() -> tuple[list[Hole], list[str]]:
     """The rows of the list of holes."""
     if not LIST.is_file():
@@ -436,6 +476,20 @@ def self_test() -> list[str]:
             failures.append(f"own case of a library {number}: findings {findings}, expected {words}")
         if words and check_text(source, "quod/QuodTests/Case.lean")[1]:
             failures.append(f"own case of a library {number}: refused in a test")
+    given = reported(tokenize(
+        "#hole_statements A.B.first\n  second\n\n/-- info: third -/\n#guard_msgs in\n"
+        "#rests_on_holes Fourth\n-- #hole_statements fifth\n"))
+    if given != {"A.B.first", "second"}:
+        failures.append(f"own case of the reported statements: {sorted(given)}")
+    case = [("part.name", "B.first", "case"), ("other.name", "second", "case")]
+    if check_reported(case, given):
+        failures.append("own case of the reported statements: both holes are reported")
+    if len(check_reported(case, {"A.B.first"})) != 1:
+        failures.append("own case of the reported statements: a hole that no audit reports")
+    if len(check_reported(case[:1], given)) != 1:
+        failures.append("own case of the reported statements: a report of no hole")
+    if len(check_reported([("part.name", "first", "case")], {"A.B.unfirst"})) != 2:
+        failures.append("own case of the reported statements: a name that only ends alike")
     for number, (source, holes, words) in enumerate(CASES, start=1):
         found, findings = check_text(source, "case")
         if found != holes:
@@ -457,6 +511,7 @@ def main() -> int:
     holes: list[Hole] = []
     findings: list[str] = []
     modules: dict[str, list[Import]] = {}
+    statements: set[str] = set()
     for path in lean_sources():
         rel = path.relative_to(ROOT)
         library = rel.parts[:2] in LIBRARIES
@@ -466,6 +521,7 @@ def main() -> int:
             tokens = tokenize(source)
             modules[module] = read_imports(tokens)
             findings.extend(check_audit_command(module, tokens))
+            statements |= reported(tokens)
         elif library:
             modules[module] = []
         found, refused = check_text(source, str(rel), library)
@@ -492,6 +548,7 @@ def main() -> int:
         findings.append(f"{list_label}: a row is repeated")
 
     findings.extend(check_audits(modules))
+    findings.extend(check_reported(holes, statements))
     if findings:
         for line in findings:
             print(line, file=sys.stderr)

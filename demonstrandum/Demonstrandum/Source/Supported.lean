@@ -18,10 +18,11 @@ role in the body is not refused: the datum has no field that tells a setup role 
 
 The hearing is strict: every end with no transcript is a rejection, so no statement of the
 class reads an end outside it. What projection gives on the class is a statement about the
-class (`coverage`) and not part of it.
+class and not part of it.
 
-SKELETON: real. Owed, below: that a description of the class projects for every group of roles
-and for the decision, with each program checked, and has a hearer.
+SKELETON: real. Owed and not stated, since no goal reads it yet: that a description of the class
+projects for every group of roles and for the decision, with each program checked, and has a
+hearer. The tests run projection at descriptions of the class.
 -/
 
 namespace Demonstrandum.Source
@@ -60,22 +61,6 @@ def Supported (v : Vocabulary) (root : ResolvedDescription) : Prop :=
 
 instance (v : Vocabulary) (root : ResolvedDescription) : Decidable (Supported v root) :=
   inferInstanceAs (Decidable (_ ∧ _))
-
-/-! ## Owed -/
-
-set_option warn.sorry false in
-/-- On the class, projection gives the program of every group of roles and the decision, each
-passes the ordinary check of code, and the description has a hearer.
-
-HOLE(source.coverage): that the projection of a jointly typed description succeeds and gives
-code that checks: an induction over the layout relating the typing context of each node to the
-scope of the code of each view (`Quod.Datum.CodeScope`), with the types of the statements that
-the folds of the code emit. -/
-theorem coverage {root : ResolvedDescription} (supported : Supported v root) :
-    (∀ group : List Nat, (∀ role ∈ group, role < root.source.signature.roles.length) →
-      (root.program? v (.live group)).isSome = true) ∧
-    (root.program? v .decide).isSome = true ∧ (root.hearer? v).isSome = true := by
-  sorry
 
 end
 
