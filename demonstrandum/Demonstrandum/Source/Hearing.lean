@@ -52,6 +52,16 @@ def wireOf {carrier : Key → Type} : Val carrier → Val carrier
   | .tuple (wire :: _) => wire
   | _ => .tuple []
 
+/-- The output claim of what the run of a group ends with: the second of its three parts. -/
+def outputOf {carrier : Key → Type} : Val carrier → Val carrier
+  | .tuple [_, output, _] => output
+  | _ => .tuple []
+
+/-- The results of what the run of a group ends with: the third of its three parts. -/
+def resultsOf {carrier : Key → Type} : Val carrier → List (Val carrier)
+  | .tuple [_, _, .tuple results] => results
+  | _ => []
+
 /-- **The hearing of a group** of a linked description at its naturals (the instance's, then
 the description's own) and what the group starts with, the claim and the witnesses of its
 roles: its run, where the address of each role is its position, read as a hearing; the

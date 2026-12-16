@@ -80,6 +80,43 @@ def Exported.interaction {Message : Type} (read : Reader I Message)
     answeredBy I answers (linkedDecision I exported.description sizes claim transcript) =
       some output
 
+variable (I) in
+/-- **The detailed interaction** of the public verifier of an export at its naturals: the
+hearing is the run of its public verifiers, which ends with the packet of the wire, the output
+claim and the results; it accepts where the decision does on the packet's wire. It is what a
+parent reads a child by: a later step of a parent runs on what the child's run returns. The
+interaction of the export is this one with the packet erased to its wire
+(`Exported.interaction_agree_detailed`). -/
+def Exported.detailed {Message : Type} (read : Reader I Message)
+    (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :
+    Interaction Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) (Val I.carrier)
+      (Val I.carrier) where
+  hearing claim :=
+    hearingOfBy I read (exported.description.run I exported.description.source.signature.verifiers
+      (sizes ++ List.range exported.description.source.signature.roles.length)
+      (claim :: exported.description.source.signature.verifiers.map fun _ => .tuple []))
+  accepts claim packet output :=
+    answeredBy I answers
+      (linkedDecision I exported.description sizes claim (wireOf packet)) = some output
+
+/-- The interaction of an export and its detailed interaction agree: the same hearing, the
+transcript of the one the wire of the other's packet, and the same decision on it. -/
+theorem Exported.interaction_agree_detailed {Message : Type} (read : Reader I Message)
+    (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat) :
+    (exported.interaction I read answers sizes).Agree
+      (exported.detailed I read answers sizes) := by
+  have erased : ∀ claim, Hearing.InStep (fun transcript packet => transcript = wireOf packet)
+      ((exported.interaction I read answers sizes).hearing claim)
+      ((exported.detailed I read answers sizes).hearing claim) := fun claim => by
+    change Hearing.InStep _ (publicHearing I read exported.description sizes claim) _
+    rw [publicHearing_eq]
+    exact Hearing.inStep_map _ wireOf
+  refine ⟨fun claim => (erased claim).weaken ?_, fun claim => (erased claim).swap.weaken ?_⟩
+  · rintro _ packet rfl output accepted
+    exact accepted
+  · rintro packet _ rfl output accepted
+    exact accepted
+
 /-- The empty tuple as the default universal value: an instance only where a module opens it, as
 this one does for the output function of an export. -/
 abbrev emptyTupleDefault {carrier : Key → Type} : Inhabited (Val carrier) := ⟨.tuple []⟩

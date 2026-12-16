@@ -49,6 +49,16 @@ def Interaction.inFrame (child : Interaction Message CoinType Coin Claim Transcr
   accepts frame transcript after :=
     ∃ output, child.accepts (claimOf frame) transcript output ∧ after = put frame transcript output
 
+/-- **A part with its last observation**: an interaction whose outputs are frames, closed by
+the frame that follows each transcript and what is read off it. It accepts where the part
+accepts that frame, with what is read off it as the output. -/
+def Interaction.observed (part : Interaction Message CoinType Coin Claim Transcript After)
+    (next : Claim → Transcript → After) (gives : After → Output) :
+    Interaction Message CoinType Coin Claim Transcript Output where
+  hearing := part.hearing
+  accepts claim transcript output :=
+    part.accepts claim transcript (next claim transcript) ∧ output = gives (next claim transcript)
+
 /-- A child carried in a product frame: the caller's part beside the child's claim, and after it
 the caller's part beside the output. -/
 abbrev Interaction.inProduct {Part : Type}
