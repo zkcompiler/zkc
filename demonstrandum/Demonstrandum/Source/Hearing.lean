@@ -52,6 +52,43 @@ def wireOf {carrier : Key → Type} : Val carrier → Val carrier
   | .tuple (wire :: _) => wire
   | _ => .tuple []
 
+/-- The output claim of what the run of a group ends with: the second of its three parts. -/
+def outputOf {carrier : Key → Type} : Val carrier → Val carrier
+  | .tuple [_, output, _] => output
+  | _ => .tuple []
+
+/-- The results of what the run of a group ends with: the third of its three parts. -/
+def resultsOf {carrier : Key → Type} : Val carrier → List (Val carrier)
+  | .tuple [_, _, .tuple results] => results
+  | _ => []
+
+/-- As many values as a count, from a list: its values in order, and the empty tuple where it
+has no more. -/
+def padded {carrier : Key → Type} (values : List (Val carrier)) : Nat → List (Val carrier)
+  | 0 => []
+  | count + 1 => values.headD (.tuple []) :: padded values.tail count
+
+/-- The results of what the run of a group ends with, as many as a count: the results of the
+third part, which are that many in what a run that keeps that many ends with. -/
+def resultsAt {carrier : Key → Type} (count : Nat) (packet : Val carrier) : List (Val carrier) :=
+  padded (resultsOf packet) count
+
+@[simp] theorem padded_length {carrier : Key → Type} (values : List (Val carrier)) (count : Nat) :
+    (padded values count).length = count := by
+  induction count generalizing values with
+  | zero => rfl
+  | succ count ih => simp [padded, ih]
+
+/-- As many values as a list has are the list. -/
+theorem padded_all {carrier : Key → Type} :
+    (values : List (Val carrier)) → padded values values.length = values
+  | [] => rfl
+  | value :: rest => by simp [padded, padded_all rest]
+
+@[simp] theorem resultsAt_length {carrier : Key → Type} (count : Nat) (packet : Val carrier) :
+    (resultsAt count packet).length = count :=
+  padded_length _ _
+
 /-- **The hearing of a group** of a linked description at its naturals (the instance's, then
 the description's own) and what the group starts with, the claim and the witnesses of its
 roles: its run, where the address of each role is its position, read as a hearing; the
