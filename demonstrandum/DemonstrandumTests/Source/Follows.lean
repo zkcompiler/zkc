@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Source.Follows.Call
+import Demonstrandum.Source.Follows.Loop
 import Demonstrandum.Source.Follows.Steps
 import Demonstrandum.Source.Total
 import Demonstrandum.Semantics.Checked.Effects
@@ -510,6 +511,112 @@ example : decided (delayedWith guardedLinked) (.bool true)
     (.tuple [wire true false, .bool true]) = some (.bool false) := rfl
 example : decided (delayedWith guardedLinked) (.bool false)
     (.tuple [wire true false, .bool true]) = none := rfl
+
+/-! ## A parent that loops over its child -/
+
+/-- A parent whose verifier calls its child a round after another, as many rounds as its own
+natural, each round at the output claim of the one before; its output claim is the last. -/
+def looped : Description :=
+  described [proverBit, verifier] .bool
+    (.tuple [.sequence (.tuple [.tuple [.bool, .bool]]) (.parameter 0)])
+    [.loop (.parameter 0) [⟨.everyone, .bool, 2⟩] []
+        (.mk [.invoke 0 [.parameter 0] [0, 1] 0 [2, 1] .bool [unit, unit] (.tuple [.bool, .bool])]
+          [2]),
+      .shared (.compute unit (.tuple []))] [2, 0, 0]
+    (naturals := 1) (protocols := [guarded.signature]) (output := .bool)
+
+/-- The parent linked with a child, with one natural of its instance, which is the child's. -/
+def loopedWith (child : ResolvedDescription) : ResolvedDescription :=
+  .mk looped 1 [] [] [] [] [(child, [.parameter 0])]
+
+/-- The call of the child in the verifier's loop. -/
+def loopedCall : Local :=
+  .invoke 0 [.parameter 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
+
+/-- The call of the child in the reader's loop. -/
+def loopedShown : Local :=
+  .invoke 0 [.parameter 0] [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) []
+
+def loopedView : View := ⟨[unit, .bool], .mk
+  [.loop (.parameter 0) [(.bool, 1)] [] (.mk [loopedCall] [1]),
+    .shared (.compute unit (.tuple []))] [2, 0]⟩
+
+def loopedReader : View := ⟨[.bool], .mk
+  [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0]),
+    .shared (.compute unit (.tuple []))] [2]⟩
+
+theorem looped_view : looped.view [1] = .ok loopedView := rfl
+
+theorem looped_reader : looped.view [] = .ok loopedReader := rfl
+
+/-- The state of the loop to each fold: the claim carried. -/
+def carriedClaim : Frame I (Val I.carrier) := ⟨fun claim => [claim], fun claim => [claim]⟩
+
+section Looped
+
+variable (child : Exported vocabulary)
+  (signed : child.description.source.signature = guarded.signature)
+
+/-- The round of the loop, of any child: the child at the claim carried. -/
+def loopedRound : Part I Message (Val I.carrier × Val I.carrier) (Val I.carrier)
+    ((Val I.carrier × Val I.carrier) × Val I.carrier) :=
+  (child.detailed I read noAnswers [instanced, own]).inFrame (fun held => held.2)
+    fun frame packet _ => (frame, packet)
+
+/-- The part of the loop, of any child: the rounds of the child in turn, each at the output
+claim that the run of the one before returned. -/
+def loopedRounds := loopPart (fun _ => loopedRound read instanced own child)
+  (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
+  (fun after => (after.1.1, outputOf after.2)) id own
+
+include signed in
+/-- **The loop of the parent follows the rounds of its child**, the child a variable, at a
+symbolic count of rounds. -/
+theorem looped_loop (fits : Fits read child [instanced, own]) (claim : Val I.carrier) :
+    FollowsAt (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start
+      (start.looped carriedClaim)
+      [.loop (.parameter 0) [(.bool, 1)] [] (.mk [loopedCall] [1])]
+      [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0])]
+      (loopedRounds read instanced own child)
+      (loopNext (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
+        (fun after => (after.1.1, outputOf after.2)) id own)
+      (fun frame transcript => [loopWire (fun _ _ packet => [wireOf packet])
+        (fun _ frame packet => (frame, packet)) (fun after => (after.1.1, outputOf after.2)) id
+        own frame transcript]) claim := by
+  refine FollowsAt.loop
+    (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start carriedClaim
+    ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
+    [loopedCall] [loopedShown] [1] [0] own (fun _ => loopedRound read instanced own child)
+    (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
+    (fun after => (after.1.1, outputOf after.2)) id (fun _ _ => True) claim
+    ?_ ?_ rfl rfl rfl trivial ?_ ?_
+  · show sized [own, 0, 1] [] (Size.parameter 0) = .ok own
+    simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
+  · show sized [own] [] (Size.parameter 0) = .ok own
+    simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
+  · intro round held _ _
+    exact FollowsAt.linked
+      ((siteOf I read noAnswers (loopedWith child.description) [instanced, own]).atRound own
+        round)
+      (start.carried carriedClaim) looped 1 [] [] [] [] [(child.description, [.parameter 0])]
+      [instanced, own] rfl rfl (by simp)
+      0 [.parameter 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
+      [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] child [.parameter 0]
+      [instanced] [own] (fun held => held.2) (claim, held) rfl (sized_parameters [instanced])
+      (by
+        rw [signed]
+        show List.mapM (sized [own, 0, 1] [round, own - round - 1])
+          [Size.parameter 0, Size.parameter (1 + 0), Size.parameter (1 + 1)] = .ok [own, 0, 1]
+        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
+        rfl)
+      (by
+        show List.mapM (sized [own] [round, own - round - 1]) [Size.parameter 0] = .ok [own]
+        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
+      (by rw [signed]; rfl) (by rw [signed]; rfl) rfl fits.1 (fits.2 held)
+  · intro round held path packet _ _ _
+    exact ⟨outputOf packet, rfl, rfl, rfl, trivial⟩
+
+end Looped
 
 /-! ## Controls of what the rule of a call asks of a child -/
 
