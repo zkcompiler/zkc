@@ -1,12 +1,11 @@
 module
 
-import Demonstrandum.Source.Follows.Call
-import Demonstrandum.Source.Follows.Loop
-import Demonstrandum.Source.Follows.Steps
-import Demonstrandum.Source.Total
-import Demonstrandum.Semantics.Checked.Effects
-import Demonstrandum.Semantics.Steps
-import DemonstrandumTests.Support.Sources
+public import Demonstrandum.Source.Follows.Call
+public import Demonstrandum.Source.Follows.Steps
+public import Demonstrandum.Source.Total
+public import Demonstrandum.Semantics.Checked.Effects
+public import Demonstrandum.Semantics.Steps
+public import DemonstrandumTests.Support.Sources
 
 /-!
 Steps that follow a part, on descriptions written by hand.
@@ -24,17 +23,16 @@ whose hearing goes on whatever the child's decision would say.
 
 The parents are then taken at the child in hand, where what the rules ask holds, and their
 decisions are computed on wires that they accept and refuse, with a second child that checks
-nothing in either slot. A third parent calls a child that is a variable a round after another,
-as many rounds as a natural, each at the output claim of the one before; at the child in hand
-its decisions are computed at counts of rounds. Controls: a child of another signature does not
-link; and at a place that is not a linked description's, a call does not follow a child whose
-decision gives another output claim than its run, or whose run returns a value that is no
-packet.
+nothing in either slot. Controls: a child of another signature does not link; and at a place
+that is not a linked description's, a call does not follow a child whose decision gives another
+output claim than its run, or whose run returns a value that is no packet.
 -/
 
 namespace DemonstrandumTests.Source.Follows
 
 open Demonstrandum Demonstrandum.Source Quod.Datum DemonstrandumTests.Sources OracleSpec OracleComp
+
+@[expose] public section
 
 abbrev I := interpretation
 
@@ -515,185 +513,6 @@ example : decided (delayedWith guardedLinked) (.bool true)
 example : decided (delayedWith guardedLinked) (.bool false)
     (.tuple [wire true false, .bool true]) = none := rfl
 
-/-! ## A parent that loops over its child -/
-
-/-- A parent whose verifier calls its child a round after another, as many rounds as its own
-natural, each round at the output claim of the one before; its output claim is the last. -/
-def looped : Description :=
-  described [proverBit, verifier] .bool
-    (.tuple [.sequence (.tuple [.tuple [.bool, .bool]]) (.parameter 0)])
-    [.loop (.parameter 0) [⟨.everyone, .bool, 2⟩] []
-        (.mk [.invoke 0 [.parameter 0] [0, 1] 0 [2, 1] .bool [unit, unit] (.tuple [.bool, .bool])]
-          [2]),
-      .shared (.compute unit (.tuple []))] [2, 0, 0]
-    (naturals := 1) (protocols := [guarded.signature]) (output := .bool)
-
-/-- The parent linked with a child, with one natural of its instance, which is the child's. -/
-def loopedWith (child : ResolvedDescription) : ResolvedDescription :=
-  .mk looped 1 [] [] [] [] [(child, [.parameter 0])]
-
-/-- The call of the child in the verifier's loop. -/
-def loopedCall : Local :=
-  .invoke 0 [.parameter 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
-
-/-- The call of the child in the reader's loop. -/
-def loopedShown : Local :=
-  .invoke 0 [.parameter 0] [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) []
-
-def loopedView : View := ⟨[unit, .bool], .mk
-  [.loop (.parameter 0) [(.bool, 1)] [] (.mk [loopedCall] [1]),
-    .shared (.compute unit (.tuple []))] [2, 0]⟩
-
-def loopedReader : View := ⟨[.bool], .mk
-  [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0]),
-    .shared (.compute unit (.tuple []))] [2]⟩
-
-theorem looped_view : looped.view [1] = .ok loopedView := rfl
-
-theorem looped_reader : looped.view [] = .ok loopedReader := rfl
-
-/-- The state of the loop to each fold: the claim carried. -/
-def carriedClaim : Frame I (Val I.carrier) := ⟨fun claim => [claim], fun claim => [claim]⟩
-
-section Looped
-
-variable (child : Exported vocabulary)
-  (signed : child.description.source.signature = guarded.signature)
-
-/-- The round of the loop, of any child: the child at the claim carried. -/
-def loopedRound : Part I Message (Val I.carrier × Val I.carrier) (Val I.carrier)
-    ((Val I.carrier × Val I.carrier) × Val I.carrier) :=
-  (child.detailed I read noAnswers [instanced, own]).inFrame (fun held => held.2)
-    fun frame packet _ => (frame, packet)
-
-/-- The part of the loop, of any child: the rounds of the child in turn, each at the output
-claim that the run of the one before returned. -/
-def loopedRounds := loopPart (fun _ => loopedRound read instanced own child)
-  (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-  (fun after => (after.1.1, outputOf after.2)) id own
-
-include signed in
-/-- **The loop of the parent follows the rounds of its child**, the child a variable, at a
-symbolic count of rounds. -/
-theorem looped_loop (fits : Fits read child [instanced, own]) (claim : Val I.carrier) :
-    FollowsAt (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start
-      (start.looped carriedClaim)
-      [.loop (.parameter 0) [(.bool, 1)] [] (.mk [loopedCall] [1])]
-      [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0])]
-      (loopedRounds read instanced own child)
-      (loopNext (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-        (fun after => (after.1.1, outputOf after.2)) id own)
-      (fun frame transcript => [loopWire (fun _ _ packet => [wireOf packet])
-        (fun _ frame packet => (frame, packet)) (fun after => (after.1.1, outputOf after.2)) id
-        own frame transcript]) claim := by
-  refine FollowsAt.loop
-    (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start carriedClaim
-    ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
-    [loopedCall] [loopedShown] [1] [0] own (fun _ => loopedRound read instanced own child)
-    (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-    (fun after => (after.1.1, outputOf after.2)) id (fun _ _ => True) claim
-    ?_ ?_ rfl rfl rfl trivial ?_ ?_
-  · show sized [own, 0, 1] [] (Size.parameter 0) = .ok own
-    simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  · show sized [own] [] (Size.parameter 0) = .ok own
-    simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-  · intro round held _ _
-    exact FollowsAt.linked
-      ((siteOf I read noAnswers (loopedWith child.description) [instanced, own]).atRound own
-        round)
-      (start.carried carriedClaim) looped 1 [] [] [] [] [(child.description, [.parameter 0])]
-      [instanced, own] rfl rfl (by simp)
-      0 [.parameter 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
-      [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] child [.parameter 0]
-      [instanced] [own] (fun held => held.2) (claim, held) rfl (sized_parameters [instanced])
-      (by
-        rw [signed]
-        show List.mapM (sized [own, 0, 1] [round, own - round - 1])
-          [Size.parameter 0, Size.parameter (1 + 0), Size.parameter (1 + 1)] = .ok [own, 0, 1]
-        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
-        rfl)
-      (by
-        show List.mapM (sized [own] [round, own - round - 1]) [Size.parameter 0] = .ok [own]
-        simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
-      (by rw [signed]; rfl) (by rw [signed]; rfl) rfl fits.1 (fits.2 held)
-  · intro round held path packet _ _ _
-    exact ⟨outputOf packet, rfl, rfl, rfl, trivial⟩
-
-/-- The part of the parent, of any child: the rounds, and nothing more. -/
-def loopedPart :=
-  (loopedRounds read instanced own child).seq
-    (loopNext (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-      (fun after => (after.1.1, outputOf after.2)) id own)
-    (valuePart fun _ => givenHearing (some (.tuple [])))
-
-include signed in
-/-- **The steps of the parent follow its part**, the child a variable. -/
-theorem looped_follows (fits : Fits read child [instanced, own]) (claim : Val I.carrier) :
-    FollowsAt (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start
-      (start.looped carriedClaim).with loopedView.body.steps loopedReader.body.steps
-      (loopedPart read instanced own child)
-      (fun claim transcript =>
-        (loopNext (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-          (fun after => (after.1.1, outputOf after.2)) id own claim transcript.1, transcript.2))
-      (fun claim transcript => [loopWire (fun _ _ packet => [wireOf packet])
-        (fun _ frame packet => (frame, packet)) (fun after => (after.1.1, outputOf after.2)) id
-        own claim transcript.1] ++ []) claim := by
-  have computed : ∀ frame, FollowsAt
-      (siteOf I read noAnswers (loopedWith child.description) [instanced, own])
-      (start.looped carriedClaim) (start.looped carriedClaim).with
-      [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
-      (fun _ _ => []) frame :=
-    fun frame => FollowsAt.shared _ (start.looped carriedClaim) (.compute unit (.tuple []))
-      (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
-  exact (looped_loop read instanced own child signed fits claim).seq fun _ _ _ => computed _
-
-include signed in
-/-- **The parent's detailed interaction agrees with the rounds of its child**, the child a
-variable and the count of rounds symbolic: it accepts where every round accepts at the output
-claim that the run of the one before returned, and its output claim is the last. -/
-theorem looped_agrees (fits : Fits read child [instanced, own])
-    (supported : Supported vocabulary (loopedWith child.description)) (claim : Val I.carrier) :
-    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-        [instanced, own]).AgreeAt
-      claim ((loopedPart read instanced own child).observed
-        (fun claim transcript =>
-          (loopNext (fun _ frame packet => (frame, packet)) (fun _ _ packet => [wireOf packet])
-            (fun after => (after.1.1, outputOf after.2)) id own claim transcript.1,
-            transcript.2))
-        fun after => after.1.1.2) :=
-  Exported.detailed_agreeAt (FollowsAt.exported
-    (exported := ⟨loopedWith child.description, supported⟩) (sizes := [instanced, own])
-    looped_view looped_reader rfl (looped_follows read instanced own child signed fits claim)
-    rfl rfl rfl (output := fun after => after.1.1.2) (kept := fun after => [after.2])
-    (fun _ => rfl) (fun _ => rfl) rfl (gives := fun after => after.1.1.2) (fun _ => rfl))
-
-end Looped
-
-theorem looped_supported : Supported vocabulary (loopedWith guardedLinked) := by
-  decide +kernel
-
-example (claim : Val I.carrier) :=
-  looped_agrees read instanced own guardedExport rfl (guarded_fits read instanced own)
-    looped_supported claim
-
-/-- The decision of the parent linked with the child in hand, at a count of rounds. -/
-abbrev rounded (count : Nat) (claim : Val I.carrier) (rounds : List (Val I.carrier)) :
-    Option (Val I.carrier) :=
-  answeredBy I noAnswers (linkedDecision I (loopedWith guardedLinked) [2, count] claim
-    (.tuple [.sequence (rounds.map fun round => .tuple [round]).toArray]))
-
--- Each round is asked at the output claim of the one before: the first gives whether the claim
--- is its bit, and the second whether that is its bit.
-example : rounded 2 (.bool true) [wire false true, wire true true] = some (.bool true) := rfl
-example : rounded 2 (.bool true) [wire false true, wire true false] = some (.bool false) := rfl
--- The first round gives false, which the second refuses.
-example : rounded 2 (.bool true) [wire true false, wire true true] = none := rfl
--- No round: the claim is the output claim.
-example : rounded 0 (.bool false) [] = some (.bool false) := rfl
--- Fewer rounds on the wire than the count.
-example : rounded 3 (.bool true) [wire false true, wire true true] = none := rfl
-
 /-! ## Controls of what the rule of a call asks of a child -/
 
 /-- A place and a bench that are no linked description's: what fills the place of the child
@@ -750,5 +569,7 @@ example (claim : Val I.carrier) :
       (List (Val I.carrier) × List (Val I.carrier))).advance [] = some (.done _) :=
     rejected ▸ reached
   cases ended
+
+end
 
 end DemonstrandumTests.Source.Follows

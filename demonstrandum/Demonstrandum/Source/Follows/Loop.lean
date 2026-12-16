@@ -20,6 +20,9 @@ starts at is read off that frame, and the values that the body yields are the ne
 The loop follows the rounds of that part in turn (`loopPart`, by `Interaction.iterate`), each
 closed with the claim that the next starts at; the frame after holds the last state and the
 sequence (`Frame.looped`).
+
+Where the body is a call, the part is the rounds of the child in the frame of a round
+(`loopPart_inFrame`).
 -/
 
 namespace Demonstrandum.Source
@@ -440,6 +443,24 @@ theorem rounds_read (all : List (Val I.carrier)) : (left round : Nat) → (held 
 end Induction
 
 public section
+
+/-- **The part of a loop of children in the frame** is the rounds of the children in the frame
+of a round, each at the claim that the next round starts at: a round whose body is a call is a
+put of the child, so the records of the child cross the loop by the theory's rules of a frame
+and of rounds. -/
+theorem loopPart_inFrame {Claim Output : Type}
+    (child : Nat → Part I Message Claim Transcript Output) (claimOf : Before × State → Claim)
+    (next : Nat → Before × State → Transcript → Inner)
+    (fields : Nat → Before × State → Transcript → List (Val I.carrier))
+    (keep : Inner → Before × State) (start : Before → State) (count : Nat) :
+    loopPart (fun round => (child round).inFrame claimOf fun frame heard _ =>
+        next round frame heard) next fields keep start count =
+      (Interaction.iterate (fun round => (child round).inFrame claimOf fun frame heard _ =>
+          keep (next round frame heard)) (loopOutput next keep) count 0).inFrame
+        (fun frame => (frame, start frame))
+        fun frame transcript last =>
+          (last, loopWire fields next keep start count frame transcript) := by
+  simp only [loopPart, Interaction.observed_inFrame]
 
 /-- **A loop follows the rounds of its body.** At a frame at which both folds give the loop the
 count of its rounds and the carried values of a first state, where at every round below the
