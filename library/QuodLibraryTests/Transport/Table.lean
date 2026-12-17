@@ -10,9 +10,8 @@ import Quod.Datum.Check.Code
 programs written by hand and those generated: the library of the transport unit alone, one slot
 of one byte (`wide`, of the test of the meanings), with the uniform sampler of every coin type
 and the hash as its one random function; the relation of a Boolean claim with a witness of the
-unit type, which holds of the claim `true`; and the facts about bytes that the goal over the
-line asks: a Boolean claim written injectively, and the bias of a slot of one byte, which is the
-statement of slots at the ratio one. -/
+unit type, which holds of the claim `true`; and the fact about bytes that the goal over the
+line asks: a Boolean claim written injectively. -/
 
 namespace QuodLibraryTests.Transport.Table
 
@@ -109,10 +108,6 @@ theorem decode_bool {value : Val L.carrier} {bit : Bool}
 theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
   intro first second same
   cases first <;> cases second <;> first | rfl | simp [writeValue] at same
-
-/-- The bias of a slot of one byte is within the ratio one: the bias of a slot, at a vocabulary
-with no primitive coin type. -/
-theorem each : SlotWithin (Fin 1 → Fin 256) (slotCoin L 1) 1 := slotCoin_within L 1 plain
 
 end
 

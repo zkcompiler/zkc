@@ -19,7 +19,8 @@ bound of the openings of each label and of the depth of each label's tree.
 
 The game of soundness is at tagged claims: the line's claim is the tag with the claim, and the
 relation of a tagged claim is the relation of its claim (`taggedValid`). The coins of a block are
-drawn from the line's slots at a bound of their bias (`lineSlots`).
+drawn from the line's slots, within the ratio of a slot to the power of the capacity
+(`lineSlots`, `slotsWithin`).
 
 A scheme's verifier generated at a registry whose first reader of its deployment is the tree's
 is the verifier in hand (`generated_providerInHand`), and the deployments of a table's assembly
@@ -286,7 +287,7 @@ theorem treeGoal
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
       scheme.naturals claim line)
-    (ratio : ENNReal) (within : SlotsWithin a ratio) (messages : Nat)
+    (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
       (openingsAt label openings) (taggedNames a profile hearer decision scheme.naturals
         claim)).hearing tagged).heardAtMost messages)
@@ -294,7 +295,7 @@ theorem treeGoal
     (shallow : ∀ other, 0 < openingsAt label openings other →
       (treeLayout a.library.interpretation profile).depth other ≤ height)
     (evidence : Route ((treeProvider a.library.interpretation profile width).ideal
-      (taggedNames a profile hearer decision scheme.naturals claim) (lineSlots a ratio within)
+      (taggedNames a profile hearer decision scheme.naturals claim) (lineSlots a _ (slotsWithin a))
       (taggedValid a.library.interpretation scheme.relation scheme.naturals claim witness)) [])
     (stated : ∀ budget, ∃ value,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
@@ -304,19 +305,20 @@ theorem treeGoal
     GoalStatement a.assembly.deployments a.model scheme position :=
   Provider.goal_of_deployed a.model scheme position property alone unconstructed generated bare
     inputs (treeProvider a.library.interpretation profile width) (openingsAt label openings)
-    (taggedNames a profile hearer decision scheme.naturals claim) line (lineSlots a ratio within)
+    (taggedNames a profile hearer decision scheme.naturals claim) line
+    (lineSlots a _ (slotsWithin a))
     (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))
     (taggedValid a.library.interpretation scheme.relation scheme.naturals claim witness)
     (TreeContext a.library.interpretation width claim) messages 1
-    (treeEntry installed law ratio within scheme.relation witness)
-    (treeTransfer law ratio within scheme.relation witness messages atMost) evidence
+    (treeEntry installed law _ (slotsWithin a) scheme.relation witness)
+    (treeTransfer law _ (slotsWithin a) scheme.relation witness messages atMost) evidence
     (Provider.treeTheorem (chunkOpenings width) (treeLayout a.library.interpretation profile)
       (TreeContext a.library.interpretation width claim) (openingsAt label openings) messages
-      (lineSlots a ratio within) most height narrow shallow).route fun budget => by
+      (lineSlots a _ (slotsWithin a)) most height narrow shallow).route fun budget => by
       obtain ⟨value, written, below⟩ := stated budget
       exact ⟨value, written, by
-        rw [treeDeployed_error installed law ratio within scheme.relation witness messages atMost
-          most height narrow shallow evidence budget]
+        rw [treeDeployed_error installed law _ (slotsWithin a) scheme.relation witness messages
+          atMost most height narrow shallow evidence budget]
         exact below⟩
 
 end

@@ -2,26 +2,25 @@ module
 
 public import QuodSchemes.RepeatedRound.Generated
 public import QuodSchemes.RepeatedRound.Installation
-public import QuodLibrary.Transport.Missing
+public import QuodLibrary.Transport.Complete
 public import QuodSchemes.RepeatedRound.Speaks
 import Demonstrandum.Bridge.Coins
 
 /-!
 # A round repeated: completeness over the line
 
-The scheme's goal of completeness follows from
-`QuodLibrary.Transport.complete_of_line_missing` at every table of the line, every count of
-rounds and every top value that a slot of one byte holds, at the registry of deployments of the
-table's assembly where it reads the deployment with the line's reader, from a bound on the
-program of its speaking group: read at the wire, the program fails the hearer and the decision
-with no chance at a related claim and witness (`speaker_passes`). The program means the run of
-the protocol's prover (`speaker_meaning`), which passes the protocol's detailed interaction
-round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`); the hearer is the
-run of the protocol's public verifier (`QuodSchemes.RepeatedRound.Generated.hearing_same`); and
-where the decision fold of the protocol gives a value, the decision gives it too
-(`QuodSchemes.RepeatedRound.Generated.decision_answered`), so it does not reject. A claim related
-to a value below the size is true (`holds_of_relates`). The bound needs no law of the unit: at a
-true claim the check of a round gives true before it compares.
+The scheme's goal of completeness follows from `QuodLibrary.Transport.complete_of_line` at every
+table of the line, every count of rounds and every top value that a slot of one byte reduces to, at
+the registry of deployments of the table's assembly where it reads the deployment with the line's
+reader, from a bound on the program of its speaking group: read at the wire, the program fails the
+hearer and the decision with no chance at a related claim and witness (`speaker_passes`). The
+program means the run of the protocol's prover (`speaker_meaning`), which passes the protocol's
+detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`);
+the hearer is the run of the protocol's public verifier
+(`QuodSchemes.RepeatedRound.Generated.hearing_same`); and where the decision fold of the protocol
+gives a value, the decision gives it too (`QuodSchemes.RepeatedRound.Generated.decision_answered`),
+so it does not reject. A claim related to a value below the size is true (`holds_of_relates`). The
+bound needs no law of the unit: at a true claim the check of a round gives true before it compares.
 
 The other conditions of the line: the decision ends with a verdict at every transcript that the
 hearer reaches, since it is checked and cannot stop (`decisive`); every value that the hearer
@@ -29,19 +28,14 @@ hears on the way to an end is a natural below the size, which reads back from it
 (`readable`), a fact of the hearer alone, from a round's (`round_readable`) by the rules of the
 hearings; the speaking group's program says values and hears coins (`speaks`); and every coin
 of a path that the hearer follows comes right after a value heard and is below the size
-(`hearer_permits`). A slot decodes such a coin except where its byte, cut to the bits of the top
-value, is not below the size (`missing`), so every coin of such a path decodes from a seed whose
-first slot does not miss (`drawn`). A uniform slot misses with the share of the values of those
-bits not below the size (`rare`, `miss`), none where the size is a power of two (`miss_pow`),
-which the line charges at each query and each round (`stated`, `errorAt_complete`, which holds
-at every top value, as the error reads the bit length of the top value); so the error of
-completeness is zero at every size that is a power of two (`errorAt_complete_pow`). At the table
-of the scheme's assembly this is the statement of the goal of completeness at every count and
-every top value that a slot holds (`complete_holds`).
+(`hearer_permits`), a type that a slot of one byte gives a coin of at every byte where it
+reduces to the size (`permitted`). So the line adds no error, and the error of completeness is
+zero (`errorAt_complete`). At the table of the scheme's assembly this is the statement of the
+goal of completeness at every count and every top value that a slot reduces to
+(`complete_holds`).
 
 No hole particular to the scheme remains. The goal rests on the two holes of projection, through
-which the program of the speaking group and the two folds are read, and on the bound of the
-search game over the line.
+which the program of the speaking group and the two folds are read.
 -/
 
 namespace QuodSchemes.RepeatedRound.Completeness
@@ -185,102 +179,20 @@ theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
     (Hearing.permitsWithin_bind
       (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _ rounds)
 
-/-- That a seed misses a challenge: the first slot of its one block does not decode as a value
-below the size. -/
-def missing (I : Interpretation vocabulary) (top : Nat) (seed : Seed 1 1) : Prop :=
-  lineDraw I 1 1 0 (challengeCoin top) seed = none
+/-- **The line's slots permit the hearer** at every top value that a slot of one byte reduces
+to: a block holds one coin, below the size. -/
+theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true)
+    (stated : El I.carrier .bool) :
+    ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permits
+      (fun type => slotSupports 1 type = true) 1 :=
+  Hearing.permitsWithin_mono (fun _ same => same ▸ fits) _ (hearer_permits count top stated)
+    le_rfl (Nat.zero_le 1)
 
-/-- The share of the values of the bits of the top value that are not below the size: what a
-slot misses where the top value fits a slot, and the error's share at every top value. -/
-noncomputable def miss (top : Nat) : ENNReal :=
-  ((2 ^ bitLength top - challengeSize top : Nat) : ENNReal) / ((2 ^ bitLength top : Nat) : ENNReal)
-
-/-- Every coin of a path that the hearer follows to an end decodes from a seed that does not miss,
-at its index in its block: a coin below the size, right after a value heard. -/
-theorem drawn (count top : Nat) (stated : El I.carrier .bool)
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
-    (reached : ((valueInteraction I hearer decision [count, top] .bool).hearing stated).advance
-      path = some (.done transcript))
-    (before : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I))
-    (type : CoinTypeOf vocabulary) (value : CoinOf I type)
-    (rest : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I))
-    (split : path = before ++ .coin type value :: rest) (seed : Seed 1 1)
-    (hits : ¬ missing I top seed) :
-    (lineDraw I 1 1 (Path.coinsSince before) type seed).isSome = true := by
-  subst split
-  obtain ⟨rfl, below⟩ := Hearing.permitsWithin_path (hearer_permits count top stated)
-    (Nat.zero_le _) reached
-  rw [show Path.coinsSince before = 0 by omega]
-  exact Option.isSome_iff_ne_none.mpr hits
-
-/-- **A uniform seed misses a challenge with the share `miss`**, where the top value fits a slot
-of one byte: the first slot of the seed is a uniform slot, which misses with the share of the
-values of the bits of the top value not below the size. -/
-theorem rare (I : Interpretation vocabulary) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
-    Pr{let seed ← $ᵗ (Seed 1 1)}[missing I top seed] = miss top := by
-  have sized : challengeSize top - 1 = top := by
-    rw [challengeSize_eq, Nat.add_sub_cancel]
-  have fitting : (bitLength (challengeSize top - 1) + 7) / 8 ≤ 1 := by
-    rw [sized]
-    exact fits
-  have missed := (slotDraw_miss (Fin 1 → Fin 256) 1 (slotCoin I 1) (index := 0) Nat.one_pos
-    (challengeCoin top)).trans (slotMiss_bounded I 1 (challengeSize top) (challengeSize_pos top)
-      fitting)
-  rw [sized] at missed
-  exact missed
-
-/-- The error of the goal of completeness at a count of rounds, a top value and a budget: the
-queries of the hash and the rounds, each at the share of a miss. -/
+/-- The error of the goal of completeness is zero at every count of rounds, top value and
+budget. -/
 theorem errorAt_complete (count top : Nat) (budget : Budget) :
-    errorAt [count, top] budget [] complete.error =
-      some (((budget queries + count : Nat) : ENNReal) * miss top) := by
-  rw [miss, challengeSize_eq]
-  simp [complete, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, queries,
-    lt_two_pow_bitLength top]
-
-/-- The error of the goal at every budget is what the misses of the slots give: the queries of
-the hash and the rounds, each at the share of a miss. -/
-theorem stated (count top : Nat) (budget : Budget) :
-    ∃ bound, errorAt [count, top] budget [] complete.error = some bound ∧
-      ((budget queries + count : Nat) : ENNReal) * miss top ≤ bound :=
-  ⟨_, errorAt_complete count top budget, le_rfl⟩
-
-/-- One less than a power of two has as many bits as the exponent. -/
-theorem bitLength_pow_sub_one (exponent : Nat) : bitLength (2 ^ exponent - 1) = exponent := by
-  rcases Nat.eq_zero_or_pos exponent with zero | positive
-  · subst zero
-    decide
-  have large : 2 ≤ 2 ^ exponent := by
-    calc 2 = 2 ^ 1 := rfl
-      _ ≤ 2 ^ exponent := Nat.pow_le_pow_right (by norm_num) positive
-  have above := lt_two_pow_bitLength (2 ^ exponent - 1)
-  have below := two_pow_bitLength_le (value := 2 ^ exponent - 1) (by omega)
-  have atLeast : exponent ≤ bitLength (2 ^ exponent - 1) := by
-    by_contra fewer
-    have smaller : 2 ^ bitLength (2 ^ exponent - 1) ≤ 2 ^ (exponent - 1) :=
-      Nat.pow_le_pow_right (by norm_num) (by omega)
-    have twice : 2 ^ exponent = 2 ^ (exponent - 1) * 2 := by
-      rw [← Nat.pow_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel positive]
-    omega
-  have atMost : bitLength (2 ^ exponent - 1) ≤ exponent := by
-    by_contra more
-    have larger : 2 ^ exponent ≤ 2 ^ (bitLength (2 ^ exponent - 1) - 1) :=
-      Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  omega
-
-/-- Where the size is a power of two, the bits of the top value hold exactly the values below
-the size, and a slot misses no challenge. -/
-theorem miss_pow (exponent : Nat) : miss (2 ^ exponent - 1) = 0 := by
-  rw [miss, bitLength_pow_sub_one, challengeSize_eq, Nat.sub_add_cancel Nat.one_le_two_pow,
-    Nat.sub_self]
-  simp
-
-/-- **The error of completeness is zero at every size that is a power of two**, at every count
-of rounds and every budget. -/
-theorem errorAt_complete_pow (count exponent : Nat) (budget : Budget) :
-    errorAt [count, 2 ^ exponent - 1] budget [] complete.error = some 0 := by
-  rw [errorAt_complete, miss_pow, mul_zero]
+    errorAt [count, top] budget [] complete.error = some 0 := by
+  simp [complete, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The speaking group's program against the hearer -/
 
@@ -324,11 +236,9 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
 /-! ## The goal -/
 
 /-- **The goal of completeness of the repeated round**, at every table of the line with one slot
-of one byte, whose charge is the class of the queries, at the registry of deployments of its
-assembly, at every count of rounds and at every top value whose bits fit the slot: the honest
-run of the generated prover and verifier rejects a true claim only where a slot misses a
-challenge, at most at the queries of the hash and the rounds, each with the share
-`(2 ^ bits - size) / 2 ^ bits` at the bit length `bits` of the top value. -/
+of one byte, at the registry of deployments of its assembly, at every count of rounds and at
+every top value that the slot reduces to: the honest run of the generated prover and verifier
+accepts a true claim. -/
 theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (found : vocabulary.operationInScope? (hash 1 1).key = some (hash 1 1))
     (line : a = lineTable a.library a.sampling a.name a.charge found)
@@ -337,30 +247,25 @@ theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
-    (charged : a.charge = queries) (count : Nat) {top : Nat}
-    (fits : (bitLength top + 7) / 8 ≤ 1) :
+    (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨1, Nat.one_lt_two⟩ :=
-  complete_of_line_missing a found line installed supplied (scheme count top) ⟨1, Nat.one_lt_two⟩
+  complete_of_line a found line installed supplied (scheme count top) ⟨1, Nat.one_lt_two⟩
     rfl rfl rfl purpose 0 rfl read rfl rfl rfl (heard count top) (decided count top)
     (spoke count top) speaker_shape.2.1 (proverInputs count top read) rfl (only count top)
     decision_keys (speaks count top)
     (fun stated known related => (speaker_passes _ count top stated known related).mono
       (fun _ _ _ _ both => both.2) le_rfl)
-    (readable count top) (decisive count top) count (atMost count top)
-    (missing a.model.interpretation top) (miss top) (rare a.model.interpretation fits).le
-    (drawn count top) (fun budget => by rw [charged]; exact stated count top budget)
+    (readable count top) (decisive count top) (permitted count fits)
+    (fun budget => ⟨_, errorAt_complete count top budget⟩)
 
 /-- **The statement of the goal of completeness of the repeated round** at every count of rounds
-and every top value whose bits fit the line's slot of one byte, at the scheme's assembly: the
-honest run of the generated prover and verifier rejects a true claim only where a slot misses a
-challenge, at most at the queries of the hash and the rounds, each with the share
-`(2 ^ bits - size) / 2 ^ bits` at the bit length `bits` of the top value. -/
-theorem complete_holds (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+and every top value that the line's slot of one byte reduces to, at the scheme's assembly: the
+honest run of the generated prover and verifier accepts a true claim. -/
+theorem complete_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨1, Nat.one_lt_two⟩ := by
   refine (statement_iff request count fits _).mpr ⟨rfl, covered_complete count top, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
-  exact completeHolds table found rfl assembly_valid (List.mem_singleton_self _) read rfl count
-    fits
+  exact completeHolds table found rfl assembly_valid (List.mem_singleton_self _) read count fits
 
 end
 

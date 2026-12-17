@@ -245,18 +245,17 @@ for generated programs are separate.
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
 the line, each at a challenge below a size, is not selected: its [statement at the scheme's
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
-of rounds and every top value whose bits fit a slot of one byte, with the error of the queries
-and the rounds each at one in the size) composes the protocol's export from the round's record
+of rounds and every top value whose size a slot of one byte reduces to, a size up to sixteen or
+a power of two up to 256, with the error of the queries and the rounds each at one in the size
+times the ratio of the bias of a slot, seventeen sixteenths) composes the protocol's export from the round's record
 through the protocol's blocks, and it rests on open [holes](holes.md), of the ties between the folds and the code that
 projection gives. Its
 goal of completeness is not selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
 (`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
 against the hearer and the decision, composed round by round from the bound of a round, with no
-error but where a slot misses a challenge, which no slot does at a size that is a power of two,
-and it rests on the holes of the ties between the folds and the code that projection gives and
-of the bound of a search game whose referee wins only where a run leaves a seed at which a slot
-misses, and on no hole particular to the scheme.
+error, and it rests on the holes of the ties between the folds and the code that projection
+gives, and on no hole particular to the scheme.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
 of a binary tree, the check of a path against a root in code and the law of that check, with
@@ -292,7 +291,8 @@ a function of a unit and not of the core, whose functions give a bounded value o
 one coin's leading bytes. Its [statement at the scheme's
 assembly](../schemes/QuodSchemes/OpenedEntry/Soundness.lean) (`sound_holds`, at a table of the
 line's hash and the tree's hash, at most one handle and one opening of it, with the error one in
-the size at the lines asked and four more, and the tree provider's loss) takes the author's
+the size at the lines asked and four more, times the ratio of the bias of a block of three slots,
+and the tree provider's loss) takes the author's
 evidence from the record of the ideal interaction at one block, with the error one in the size
 whatever the positions drawn, under the laws of the check (the tree unit's comparison and test
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
@@ -310,12 +310,12 @@ payload is what the provider's holding extracts from the queries of the tree's h
 extractor reads the vector of the commitment heard first, and the state-restoration game of
 knowledge, won where the decision accepts and the vector read is not in the relation, is bounded
 by the cells asked and one at the error of a block, three in four and one in a thousand and
-twenty-four. The check reads one entry, so a vector zero at all positions but one passes with a
+twenty-four, times the ratio of the bias of the block's slots at the scheme's table. The check reads one entry, so a vector zero at all positions but one passes with a
 true claim wherever the sum of the positions is a zero; the record's error is that chance over
 the block's three coins, which a player attains exactly, not a union over the coins. It rests on
 the holes of projection. The bound of soundness that
 knowledge gives is weaker than the direct one: at the scheme's table the error of the evidence of
-soundness, one in the size a block, is below the bound of knowledge
+soundness, one in the size a block at the same ratio, is below the bound of knowledge
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
 knowledge to soundness at the model's games (`Model.sound_bounded_of_knows`) and not at the
 ideal game. Not stated: knowledge at the

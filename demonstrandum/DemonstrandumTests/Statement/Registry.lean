@@ -51,7 +51,6 @@ def numbered (code : UInt8) : Formats carrier where
   read := fun _ _ bytes => match bytes.data.toList with
     | first :: after => if first = code then some ((), ⟨after.toArray⟩) else none
     | [] => none
-  coin := fun _ _ => none
 
 /-- Each numbering reads back what it writes. -/
 theorem numbered_readsBack (code : UInt8) (profile : Nat) :

@@ -97,7 +97,6 @@ import Demonstrandum.Bridge.OracleTable
 import Demonstrandum.Bridge.Restoration
 import Demonstrandum.Bridge.Restrict
 import Demonstrandum.Bridge.Transport
-import Demonstrandum.Bridge.UniformRead
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Deployed
 import Demonstrandum.Bridge.ProviderEntry
@@ -268,9 +267,8 @@ The list is the holes of the two libraries and what is over them. The
 bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
 (`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
 no hole. One is the bound of the game of the provider of a binary hash tree at
-one opening (`Provider.tree_bounded`), with the provider's theorem over it. One is the bound of
-a search game of a table whose referee wins only where a run at the world leaves a missing seed
-(`OracleTable.search_missing`). Two are about projection: that the decision of a description,
+one opening (`Provider.tree_bounded`), with the provider's theorem over it. Two are about
+projection: that the decision of a description,
 a fold of the view of no role, is the meaning of the code that projection gives, at the
 naturals of the description (`decision_code_counted`), with the statement at every list of
 naturals over it (`decision_code`), and that the
@@ -282,8 +280,7 @@ here.
 -/
 
 /--
-info: [Demonstrandum.OracleTable.search_missing,
- Demonstrandum.Provider.treeTheorem,
+info: [Demonstrandum.Provider.treeTheorem,
  Demonstrandum.Provider.tree_bounded,
  Demonstrandum.Source.decision_code,
  Demonstrandum.Source.decision_code_counted,
@@ -298,17 +295,15 @@ statement with every declaration of the libraries that it is stated over. A hole
 restated changes the first; a change of a definition under a statement changes the second. -/
 
 /--
-info: Demonstrandum.OracleTable.search_missing: 2521698317,
-  stated over 1242 declarations: 6358553971300172869
-Demonstrandum.Provider.tree_bounded: 2724281387,
+info: Demonstrandum.Provider.tree_bounded: 2724281387,
   stated over 185 declarations: 14776602449068394023
 Demonstrandum.Source.decision_code_counted: 950808156,
-  stated over 1712 declarations: 11899396149691272732
+  stated over 1710 declarations: 8207925634164274847
 Quod.Datum.ResolvedDescription.program_run: 3754602035,
-  stated over 1672 declarations: 88687961915167551
+  stated over 1670 declarations: 13751444653863788160
 -/
 #guard_msgs (whitespace := lax) in
-#hole_statements Demonstrandum.OracleTable.search_missing Demonstrandum.Provider.tree_bounded
+#hole_statements Demonstrandum.Provider.tree_bounded
   Demonstrandum.Source.decision_code_counted Quod.Datum.ResolvedDescription.program_run
 
 /-! The entry at a table of two services, the line's hash and the hash of a provider's primitive,

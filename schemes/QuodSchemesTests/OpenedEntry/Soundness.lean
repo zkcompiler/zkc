@@ -177,8 +177,8 @@ example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 
   fun accepted => absurd ((accepted_at_sum _).mp accepted) (by decide)
 
 -- The error of the guess alone at the budget zero: the four lines more than the player's, at one
--- in the size.
-example : errorAt [] (fun _ => 0) [] guessError = some (4 * (1 / 256)) := by
+-- in the size times the ratio of a block of three slots of one byte.
+example : errorAt [] (fun _ => 0) [] guessError = some (4 * (4913 / 4096 * (1 / 256))) := by
   simp [guessError, errorAt, ratioTerms, NatExpr.eval?, size]
 
 /-- **The goal's error cannot leave out the tree provider's loss**: at the budget zero, the error
@@ -188,12 +188,13 @@ example : ¬ Soundness.idealEvidence.error
         (extractingIdealCounts 2 (table.counts treeHashed fun _ => 0)) [] +
       treeLoss (Digest 1) 2 1 2
         (CommitmentPackage.extractionCounts 2 (table.counts treeHashed fun _ => 0)) ≤
-    4 * (1 / 256) := by
+    4 * (4913 / 4096 * (1 / 256)) := by
   rw [Soundness.deployed_error]
   simp only [Soundness.errorValue, Nat.cast_zero, zero_add, zero_mul,
     show ((size : Nat) : ENNReal) = 256 from rfl]
   refine not_le.mpr (ENNReal.lt_add_right ?_ ?_)
-  · exact ENNReal.mul_ne_top (by simp) (by simp)
+  · exact ENNReal.mul_ne_top (by simp) (ENNReal.mul_ne_top
+      (ENNReal.div_ne_top (by simp) (by simp)) (by simp))
   · simp
 
 end QuodSchemesTests.OpenedEntry.Soundness

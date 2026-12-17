@@ -10,29 +10,28 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The game of soundness of the repeated round, played. At the table of the scheme's assembly and
-the size four, the theory's template of soundness gives the game of the generated verifier, at
-one round and at two (`plays`, `plays_two`). A player that asks nothing and gives the false claim
-with a proof that says the value `0` at each round wins it at one round with exactly one chance
-in four (`fixed_advantage`), which is the goal's error at no query: the stated bound is attained
-(`attained`). At two rounds the decision accepts where the coin of some round is `0`, and the
-player wins with exactly seven chances in sixteen (`fixed_advantage_two`), below the goal's error
-of one half (`bounded_two`). The proof is written by hand in the frames that the line's reader
-parses: a chunk per round, the length one and the byte zero.
+the size four, the theory's template of soundness gives the game of the generated verifier, at one
+round and at two (`plays`, `plays_two`). A player that asks nothing and gives the false claim with
+a proof that says the value `0` at each round wins it at one round with exactly one chance in four
+(`fixed_advantage`), which is the goal's error at no query but for the ratio of the bias of a slot:
+the stated bound is attained up to that ratio (`attained`). At two rounds the decision accepts
+where the coin of some round is `0`, and the player wins with exactly seven chances in sixteen
+(`fixed_advantage_two`), below the goal's error there (`bounded_two`). The proof is written by hand
+in the frames that the line's reader parses: a chunk per round, the length one and the byte zero.
 
 The run of the verifier is the acceptance of the line from the empty cache
 (`QuodLibrary.Transport.lineEntry_reads`); the kernel computes the hearing over chunks, at each
 coin since the hearer computes the round's check live, and the decision at the transcripts that it
-reaches, so no tie of projection is used. At each round the
-line hears the chunk, asks the random function once at the cell after the chunks heard so far,
-and draws the coin from the byte of the one slot of the seed, cut to two bits; every byte gives a
-coin, and a fourth of them give `0`. The line writes its cells injectively, so at two rounds the
-second cell differs from the first and is drawn fresh (`cells_apart`). The equation of the run
-asks a bound of the bias of the slots, which is no part of the acceptance: the ratio infinity
-serves, for every draw (`drawWithin_top`). The game of soundness counts an acceptance, and the
-line counts what is not a rejection; the two agree at a verifier that the check of totality
-admits, since code that the check admits never stops (`Demonstrandum.meaning_neverStops`), at the
-verifier and at the hearer; so the advantages and the games that the template gives rest on no
-hole.
+reaches, so no tie of projection is used. At each round the line hears the chunk, asks the random
+function once at the cell after the chunks heard so far, and draws the coin from the byte of the
+one slot of the seed, its residue modulo four; every byte gives a coin, and a fourth of them give
+`0`. The line writes its cells injectively, so at two rounds the second cell differs from the first
+and is drawn fresh (`cells_apart`). The equation of the run asks a bound of the bias of the slots,
+which is no part of the acceptance: the ratio infinity serves, for every draw (`drawWithin_top`).
+The game of soundness counts an acceptance, and the line counts what is not a rejection; the two
+agree at a verifier that the check of totality admits, since code that the check admits never stops
+(`Demonstrandum.meaning_neverStops`), at the verifier and at the hearer; so the advantages and the
+games that the template gives rest on no hole.
 
 The control is a round at fault: its check compares the bytes of the value said with themselves,
 so every round passes. The variant is checked and admitted. Its hearer is not the scheme's, since
@@ -40,7 +39,7 @@ the hearer runs the round's check live, but it hears the same chunks and draws t
 (`faulty_hears_zero`, `faulty_hears_two_second`), and the same player wins its game always, at one
 round and at two (`faulty_advantage`, `faulty_advantage_two`), so the statement of the goal of
 soundness with the scheme's error is false for it (`faulty_refuted`, `faulty_refuted_two`). At two
-rounds that error is one half, which the scheme's own player stays below. -/
+rounds the scheme's own player stays below that error. -/
 
 namespace QuodSchemesTests.RepeatedRound.Player
 
@@ -229,12 +228,12 @@ abbrev coinsEq : DecidableEq (CoinOf L four) :=
 
 attribute [local instance] coinsEq
 
-/-- A byte cut to two bits, as a coin below the size four. -/
+/-- The residue of a byte modulo four, as a coin below the size four. -/
 def cut (byte : Fin 256) : CoinOf L four :=
   ⟨byte.val % 4, by rw [challengeSize_eq]; exact Nat.mod_lt _ (by decide)⟩
 
-/-- The coin below the size four that a seed of one slot of one byte gives: its byte cut to two
-bits. Every byte gives a coin. -/
+/-- The coin below the size four that a seed of one slot of one byte gives: the residue of its
+byte. Every byte gives a coin. -/
 theorem draw_four (seed : Seed 1 1) : lineDraw L 1 1 0 four seed = some (cut (seed 0 0)) := by
   have each : ∀ byte : Fin 256, lineDraw L 1 1 0 four (fun _ _ => byte) = some (cut byte) := by
     decide +kernel
@@ -426,10 +425,12 @@ theorem fixed_advantage : game.advantage fixed = 1 / 4 :=
   (advantage_with (hearer_heard 1) hears_first hears_zero decision_checked decision_keys
     verifier_total _ decision_accepts).trans chance
 
-/-- **The stated bound is attained**: the player asks nothing, and the goal's error at no query
-and one round is its advantage. -/
+/-- **The stated bound is attained up to the ratio of a slot**: the player asks nothing, and the
+goal's error at no query and one round is its advantage times the ratio of the bias of a slot of
+one byte. The size four divides the number of values of a byte, so the slot draws a challenge
+uniformly, and the ratio is the slack of the bound there. -/
 theorem attained : game.within (fun _ => 0) fixed ∧
-    errorAt [1, 3] (fun _ => 0) [] goal.error = some (game.advantage fixed) := by
+    errorAt [1, 3] (fun _ => 0) [] goal.error = some (17 / 16 * game.advantage fixed) := by
   refine ⟨fixed_free 1 hearer decision proof, ?_⟩
   rw [fixed_advantage]
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
@@ -640,8 +641,11 @@ theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
 the variant, at one round and the size four. -/
 theorem faulty_refuted :
     ¬ GoalStatement table.assembly.deployments table.model (faulty 1 3) ⟨0, Nat.zero_lt_two⟩ :=
-  refuted_of_wins 1 proof faulty_advantage (bound := 4⁻¹)
-    (by simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]) (by norm_num)
+  refuted_of_wins 1 proof faulty_advantage (bound := 17 / 16 * 4⁻¹)
+    (by simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?])
+    ((ENNReal.toReal_lt_toReal (ENNReal.mul_ne_top (ENNReal.div_ne_top (by simp) (by simp))
+      (by simp)) ENNReal.one_ne_top).mp
+      (by norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]))
 
 /-! ## Two rounds -/
 
@@ -839,26 +843,26 @@ theorem fixed_advantage_two : gameTwo.advantage fixedTwo = 7 / 16 := by
   exact (ENNReal.add_left_inj (ENNReal.div_ne_top (by norm_num) (by norm_num))).mp
     (whole.trans seven.symm)
 
-/-- The goal's error at no query, at two rounds and the size four: one half, a chance in four at
-each round. -/
-theorem error_two : errorAt [2, 3] (fun _ => 0) [] goal.error = some (1 / 2) := by
-  simp only [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
-  simp
-  rw [← div_eq_mul_inv, ← one_div, ENNReal.div_eq_div_iff (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num)]
-  norm_num
+/-- The goal's error at no query, at two rounds and the size four: at each round a chance in
+four times the ratio of a slot. -/
+theorem error_two :
+    errorAt [2, 3] (fun _ => 0) [] goal.error = some (2 * (17 / 16 * (1 / 4))) := by
+  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
 
-/-- **The bound holds with room at two rounds**: the player asks nothing, the goal's error at no
-query is one half, and the advantage is below it. -/
+/-- That error is a number. -/
+theorem error_two_finite : (2 * (17 / 16 * (1 / 4)) : ENNReal) ≠ ⊤ :=
+  ENNReal.mul_ne_top (by simp) (ENNReal.mul_ne_top (ENNReal.div_ne_top (by simp) (by simp))
+    (ENNReal.div_ne_top (by simp) (by simp)))
+
+/-- **The bound holds with room at two rounds**: the player asks nothing, and its advantage is
+below the goal's error at no query. -/
 theorem bounded_two : gameTwo.within (fun _ => 0) fixedTwo ∧
-    errorAt [2, 3] (fun _ => 0) [] goal.error = some (1 / 2) ∧
-    gameTwo.advantage fixedTwo < 1 / 2 := by
+    errorAt [2, 3] (fun _ => 0) [] goal.error = some (2 * (17 / 16 * (1 / 4))) ∧
+    gameTwo.advantage fixedTwo < 2 * (17 / 16 * (1 / 4)) := by
   refine ⟨fixed_free 2 hearer decision proofTwo, error_two, ?_⟩
-  have half : (1 / 2 : ENNReal) = 8 / 16 := by
-    rw [ENNReal.div_eq_div_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
-    norm_num
-  rw [fixed_advantage_two, half]
-  exact ENNReal.div_lt_div_right (by norm_num) (by norm_num) (by norm_num)
+  rw [fixed_advantage_two]
+  exact (ENNReal.toReal_lt_toReal (ENNReal.div_ne_top (by simp) (by simp)) error_two_finite).mp
+    (by norm_num [ENNReal.toReal_mul, ENNReal.toReal_div])
 
 /-! ## A round at fault, at two rounds -/
 
@@ -923,10 +927,12 @@ theorem faulty_advantage_two :
     faulty_accepts_two]
   simp only [OracleComp.prEvent_bind_const, prEvent_true_eq_one]
 
-/-- **The control at two rounds**: the statement of the goal of soundness with the scheme's error,
-one half at no query, is false for the variant at two rounds and the size four. -/
+/-- **The control at two rounds**: the statement of the goal of soundness with the scheme's error
+is false for the variant at two rounds and the size four. -/
 theorem faulty_refuted_two :
     ¬ GoalStatement table.assembly.deployments table.model (faulty 2 3) ⟨0, Nat.zero_lt_two⟩ :=
-  refuted_of_wins 2 proofTwo faulty_advantage_two error_two (by norm_num)
+  refuted_of_wins 2 proofTwo faulty_advantage_two error_two
+    ((ENNReal.toReal_lt_toReal error_two_finite ENNReal.one_ne_top).mp
+      (by norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]))
 
 end QuodSchemesTests.RepeatedRound.Player

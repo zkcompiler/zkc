@@ -16,10 +16,10 @@ not at the sum that the verifier asks, and the verifier in hand refuses its proo
 zero of the line's hash, where it accepts the honest one
 (`QuodSchemesTests.OpenedEntry.Prover`).
 
-At a stage whose positions are below three, a slot of one byte does not decode every byte, so the
-hypothesis that every coin is drawn at every seed is not carried by `decodes` there; the run of
-the library's stage at a kind of three shows the prover giving no proof where the coin misses
-(`QuodLibraryTests.Tree.Prover`). -/
+A slot of one byte reduces to a position below four and to a natural below the size, both sizes
+that divide the number of values of a byte, and to a position below three, a size up to
+sixteen; it reduces to no natural below 255, so a stage that draws one is not admitted over the
+line. -/
 
 namespace QuodSchemesTests.OpenedEntry.Swapped
 
@@ -66,10 +66,11 @@ example : proverSwapped.any (·.checked vocabulary) = true := by decide +kernel
 example : proverSwapped.bind (fun prover => (honestRun prover 0 [0, 0, 0, 0]).2) = some false := by
   decide +kernel
 
--- A slot of one byte decodes every byte as a position below four and a natural below the size,
--- and not as a position below three.
-example : everyByte positionCoin = true ∧ everyByte targetCoin = true ∧
-    everyByte ⟨.bounded 3, by decide⟩ = false := by
+-- A slot of one byte reduces to a position below four, a natural below the size and a position
+-- below three, and not to a natural below 255.
+example : slotSupports 1 positionCoin = true ∧ slotSupports 1 targetCoin = true ∧
+    slotSupports 1 (⟨.bounded 3, by decide⟩ : CoinTypeOf vocabulary) = true ∧
+    slotSupports 1 (⟨.bounded 255, by decide⟩ : CoinTypeOf vocabulary) = false := by
   decide +kernel
 
 /-- A chooser that gives, as a position, the length of the path so far below the vector's

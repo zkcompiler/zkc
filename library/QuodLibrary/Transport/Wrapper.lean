@@ -31,7 +31,8 @@ purposes and two decisions apart, is proved where the bridges are read
 of a stage with no context (`lineEntry`); its prover is the sender at the same root around the
 speaking group's program (`lineProver`), which runs the program, hears each coin as the wrapper
 draws it, from the hash of the line by the same decoder, and says the chunks that the wrapper
-hears; and its decoder draws the coin types of which a slot holds the bytes (`lineSupports`).
+hears; and its decoder draws the coin types that a slot of its width reduces to
+(`Demonstrandum.coinReduces`).
 -/
 
 namespace QuodLibrary.Transport
@@ -44,7 +45,7 @@ open Quod.Datum.Bytes (writeNatural writeBytes)
 /-! ## The root and the wrapper in hand -/
 
 /-- The version of the encoding of the line. -/
-def lineVersion : List UInt8 := [1]
+def lineVersion : List UInt8 := [2]
 
 /-- The sizes of a deployment of the wrapper: the frames of the width and the capacity of the
 seed and of the number of naturals. -/
@@ -102,43 +103,12 @@ format of `profile`, and no kind of oracle message is given a provider. -/
 def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) : Deployment :=
   { coins := .line purpose ⟨profile, width, capacity⟩ }
 
-mutual
-
-/-- The bytes of one slot that the line's reader of coins (`Demonstrandum.slotCoin`) takes for
-a coin of a type, where the type fixes them: a byte for a Boolean, the bytes of the bits below
-a positive bound, the sum over a sequence or a tuple. None where the reader reads no coin of
-the type (a natural, bytes, a variant, a handle and a bound of zero), and at a primitive coin
-type, which the reader reads by its format: the model fixes the format, and the deployment
-names no width of it, so the line does not support it. -/
-def slotBytes : GroundTy → Option Nat
-  | .bool => some 1
-  | .bounded bound => if bound = 0 then none else some ((bitLength (bound - 1) + 7) / 8)
-  | .sequence length item =>
-    (List.finRange length).foldr
-      (fun position total => do pure ((← slotBytes (item position)) + (← total))) (some 0)
-  | .tuple items => slotBytesAll items
-  | .nat | .bytes | .primitive _ | .variant _ | .handle _ _ _ => none
-termination_by structural type => type
-
-/-- The bytes of one slot that the line's reader takes for a tuple of coins, one after another. -/
-def slotBytesAll : List GroundTy → Option Nat
-  | [] => some 0
-  | type :: rest => do pure ((← slotBytes type) + (← slotBytesAll rest))
-termination_by structural types => types
-
-end
-
-/-- The coin types that the line supports at a width of slot: those of which the reader takes
-at most the bytes of one slot. -/
-def lineSupports (width : Nat) (type : GroundTy) : Bool :=
-  (slotBytes type).any (· ≤ width)
-
 /-- **The reader of the line's unit** at a width and a capacity of the seed. It reads a
 deployment over the line at those sizes with no provider into the wrapper of the line around
 the hearer and the decision of a stage with no context, at the stage's naturals and its types of
 claim, transcript and output, the decision asking nothing besides; into the sender at the same
 root around the speaking group's program (`lineProver`); and its decoder draws the coin types
-that the line supports at the width of its slots (`lineSupports`). -/
+that a slot of its width reduces to (`Demonstrandum.coinReduces`). -/
 def lineReader (width capacity : Nat) : DeploymentReader where
   reads := fun deployment =>
     match deployment with
@@ -159,7 +129,7 @@ def lineReader (width capacity : Nat) : DeploymentReader where
         lineProver purpose profile width capacity signature hearing decision speaker
       else none
     | _ => none
-  decodes := fun _ type => lineSupports width type
+  decodes := fun _ type => coinReduces width type
 
 /-- The registry of deployments of an assembly whose units supply the reader of the line at a
 width and a capacity, and no other: the statement layer's readers and the line's. -/

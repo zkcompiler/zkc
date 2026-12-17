@@ -39,7 +39,7 @@ example : (verifierOf [1] decision).checked (vocabulary 1 1) = true := by decide
 -- The root is the frames of the version, the canonical bytes of the wrapper in hand with no
 -- root, the profile, the sizes, the setup and the purpose.
 example : (rootOf [1] decision).data.toList =
-    chunkFrames.write [[1], (unrooted decision).write, [0], [1, 1, 1, 1, 1, 0], [], [1]] := by
+    chunkFrames.write [[2], (unrooted decision).write, [0], [1, 1, 1, 1, 1, 0], [], [1]] := by
   decide +kernel
 -- The public semantics is read back as the wrapper in hand with no root.
 example : Bytes.readWhole Resolved.read (linePublic [1] 0 1 1 hearingR (.mk decision 0 [] [] [] [])

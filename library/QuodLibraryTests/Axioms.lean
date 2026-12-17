@@ -15,7 +15,7 @@ import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
-import QuodLibrary.Transport.Missing
+import QuodLibrary.Transport.Cells
 import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
@@ -39,8 +39,7 @@ gives (`treeCodeLaw`), and the law of the prover's code at the prover and the ve
 tree's reader gives (`treeProverLaw`). The goal of completeness at the tree provider with no
 error, at the game (`tree_never`) and at a scheme (`treeComplete`), takes a law of the prover's
 code as a hypothesis and rests on no hole, nor does what an outcome of the honest run leaves
-(`tree_outcome`). The goal where a slot can
-miss a coin is not stated, so nothing reads what the law says of the new cells of the line. The
+(`tree_outcome`). No goal reads what the law says of the new cells of the line. The
 entry of the tree's verifier (`treeEntry`), the route from it to the
 committed game of the tree provider (`treeRoute`) and the goal of a scheme deployed at the tree
 provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole of the units: the
@@ -50,18 +49,17 @@ entry and the provider's theorem, and rests on the holes that they rest on; that
 generated verifier at the tree provider is the verifier in hand (`generated_providerInHand`,
 `table_generated`) rests on none, nor that its generated prover is the prover in hand
 (`generated_proverInHand`, `table_proved`), nor that the compiled interaction draws the coins of
-the hearing at leaf payloads, every one at every seed where the slots decode them
+the hearing at leaf payloads, every one at every seed where the line's slots permit the hearing
 (`treeCompiled_permits`, `treeCompiled_drawn`), and neither does the theorem that the transcript of a stage
 whose hearer is checked and makes no handle itself holds only handles issued on its path
 (`namesOf_recorded`), which the hole's condition on the stage's hearer is for. The goal of a
 scheme deployed over the line (`goal_of_line`)
 is the deployed route at the trivial provider, and rests on no hole, and neither does the goal of
 completeness of a scheme deployed over the line
-(`complete_of_line`); where a slot can miss a coin (`complete_of_line_missing`),
-it rests on the bound of a search game whose referee wins only at a missing seed. -/
+(`complete_of_line`), nor the cells that an honest run over the line adds (`writer_cells`). -/
 
 /--
-info: [QuodLibrary.Transport.complete_of_line_missing, QuodLibrary.Tree.treeCodeLaw,
+info: [QuodLibrary.Tree.treeCodeLaw,
  QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeProverLaw]
 -/
 #guard_msgs (whitespace := lax) in
@@ -72,9 +70,9 @@ with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Tree.treeCodeLaw: 3308516808,
-  stated over 2155 declarations: 3256826711392025948
+  stated over 2149 declarations: 6649333596534798514
 QuodLibrary.Tree.treeProverLaw: 2247074209,
-  stated over 2177 declarations: 2120931272075938723
+  stated over 2171 declarations: 16456284987530939721
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Tree.treeCodeLaw QuodLibrary.Tree.treeProverLaw

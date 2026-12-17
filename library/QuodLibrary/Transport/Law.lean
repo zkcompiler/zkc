@@ -250,11 +250,11 @@ theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
 
 variable (I) in
 /-- The core decoder of a coin through the interpretation, at a type given as a constant
-family: the coin read from the front of the bytes at the type, or none. -/
+family: the coin that the bytes reduce to at the type, or none. -/
 private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteArray) :
     I.apply Core.coinDecode.key ⟨[], [family]⟩ [.bytes bytes] =
-      .ok (match readCoin I.formats v.coinType (family []) bytes.data.toList with
-        | some (value, _) => .inject 1 (encode I.carrier (family []) value)
+      .ok (match reducedCoin I.carrier (family []) bytes.data.toList with
+        | some value => .inject 1 (encode I.carrier (family []) value)
         | none => .inject 0 (.tuple [])) := by
   have h2 : (0 = Core.coinDecode.statics.naturals ∧
       1 = Core.coinDecode.statics.families.length) = True := eq_true (by decide +kernel)
@@ -265,17 +265,17 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
   simp only [inScope, Except.bind, FunctionMeaning.finish, FunctionMeaning.total, inDomain,
     Except.map]
   change Except.ok (encode I.carrier (.variant [.tuple [], Ty.eval [] [fun _ => family []] []
-    Core.T]) (Demonstrandum.coinDecode I.carrier I.formats v.coinType
+    Core.T]) (Demonstrandum.coinDecode I.carrier
       ⟨[], [fun _ => family []]⟩ (bytes, ()))) = _
   unfold Demonstrandum.coinDecode
-  cases read : readCoin I.formats v.coinType (family []) bytes.data.toList with
+  cases read : reducedCoin I.carrier (family []) bytes.data.toList with
   | none =>
-    have read' : readCoin I.formats v.coinType (Ty.eval [] [fun _ => family []] [] Core.T)
+    have read' : reducedCoin I.carrier (Ty.eval [] [fun _ => family []] [] Core.T)
         bytes.data.toList = none := read
     rw [read']
     rfl
   | some found =>
-    have read' : readCoin I.formats v.coinType (Ty.eval [] [fun _ => family []] [] Core.T)
+    have read' : reducedCoin I.carrier (Ty.eval [] [fun _ => family []] [] Core.T)
         bytes.data.toList = some found := read
     rw [read']
     rfl
@@ -498,9 +498,9 @@ private theorem open_block (install : LineInstallation I width capacity)
 /-- The body of `coin` at a coin type, from a state whose line is the cell of the root, the input
 and the chunks heard and whose block is a reader's block: where the block is closed, the hash at
 the line is the reader's cell at the chunks heard, and the seed is at its first index; then the
-slot of the seed at the block's next index and the coin of the type read from it, a missed coin
-a rejection. The first value of the state is kept. The body is the line package's `coin` and the
-sender's `getCoin`. -/
+slot of the seed at the block's next index and the coin of the type that it reduces to, a slot
+that gives no coin a rejection. The first value of the state is kept. The body is the line
+package's `coin` and the sender's `getCoin`. -/
 theorem coinBody_eval (install : LineInstallation I width capacity) (profile : Nat)
     (root input : List UInt8) (type : GroundTy) (coin : GroundTy.isCoin v.coinType type = true)
     (first : Val I.carrier) (before : List (List UInt8))
@@ -538,21 +538,20 @@ theorem coinBody_eval (install : LineInstallation I width capacity) (profile : N
       evalStatement_branch, evalExpression, orEnd, inScope, valuesAt, Bytes.ok_bind,
       List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, apply_coinDecode, slotCoin,
       nilMapM]
-    cases read : readCoin I.formats v.coinType type
+    cases read : reducedCoin I.carrier type
         (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) with
     | none =>
-      have read' : readCoin I.formats v.coinType
+      have read' : reducedCoin I.carrier
           (Ty.family [profile] [fun _ => type] [] Core.T [])
           (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) = none := read
-      simp only [read', Option.map_none, evalArm_zero, ending, evalBody_mk,
+      simp only [read', evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
       rfl
-    | some found =>
-      obtain ⟨value, left⟩ := found
-      have read' : readCoin I.formats v.coinType
+    | some value =>
+      have read' : reducedCoin I.carrier
           (Ty.family [profile] [fun _ => type] [] Core.T [])
           (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) =
-            some (value, left) := read
+            some value := read
       simp only [read', evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
         evalStatements_nil, evalStatement_compute, evalExpression, orEnd, inScope, valuesAt,
         List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, Except.map, Functor.map]

@@ -128,8 +128,8 @@ def RetainAll : (ds : List FunctionDecl) → FunctionMeanings c ds → Prop
   | [], _ => True
   | _ :: rest, (first, others) => Retains first ∧ RetainAll rest others
 
-theorem fromCore (c : Carriers) (fm : Formats c) (coin : Key → Bool) :
-    RetainAll typedCore (typedCoreMeanings c fm coin) := by
+theorem fromCore (c : Carriers) (fm : Formats c) :
+    RetainAll typedCore (typedCoreMeanings c fm) := by
   refine ⟨harmless (d := Core.coinDecode) ?_ _, harmless (d := Core.formatRead) ?_ _,
     harmless (d := Core.formatWrite) ?_ _, readGet c, readItem c, trivial⟩ <;> decide +kernel
 
@@ -156,7 +156,7 @@ theorem lookup (ds : List FunctionDecl) (ms : FunctionMeanings c ds)
 theorem choose {m : FunctionMeaning I.carrier d}
     (found : I.typed? idk = some ⟨d, m⟩) : Retains m := by
   unfold Interpretation.typed? Interpretation.function? at found
-  cases h : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats v.coinType) idk with
+  cases h : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats) idk with
   | none =>
     rw [h] at found
     exact lookup _ I.functions (fromOwn _ _ (fun _ => checkedFunction I.checked))
@@ -165,7 +165,7 @@ theorem choose {m : FunctionMeaning I.carrier d}
     rw [h] at found
     have same : res = ⟨d, m⟩ := Option.some.inj found
     rw [same] at h
-    exact lookup _ _ (fromCore _ _ _) h
+    exact lookup _ _ (fromCore _ _) h
 
 theorem Retains.called (good : Retains m) (bound : Supplied d.statics.families s.families)
     (ok : Knows P xs) (run : m.call s xs = .ok x) : Known P x := by

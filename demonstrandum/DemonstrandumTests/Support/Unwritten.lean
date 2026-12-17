@@ -15,6 +15,6 @@ open Demonstrandum
 
 /-- Formats that write nothing and read nothing. -/
 def DemonstrandumTests.unwritten (carrier : Carriers) : Formats carrier :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
+  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
 
 end

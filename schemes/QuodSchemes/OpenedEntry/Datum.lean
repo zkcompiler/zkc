@@ -19,9 +19,8 @@ commitment and the positions, whatever the distribution of the position.
 
 The position is computed from the coins by a declared function: an expression of a natural
 (`Quod.Datum.Expression.natural`) reads only static parameters and loop indices, and the core's
-coin from bytes (`Core.coinDecode`) reads a value below a bound only from the leading bytes of
-its input, as many as the bound needs, so at a length below 256 it reads one coin of two written
-one after the other.
+coin from bytes (`Core.coinDecode`) reduces all of its input to one value below a bound, so it
+gives one coin and not two.
 
 The expressions of code have no equality of two values, so the check compares the answer with
 the natural drawn by the tree unit's comparison of a natural with a value below a bound

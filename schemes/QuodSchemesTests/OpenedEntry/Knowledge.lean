@@ -190,22 +190,25 @@ example : ∃ place, entryOf (vectorOf (treeProvider L 0 1).read (leavesOf lastF
 
 section Table
 
-open QuodSchemes.OpenedEntry.Soundness (within claimEquality)
+open QuodSchemes.OpenedEntry.Soundness (blockRatio claimEquality)
 
 attribute [local instance] claimEquality
 
 /-- **The bound of soundness that knowledge gives is weaker than the direct one**: at every
 budget at the scheme's table, the error of the evidence of soundness, the cells asked and one
 times one in the size, is below the bound of knowledge there (`knows_at_table`), the same count
-times the error of a block, three in four and one in a thousand and twenty-four. -/
+times the error of a block, three in four and one in a thousand and twenty-four, both at the
+ratio of a block of three slots. -/
 example (budget : Budget) :
     (evidence (treeProvider L 0 1).read check_law 0 (fun _ => Digest 1)
-        (lineSlots table (1 ^ 3) within)).error budget [] <
-      ((budget cells + 1 : Nat) : ENNReal) * (1 * knowledgeError) := by
-  rw [evidence_error, show (lineSlots table (1 ^ 3) within).ratio = 1 from one_pow 3,
-    knowledgeError_value, one_mul, one_mul, show ((size : Nat) : ENNReal) = 256 from rfl,
+        (lineSlots table _ (slotsWithin table))).error budget [] <
+      ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
+  rw [evidence_error,
+    show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio,
+    knowledgeError_value, show ((size : Nat) : ENNReal) = 256 from rfl, ← mul_assoc, ← mul_assoc,
     mul_comm _ (1 / 256 : ENNReal), mul_comm _ (3 / 4 + 1 / 1024 : ENNReal)]
-  refine ENNReal.mul_lt_mul_left (by simp) (by simp) ?_
+  refine ENNReal.mul_lt_mul_left (by simp) (ENNReal.mul_ne_top (by simp)
+    (ENNReal.div_ne_top (by simp) (by simp))) ?_
   calc (1 / 256 : ENNReal) < 3 / 4 :=
         (ENNReal.toReal_lt_toReal (by simp) (ENNReal.div_ne_top (by simp) (by simp))).mp
           (by norm_num [ENNReal.toReal_div])

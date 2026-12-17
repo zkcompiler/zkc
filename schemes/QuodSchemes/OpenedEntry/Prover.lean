@@ -34,10 +34,10 @@ hypotheses are taken at the instance:
   `QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related`); the end holds one commitment,
   so its payloads are apart; and the decision asks the vector once, at the sum of the two
   positions (`asked`), within the one opening.
-- **Every coin drawn at every seed** (`drawn`): the hearing at leaf payloads draws one block of a
-  position below four, another and a natural below the size (`permits`), and a slot of one byte
-  decodes each of those at every byte (`decodes`), so by `QuodLibrary.Tree.treeCompiled_drawn`
-  every coin of every end of the compiled interaction is drawn at every seed.
+- **The line's slots permit the hearing** (`permitted`): the hearing at leaf payloads draws one
+  block of a position below four, another and a natural below the size (`permits`), and a slot
+  of one byte reduces to each of those sizes, which divide 256, so every coin of every end of the
+  compiled interaction is drawn at every seed (`QuodLibrary.Tree.treeCompiled_drawn`).
 - **The value of the error**, zero at every budget (`errorAt_complete`).
 
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
@@ -305,29 +305,14 @@ theorem permits (tagged : List UInt8 × El L.carrier .bool) :
     · exact ⟨.inl rfl, fun first => ⟨.inl rfl, fun second => ⟨.inr rfl, fun _ => trivial⟩⟩⟩
     · trivial
 
-/-- Whether every byte of a slot of one byte decodes to a coin of a type. -/
-noncomputable def everyByte (type : CoinTypeOf vocabulary) : Bool :=
-  (List.finRange 256).all fun byte => (slotCoin L 1 type (fun _ => byte)).isSome
-
-/-- **A slot of one byte decodes every coin that the hearing draws**: every byte is a position
-below four and a natural below the size. -/
-theorem decodes (type : CoinTypeOf vocabulary) (drawn : schemeCoin type)
-    (slot : Fin 1 → Fin 256) : (slotCoin L 1 type slot).isSome := by
-  have every : everyByte type = true := by
-    rcases drawn with rfl | rfl <;> decide +kernel
-  have constant : slot = fun _ => slot 0 := funext fun place => by rw [Fin.fin_one_eq_zero place]
-  rw [constant]
-  exact List.all_eq_true.mp every (slot 0) (List.mem_finRange _)
-
-/-- **Every coin of every end of the compiled interaction is drawn by the line's slots at every
-seed.** -/
-theorem drawn :
-    ∀ tagged path transcript,
-      ((treeCompiled table 0 entriesLabel 1 hearer decision [] .bool).hearing
-        tagged).advance path = some (.done transcript) →
-      ∀ before type value rest, path = before ++ .coin type value :: rest →
-        ∀ seed, (slotsDraw table (Path.coinsSince before) type seed).isSome :=
-  treeCompiled_drawn table 0 entriesLabel 1 hearer decision [] .bool permits decodes
+/-- **The line's slots permit the hearing at leaf payloads**: a slot of one byte reduces to a
+position below four and to a natural below the size, whose sizes divide 256. -/
+theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
+    (leafHearing table 0 hearer decision [] .bool tagged).permits
+      (fun type => slotSupports 1 type = true) 3 :=
+  Hearing.permitsWithin_mono
+    (fun _ drawn => by rcases drawn with rfl | rfl <;> decide +kernel) _ (permits tagged)
+    le_rfl le_rfl
 
 /-! ## The law and the goal -/
 
@@ -353,7 +338,8 @@ deployments: the honest prover's proof of a related claim is always accepted. -/
 theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
   treeComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl rfl (by decide)
     (generated found) (proved found) (proverInputs found) root 0 entriesLabel length 1 2 hearer
-    decision speaker proverLaw speaker_passes drawn (fun budget => ⟨0, errorAt_complete budget⟩)
+    decision speaker proverLaw speaker_passes permitted
+    (fun budget => ⟨0, errorAt_complete budget⟩)
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's
 assembly. -/

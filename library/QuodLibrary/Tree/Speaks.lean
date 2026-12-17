@@ -47,13 +47,12 @@ and the outcome accepts where the line's slots draw every coin of that path and 
 interaction accepts its end. The goals of completeness take that much: with no error, where
 every slot draws every coin (`tree_never`), the compiled prover being accepted wherever the
 program at the wire passes the hearing at leaf payloads at a transcript that compiles
-(`Provider.speaking_ends`). What the law says of the cells of the line is for the goal where a
-slot can miss a coin, a rejected outcome leaving a missing seed and at most a cell of the line
-for each block; that goal is not stated yet, so no theorem reads that part. The tests run the
-prover and the verifier with the line's cache kept: a miss in the first of two blocks leaves the
-one cell of that block, holding the missing seed; a miss in the second leaves the two; an
-accepted run's verifier adds no cell; and from a cache that holds the cell already the run adds
-none.
+(`Provider.speaking_ends`). What the law says of the cells of the line is read by no goal: it
+says where a run draws each seed, one cell of the line for each block, which is what a
+simulator that programs the hash and a player that is run again from one cell are stated with.
+The tests run the prover and the verifier with the line's cache kept: a run of one block leaves
+the one cell and a run of two blocks the two; the verifier of an accepted run adds no cell; and
+from a cache that holds the cell already the run adds none.
 
 The attacks that the tests run on it, each evaluated at fixed functions on the code's side and
 on the compiled side: a speaking group that makes its handle through a package of its own has no

@@ -15,10 +15,10 @@ A residue has at most one chunk more than the bound over the size (`residues_le`
 that quotient where the size divides the bound (`residues_le_of_dvd`). So the decoder is exact
 where every supported size divides the bound: within the ratio one of a uniform coin, with no
 miss (`Profile.exact`), as for a coin of a power of two read from bytes. And it is wide where
-the bound is at least every supported size times two to a power: within the ratio one plus two
-to the minus that power, with no miss (`Profile.wide`), as for an element of a field of a prime
-read from a number of bytes some bits wider than the prime. A chunk of bytes is a number below
-a power of 256 by `Profile.carry`.
+every supported size divides the bound or is at most the bound over two to a power: within the
+ratio one plus two to the minus that power, with no miss (`Profile.wide`), as for an element of
+a field of a prime read from a number of bytes some bits wider than the prime. A chunk of bytes
+is a number below a power of 256 by `Profile.carry`.
 -/
 
 namespace Demonstrandum
@@ -156,13 +156,14 @@ noncomputable def Profile.exact (bound : Nat) [NeZero bound] (size : CoinType �
       _ = 1 * bound := by rw [one_mul, one_mul, Nat.div_mul_cancel (divides type supported)]
   missed := fun type _ => (reduction_miss bound size rank type).le
 
-/-- **The wide decoder.** Where the bound is at least every supported size times two to the
-power `extra`, the decoder by reduction is within the ratio `(2 ^ extra + 1) / 2 ^ extra`, one
-plus two to the minus `extra`, of a uniform coin, and never misses. -/
+/-- **The wide decoder.** Where every supported size divides the bound, or the bound is at least
+the size times two to the power `extra`, the decoder by reduction is within the ratio
+`(2 ^ extra + 1) / 2 ^ extra`, one plus two to the minus `extra`, of a uniform coin, and never
+misses. At a size that divides the bound it is exact, and the ratio is slack there. -/
 noncomputable def Profile.wide (bound : Nat) [NeZero bound] (size : CoinType → Nat)
     (rank : ∀ type, Fin (size type) ≃ Coin type) (supports : CoinType → Bool) (extra : Nat)
-    (wide : ∀ type, supports type = true → size type * 2 ^ extra ≤ bound) (capacity : Nat) :
-    Profile CoinType Coin where
+    (wide : ∀ type, supports type = true → size type ∣ bound ∨ size type * 2 ^ extra ≤ bound)
+    (capacity : Nat) : Profile CoinType Coin where
   Chunk := Fin bound
   capacity := capacity
   supports := supports
@@ -174,13 +175,19 @@ noncomputable def Profile.wide (bound : Nat) [NeZero bound] (size : CoinType →
     have positive : 0 < size type := Fin.pos ((rank type).symm value)
     rw [reduction_chance, ranked_chance size rank]
     refine count_le_ratio (NeZero.ne bound) (by positivity) positive.ne' ?_
-    have counted := residues_le bound (size type) ((rank type).symm value).val
-    calc _ ≤ (bound / size type + 1) * (2 ^ extra * size type) :=
-          Nat.mul_le_mul_right _ counted
-      _ = bound / size type * size type * 2 ^ extra + size type * 2 ^ extra := by ring
-      _ ≤ bound * 2 ^ extra + bound :=
-          Nat.add_le_add (Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)) (wide type supported)
-      _ = (2 ^ extra + 1) * bound := by ring
+    rcases wide type supported with divides | margin
+    · have counted := residues_le_of_dvd bound (size type) ((rank type).symm value).val divides
+      calc _ ≤ bound / size type * (2 ^ extra * size type) := Nat.mul_le_mul_right _ counted
+        _ = 2 ^ extra * (bound / size type * size type) := by ring
+        _ = 2 ^ extra * bound := by rw [Nat.div_mul_cancel divides]
+        _ ≤ (2 ^ extra + 1) * bound := Nat.mul_le_mul_right _ (Nat.le_succ _)
+    · have counted := residues_le bound (size type) ((rank type).symm value).val
+      calc _ ≤ (bound / size type + 1) * (2 ^ extra * size type) :=
+            Nat.mul_le_mul_right _ counted
+        _ = bound / size type * size type * 2 ^ extra + size type * 2 ^ extra := by ring
+        _ ≤ bound * 2 ^ extra + bound :=
+            Nat.add_le_add (Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)) margin
+        _ = (2 ^ extra + 1) * bound := by ring
   missed := fun type _ => (reduction_miss bound size rank type).le
 
 end
@@ -192,7 +199,8 @@ variable [∀ type, SampleableType (Coin type)]
 /-- The ratio of the wide decoder is one plus two to the minus `extra`. -/
 theorem Profile.wide_ratio (bound : Nat) [NeZero bound] (size : CoinType → Nat)
     (rank : ∀ type, Fin (size type) ≃ Coin type) (supports : CoinType → Bool) (extra : Nat)
-    (wide : ∀ type, supports type = true → size type * 2 ^ extra ≤ bound) (capacity : Nat) :
+    (wide : ∀ type, supports type = true → size type ∣ bound ∨ size type * 2 ^ extra ≤ bound)
+    (capacity : Nat) :
     (Profile.wide bound size rank supports extra wide capacity).ratio =
       1 + ((2 : ENNReal) ^ extra)⁻¹ := by
   change ((2 ^ extra + 1 : ℕ) : ENNReal) / ((2 ^ extra : ℕ) : ENNReal) = _

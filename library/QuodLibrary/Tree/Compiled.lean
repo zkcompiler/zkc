@@ -452,6 +452,13 @@ abbrev SlotsWithin [∀ type, SampleableType (CoinOf a.library.interpretation ty
       DrawWithin (slotDraw (Fin lineWidth → Fin 256) lineCapacity
         (slotCoin a.library.interpretation lineWidth)) ratio hearing
 
+/-- The line's slots draw each block within the ratio of a slot of their width to the power of
+their capacity, at every coin type (`Demonstrandum.slotDrawing`). -/
+theorem slotsWithin [∀ type, SampleableType (CoinOf a.library.interpretation type)] :
+    SlotsWithin a (slotRatio lineWidth ^ lineCapacity) :=
+  fun hearing atCoin =>
+    (slotDrawing a.library.interpretation lineWidth lineCapacity).within hearing atCoin
+
 /-- **The drawing of the line's slots at the table's seed**, at a bound of the bias of a block:
 the coin at an index of a block is decoded from the slot at that index, as the code draws it.
 At the bound of the theory's slots (`Drawing.slots`), it is the theory's drawing of slots. -/

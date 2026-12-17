@@ -898,6 +898,25 @@ theorem Hearing.permitsWithin_path [DecidableEq CoinType]
 
 end Permitted
 
+/-- **A coin of a hearing process that the line's slots permit is drawn at every seed**: where
+no block of the process has more coins than the capacity, each of a type that a slot of the
+width gives a coin of, every coin of a path that the process follows is one that the slot at its
+index in its block reduces to, whatever the seed. -/
+theorem Hearing.slotDraw_isSome {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    {Message Transcript : Type} {width capacity : Nat}
+    {hearing : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) Transcript}
+    (permits : hearing.permits (fun type => slotSupports width type = true) capacity)
+    {before rest : Path Message (CoinTypeOf vocabulary) (CoinOf I)}
+    {type : CoinTypeOf vocabulary} {value : CoinOf I type}
+    {after : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) Transcript}
+    (reached : hearing.advance (before ++ .coin type value :: rest) = some after)
+    (seed : Fin capacity → Fin width → Fin 256) :
+    (slotDraw (Fin width → Fin 256) capacity (slotCoin I width) (Path.coinsSince before) type
+      seed).isSome := by
+  obtain ⟨fits, below⟩ := Hearing.permitsWithin_path permits le_rfl reached
+  rw [slotDraw_of_lt _ _ _ below]
+  exact slotCoin_isSome I width type fits _
+
 end
 
 end Demonstrandum

@@ -23,7 +23,8 @@ has no error. The second guesses a coin: the prover says a bit, the verifier dra
 coin, and the decision is told that the claim holds or the bit is the coin. Its hearer receives
 a value and draws a coin, so the hypotheses of `goal_of_line` about the hearing hold of a run
 that hears and draws; its decision calls the told check, linked as a child. The record is the
-guess of a coin at one half; the error stated is one half at each line asked and at the proof.
+guess of a coin at one half; the error stated is one half, times the ratio of the bias of a slot
+of one byte, at each line asked and at the proof.
 Its statement at the assembly of the table is that of an admitted scheme: the widest block of
 its hearer, one coin, fits the seed of one slot, and a Boolean coin fits a slot of one byte.
 Its goal of completeness, with no error, follows from `complete_of_line`: the program that
@@ -171,7 +172,7 @@ theorem lined_holds :
     GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) 1 le_rfl each lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
+    (List.mem_singleton_self _) lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
     purpose 0 rfl rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
     silent_only silent_total rfl (fun _ => True) silentRecord 0 silent_atMost
     0 (fun _ _ => le_rfl) silent_related
@@ -253,13 +254,14 @@ theorem guess_related (stated : El L.carrier .bool) :
     rw [gives, OracleComp.pure_inj] at same
     exact Val.bool.inj same
 
-/-- Soundness, with the error of a guess of the coin at each line asked and at the proof. -/
+/-- Soundness, with the error of a guess of the coin at each line asked and at the proof, times
+the ratio of the bias of a slot of one byte. -/
 def guessGoal : Goal Resolved where
   property := Property.soundness
   construction := none
   reductions := []
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
-    (.ratio (.literal 1) (.literal 2))
+    (.mul (.ratio (.literal 17) (.literal 16)) (.ratio (.literal 1) (.literal 2)))
 
 /-- Completeness, with no error: the honest run over the line accepts a true claim. -/
 def guessComplete : Goal Resolved :=
@@ -575,14 +577,14 @@ theorem guess_atMost (stated : El L.carrier .bool) :
   exact guessBy_blocks _
 
 /-- The error of the goal at every budget is at least what the record gives: the queries of
-the hash and the one proof, each at one half. -/
+the hash and the one proof, each at one half times the ratio of a slot. -/
 theorem guess_stated (budget : Budget) :
     ∃ bound, errorAt guessed.naturals budget [] guessGoal.error = some bound ∧
-      ((budget table.charge + 1 : Nat) : ENNReal) * (1 ^ 1 * (1 / 2)) ≤ bound :=
-  ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),
+      ((budget table.charge + 1 : Nat) : ENNReal) * (slotRatio 1 ^ 1 * (1 / 2)) ≤ bound :=
+  ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((17 : ENNReal) / 16 * ((1 : ENNReal) / 2)),
     by simp [guessed, guessedAt, guessGoal, errorAt, ratioTerms, NatExpr.eval?, queries], by
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
-      simp⟩
+      simp [slotRatio_one]⟩
 
 /-- **The goal of soundness of the guess deployed over the line**, at the registry of the table
 of the line, from the record of its generated programs. -/
@@ -590,7 +592,7 @@ theorem guessed_holds :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨0, Nat.zero_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) 1 le_rfl each guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
+    (List.mem_singleton_self _) guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
     purpose 0 rfl rfl rfl rfl rfl guessed_heard guessed_decided guessed_inputs rfl written
     guess_only guess_total rfl (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) guess_related guess_stated
@@ -607,8 +609,10 @@ theorem guessed_stated :
 example : guessed.verifier (vocabulary 1 1) .transcriptAndChannel = none := by decide +kernel
 example : guessed.admitted (vocabulary 1 1) .transcriptAndChannel = false := by decide +kernel
 
--- The stated error at no query is one half, the chance of a guess of the coin.
-example : errorAt guessed.naturals (fun _ => 0) [] guessGoal.error = some (1 / 2) := by
+-- The stated error at no query is one half, the chance of a guess of the coin, times the ratio
+-- of a slot of one byte.
+example : errorAt guessed.naturals (fun _ => 0) [] guessGoal.error =
+    some (17 / 16 * (1 / 2)) := by
   simp [guessed, guessedAt, guessGoal, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The sender
@@ -802,26 +806,20 @@ theorem guess_decisive (stated : El L.carrier .bool)
     .bool coin]])
   cases stated <;> cases guess <;> cases coin <;> trivial
 
-/-- The one coin of a path that the hearing follows to an end comes right after the bit heard,
-at the first slot of the seed, and a Boolean coin is read from every byte. -/
-theorem guess_drawn (stated : El L.carrier .bool)
-    (path : Path (Val L.carrier) Coins (CoinOf L)) (transcript : Val L.carrier)
-    (reached : ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).advance
-      path = some (.done transcript))
-    (before : Path (Val L.carrier) Coins (CoinOf L)) (type : Coins) (value : CoinOf L type)
-    (rest : Path (Val L.carrier) Coins (CoinOf L))
-    (split : path = before ++ .coin type value :: rest) (seed : Seed 1 1) :
-    (lineDraw L 1 1 (Path.coinsSince before) type seed).isSome = true := by
-  rw [guess_hearing] at reached
-  obtain ⟨first, -, coin, rfl, -, -⟩ := guessBy_done reached
-  rcases before with _ | ⟨step, _ | ⟨other, before⟩⟩
-  · simp at split
-  · simp only [List.cons_append, List.nil_append, List.cons.injEq] at split
-    obtain ⟨rfl, ⟨rfl, -⟩, -⟩ := split
-    rfl
-  · simp only [List.cons_append, List.cons.injEq] at split
-    obtain ⟨-, -, split⟩ := split
-    simp at split
+/-- The line's slots permit the hearing of the guess: its one block holds one coin, a Boolean,
+which a slot of one byte reduces to. -/
+theorem guess_permitted (stated : El L.carrier .bool) :
+    ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).permits
+      (fun type => slotSupports 1 type = true) 1 := by
+  rw [guess_hearing]
+  intro first
+  change (match decode L.carrier .bool first with
+    | none => .reject
+    | some guess => .coin boolCoin (guessAfter guess) :
+      Hearing (Val L.carrier) Coins (CoinOf L) (Val L.carrier)).permitsWithin _ 1 1
+  split
+  · trivial
+  · exact ⟨by decide +kernel, fun _ => trivial⟩
 
 /-- The error of the goal of completeness is zero at every budget. -/
 theorem guess_complete_stated (budget : Budget) :
@@ -838,7 +836,7 @@ theorem guessed_complete :
     (List.mem_singleton_self _) guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl purpose 0 rfl rfl rfl rfl
     rfl guessed_heard guessed_decided guessed_spoke rfl guessed_proverInputs rfl guess_only rfl
     (fun _ _ => Effects.of_checked L false guessSpeakerR (by decide +kernel) _ _) guess_passes
-    guess_readable guess_decisive guess_drawn guess_complete_stated
+    guess_readable guess_decisive guess_permitted guess_complete_stated
 
 /-- The goal of completeness stated at the assembly of the table. -/
 theorem guessed_complete_stated :
