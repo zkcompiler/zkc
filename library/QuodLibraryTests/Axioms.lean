@@ -42,11 +42,12 @@ code as a hypothesis and rests on no hole, nor does what an outcome of the hones
 (`tree_outcome`). No goal reads what the law says of the new cells of the line. The
 entry of the tree's verifier (`treeEntry`), the route from it to the
 committed game of the tree provider (`treeRoute`) and the goal of a scheme deployed at the tree
-provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole of the units: the
-entry and the route rest on none, and the goal on the bound of the tree provider's game; the transfer of the tree provider (`treeTransfer`) rests on
-no hole. The error of the deployed route of the tree provider (`treeDeployed_error`) names the
-entry and the provider's theorem, and rests on the holes that they rest on; that a scheme's
-generated verifier at the tree provider is the verifier in hand (`generated_providerInHand`,
+provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole: the bound of
+the tree provider's game, which the goal reads, is proved; the transfer of the tree provider
+(`treeTransfer`) rests on no hole. The error of the deployed route of the tree provider
+(`treeDeployed_error`) names the entry and the provider's theorem, and rests on none; that a
+scheme's generated verifier at the tree provider is the verifier in hand
+(`generated_providerInHand`,
 `table_generated`) rests on none, nor that its generated prover is the prover in hand
 (`generated_proverInHand`, `table_proved`), nor that the compiled interaction draws the coins of
 the hearing at leaf payloads, every one at every seed where the line's slots permit the hearing
@@ -59,8 +60,7 @@ completeness of a scheme deployed over the line
 (`complete_of_line`), nor the cells that an honest run over the line adds (`writer_cells`). -/
 
 /--
-info: [QuodLibrary.Tree.treeCodeLaw,
- QuodLibrary.Tree.treeDeployed_error, QuodLibrary.Tree.treeGoal, QuodLibrary.Tree.treeProverLaw]
+info: [QuodLibrary.Tree.treeCodeLaw, QuodLibrary.Tree.treeProverLaw]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary

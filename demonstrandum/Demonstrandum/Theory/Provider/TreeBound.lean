@@ -1,0 +1,387 @@
+module
+
+public import Demonstrandum.Theory.Provider.TreePaths
+public import Demonstrandum.Theory.Provider.Blocks
+
+/-!
+# The bound of the tree provider's game
+
+At one opening, under the hash drawn as it is asked, the player of the tree provider's game
+wins with at most the loss in its budget (`Provider.tree_bounded`), so the game is routed to no
+problem (`Provider.treeTheorem`).
+
+The argument is the potential argument of the binding of a commitment package, over the state
+of the hash. The invariant `TreeKept` holds at the start. Each step of the player's world, with
+the cells of the table beside it, breaks it with at most the increase of the potential
+`treePotential` (`Demonstrandum.treeWorld_potentialStep`,
+`Demonstrandum.tableWorld_potentialStep`). After the play, the opening phase is replayed on the
+values that the player gave: it draws no coin, so the replay is a value, of lists of the
+lengths of the bounds (`hearEach_endsWith`, `replay_of_blocksAtMost_zero`). The check then asks the
+hash again, under the same steps, and where the invariant holds at its end the table that it
+gives breaks no commitment noted (`Demonstrandum.Provider.tree_unbroken`), so the player wins
+with at most what the potential may still grow to (`Provider.tree_brokenVerdict_le`,
+`Provider.treeAfterPlay_le`). The potential at the end of the check is at most the loss: the
+log holds the player's queries and the check's, and the roots noted are those declared and the
+commitments given (`treeCeiling`).
+
+Nothing is assumed of the order of draws and declarations, of the context, of the format of an
+opening or of the layout; a label with no opening is not checked, so its depth costs nothing.
+
+SKELETON: real.
+-/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+/-! ## The transcripts of a hearing process, and the replay of one that draws no coin -/
+
+section Transcripts
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {α β Seed : Type}
+
+/-- Every transcript of a hearing process has a property. -/
+def Hearing.EndsWith (holds : α → Prop) : Hearing Message CoinType Coin α → Prop
+  | .done transcript => holds transcript
+  | .reject => True
+  | .hear next => ∀ value, Hearing.EndsWith holds (next value)
+  | .coin _ next => ∀ value, Hearing.EndsWith holds (next value)
+
+/-- A process followed at each of its transcripts by another: every transcript of the two in
+sequence has a property that every transcript of the second has. -/
+theorem Hearing.EndsWith.bind {holds : α → Prop} {later : β → Prop}
+    {hearing : Hearing Message CoinType Coin α} {next : α → Hearing Message CoinType Coin β}
+    (ends : hearing.EndsWith holds)
+    (each : ∀ transcript, holds transcript → (next transcript).EndsWith later) :
+    (hearing.bind next).EndsWith later := by
+  induction hearing with
+  | done transcript => exact each transcript ends
+  | reject => trivial
+  | coin type after step => exact fun value => step value (ends value)
+  | hear after step => exact fun value => step value (ends value)
+
+/-- A process with its transcripts changed: every transcript has a property that the change
+gives. -/
+theorem Hearing.EndsWith.map {holds : α → Prop} {later : β → Prop}
+    {hearing : Hearing Message CoinType Coin α} {change : α → β}
+    (ends : hearing.EndsWith holds)
+    (each : ∀ transcript, holds transcript → later (change transcript)) :
+    (hearing.map change).EndsWith later := by
+  rw [Hearing.map_eq_bind]
+  exact ends.bind each
+
+/-- A number of values heard in turn ends at that many values. -/
+theorem hearList_endsWith (count : Nat) :
+    (hearList (Message := Message) (Coin := Coin) count).EndsWith
+      fun values => values.length = count := by
+  induction count with
+  | zero => rfl
+  | succ count step =>
+    rw [hearList_succ, Hearing.EndsWith]
+    intro value
+    exact step.map (fun values same => by simp [same])
+
+/-- Lists of values heard in turn end at lists of the lengths asked. -/
+theorem hearEach_endsWith (counts : List Nat) :
+    (hearEach (Message := Message) (Coin := Coin) counts).EndsWith
+      fun opened => opened.map List.length = counts := by
+  induction counts with
+  | nil => rfl
+  | cons count rest step =>
+    change Hearing.EndsWith _
+      ((hearList count).bind fun values => (hearEach rest).map (values :: ·))
+    refine (hearList_endsWith count).bind (fun values same => step.map ?_)
+    intro others shape
+    simp [same, shape]
+
+/-- **The replay of a process that draws no coin is a value.** It reads no cell, and a
+transcript that it finds has every property of the process's transcripts. -/
+theorem replay_of_blocksAtMost_zero {m : Type → Type} [Monad m] [LawfulMonad m]
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+    {hearing : Hearing Message CoinType Coin α} {holds : α → Prop}
+    (coinless : hearing.blocksAtMost 0) (ends : hearing.EndsWith holds)
+    (before heard : List Message) :
+    ∃ found, replay draw cell hearing before heard = pure found ∧
+      ∀ ended, found = some ended → holds ended.2 := by
+  induction heard generalizing hearing before with
+  | nil =>
+    cases hearing with
+    | done transcript =>
+      refine ⟨_, replay_done_nil draw cell transcript before, ?_⟩
+      rintro _ ⟨⟩
+      exact ends
+    | reject => exact ⟨none, replay_reject draw cell before [], by simp⟩
+    | coin => exact coinless.elim
+    | hear next => exact ⟨none, replay_hear_nil draw cell next before, by simp⟩
+  | cons value rest step =>
+    cases hearing with
+    | done transcript =>
+      exact ⟨none, replay_done_cons draw cell transcript before value rest, by simp⟩
+    | reject => exact ⟨none, replay_reject draw cell before (value :: rest), by simp⟩
+    | coin => exact coinless.elim
+    | hear next =>
+      obtain ⟨found, same, ended⟩ := step (coinless value) (ends value) (before ++ [value])
+      rw [replay_hear_cons, same, map_pure]
+      refine ⟨_, rfl, ?_⟩
+      rintro result isSome
+      obtain ⟨inner, wasSome, rfl⟩ := Option.map_eq_some_iff.mp isSome
+      exact ended inner wasSome
+
+end Transcripts
+
+/-! ## The check after the play -/
+
+section Check
+
+variable {Leaf Digest Plain Label CoinType Context : Type} {Position Reply : Label → Type}
+  {Coin : CoinType → Type}
+
+/-- What the potential may grow to through the check: the potential of a state with the
+queries of the check added to the log, `height + 1` for each of at most `width` openings of
+each of at most `messages` commitments, and the commitments given added to the roots noted. -/
+noncomputable def treeCeiling [Fintype Digest] (messages width height : Nat)
+    (state : TreeState Leaf Digest Label) : ENNReal :=
+  let asked := state.2.1.length + messages * width * (height + 1)
+  let noted := state.2.2.length + messages
+  ((asked * (3 * asked + noted) : Nat) : ENNReal) / Fintype.card Digest
+
+/-- The potential of a state is at most what it may grow to. -/
+theorem treePotential_le_ceiling [Fintype Digest] (messages width height : Nat)
+    (state : TreeState Leaf Digest Label) :
+    treePotential state ≤ treeCeiling messages width height state := by
+  unfold treePotential treeCeiling
+  dsimp only
+  gcongr <;> omega
+
+variable [DecidableEq Leaf] [DecidableEq Digest] [DecidableEq Label] [SampleableType Digest]
+  [Inhabited Leaf] [Fintype Digest]
+
+/-- **The verdict at one opening is rare where the state keeps what it keeps.** At lists opened
+of the lengths of the bounds, from a state that keeps what it keeps and whose potential may
+grow to at most a finite limit, the table of the check breaks a commitment given with at most
+the limit less the potential: the commitments are noted, the check asks the hash under the
+steps of the potential, and where the invariant holds at its end the table breaks nothing. -/
+theorem Provider.tree_brokenVerdict_le (format : OpeningFormat Plain Leaf Digest)
+    (layout : TreeLayout Label Position Reply Leaf) (messages width height : Nat)
+    (most : Label → Nat) (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height)
+    (state : TreeState Leaf Digest Label) (kept : TreeKept state)
+    (handles : Handles Label fun _ => Digest) (opened : List (List Plain))
+    (shape : opened.map List.length = handles.map fun handle => most handle.1)
+    (limit : ENNReal) (finite : limit ≠ ⊤)
+    (room : treeCeiling messages width height state ≤ limit) :
+    Pr{let won ← (Provider.tree format layout (CoinType := CoinType)
+        (Coin := Coin)).brokenVerdict messages (TreeHash Leaf Digest).randomOracle state handles
+        opened}[won = true] ≤ limit - treePotential state := by
+  classical
+  unfold Provider.brokenVerdict
+  by_cases few : handles.length ≤ messages
+  · rw [ite_eq_left few]
+    let noted : TreeState Leaf Digest Label :=
+      (state.1, state.2.1, state.2.2.note state.2.1 handles)
+    let check := ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).check
+      handles opened).run
+    have renoted := treeLogged_run'_seen check (state.2.2.note state.2.1 handles) state
+    change Pr{let won ← (fun checked => decide ((Provider.tree format layout
+        (CoinType := CoinType) (Coin := Coin)).Broken handles noted.2.2 checked.toList)) <$>
+        (simulateQ (treeLogged Leaf Digest Label) check).run' state}[won = true] ≤ _
+    rw [renoted, StateT.run'_eq, prEvent_map, prEvent_map]
+    have steps := treeLogged_potentialStep (Leaf := Leaf) (Digest := Digest) (Label := Label)
+    have rare := prEvent_and_le_of_potential _ _ _ steps.mono steps.step check limit finite noted
+      (not_not.mpr (TreeKept.note kept handles))
+    refine le_trans ?_ (rare.trans (tsub_le_tsub_left ?_ limit))
+    · refine prEvent_mono_of_support _ _ _ ?_
+      rintro ⟨result, after⟩ ran won
+      obtain ⟨grows, logged⟩ := Provider.tree_check_logged (CoinType := CoinType) (Coin := Coin)
+        format layout handles opened most width height narrow shallow shape (before := noted)
+        (after := after) (result := result) ran
+      have broke : (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Broken
+          handles noted.2.2 result.toList := of_decide_eq_true won
+      constructor
+      · intro keptAfter
+        change TreeKept after at keptAfter
+        rw [← grows.seen] at broke
+        cases result with
+        | none =>
+          rcases broke with ⟨_, member, _⟩ | ⟨_, _, _, ⟨_, member, _⟩, _⟩ <;> cases member
+        | some table =>
+          obtain ⟨rfl, rows⟩ := logged table rfl
+          exact Provider.tree_unbroken keptAfter
+            (fun handle member => by
+              rw [grows.seen]
+              exact treeSeen_logOf_note_mem _ _ _ member) rows broke
+      · have asked : after.2.1.length ≤ state.2.1.length + messages * width * (height + 1) :=
+          grows.bound.trans (Nat.add_le_add_left
+            (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ few)) _)
+        have seen : after.2.2.length ≤ state.2.2.length + messages := by
+          rw [grows.seen]
+          exact (Seen.length_note_le _ _ _).trans (Nat.add_le_add_left few _)
+        refine le_trans ?_ room
+        change treePotential after ≤ _
+        unfold treePotential treeCeiling
+        dsimp only
+        gcongr
+    · have more : state.2.2.length ≤ noted.2.2.length := Seen.length_le_note _ _ _
+      unfold treePotential
+      gcongr
+  · rw [ite_eq_right few]
+    exact prEvent_pure_false_le _
+
+variable [∀ type, SampleableType (Coin type)] [DecidableEq Context] [DecidableEq Plain]
+
+/-- A play of the tree provider's game as its world leaves it: the claim, of a context,
+commitments and a number of openings, with the values given; the state of the hash; and the
+table of cells. -/
+abbrev TreePlayed (Leaf Digest Plain Label Context Seed : Type) : Type :=
+  ((Context × Handles Label (fun _ => Digest) × Nat) × List Plain × Unit) ×
+    TreeState Leaf Digest Label ×
+    (Cells (Context × Handles Label (fun _ => Digest) × Nat) Plain Seed).QueryCache
+
+/-- The verdict of the tree provider's game after a play: where the claim asks one opening, the
+opening phase is replayed on the values given, over the table that the play left, and the
+verdict is that of the check at the state of the hash that the play left; a claim of any other
+number of openings does not win. -/
+noncomputable def Provider.treeAfterPlay (format : OpeningFormat Plain Leaf Digest)
+    (layout : TreeLayout Label Position Reply Leaf) (messages : Nat) (most : Label → Nat)
+    (drawing : Drawing CoinType Coin)
+    (played : TreePlayed Leaf Digest Plain Label Context drawing.Seed) : ProbComp Bool :=
+  if played.1.1.2.2 = 1 then
+    (replay drawing.draw (fun before =>
+        (Cells (Context × Handles Label (fun _ => Digest) × Nat) Plain
+          drawing.Seed).randomOracle (played.1.1, before))
+      ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).opening
+        played.1.1.2.1 most) [] played.1.2.1).run' played.2.2 >>=
+    fun replayed => replayed.elim (pure false) fun found =>
+      (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).brokenVerdict messages
+        (TreeHash Leaf Digest).randomOracle played.2.1 played.1.1.2.1 found.2
+  else pure false
+
+/-- **The verdict after a play is rare where the state keeps what it keeps**: the replay of the
+opening phase draws no coin and gives lists of the lengths of the bounds, at which the verdict
+of the check is rare. -/
+theorem Provider.treeAfterPlay_le (format : OpeningFormat Plain Leaf Digest)
+    (layout : TreeLayout Label Position Reply Leaf) (messages width height : Nat)
+    (most : Label → Nat) (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height)
+    (drawing : Drawing CoinType Coin)
+    (played : TreePlayed Leaf Digest Plain Label Context drawing.Seed)
+    (kept : TreeKept played.2.1) (limit : ENNReal) (finite : limit ≠ ⊤)
+    (room : treeCeiling messages width height played.2.1 ≤ limit) :
+    Pr{let won ← Provider.treeAfterPlay format layout messages most drawing played}[won = true] ≤
+      limit - treePotential played.2.1 := by
+  unfold Provider.treeAfterPlay
+  split
+  · let cell := fun before =>
+      (Cells (Context × Handles Label (fun _ => Digest) × Nat) Plain drawing.Seed).randomOracle
+        (played.1.1, before)
+    obtain ⟨found, same, shape⟩ := replay_of_blocksAtMost_zero drawing.draw cell
+      (hearEach_blocksAtMost_zero (played.1.1.2.1.map fun handle => most handle.1))
+      (hearEach_endsWith (played.1.1.2.1.map fun handle => most handle.1)) [] played.1.2.1
+    change replay drawing.draw cell ((Provider.tree format layout (CoinType := CoinType)
+      (Coin := Coin)).opening played.1.1.2.1 most) [] played.1.2.1 = _ at same
+    rw [same, StateT.run'_eq, StateT.run_pure, map_pure, pure_bind]
+    rcases found with _ | ⟨path, opened⟩
+    · exact prEvent_pure_false_le _
+    · exact Provider.tree_brokenVerdict_le (Coin := Coin) format layout messages width height
+        most narrow shallow played.2.1 kept played.1.1.2.1 opened (shape _ rfl) limit finite room
+  · exact prEvent_pure_false_le _
+
+end Check
+
+/-! ## The provider's theorem -/
+
+section Theorem
+
+variable {Leaf Digest Plain Label : Type} {Position Reply : Label → Type}
+  [DecidableEq Leaf] [DecidableEq Digest] [DecidableEq Plain] [DecidableEq Label]
+  [Inhabited Leaf] [Fintype Digest] [SampleableType Digest]
+  {CoinType : Type} {Coin : CoinType → Type} [∀ type, SampleableType (Coin type)]
+
+/-- **The bound of the tree provider's game.** At one opening, under the hash drawn as it is
+asked, with at most `width` queries of each label and depth at most `height` at each label that
+is opened at all, the player's advantage is at most the loss in its budget. A label with no
+opening is not checked, so its depth costs nothing.
+
+The play runs under the steps of the potential from a state that keeps what it keeps, and after
+it the verdict is rare where the state still does; the potential at the end of the check is at
+most the loss, since the log and the roots noted are within the player's budget and the
+check's. -/
+theorem Provider.tree_bounded (format : OpeningFormat Plain Leaf Digest)
+    (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
+    (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
+    (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
+    ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).game Context most
+      messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest)).bounded
+      (treeLoss Digest messages width height) := by
+  intro budget player held
+  let limit := treeLoss Digest messages width height budget
+  by_cases infinite : limit = ⊤
+  · change _ ≤ limit
+    rw [infinite]
+    exact le_top
+  have hashes := held () _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+  have declares := held () _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  rw [Provider.game_advantage_one (Provider.tree format layout (CoinType := CoinType)
+    (Coin := Coin)) Context most messages drawing (TreeHash Leaf Digest).randomOracle ∅
+    (treeClasses Leaf Digest) player]
+  let start : TreeState Leaf Digest Label ×
+      (Cells (Context × Handles Label (fun _ => Digest) × Nat) Plain drawing.Seed).QueryCache :=
+    ((∅, [], []), ∅)
+  let world := treeTableWorld Leaf Digest Label
+    ((Context × Handles Label (fun _ => Digest) × Nat) × List Plain) drawing.Seed
+  let verdict := Provider.treeAfterPlay (Context := Context) format layout messages most drawing
+  have room : ∀ played ∈ support ((simulateQ world (player ())).run start),
+      treeCeiling messages width height played.2.1 ≤ limit := by
+    intro played member
+    have asked := treeWorld_log_le (fun _ => rfl) hashes start played member
+    have noted := treeWorld_seen_le (fun _ => rfl) declares start played member
+    simp only [start, List.length_nil, zero_add] at asked noted
+    unfold limit treeCeiling treeLoss
+    dsimp only
+    gcongr
+  have steps : IsPotentialStep world (fun state => ¬ TreeKept state.1)
+      (fun state => treePotential state.1) := tableWorld_potentialStep treeWorld_potentialStep
+  have bound := prEvent_bind_and_le_of_potential steps
+    (fun played => (fun won => (won, played.2.1)) <$> verdict played)
+    (fun outcome => outcome.1 = true)
+    (fun outcome => treeCeiling messages width height outcome.2) limit infinite
+    (fun played outcome member => ?_) (fun played unbroken => ?_) (player ()) start
+    (not_not.mpr treeKept_empty)
+  · change Pr{let won ← (simulateQ world (player ())).run start >>= verdict}[won = true] ≤ limit
+    refine le_trans ?_ (bound.trans tsub_le_self)
+    rw [← map_bind]
+    refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun played member => ?_
+    rw [prEvent_map]
+    exact (prEvent_congr _ _ _ fun won => (and_iff_left (room played member)).symm).le
+  · rw [support_map] at member
+    obtain ⟨_, _, rfl⟩ := member
+    exact treePotential_le_ceiling _ _ _ _
+  · rw [prEvent_map]
+    by_cases fits : treeCeiling messages width height played.2.1 ≤ limit
+    · refine (prEvent_mono _ _ (fun won => won = true) (fun won both => both.1)).trans ?_
+      exact Provider.treeAfterPlay_le format layout messages width height most narrow shallow
+        drawing played (not_not.mp unbroken) limit infinite fits
+    · refine le_trans (prEvent_mono _ _ (fun _ => False) fun won both => fits both.2) ?_
+      simp
+
+/-- **The tree provider's theorem.** At one opening, under the hash drawn as it is asked, a
+route from its game to no problem, with the loss in the player's budget. -/
+noncomputable def Provider.treeTheorem (format : OpeningFormat Plain Leaf Digest)
+    (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
+    (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
+    (narrow : ∀ label, most label ≤ width)
+    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
+    ProviderTheorem (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)) Context
+      most messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest) where
+  problems := []
+  route := Route.ofBounded
+    (Provider.tree_bounded format layout Context most messages drawing width height narrow shallow)
+
+end Theorem
+
+end
+
+end Demonstrandum

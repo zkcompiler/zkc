@@ -57,9 +57,9 @@ the coverage at every count and top value rest on none.
 
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
 (`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives
-(`treeCodeLaw`), on the bound of the tree provider's game (`Provider.tree_bounded`), which the
-deployed route of the tree provider rests on, and on the two holes
-of projection; that the line's slots draw each block within a ratio (`slotsWithin`) rests on
+(`treeCodeLaw`) and on the two holes of projection, and on no other: the bound of the tree
+provider's game (`Provider.tree_bounded`), which the deployed route of the tree provider reads,
+is proved; that the line's slots draw each block within a ratio (`slotsWithin`) rests on
 none. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
 on the two holes of projection alone, through which the ideal hearing and the decision are read,
 and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the

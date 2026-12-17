@@ -297,9 +297,9 @@ evidence from the record of the ideal interaction at one block, with the error o
 whatever the positions drawn, under the laws of the check (the tree unit's comparison and test
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on the [holes](holes.md) of
-the law of the tree's code, the bound of the tree provider's game,
-and the hearing and the decision that projection
-gives. A player that commits the vector of zeros and makes the false claim is accepted at the
+the law of the tree's code, and the hearing and the decision that projection
+gives; the bound of the tree provider's game is proved. A player that commits the vector of
+zeros and makes the false claim is accepted at the
 ideal interaction with exactly one in the size, at every two positions; at the positions one and
 two, the false claim is accepted exactly at the entry at three
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).
