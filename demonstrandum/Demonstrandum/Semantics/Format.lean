@@ -292,6 +292,34 @@ theorem bytes_append_toArray (written : ByteArray) (rest : List UInt8) :
   apply ByteArray.ext
   simp [ByteArray.data_append]
 
+/-- A sequence is read back from its bytes, followed by any bytes, where each of its items
+is, under every formats. -/
+theorem readValue_writeValue_sequence (formats : Formats carrier) (profile : Nat)
+    {length : Nat} {item : Fin length → GroundTy}
+    (each : ∀ position (value : El carrier (item position)) (rest : List UInt8),
+      readValue formats profile (item position)
+        (writeValue formats profile (item position) value ++ rest) = some (value, rest)) :
+    ∀ (value : El carrier (.sequence length item)) (rest : List UInt8),
+      readValue formats profile (.sequence length item)
+        (writeValue formats profile (.sequence length item) value ++ rest) =
+          some (value, rest) := by
+  intro value rest
+  let written := List.ofFn fun position =>
+    writeValue formats profile (item position) (value position)
+  have whole := collect_reads (fun position => readValue formats profile (item position))
+    value (fun index => (written.drop index).flatten ++ rest) (fun position => by
+      have split : written.drop position.val =
+          writeValue formats profile (item position) (value position) ::
+            written.drop (position.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simp [written])]
+        simp [written]
+      simp only [split, List.flatten_cons, List.append_assoc]
+      exact each position (value position) _)
+  simp only [List.drop_zero, written] at whole
+  rw [List.drop_eq_nil_of_le (by simp)] at whole
+  rw [writeValue, readValue]
+  exact whole
+
 mutual
 
 /-- Where the formats of the primitive types at a profile read back what they write, a value
@@ -321,22 +349,9 @@ theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
     have each : ∀ position, GroundTy.isData (item position) = true := by
       rw [GroundTy.isData] at data
       exact everyPosition_eq_true.mp data
-    let written := List.ofFn fun position =>
-      writeValue formats profile (item position) (value position)
-    have whole := collect_reads (fun position => readValue formats profile (item position))
-      value (fun index => (written.drop index).flatten ++ rest) (fun position => by
-        have split : written.drop position.val =
-            writeValue formats profile (item position) (value position) ::
-              written.drop (position.val + 1) := by
-          rw [List.drop_eq_getElem_cons (by simp [written])]
-          simp [written]
-        simp only [split, List.flatten_cons, List.append_assoc]
-        exact readValue_writeValue formats profile lawful (item position) (each position)
-          (value position) _)
-    simp only [List.drop_zero, written] at whole
-    rw [List.drop_eq_nil_of_le (by simp)] at whole
-    rw [writeValue, readValue]
-    exact whole
+    exact readValue_writeValue_sequence formats profile
+      (fun position => readValue_writeValue formats profile lawful (item position)
+        (each position)) value rest
   | .tuple items, data, value, rest => by
     rw [GroundTy.isData] at data
     simp only [writeValue, readValue]
