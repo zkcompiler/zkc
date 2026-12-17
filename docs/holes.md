@@ -84,13 +84,7 @@ declaration.
 ## The holes
 
 The open holes are these. One is about projection on the class: that the decision that
-projection gives decides as the decision fold of a description. One
-is about projection of every description: that the live program of a group of roles means what
-the group's local description means, an equation of processes at every list of naturals and of
-values, with no class and no hypothesis on a count; the tests walk the two processes side by
-side at descriptions written by hand. The hearer that the compiler gives is a call of the live
-program of the public verifiers, so that it hears as the description does is proved over that
-hole (`hearing_code`) and is no hole of its own. One is the law of
+projection gives decides as the decision fold of a description. One is the law of
 the tree provider's code at the verifier that its reader gives: its hearing of wire messages
 reads the hearing of the interaction compiled by the tree provider by position and one to one,
 and the verifier's run does not reject at most as often as the compiled interaction is accepted
@@ -108,7 +102,7 @@ rests on no other hole;
 no goal reads what the law says of the new cells of the line, and the tests' runs are its
 evidence. That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is
-proved over the holes of projection (`speaker_passes`), from the bound of its prover against
+proved over the hole of the decision (`speaker_passes`), from the bound of its prover against
 the rounds heard in turn, which rests on no hole. That a block of slots is within the bias of a slot to the
 power of the capacity of uniform coins is proved (`slotDraw_within`), and so is the bias of a slot
 of bytes, whose coin is the residue of its bytes (`slotCoin_within`); the goal of soundness of
@@ -130,14 +124,21 @@ at one opening, on which its theorem and the deployed routes of the tree provide
 proved (`Provider.tree_bounded`): each draw of the hash breaks what the state of the hash keeps
 with at most the increase of a potential, and where the state keeps it a path verified against
 a root noted is a path of the vector extracted at the root's log, so the table of the check
-breaks no commitment.
+breaks no commitment. That the live program of a group of roles means what the group's local
+description means is proved (`ResolvedDescription.program_run`), an equation of processes at
+every list of naturals and of values, of every description, with no class and no hypothesis on
+a count: the code of each step means the run of the step at values that the code's scope ties
+to the group's, the check of the code puts the program of each child at the slot of its call,
+and typing writes every step of a view over the description's own naturals, so the code, which
+is given the address of each role after them, reads each size and type as the run does. The
+hearer that the compiler gives is a call of the live program of the public verifiers, so that
+it hears as the description does (`hearing_code`) rests on no hole either.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
 | `tree.law` | `treeCodeLaw` | `library/QuodLibrary/Tree/Compiled.lean` | that at a view whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and whose second is the tree's hash, installed with the unit's functions at their meanings (the comparison of a position opened with the position asked among them), at a claim of data and a stage's hearer that is checked and makes no handle itself, at the verifier that the tree's reader gives, checked and unable to stop, and a line that writes as the tagged line at its root, where what the stage's interaction at names hears at a place is fixed by the values heard before it, it hears at most as many commitments as the receipt keeps handles, the formats accept nothing but what they write and the format of an item reads back what it writes: the hearing of wire messages of the hearer under the receipt reads the hearing compiled by the tree provider by position and one to one, and the run of the verifier, on every tag, claim and proof and from every pair of caches, does not reject at most as often as the compiled interaction is accepted over the hearing of wire messages at tagged claims on that line at the drawing of the line's slots. Owed: the reading node by node (the hearer's nodes as in the line's law, a chunk at a place of a plain value read as itself, the receipt's root read as the commitment of the place's label, the chunk of an opening read as the chunk of the opening that its value reads as, and what the hearing gives read back, where the lemma that the names of the transcript are below the count of the commitments heard, at a hearer that makes no handle, is proved, and its use and the receipt's count being that count are owed); the equation of the wrapper (the run of the provider's verifier is the line's process whose decision is the meaning of the verdict of code); the line's comparison at a decision that asks the tree's hash, at the state of the two caches, which reads a verdict on every path from the law that code which cannot stop never stops (`meaning_neverStops`); and the tree's checks against the compiled decision (the law of the check of a path at each opening, the answers from the first opening of a root at a position, the decision asking nothing of the world, and a rejection where the count, the roots or the openings of the transcript do not read back) |
 | `tree.prover` | `treeProverLaw` | `library/QuodLibrary/Tree/Speaks.lean` | that at a view whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and whose second is the tree's hash, installed, at the verifier that the tree's reader gives, checked and unable to stop, and its prover of a speaking group that takes the claim and one witness, where the stage's interaction at names hears at most as many commitments as the code keeps handles and the formats at the profile accept only what they write and read an item back, at a claim and a witness where the speaking group's program at the wire at names, whenever it returns against a chooser of coins with a path that ends the hearing at leaf payloads, gives first the view of the transcript at which it ends, every outcome of the honest run of the two from a pair of caches leaves later caches at whose every completion by a table of seeds and a function of the tree's hash at which the program's transcript at payloads compiles (so that two payloads committed have two handles there), where the compiled prover of that program (the program with each vector committed through the tree's hash, then the openings of the queries that the decision asks at the view given) returns against the line's chooser at the cells of the line at the root with a path that ends the compiled hearing, every new cell of the line starts a block of that path and the outcome accepts where the slots draw every coin of the path and the compiled interaction accepts its end. Owed: the speaking group's run under the commitment says what the compiled prover says against the line's chooser, asks the line's hash only at the first coin of a block, at the cell of the chunks said before it, and ends at the first coin that the slots do not draw; the decision's run under the record asks what the compiled prover's queries read, and the openings said are the theory's prover's, written as the code writes them; and the hearing under the receipt hears what was said, draws the same coins, asks no cell of the line that the prover did not, and the verdict accepts where the slots draw every coin of the path and the compiled decision accepts, the comparison of the law of the tree's code read the other way |
 | `source.decision` | `decision_code_counted` | `demonstrandum/Demonstrandum/Source/Ties.lean` | at naturals of the signature's count, the decision's code and the fold of the decision of the verifier's view decide alike on every claim and transcript: an induction over the view from the step lemmas of the tie |
-| `source.program` | `ResolvedDescription.program_run` | `demonstrandum/Demonstrandum/Source/Meaning.lean` | that the meaning of the program that projection gives for a group of roles of a linked description is the meaning of the description for the group, at every list of naturals and of values: an induction over the steps of a local description in an open scope, with the code's values and the group's related by the code's scope and the calls so far filled by the children's meanings, and over the tree of a linked description, where the check of the code gives a filler for each declared slot and no other; the code reads its sizes, types and expressions at the naturals followed by the addresses of the roles and the description at the naturals alone, so the induction also owes that a step of a typed view reads no natural past those that the description declares |
 
 ## Bodies that stand in
 

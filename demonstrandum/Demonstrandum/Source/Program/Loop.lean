@@ -100,7 +100,8 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
   cases stepsBuilt : Local.programs place.naturals.length base steps
       (CodeScope.unpack (over.foldl (fun (inner : CodeScope) _ => inner.bind)
           { scope.extra with wire := [] }).depth 0 (carried.map (·.1.atCarried))
-        (over.foldl (fun (inner : CodeScope) _ => inner.bind) { scope.extra with wire := [] }).extra).2 with
+        (over.foldl (fun (inner : CodeScope) _ => inner.bind)
+          { scope.extra with wire := [] }).extra).2 with
   | error _ => simp only [stepsBuilt] at built; cases built
   | ok pair =>
   obtain ⟨statements, last⟩ := pair
@@ -136,7 +137,8 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
       evalBody I environment (place.naturals ++ place.addresses)
           (.mk ((CodeScope.unpack (over.foldl (fun (inner : CodeScope) _ => inner.bind)
               { scope.extra with wire := [] }).depth 0 (carried.map (·.1.atCarried))
-            (over.foldl (fun (inner : CodeScope) _ => inner.bind) { scope.extra with wire := [] }).extra).1 ++
+            (over.foldl (fun (inner : CodeScope) _ => inner.bind)
+              { scope.extra with wire := [] }).extra).1 ++
             (statements ++
               [.compute (.tuple (Local.wires steps)) (.tuple last.wirePositions),
                .compute (Ty.tuple (carried.map (·.1))).atNext (.tuple nextPlaces),
@@ -152,7 +154,8 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
     rw [List.length_map] at length
     have tiedItems := (tiedStart.block.binds over items length).extra state
     have top : atLevel (state :: (items.reverse ++ Val.tuple initial :: values))
-        (over.foldl (fun (inner : CodeScope) _ => inner.bind) { scope.extra with wire := [] }).depth =
+        (over.foldl (fun (inner : CodeScope) _ => inner.bind)
+          { scope.extra with wire := [] }).depth =
         some state := by
       have := atLevel_top state (items.reverse ++ Val.tuple initial :: values)
       rwa [(tiedStart.block.binds over items length).depth] at this
@@ -214,7 +217,8 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
     have atSequence : atLevel (finals.reverse ++
         final :: Val.tuple [final, sequence] :: Val.tuple initial :: values) (scope.depth + 1) =
         some (Val.tuple [final, sequence]) := by
-      rw [atLevel_append _ _ below, atLevel_cons _ _ (by simp only [List.length_cons, depth]; omega)]
+      rw [atLevel_append _ _ below,
+        atLevel_cons _ _ (by simp only [List.length_cons, depth]; omega)]
       exact atLooped
     refine (compute_project tiedFinals atSequence (part := 1) rfl _ _ result).trans ?_
     refine agree _ (sequence :: finals.reverse ++ held, [sequence]) ?_

@@ -33,11 +33,10 @@ alone, as typing scopes them, and only a private send and a call read an address
 
 The live code that projection gives for a group is a fold of the same view
 (`Quod.Datum.View.programBody`). That its meaning is this one is
-`ResolvedDescription.program_run`.
+`ResolvedDescription.program_run`, proved in `Demonstrandum.Source.Program.Tree`.
 
-SKELETON: the statement is real, its proof is owed (the hole `source.program`). Owed beside it:
-the meaning of the view of no role as the reader of a transcript, which the decision's code is
-a fold of.
+Owed beside it: the meaning of the view of no role as the reader of a transcript, which the
+decision's code is a fold of.
 -/
 
 namespace Demonstrandum
