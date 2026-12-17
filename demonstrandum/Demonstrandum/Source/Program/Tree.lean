@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Source.Program.View
 public import Demonstrandum.Source.Program.Typed
 public import Demonstrandum.Source.Addresses
+public import Demonstrandum.Semantics.Checked.HandleOrigin
 public import Demonstrandum.Bridge.Restrict
 
 /-!
@@ -116,25 +117,6 @@ theorem child_ok {group : List Nat} {d : Description} {site : CallSite} {call : 
     | (cases made; done)
     | (rename_i wrong; cases wrong)
     | (cases made; exact ⟨rfl, rfl⟩)
-
-/-- What fills the slot of a call: what the child at the call's protocol gives for the call's
-request, with the leading sizes of the child's edge. -/
-theorem bind_ok {children : List (ProtocolView × List Size)} {call : ProjectedCall}
-    {entry : Resolved × List Size} (bound : ProjectedCall.bind children call = .ok entry) :
-    ∃ emit, children[call.site.protocol]? = some (emit, entry.2) ∧
-      emit call.request = .ok entry.1 := by
-  unfold ProjectedCall.bind at bound
-  cases found : children[call.site.protocol]? with
-  | none => simp only [found] at bound; cases bound
-  | some pair =>
-    obtain ⟨emit, leading⟩ := pair
-    simp only [found, bind, Except.bind, pure, Except.pure] at bound
-    cases emitted : emit call.request with
-    | error _ => simp only [emitted] at bound; cases bound
-    | ok code =>
-      simp only [emitted] at bound
-      cases bound
-      exact ⟨emit, rfl, emitted⟩
 
 /-! ## The values that a view starts with -/
 
@@ -276,7 +258,7 @@ theorem level_run (d : Description) (own : Nat) (families : List Ty)
             · obtain ⟨call, callFound, childOf⟩ := childAt index site found
               obtain ⟨entry, entryFound, boundOf⟩ := callAt index call callFound
               obtain ⟨sited, asked⟩ := child_ok childOf
-              obtain ⟨emit, viewFound, emitted⟩ := bind_ok boundOf
+              obtain ⟨emit, viewFound, emitted⟩ := Provenance.view_of_bind boundOf
               rw [sited, protocolViews_getElem?] at viewFound
               rw [asked] at emitted
               obtain ⟨⟨child, leading⟩, childFound, paired⟩ :=
