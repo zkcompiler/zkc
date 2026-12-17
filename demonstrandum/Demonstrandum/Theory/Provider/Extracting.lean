@@ -29,8 +29,11 @@ first by the built player of the ideal game (`Provider.extracting_accepted_le`),
 of the hearing first, and the second by the built player of the provider's game
 (`Provider.extracting_broken_le`).
 
-SKELETON: real. At the provider of a package a route of the same type is proved from the
-package's own built players and bound (`Provider.packageRoute`).
+The provider of a package is such a provider: every label extracts by the package's extractor,
+and its opening phase hears one value. Its route and its transfer (`Provider.packageRoute`,
+`Provider.packageTransfer`) are these, at it.
+
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -182,6 +185,66 @@ noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
       classes valid)
 
 end Route
+
+section Package
+
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
+  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
+  {Opening Claim View Output : Type}
+  [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)]
+  (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
+  (read : (label : Label) → Payload label → Position label → Reply label)
+  (Kept : Label → Type)
+  (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
+  (opens : List ((label : Label) × Com label × Payload label × Kept label) →
+    List ((label : Label) × Com label × Position label) → Plain)
+
+/-- **The route of the provider of a package.** From its committed game to its ideal game and
+its game at one opening, with the context the claim and the values heard before the opening:
+the route of a provider all of whose labels extract (`Provider.extractingRoute`), at the
+package's extractor. Its opening phase hears one value, so it hears first. -/
+noncomputable def Provider.packageRoute
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (most : Label → Nat) (messages : Nat)
+    (atMost : ∀ claim, (((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read
+      Kept commit opens).compile most names).hearing claim).heardAtMost messages)
+    (drawing : Drawing CoinType Coin) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
+    Route ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+        opens).committed most names drawing world start classes valid)
+      [(Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+          opens).ideal names drawing valid,
+        (Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+          opens).game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
+          classes] :=
+  Provider.extractingRoute _ package.extract (fun _ => rfl) names most messages atMost
+    (fun _ => True.intro) drawing world start classes valid
+
+/-- **The transfer of the provider of a package.** From its non-interactive game to its ideal
+game and its game at one opening: the route of the line, and then the route of the provider of
+the package. -/
+noncomputable def Provider.packageTransfer {Bytes : Type} [DecidableEq Bytes]
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
+    (most : Label → Nat) (messages : Nat)
+    (atMost : ∀ claim, (((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read
+      Kept commit opens).compile most names).hearing claim).heardAtMost messages)
+    (line : Line Claim (Heard Plain Label Com) Bytes) (drawing : Drawing CoinType Coin)
+    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
+    Route ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+        opens).nonInteractive most names line drawing world start classes valid)
+      [(Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+          opens).ideal names drawing valid,
+        (Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+          opens).game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
+          classes] :=
+  ((Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
+      opens).lineRoute most names line drawing world start classes valid).substitute
+    (Provider.packageRoute package read Kept commit opens names most messages atMost drawing world
+      start classes valid)
+
+end Package
 
 end
 

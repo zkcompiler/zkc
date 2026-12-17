@@ -61,8 +61,8 @@ and the provider's game, the evidence and the provider's theorem into a route fr
 non-interactive game to the targets of the evidence and the problems of the provider.
 
 SKELETON: real for the structure, the operations and the games. The transfer of a provider all
-of whose labels extract is proved (`Provider.extractingTransfer`), and so is the transfer at
-the provider of a commitment package (`Provider.packageTransfer`). Owed, unstated:
+of whose labels extract is proved (`Provider.extractingTransfer`), and the transfer at the
+provider of a commitment package is that one, at it (`Provider.packageTransfer`). Owed, unstated:
 the binding transfer of a provider with labels that bind only (a player run ahead several
 times to find a payload that every accepted opening agrees with), and the route of the game of
 a sum to the games of its two parts. Each is an argument of the deployed route until it is
