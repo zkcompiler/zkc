@@ -98,35 +98,6 @@ def loopNext (next : Nat → Before × State → Transcript → Inner)
 
 end
 
-/-! ## The interpreter's loop a round after another -/
-
-section Rounds
-
-variable {m : Type → Type} [Monad m] {σ B : Type}
-
-/-- The body at each round of a range, the state passed on, is the rounds from its first. -/
-theorem mapM_range'_eq_roundsFrom [LawfulMonad m] (body : Nat → σ → m (σ × B)) :
-    (rounds first : Nat) → (state : σ) →
-    Prod.swap <$> ((List.range' first rounds).mapM fun round =>
-        (StateT.mk fun state => Prod.swap <$> body round state : StateT σ m B)).run state =
-      roundsFrom body rounds first state
-  | 0, _, _ => by simp [roundsFrom]
-  | rounds + 1, first, state => by
-    have ih := fun next => mapM_range'_eq_roundsFrom body rounds (first + 1) next
-    simp only [List.range'_succ, List.mapM_cons, StateT.run_bind, StateT.run_mk, map_bind,
-      bind_map_left, roundsFrom, bind_pure_comp, StateT.run_map, Functor.map_map, ← ih]
-    rfl
-
-/-- The interpreter's loop is the rounds from zero, its values as a list. -/
-theorem rounds_eq_roundsFrom [LawfulMonad m] (count : Nat) (body : Nat → σ → m (σ × B))
-    (initial : σ) :
-    (fun result => (result.1, List.ofFn result.2)) <$>
-        rounds count (ι := fun _ => B) (fun round state => body round.val state) initial =
-      roundsFrom body count 0 initial := by
-  rw [rounds_eq_mapM, mapM_range'_eq_roundsFrom]
-
-end Rounds
-
 variable {v : Vocabulary} {I : Interpretation v} {Message Before State Transcript Inner : Type}
 
 /-- What the group does at one round of a loop that reads no sequence, of the tuple of the

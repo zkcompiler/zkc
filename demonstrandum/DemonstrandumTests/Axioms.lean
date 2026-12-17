@@ -105,6 +105,14 @@ import Demonstrandum.Source.Program.Steps
 import Demonstrandum.Source.Program.View
 import Demonstrandum.Source.Program.Typed
 import Demonstrandum.Source.Program.Tree
+import Demonstrandum.Source.Decision.Counted
+import Demonstrandum.Source.Decision.Reads
+import Demonstrandum.Source.Decision.Code
+import Demonstrandum.Source.Decision.Calls
+import Demonstrandum.Source.Decision.Branch
+import Demonstrandum.Source.Decision.Loop
+import Demonstrandum.Source.Decision.Steps
+import Demonstrandum.Source.Decision.Tree
 import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
@@ -266,8 +274,8 @@ Lean generated for a declaration is asked as the rest. A private declaration is 
 here; every declaration over it is, with its axioms among theirs, and the sandboxed check
 replays it.
 
-The list is the holes themselves and what is over them. The meaning of code rests on no
-hole: the interpreter and the core functions are real, and so are the games of the
+The list is empty: the two libraries have no hole. The meaning of code rests on
+none: the interpreter and the core functions are real, and so are the games of the
 properties, which run the meaning of a scheme's code, the statement of a goal, which reads
 them, and the theorem from a route to it. The route of a commitment package, the route of a
 package behind a line, the transfer of the provider of a package, the transfer of a provider
@@ -280,40 +288,34 @@ a stop, at any reply (`meaning_neverStops`), with the same law of a run under th
 (`Model.runs_no_stop`) and the totality of a verifier that the check admits and that reads the
 world's table rightly (`Model.total_of_stopFree`) over it.
 
-The list is the holes of the two libraries and what is over them. The
-bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
+The bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
 (`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
 no hole. The bound of the game of the provider of a binary hash tree at one opening
 (`Provider.tree_bounded`) is proved, and the provider's theorem over it rests on no hole. That
 the live code of a group means what the group's local description means
 (`ResolvedDescription.program_run`) is proved, and the hearing of the hearer that the compiler
 gives over it (`hearing_code`) rests on no hole: the hearer is a call of the live program of the
-public verifiers, and its tie is proved from the program's. One is about projection: that the
-decision of a description, a fold of the view of no role, is the meaning of the code that
-projection gives, at the naturals of the description (`decision_code_counted`), with the
-statement at every list of naturals over it (`decision_code`). A hole that is added, and every
-declaration over it, is seen here.
+public verifiers, and its tie is proved from the program's. That the decision of a description, a
+fold of the view of no role, is the decision that projection gives, read as deciding, at every
+list of naturals (`decision_code`) is proved too. A hole that is added, and every declaration
+over it, is seen here.
 -/
 
-/--
-info: [Demonstrandum.Source.decision_code, Demonstrandum.Source.decision_code_counted]
--/
-#guard_msgs (whitespace := lax) in
+/-- info: [] -/
+#guard_msgs in
 #rests_on_holes Demonstrandum Quod
 
-/-! What each hole of the two libraries states, as a hash of its statement and a hash of the
-statement with every declaration of the libraries that it is stated over. A hole that is
-restated changes the first; a change of a definition under a statement changes the second. -/
+/-! That the live code of a group means what the group's local description means, the hearing
+of the hearer that the compiler gives over it, and that the decision's code is the decision fold
+rest on no hole. -/
 
 /--
-info: Demonstrandum.Source.decision_code_counted: 950808156,
-  stated over 1710 declarations: 8207925634164274847
+info: 'Demonstrandum.Source.decision_code' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#hole_statements Demonstrandum.Source.decision_code_counted
-
-/-! That the live code of a group means what the group's local description means, and the
-hearing of the hearer that the compiler gives over it, rest on no hole. -/
+#print axioms Demonstrandum.Source.decision_code
 
 /--
 info: 'Quod.Datum.ResolvedDescription.program_run' depends on axioms: [propext,

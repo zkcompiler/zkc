@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Supported
 public import Demonstrandum.Source.Program.Tree
+public import Demonstrandum.Theory.Compose.Iterate
 import Demonstrandum.Bridge.Restrict
 
 /-!
@@ -19,13 +20,11 @@ computation of every role is the action's meaning, a told check holds or the dec
 
 The hearer that the compiler gives is the hearing of the description (`hearing_code`): it is
 a call of the live program of the public verifiers (`eval_hearerCode`), whose meaning is their
-run (`Quod.Datum.ResolvedDescription.program_run`), at the claim. What is owed of the
-decision is the induction that glues the steps, at the naturals of the description
-(`decision_code_counted`): the code binds values that the fold does not (the transcript of an
-arm, the state of a loop), so the two environments are related by the code's scope
-(`Quod.Datum.CodeScope`), and the loop's rounds are packed into tuples. At another count of
-naturals the code and the fold both end with a fault (`decision_code_miscounted`), so the
-decision's code and the fold are one decision at every list of naturals (`decision_code`).
+run (`Quod.Datum.ResolvedDescription.program_run`), at the claim. The induction that glues
+the steps of the decision is over the view of no role (`decision_code`): the code binds values
+that the fold does not (the transcript of an arm, the state of a loop), so the two environments
+are related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds are packed into
+tuples, which the rounds of the two are compared over (`roundsFrom_related`).
 -/
 
 namespace Demonstrandum.Source
@@ -98,6 +97,67 @@ theorem rounds_map {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m] [La
     funext state
     simp only [liftState, StateT.mk, φ_map]
   rw [key]
+
+/-! ## The interpreter's loop a round after another -/
+
+section Rounds
+
+variable {m : Type → Type} [Monad m] {σ B : Type}
+
+/-- The body at each round of a range, the state passed on, is the rounds from its first. -/
+theorem mapM_range'_eq_roundsFrom [LawfulMonad m] (body : Nat → σ → m (σ × B)) :
+    (rounds first : Nat) → (state : σ) →
+    Prod.swap <$> ((List.range' first rounds).mapM fun round =>
+        (StateT.mk fun state => Prod.swap <$> body round state : StateT σ m B)).run state =
+      roundsFrom body rounds first state
+  | 0, _, _ => by simp [roundsFrom]
+  | rounds + 1, first, state => by
+    have ih := fun next => mapM_range'_eq_roundsFrom body rounds (first + 1) next
+    simp only [List.range'_succ, List.mapM_cons, StateT.run_bind, StateT.run_mk, map_bind,
+      bind_map_left, roundsFrom, bind_pure_comp, StateT.run_map, Functor.map_map, ← ih]
+    rfl
+
+/-- The interpreter's loop is the rounds from zero, its values as a list. -/
+theorem rounds_eq_roundsFrom [LawfulMonad m] (count : Nat) (body : Nat → σ → m (σ × B))
+    (initial : σ) :
+    (fun result => (result.1, List.ofFn result.2)) <$>
+        rounds count (ι := fun _ => B) (fun round state => body round.val state) initial =
+      roundsFrom body count 0 initial := by
+  rw [rounds_eq_mapM, mapM_range'_eq_roundsFrom]
+
+/-- What follows the interpreter's loop and reads the values of its rounds as a list follows
+the rounds from zero. -/
+theorem rounds_bind [LawfulMonad m] {β : Type} (count : Nat) (body : Nat → σ → m (σ × B))
+    (initial : σ) (next : σ × List B → m β) :
+    (rounds count (ι := fun _ => B) (fun round state => body round.val state) initial >>=
+        fun result => next (result.1, List.ofFn result.2)) =
+      roundsFrom body count 0 initial >>= next := by
+  rw [← rounds_eq_roundsFrom, bind_map_left]
+
+/-- **Rounds of two bodies over related states**: where a round of one and a round of the other,
+from related states, are one whatever follows that agrees at related states, the rounds of the
+two are one whatever follows that agrees at related states. The states may be of different
+types, and so may the values of the rounds. -/
+theorem roundsFrom_related [LawfulMonad m] {τ C : Type} (related : σ → τ → Prop)
+    (one : Nat → σ → m (σ × B)) (other : Nat → τ → m (τ × C))
+    (step : ∀ (round : Nat) (state : σ) (state' : τ), related state state' →
+      ∀ {β : Type} (next : σ × B → m β) (next' : τ × C → m β),
+        (∀ out out', related out.1 out'.1 → next out = next' out') →
+        one round state >>= next = other round state' >>= next') :
+    (count first : Nat) → (state : σ) → (state' : τ) → related state state' →
+    ∀ {β : Type} (next : σ × List B → m β) (next' : τ × List C → m β),
+      (∀ out out', related out.1 out'.1 → next out = next' out') →
+      roundsFrom one count first state >>= next = roundsFrom other count first state' >>= next'
+  | 0, _, state, state', holds, _, next, next', agree => by
+    simp only [roundsFrom, pure_bind]
+    exact agree (state, []) (state', []) holds
+  | count + 1, first, state, state', holds, _, next, next', agree => by
+    simp only [roundsFrom, bind_assoc, bind_map_left]
+    exact step first state state' holds _ _ fun out out' kept =>
+      roundsFrom_related related one other step count (first + 1) out.1 out'.1 kept _ _
+        fun last last' ended => agree _ _ ended
+
+end Rounds
 
 variable {I} {Message : Type}
 
@@ -237,16 +297,17 @@ theorem decides_entry (environment : Environment I) (naturals indices : List Nat
   cases transcript <;> rfl
 
 /-- **A told check**: the decision's call of a check and its branch on the outcome is the fold's
-check: it goes on where the check holds, and fails otherwise. -/
-theorem decides_check {α : Type} (outcome : Val I.carrier) (rest : Process I α)
-    (environment : Environment I) (naturals indices : List Nat)
-    (values : List (Val I.carrier)) :
+check: it goes on, with the empty tuple that the branch gives, where the check holds, and fails
+otherwise. -/
+theorem decides_check {α : Type} (outcome : Val I.carrier)
+    (rest : Val I.carrier → Process I α) (environment : Environment I)
+    (naturals indices : List Nat) (values : List (Val I.carrier)) :
     decidingOf I
         (branchMeaning .boolean (some outcome) 2 values (fun arm values =>
           evalArm I environment naturals
             [ending .reject Core.unit, .mk [.compute Core.unit (.tuple [])] 0] arm indices
-            values) >>= fun _ => rest) =
-      decidingOf I (checked outcome >>= fun _ => rest) := by
+            values) >>= rest) =
+      decidingOf I (checked outcome >>= fun _ => rest (.tuple [])) := by
   rw [decidingOf_bind, decidingOf_bind]
   cases outcome with
   | bool holds =>
@@ -264,17 +325,6 @@ theorem decides_check {α : Type} (outcome : Val I.carrier) (rest : Process I α
         decidingOf_bind]
       rfl
   | _ => simp [branchMeaning, checked]
-
-/-- **Statements in order**, read as deciding. -/
-theorem deciding_sequence (environment : Environment I) (naturals indices : List Nat)
-    (values : List (Val I.carrier)) (statement : Statement) (rest : List Statement)
-    (result : Nat) :
-    decidingOf I
-        (evalStatements I environment naturals (statement :: rest) result indices values) =
-      decidingOf I (evalStatement I environment naturals statement indices values) >>=
-        fun value => decidingOf I
-          (evalStatements I environment naturals rest result indices (value :: values)) := by
-  rw [evalStatements_cons, decidingOf_bind]
 
 /-- **A loop**, read as deciding: the rounds of the decidings, at any number of rounds. -/
 theorem deciding_rounds {σ : Type} (count : Nat) {ι : Fin count → Type}
@@ -443,51 +493,6 @@ theorem hearing_code {Message : Type} (read : Reader I Message) {root : Resolved
     rw [hearingOfBy_bind, Hearing.map_eq_bind]
     rfl
   · cases built
-
-/-! ## Owed -/
-
-set_option warn.sorry false in
-/-- At all the naturals of a description, the decision that projection gives and the decision
-fold are one decision: read as deciding, on every claim and every transcript, each asks what the
-other asks, fails where the other fails, and gives the output that the other gives.
-
-HOLE(source.decision): an induction over the view of no role relating the scope of the
-decision's code (`Quod.Datum.CodeScope`) to the values of the fold, with the steps above: a
-read at `decides_entry`, a told check at `decides_check`, statements at `deciding_sequence`, a
-loop at `deciding_rounds` with the round's transcript as the last item, and a call through
-the slot of the linked child's decision. -/
-theorem decision_code_counted {root : ResolvedDescription} {decision : Resolved}
-    (projected : root.program? v .decide = some decision) {sizes : List Nat}
-    (sized : sizes.length = naturalsOf root) (claim transcript : Val I.carrier) :
-    decidingOf I (meaning I decision sizes [claim, transcript]) =
-      decidingOf I (linkedDecision I root sizes claim transcript) := by
-  sorry
-
-/-- **At other than the naturals of a description, neither the decision's code nor the fold
-decides**: each ends with a fault. -/
-theorem decision_code_miscounted {root : ResolvedDescription} {decision : Resolved}
-    (projected : root.program? v .decide = some decision) {sizes : List Nat}
-    (wrong : sizes.length ≠ naturalsOf root) (claim transcript : Val I.carrier) :
-    meaning I decision sizes [claim, transcript] = exit .fault ∧
-      linkedDecision I root sizes claim transcript = exit .fault := by
-  refine ⟨meaning_miscounted I _ decision ?_,
-    linkedDecision_miscounted root claim transcript wrong⟩
-  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
-  rw [ResolvedDescription.program_signature projected]
-  exact wrong
-
-/-- **The decision that projection gives and the decision fold are one decision**, at every
-list of naturals: at the naturals of the description by the induction that is owed, and at
-another count because both end with a fault. -/
-theorem decision_code {root : ResolvedDescription} {decision : Resolved}
-    (projected : root.program? v .decide = some decision) {sizes : List Nat}
-    (claim transcript : Val I.carrier) :
-    decidingOf I (meaning I decision sizes [claim, transcript]) =
-      decidingOf I (linkedDecision I root sizes claim transcript) := by
-  by_cases sized : sizes.length = naturalsOf root
-  · exact decision_code_counted projected sized claim transcript
-  · obtain ⟨code, fold⟩ := decision_code_miscounted (I := I) projected sized claim transcript
-    rw [code, fold]
 
 end
 

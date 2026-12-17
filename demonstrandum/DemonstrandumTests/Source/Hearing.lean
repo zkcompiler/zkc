@@ -19,9 +19,8 @@ evaluated bound, and a call joins the child's hearing in. Where a public computa
 no value, the hearing rejects.
 
 The hearer that the compiler gives, read as a hearing, has the ends of the hearing, transcript
-by transcript, on every path to a depth: `Demonstrandum.Source.hearing_code`, which is proved
-over the owed tie of a program to the run of its group, by evaluation at these descriptions. A
-description whose verifiers do not only hear has no hearer.
+by transcript, on every path to a depth: `Demonstrandum.Source.hearing_code`, by evaluation at
+these descriptions. A description whose verifiers do not only hear has no hearer.
 -/
 
 namespace DemonstrandumTests.Hearing
@@ -250,8 +249,7 @@ example : endsAmong fourMessages 10 (heard countedCallerLinked [] (.tuple [])) =
 
 `hearing_code` at descriptions with loops, branches and calls, by evaluation: the hearer that
 the compiler gives, read as a hearing, has the same ends as the hearing, transcript by
-transcript, on every path as deep as the fuel. The theorem rests on the owed tie of a program
-to the run of its group; these comparisons rest on nothing. -/
+transcript, on every path as deep as the fuel. -/
 
 /-- The ends of a hearing over universal values, as many steps deep as the fuel, in order: the
 transcript of each end, or none for a rejection. -/
@@ -274,7 +272,7 @@ def codeHeard (root : ResolvedDescription) (sizes : List Nat) (claim : Val I.car
   | some hearer => hearingOfBy I (decode I.carrier) (meaning I hearer sizes [claim])
   | none => .reject
 
--- The owed statement applies at the challenge, at every reader and every claim.
+-- The theorem applies at the challenge, at every reader and every claim.
 example {Message : Type} (read : Reader I Message) {hearer : Resolved}
     (found : challengeLinked.hearer? vocabulary = some hearer) (claim : Val I.carrier) :
     hearingOfBy I read (meaning I hearer [] [claim]) =

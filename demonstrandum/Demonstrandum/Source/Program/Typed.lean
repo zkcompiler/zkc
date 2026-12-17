@@ -372,14 +372,14 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     simp only [Joint.checkStep] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, final⟩ := ok_of_bind typed
+    obtain ⟨_, called, final⟩ := ok_of_bind typed
     cases final
     simp only [LayoutNode.view] at viewed
     obtain ⟨_, _, final⟩ := ok_of_bind viewed
     cases final
     refine stepsScoped_single ?_
     rw [StepScoped]
-    trivial
+    exact call_scoped called
   | .branch roles form subject results arms, allowed, indices, context, node, typed, names,
       steps, after, viewed => by
     simp only [Joint.checkStep] at typed

@@ -62,6 +62,34 @@ theorem mapM_map_except {ε α β γ : Type} (f : α → β) (g : β → Except 
   | item :: rest => by
     rw [List.map_cons, List.mapM_cons, List.mapM_cons, mapM_map_except f g rest]
 
+/-- What is made from each item of a list is at the item's position, and they are as many. -/
+theorem mapM_ok_at {ε α β : Type} {make : α → Except ε β} :
+    (items : List α) → (made : List β) → items.mapM make = .ok made →
+    made.length = items.length ∧
+      ∀ (index : Nat) (item : α), items[index]? = some item →
+        ∃ value : β, made[index]? = some value ∧ make item = .ok value
+  | [], made, mapped => by
+    cases mapped
+    exact ⟨rfl, fun index item found => by simp at found⟩
+  | first :: rest, made, mapped => by
+    rw [List.mapM_cons] at mapped
+    cases head : make first with
+    | error _ => rw [head] at mapped; cases mapped
+    | ok value =>
+      cases others : rest.mapM make with
+      | error _ => rw [head, others] at mapped; cases mapped
+      | ok values =>
+        rw [head, others] at mapped
+        cases mapped
+        obtain ⟨counted, each⟩ := mapM_ok_at rest values others
+        refine ⟨by rw [List.length_cons, List.length_cons, counted], fun index item found => ?_⟩
+        cases index with
+        | zero =>
+          rw [List.getElem?_cons_zero] at found
+          cases found
+          exact ⟨value, rfl, head⟩
+        | succ index => exact each index item found
+
 /-! ## The code's values and a group's values -/
 
 /-- The code's value at a level. -/

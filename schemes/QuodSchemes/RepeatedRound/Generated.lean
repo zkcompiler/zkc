@@ -3,6 +3,7 @@ module
 public import QuodSchemes.RepeatedRound.Loop
 public import QuodSchemes.RepeatedRound.Spec
 public import QuodLibrary.Transport.Wrapper
+public import Demonstrandum.Source.Decision.Tree
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Semantics.Checked.Reads
 public import Demonstrandum.Bridge.Restrict

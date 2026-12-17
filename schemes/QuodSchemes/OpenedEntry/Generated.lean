@@ -3,7 +3,7 @@ module
 public import QuodSchemes.OpenedEntry.Protocol
 public import QuodSchemes.OpenedEntry.Spec
 public import QuodLibrary.Tree.Goal
-public import Demonstrandum.Source.Ties
+public import Demonstrandum.Source.Decision.Tree
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Bridge.Restrict
 
