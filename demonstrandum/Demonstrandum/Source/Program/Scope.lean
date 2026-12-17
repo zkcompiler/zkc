@@ -215,7 +215,31 @@ theorem sites {scope : CodeScope} {values held wired : List (Val I.carrier)}
     Tied { scope with sites } values held wired :=
   ⟨tied.depth, tied.held, tied.wire⟩
 
+/-- The values at the start of an arm are tied whatever the call sites are. -/
+theorem arm {payload : Nat} (sites : Array CallSite)
+    (tied : Tied (if payload == 0 then scope else scope.bind) values held wired) :
+    Tied (if payload == 0 then { scope with sites := sites }
+      else ({ scope with sites := sites } : CodeScope).bind) values held wired := by
+  cases decided : payload == 0
+  · rw [decided] at tied
+    exact ⟨tied.depth, tied.held, tied.wire⟩
+  · rw [decided] at tied
+    exact ⟨tied.depth, tied.held, tied.wire⟩
+
 end Tied
+
+/-- **The values at the start of a view's code**: the code's parameters are the group's
+values, the claim first. -/
+theorem Tied.start (values : List (Val I.carrier)) :
+    Tied (CodeScope.start values.length) values.reverse values.reverse [] where
+  depth := by simp [CodeScope.start]
+  held := by
+    have all : (List.range values.length).map (atLevel values.reverse) = values.map some := by
+      apply List.ext_getElem?
+      intro position
+      by_cases within : position < values.length <;> simp [atLevel, within]
+    simp only [CodeScope.start, List.map_reverse, all]
+  wire := rfl
 
 /-! ## Positions of the code -/
 

@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Program.Means
 public import Demonstrandum.Source.Program.Scoped
+public import Demonstrandum.Source.Program.Sites
 
 /-!
 # The code of a branch
@@ -174,6 +175,7 @@ theorem branch_means {environment : Environment I} (place : LocalPlace I) (base 
       (.branch form subject amongEveryone results arms) scope = .ok (code, after))
     (tied : Tied scope values held wired)
     (armsMean : ∀ variant type bodies sites, variant.isSome = amongEveryone →
+      sites = after.sites →
       LocalBlock.programArms place.naturals.length base variant form.binds type 0 arms scope =
         .ok (bodies, sites) →
       bodies.length = arms.length ∧
@@ -196,7 +198,9 @@ theorem branch_means {environment : Environment I} (place : LocalPlace I) (base 
     · cases built
     rename_i pair armed
     obtain ⟨bodies, sites⟩ := pair
-    obtain ⟨counted, arm⟩ := armsMean _ _ bodies sites rfl armed
+    have same : sites = after.sites := by
+      rw [← (Prod.mk.inj (Except.ok.inj built)).2, unpack_sites]
+    obtain ⟨counted, arm⟩ := armsMean _ _ bodies sites rfl same armed
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj built)
     intro rest result next agree
     change evalStatements I environment _ (Statement.branch _ form chosen bodies :: _) result
@@ -232,7 +236,10 @@ theorem branch_means {environment : Environment I} (place : LocalPlace I) (base 
     · cases built
     rename_i pair armed
     obtain ⟨bodies, sites⟩ := pair
-    obtain ⟨counted, arm⟩ := armsMean _ _ bodies sites rfl armed
+    have same : sites = after.sites := by
+      rw [← (Prod.mk.inj (Except.ok.inj built)).2, unpack_sites]
+      rfl
+    obtain ⟨counted, arm⟩ := armsMean _ _ bodies sites rfl same armed
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj built)
     intro rest result next agree
     change evalStatements I environment _ (Statement.branch _ form chosen bodies :: _) result

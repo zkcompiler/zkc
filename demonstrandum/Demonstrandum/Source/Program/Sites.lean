@@ -22,6 +22,13 @@ theorem unpack_sites (level part : Nat) (types : List Ty) (scope : CodeScope) :
     (CodeScope.unpack level part types scope).2.sites = scope.sites :=
   (CodeScope.unpack_scope level part types scope).2.2
 
+/-- The site that a call adds is the site at its number among any sites that begin with those
+after the call. -/
+theorem site_of_prefix {sites : Array CallSite} {site : CallSite} {final : List CallSite}
+    (within : (sites.push site).toList <+: final) : final[sites.size]? = some site := by
+  obtain ⟨more, rfl⟩ := within
+  simp
+
 mutual
 
 /-- **A step only adds call sites**: the sites before its code are the first of those after. -/

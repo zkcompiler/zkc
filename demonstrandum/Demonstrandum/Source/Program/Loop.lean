@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Program.Means
 public import Demonstrandum.Source.Program.Scoped
+public import Demonstrandum.Source.Program.Sites
 
 /-!
 # The code of a loop
@@ -83,7 +84,7 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
     (count : sized (place.naturals ++ place.addresses) indices bound =
       sized place.naturals indices bound)
     (body : ∀ (done left : Nat) (inner last : CodeScope) (statements : List Statement)
-      (stack group : List (Val I.carrier)), inner.sites = scope.sites →
+      (stack group : List (Val I.carrier)), last.sites = after.sites →
       Local.programs place.naturals.length base steps inner = .ok (statements, last) →
       Tied inner stack group [] →
       Means environment (place.naturals ++ place.addresses) (done :: left :: indices) statements
@@ -164,7 +165,7 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
           orEnd (inScope (valuesAt inner.1 positions))) ?_).trans ?_
     · intro current tiedCurrent
       refine body done left _ last statements _ _
-        (by exact (CodeScope.unpack_scope _ _ _ _).2.2.trans (foldl_bind_sites over _))
+        (by show last.sites = (CodeScope.unpack _ _ _ _).2.sites; rw [unpack_sites]; rfl)
         stepsBuilt
         (by simpa [List.append_assoc] using tiedCurrent) _ 0 _ ?_
       intro later out tiedLast
