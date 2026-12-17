@@ -34,6 +34,12 @@ three coins a block of slots of one byte (`blockRatio`); and the tree provider's
 queries of the tree's hash and the hashes of two messages at one opening of height two, and the
 roots noted, two for each line asked and two more. So the statement of the goal at the scheme's
 assembly holds (`sound_holds`).
+
+**Where the bound says something** (`error_range`). The goal's error is below one exactly at a
+budget of no query of the tree's hash and at most nine lines, of one query and at most five
+lines, or of two queries and at most two lines; at every other budget it is above one. The
+scheme's digest is one byte, and the tree provider's loss is counted against it. The range is
+that of the stated bound and not of what a player attains.
 -/
 
 namespace QuodSchemes.OpenedEntry.Soundness
@@ -274,6 +280,65 @@ theorem stated (budget : Budget) :
         treeLoss (Digest 1) 2 1 2
           (CommitmentPackage.extractionCounts 2 (table.counts treeHashed budget)) ≤ value :=
   ⟨_, errorAt_goal budget, le_of_eq (deployed_error budget)⟩
+
+/-- The value of the goal's error at a count of lines asked and a count of queries of the tree's
+hash. -/
+noncomputable def errorOf (lines hashes : Nat) : ENNReal :=
+  ((lines : ENNReal) + 4) * (4913 / 4096 * (1 / (size : ENNReal))) +
+    ((hashes : ENNReal) + 6) * (3 * ((hashes : ENNReal) + 6) + ((lines : ENNReal) * 2 + 2)) *
+      (256 : ENNReal)⁻¹
+
+theorem errorOf_mono {lines more hashes further : Nat} (line : lines ≤ more)
+    (hash : hashes ≤ further) : errorOf lines hashes ≤ errorOf more further := by
+  unfold errorOf
+  gcongr
+
+/-- The value of the goal's error on both sides of one, at the last budgets below it and the
+first above. -/
+theorem errorOf_edges :
+    errorOf 9 0 < 1 ∧ errorOf 5 1 < 1 ∧ errorOf 2 2 < 1 ∧
+      1 < errorOf 10 0 ∧ 1 < errorOf 6 1 ∧ 1 < errorOf 3 2 ∧ 1 < errorOf 0 3 := by
+  unfold errorOf size
+  repeat' constructor
+  all_goals
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+
+/-- **The range of the error of soundness**: the goal's error has a value below one exactly at
+a budget of no query of the tree's hash and at most nine lines, of one query and at most five
+lines, or of two queries and at most two lines. At every other budget it is above one, so at
+three queries of the tree's hash the goal bounds nothing: the tree provider's loss is counted
+against a digest of one byte. The range is that of the stated bound and not of what a player
+attains. -/
+theorem error_range (budget : Budget) :
+    (∃ value, errorAt [] budget [] goal.error = some value ∧ value < 1) ↔
+      (budget hashCharge = 0 ∧ budget lineCharge ≤ 9) ∨
+        (budget hashCharge = 1 ∧ budget lineCharge ≤ 5) ∨
+        (budget hashCharge = 2 ∧ budget lineCharge ≤ 2) := by
+  obtain ⟨nine, five, two, ten, six, three, hashed⟩ := errorOf_edges
+  rw [errorAt_goal, show errorValue budget = errorOf (budget lineCharge) (budget hashCharge)
+    from rfl]
+  constructor
+  · rintro ⟨value, same, below⟩
+    cases same
+    by_contra outside
+    refine absurd below (not_lt.mpr (le_of_lt ?_))
+    by_cases large : 3 ≤ budget hashCharge
+    · exact hashed.trans_le (errorOf_mono (Nat.zero_le _) large)
+    · have cases : budget hashCharge = 0 ∨ budget hashCharge = 1 ∨ budget hashCharge = 2 := by
+        omega
+      rcases cases with none | one | both
+      · rw [none] at outside ⊢
+        exact ten.trans_le (errorOf_mono (by omega) le_rfl)
+      · rw [one] at outside ⊢
+        exact six.trans_le (errorOf_mono (by omega) le_rfl)
+      · rw [both] at outside ⊢
+        exact three.trans_le (errorOf_mono (by omega) le_rfl)
+  · rintro (⟨none, lines⟩ | ⟨one, lines⟩ | ⟨both, lines⟩)
+    · exact ⟨_, rfl, none ▸ (errorOf_mono lines le_rfl).trans_lt nine⟩
+    · exact ⟨_, rfl, one ▸ (errorOf_mono lines le_rfl).trans_lt five⟩
+    · exact ⟨_, rfl, both ▸ (errorOf_mono lines le_rfl).trans_lt two⟩
 
 /-- **The goal of soundness of the opened entry** at the registry of the assembly's deployments:
 a player that makes a false claim accepted asks the lines and the tree's hash, and wins with at
