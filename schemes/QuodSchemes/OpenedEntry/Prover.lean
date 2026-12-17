@@ -16,8 +16,8 @@ hypotheses are taken at the instance:
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
   `QuodLibrary.Tree.treeProverLaw` at the sizes of the soundness's law: one handle, one opening,
   the kinds of the hearer fixed by place with at most one commitment, formats that read nothing,
-  naturals read back, and the chunk of an opening read back, a natural reading back before any
-  bytes.
+  naturals read back, the chunk of an opening read back, a natural reading back before any
+  bytes, and the prover in hand checked code.
 - **The generated programs**: the scheme's verifier and prover are those in hand
   (`QuodSchemes.OpenedEntry.Generated.generated`, `QuodSchemes.OpenedEntry.Generated.proved`), and
   the calling convention of the prover holds (`QuodSchemes.OpenedEntry.Generated.proverInputs`).
@@ -330,6 +330,7 @@ theorem proverLaw :
     (by decide +kernel) [] rfl .bool rfl (claimSlot := .bool) (witnessType := vector)
     (by rw [speaker_written]; rfl) witnessType rfl (handlesAtMost 0) canonical nat_readsBack
     (opened_readsBack L.formats 0 1 .nat _ Quod.Datum.Bytes.readNatural_writeNatural)
+    (by decide +kernel)
 
 /-- The error of completeness is zero at every budget. -/
 theorem errorAt_complete (budget : Budget) :

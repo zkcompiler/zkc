@@ -366,6 +366,7 @@ example
     rfl [] 0 1 1 stage hearer decision speaker pair item 2 (by decide) inHand proveInHand
     (Option.some_get _).symm (Option.some_get _).symm inHand_checked inHand_stopFree [] rfl stated
     rfl rfl witnessType rfl handlesAtMost (canonical false) (readsItems false) readsOpenings
+    (by decide +kernel)
 
 /-- **The law of the prover's code does not hold** at the format that reads only where nothing
 follows: the law gives that every outcome of the honest run accepts where the compiled
