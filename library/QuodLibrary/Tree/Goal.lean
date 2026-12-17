@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Tree.Compiled
 public import Demonstrandum.Bridge.Deployed
 public import Demonstrandum.Theory.Provider.Extracting
+public import Demonstrandum.Theory.Provider.TreeBound
 
 /-!
 # The goal of soundness of a scheme deployed at the tree provider over the line
@@ -30,7 +31,8 @@ is computed (`treeDeployed_error`): the evidence's error at the counts of the pl
 extracting route builds, and the tree provider's loss at the counts of its game.
 
 The goal (`treeGoal`) takes the law, the author's evidence and a value of the goal's error at
-least that error; it rests on the bound of the provider's game.
+least that error; the bound of the provider's game, which it reads, is proved, so it rests on no
+hole.
 -/
 
 namespace QuodLibrary.Tree

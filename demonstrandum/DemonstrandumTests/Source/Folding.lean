@@ -3,7 +3,7 @@ module
 import Demonstrandum.Source.Heard
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Coins
-import Demonstrandum.Theory.Provider.Tree
+import Demonstrandum.Theory.Provider.TreeBound
 import Demonstrandum.Theory.Provider.Extracting
 import Demonstrandum.Bridge.Deployed
 import DemonstrandumTests.Support.Folding

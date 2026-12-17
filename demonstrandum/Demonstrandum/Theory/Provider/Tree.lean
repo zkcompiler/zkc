@@ -2,8 +2,6 @@ module
 
 public import Demonstrandum.Theory.Provider.Compile
 public import Demonstrandum.Theory.Provider.Opens
-import Demonstrandum.Theory.Compose.Seq
-import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # The provider of a binary hash tree
@@ -31,10 +29,11 @@ the bound (`treeOpenings`). Its law holds (`Provider.tree_opens`): lists of valu
 end at the lists said one after another (`hearEach_advance`, in
 `Demonstrandum.Theory.Provider.Opens`).
 
-The provider's theorem (`Provider.treeTheorem`) is a route from its game at one opening to no
-problem, with a loss in the player's budget (`treeLoss`) under the hash drawn as it is asked.
-Its depth is bounded only at the labels that are opened at all: a label with no opening is not
-checked, so a layout may give a label as deep a tree as its length needs.
+The provider's theorem (`Provider.treeTheorem`, in `Demonstrandum.Theory.Provider.TreeBound`) is
+a route from its game at one opening to no problem, with a loss in the player's budget
+(`treeLoss`) under the hash drawn as it is asked. Its depth is bounded only at the labels that
+are opened at all: a label with no opening is not checked, so a layout may give a label as deep
+a tree as its length needs.
 A path verified against a root agrees with the tree extracted at the declaration of the root
 unless two entries of the log collide, or a draw of the hash gives a digest already noted: a
 root declared, or a child of a node hashed before (`TreeKept`).
@@ -43,8 +42,7 @@ The opening phase hears at most the bound of each label at each commitment, so a
 compiled at the provider hears at most its own values and that many openings of each handle
 that it heard (`Provider.tree_compile_heardAtMost`).
 
-SKELETON: real for the provider, its law, the loss, the invariant and the theorem's route. The
-bound of the provider's game is the hole `provider.tree`.
+SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -689,46 +687,6 @@ noncomputable def treePotential [Fintype Digest] (state : TreeState Leaf Digest 
     ENNReal :=
   ((state.2.1.length * (3 * state.2.1.length + state.2.2.length) : Nat) : ENNReal) /
     Fintype.card Digest
-
-variable [DecidableEq Leaf] [DecidableEq Digest] [DecidableEq Plain] [DecidableEq Label]
-  [Inhabited Leaf] [Fintype Digest] [SampleableType Digest]
-  {CoinType : Type} {Coin : CoinType → Type} [∀ type, SampleableType (Coin type)]
-
-set_option warn.sorry false in
-/-- **The bound of the tree provider's game.** At one opening, under the hash drawn as it is
-asked, with at most `width` queries of each label and depth at most `height` at each label that
-is opened at all, the player's advantage is at most the loss in its budget. A label with no
-opening is not checked, so its depth costs nothing.
-
-HOLE(provider.tree): the potential argument of the binding of a commitment package, over the
-state of the hash, with the invariant `TreeKept` and the potential `treePotential`. Each query
-of the player and of the check drawn afresh keeps the invariant unless its digest is one of at
-most `3 * asked + noted`; a query answered from the cache, a declaration and the note of the
-commitments given keep it. Where it holds at the end, every query of a path that the check
-verified against a root answers a digest of a node of the root's log, so it is in that log, and
-the leaf that the table answers is the leaf extracted there. -/
-theorem Provider.tree_bounded (format : OpeningFormat Plain Leaf Digest)
-    (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
-    (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
-    (narrow : ∀ label, most label ≤ width)
-    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
-    ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).game Context most
-      messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest)).bounded
-      (treeLoss Digest messages width height) :=
-  sorry
-
-/-- **The tree provider's theorem.** At one opening, under the hash drawn as it is asked, a
-route from its game to no problem, with the loss in the player's budget. -/
-noncomputable def Provider.treeTheorem (format : OpeningFormat Plain Leaf Digest)
-    (layout : TreeLayout Label Position Reply Leaf) (Context : Type) [DecidableEq Context]
-    (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
-    (narrow : ∀ label, most label ≤ width)
-    (shallow : ∀ label, 0 < most label → layout.depth label ≤ height) :
-    ProviderTheorem (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)) Context
-      most messages 1 drawing (TreeHash Leaf Digest).randomOracle ∅ (treeClasses Leaf Digest) where
-  problems := []
-  route := Route.ofBounded
-    (Provider.tree_bounded format layout Context most messages drawing width height narrow shallow)
 
 end Theorem
 

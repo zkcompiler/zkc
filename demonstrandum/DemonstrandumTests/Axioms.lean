@@ -46,6 +46,9 @@ import Demonstrandum.Theory.Provider.Split.Held
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
+import Demonstrandum.Theory.Provider.TreeBound
+import Demonstrandum.Theory.Provider.TreeKept
+import Demonstrandum.Theory.Provider.TreePaths
 import Demonstrandum.Theory.Provider.Blocks
 import Demonstrandum.Theory.Provider.Ideal
 import Demonstrandum.Theory.Provider.TreeServing
@@ -267,9 +270,9 @@ world's table rightly (`Model.total_of_stopFree`) over it.
 The list is the holes of the two libraries and what is over them. The
 bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
 (`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
-no hole. One is the bound of the game of the provider of a binary hash tree at
-one opening (`Provider.tree_bounded`), with the provider's theorem over it. Two are about
-projection: that the decision of a description,
+no hole. The bound of the game of the provider of a binary hash tree at one opening
+(`Provider.tree_bounded`) is proved, and the provider's theorem over it rests on no hole. Two
+are about projection: that the decision of a description,
 a fold of the view of no role, is the meaning of the code that projection gives, at the
 naturals of the description (`decision_code_counted`), with the statement at every list of
 naturals over it (`decision_code`), and that the
@@ -281,9 +284,7 @@ here.
 -/
 
 /--
-info: [Demonstrandum.Provider.treeTheorem,
- Demonstrandum.Provider.tree_bounded,
- Demonstrandum.Source.decision_code,
+info: [Demonstrandum.Source.decision_code,
  Demonstrandum.Source.decision_code_counted,
  Demonstrandum.Source.hearing_code,
  Quod.Datum.ResolvedDescription.program_run]
@@ -296,16 +297,33 @@ statement with every declaration of the libraries that it is stated over. A hole
 restated changes the first; a change of a definition under a statement changes the second. -/
 
 /--
-info: Demonstrandum.Provider.tree_bounded: 2724281387,
-  stated over 185 declarations: 14776602449068394023
-Demonstrandum.Source.decision_code_counted: 950808156,
+info: Demonstrandum.Source.decision_code_counted: 950808156,
   stated over 1710 declarations: 8207925634164274847
 Quod.Datum.ResolvedDescription.program_run: 3754602035,
   stated over 1670 declarations: 13751444653863788160
 -/
 #guard_msgs (whitespace := lax) in
-#hole_statements Demonstrandum.Provider.tree_bounded
-  Demonstrandum.Source.decision_code_counted Quod.Datum.ResolvedDescription.program_run
+#hole_statements Demonstrandum.Source.decision_code_counted
+  Quod.Datum.ResolvedDescription.program_run
+
+/-! The bound of the game of the provider of a binary hash tree at one opening, and the
+provider's theorem over it, rest on no hole. -/
+
+/--
+info: 'Demonstrandum.Provider.tree_bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Provider.tree_bounded
+
+/--
+info: 'Demonstrandum.Provider.treeTheorem' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Provider.treeTheorem
 
 /-! The entry at a table of two services, the line's hash and the hash of a provider's primitive,
 and the search game there that no player wins, rest on no hole. -/

@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Tree
+public import Demonstrandum.Theory.Provider.TreeBound
 public import Demonstrandum.Theory.Provider.Extracting
 public import Demonstrandum.Theory.Provider.Ideal
 public import DemonstrandumTests.Theory.Provider
