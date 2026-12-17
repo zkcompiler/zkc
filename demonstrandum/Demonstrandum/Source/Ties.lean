@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Source.Supported
+public import Demonstrandum.Source.Program.Means
 import Demonstrandum.Bridge.Restrict
 
 /-!
