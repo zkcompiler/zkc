@@ -3,6 +3,9 @@ module
 public import QuodLibrary.Tree.Compiled
 public import Demonstrandum.Bridge.Speaker
 public import Demonstrandum.Theory.Provider.Complete
+import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Types.Size
+import Quod.Bytes.Natural.Laws
 
 /-!
 # The law of the prover's code at the tree provider
@@ -70,7 +73,13 @@ SKELETON: the law at the prover and the verifier that the reader gives is a hole
 It is stated where the two services are as in the law of the tree's code, the verifier is checked
 and cannot stop, the speaking group takes the claim and one witness, the stage's interaction at
 names hears at most as many commitments as the code keeps handles, the formats at the profile
-accept nothing but what they write and the format of an item reads back what it writes. What the
+accept nothing but what they write, the format of an item reads back what it writes, and the
+chunk of an opening, as the prover's code writes it, reads back what it writes. The last is a
+condition of its own: in the chunk the item stands before the digests of the siblings, and a
+format of the item that reads back only where nothing follows meets every other condition while
+the honest run refuses (the tests carry it); a format of the item that reads back before any
+bytes gives it (`opened_readsBack`). The conditions exclude that failure; that they suffice is
+what the hole owes. What the
 hole owes is in its marker: the speaking group's run under the commitment with the cells of the
 line that it asks, the decision's run under the record with the openings said, and the verifier's
 run.
@@ -331,6 +340,98 @@ public section
 
 variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 
+/-! ## The chunk of an opening -/
+
+/-- A sequence is read back from its bytes, followed by any bytes, where each of its items
+is. -/
+theorem sequence_readsBefore {carrier : Carriers} (formats : Formats carrier) (profile : Nat)
+    {length : Nat} {item : Fin length → GroundTy}
+    (each : ∀ position (value : El carrier (item position)) (rest : List UInt8),
+      readValue formats profile (item position)
+        (writeValue formats profile (item position) value ++ rest) = some (value, rest)) :
+    ∀ (value : El carrier (.sequence length item)) (rest : List UInt8),
+      readValue formats profile (.sequence length item)
+        (writeValue formats profile (.sequence length item) value ++ rest) =
+          some (value, rest) := by
+  intro value rest
+  let written := List.ofFn fun position =>
+    writeValue formats profile (item position) (value position)
+  have whole := collect_reads (fun position => readValue formats profile (item position))
+    value (fun index => (written.drop index).flatten ++ rest) (fun position => by
+      have split : written.drop position.val =
+          writeValue formats profile (item position) (value position) ::
+            written.drop (position.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simp [written])]
+        simp [written]
+      simp only [split, List.flatten_cons, List.append_assoc]
+      exact each position (value position) _)
+  simp only [List.drop_zero, written] at whole
+  rw [List.drop_eq_nil_of_le (by simp)] at whole
+  rw [writeValue, readValue]
+  exact whole
+
+/-- A digest is read back from its bytes, followed by any bytes, under every formats: it is a
+sequence of bounded naturals, which no format of a primitive type reads. -/
+theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
+    (profile width : Nat) :
+    ∀ (value : El carrier (digestType width)) (rest : List UInt8),
+      readValue formats profile (digestType width)
+        (writeValue formats profile (digestType width) value ++ rest) = some (value, rest) := by
+  simp only [digestType, QuodLibrary.Tree.digest, Ty.eval]
+  refine sequence_readsBefore formats profile fun _ byte rest => ?_
+  simp only [writeValue, readValue, Quod.Datum.Bytes.readNatural_writeNatural, byte.isLt,
+    dite_true]
+  rfl
+
+/-- A position, an item and what follows them, said as one chunk, read back what they write
+where the item is read back before any bytes and what follows reads back what it writes. -/
+theorem placed_readsBack {carrier : Carriers} (formats : Formats carrier) (profile : Nat)
+    (item following : GroundTy)
+    (before : ∀ value rest, readValue formats profile item
+      (writeValue formats profile item value ++ rest) = some (value, rest))
+    (after : ∀ value, readValue formats profile following
+      (writeValue formats profile following value) = some (value, [])) :
+    ∀ placed, readValue formats profile (.tuple [.nat, item, following])
+      (writeValue formats profile (.tuple [.nat, item, following]) placed) =
+        some (placed, []) := by
+  rintro ⟨position, value, last, ⟨⟩⟩
+  change Nat at position
+  simp only [writeValue, readValue, writeAll, readAll, List.append_nil,
+    Quod.Datum.Bytes.readNatural_writeNatural, before value, after last]
+  rfl
+
+/-- The type of an opening heard, evaluated: the position, the item and the digests of the
+siblings. -/
+theorem openedType_eval (width : Nat) (item : Ty) (depth : Nat) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) :
+    (openedType width item depth).eval naturals families [] =
+      .tuple [.nat, item.eval naturals families [], .sequence depth fun _ => digestType width] := by
+  simp only [openedType, openingType, siblingsType, digestType, QuodLibrary.Tree.digest,
+    Ty.eval, Ty.evalAll, Size.eval_literal]
+  rw [Size.eval_literal, Size.eval_literal]
+  congr 5
+  funext position
+  rw [Size.eval_literal]
+
+/-- **The chunk of an opening reads back what it writes** where the format of its item reads
+back what it writes before any bytes. In the chunk the item stands before the digests of the
+siblings, so a format of the item that reads back only where nothing follows does not give
+this: the tests carry such a format, at which the honest run of the prover and the verifier in
+hand refuses. -/
+theorem opened_readsBack {carrier : Carriers} (formats : Formats carrier) (profile width : Nat)
+    (item : Ty) (depth : Nat)
+    (before : ∀ value rest, readValue formats profile (item.eval [] [] [])
+      (writeValue formats profile (item.eval [] [] []) value ++ rest) = some (value, rest)) :
+    ∀ opening, readValue formats profile ((openedType width item depth).eval [] [] [])
+      (writeValue formats profile ((openedType width item depth).eval [] [] []) opening) =
+        some (opening, []) := by
+  rw [openedType_eval]
+  refine placed_readsBack formats profile _ _ before fun siblings => ?_
+  have whole := sequence_readsBefore formats profile
+    (fun _ => digest_readsBefore formats profile width) siblings []
+  rw [List.append_nil] at whole
+  exact whole
+
 set_option warn.sorry false in
 /-- **The law of the prover's code at the prover and the verifier that the reader gives.** At a
 view of an assembly whose first service is the line's hash at the deployment's sizes, supplied by
@@ -339,10 +440,11 @@ item and a length; where the tree's reader gives a verifier of the stage's heare
 that is checked and cannot stop, and a prover of them and a speaking group that takes the claim
 and a witness, at naturals of the stage's count, its claim's type and the witness's type; where
 the stage's interaction at names hears at most as many commitments as the commitment and the
-receipt keep handles; where the formats at the profile accept nothing but what they write; and
-where the format of an item at the profile reads back what it writes: the prover and the verifier
-in hand obey the law of the prover's code, at the root of the verifier's line, the kind's label,
-its length and openings, and the stage's roles.
+receipt keep handles; where the formats at the profile accept nothing but what they write; where
+the format of an item at the profile reads back what it writes; and where the chunk of an opening
+at the kind's depth, as the prover's code writes it, reads back what it writes: the prover and
+the verifier in hand obey the law of the prover's code, at the root of the verifier's line, the
+kind's label, its length and openings, and the stage's roles.
 
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
 its handle itself, and at a decision that makes a handle or provides the kind's query itself,
@@ -373,7 +475,7 @@ from the vector kept, as the compiled prover's queries (`Provider.recorded`) rea
 positions recorded at a root are the first `openings` positions asked of it, and the openings said
 are those of the theory's prover (`Provider.respond`, `openedPositions`) written as the code
 writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
-code (`readOpening`), the item's format reading back what it writes.
+code (`readOpening`), the chunk of an opening reading back what it writes.
 
 The verifier's run: the hearing under the receipt hears what the prover said, draws the same
 coins at the same cells of the line, so it asks no cell that the prover did not, and its verdict
@@ -417,7 +519,11 @@ theorem treeProverLaw
     (canonical : a.library.interpretation.formats.canonical profile)
     (readsItems : ∀ value, readValue a.library.interpretation.formats profile (item.eval [] [] [])
       (writeValue a.library.interpretation.formats profile (item.eval [] [] []) value) =
-        some (value, [])) :
+        some (value, []))
+    (readsOpenings : ∀ opening, readValue a.library.interpretation.formats profile
+      ((openedType width item (depthOf length)).eval [] [] [])
+      (writeValue a.library.interpretation.formats profile
+        ((openedType width item (depthOf length)).eval [] [] []) opening) = some (opening, [])) :
     TreeProverLaw a (providerRoot purpose profile lineWidth lineCapacity width handles openings
         signature hearer decision kind item length)
       profile ⟨kind.key, [], []⟩ length openings signature.roles.length hearer decision speaker

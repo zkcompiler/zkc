@@ -71,8 +71,8 @@ with every declaration of the libraries that it is stated over. -/
 /--
 info: QuodLibrary.Tree.treeCodeLaw: 3308516808,
   stated over 2149 declarations: 6649333596534798514
-QuodLibrary.Tree.treeProverLaw: 2247074209,
-  stated over 2171 declarations: 16456284987530939721
+QuodLibrary.Tree.treeProverLaw: 2487480194,
+  stated over 2171 declarations: 5679959883071852422
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Tree.treeCodeLaw QuodLibrary.Tree.treeProverLaw

@@ -4,6 +4,7 @@ public import QuodSchemes.OpenedEntry.Completeness
 public import QuodLibrary.Tree.Complete
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Equality
+import Quod.Bytes.Natural.Laws
 
 /-!
 # An entry opened: completeness through the tree provider
@@ -14,8 +15,9 @@ hypotheses are taken at the instance:
 
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
   `QuodLibrary.Tree.treeProverLaw` at the sizes of the soundness's law: one handle, one opening,
-  the kinds of the hearer fixed by place with at most one commitment, formats that read nothing and
-  naturals read back.
+  the kinds of the hearer fixed by place with at most one commitment, formats that read nothing,
+  naturals read back, and the chunk of an opening read back, a natural reading back before any
+  bytes.
 - **The generated programs**: the scheme's verifier and prover are those in hand
   (`QuodSchemes.OpenedEntry.Generated.generated`, `QuodSchemes.OpenedEntry.Generated.proved`), and
   the calling convention of the prover holds (`QuodSchemes.OpenedEntry.Generated.proverInputs`).
@@ -327,6 +329,7 @@ theorem proverLaw :
     verifierCode proverCode verifierCode_inHand proverCode_inHand (by decide +kernel)
     (by decide +kernel) [] rfl .bool rfl (claimSlot := .bool) (witnessType := vector)
     (by rw [speaker_written]; rfl) witnessType rfl (handlesAtMost 0) canonical nat_readsBack
+    (opened_readsBack L.formats 0 1 .nat _ Quod.Datum.Bytes.readNatural_writeNatural)
 
 /-- The error of completeness is zero at every budget. -/
 theorem errorAt_complete (budget : Budget) :
