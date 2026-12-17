@@ -388,6 +388,33 @@ theorem knows_at_table :
     (lineSlots table _ (slotsWithin table))
   rwa [show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio] at bound
 
+/-- **The range of the bound of knowledge**: the bound at the scheme's table is below one exactly
+at a budget of no cell asked, and above one from one cell on. The error of a block is three in
+four and one in a thousand and twenty-four at the scheme's length and size, so the bound says
+something of a player that asks nothing only. The range is that of the stated bound and not of
+what a player attains. -/
+theorem knows_range (asked : Nat) :
+    ((asked + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) < 1 ↔ asked = 0 := by
+  have none : ((0 + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) < 1 := by
+    unfold knowledgeError length size
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul,
+      ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_div, ENNReal.toReal_inv]
+  have one : 1 < ((1 + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
+    unfold knowledgeError length size
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul,
+      ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_div, ENNReal.toReal_inv]
+  constructor
+  · intro below
+    by_contra positive
+    have more : 1 + 1 ≤ asked + 1 := by omega
+    exact absurd below (not_lt.mpr (one.le.trans (mul_le_mul' (Nat.cast_le.mpr more) le_rfl)))
+  · rintro rfl
+    exact none
+
 end
 
 end QuodSchemes.OpenedEntry.Knowledge
