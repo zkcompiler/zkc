@@ -49,8 +49,12 @@ an oracle handler as a parameter.
    the assembly's own, read off the records of its units: the statement
    layer's readers, of the transcript and of the channel, first, and then the
    readers that its units supply, unit by unit (the line's unit supplies the
-   reader of the line). A request of names fixes the units, so two assemblies of
-   the same names read deployments alike; a statement at an assembly names no
+   reader of the line). A request of names fixes the units within one assembly.
+   The readers belong to the assembly and not to the request: of the readers
+   that apply to a deployment the first is taken, so two assemblies that resolve
+   the same names can read a deployment differently, where their units hold
+   other readers or the same readers in another order, and a statement is about
+   the assembly at which it is made. A statement at an assembly names no
    registry of deployments, and a unit cannot change what the statement layer's
    readers read.
 4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)

@@ -11,9 +11,11 @@ The root that the wrapper computes from what it links (`lineRoot`, in
 (`Demonstrandum.Public`, `linePublic`): its fields are the fields of the specification, and the
 frame of a field is the frame of a chunk (`lineRoot_bytes`). So two purposes of one verifier
 give two roots (`lineRoot_purpose`), and two decisions give two roots (`lineRoot_decision`):
-the canonical bytes of code in hand are read back, so they tell any two pieces of code apart. A
-private edit of a description leaves the programs that the wrapper links equal, and so the root
-equal.
+the canonical bytes of code in hand are read back, so they tell any two pieces of code apart. An
+edit of the private statements of a description alone leaves the programs that the wrapper
+links equal, and so the root equal. An edit that also adds a declaration to the vocabulary of
+the description does not: the linked programs carry that vocabulary, so the root changes though
+no public statement did.
 
 SKELETON: real.
 -/

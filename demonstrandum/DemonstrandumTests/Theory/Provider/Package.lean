@@ -1,15 +1,16 @@
 module
 
-public import Demonstrandum.Theory.Provider.Package
+public import Demonstrandum.Theory.Provider.Extracting
 public import DemonstrandumTests.Theory.Provider.Compile
 public import DemonstrandumTests.Theory.Binding
 
 /-!
 The provider of the package of the tests of commitments, deployed with no hole of its own.
 
-Its transfer (`Provider.packageTransfer`) is the route of the package carried, and its theorem
-(`Provider.packageTheorem`) carries its game at one opening to the game of the package, which
-the package's bound discharges (`DemonstrandumTests.Theory.Binding.binds`). With the author's
+Its transfer (`Provider.packageTransfer`) is the transfer of a provider all of whose labels
+extract, at it, and its theorem (`Provider.packageTheorem`) carries its game at one opening to
+the game of the package, which the package's bound discharges
+(`DemonstrandumTests.Theory.Binding.binds`). With the author's
 evidence as a bound of the ideal game, the deployed route of the non-interactive game has no
 target: a bound of the argument, from the bound of the package and the evidence alone.
 
@@ -37,8 +38,8 @@ theorem packageHeardTwo (claim : Nat) :
   rw [same]
   exact heardTwo claim
 
-/-- The transfer of the provider at the interaction of the tests: the route of the package,
-carried. -/
+/-- The transfer of the provider at the interaction of the tests: every label of it extracts,
+and its opening phase hears its one value first. -/
 noncomputable def transfer {Bytes : Type} [DecidableEq Bytes]
     (line : Line Nat (Heard (List Nat) Nat Byte) Bytes) (drawing : Drawing Unit fun _ => Bool)
     (valid : Nat → Prop) :
@@ -88,17 +89,6 @@ example : onceOpened 1 [[7, 9]] = some [7, 9] := rfl
 example : onceOpened 0 ([] : List (List Nat)) = none := rfl
 example : onceOpened 2 [[7, 9], [7, 9]] = none := rfl
 example : onceOpened 1 [[7, 9], [1]] = none := rfl
-
--- The built player gives the claim and the values before the opening as the context, the
--- commitment heard, and the opening as the one value opened.
-example : packageOutput 2 ((9, [.oracle 2 (3 : Fin 256), .plain [7, 9]], ()) :
-      Nat × List (Heard (List Nat) Nat Byte) × Unit) =
-    (((9, [.oracle 2 3]), [⟨2, 3⟩], 1), [[7, 9]], ()) := rfl
-
--- Where the last of the first values is a commitment, there is no opening.
-example : packageOutput 1 ((9, [.oracle 2 (3 : Fin 256), .plain [7, 9]], ()) :
-      Nat × List (Heard (List Nat) Nat Byte) × Unit) =
-    (((9, []), [], 0), [], ()) := rfl
 
 end
 

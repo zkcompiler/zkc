@@ -5,10 +5,9 @@ public import DemonstrandumTests.Theory.Provider.Package
 public import DemonstrandumTests.Theory.Provider
 
 /-!
-The transfer of a provider all of whose labels extract, at the provider of the package of the
-tests of commitments and at the hash provider at the point shape.
+The transfer of a provider all of whose labels extract, at the hash provider at the point shape.
 
-At the provider of the package, the transfer has the type of the package's transfer
+The transfer at the provider of the package of the tests of commitments is the package's
 (`DemonstrandumTests.Theory.Provider.Package.transfer`): its opening phase hears one value
 before any coin, and the interaction compiled at it hears at most two values. At the hash
 provider, whose opening phase hears the vectors of the commitments, the transfer is a term, and
@@ -33,25 +32,6 @@ open DemonstrandumTests.Theory.Commitment DemonstrandumTests.Theory.Provider.Com
 open DemonstrandumTests.Theory.Provider.Package DemonstrandumTests.Theory.Provider
 
 @[expose] public section
-
-/-! ## The provider of the package -/
-
-/-- The opening phase of the provider of the package hears its one value first. -/
-theorem packageHearsFirst (handles : Handles Nat Byte) :
-    (packageProvider.opening handles fun _ => 1).HearsFirst :=
-  trivial
-
-/-- The transfer of a provider all of whose labels extract, at the provider of the package: of
-the type of the package's transfer. -/
-noncomputable def packageExtractingTransfer {Bytes : Type} [DecidableEq Bytes]
-    (line : Line Nat (Heard (List Nat) Nat Byte) Bytes) (drawing : Drawing Unit fun _ => Bool)
-    (valid : Nat → Prop) :
-    Route (packageProvider.nonInteractive (fun _ => 1) names line drawing drawn ∅
-        Binding.classes valid)
-      [packageProvider.ideal names drawing valid,
-        packageProvider.game Context (fun _ => 1) 2 1 drawing drawn ∅ Binding.classes] :=
-  packageProvider.extractingTransfer package.extract (fun _ => rfl) names (fun _ => 1) 2
-    packageHeardTwo packageHearsFirst line drawing drawn ∅ Binding.classes valid
 
 /-! ## The hash provider -/
 
