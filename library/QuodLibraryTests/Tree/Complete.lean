@@ -11,8 +11,9 @@ The law of the prover's code at the prover and the verifier that the reader give
 with a speaking group that says the witness and hears the coin; and beside it, the prover in hand
 run on a vector under fixed functions, whose proof the verifier in hand accepts. The controls of
 the law are the evaluated attacks of `QuodLibraryTests.Tree.Speaks`, the cells of the runs of
-`QuodLibraryTests.Tree.Cells` and the format of an item that the chunk of an opening does not
-read back (`QuodLibraryTests.Tree.OpeningFormat`). The goal of completeness from the law, with
+`QuodLibraryTests.Tree.Cells`, the format of an item that the chunk of an opening does not
+read back (`QuodLibraryTests.Tree.OpeningFormat`) and the prover in hand that is not checked code
+(`QuodLibraryTests.Tree.UncheckedProver`). The goal of completeness from the law, with
 every hypothesis discharged, is at the scheme of the opened entry
 (`QuodSchemes.OpenedEntry.Prover`). -/
 
@@ -83,6 +84,7 @@ theorem pairProverLaw :
     inHand_some proveInHand_some (by decide +kernel) (by decide +kernel) [] rfl _ rfl rfl _ rfl
     hearer_handlesAtMost unwritten_canonical nat_readsBack
     (opened_readsBack L.formats 0 1 .nat _ Quod.Datum.Bytes.readNatural_writeNatural)
+    (by decide +kernel)
 
 end
 

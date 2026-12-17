@@ -73,13 +73,17 @@ SKELETON: the law at the prover and the verifier that the reader gives is a hole
 It is stated where the two services are as in the law of the tree's code, the verifier is checked
 and cannot stop, the speaking group takes the claim and one witness, the stage's interaction at
 names hears at most as many commitments as the code keeps handles, the formats at the profile
-accept nothing but what they write, the format of an item reads back what it writes, and the
-chunk of an opening, as the prover's code writes it, reads back what it writes. The last is a
-condition of its own: in the chunk the item stands before the digests of the siblings, and a
-format of the item that reads back only where nothing follows meets every other condition while
-the honest run refuses (the tests carry it); a format of the item that reads back before any
-bytes gives it (`opened_readsBack`). The conditions exclude that failure; that they suffice is
-what the hole owes. What the
+accept nothing but what they write, the format of an item reads back what it writes, the
+chunk of an opening, as the prover's code writes it, reads back what it writes, and the prover in
+hand is checked code. The condition on the chunk is one of its own: in the chunk the item stands
+before the digests of the siblings, and a format of the item that reads back only where nothing
+follows meets every other condition while the honest run refuses (the tests carry it); a format
+of the item that reads back before any bytes gives it (`opened_readsBack`). So is the check of
+the prover in hand: a checked speaking group that sends a payload of another kind meets every
+other condition, the wrapper around it is not checked code, and the honest run leaves a stored
+message that no pair of caches holds (the tests carry it); the generated prover of a goal of
+completeness that a model covers is checked code (`Model.prover_checked_of_covered`). The
+conditions exclude those failures; that they suffice is what the hole owes. What the
 hole owes is in its marker: the speaking group's run under the commitment with the cells of the
 line that it asks, the decision's run under the record with the openings said, and the verifier's
 run.
@@ -413,10 +417,17 @@ that is checked and cannot stop, and a prover of them and a speaking group that 
 and a witness, at naturals of the stage's count, its claim's type and the witness's type; where
 the stage's interaction at names hears at most as many commitments as the commitment and the
 receipt keep handles; where the formats at the profile accept nothing but what they write; where
-the format of an item at the profile reads back what it writes; and where the chunk of an opening
-at the kind's depth, as the prover's code writes it, reads back what it writes: the prover and
-the verifier in hand obey the law of the prover's code, at the root of the verifier's line, the
-kind's label, its length and openings, and the stage's roles.
+the format of an item at the profile reads back what it writes; where the chunk of an opening
+at the kind's depth, as the prover's code writes it, reads back what it writes; and where the
+prover in hand is checked code: the prover and the verifier in hand obey the law of the prover's
+code, at the root of the verifier's line, the kind's label, its length and openings, and the
+stage's roles.
+
+The prover in hand is the wrapper around the speaking group's program, and the check of the
+speaking group alone does not check it: a speaking group may perform an operation that the
+wrapper answers with no package, the `send` of another kind, and the honest run then leaves a
+stored message that no pair of caches holds. A goal of completeness that a model covers runs a
+prover that is checked code, so the condition holds wherever such a goal is stated.
 
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
 its handle itself, and at a decision that makes a handle or provides the kind's query itself,
@@ -495,7 +506,8 @@ theorem treeProverLaw
     (readsOpenings : ∀ opening, readValue a.library.interpretation.formats profile
       ((openedType width item (depthOf length)).eval [] [] [])
       (writeValue a.library.interpretation.formats profile
-        ((openedType width item (depthOf length)).eval [] [] []) opening) = some (opening, [])) :
+        ((openedType width item (depthOf length)).eval [] [] []) opening) = some (opening, []))
+    (checkedProver : prove.checked v = true) :
     TreeProverLaw a (providerRoot purpose profile lineWidth lineCapacity width handles openings
         signature hearer decision kind item length)
       profile ⟨kind.key, [], []⟩ length openings signature.roles.length hearer decision speaker
