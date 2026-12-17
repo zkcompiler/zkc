@@ -181,7 +181,7 @@ def providerReader (lineWidth lineCapacity width handles openings : Nat) : Deplo
               signature hearer decision speaker kind shape.1 shape.2
       else none
     | _ => none
-  decodes := fun _ type => lineSupports lineWidth type
+  decodes := fun _ type => coinReduces lineWidth type
   serves := fun deployment kind =>
     providerReads lineWidth lineCapacity deployment && (vectorKind? kind).isSome
 

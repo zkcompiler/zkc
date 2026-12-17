@@ -10,19 +10,25 @@ import Demonstrandum.Semantics.Steps
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the repeated round. The statement of its goal of soundness at its assembly,
-at every count of rounds and every top value whose bits fit a slot of one byte, is the scheme's
+at every count of rounds and every top value whose size a slot of one byte reduces to, is the
+scheme's
 (`QuodSchemes.RepeatedRound.Soundness.sound_holds`), and the admission and the coverage there are
 its installation's (`QuodSchemes.RepeatedRound.Installation`); here the kernel decides them at
 naturals that are numbers, at the size four, a power of two, and the size three, as the
-installation's proofs at variables say. At the edge of the size, the top value 255 is admitted
-and 256, whose coin takes two bytes, is not; a size of a bare natural does not check
+installation's proofs at variables say. At the edges of the rule of reduction, the sizes 16, 32
+and 256 are admitted, the first as a size up to sixteen and the others as divisors of 256, and
+the sizes 17, 255 and 257 are not; a size of a bare natural does not check
 (`QuodSchemesTests.RepeatedRound.Shared`).
 
-The bound is not slack: at one round, a player that says the value `0` has the false claim
-accepted exactly where the coin is `0`, which is one in the size, and the stated error at one
-round and no query is one in the size. Where twice the queries and the rounds are at most the
-size, the stated error is at most one half, and such naturals exist at more than one round and
-a query: at two rounds, one query and the top value 255 it is `3 / 256`. At no round the loop
+The bound is slack by the ratio of a slot alone: at one round, a player that says the value `0`
+has the false claim accepted exactly where the coin is `0`, which is one in the size at a
+uniform coin, and the stated error at one round and no query is one in the size times seventeen
+sixteenths. The ratio is needed at a size that does not divide 256: of the 256 bytes, 86 reduce
+to zero below three (`DemonstrandumTests.Semantics.Format`), more than a third and within the
+stated error. Where seventeen times the
+queries and the rounds are at most eight times the size, the stated error is at most one half,
+and such naturals exist at more than one round and a query: at two rounds, one query and the
+top value 255 it is `51 / 4096`. At no round the loop
 decides the claim as it is: it accepts the true claim and no other. The game of soundness itself
 is played in `QuodSchemesTests.RepeatedRound.Player`, where that player attains the bound and a
 round at fault breaks it.
@@ -52,9 +58,10 @@ abbrev L := model.interpretation
 instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
   sampling.uniform type
 
--- The statement at every count and every top value that fits a slot, and the kernel's decision
--- of admission and coverage at two rounds, at the size four and at the size three.
-example (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+-- The statement at every count and every top value whose size a slot reduces to, and the
+-- kernel's decision of admission and coverage at two rounds, at the size four and at the size
+-- three.
+example (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨0, Nat.zero_lt_two⟩ :=
   Soundness.sound_holds count fits
 example : (scheme 2 3).admitted vocabulary assembly.deployments = true ∧
@@ -68,14 +75,24 @@ example : assembly.deployments = lineDeployments 1 1 := rfl
 
 /-! ## The edges of the size -/
 
--- The top value 255, whose bits are a byte, fits a slot and is admitted.
-example : (bitLength 255 + 7) / 8 ≤ 1 := by decide
+-- The size 256 divides the number of values of a byte, and is admitted.
+example : reduces 1 (challengeSize 255) = true := by decide +kernel
 example : (scheme 2 255).admitted vocabulary assembly.deployments = true := by decide +kernel
 
--- The control: the top value 256 has nine bits, so a coin below its size takes two bytes, which
--- no slot of one byte holds; it does not fit, and the scheme is not admitted there.
-example : ¬ (bitLength 256 + 7) / 8 ≤ 1 := by decide
-example : (scheme 2 256).admitted vocabulary assembly.deployments = false := by decide +kernel
+-- The sizes 16, the largest that need not divide, and 32, a divisor, are admitted.
+example : reduces 1 (challengeSize 15) = true ∧ reduces 1 (challengeSize 31) = true := by
+  decide +kernel
+example : (scheme 2 15).admitted vocabulary assembly.deployments = true ∧
+    (scheme 2 31).admitted vocabulary assembly.deployments = true := by decide +kernel
+
+-- The controls: the sizes 17 and 255 neither divide 256 nor are at most sixteen, and the size
+-- 257 is more than a byte holds; none reduces from one byte, and the scheme is not admitted
+-- there.
+example : reduces 1 (challengeSize 16) = false ∧ reduces 1 (challengeSize 254) = false ∧
+    reduces 1 (challengeSize 256) = false := by decide +kernel
+example : (scheme 2 16).admitted vocabulary assembly.deployments = false ∧
+    (scheme 2 254).admitted vocabulary assembly.deployments = false ∧
+    (scheme 2 256).admitted vocabulary assembly.deployments = false := by decide +kernel
 
 /-! ## Controls of the record -/
 
@@ -128,20 +145,22 @@ example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool 
   kernel_rfl
 
 -- The stated error at one round and no query is one in the size, what the player above wins
--- with: one fourth at the size four, one third at the size three.
-example : errorAt [1, 3] (fun _ => 0) [] goal.error = some (1 / 4) := by
+-- with at a uniform coin, times the ratio of a slot: at the size four and at the size three.
+example : errorAt [1, 3] (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 4)) := by
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
-example : errorAt [1, 2] (fun _ => 0) [] goal.error = some (1 / 3) := by
+example : errorAt [1, 2] (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 3)) := by
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The range of the error -/
 
--- At two rounds, one query and the top value 255, twice the queries and the rounds are at most
--- the size, so the stated error is at most one half: it is `3 / 256`.
+-- At two rounds, one query and the top value 255, seventeen times the queries and the rounds
+-- are at most eight times the size, so the stated error is at most one half: it is
+-- `51 / 4096`.
 example : ∃ bound, errorAt [2, 255] (fun _ => 1) [] goal.error = some bound ∧ bound ≤ 1 / 2 :=
   Soundness.error_half 2 255 (fun _ => 1) (by rw [challengeSize_eq]; decide)
-example : errorAt [2, 255] (fun _ => 1) [] goal.error = some (3 / 256) := by
+example : errorAt [2, 255] (fun _ => 1) [] goal.error = some (51 / 4096) := by
   simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, div_eq_mul_inv]
+  rw [mul_assoc, ← ENNReal.mul_inv (by norm_num) (by norm_num), ← mul_assoc]
   norm_num
 
 /-- At no round, the loop decides the claim as it is: the told check of the claim, which keeps a

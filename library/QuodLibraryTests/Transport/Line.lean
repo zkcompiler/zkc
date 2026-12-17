@@ -26,21 +26,20 @@ The table is that of `QuodLibraryTests.Transport.Table`: the transport unit alon
 one byte. A claim is a Boolean, and the claim `true` holds. The hearing program hears a guess,
 draws a Boolean coin and hears a second Boolean only where the coin is true; the decision
 accepts where the claim is `true` or the guess is the coin, and rejects otherwise. So a false
-claim is accepted only by a guess of the coin: the error is one half at the one block.
+claim is accepted only by a guess of the coin: the error is one half at the one block, and the
+goal states it times the ratio of the bias of a slot of one byte.
 
 The record of soundness is written over universal values, with the program's hearing in
 closed form at any reader; the decision asks nothing at any transcript, ill-typed ones too;
 the coins are drawn by the uniform sampler of every coin type from the library's sampling;
-and the bias of a slot is the open statement of slots at the ratio one. The root of the line
-is computed from what the wrapper links, with the canonical bytes of code in hand. The
-conclusion rests on two open statements: the bias of a slot and the draw of slots within a
-ratio.
+and the drawing is that of the line's slots (`slotDrawing`). The root of the line
+is computed from what the wrapper links, with the canonical bytes of code in hand.
 
-The controls: the stated error at no query is one half, the chance with which a player with
-no query wins against the interaction at the false claim; and the decision of the run, which
-reads nothing of the claim, accepts the false claim at the guess `true` whatever the coin, so
-no record of it with an error of one half leaves the false claim out, and then the claims of
-the record are not the claims of the relation. -/
+The controls: the stated error at no query is one half times the ratio of a slot, and a player with
+no query wins against the interaction at the false claim with one half; and the decision of the
+run, which reads nothing of the claim, accepts the false claim at the guess `true` whatever the
+coin, so no record of it with an error of one half leaves the false claim out, and then the claims
+of the record are not the claims of the relation. -/
 
 namespace QuodLibraryTests.Transport.Line
 
@@ -69,13 +68,14 @@ def proveR : Resolved := .mk prove 0 [] [] [] []
 def verify : Resolved :=
   lineEntry purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
 
-/-- Soundness, with the error of a guess of the coin at each line asked and at the proof. -/
+/-- Soundness, with the error of a guess of the coin at each line asked and at the proof, times
+the ratio of the bias of a slot of one byte. -/
 def goal : Goal Resolved where
   property := Property.soundness
   construction := none
   reductions := []
   error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
-    (.ratio (.literal 1) (.literal 2))
+    (.mul (.ratio (.literal 17) (.literal 16)) (.ratio (.literal 1) (.literal 2)))
 
 /-- The scheme of the programs written by hand. -/
 def scheme : CheckedScheme := fixedScheme (vocabulary 1 1) .bool relationR [] [goal]
@@ -463,14 +463,14 @@ noncomputable def sound :
 /-! ## The goal -/
 
 /-- The error of the goal at every budget is at least what the record gives: the queries of
-the hash and the one proof, each at one half. -/
+the hash and the one proof, each at one half times the ratio of a slot. -/
 theorem stated (budget : Budget) :
     ∃ bound, errorAt scheme.naturals budget [] goal.error = some bound ∧
-      ((budget table.charge + 1 : Nat) : ENNReal) * (1 ^ 1 * (1 / 2)) ≤ bound :=
-  ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),
+      ((budget table.charge + 1 : Nat) : ENNReal) * (slotRatio 1 ^ 1 * (1 / 2)) ≤ bound :=
+  ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((17 : ENNReal) / 16 * ((1 : ENNReal) / 2)),
     by simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?, queries], by
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
-      simp⟩
+      simp [slotRatio_one]⟩
 
 /-- The hearing program ends with a verdict on every path: it hears, draws and hears, and
 computes nothing that can stop. -/
@@ -502,7 +502,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
   have record := RoundByRound.ofReads (first := valueInteraction L hearingR decisionR [] .bool)
     (second := chunkInteraction L 0 hearingR decisionR [] .bool) reads
     (fun _ _ _ accepted => accepted) sound
-  refine table.goal_of_reads (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) 1 le_rfl each)
+  refine table.goal_of_reads (slotDrawing L 1 1)
     installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl generated rfl inputs
     ((chunkInteraction L 0 hearingR decisionR [] .bool).comap Prod.snd)
     (fun tagged => tagged.2 = true) (record.comap Prod.snd)
@@ -513,8 +513,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     (taggedLine_injective L _ 0 [] .bool written)
     (taggedRead L .bool) (fun given => related given.2.1) ?_ stated
   intro given cache
-  exact lineEntry_reads table lineInstalled (1 ^ 1)
-    (Drawing.slots (Fin 1 → Fin 256) 1 (slotCoin L 1) 1 le_rfl each).within
+  exact lineEntry_reads table lineInstalled _ (slotDrawing L 1 1).within
     purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only total decides
     given cache
 
@@ -542,10 +541,12 @@ theorem goalStated :
 
 /-! ## Controls
 
-The bound is not slack: the stated error at no query is one half, and a player with no query
-wins with one half against the interaction at the false claim. -/
+The bound is slack by the ratio of a slot alone: the stated error at no query is one half times
+the ratio of a slot of one byte, and a player with no query wins with one half against the
+interaction at the false claim. A Boolean coin is exact from one byte; the ratio is the one
+constant of the line's reader at the width, over every size that it reduces to. -/
 
-example : errorAt scheme.naturals (fun _ => 0) [] goal.error = some (1 / 2) := by
+example : errorAt scheme.naturals (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 2)) := by
   simp [scheme, fixedScheme, goal, errorAt, ratioTerms, NatExpr.eval?]
 
 /-- What a player with no query sends at each coin, and the transcript: the guess `true`, and a

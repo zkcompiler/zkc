@@ -227,27 +227,26 @@ def formatRead (carrier : Carriers) (formats : Formats carrier) :
     | some (value, after) => .inr (.inl (value, ⟨after.toArray⟩, ()))
     | _ => .inl ()
 
-/-- A coin of a coin type from the front of the bytes, given which primitive types are coin
-types: the second case. The first case where the bytes are too few or give no value. The
-bytes after the coin are not given. -/
-def coinDecode (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
+/-- The coin of a type that the bytes reduce to: the second case. The first case where the
+bytes do not reduce to the size of the type, or the type is not one that is reduced
+(`reducedCoin`). -/
+def coinDecode (carrier : Carriers) :
     (statics : Statics) → Arguments carrier statics Core.coinDecode.parameters →
       Result carrier statics Core.coinDecode.result :=
   fun _ arguments =>
-    match readCoin formats coin _ arguments.1.data.toList with
-    | some (value, _) => .inr (.inl value)
-    | _ => .inl ()
+    match reducedCoin carrier _ arguments.1.data.toList with
+    | some value => .inr (.inl value)
+    | none => .inl ()
 
 /-- The core functions, each with a typed meaning: all of them, in the order of the core
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
   [Core.coinDecode, Core.formatRead, Core.formatWrite, Core.sequenceGet, Core.sequenceItem]
 
-/-- Their meanings, from the formats of the primitive types and which of them are coin
-types. -/
-def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) (coin : Key → Bool) :
+/-- Their meanings, from the formats of the primitive types. -/
+def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) :
     FunctionMeanings carrier typedCore :=
-  (.total fun inputs => coinDecode carrier formats coin inputs.values,
+  (.total fun inputs => coinDecode carrier inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
     .total fun inputs => formatWrite carrier formats inputs.values,
     sequenceGet carrier, sequenceItem carrier, ())
@@ -256,7 +255,7 @@ def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) (coin : K
 vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
 def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats vocabulary.coinType)
+  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats)
     key).or (I.function? key)
 
 /-- A function on universal values, which is how the interpreter calls it. A function with a
@@ -281,13 +280,13 @@ interpretation's vocabulary. -/
 theorem Interpretation.typed?_declaration (key : Key) :
     (I.typed? key).map (·.1) = vocabulary.functionInScope? key := by
   have core := FunctionMeanings.find_declaration typedCore
-    (typedCoreMeanings I.carrier I.formats vocabulary.coinType) key
+    (typedCoreMeanings I.carrier I.formats) key
   have own := FunctionMeanings.find_declaration vocabulary.functions I.functions key
   unfold Interpretation.typed? Vocabulary.functionInScope? Interpretation.function?
   unfold Vocabulary.function?
   rw [← typedCore_eq_core, ← core, ← own]
   cases FunctionMeanings.find typedCore
-    (typedCoreMeanings I.carrier I.formats vocabulary.coinType) key <;> rfl
+    (typedCoreMeanings I.carrier I.formats) key <;> rfl
 
 /-- A function in scope of the interpretation's vocabulary has a typed meaning, with that
 declaration. -/

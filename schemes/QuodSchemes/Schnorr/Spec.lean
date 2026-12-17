@@ -40,7 +40,7 @@ variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Modul
 
 /-- No byte representation is provided. -/
 def typedOnly : Formats (carrier F G) :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
+  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
 
 variable [SampleableType F] (generator : G)
 

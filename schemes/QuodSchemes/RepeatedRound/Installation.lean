@@ -17,15 +17,13 @@ The scheme's naturals enter its admission only through the demand of coins of it
 folds the round's demand over the rounds. A round hears before it draws, so at every demand
 before it, it closes the open block and then draws one coin below the size; at every count, each
 block holds one such coin, which the line's capacity of one coin admits. The line's reader
-decodes a coin below the size from a slot exactly where the bytes that it takes for one, the
-bytes of the bits of the top value (`QuodLibrary.Transport.slotBytes`), fit the slot's width of
-one byte (`supports`): that is the one condition on the top value, stated where it arises, as
-`(bitLength top + 7) / 8 ≤ 1`. Every other part of the admission, and the coverage of a goal,
-reads the naturals only through their number and through the value of the error at them: each
-is decided at no natural and holds at every count and top value because it is the same term
-there, but for the error of completeness, which has a value at every top value because two to
-its bit length is above it (`complete_covered`). So both goals are covered at every count and
-top value, and admission is what refuses a top value that a slot does not hold.
+gives a coin below the size from a slot exactly where a slot of one byte reduces to the size
+(`supports`): that is the one condition on the top value, stated where it arises, as
+`reduces 1 (challengeSize top) = true`. Every other part of the admission, and the coverage of a
+goal, reads the naturals only through their number and through the value of the error at them:
+each is decided at no natural and holds at every count and top value because it is the same term
+there. So both goals are covered at every count and top value, and admission is what refuses a
+top value that a slot does not reduce to.
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's: the proofs of the goals are stated at it.
@@ -143,18 +141,15 @@ theorem repeated_kept (count top : Nat) :
   rw [ResolvedDescription.demand, repeated_demand, folded]
   rfl
 
-/-- **The line's slot holds a challenge** where the bytes that the reader of a coin below the
-size takes, the bytes of the bits of the top value (`QuodLibrary.Transport.slotBytes`), fit the
-slot's width of one byte. -/
-theorem supports {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
-    lineSupports 1 (.bounded (Protocol.challengeSize top)) = true := by
-  rw [Protocol.challengeSize_eq]
-  simp [lineSupports, slotBytes, fits]
+/-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
+divides 256 or is at most 16. -/
+theorem supports {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
+    coinReduces 1 (.bounded (Protocol.challengeSize top)) = true := fits
 
 /-- The line permits the coins of the scheme's hearer at every count and every top value that a
 slot holds: its widest block fits the capacity of one coin, and its one coin type, below the
 size, fits a slot of one byte. -/
-theorem permitted (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
     (scheme count top).coinsPermitted assembly.deployments = true := by
   obtain ⟨demand, found, within, closed, -⟩ := repeated_kept count top
   have needs : (scheme count top).needs = some (demand.widest, demand.each.map (·.1)) := by
@@ -173,7 +168,7 @@ theorem permitted (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 
 /-- The scheme is admitted at the registry of the assembly's deployments at every count and
 every top value that a slot holds. Each part but the coins reads the naturals only through their
 number, and is decided at no natural. -/
-theorem admitted (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
     (scheme count top).admitted vocabulary assembly.deployments = true := by
   have staged : ((scheme count top).stages.length == 1 ||
       (scheme count top).stages.length == 2) = true := rfl
@@ -247,16 +242,12 @@ theorem covered_sound (count top : Nat) :
 theorem prover_runs (count top : Nat) : model.runsCode false [count, top] proverCode = true :=
   (by decide +kernel : model.runsCode false [0, 0] proverCode = true)
 
-/-- The error of the goal of completeness has a value at every count and every top value,
-counting the model's class of the queries of the hash: two to the bit length of the top value is
-above it. -/
+/-- The error of the goal of completeness has a value at every count and every top value. -/
 theorem complete_covered (count top : Nat) :
     Model.coversError [count, top]
       (model.classes.map (·.1) ++ (completeness (vocabulary := vocabulary)).ownClasses) 0
       complete.error = true := by
-  simp only [complete, Model.coversError, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, by simp [ratioTerms, NatExpr.eval?]⟩, ?_⟩
-  simp [ratioTerms, NatExpr.eval?, sizeExpression, lt_two_pow_bitLength top]
+  simp [complete, Model.coversError, ratioTerms, NatExpr.eval?]
 
 /-- The model covers the goal of completeness at every count and every top value: the calling
 convention of the prover holds, and the model runs the prover. -/
@@ -284,7 +275,8 @@ theorem covered_complete (count top : Nat) :
 /-! ## The statement -/
 
 theorem statement_iff (candidate : ModelRequest) (count : Nat) {top : Nat}
-    (fits : (bitLength top + 7) / 8 ≤ 1) (position : Fin (scheme count top).goals.length) :
+    (fits : reduces 1 (Protocol.challengeSize top) = true)
+    (position : Fin (scheme count top).goals.length) :
     statement candidate count top position ↔
       candidate = request ∧
         model.covers assembly.deployments (scheme count top) position = true ∧

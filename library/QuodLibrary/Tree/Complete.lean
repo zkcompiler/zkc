@@ -25,16 +25,16 @@ accepts where the slots draw every coin of it.
 
 The coins of the compiled interaction are those of the hearing at leaf payloads: the opening
 phase draws none, and the hearing at names draws the same coins at commitments
-and at payloads (`treeCompiled_permits`). So where that hearing draws coins of types that every
-slot decodes, at most as many in a block as the line's capacity, every coin of every end of the
-compiled interaction is drawn by the slots at every seed (`treeCompiled_drawn`).
+and at payloads (`treeCompiled_permits`). So where the line's slots permit that hearing, at most
+as many coins in a block as the line's capacity, each of a type that a slot reduces to, every
+coin of every end of the compiled interaction is drawn by the slots at every seed
+(`treeCompiled_drawn`, over `Demonstrandum.Hearing.slotDraw_isSome`).
 
-Where every coin of every end of the compiled interaction is drawn by the slots at every seed, no
-outcome rejects, and the advantage of every player is zero where the referee never says the player
-won from the state of any pair of caches (`ProviderTable.search_never`): `tree_never`. The goal of
-a scheme with no error (`treeComplete`) is that, at the scheme's generated verifier and prover.
-The goal where a slot can miss a coin is not stated: it will read what the law says of the new
-cells of the line.
+Then no outcome rejects, and the advantage of every player is zero where the referee never says
+the player won from the state of any pair of caches (`ProviderTable.search_never`):
+`tree_never`. The goal of a scheme with no error (`treeComplete`) is that, at the scheme's
+generated verifier and prover. What the law says of the new cells of the line is read by no
+goal: it is where a run draws each seed.
 -/
 
 namespace QuodLibrary.Tree
@@ -68,17 +68,15 @@ theorem treeCompiled_permits
       a.library.interpretation profile)) (Second := fun _ => Digest width) _ [] [] rfl permits)
 
 /-- **Every coin of every end of the compiled interaction is drawn by the line's slots at every
-seed**, where the hearing at leaf payloads draws coins of types that every slot decodes, at most
-the line's capacity of them in a block. -/
+seed**, where the line's slots permit the hearing at leaf payloads: at most the line's capacity
+of coins in a block, each of a type that a slot reduces to. -/
 theorem treeCompiled_drawn
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
       (Digest width))
     (profile : Nat) (label : OracleLabel) (openings : Nat) (hearer decision : Resolved)
-    (naturals : List Nat) (claim : GroundTy) {ok : CoinTypeOf v → Prop}
+    (naturals : List Nat) (claim : GroundTy)
     (permits : ∀ tagged, (leafHearing a profile hearer decision naturals claim
-      tagged).permitsWithin ok lineCapacity lineCapacity)
-    (decodes : ∀ type, ok type → ∀ slot,
-      (slotCoin a.library.interpretation lineWidth type slot).isSome) :
+      tagged).permits (fun type => slotSupports lineWidth type = true) lineCapacity) :
     ∀ tagged path transcript,
       ((treeCompiled a profile label openings hearer decision naturals claim).hearing
         tagged).advance path = some (.done transcript) →
@@ -86,13 +84,9 @@ theorem treeCompiled_drawn
         ∀ seed, (slotsDraw a (Path.coinsSince before) type seed).isSome := by
   intro tagged path transcript reached before type value rest split seed
   subst split
-  obtain ⟨fits, below⟩ := Hearing.permitsWithin_path
+  exact Hearing.slotDraw_isSome a.library.interpretation
     (treeCompiled_permits a profile label openings hearer decision naturals claim tagged
-      (permits tagged)) le_rfl reached
-  show (slotDraw (Fin lineWidth → Fin 256) lineCapacity
-    (slotCoin a.library.interpretation lineWidth) _ type seed).isSome
-  rw [slotDraw_of_lt _ _ _ below]
-  exact decodes type fits _
+      (permits tagged)) reached seed
 
 /-- **A transcript of the hearing at leaf payloads and a result of the speaking group compile at
 the tree provider**: the result gives the transcript first, and at every function of the tree's
@@ -285,8 +279,8 @@ no error, from the law of the prover's code at the scheme's generated verifier a
 bound with no error of the speaking group's program at the wire at names against the hearing at
 leaf payloads of the claim's stage at tagged claims, at the claims and witnesses of the scheme's
 relation, whose condition is that the program gives the transcript first and the transcript
-compiles at every function of the tree's hash (`TreeCompiles`), and every coin of every end of
-the compiled interaction drawn by the line's slots at every seed. The goal's error has a value
+compiles at every function of the tree's hash (`TreeCompiles`), and the line's slots permit the
+hearing at leaf payloads. The goal's error has a value
 at every budget, and the advantage of every player is zero (`tree_never`). -/
 theorem treeComplete
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
@@ -316,11 +310,8 @@ theorem treeComplete
             [encode a.library.interpretation.carrier claim tagged.2,
               encode a.library.interpretation.carrier witness known]))
         (TreeCompiles a profile label openings hearer decision scheme.naturals claim tagged) 0)
-    (drawn : ∀ tagged path transcript,
-      ((treeCompiled a profile label openings hearer decision scheme.naturals claim).hearing
-        tagged).advance path = some (.done transcript) →
-      ∀ before type value rest, path = before ++ .coin type value :: rest →
-        ∀ seed, (slotsDraw a (Path.coinsSince before) type seed).isSome)
+    (permits : ∀ tagged, (leafHearing a profile hearer decision scheme.naturals claim
+      tagged).permits (fun type => slotSupports lineWidth type = true) lineCapacity)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by
@@ -336,7 +327,9 @@ theorem treeComplete
   show (a.model.complete verify prove scheme.relation scheme.naturals claim .bytes
     witness).advantage player ≤ bound
   rw [tree_never a valid root profile label length openings roles hearer decision speaker verify
-    prove scheme.relation scheme.naturals claim witness law passes drawn player]
+    prove scheme.relation scheme.naturals claim witness law passes
+    (treeCompiled_drawn a profile label openings hearer decision scheme.naturals claim permits)
+    player]
   exact zero_le
 
 end

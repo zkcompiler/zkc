@@ -129,38 +129,66 @@ example : read 1 (.primitive key% "trit") #[2] = nothing := by kernel_rfl
 
 /-! ## A coin from bytes -/
 
--- A Boolean is the lowest bit of a byte.
+-- A Boolean is whether the bytes, one natural with the low byte first, are odd.
 example : coin .bool #[7] = .ok (.inject 1 (.bool true)) := by kernel_rfl
 example : coin .bool #[6, 1] = .ok (.inject 1 (.bool false)) := by kernel_rfl
+example : coin .bool #[] = nothing := by kernel_rfl
 
--- A natural below three is one byte kept to two bits: three is rejected, not reduced.
-example : coin (.bounded 3) #[6] = .ok (.inject 1 (.nat 2)) := by kernel_rfl
-example : coin (.bounded 3) #[3] = nothing := by kernel_rfl
+-- A natural below three is the residue of the byte: a byte is reduced, not rejected.
+example : coin (.bounded 3) #[6] = .ok (.inject 1 (.nat 0)) := by kernel_rfl
+example : coin (.bounded 3) #[5] = .ok (.inject 1 (.nat 2)) := by kernel_rfl
+example : coin (.bounded 3) #[255] = .ok (.inject 1 (.nat 0)) := by kernel_rfl
 
--- A natural below 300 is two bytes, the low byte first, kept to nine bits.
-example : coin (.bounded 300) #[43, 1] = .ok (.inject 1 (.nat 299)) := by kernel_rfl
-example : coin (.bounded 300) #[43, 3] = .ok (.inject 1 (.nat 299)) := by kernel_rfl
-example : coin (.bounded 300) #[44, 1] = nothing := by kernel_rfl
+-- All of the bytes are the natural: 44 and 256 is 300, and its residue modulo 200 is 100. One
+-- byte does not reduce to a size of 200, which neither divides 256 nor is at most 16.
+example : coin (.bounded 200) #[44, 1] = .ok (.inject 1 (.nat 100)) := by kernel_rfl
+example : coin (.bounded 200) #[44] = nothing := by kernel_rfl
+
+-- A size that divides the number of values of the bytes is reduced whatever its magnitude, and
+-- a size that does not is reduced up to the number of values of half of the bits.
+example : coin (.bounded 256) #[200] = .ok (.inject 1 (.nat 200)) := by kernel_rfl
+example : coin (.bounded 32) #[200] = .ok (.inject 1 (.nat 8)) := by kernel_rfl
+example : coin (.bounded 16) #[200] = .ok (.inject 1 (.nat 8)) := by kernel_rfl
+example : coin (.bounded 15) #[200] = .ok (.inject 1 (.nat 5)) := by kernel_rfl
+example : coin (.bounded 17) #[200] = nothing := by kernel_rfl
+example : coin (.bounded 255) #[200] = nothing := by kernel_rfl
+example : coin (.bounded 300) #[43, 1] = nothing := by kernel_rfl
 
 -- A natural below one needs no byte.
 example : coin (.bounded 1) #[] = .ok (.inject 1 (.nat 0)) := by kernel_rfl
 
--- A declared coin type is the interpretation's coin; a primitive type that is not a coin type
--- has none.
-example : coin (.primitive key% "trit") #[2] = .ok (.inject 1 (trit 2)) := by
-  kernel_rfl
+-- A declared coin type, a sequence and a tuple have no coin from bytes, and neither does a
+-- type that is no coin type.
+example : coin (.primitive key% "trit") #[2] = nothing := by kernel_rfl
 example : coin (.primitive key% "word") #[2] = nothing := by kernel_rfl
-
--- A sequence and a tuple are their items in order, each from the bytes after the one before.
-example : coin (.sequence 2 fun _ => .bool) #[1, 2] =
-    .ok (.inject 1 (.sequence #[.bool true, .bool false])) := by kernel_rfl
-example : coin (.tuple [.bounded 3, .primitive key% "trit"]) #[2, 1] =
-    .ok (.inject 1 (.tuple [.nat 2, trit 1])) := by kernel_rfl
-
--- Too few bytes give no coin, and neither does a type that is no coin type.
-example : coin (.bounded 300) #[43] = nothing := by kernel_rfl
-example : coin (.tuple [.bool, .bool]) #[1] = nothing := by kernel_rfl
+example : coin (.sequence 2 fun _ => .bool) #[1, 2] = nothing := by kernel_rfl
+example : coin (.tuple [.bounded 3, .bool]) #[2, 1] = nothing := by kernel_rfl
 example : coin .nat #[1] = nothing := by kernel_rfl
 example : coin (.variant [.bool]) #[0, 1] = nothing := by kernel_rfl
+
+/-! ## The bias of a coin by reduction -/
+
+/-- How many bytes reduce to a value below a bound. -/
+def reducedTo (bound value : Nat) : Nat :=
+  ((List.range 256).filter fun byte =>
+    ((reducedCoin interpretation.carrier (.bounded bound) [byte.toUInt8]).map
+      fun found => ((found : Fin bound) : Nat)) == some value).length
+
+-- **The residue is not uniform where the size does not divide**: of the 256 bytes, 86 reduce to
+-- zero below three and 85 to each other value, so zero is drawn with more than a third.
+example : [reducedTo 3 0, reducedTo 3 1, reducedTo 3 2] = [86, 85, 85] := by decide +kernel
+
+-- Within the rule the excess is at most one sixteenth of the share: at the size 15 a value has
+-- at most 18 bytes, and 18 times 15 times 16 is at most 256 times 17.
+example : (List.range 15).all (fun value => reducedTo 15 value ≤ 18) = true := by decide +kernel
+example : 18 * 15 * 16 ≤ 256 * 17 := by decide
+
+-- **The rule is needed**: reduced with no rule, a byte modulo 255 is zero at the bytes 0 and
+-- 255, twice the share of a uniform value, so the size 255 is refused from one byte.
+example : ((List.range 256).filter fun byte => byte % 255 == 0).length = 2 := by decide +kernel
+example : reduces 1 255 = false := by decide +kernel
+
+-- A size that divides 256 is exact: each value below 64 has four bytes.
+example : (List.range 64).all (fun value => reducedTo 64 value == 4) = true := by decide +kernel
 
 end DemonstrandumTests.Semantics.Format

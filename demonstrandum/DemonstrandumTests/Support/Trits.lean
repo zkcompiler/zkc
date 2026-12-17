@@ -25,17 +25,12 @@ def tritOfByte (profile : Nat) (byte : UInt8) : Option (Fin 3) :=
   if inside : shift ≤ byte.toNat ∧ byte.toNat - shift < 3 then some ⟨byte.toNat - shift, inside.2⟩
   else none
 
-/-- The formats of trits at every key: one byte, read only where it is a trit at the profile.
-A coin of a trit is a byte below three. -/
+/-- The formats of trits at every key: one byte, read only where it is a trit at the profile. -/
 def trits : Formats (fun _ => Fin 3) where
   write profile _ value := ⟨#[tritByte profile value]⟩
   read profile _ bytes :=
     match bytes.data.toList with
     | byte :: rest => (tritOfByte profile byte).map fun value => (value, ⟨rest.toArray⟩)
-    | [] => none
-  coin _ bytes :=
-    match bytes.data.toList with
-    | byte :: rest => (tritOfByte 0 byte).map fun value => (value, ⟨rest.toArray⟩)
     | [] => none
 
 /-- A trit is read back from its byte at every profile. -/

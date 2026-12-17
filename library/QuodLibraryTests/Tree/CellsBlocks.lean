@@ -1,19 +1,17 @@
 module
 
-import QuodLibraryTests.Tree.Missing
+import QuodLibraryTests.Tree.Cells
 
-/-! What an honest run that does not accept leaves at a stage of two blocks, under the fixed
+/-! The cells of the line that an honest run leaves at a stage of two blocks, under the fixed
 functions of `QuodLibraryTests.Tree.Prover`: a hearer that receives the vector's handle, draws a
-coin below three, receives a natural and draws a coin below three. A miss in the first block
-leaves one cell of the line, the start of that block, with the missing seed, and the second
-block's cell is never asked; a miss in the second leaves two cells, the second missing. The new
-cells are at most one a block, as the law of the prover's code says
-(`QuodLibrary.Tree.TreeProverLaw`). -/
+coin below three, receives a natural and draws a coin below three. The run accepts and leaves
+two cells of the line, the start of each block, both asked by the prover: the new cells are at
+most one a block, as the law of the prover's code says (`QuodLibrary.Tree.TreeProverLaw`). -/
 
-namespace QuodLibraryTests.Tree.MissingBlocks
+namespace QuodLibraryTests.Tree.CellsBlocks
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
-open QuodLibraryTests.Tree.Prover QuodLibraryTests.Tree.Missing
+open QuodLibraryTests.Tree.Prover QuodLibraryTests.Tree.Cells
 
 /-- A hearer of two blocks: it receives the vector's handle, draws a coin below three,
 receives a natural and draws a coin below three. -/
@@ -61,12 +59,10 @@ def twoProve : Option Resolved :=
 
 /-! ## Two blocks -/
 
-example : outline (honestWith twoProve twoVerify 2 [5, 9, 4] ([], [])) =
-    some (false, 1, 1, [true], 7) := by
+example : outline (honestWith twoProve twoVerify 2 [5, 9, 4] ([], [])) = some (true, 2, 2) := by
   decide +kernel
 
-example : outline (honestWith twoProve twoVerify 3 [5, 9, 4] ([], [])) =
-    some (false, 2, 2, [false, true], 7) := by
+example : outline (honestWith twoProve twoVerify 3 [5, 9, 4] ([], [])) = some (true, 2, 2) := by
   decide +kernel
 
-end QuodLibraryTests.Tree.MissingBlocks
+end QuodLibraryTests.Tree.CellsBlocks

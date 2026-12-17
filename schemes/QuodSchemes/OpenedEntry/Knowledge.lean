@@ -373,20 +373,20 @@ end
 
 @[expose] public section
 
-open QuodSchemes.OpenedEntry.Soundness (L check_law within coins claimEquality)
+open QuodSchemes.OpenedEntry.Soundness (L check_law blockRatio coins claimEquality)
 
 attribute [local instance] coins claimEquality
 
 /-- **The bound of knowledge at the scheme's table**: at the scheme's library, the payloads of the
 tree provider, which its holding extracts from the queries of the tree's hash, and the drawing of
-the line's slots, three coins a block at the ratio one. -/
+the line's slots, three coins a block at the ratio of three slots of one byte. -/
 theorem knows_at_table :
     (knowledgeGame (treeProvider L 0 1).read (fun _ => Digest 1) 0
-      (lineSlots table (1 ^ 3) within)).bounded fun budget =>
-        ((budget cells + 1 : Nat) : ENNReal) * (1 * knowledgeError) := by
+      (lineSlots table _ (slotsWithin table))).bounded fun budget =>
+        ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
   have bound := knows_bounded (treeProvider L 0 1).read (fun _ => Digest 1) check_law 0
-    (lineSlots table (1 ^ 3) within)
-  rwa [show (lineSlots table (1 ^ 3) within).ratio = 1 from one_pow 3] at bound
+    (lineSlots table _ (slotsWithin table))
+  rwa [show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio] at bound
 
 end
 

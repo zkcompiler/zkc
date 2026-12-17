@@ -16,11 +16,9 @@ the program that projection gives of its speaking group: read at the wire
 (`Demonstrandum.classify`), the program fails the hearing of the claim and the decision with no
 chance at a related claim and witness (`Demonstrandum.FailsAtMost`), no own operation answered.
 The other half is a fact of the hearing alone: every value that it hears on the way to an end
-reads back from its chunk (`Demonstrandum.Hearing.HearsOnly`). The goal has no error where a
-slot never misses a coin of the hearing (`complete_of_line`). Where a slot can miss, the goal's
-error is the chance of a missing seed for each query of the hash and each block of the hearing
-(`QuodLibrary.Transport.complete_of_line_missing`, in `QuodLibrary.Transport.Missing`), from the
-same two halves.
+reads back from its chunk (`Demonstrandum.Hearing.HearsOnly`). The line adds no error: a slot
+gives a coin of every type that it supports at every seed, so the goal has no error where the
+line's slots permit the hearing (`complete_of_line`).
 
 The two sides of the line at a table of answers of the hash (`sidesAt`) are the speaking group's
 program under the writer and the wrapper's theory side on the proof that it writes, each asking
@@ -36,18 +34,15 @@ verdict of the outcome of the two sides at every table that agrees with that cac
 (`lineSides`): the run at the world follows the two sides (`Follows`), since the world answers a
 cell by the random function at the cell's bytes.
 
-The line adds to the error of the bound the chance that the decoder of a slot misses a coin, at
-each query of the hash that a player makes and at each block of the honest run. A seed is
-missing where some slot may not decode it: every coin of every path along which the hearing ends
-is one that every slot decodes at every seed that is not missing (the hypothesis `drawn`). An
-honest run at a related claim that does not accept then leaves a cache that holds a missing seed
-(`missing_of_rejected`): at the table that completes that cache by a seed that is not missing,
-the two sides return a value. Where no seed is missing, the honest run of a related claim accepts
-from every state of the hash, the game of completeness is won by no player
-(`Demonstrandum.OracleTable.search_never`), the line adds no error, and the goal's error is any
-value (`complete_of_line`). A bound with a positive error does not carry over the line: a
-player that asks the hash learns the coins of a claim before it chooses the witness, so no such
-form is stated.
+The line's slots permit a hearing where no block of it has more coins than the capacity, each
+of a type that a slot of the width reduces to (`Demonstrandum.Hearing.permits`,
+`Demonstrandum.slotSupports`). Every coin of a path that such a hearing follows is drawn at every
+seed (`Demonstrandum.Hearing.slotDraw_isSome`), so at every table the two sides return a value,
+the honest run of a related claim accepts from every state of the hash
+(`accepted_of_related`), the game of completeness is won by no player
+(`Demonstrandum.OracleTable.search_never`), and the goal's error is any value. A bound with a
+positive error does not carry over the line: a player that asks the hash learns the coins of a
+claim before it chooses the witness, so no such form is stated.
 
 SKELETON: real.
 -/
@@ -552,9 +547,9 @@ theorem sidesAt_returns_of_hits [∀ type, SampleableType (CoinOf I type)] (prof
   rw [back, pure_bind, returned]
 
 /-- **At every table of answers of the hash, the two sides return a value where the speaking
-program passes**, where every coin that the hearing draws on a path along which it ends is one
-that every slot decodes, at every seed that is not missing, and the table answers no missing
-seed: every coin of the program's path is the line's choice at the path before it
+program passes**, where the line's slots permit the hearing: every coin of the program's path is
+one that its slot reduces to at every seed (`Demonstrandum.Hearing.slotDraw_isSome`), and it is
+the line's choice at the path before it
 (`Demonstrandum.chooser_returns`), so the line's coins are the draws of the table
 (`sidesAt_returns_of_hits`). -/
 theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Nat)
@@ -576,13 +571,9 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
       ((valueInteraction I hearing decision naturals claim).hearing stated).advance path =
         some (.done transcript) →
       EndsByVerdict (meaning I decision naturals [encode I.carrier claim stated, transcript]))
-    {missing : Seed width capacity → Prop}
-    (drawn : ∀ path transcript,
-      ((valueInteraction I hearing decision naturals claim).hearing stated).advance path =
-        some (.done transcript) →
-      ∀ before type value rest, path = before ++ .coin type value :: rest →
-        ∀ seed, ¬ missing seed → (lineDraw I width capacity (Path.coinsSince before) type seed).isSome)
-    (answer : ByteArray → Seed width capacity) (answered : ∀ line, ¬ missing (answer line)) :
+    (permits : ((valueInteraction I hearing decision naturals claim).hearing stated).permits
+      (fun type => slotSupports width type = true) capacity)
+    (answer : ByteArray → Seed width capacity) :
     ∃ value, sidesAt I profile root input answer speaking
       (meaning I hearing naturals [encode I.carrier claim stated])
       (fun transcript => meaning I decision naturals [encode I.carrier claim stated, transcript]) =
@@ -599,22 +590,19 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
   obtain ⟨-, rfl⟩ := Prod.mk.inj unified
   intro before type value rest split
   have chosen := coins before type value rest split
-  obtain ⟨drawnValue, drew⟩ := Option.isSome_iff_exists.mp (drawn _ transcript reached before
-    type value rest split (answer ⟨(addressCell root input (chunksOf I profile before)).toArray⟩)
-    (answered _))
+  subst split
+  obtain ⟨drawnValue, drew⟩ := Option.isSome_iff_exists.mp (Hearing.slotDraw_isSome I permits
+    reached (answer ⟨(addressCell root input (chunksOf I profile before)).toArray⟩))
   rw [chosen]
   simp only [lineChoose, drew, Option.getD_some]
 
-/-- **An honest run at a related claim that does not accept leaves a missing seed**: at the table
-of the line, from every state of the hash, every outcome of the honest run of the sender and the
-wrapper of the line at a related claim whose verdict is no acceptance leaves the state of a later
-cache that holds a missing seed. Every coin of every path along which the hearing ends is one that
-every slot decodes at each seed that is not missing, and some seed is not missing.
+/-- **An honest run at a related claim accepts**: at the table of the line, from every state of
+the hash, every outcome of the honest run of the sender and the wrapper of the line at a related
+claim is an acceptance, where the line's slots permit the hearing.
 
-Where the later cache holds no missing seed, its completion by a seed that is not missing is a
-table of answers that agrees with it and answers no missing seed. There the two sides return a
-value (`sidesAt_returns`), which is the verdict of the outcome (`lineSides`): an acceptance. -/
-theorem missing_of_rejected (a : OracleTable v ByteArray (Seed width capacity))
+A table of answers that agrees with the later cache has the two sides return a value
+(`sidesAt_returns`), which is the verdict of the outcome (`lineSides`): an acceptance. -/
+theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
     (table : LineTable a) [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (purpose : List UInt8) (profile : Nat) (hearing decision speaker : Resolved)
     (naturals : List Nat) (roles : Nat) (claimType transcriptType outputType witnessType : Ty)
@@ -649,15 +637,9 @@ theorem missing_of_rejected (a : OracleTable v ByteArray (Seed width capacity))
         given.2.1).advance path = some (.done transcript) →
       EndsByVerdict (meaning a.model.interpretation decision naturals
         [encode a.model.interpretation.carrier claim given.2.1, transcript]))
-    {missing : Seed width capacity → Prop}
-    (drawn : ∀ path transcript,
+    (permits :
       ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing
-        given.2.1).advance path = some (.done transcript) →
-      ∀ before type value rest, path = before ++ .coin type value :: rest →
-        ∀ seed, ¬ missing seed →
-          (lineDraw a.model.interpretation width capacity (Path.coinsSince before) type
-            seed).isSome)
-    (fallback : Seed width capacity) (spare : ¬ missing fallback)
+        given.2.1).permits (fun type => slotSupports width type = true) capacity)
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     ∀ ended ∈ support ((a.model.honest
         (lineEntry purpose profile width capacity hearing decision naturals.length
@@ -668,29 +650,24 @@ theorem missing_of_rejected (a : OracleTable v ByteArray (Seed width capacity))
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run (a.state cache)),
-      ended.1 = false →
-        ∃ last, ended.2 = a.state last ∧ ∃ line seed, last line = some seed ∧ missing seed := by
-  intro ended member rejected
+      ended.1 = true := by
+  intro ended member
   obtain ⟨last, same, agree⟩ := lineSides a table purpose profile hearing decision speaker
     naturals roles claimType transcriptType outputType witnessType keys claim witness typed speaks
     only decides given cache ended member
-  refine ⟨last, same, ?_⟩
-  by_contra none
-  have kept : ∀ line, ¬ missing ((last line).getD fallback) := by
-    intro line
-    cases held : last line with
-    | none => exact spare
-    | some seed => exact fun bad => none ⟨line, seed, held, bad⟩
-  obtain ⟨outcome, sides, reads⟩ := agree (fun line => (last line).getD fallback)
+  obtain ⟨outcome, sides, reads⟩ := agree (fun line => (last line).getD default)
     fun line seed held => by simp [held]
   obtain ⟨value, returned⟩ := sidesAt_returns profile _ _ _ passes readable (only given.2.1)
-    (decides given.2.1) decisive drawn _ kept
+    (decides given.2.1) decisive permits _
   rw [returned] at sides
   cases outcome with
-  | ok same =>
-    rw [rejected] at reads
-    simp [accepts, verdict] at reads
-  | error which => exact exit_ne_pure which value sides.symm
+  | ok accepted =>
+    cases rejected : ended.1 with
+    | true => rfl
+    | false =>
+      rw [rejected] at reads
+      simp [accepts, verdict] at reads
+  | error which => exact (exit_ne_pure which value sides.symm).elim
 
 /-- **The goal of completeness of a scheme deployed over the line**, with no error, from a bound
 on the program that projection gives of its speaking group: read at the wire, it fails the
@@ -701,8 +678,9 @@ The speaking group's program says values and hears coins, and takes the claim an
 the hearing program hears and draws, and every value that it hears on the way to an end reads
 back from its chunk; the decision asks nothing and ends with a verdict at every transcript that
 the hearing reaches; and
-every coin of every path along which the hearing ends is one that every slot decodes, at its
-index in its block, so that the line adds no error. The goal's error has a value at every
+the line's slots permit the hearing: no block has more coins than the capacity, each of a type
+that a slot of the width reduces to, so that every coin is drawn at every seed and the line adds
+no error. The goal's error has a value at every
 budget, and the advantage of every player is zero. -/
 theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
@@ -758,12 +736,9 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
         stated).advance path = some (.done transcript) →
       EndsByVerdict (meaning a.model.interpretation decision scheme.naturals
         [encode a.model.interpretation.carrier claim stated, transcript]))
-    (drawn : ∀ stated path transcript,
+    (permits : ∀ stated,
       ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
-        stated).advance path = some (.done transcript) →
-      ∀ before type value rest, path = before ++ .coin type value :: rest →
-        ∀ seed, (lineDraw a.model.interpretation width capacity (Path.coinsSince before) type
-          seed).isSome)
+        stated).permits (fun type => slotSupports width type = true) capacity)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by
@@ -826,16 +801,13 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
   · cases accepted with
     | true => simp
     | false =>
-      obtain ⟨_, -, _, _, -, impossible⟩ := missing_of_rejected a table purpose profile hearing
+      have accepts := accepted_of_related a table purpose profile hearing
         decision speaker scheme.naturals stage.source.signature.roles.length
         stage.source.signature.claim stage.source.signature.transcript
         stage.source.signature.output witnessType _ claim witness typed speaks only decides
         given (passes _ _ related) (readable given.2.1)
-        (decisive given.2.1) (missing := fun _ => False)
-        (fun path transcript reached before type value rest split seed _ =>
-          drawn given.2.1 path transcript reached before type value rest split seed)
-        default id cache _ inside rfl
-      exact impossible.elim
+        (decisive given.2.1) (permits given.2.1) cache _ inside
+      cases accepts
   · simp [inRelation, related]
 
 end

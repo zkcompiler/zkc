@@ -8,10 +8,10 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the completeness of the repeated round. The statement of its goal of
-completeness at its assembly, at every count of rounds and every top value whose bits fit a slot
-of one byte, is the scheme's (`QuodSchemes.RepeatedRound.Completeness.complete_holds`): the honest
-run of the generated prover and verifier rejects a true claim only where a slot misses a
-challenge. It rests on the bound of the speaking group's program against the hearer and the
+completeness at its assembly, at every count of rounds and every top value whose size a slot
+of one byte reduces to, is the scheme's (`QuodSchemes.RepeatedRound.Completeness.complete_holds`):
+the honest run of the generated prover and verifier accepts a true claim, with no error. It
+rests on the bound of the speaking group's program against the hearer and the
 decision at every count and top value (`QuodSchemes.RepeatedRound.Completeness.speaker_passes`);
 here the kernel computes the program against a chooser of coins at one round and the size four,
 and at two rounds at the value two, where it says its value again in the second round; the
@@ -19,10 +19,9 @@ bound gives that the path computed at one round ends the hearer at a transcript 
 decision accepts; and at the false claim the program does not pass with no chance, since the
 decision rejects where the coin is not the value said.
 
-A slot misses a challenge below the size three, where its byte cut to two bits is three, and
-misses none below the size four, a power of two; the stated error is at the share of a miss at
-each query and round, one quarter below the size three and none below the size four. It has a
-value at every top value, also at one that no slot holds, which admission refuses.
+A slot gives a challenge at every byte, the residue of the byte, below the size four and below
+the size three; the stated error is zero at every count, top value and budget, also at a top
+value whose size no slot reduces to, which admission refuses.
 
 The line's reader gives the scheme a prover at every count and top value: the sender at the root
 of its verifier, around the speaking group's program, checked code that takes a tag, the claim
@@ -61,9 +60,9 @@ abbrev L := model.interpretation
 instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
   sampling.uniform type
 
--- The statement at every count and every top value that fits a slot, and at two rounds and the
--- size four.
-example (count : Nat) {top : Nat} (fits : (bitLength top + 7) / 8 ≤ 1) :
+-- The statement at every count and every top value whose size a slot reduces to, and at two
+-- rounds and the size four.
+example (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨1, Nat.one_lt_two⟩ :=
   Completeness.complete_holds count fits
 example : statement request 2 3 ⟨1, Nat.one_lt_two⟩ := Completeness.complete_holds 2 (by decide)
@@ -233,56 +232,24 @@ example (stated : Bool) :
       some .reject := by
   cases stated <;> kernel_rfl
 
-/-! ## The misses of a slot -/
+/-! ## The challenges of a slot -/
 
--- Below the size four, a power of two, a slot's byte cut to two bits is always below the size:
--- a slot misses no challenge.
-example : (lineDraw L 1 1 0 (challengeCoin 3) fun _ _ => 255).isSome = true := by decide +kernel
-example : (lineDraw L 1 1 0 (challengeCoin 3) fun _ _ => 6).isSome = true := by decide +kernel
+-- Below the size four and below the size three, every byte of a slot gives a challenge: no
+-- seed misses one.
+example : ∀ byte : Fin 256, (lineDraw L 1 1 0 (challengeCoin 3) fun _ _ => byte).isSome = true := by
+  decide +kernel
+example : ∀ byte : Fin 256, (lineDraw L 1 1 0 (challengeCoin 2) fun _ _ => byte).isSome = true := by
+  decide +kernel
 
--- Below the size three, a slot misses where its byte cut to two bits is three, as at the bytes
--- three and 255, and holds the challenge elsewhere.
-example : lineDraw L 1 1 0 (challengeCoin 2) (fun _ _ => 3) = none := by decide +kernel
-example : lineDraw L 1 1 0 (challengeCoin 2) (fun _ _ => 255) = none := by decide +kernel
-example : (lineDraw L 1 1 0 (challengeCoin 2) fun _ _ => 6).isSome = true := by decide +kernel
+-- The control: below the size 255, which a slot of one byte does not reduce to, no byte gives a
+-- challenge.
+example : ∀ byte : Fin 256, (lineDraw L 1 1 0 (challengeCoin 254) fun _ _ => byte) = none := by
+  decide +kernel
 
--- A uniform seed misses below the size three with one quarter, the share of the values of two
--- bits not below three, and below the size four never.
-example : Pr{let seed ← $ᵗ (Seed 1 1)}[Completeness.missing L 2 seed] = 1 / 4 := by
-  rw [Completeness.rare L (by decide), Completeness.miss, show bitLength 2 = 2 by decide,
-    challengeSize_eq]
-  norm_num
-example : Pr{let seed ← $ᵗ (Seed 1 1)}[Completeness.missing L 3 seed] = 0 := by
-  rw [Completeness.rare L (by decide), Completeness.miss, show bitLength 3 = 2 by decide,
-    challengeSize_eq]
-  norm_num
-
--- The stated error at one round and no query is that share: one quarter below the size three,
--- none below the size four.
-example : errorAt [1, 2] (fun _ => 0) [] complete.error = some (1 / 4) := by
-  rw [Completeness.errorAt_complete 1 2, Completeness.miss,
-    show bitLength 2 = 2 by decide, challengeSize_eq]
-  norm_num
-example : errorAt [1, 3] (fun _ => 0) [] complete.error = some 0 := by
-  rw [Completeness.errorAt_complete 1 3, Completeness.miss,
-    show bitLength 3 = 2 by decide, challengeSize_eq]
-  norm_num
--- At the top value 255 a slot misses no challenge, and at two rounds and one query the stated
--- error is zero, where the error of soundness is `3 / 256`.
-example : errorAt [2, 255] (fun _ => 1) [] complete.error = some 0 := by
-  rw [Completeness.errorAt_complete 2 255, Completeness.miss,
-    show bitLength 255 = 8 by decide, challengeSize_eq]
-  norm_num
--- At the top value 256, which no slot holds, the error still has a value: its bit length is
--- nine, and the share of the values of nine bits not below the size 257 is `255 / 512`. The kernel
--- computes the bit length in the error; the theorem gives it at every top value.
-example : errorAt [1, 256] (fun _ => 0) [] complete.error = some (255 / 512) := by
-  rw [Completeness.errorAt_complete 1 256, Completeness.miss,
-    show bitLength 256 = 9 by decide, challengeSize_eq]
-  norm_num
+-- The stated error is zero at every count, top value and budget.
 example (count top : Nat) (budget : Budget) :
-    (errorAt [count, top] budget [] complete.error).isSome = true := by
-  simp [Completeness.errorAt_complete]
+    errorAt [count, top] budget [] complete.error = some 0 :=
+  Completeness.errorAt_complete count top budget
 
 /-! ## The prover and the coverage -/
 

@@ -27,13 +27,13 @@ installation, and the position unit's sum (`QuodLibrary.Position.PositionLaw.ofL
 compiled hearing hears at most two values, the commitment and its one opening (`atMost`), with
 one opening of each handle (`narrow`) into a tree of depth two (`shallow`).
 
-The error of the deployed route is the goal's at every budget (`deployed_error`,
-`errorAt_goal`): the guess of a natural below the size, at the lines asked and four more (the two
-values that the extracting player hears, its one line more, and the one block), at the ratio one
-of the line's slots, three coins a block; and the tree provider's loss, at the queries of the
-tree's hash and the hashes of two messages at one opening of height two, and the roots noted, two
-for each line asked and two more. So the statement of the goal at the scheme's assembly holds
-(`sound_holds`).
+The error of the deployed route is the goal's at every budget (`deployed_error`, `errorAt_goal`):
+the guess of a natural below the size, at the lines asked and four more (the two values that the
+extracting player hears, its one line more, and the one block), at the ratio of the line's slots,
+three coins a block of slots of one byte (`blockRatio`); and the tree provider's loss, at the
+queries of the tree's hash and the hashes of two messages at one opening of height two, and the
+roots noted, two for each line asked and two more. So the statement of the goal at the scheme's
+assembly holds (`sound_holds`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Soundness
@@ -193,9 +193,10 @@ noncomputable def law :=
 
 /-! ## The goal -/
 
-/-- The line's slots draw each block within the ratio one, as the repeated round's do. -/
-theorem within : SlotsWithin table (1 ^ 3) :=
-  fun hearing _ => slotDraw_within _ 3 _ 1 le_rfl (slotCoin_within L 1 plain) hearing
+/-- The ratio of a block of three slots of one byte. -/
+theorem blockRatio : slotRatio 1 ^ 3 = 4913 / 4096 := by
+  rw [slotRatio_one, div_eq_mul_inv, mul_pow, ← ENNReal.inv_pow, div_eq_mul_inv]
+  norm_num
 
 /-- The compiled hearing at tagged claims hears at most two values: the commitment and its one
 opening. -/
@@ -223,14 +224,14 @@ theorem shallow (label : OracleLabel) (opened : 0 < openingsAt entriesLabel 1 la
 chunks, at tagged claims. -/
 noncomputable def idealEvidence :
     Route ((treeProvider L 0 1).ideal (taggedNames table 0 hearer decision [] .bool)
-      (lineSlots table (1 ^ 3) within) (taggedValid L relationR [] .bool witnessType)) [] :=
-  evidence (treeProvider L 0 1).read check_law 0 _ (lineSlots table (1 ^ 3) within)
+      (lineSlots table _ (slotsWithin table)) (taggedValid L relationR [] .bool witnessType)) [] :=
+  evidence (treeProvider L 0 1).read check_law 0 _ (lineSlots table _ (slotsWithin table))
 
-/-- The value of the goal's error at a budget: the guess, one in the size at the lines asked and
-four more; and the tree provider's loss, at the queries of the tree's hash and six more, and the
-roots noted. -/
+/-- The value of the goal's error at a budget: the guess, one in the size times the bias of the
+block at the lines asked and four more; and the tree provider's loss, at the queries of the
+tree's hash and six more, and the roots noted. -/
 noncomputable def errorValue (budget : Budget) : ENNReal :=
-  ((budget lineCharge : ENNReal) + 4) * (1 / (size : ENNReal)) +
+  ((budget lineCharge : ENNReal) + 4) * (4913 / 4096 * (1 / (size : ENNReal))) +
     ((budget hashCharge : ENNReal) + 6) *
       (3 * ((budget hashCharge : ENNReal) + 6) + ((budget lineCharge : ENNReal) * 2 + 2)) *
         (256 : ENNReal)⁻¹
@@ -252,7 +253,7 @@ theorem deployed_error (budget : Budget) :
           (CommitmentPackage.extractionCounts 2 (table.counts treeHashed budget)) =
       errorValue budget := by
   rw [idealEvidence, evidence_error,
-    show (lineSlots table (1 ^ 3) within).ratio = 1 from one_pow 3, one_mul]
+    show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio]
   have hashedCells : treeHashed ≠ cells := by decide
   have declaredCells : CommitmentPackage.declared ≠ cells := by decide
   have declaredHashed : CommitmentPackage.declared ≠ treeHashed := by decide
@@ -263,7 +264,8 @@ theorem deployed_error (budget : Budget) :
   simp [errorValue, extractingIdealCounts, CommitmentPackage.extractionCounts,
     ProviderTable.counts, treeLoss, card, hashedCells, declaredCells, declaredHashed,
     hashedDeclared, lines, hashes]
-  rw [div_eq_mul_inv, add_assoc, show (3 : ENNReal) + 1 = 4 by norm_num]
+  simp only [div_eq_mul_inv]
+  rw [add_assoc, show (3 : ENNReal) + 1 = 4 by norm_num]
 
 /-- The goal's error is at least the error of the deployed route, at every budget. -/
 theorem stated (budget : Budget) :
@@ -279,7 +281,7 @@ most the guess of a uniform natural below the size at the lines asked and four m
 tree provider's loss. -/
 theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, by decide⟩ :=
   treeGoal table assembly_valid scheme ⟨0, by decide⟩ rfl rfl rfl (generated found) rfl
-    (inputs found) law (1 ^ 3) within 2 atMost 1 2 narrow shallow idealEvidence stated
+    (inputs found) law 2 atMost 1 2 narrow shallow idealEvidence stated
 
 /-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly. -/
 theorem sound_holds : statement request ⟨0, by decide⟩ :=

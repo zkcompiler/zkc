@@ -10,8 +10,8 @@ The law of the prover's code at the prover and the verifier that the reader give
 (`treeProverLaw`), at the view of the line's hash and the tree's hash and at the stage of the pair
 with a speaking group that says the witness and hears the coin; and beside it, the prover in hand
 run on a vector under fixed functions, whose proof the verifier in hand accepts. The controls of
-the law are the evaluated attacks of `QuodLibraryTests.Tree.Speaks` and the rejected runs of
-`QuodLibraryTests.Tree.Missing`. The goal of completeness from the law, with every hypothesis
+the law are the evaluated attacks of `QuodLibraryTests.Tree.Speaks` and the cells of the runs of
+`QuodLibraryTests.Tree.Cells`. The goal of completeness from the law, with every hypothesis
 discharged, is at the scheme of the opened entry (`QuodSchemes.OpenedEntry.Prover`). -/
 
 namespace QuodLibraryTests.Tree.Complete

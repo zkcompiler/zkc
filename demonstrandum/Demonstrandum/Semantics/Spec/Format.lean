@@ -28,13 +28,13 @@ and 1, a natural that is not written in its shortest form, a natural that is not
 bound, a position that is no case, and bytes that end inside a value. A read stops at nothing
 and never fails otherwise: it is a function of the bytes.
 
-A coin of a coin type is read from the front of the bytes, which is what a transcript line
-does with the output of a hash: a Boolean is the lowest bit of a byte; a natural below a
-positive bound is as many bytes as the bits of the largest value need, the low byte first,
-kept to those bits, and is no coin where it is not below the bound (a rejection, not a
-reduction modulo the bound); a coin of a declared coin type is the
-interpretation's; a sequence or a tuple of coin types is its items in order, each from the
-bytes after the one before. Every other type has no coin.
+A coin is reduced from bytes, which is what a transcript line does with a slot of the output of
+a hash: all of the bytes are one natural, the low byte first; a Boolean is whether it is odd,
+and a natural below a positive bound is its residue modulo the bound. The bytes give a coin
+only where the size of the type divides the number of their values, so that the residues are
+equally many, or is at most the number of values of half of their bits, so that a residue has
+at most its share and that share of a value of those bits more (`reduces`). Every other type
+has no coin: a declared coin type, a sequence and a tuple are not drawn from bytes here.
 
 The bytes are a list here, and an array of bytes only where a value is one and at the
 formats of the primitive types: the functions are structural recursions, which the kernel
@@ -43,8 +43,8 @@ a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too
 
 SKELETON: real. The laws that a read of what was written gives the value and the bytes after
 it, and that a read which gives a value has read the bytes of that value and no other, are in
-`Demonstrandum.Semantics.Format`. Owed: that a coin of a bound read from uniform bytes is
-uniform where it is a coin; it is not stated yet.
+`Demonstrandum.Semantics.Format`. The bias of a coin reduced from uniform bytes is in
+`Demonstrandum.Bridge.Transport`.
 -/
 
 namespace Demonstrandum
@@ -56,13 +56,11 @@ open Quod.Datum.Bytes (writeNaturalWithin writeNatural readNatural)
 
 /-- How the values of the primitive types are bytes. A deployment chooses a profile, and the
 core functions of formats and of coins are these at the primitive types: the bytes of a
-value at a profile; the value that a prefix of bytes is the format of, with the bytes after
-it; and the coin of a primitive coin type that the front of bytes gives, with the bytes after
-it. A read or a coin may give nothing, which is the first case of the core function. -/
+value at a profile, and the value that a prefix of bytes is the format of, with the bytes after
+it. A read may give nothing, which is the first case of the core function. -/
 structure Formats (carrier : Carriers) where
   write : (profile : Nat) → (key : Key) → carrier key → ByteArray
   read : (profile : Nat) → (key : Key) → ByteArray → Option (carrier key × ByteArray)
-  coin : (key : Key) → ByteArray → Option (carrier key × ByteArray)
 
 /-- The formats at a profile read back what they write: the read at a key of the bytes of a
 value, followed by any bytes, is the value and those bytes. So two values of a primitive type
@@ -190,62 +188,39 @@ end
 
 /-! ## A coin from bytes -/
 
-/-- A natural of `count` bytes from the front of bytes, the low byte first: nothing where
-there are fewer. -/
-def readLittleEndian : (count : Nat) → List UInt8 → Option (Nat × List UInt8)
-  | 0, bytes => some (0, bytes)
-  | _ + 1, [] => none
-  | count + 1, byte :: rest =>
-    (readLittleEndian count rest).map fun (high, after) => (byte.toNat + 256 * high, after)
+/-- The natural that bytes are, the low byte first. -/
+def bytesNatural : List UInt8 → Nat
+  | [] => 0
+  | byte :: rest => byte.toNat + 256 * bytesNatural rest
 
-/-- A natural below a bound from the front of bytes: as many bytes as the bits of the largest
-value below the bound need, the low byte first, kept to those bits. Nothing where the bytes
-are too few or the value is not below the bound: a value that is not below it is rejected,
-not reduced. At the bound zero no value is below it. -/
-def readBelow (bound : Nat) (bytes : List UInt8) : Option (Fin bound × List UInt8) :=
-  let bits := bitLength (bound - 1)
-  match readLittleEndian ((bits + 7) / 8) bytes with
-  | some (value, rest) =>
-    if below : value % 2 ^ bits < bound then some (⟨value % 2 ^ bits, below⟩, rest) else none
-  | none => none
+/-- Whether a coin of a size is reduced from a number of bytes: the size is positive, and it
+divides the number of values of the bytes, so that every residue has as many of them, or it is
+at most the number of values of half of their bits, so that no residue has more than its share
+and that share of a value of those bits. -/
+def reduces (bytes size : Nat) : Bool :=
+  decide (0 < size) && (256 ^ bytes % size == 0 || decide (size ≤ 16 ^ bytes))
 
-mutual
+/-- Whether a coin of a ground type is reduced from a number of bytes: a Boolean and a natural
+below a bound, at a size that the bytes reduce to. -/
+def coinReduces (bytes : Nat) : GroundTy → Bool
+  | .bool => reduces bytes 2
+  | .bounded bound => reduces bytes bound
+  | _ => false
 
-/-- A coin of a coin type from the front of bytes, given which primitive types are coin
-types: the coin and the bytes after it, or nothing where the bytes are too few or give no
-value, or the type is no coin type. -/
-def readCoin (formats : Formats carrier) (coin : Key → Bool) :
-    (type : GroundTy) → Reading (El carrier type)
+/-- **The coin that bytes reduce to**: all of the bytes are one natural, the low byte first; a
+Boolean is whether it is odd, and a natural below a bound is its residue modulo the bound. The
+value depends on how many bytes there are. Nothing where the bytes do not reduce to the size of
+the type, and at every other type. -/
+def reducedCoin (carrier : Carriers) : (type : GroundTy) → List UInt8 → Option (El carrier type)
   | .bool, bytes =>
-    match bytes with
-    | byte :: rest => some (byte.toNat % 2 == 1, rest)
-    | [] => none
-  | .bounded bound, bytes => readBelow bound bytes
-  | .primitive key, bytes =>
-    if coin key then
-      (formats.coin key ⟨bytes.toArray⟩).map fun (value, rest) => (value, rest.data.toList)
+    if reduces bytes.length 2 then some (bytesNatural bytes % 2 == 1) else none
+  | .bounded bound, bytes =>
+    if fits : reduces bytes.length bound = true then
+      some (⟨bytesNatural bytes % bound, Nat.mod_lt _ (by
+        simp only [reduces, Bool.and_eq_true, decide_eq_true_eq] at fits
+        exact fits.1)⟩ : Fin bound)
     else none
-  | .sequence length item, bytes =>
-    collect (m := Reading) length (fun position => readCoin formats coin (item position)) bytes
-  | .tuple items, bytes => readCoinAll formats coin items bytes
-  | .nat, _ | .bytes, _ | .variant _, _ | .handle _ _ _, _ => none
-termination_by structural type => type
-
-/-- The coins of a tuple of coin types from the front of bytes, in order, each from the bytes
-after the one before. -/
-def readCoinAll (formats : Formats carrier) (coin : Key → Bool) :
-    (types : List GroundTy) → Reading (ElAll carrier types)
-  | [], bytes => some ((), bytes)
-  | type :: rest, bytes =>
-    match readCoin formats coin type bytes with
-    | some (first, after) =>
-      match readCoinAll formats coin rest after with
-      | some (others, left) => some ((first, others), left)
-      | none => none
-    | none => none
-termination_by structural types => types
-
-end
+  | _, _ => none
 
 end
 

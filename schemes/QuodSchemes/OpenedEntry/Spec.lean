@@ -21,20 +21,23 @@ hand around the program of the speaking group that projection gives
 (`QuodLibrary.Tree.proverInHand`).
 
 The error of soundness is the error of the deployed route at the tree provider, written with the
-counts of the model's two classes, the queries of the line's hash (`lineCharge`) and of the
-tree's hash (`hashCharge`). Its first term is the author's evidence at the ideal game of the
-tree provider: a false claim is accepted only where the natural drawn is the entry at the
-position computed from the two positions drawn, one in the size at each line asked, at each
-value that the extracting player hears and at the one block (`guessError`). Its second term is
-the tree provider's loss at one opening of each handle, over digests of one byte: the queries of
-the tree's hash with the hashes of the openings, and the roots noted at the lines asked
-(`lossError`). The constants are those of the deployment: the interaction hears one commitment,
-so the compiled interaction hears at most two messages, the commitment and its one opening; the
-tree of a vector of four entries has depth two.
+counts of the model's two classes, the queries of the line's hash (`lineCharge`) and of the tree's
+hash (`hashCharge`). Its first term is the author's evidence at the ideal game of the tree
+provider: a false claim is accepted only where the natural drawn is the entry at the position
+computed from the two positions drawn, one in the size at each line asked, at each value that the
+extracting player hears and at the one block, times the bias of a block of three slots of one byte,
+`(17 / 16) ^ 3` (`guessError`). The sizes of the three coins divide 256, so the slots draw them
+uniformly and the factor is slack: the line's drawing has one ratio for every coin type
+(`Demonstrandum.slotRatio`), and the evidence is stated at that drawing. Its second term is the
+tree provider's loss at one opening of each handle, over digests of one byte: the queries of the
+tree's hash with the hashes of the openings, and the roots noted at the lines asked (`lossError`).
+The constants are those of the deployment: the interaction hears one commitment, so the compiled
+interaction hears at most two messages, the commitment and its one opening; the tree of a vector of
+four entries has depth two.
 
-The error of completeness is zero: a slot of one byte decodes every coin of the block, two
-positions below four and a natural below 256, so the honest prover's proof of a related claim is
-always accepted.
+The error of completeness is zero: a slot of one byte reduces to every coin of the block, two
+positions below four and a natural below 256, at every byte, so the honest prover's proof of a
+related claim is always accepted.
 
 The assembly is the library of the transport unit at one slot of one byte and three coins, the
 tree unit at digests of one byte with the reader of the tree provider at one handle and one
@@ -102,10 +105,11 @@ def lineCharge : Key := key% "line.queries"
 def hashCharge : Key := key% "tree.queries"
 
 /-- The evidence's term: the lines asked, the three values that the extracting player hears and
-the one block, each at one in the size: `(lines + 4) / 256`. -/
+the one block, each at one in the size times the bias of a block of three slots of one byte,
+`(17 / 16) ^ 3`: `(lines + 4) * (4913 / 4096) / 256`. -/
 def guessError : Error :=
   .mul (.add (.count lineCharge) (.ratio (.literal 4) (.literal 1)))
-    (.ratio (.literal 1) (.literal size))
+    (.mul (.ratio (.literal 4913) (.literal 4096)) (.ratio (.literal 1) (.literal size)))
 
 /-- The queries of the tree's hash, with the six hashes of the openings of two messages at
 depth two, a leaf and two nodes each: `hashes + 6`. -/
@@ -146,7 +150,7 @@ def scheme : CheckedScheme :=
 /-- The formats of the library. The vocabulary declares no primitive type, so none of these is
 ever read. -/
 def formats : Formats (fun _ => Unit) :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
+  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
 
 /-- The unit of the kind, which declares it and gives no function. -/
 def kindUnit : UnitSpec (fun _ => Unit) where

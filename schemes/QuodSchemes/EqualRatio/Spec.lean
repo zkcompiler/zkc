@@ -38,7 +38,7 @@ variable (F : Type) [Field F] [DecidableEq F]
 /-- No byte representation is provided. The code equations hold for any
 choice of formats, including this one. -/
 def typedOnly : Formats (carrier F) :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none, fun _ _ => none⟩
+  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
 
 def library : Library vocabulary where
   checked := rfl

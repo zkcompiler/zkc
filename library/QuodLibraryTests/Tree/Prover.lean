@@ -298,8 +298,9 @@ def verdictsAt (proofs : List (List UInt8)) : List (Option Bool) :=
 -- leaf's digest 5 of 4 and of its repeat; then the frames of the two openings, each the
 -- position, the leaf and the digests of its path from the leaf up. The coin is the position 2,
 -- which the decision asks twice, so both openings are at it. At the offset 3 the slot's byte
--- decodes to no position below three: the coin misses, and the prover gives no proof.
-example : proofsAt [2, 3] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35], none] := by
+-- reduces to the position 0, and the proof opens that leaf, 5, with its path: no byte misses.
+example : proofsAt [2, 3] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
+    some [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27]] := by
   decide +kernel
 
 -- **The verifier in hand accepts the prover's proof**, the first; the controls: a proof that

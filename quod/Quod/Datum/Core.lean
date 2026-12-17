@@ -133,11 +133,11 @@ verifier that reads a proof branches on the case and rejects, so no bytes stop i
 def formatRead : FunctionDecl :=
   ⟨key% "format.read", profiled, [.bytes], .variant [unit, .tuple [T, .bytes]], false, false⟩
 
-/-- A coin of a coin type from bytes, which is what a transcript line does with the output of
-a hash: the second case. The first case, where the bytes give no coin: they are too few, or
-the type has no value for them. It has no domain condition: the bytes come from what the
-other side said, so a verifier branches on the case and rejects, and no bytes stop it. Its
-bias is a fact of the formal side about the type. -/
+/-- The coin of a coin type that bytes reduce to, which is what a transcript line does with a
+slot of the output of a hash: the second case. The first case, where the bytes give no coin:
+they are too few for the size of the type, or the type is not one that is reduced. It has no
+domain condition: a verifier branches on the case and rejects, and no bytes stop it. Its bias
+is a fact of the formal side about the size of the type and the number of bytes. -/
 def coinDecode : FunctionDecl :=
   ⟨key% "coin.decode", oneCoin.signature, [.bytes], .variant [unit, T], false, false⟩
 

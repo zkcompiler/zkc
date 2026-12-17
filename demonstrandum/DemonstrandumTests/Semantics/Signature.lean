@@ -386,7 +386,6 @@ def single : Carriers := fun _ => Unit
 def singleFormats : Formats single where
   write := fun _ _ _ => ByteArray.empty
   read := fun _ _ bytes => some ((), bytes)
-  coin := fun _ bytes => some ((), bytes)
 
 -- At a Boolean we can compute an answer. At other inhabited types choose a witness.
 noncomputable def pick (type : GroundTy) : Option (El single type) :=

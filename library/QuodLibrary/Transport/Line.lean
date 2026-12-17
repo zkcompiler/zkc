@@ -20,16 +20,18 @@ soundness where its author has a
 round-by-round record of soundness of the two programs heard over universal values
 (`goal_of_line`). Admission at that registry compares what the claim's hearer needs, read off
 its demand of coins, with the profile: its widest block within the capacity of the seed, and
-each coin type that it draws within the bytes of a slot (`lineSupports`); the line supports no
-primitive coin type. The record and the bound on the blocks are stated over universal values,
-that the hearing program ends with a verdict on every path is stated of the program, and the
-decision asks nothing: projection gives checked code, which the restriction keeps the meaning
-and the signature of, so a decision with an empty interface ends with a value or an exit
-(`Demonstrandum.Effects.orEnd_of_only`); nothing is stated about chunks, a hash or a seed. Two
-hypotheses are about bytes: that the claim is written injectively, which formats that read back
-what they write give at every type of data (`Demonstrandum.writeValue_injective`), and the bias
-of a slot of the seed against a uniform coin, which is proved for a vocabulary with no primitive
-coin type (`Demonstrandum.slotCoin_within`).
+each coin type that it draws one that a slot reduces to (`Demonstrandum.coinReduces`): a
+Boolean and a natural below a bound, at a size that divides the number of values of a slot or
+is at most the number of values of half of its bits. The record and the bound on the blocks are
+stated over universal values, that the hearing program ends with a verdict on every path is
+stated of the program, and the decision asks nothing: projection gives checked code, which the
+restriction keeps the meaning and the signature of, so a decision with an empty interface ends
+with a value or an exit (`Demonstrandum.Effects.orEnd_of_only`); nothing is stated about chunks,
+a hash or a seed. One hypothesis is about bytes: that the claim is written injectively, which
+formats that read back what they write give at every type of data
+(`Demonstrandum.writeValue_injective`). The bias of a slot of the seed against a uniform coin is
+no hypothesis: it is the ratio of the slot's width at every coin type
+(`Demonstrandum.slotCoin_within`, `Demonstrandum.slotDrawing`).
 
 The claim of the line is the tag with the claim, and the record is carried to it through the
 second projection (`Demonstrandum.RoundByRound.comap`). The line is written injectively: the
@@ -48,10 +50,9 @@ equation of the verifier's run by the deployed route at the trivial provider
 (`Demonstrandum.OracleTable.goal_of_reads`): the line is the instance of the theory's route at
 the provider of no oracle message, not a route beside it.
 
-SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`
-and `QuodLibrary.Transport.Missing`. Owed and not stated: a decoder of a primitive coin type at a
-width that the deployment's format names, with the bias of a slot stated for it, without which
-the line refuses a primitive coin type; and a format of proofs other than chunks by length.
+SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`. Owed and not
+stated: a coin of a primitive coin type, of a sequence and of a tuple from the line, which the
+line refuses; and a format of proofs other than chunks by length.
 -/
 
 namespace QuodLibrary.Transport
@@ -391,8 +392,6 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (installed : a.assembly.valid = true)
     (supplied : entry a.library.carrier width capacity ∈ a.library.units)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
-    (ratio : ENNReal) (one : 1 ≤ ratio)
-    (each : SlotWithin (Fin width → Fin 256) (slotCoin a.model.interpretation width) ratio)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
@@ -436,7 +435,8 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
             encode a.model.interpretation.carrier witness witnessed])
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
-        ((budget a.charge + blocks : Nat) : ENNReal) * (ratio ^ capacity * largest) ≤ bound) :
+        ((budget a.charge + blocks : Nat) : ENNReal) *
+          (slotRatio width ^ capacity * largest) ≤ bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by
   classical
   have generated : scheme.verifier v a.assembly.deployments =
@@ -468,9 +468,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
       decision scheme.naturals claim)
     (second := chunkInteraction a.model.interpretation profile hearing decision
       scheme.naturals claim) reads (fun _ _ _ accepted => accepted) sound
-  refine a.goal_of_reads
-    (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
-      one each)
+  refine a.goal_of_reads (slotDrawing a.model.interpretation width capacity)
     installed scheme position property alone unconstructed generated bare inputs
     ((chunkInteraction a.model.interpretation profile hearing decision scheme.naturals
       claim).comap Prod.snd)
@@ -484,9 +482,8 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
-  exact lineEntry_reads a (lineTable_installs a found line installed supplied) (ratio ^ capacity)
-    (Drawing.slots (Fin width → Fin 256) capacity (slotCoin a.model.interpretation width) ratio
-      one each).within
+  exact lineEntry_reads a (lineTable_installs a found line installed supplied)
+    (slotRatio width ^ capacity) (slotDrawing a.model.interpretation width capacity).within
     purpose profile hearing decision scheme.naturals stage.source.signature.claim
     stage.source.signature.transcript stage.source.signature.output
     claim typed only total decides given cache
