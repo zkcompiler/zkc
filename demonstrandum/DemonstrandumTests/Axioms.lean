@@ -93,6 +93,18 @@ import Demonstrandum.Source.Follows.Loop
 import Demonstrandum.Source.Follows.CallLoop
 import Demonstrandum.Source.Total
 import Demonstrandum.Source.Meaning
+import Demonstrandum.Source.Program.Scope
+import Demonstrandum.Source.Program.Means
+import Demonstrandum.Source.Program.Scoped
+import Demonstrandum.Source.Program.Sites
+import Demonstrandum.Source.Program.Leaves
+import Demonstrandum.Source.Program.Call
+import Demonstrandum.Source.Program.Loop
+import Demonstrandum.Source.Program.Branch
+import Demonstrandum.Source.Program.Steps
+import Demonstrandum.Source.Program.View
+import Demonstrandum.Source.Program.Typed
+import Demonstrandum.Source.Program.Tree
 import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
@@ -100,6 +112,7 @@ import Demonstrandum.Bridge.RandomOracle
 import Demonstrandum.Bridge.OracleTable
 import Demonstrandum.Bridge.Restoration
 import Demonstrandum.Bridge.Restrict
+import Demonstrandum.Bridge.Appended
 import Demonstrandum.Bridge.Transport
 import Demonstrandum.Bridge.Line
 import Demonstrandum.Bridge.Deployed
@@ -271,23 +284,19 @@ The list is the holes of the two libraries and what is over them. The
 bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
 (`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
 no hole. The bound of the game of the provider of a binary hash tree at one opening
-(`Provider.tree_bounded`) is proved, and the provider's theorem over it rests on no hole. Two
-are about projection: that the decision of a description,
-a fold of the view of no role, is the meaning of the code that projection gives, at the
-naturals of the description (`decision_code_counted`), with the statement at every list of
-naturals over it (`decision_code`), and that the
-live code of a group means what the group's local description means
-(`ResolvedDescription.program_run`), with the hearing of the hearer that the compiler gives over
-it (`hearing_code`): the hearer is a call of the live program of the public verifiers, and its
-tie is proved from the program's. A hole that is added, and every declaration over it, is seen
-here.
+(`Provider.tree_bounded`) is proved, and the provider's theorem over it rests on no hole. That
+the live code of a group means what the group's local description means
+(`ResolvedDescription.program_run`) is proved, and the hearing of the hearer that the compiler
+gives over it (`hearing_code`) rests on no hole: the hearer is a call of the live program of the
+public verifiers, and its tie is proved from the program's. One is about projection: that the
+decision of a description, a fold of the view of no role, is the meaning of the code that
+projection gives, at the naturals of the description (`decision_code_counted`), with the
+statement at every list of naturals over it (`decision_code`). A hole that is added, and every
+declaration over it, is seen here.
 -/
 
 /--
-info: [Demonstrandum.Source.decision_code,
- Demonstrandum.Source.decision_code_counted,
- Demonstrandum.Source.hearing_code,
- Quod.Datum.ResolvedDescription.program_run]
+info: [Demonstrandum.Source.decision_code, Demonstrandum.Source.decision_code_counted]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes Demonstrandum Quod
@@ -299,12 +308,28 @@ restated changes the first; a change of a definition under a statement changes t
 /--
 info: Demonstrandum.Source.decision_code_counted: 950808156,
   stated over 1710 declarations: 8207925634164274847
-Quod.Datum.ResolvedDescription.program_run: 3754602035,
-  stated over 1670 declarations: 13751444653863788160
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements Demonstrandum.Source.decision_code_counted
-  Quod.Datum.ResolvedDescription.program_run
+
+/-! That the live code of a group means what the group's local description means, and the
+hearing of the hearer that the compiler gives over it, rest on no hole. -/
+
+/--
+info: 'Quod.Datum.ResolvedDescription.program_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Quod.Datum.ResolvedDescription.program_run
+
+/--
+info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Source.hearing_code
 
 /-! The bound of the game of the provider of a binary hash tree at one opening, and the
 provider's theorem over it, rest on no hole. -/

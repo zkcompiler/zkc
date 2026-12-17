@@ -235,17 +235,17 @@ theorem mem_of_mapM_ok {α β ε : Type} {f : α → Except ε β} :
       exact ⟨other, List.mem_cons_of_mem _ inside, image⟩
 
 /-- A call that projection binds is the code that the view of its protocol gives at the call's
-request. -/
+request, with the leading sizes of the protocol's edge. -/
 theorem view_of_bind {children : List (ProtocolView × List Size)} {call : ProjectedCall}
     {bound : Resolved × List Size} (made : call.bind children = .ok bound) :
-    ∃ view leading, children[call.site.protocol]? = some (view, leading) ∧
+    ∃ view, children[call.site.protocol]? = some (view, bound.2) ∧
       view call.request = .ok bound.1 := by
   unfold ProjectedCall.bind at made
   split at made
   · rename_i view leading found
     obtain ⟨code, emitted, final⟩ := ok_of_bind made
     cases final
-    exact ⟨view, leading, found, emitted⟩
+    exact ⟨view, found, emitted⟩
   · cases made
 
 mutual
@@ -272,7 +272,7 @@ theorem emit_makesNoHandle : (description : ResolvedDescription) →
     rcases List.mem_append.mp member with inSlots | inCalls
     · exact fillersMakeNoHandle_iff.mp slotsPlain entry inSlots
     · obtain ⟨call, _, bound⟩ := mem_of_mapM_ok called entry inCalls
-      obtain ⟨_, _, found, viewed⟩ := view_of_bind bound
+      obtain ⟨_, found, viewed⟩ := view_of_bind bound
       exact viewsMakeNoHandle protocols childrenChecked found viewed
         (checkedAll_iff.mp fillersChecked entry member)
 termination_by structural description => description

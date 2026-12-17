@@ -36,20 +36,21 @@ import QuodSchemes.OpenedEntry.Prover
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
 
-Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the two holes
-of projection that a scheme reads (that the live program of a group means the run of the group,
-`ResolvedDescription.program_run`, over which the hearer that the compiler gives hears as the
-description does, `hearing_code`; and that the decision that projection gives is the decision
-fold of the description, `decision_code_counted`), and on no other: the line's draw of slots
-within a ratio and the bias of a slot, which its statement at the scheme's assembly
+Equal ratio rests on no hole. The goal of soundness of the repeated round rests on the hole of
+projection that a scheme reads (that the decision that projection gives is the decision fold of
+the description, `decision_code_counted`), and on no other: that the live program of a group
+means the run of the group (`ResolvedDescription.program_run`), over which the hearer that the
+compiler gives hears as the description does (`hearing_code`), is proved, and the line's draw of
+slots within a ratio and the bias of a slot, which its statement at the scheme's assembly
 (`sound_holds`) takes as the goal's hypothesis, are proved. The goal of completeness of the
-repeated round (`complete_holds`) rests on the two holes of projection, and on no hole
+repeated round (`complete_holds`) rests on the hole of the decision, and on no hole
 particular to the scheme. That the program of the speaking group
-passes the hearer and the decision with no error (`speaker_passes`, with `speaker_meaning`),
-which the goal reads, rests on the two holes of projection alone, through which the program and
-the two folds are read. The bound of the blocks of the hearer (`atMost`), the values that it
-hears (`readable`) and the coins that it draws (`hearer_permits`, `permitted`) rest on the hole
-of the program alone. That the hearer and the decision end with a verdict on every path (`total`,
+passes the hearer and the decision with no error (`speaker_passes`),
+which the goal reads, rests on the hole of the decision alone, through which the decision's fold
+is read. The meaning of the speaking group's program (`speaker_meaning`), the bound of the blocks
+of the hearer (`atMost`), the values that it hears (`readable`) and the coins that it draws
+(`hearer_permits`, `permitted`) rest on none. That the hearer and the decision end with a verdict
+on every path (`total`,
 `decisive`), the record of soundness of a round and the export of the protocol, composed round
 by round, the protocol's hearing and decision as its rounds in turn, the
 installation of the assembly, the admission at every count and top value that a slot holds, and
@@ -57,15 +58,15 @@ the coverage at every count and top value rest on none.
 
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
 (`sound_holds`), rests on the law of the tree's code at the verifier that the tree's reader gives
-(`treeCodeLaw`) and on the two holes of projection, and on no other: the bound of the tree
+(`treeCodeLaw`) and on the hole of the decision, and on no other: the bound of the tree
 provider's game (`Provider.tree_bounded`), which the deployed route of the tree provider reads,
 is proved; that the line's slots draw each block within a ratio (`slotsWithin`) rests on
 none. The record of the ideal interaction and its route (`idealSound`, `evidence`) rest
-on the two holes of projection alone, through which the ideal hearing and the decision are read,
-and the decision's acceptance at the ideal interaction (`ideal_accepts_iff`) on the hole of the
-decision; the kinds of the hearer and its bounds rest on the hole of the program. The record of
-knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the two
-holes of projection alone, and so does the bound at the scheme's table (`knows_at_table`). That
+on the hole of the decision alone, through which the decision is read,
+and so does the decision's acceptance at the ideal interaction (`ideal_accepts_iff`); the ideal
+hearing, the kinds of the hearer and its bounds rest on none. The record of
+knowledge at the ideal interaction and its bound (`idealKnows`, `knows_bounded`) rest on the
+hole of the decision alone, and so does the bound at the scheme's table (`knows_at_table`). That
 the ideal interaction accepts a related claim at a payload that answers each entry of the witness
 (`ideal_accepts_related`), and the decision's output there (`ideal_outputs_iff`), rest on the
 hole of the decision. The laws that the check reads at the library's interpretation
@@ -76,15 +77,15 @@ coverage rest on none.
 
 The goal of completeness of the opened entry, at its statement at the scheme's assembly
 (`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
-tree's reader gives (`treeProverLaw`), and on the two holes of projection. The law at the scheme
-(`proverLaw`) rests on the law of the prover's code and on the hole of the program, through
-which the bound of commitments is read. That the speaking group's program at the wire
+tree's reader gives (`treeProverLaw`), and on the hole of the decision. The law at the scheme
+(`proverLaw`) rests on the law of the prover's code alone. That the speaking group's program at
+the wire
 at names passes the hearing at leaf payloads with no error, giving first the transcript's view at
-an end from which the tree provider compiles (`speaker_passes`), rests on the two holes of
-projection, through the closed form of the hearing and what an end compiles: what an end compiles
+an end from which the tree provider compiles (`speaker_passes`), rests on the hole of the
+decision, through what an end compiles: what an end compiles
 (`end_compiles`) and its queries (`asked`) rest on the hole of the decision; the closed hearing at
 leaf payloads (`leaf_hearing`), the coins that the hearing draws (`permits`) and that the line's
-slots permit them (`permitted`) on the hole of the program. The speaking group's program at the
+slots permit them (`permitted`) on none. The speaking group's program at the
 wire at names written out (`speaker_wire`, with `speaker_meaning`), the program that projection
 gives written out, the leaves of a witness, the generated prover, the error and the coverage of
 the goal rest on none. -/
@@ -94,17 +95,10 @@ info: [QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related,
  QuodSchemes.OpenedEntry.Completeness.ideal_outputs_iff,
  QuodSchemes.OpenedEntry.Evidence.evidence,
  QuodSchemes.OpenedEntry.Evidence.evidence_error,
- QuodSchemes.OpenedEntry.Evidence.idealAcceptance_hearing,
- QuodSchemes.OpenedEntry.Evidence.idealNames_blocks,
- QuodSchemes.OpenedEntry.Evidence.idealNames_hearing,
  QuodSchemes.OpenedEntry.Evidence.idealSound,
  QuodSchemes.OpenedEntry.Evidence.ideal_accepts,
  QuodSchemes.OpenedEntry.Evidence.ideal_accepts_iff,
  QuodSchemes.OpenedEntry.Generated.deciding_same,
- QuodSchemes.OpenedEntry.Generated.handlesAtMost,
- QuodSchemes.OpenedEntry.Generated.heardAtMost,
- QuodSchemes.OpenedEntry.Generated.hearing_same,
- QuodSchemes.OpenedEntry.Generated.kinds,
  QuodSchemes.OpenedEntry.Knowledge.idealKnows,
  QuodSchemes.OpenedEntry.Knowledge.knows_at_table,
  QuodSchemes.OpenedEntry.Knowledge.knows_bounded,
@@ -112,12 +106,8 @@ info: [QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related,
  QuodSchemes.OpenedEntry.Prover.completeHolds,
  QuodSchemes.OpenedEntry.Prover.complete_holds,
  QuodSchemes.OpenedEntry.Prover.end_compiles,
- QuodSchemes.OpenedEntry.Prover.leaf_hearing,
- QuodSchemes.OpenedEntry.Prover.permits,
- QuodSchemes.OpenedEntry.Prover.permitted,
  QuodSchemes.OpenedEntry.Prover.proverLaw,
  QuodSchemes.OpenedEntry.Prover.speaker_passes,
- QuodSchemes.OpenedEntry.Soundness.atMost,
  QuodSchemes.OpenedEntry.Soundness.deployed_error,
  QuodSchemes.OpenedEntry.Soundness.goalHolds,
  QuodSchemes.OpenedEntry.Soundness.idealEvidence,
@@ -126,14 +116,8 @@ info: [QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related,
  QuodSchemes.OpenedEntry.Soundness.stated,
  QuodSchemes.RepeatedRound.Completeness.completeHolds,
  QuodSchemes.RepeatedRound.Completeness.complete_holds,
- QuodSchemes.RepeatedRound.Completeness.hearer_permits,
- QuodSchemes.RepeatedRound.Completeness.permitted,
- QuodSchemes.RepeatedRound.Completeness.readable,
- QuodSchemes.RepeatedRound.Completeness.speaker_meaning,
  QuodSchemes.RepeatedRound.Completeness.speaker_passes,
- QuodSchemes.RepeatedRound.Generated.atMost,
  QuodSchemes.RepeatedRound.Generated.decision_answered,
- QuodSchemes.RepeatedRound.Generated.hearing_same,
  QuodSchemes.RepeatedRound.Soundness.accepts_fewer,
  QuodSchemes.RepeatedRound.Soundness.goalHolds,
  QuodSchemes.RepeatedRound.Soundness.sound,

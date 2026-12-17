@@ -6,7 +6,8 @@ meta import DemonstrandumTests.Support.Walk
 
 /-!
 The live code of a group against the meaning of the group's local description, by a walk of
-the two processes side by side, which is the owed statement (the hole `source.program`) at these
+the two processes side by side, which is the proved statement
+(`Quod.Datum.ResolvedDescription.program_run`) at these
 instances: every group of the roles of each description, one out of order and one that names a
 role twice, at values of the declared types and of others, and at naturals and values that are
 one too few and one too many. The descriptions are those of the tests of the source and some

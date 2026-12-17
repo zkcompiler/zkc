@@ -4,6 +4,7 @@ public import Demonstrandum.Semantics.Spec.Eval
 public import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Instantiate
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # A natural that code gives, written in scope
@@ -98,6 +99,68 @@ theorem mapM_strict_of_wellScoped (naturals indices : List Nat) :
         simp only [bind, Except.bind, pure, Except.pure, Except.ok.injEq]
         refine ⟨fun _ ends => (nomatch ends), fun found gives => ?_⟩
         rw [← gives, firstValue size first, restValues sizes others, List.map_cons]
+
+/-! ## More naturals after those in scope
+
+Code that is given further naturals after those that a size or a natural is written over reads
+the size and the natural alike. -/
+
+/-- A static expression that is well scoped among some naturals is well scoped among more. -/
+theorem _root_.Quod.Datum.NatExpr.wellScoped_mono {naturalCount wider : Nat}
+    (more : naturalCount ≤ wider) (indexCount : Nat) (expression : NatExpr)
+    (inScope : expression.wellScoped naturalCount indexCount = true) :
+    expression.wellScoped wider indexCount = true := by
+  induction expression with
+  | literal _ => rfl
+  | parameter position =>
+    simp only [NatExpr.wellScoped, decide_eq_true_eq] at inScope ⊢
+    omega
+  | index depth => exact inScope
+  | add left right leftLaw rightLaw | sub left right leftLaw rightLaw
+  | mul left right leftLaw rightLaw | div left right leftLaw rightLaw
+  | pow left right leftLaw rightLaw =>
+    simp only [NatExpr.wellScoped, Bool.and_eq_true] at inScope ⊢
+    exact ⟨leftLaw inScope.1, rightLaw inScope.2⟩
+  | bitLength value law =>
+    simp only [NatExpr.wellScoped] at inScope ⊢
+    exact law inScope
+
+/-- The value of a size that is written in scope among some naturals is its value among them
+and more. -/
+theorem sized_append (naturals extra indices : List Nat) (size : Size)
+    (within : size.wellScoped naturals.length indices.length = true) :
+    sized (naturals ++ extra) indices size = sized naturals indices size := by
+  have wider : size.wellScoped (naturals ++ extra).length indices.length = true :=
+    Size.wellScoped_mono (by simp) size _ within
+  rw [sized_of_wellScoped naturals indices size within,
+    sized_of_wellScoped (naturals ++ extra) indices size wider]
+  exact congrArg Except.ok (Size.eval_congr naturals.length (naturals ++ extra) naturals
+    (fun _ below => by
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left below])
+    size indices.length indices indices (fun _ _ => rfl) within)
+
+/-- The values of sizes that are written in scope among some naturals are their values among
+them and more. -/
+theorem mapM_sized_append (naturals extra indices : List Nat) :
+    (sizes : List Size) → sizes.all (·.wellScoped naturals.length indices.length) = true →
+    sizes.mapM (sized (naturals ++ extra) indices) = sizes.mapM (sized naturals indices)
+  | [], _ => rfl
+  | size :: rest, within => by
+    simp only [List.all_cons, Bool.and_eq_true] at within
+    rw [List.mapM_cons, List.mapM_cons, sized_append naturals extra indices size within.1,
+      mapM_sized_append naturals extra indices rest within.2]
+
+/-- The strict value of a natural that is written in scope among some naturals is its strict
+value among them and more. -/
+theorem strict_append (naturals extra indices : List Nat) (value : NatExpr)
+    (within : value.wellScoped naturals.length indices.length = true) :
+    strict (naturals ++ extra) indices value = strict naturals indices value := by
+  have wider : value.wellScoped (naturals ++ extra).length indices.length = true :=
+    NatExpr.wellScoped_mono (by simp) _ value within
+  have same := NatExpr.eval?_append naturals extra indices [] value within
+  rw [List.append_nil] at same
+  unfold strict
+  rw [same, wider, within]
 
 end
 

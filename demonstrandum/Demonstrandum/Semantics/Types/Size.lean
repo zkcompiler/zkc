@@ -652,6 +652,74 @@ termination_by structural atom => atom
 
 end
 
+/-! ## More naturals in scope -/
+
+mutual
+
+/-- A size that is well scoped among some naturals is well scoped among more. -/
+theorem Size.wellScoped_mono {naturalCount wider : Nat} (more : naturalCount ≤ wider) :
+    (size : Size) → (indexCount : Nat) → size.wellScoped naturalCount indexCount = true →
+      size.wellScoped wider indexCount = true
+  | .mk terms, indexCount, inScope => by
+    rw [Size.wellScoped] at inScope ⊢
+    exact Term.wellScopedAll_mono more terms indexCount inScope
+termination_by structural size => size
+
+/-- Terms that are well scoped among some naturals are well scoped among more. -/
+theorem Term.wellScopedAll_mono {naturalCount wider : Nat} (more : naturalCount ≤ wider) :
+    (terms : List Term) → (indexCount : Nat) →
+      Term.wellScopedAll naturalCount indexCount terms = true →
+      Term.wellScopedAll wider indexCount terms = true
+  | [], _, _ => by rw [Term.wellScopedAll]
+  | term :: rest, indexCount, inScope => by
+    rw [Term.wellScopedAll, Bool.and_eq_true] at inScope ⊢
+    exact ⟨Term.wellScoped_mono more term indexCount inScope.1,
+      Term.wellScopedAll_mono more rest indexCount inScope.2⟩
+termination_by structural terms => terms
+
+/-- A term that is well scoped among some naturals is well scoped among more. -/
+theorem Term.wellScoped_mono {naturalCount wider : Nat} (more : naturalCount ≤ wider) :
+    (term : Term) → (indexCount : Nat) → term.wellScoped naturalCount indexCount = true →
+      term.wellScoped wider indexCount = true
+  | .mk _ atoms exponent, indexCount, inScope => by
+    rw [Term.wellScoped, Bool.and_eq_true] at inScope ⊢
+    exact ⟨Atom.wellScopedAll_mono more atoms indexCount inScope.1,
+      Size.wellScoped_mono more exponent indexCount inScope.2⟩
+termination_by structural term => term
+
+/-- Atoms that are well scoped among some naturals are well scoped among more. -/
+theorem Atom.wellScopedAll_mono {naturalCount wider : Nat} (more : naturalCount ≤ wider) :
+    (atoms : List Atom) → (indexCount : Nat) →
+      Atom.wellScopedAll naturalCount indexCount atoms = true →
+      Atom.wellScopedAll wider indexCount atoms = true
+  | [], _, _ => by rw [Atom.wellScopedAll]
+  | atom :: rest, indexCount, inScope => by
+    rw [Atom.wellScopedAll, Bool.and_eq_true] at inScope ⊢
+    exact ⟨Atom.wellScoped_mono more atom indexCount inScope.1,
+      Atom.wellScopedAll_mono more rest indexCount inScope.2⟩
+termination_by structural atoms => atoms
+
+/-- An atom that is well scoped among some naturals is well scoped among more. -/
+theorem Atom.wellScoped_mono {naturalCount wider : Nat} (more : naturalCount ≤ wider) :
+    (atom : Atom) → (indexCount : Nat) → atom.wellScoped naturalCount indexCount = true →
+      atom.wellScoped wider indexCount = true
+  | .parameter position, _, inScope => by
+    rw [Atom.wellScoped, decide_eq_true_eq] at inScope ⊢
+    omega
+  | .index depth, _, inScope => by
+    rw [Atom.wellScoped] at inScope ⊢
+    exact inScope
+  | .select _ position, indexCount, inScope => by
+    rw [Atom.wellScoped] at inScope ⊢
+    exact Size.wellScoped_mono more position indexCount inScope
+  | .sum body count, indexCount, inScope => by
+    rw [Atom.wellScoped, Bool.and_eq_true] at inScope ⊢
+    exact ⟨Size.wellScoped_mono more body (indexCount + 1) inScope.1,
+      Size.wellScoped_mono more count indexCount inScope.2⟩
+termination_by structural atom => atom
+
+end
+
 /-! ## A size that is positive by its form -/
 
 /-- A size that is positive by its form is at least one at every value of its naturals. -/

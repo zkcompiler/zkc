@@ -263,19 +263,6 @@ theorem FollowsAt.view {first : Frame I Before} {last : Frame I After} {group re
   · rintro ⟨accepted, rfl⟩
     exact ⟨_, (read _).mpr ⟨accepted, rfl⟩, by simp [givesAt, inScope, orEnd]⟩
 
-/-- As many values as positions. -/
-theorem valuesAt_length {α : Type} (values : List α) :
-    (positions : List Nat) → (found : List α) → valuesAt values positions = some found →
-    found.length = positions.length
-  | [], found, same => by cases same; rfl
-  | position :: rest, found, same => by
-    rw [valuesAt] at same
-    split at same
-    · rename_i value others _ inner
-      cases same
-      simp [valuesAt_length values rest others inner]
-    · cases same
-
 /-- **What the run of a view returns has three parts**: the fields of its wire, its output claim
 and its results, which are as many as the view yields after the output claim. -/
 theorem View.run_shaped (place : LocalPlace I) (read : Reader I Message) (view : View)

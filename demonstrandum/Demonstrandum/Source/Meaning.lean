@@ -33,11 +33,10 @@ alone, as typing scopes them, and only a private send and a call read an address
 
 The live code that projection gives for a group is a fold of the same view
 (`Quod.Datum.View.programBody`). That its meaning is this one is
-`ResolvedDescription.program_run`.
+`ResolvedDescription.program_run`, proved in `Demonstrandum.Source.Program.Tree`.
 
-SKELETON: the statement is real, its proof is owed (the hole `source.program`). Owed beside it:
-the meaning of the view of no role as the reader of a transcript, which the decision's code is
-a fold of.
+Owed beside it: the meaning of the view of no role as the reader of a transcript, which the
+decision's code is a fold of.
 -/
 
 namespace Demonstrandum
@@ -323,29 +322,6 @@ theorem ResolvedDescription.run_bind_congr {β : Type} (root : ResolvedDescripti
       · exact View.run_bind_congr _ _ _ first second same
       · rw [exit_bind, exit_bind]
     · rw [exit_bind, exit_bind]
-
-set_option warn.sorry false in
-/-- **The live code of a group means what the group's local description means.** The program
-that projection gives for a group of roles of a linked description, at every list of naturals
-and of values: its meaning is the meaning of the description for the group. Nothing is asked of
-the naturals or the values: where they are not as the description declares, both sides end with
-the same fault. The program is checked code, so every instance of the tree has a filler for
-each slot that its description declares and no other, which is what puts the code of a child
-at the slot that the code of a call names.
-
-HOLE(source.program): the induction over the steps of a local description in an open scope,
-with the code's values and the group's related by the code's scope
-(`Quod.Datum.CodeScope`), the calls so far filled by the children's meanings for the groups
-below, and over the tree of a linked description. The code reads its sizes, types and
-expressions at the naturals followed by the addresses of the roles, and the description at the
-naturals alone: the induction also owes that a step of a typed view reads no natural past those
-that the description declares. -/
-theorem ResolvedDescription.program_run {root : ResolvedDescription}
-    {group : List Nat} {program : Resolved}
-    (projected : root.program? vocabulary (.live group) = some program)
-    (given : List Nat) (values : List (Val I.carrier)) :
-    meaning I program given values = root.run I group given values :=
-  sorry
 
 end
 
