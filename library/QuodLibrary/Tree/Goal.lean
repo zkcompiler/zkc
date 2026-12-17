@@ -264,7 +264,8 @@ theorem treeDeployed_error
 /-- **The goal of soundness of a scheme deployed at the tree provider over the line**, from the
 law of the tree's code at its generated verifier. At a view of an installed assembly of the line's
 hash and the tree's hash, where the scheme's goal at a position is of soundness, alone and not
-constructed, its verifier is generated with no setup stage and its proof is bytes: from the law,
+constructed, its verifier is generated with no setup stage and its proof is bytes
+(`Demonstrandum.CheckedScheme.GeneratedVerifier`): from the law,
 the author's evidence at the ideal game of the tree provider at tagged claims, a bound of the
 openings of each label and of the depth of each label's tree, and the value of the goal's error
 over the deployed route (`treeDeployed_error`), the goal is stated. -/
@@ -277,10 +278,9 @@ theorem treeGoal
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {verify : Resolved} (generated : scheme.verifier v a.assembly.deployments = some verify)
-    (bare : scheme.setupStage = none)
-    {claim witness : GroundTy}
-    (inputs : scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩)
+    {verify : Resolved} {claim witness : GroundTy}
+    (programs : scheme.GeneratedVerifier v a.assembly.deployments verify
+      ⟨claim, .bytes, witness⟩)
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
     {hearer decision hearing verdict : Resolved}
@@ -303,8 +303,8 @@ theorem treeGoal
           treeLoss (Digest width) messages most height
             (CommitmentPackage.extractionCounts messages (a.counts treeHashed budget)) ≤ value) :
     GoalStatement a.assembly.deployments a.model scheme position :=
-  Provider.goal_of_deployed a.model scheme position property alone unconstructed generated bare
-    inputs (treeProvider a.library.interpretation profile width) (openingsAt label openings)
+  Provider.goal_of_deployed a.model scheme position property alone unconstructed programs
+    (treeProvider a.library.interpretation profile width) (openingsAt label openings)
     (taggedNames a profile hearer decision scheme.naturals claim) line
     (lineSlots a _ (slotsWithin a))
     (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))

@@ -503,7 +503,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     (second := chunkInteraction L 0 hearingR decisionR [] .bool) reads
     (fun _ _ _ accepted => accepted) sound
   refine table.goal_of_reads (slotDrawing L 1 1)
-    installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl generated rfl inputs
+    installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl ⟨rfl, generated, inputs⟩
     ((chunkInteraction L 0 hearingR decisionR [] .bool).comap Prod.snd)
     (fun tagged => tagged.2 = true) (record.comap Prod.snd)
     1 (fun tagged => (reads tagged.2).blocksAtMost (atMost tagged.2))

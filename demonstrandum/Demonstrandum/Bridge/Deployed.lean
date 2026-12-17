@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Goal
+public import Demonstrandum.Bridge.Generated
 public import Demonstrandum.Bridge.OracleTable
 public import Demonstrandum.Theory.Provider.Ideal
 public import Demonstrandum.Theory.Provider.Route
@@ -95,7 +96,8 @@ public section
 
 /-- **The statement of a goal from the deployed route.** A goal of soundness with no reduction
 and no constructed algorithm, of a checked scheme with no setup whose generated verifier and
-calling convention are given: from an entry of the game of soundness of that verifier at a
+calling convention are given (`CheckedScheme.GeneratedVerifier`): from an entry of the game of
+soundness of that verifier at a
 model into the non-interactive game of an interaction compiled by a provider, the provider's
 transfer and theorem, the author's evidence at the ideal game, and the value of the goal's
 error not below the bound of the composed route, the goal's statement holds at the model. -/
@@ -105,10 +107,8 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
-    (bare : scheme.setupStage = none)
-    {claim proof witness : GroundTy}
-    (inputs : scheme.inputs v deployments = some ⟨claim, proof, witness⟩)
+    {verify : Resolved} {claim proof witness : GroundTy}
+    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
     {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
@@ -136,7 +136,8 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
     (by rw [property]; simp [Demonstrandum.property, Property.soundness, Property.completeness])
     (fun budget => by
       rw [unconstructed]
-      exact soundness_of_generated model scheme generated bare inputs budget)
+      exact soundness_of_generated model scheme programs.generated programs.bare
+        programs.convention budget)
     (fun _ => by rw [unconstructed]; simp)
     (P.deployedFrom most names line drawing world start classes valid Context messages
       openings entry transfer evidence bound)
@@ -746,10 +747,8 @@ theorem OracleTable.goal_of_reads (drawing : Drawing CoinType Coin)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
-    (bare : scheme.setupStage = none)
-    {claim proof witness : GroundTy}
-    (inputs : scheme.inputs v deployments = some ⟨claim, proof, witness⟩)
+    {verify : Resolved} {claim proof witness : GroundTy}
+    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
     (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
     (valid : Claim → Prop) {error : Claim → Path Message CoinType Coin → ENNReal}
     (sound : RoundByRound interaction (fun stated (_ : Unit) => valid stated)
@@ -774,8 +773,8 @@ theorem OracleTable.goal_of_reads (drawing : Drawing CoinType Coin)
     GoalStatement deployments a.model scheme position := by
   have bounded := sound.stateRestoration drawing blocks atMost largest below
   rw [Backward.unit_extract_eq] at bounded
-  refine Provider.goal_of_deployed a.model scheme position property alone unconstructed generated
-    bare inputs (Provider.trivial []ₒ Message CoinType Coin) (fun label => label.elim)
+  refine Provider.goal_of_deployed a.model scheme position property alone unconstructed programs
+    (Provider.trivial []ₒ Message CoinType Coin) (fun label => label.elim)
     interaction.plain (Line.plain write canonical) drawing emptyWorld () [] valid Unit 0 0
     (a.trivialEntry drawing installed verify scheme.relation scheme.naturals claim proof witness
       interaction valid write canonical read related reads)

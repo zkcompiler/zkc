@@ -697,10 +697,8 @@ theorem foldingGoal {v : Vocabulary} {deployments : Deployments} (model : Model 
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
-    (bare : scheme.setupStage = none)
-    {claim proof witness : GroundTy}
-    (inputs : scheme.inputs v deployments = some ⟨claim, proof, witness⟩)
+    {verify : Resolved} {claim proof witness : GroundTy}
+    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
     {Bytes : Type} [DecidableEq Bytes]
     (line : Line (El I.carrier (claimType linked []))
       (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest) Bytes)
@@ -716,7 +714,7 @@ theorem foldingGoal {v : Vocabulary} {deployments : Deployments} (model : Model 
     GoalStatement deployments model scheme position := by
   classical
   exact Provider.goal_of_deployed model scheme position property alone unconstructed
-    generated bare inputs joinProvider joinMost joinNamed line drawing
+    programs joinProvider joinMost joinNamed line drawing
     (TreeHash JoinLeaf JoinDigest).randomOracle ∅
     (treeClasses JoinLeaf JoinDigest) valid JoinContext 9 1 entry
     (joinProvider.extractingTransfer

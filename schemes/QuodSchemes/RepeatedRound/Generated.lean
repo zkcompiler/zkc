@@ -17,14 +17,14 @@ scheme's deployment with the line's reader, into the wrapper of the line around 
 prover's value below the size as the witness (`inputs`).
 
 Read over universal values, the hearer is the hearing of the protocol's exported interaction
-(`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); it
-asks only `receive` and `coin`, ends with a verdict on every path (`only`, `total`), and has at
-most as many blocks as rounds (`atMost`, from the shape of the part that the protocol agrees
-with). A transcript that it reaches reads at the decision's parameters (`decision_reads`), and
-read as deciding, the decision gives what the decision fold of the protocol gives
-(`decision_answered`, from `decision_code`), which is what the protocol's exported interaction
-accepts. A claim is valid exactly where the relation holds of it and some value below the size
-(`related`). These facts serve the proofs of both goals.
+(`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); its
+interface has only `receive` and `coin` (`hearer_keys`), it ends with a verdict on every path
+(`total`), and has at most as many blocks as rounds (`atMost`, from the shape of the part that the
+protocol agrees with). A transcript that it reaches reads at the decision's parameters
+(`decision_reads`), and read as deciding, the decision gives what the decision fold of the protocol
+gives (`decision_answered`, from `decision_code`), which is what the protocol's exported
+interaction accepts. A claim is valid exactly where the relation holds of it and some value below
+the size (`related`). These facts serve the proofs of both goals.
 -/
 
 namespace QuodSchemes.RepeatedRound.Generated
@@ -77,8 +77,6 @@ def speaker : Resolved := speakerCode.restrict
 theorem hearer_checked : hearer.checked vocabulary false = true := by decide +kernel
 
 theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
-
-theorem speaker_checked : speaker.checked vocabulary false = true := by decide +kernel
 
 theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
 
@@ -245,12 +243,6 @@ theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
   rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
   unfold answeredBy
   rw [decision_code decisionCode_projected (sizes := [count, top])]
-
-/-- The hearer asks only `receive` and `coin`, as its checked interface says. -/
-theorem only (count top : Nat) (stated : El I.carrier .bool) :
-    Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning I hearer [count, top] [encode I.carrier .bool stated]) :=
-  (Effects.of_checked I false hearer hearer_checked [count, top] _).mono hearer_keys
 
 /-- The hearer ends with a verdict on every path: it is checked and cannot stop. -/
 theorem total (count top : Nat) (stated : El I.carrier .bool) :

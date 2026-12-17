@@ -26,7 +26,10 @@ there. So both goals are covered at every count and top value, and admission is 
 top value that a slot does not reduce to.
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
-scheme's: the proofs of the goals are stated at it.
+scheme's: the proofs of the goals are stated at it. The line's unit is installed in it
+(`table_installed`), and at every table where it is installed and whose registry reads the
+scheme's deployment with the line's reader, the scheme is deployed over the line at every count
+and top value (`lineDeployed`): the one record of data that the proofs of both goals start from.
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -58,6 +61,22 @@ theorem read : assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
 
 /-- The table's assembly is the scheme's. -/
 theorem table_assembly : table.assembly = assembly := rfl
+
+/-- The line's unit is installed in the table. -/
+theorem table_installed : LineTable table :=
+  lineTable_installs table found rfl assembly_valid (List.mem_singleton_self _)
+
+/-- **The repeated round deployed over the line**, at every table where the line's unit is
+installed and whose registry reads the scheme's deployment with the line's reader, at every
+count of rounds and top value: its stage, its hearer and decision, the Boolean claim and the
+witness below the size. -/
+theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
+    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
+      some (lineReader 1 1)) (count top : Nat) :
+    LineDeployed a (scheme count top) purpose 0 repeatedLinked hearer decision .bool
+      (.bounded (Protocol.challengeSize top)) :=
+  ⟨installed, rfl, read, rfl, rfl, rfl, heard count top, decided count top, rfl,
+    inputs count top read, hearer_keys, decision_keys⟩
 
 /-! ## Admission at every count and top value -/
 

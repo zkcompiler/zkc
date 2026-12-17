@@ -144,11 +144,22 @@ noncomputable def silentRecord :
     obtain ⟨_, _, kept⟩ := lost
     exact kept ⟨(), Backward.unit_along _ _ _ _, trivial⟩
 
-theorem silent_only (stated : El L.carrier .bool) :
-    Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
-  rw [silent_hears]
-  exact Effects.Only.done
+/-- **The silent protocol deployed over the line at the table**: the record of data that the
+proof of its goal starts from. The keys of the two interfaces are decided by the kernel. -/
+theorem lined_deployed :
+    LineDeployed table lined purpose 0 silentClaim silentHearerR silentDecisionR .bool
+      (.tuple []) :=
+  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, lined_heard, lined_decided, rfl, lined_inputs,
+    by decide +kernel, rfl⟩
+
+-- The hearer only hears and draws and the decision is how it ends, from the record, at every
+-- naturals and arguments.
+example (stated : El L.carrier .bool) : Effects.Only [Core.coin.key, Core.receive.key]
+    (meaning L silentHearerR [] [encode L.carrier .bool stated]) := lined_deployed.only L _ _
+example (stated : El L.carrier .bool) (transcript : Val L.carrier) :
+    ∃ outcome : Except Ending (Val L.carrier),
+      meaning L silentDecisionR [] [encode L.carrier .bool stated, transcript] = orEnd outcome :=
+  lined_deployed.decides L _ _
 
 theorem silent_total (stated : El L.carrier .bool) :
     EndsByVerdict (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
@@ -171,10 +182,8 @@ theorem silent_related (stated : El L.carrier .bool) :
 theorem lined_holds :
     GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
-    purpose 0 rfl rfl rfl rfl rfl lined_heard lined_decided lined_inputs rfl written
-    silent_only silent_total rfl (fun _ => True) silentRecord 0 silent_atMost
+  exact goal_of_line table lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl lined_deployed written
+    silent_total (fun _ => True) silentRecord 0 silent_atMost
     0 (fun _ _ => le_rfl) silent_related
     (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
 
@@ -557,11 +566,22 @@ noncomputable def guessRecord :
 
 /-! ### The goal -/
 
-/-- The generated hearer asks only `receive` and `coin`, as its checked interface says. -/
-theorem guess_only (stated : El L.carrier .bool) :
-    Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning L guessHearerR [] [encode L.carrier .bool stated]) :=
-  Effects.of_checked L false guessHearerR (by decide +kernel) [] _
+/-- **The guess deployed over the line at the table**: the record of data that the proofs of
+its two goals start from. -/
+theorem guessed_deployed :
+    LineDeployed table guessed purpose 0 guessingLinked guessHearerR guessDecisionR .bool .bool :=
+  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, guessed_heard, guessed_decided, rfl, guessed_inputs,
+    by decide +kernel, rfl⟩
+
+-- The controls of the record. The guess at a slot of two bytes is not deployed over the line
+-- of the table, whose slots have one: its deployment is another.
+example : ¬ LineDeployed table (guessedAt 2 1) purpose 0 guessingLinked guessHearerR
+    guessDecisionR .bool .bool :=
+  fun line => absurd line.deployed (by decide +kernel)
+-- The convention of the games is the scheme's: a record at another witness is refused.
+example : ¬ LineDeployed table guessed purpose 0 guessingLinked guessHearerR guessDecisionR
+    .bool .nat :=
+  fun line => absurd (line.inputs.symm.trans guessed_inputs) (by decide)
 
 /-- The generated hearer ends with a verdict on every path: it hears, draws and gives the two,
 and computes nothing that can stop. -/
@@ -591,10 +611,8 @@ of the line, from the record of its generated programs. -/
 theorem guessed_holds :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨0, Nat.zero_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact goal_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
-    purpose 0 rfl rfl rfl rfl rfl guessed_heard guessed_decided guessed_inputs rfl written
-    guess_only guess_total rfl (fun stated => stated = true) guessRecord 1
+  exact goal_of_line table guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl guessed_deployed written
+    guess_total (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) guess_related guess_stated
 
 /-- The goal stated at the assembly of the table: the statement with admission, at the registry
@@ -821,6 +839,20 @@ theorem guess_permitted (stated : El L.carrier .bool) :
   · trivial
   · exact ⟨by decide +kernel, fun _ => trivial⟩
 
+/-- **The guess deployed over the line with its prover**: the speaking group's program, of the
+claim and the prover's bit, says and hears coins, and the convention of the prover is the
+games'. -/
+theorem guessed_proved :
+    LineProved table guessed purpose 0 guessingLinked guessHearerR guessDecisionR guessSpeakerR
+      .bool .bool .bool .bool :=
+  ⟨guessed_deployed, guessed_spoke, rfl, guessed_proverInputs, by decide +kernel⟩
+
+-- The control of the keys: the speaking group's program says, so its interface is not within
+-- the keys of a hearer, and the record with it in the hearer's place is refused.
+example : ¬ LineDeployed table guessed purpose 0 guessingLinked guessSpeakerR guessDecisionR
+    .bool .bool :=
+  fun line => absurd line.hears (by decide +kernel)
+
 /-- The error of the goal of completeness is zero at every budget. -/
 theorem guess_complete_stated (budget : Budget) :
     ∃ bound, errorAt guessed.naturals budget [] guessComplete.error = some bound :=
@@ -832,10 +864,7 @@ hearer and decision. -/
 theorem guessed_complete :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact complete_of_line table QuodLibraryTests.Transport.Spec.found rfl installed
-    (List.mem_singleton_self _) guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl purpose 0 rfl rfl rfl rfl
-    rfl guessed_heard guessed_decided guessed_spoke rfl guessed_proverInputs rfl guess_only rfl
-    (fun _ _ => Effects.of_checked L false guessSpeakerR (by decide +kernel) _ _) guess_passes
+  exact complete_of_line table guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl guessed_proved guess_passes
     guess_readable guess_decisive guess_permitted guess_complete_stated
 
 /-- The goal of completeness stated at the assembly of the table. -/

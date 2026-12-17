@@ -57,8 +57,7 @@ instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :
 
 /-- The law of the unit's equality of bytes at the scheme's assembly: the installation's. -/
 theorem same : SameBytes L :=
-  (lineTable_installs table found rfl assembly_valid
-    (List.mem_singleton_self _)).installation.functions.same
+  table_installed.installation.functions.same
 
 /-- The coin type of a challenge below the size four. -/
 abbrev four : CoinTypeOf vocabulary := challengeCoin 3

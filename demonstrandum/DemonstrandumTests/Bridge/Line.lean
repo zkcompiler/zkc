@@ -516,7 +516,7 @@ theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
 theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
-    generated rfl inputs
+    ⟨rfl, generated, inputs⟩
     guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
     line line_injective reading related reads
     (fun budget => ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((1 : ENNReal) / 2),

@@ -13,8 +13,10 @@ of the line, every count of rounds and every top value of a challenge, at the re
 deployments of the table's assembly where it reads the deployment with the line's reader, with
 the export of the protocol computed from the record of one round through the protocol's blocks
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The record of a round
-takes the law of the unit's equality of bytes, which the table's installation of the line gives
-(`QuodLibrary.Transport.lineTable_installs`). The record carries to the interaction of the two
+takes the law of the unit's equality of bytes, which the installation of the line's unit in the
+table gives (`QuodLibrary.Transport.LineTable`). The facts of data of the scheme at the table
+are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`). The record of
+soundness carries to the interaction of the two
 programs because the hearer is the fold of the protocol's hearer
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts no more than the
 decision fold of the protocol: it performs nothing, so it ends at once, never with a fault (the
@@ -131,29 +133,22 @@ theorem error_half (count top : Nat) (budget : Budget)
 
 /-! ## The goal -/
 
-/-- **The goal of soundness of the repeated round**, at every table of the line with one slot
-of one byte, whose charge is the class of the queries, at the registry of deployments of its
-assembly, and at every count of rounds and top value: a player that makes a false claim
-accepted makes at most the queries of the hash and the rounds each win a guess of a challenge
-below the size, drawn within the bias of a slot. The law of the unit's equality of bytes is the
-installation's. -/
-theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
-    (found : vocabulary.operationInScope? (hash 1 1).key = some (hash 1 1))
-    (line : a = lineTable a.library a.sampling a.name a.charge found)
-    (installed : a.assembly.valid = true)
-    (supplied : entry a.library.carrier 1 1 ∈ a.library.units)
+/-- **The goal of soundness of the repeated round**, at every table of one slot of one byte in
+which the line's unit is installed, whose charge is the class of the queries, at the registry
+of deployments of its assembly, and at every count of rounds and top value: a player that makes
+a false claim accepted makes at most the queries of the hash and the rounds each win a guess of
+a challenge below the size, drawn within the bias of a slot. The law of the unit's equality of
+bytes is the installation's. -/
+theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (written : Function.Injective (writeValue a.model.interpretation.formats 0 .bool))
     (charged : a.charge = queries) (count top : Nat) :
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨0, Nat.zero_lt_two⟩ :=
-  goal_of_line a found line installed supplied (scheme count top)
-    ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl purpose 0 rfl read rfl rfl rfl (heard count top)
-    (decided count top) (inputs count top read) rfl written (only count top) (total count top)
-    decision_keys valid
-    (sound (lineTable_installs a found line installed supplied).installation.functions.same
-      count top)
+  goal_of_line a (scheme count top) ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
+    (lineDeployed a installed read count top) written (total count top) valid
+    (sound installed.installation.functions.same count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
     (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ _ path)
     (related count top)
@@ -172,8 +167,7 @@ theorem sound_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize t
     statement request count top ⟨0, Nat.zero_lt_two⟩ := by
   refine (statement_iff request count fits _).mpr ⟨rfl, covered_sound count top, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
-  exact goalHolds table found rfl assembly_valid (List.mem_singleton_self _) read written rfl
-    count top
+  exact goalHolds table table_installed read written rfl count top
 end
 
 end QuodSchemes.RepeatedRound.Soundness

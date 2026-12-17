@@ -73,6 +73,24 @@ example : (scheme 2 2).admitted vocabulary assembly.deployments = true ∧
 -- The registry is read off the library: the statement layer's readers and the line's.
 example : assembly.deployments = lineDeployments 1 1 := rfl
 
+/-! ## The scheme deployed over the line -/
+
+-- The record of the scheme deployed over the line at its table, at every count and top value,
+-- gives the generated verifier as the games read it: no setup, the wrapper of the line around
+-- the hearer and the decision, and the convention of a Boolean claim, a proof of bytes and a
+-- witness below the size.
+example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary assembly.deployments
+    (lineEntry purpose 0 1 1 hearer Generated.decision 2
+      [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] [])
+    ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  (lineDeployed table table_installed read count top).verifier
+
+-- The control: the record with the hearer in the decision's place is refused, since the hearer
+-- asks and a decision of the line asks nothing.
+example (count top : Nat) : ¬ LineDeployed table (scheme count top) purpose 0 repeatedLinked
+    hearer hearer .bool (.bounded (challengeSize top)) :=
+  fun line => absurd line.quiet (by decide +kernel)
+
 /-! ## The edges of the size -/
 
 -- The size 256 divides the number of values of a byte, and is admitted.
@@ -98,8 +116,7 @@ example : (scheme 2 16).admitted vocabulary assembly.deployments = false ∧
 
 /-- The law of the unit's equality of bytes at the scheme's assembly: the installation's. -/
 theorem same : SameBytes L :=
-  (lineTable_installs table found rfl assembly_valid
-    (List.mem_singleton_self _)).installation.functions.same
+  table_installed.installation.functions.same
 
 /-- A false claim is made true by a round exactly where the value said is the coin drawn. -/
 theorem false_accepted (top : Nat) (said drawn : Fin (challengeSize top)) :

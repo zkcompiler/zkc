@@ -330,7 +330,7 @@ def Heard (count : Nat) (hears : Resolved) : Prop :=
 
 /-- The scheme's hearer is one that the line takes. -/
 theorem hearer_heard (count : Nat) : Heard count hearer :=
-  ⟨Generated.only count 3, Generated.total count 3⟩
+  ⟨fun _ => (lineDeployed table table_installed read count 3).only L _ _, Generated.total count 3⟩
 
 /-- **The advantage of the player** at the game of a hearer that the line takes and a checked
 decision that performs nothing, at a verifier that is total: the chance that the line accepts
@@ -346,7 +346,7 @@ theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolv
   have reads : (notRejected <$> table.model.runs (verifierWith hears decides) [count, 3]
         (encodeAll L.carrier _ (givenWith bytes))).run' (table.state ∅) =
       lineWith count hears decides bytes := lineEntry_reads table
-    (lineTable_installs table found rfl assembly_valid (List.mem_singleton_self _)) ⊤
+    table_installed ⊤
     (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hears decides
     [count, 3] repeated.signature.claim repeated.signature.transcript repeated.signature.output
     .bool rfl heard.1 heard.2 (decides_of_checked count checked quiet) (givenWith bytes) ∅

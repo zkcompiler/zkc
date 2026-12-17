@@ -202,8 +202,7 @@ chunk. -/
 theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrier .bool) :
     meaning L verifierCode [count + 1, top] [.bytes tag, .bool stated, .bytes ⟨#[]⟩] =
       exit .reject := by
-  have install : LineInstallation L 1 1 := (lineTable_installs table found rfl assembly_valid
-    (List.mem_singleton_self _)).installation
+  have install : LineInstallation L 1 1 := table_installed.installation
   have process := lineInstance_process install Generated.root 0 hearer decision [count + 1, top]
     repeated.signature.claim repeated.signature.transcript repeated.signature.output [] .bool rfl
     (tag, stated, ⟨#[]⟩, ())
@@ -216,7 +215,7 @@ theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrie
   obtain ⟨next, hears⟩ := hearer_hears count top stated
   rw [value_hearing] at hears
   obtain ⟨operation, rest, receives, first⟩ :=
-    receives_first (Generated.only (I := L) (count + 1) top stated) hears
+    receives_first ((lineDeployed table table_installed read (count + 1) top).only L _ _) hears
   erw [first, simulateQ_run_query_bind, lineReader_receive _ _ _ operation receives]
   have empty : chunkFrames.next ([] : List UInt8) = none := rfl
   simp only [empty, exit_bind]
