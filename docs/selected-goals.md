@@ -55,14 +55,22 @@ an oracle handler as a parameter.
    readers read.
 4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
    is admitted at a registry of deployments by a Boolean check: every stage
-   typed with public verifiers that only hear, a provider for exactly the kinds of oracle message that
+   typed with public verifiers that only hear, and taking no natural, family or
+   key of an interface from its instance (a statement reads a stage by the
+   signature of its source, which is the stage's own only then; a description
+   that takes such arguments is a stage as the child of one that takes none),
+   a provider for exactly the kinds of oracle message that
    the stages declare (each declared kind once, and no other),
    what the claim's hearer needs of its coins, read off its demand at the
    scheme's naturals, within the deployment (its widest block within the
    capacity of the source of coins, and every coin type that it draws decoded
    by the registry's reader of the deployment; over the line, within the bytes
-   of a slot), the relation of the claim's type, the setup and the claim's
-   protocol in the shapes that the games take, and a verifier generated. A
+   of a slot), the relation of the claim's type, the claim's protocol in the
+   shape that the games take, the setup's generated keys taking what the games
+   give them (the empty tuple as the claim and as every role's witness, at the
+   scheme's naturals and the addresses of the roles; the setup of the games
+   reads the same shape, so a scheme whose keys are of another has no game and
+   is not admitted), and a verifier generated. A
    model covers a goal position when the
    [template](../demonstrandum/Demonstrandum/Statement/Template.lean) of its
    property prepares what its

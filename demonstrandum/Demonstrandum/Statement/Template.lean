@@ -68,10 +68,6 @@ namespace CheckedScheme
 
 variable (v : Vocabulary) (scheme : CheckedScheme)
 
-/-- The types of the context at the scheme's naturals. -/
-def contextAt : List GroundTy :=
-  scheme.context.map (Ty.eval scheme.naturals [] [])
-
 /-- The claim that the claim's stage and the relation read, of the statement that a player
 gives: the statement, and after a setup the pair of the setup's public output and the
 statement. -/
@@ -117,20 +113,13 @@ def convention (deployments : Deployments) : Option Convention := do
   let verify ← scheme.verifier v deployments
   pure ⟨verify, scheme.relation, scheme.naturals, types⟩
 
-/-- The number of roles of the setup stage, whose addresses the keys are given. -/
-def setupRoles : Nat :=
-  (scheme.setupStage.map (·.source.signature.roles.length)).getD 0
-
-/-- The setup that the games run, at a scheme with a setup stage: its generated keys and the
-types of their result at the scheme's naturals and the addresses of the roles, a transcript, a
-public output of the type of the context, and a tuple of the roles' results. -/
-def setupAt : Option SetupAt := do
-  let keys ← scheme.keys v
-  let .tuple [transcript, output, .tuple results] :=
-      keys.signature.result.eval (scheme.naturals ++ List.range scheme.setupRoles) [] [] | none
-  if GroundTy.sameAll scheme.contextAt [output] then
-    some ⟨keys, scheme.setupRoles, transcript, output, results⟩
-  else none
+/-- The setup that the games run, at a scheme with a setup stage whose keys are of the shape
+that the games run (`keysShape`): its generated keys, the number of the stage's roles, and the
+types of the keys' result, a transcript, a public output of the type of the context, and a
+tuple of the roles' results. -/
+def setupAt : Option SetupAt :=
+  (scheme.keysShape v).map fun (keys, transcript, output, results) =>
+    ⟨keys, scheme.setupRoles, transcript, output, results⟩
 
 /-- What the games run before the player: nothing where the scheme has no setup stage (the
 inner none), and the setup (`setupAt`) where it has one. A scheme with a setup stage whose keys
@@ -139,6 +128,21 @@ def staging : Option (Option SetupAt) :=
   match scheme.setupStage with
   | none => some none
   | some _ => (scheme.setupAt v).map some
+
+/-- **An admitted scheme has what its games run before the player**: nothing where it has no
+setup stage, and the setup of its keys where it has one. Admission reads the shape of the keys
+that the setup is built from. -/
+theorem staging_of_admitted {deployments : Deployments}
+    (admits : scheme.admitted v deployments = true) : (scheme.staging v).isSome = true := by
+  simp only [admitted, Bool.and_eq_true] at admits
+  have shaped := admits.1.1.2
+  unfold setupShaped at shaped
+  unfold staging
+  split
+  · rfl
+  · next staged =>
+    rw [staged] at shaped
+    simpa [setupAt] using shaped
 
 /-- The calling convention over a channel, at a scheme with no setup, read off its generated
 verifier and prover and its relation: the verifier takes a tag and a claim, takes no proof

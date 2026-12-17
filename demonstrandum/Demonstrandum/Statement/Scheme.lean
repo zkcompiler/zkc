@@ -38,9 +38,12 @@ verifier reads as the description's hearer and decision is a theorem of the regi
 (of the line's, the wrapper's equation), which a proof of a goal uses.
 
 Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a registry: one or
-two stages, each checked (typed, its programs checked) and erasing (its public verifier's view
-has a hearer); the providers of the deployment chosen for exactly the kinds of oracle message
-that the stages declare, each once, and each served by the registry's reader of the deployment,
+two stages, each checked (typed, its programs checked), erasing (its public verifier's view
+has a hearer) and taking no natural, family or key of an interface from an instance, so that
+the signature of its source, which a statement reads at the scheme's naturals, is its own
+(`CheckedScheme.stageClosed`); the providers of the deployment chosen for exactly the kinds of
+oracle message that the stages declare, each once, and each served by the registry's reader of
+the deployment,
 which is no Boolean of its own: the registry gives no verifier where its reader does not serve
 one, so the verifier that admission asks for says that each is served
 (`CheckedScheme.kindsServed_of_admitted`); what
@@ -48,7 +51,10 @@ the claim's hearer needs of the source of its coins, read off its demand at
 the scheme's naturals, within the deployment: its widest block within the capacity of the
 source (none with the transcript, the slots of a seed on the line) and every coin type that it
 draws decoded by the registry's reader of the deployment; the claim's stage at the scheme's
-naturals with the empty tuple as its output; the setup's claim and witnesses the empty tuple;
+naturals with the empty tuple as its output; the setup's generated keys at the scheme's
+naturals and the addresses of its roles, taking the empty tuple as the claim and as every
+role's witness and giving a public output of the type of the context, which is how the games
+run them (`CheckedScheme.keysShape`, which the setup of the games reads too);
 the relation checked, of the claim and a witness to a Boolean, asking nothing; and the verifier
 generated. What depends on a model (that the model's services answer the operations of the
 verifier, the prover and the relation, and that the goal's error has a value) is the model's
@@ -132,11 +138,20 @@ def keys : Option Resolved :=
 
 /-! ## Admission -/
 
-/-- A stage is checked and its public verifiers only hear: the description, its programs and
-what it links are checked, and the public verifiers of every description of its tree only
-hear. -/
+/-- A stage takes no argument of an instance: no natural before its own, no family and no key
+of an interface. A statement reads a stage by the signature of its source at the scheme's
+naturals, which is the stage's own signature only where the instance gives it nothing; the
+programs that projection gives carry the instance's arguments. A description that takes such
+arguments is a stage as the child of one that takes none. -/
+def stageClosed : ResolvedDescription → Bool
+  | .mk _ naturals families interfaces _ _ _ =>
+    naturals == 0 && families.isEmpty && interfaces.isEmpty
+
+/-- A stage is checked, its public verifiers only hear, and it takes no argument of an
+instance: the description, its programs and what it links are checked, and the public verifiers
+of every description of its tree only hear. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
-  stage.checked v && stage.passive
+  stage.checked v && stage.passive && stageClosed stage
 
 /-- The kinds of oracle message that the stages declare, each once. -/
 def declaredKinds : List Key :=
@@ -199,15 +214,42 @@ def claimShaped : Bool :=
       (stage.source.signature.output.eval scheme.naturals [] []).same (.tuple [])
   | none => false
 
-/-- The setup stage, where there is one, is at the scheme's naturals and runs honestly with no
-input: its claim and the witnesses of its roles are the empty tuple. -/
+/-- The number of roles of the setup stage, whose addresses the keys are given. -/
+def setupRoles : Nat :=
+  (scheme.setupStage.map (·.source.signature.roles.length)).getD 0
+
+/-- The naturals at which the games run the keys: the scheme's, and then the addresses of the
+roles of the setup stage. -/
+def keysNaturals : List Nat :=
+  scheme.naturals ++ List.range scheme.setupRoles
+
+/-- The types of the context at the scheme's naturals. -/
+def contextAt : List GroundTy :=
+  scheme.context.map (Ty.eval scheme.naturals [] [])
+
+/-- **The keys as the games run them**, at a scheme with a setup stage: the generated keys, at
+the scheme's naturals and the addresses of the stage's roles, take the empty tuple as the
+claim and as every role's witness, and give a transcript, a public output of the type of the
+context and a tuple of the roles' results. It gives the keys with those three types, or none
+where the keys are of another shape. It is read off the keys, the program that the games run,
+at the naturals at which they run it; the admission of a scheme and the setup of its games
+both read it. -/
+def keysShape : Option (Resolved × GroundTy × GroundTy × List GroundTy) := do
+  let keys ← scheme.keys v
+  let .tuple [transcript, output, .tuple results] :=
+      keys.signature.result.eval scheme.keysNaturals [] [] | none
+  if keys.signature.naturals == scheme.keysNaturals.length &&
+      GroundTy.sameAll (keys.signature.parameters.map (Ty.eval scheme.keysNaturals [] []))
+        (.tuple [] :: List.replicate scheme.setupRoles (.tuple [])) &&
+      GroundTy.sameAll scheme.contextAt [output] then
+    some (keys, transcript, output, results)
+  else none
+
+/-- The setup stage, where there is one, runs honestly with no input, as the games run it: its
+keys are of the shape that the games run (`keysShape`). -/
 def setupShaped : Bool :=
   match scheme.setupStage with
-  | some stage =>
-    let signature := stage.source.signature
-    signature.naturals == scheme.naturals.length &&
-      (signature.claim.eval scheme.naturals [] []).same (.tuple []) &&
-      signature.roles.all fun role => (role.witness.eval scheme.naturals [] []).same (.tuple [])
+  | some _ => (scheme.keysShape v).isSome
   | none => true
 
 /-- The relation is checked as code for statements, takes the claim of the claim's stage and a
@@ -224,8 +266,8 @@ def relationShaped : Bool :=
   | _, _ => false
 
 /-- **Admission** of a checked scheme at a registry of deployments: one or two stages, each
-checked and erasing; the providers of the deployment chosen for exactly the declared kinds of
-oracle message; the
+checked, erasing and taking no argument of an instance; the providers of the deployment chosen
+for exactly the declared kinds of oracle message; the
 widest block of its hearer within the capacity of the deployment's source of coins, and every
 coin type of it decoded by the registry's reader of the deployment; the claim's stage, the setup and
 the relation of their shapes; and a verifier generated and checked. -/
@@ -233,7 +275,7 @@ def admitted (deployments : Deployments) : Bool :=
   (scheme.stages.length == 1 || scheme.stages.length == 2) &&
     scheme.stages.all (stageAdmitted v) &&
     scheme.kindsProvided && scheme.coinsPermitted deployments &&
-    scheme.claimShaped && scheme.setupShaped && scheme.relationShaped v &&
+    scheme.claimShaped && scheme.setupShaped v && scheme.relationShaped v &&
     (scheme.verifier v deployments).any (·.checked v)
 
 /-- **Admission serves the kinds given a provider**: an admitted scheme has a verifier, which the

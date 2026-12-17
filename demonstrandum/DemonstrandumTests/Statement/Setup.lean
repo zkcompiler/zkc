@@ -14,7 +14,11 @@ The template of soundness runs the generated keys before the player chooses, and
 of soundness with error zero holds. The control is a verifier that reads the Boolean true
 where the setup gave its output: a player that states true wins against it, and the statement
 is false. A setup that gives no value counts against completeness: where the keys' output is
-read at another type, a player that asks nothing wins the game of completeness.
+read at another type, a player that asks nothing wins the game of completeness. A stage that
+takes an argument of an instance is no stage of an admitted scheme, and keys that do not take
+what the games give them are no setup: a setup of a family linked at the naturals has neither.
+A setup that takes no argument and calls the setup of a family is a stage, and its scheme is
+admitted.
 -/
 
 namespace DemonstrandumTests.Statement.Setup
@@ -262,5 +266,137 @@ theorem setup_complete : (install.model.completeAfter setup readsOutput proving
   simp only [Model.completeAfter, Model.searchAfter, Game.search, play, tsub_zero, setup_run]
   erw [map_pure]
   simp [accepts, verdict]
+
+/-! ## A stage linked at an argument of an instance
+
+A statement reads a stage by the signature of its source, and the games run the keys that
+projection gives of the stage as it is linked. A setup whose speaking role's witness is of a
+family of data, linked at the naturals, has keys that take a natural as that witness: the games
+would give them the empty tuple, and no run of the setup would give a value. -/
+
+/-- A family of data, as a type. -/
+def family : Ty := .parameter 0 []
+
+/-- A setup of one family of data: the witness of its speaking role is of the family, and the
+role writes it as bytes; the public verifier's is the empty tuple. -/
+def generic : Description where
+  vocabulary := vocabulary
+  families := [⟨0, .data⟩]
+  interfaces := []
+  slots := []
+  packages := []
+  protocols := []
+  signature := ⟨0, [⟨false, family, .bytes, ⟨[], []⟩, [], []⟩,
+    ⟨true, Core.unit, Core.unit, ⟨[], []⟩, [], []⟩], Core.unit, Core.unit, Core.unit, ⟨[], []⟩⟩
+  body := .mk [.own 0 (.compute .bytes
+      (.function Core.formatWrite.key ⟨[.literal 0], [family]⟩ [1])),
+    .shared (.compute Core.unit (.tuple []))] [0, 1, 0]
+
+/-- The claim after that setup: its public output, the empty tuple, and the statement. -/
+def unitClaim : Ty := .tuple [Core.unit, .bool]
+
+/-- A relation of that claim that holds of every witness. -/
+def always : Resolved := code [unitClaim, .bool] .bool (truth true)
+
+/-- A scheme whose setup is the setup of a family, linked at a type. -/
+def linkedAt (type : Ty) : CheckedScheme :=
+  ⟨[.mk generic 0 [type] [] [] [] [], silentStage vocabulary 0 unitClaim], always, .direct, [],
+    []⟩
+
+-- The setup linked at the naturals is checked as a description, and is no stage of a scheme:
+-- it takes a family from its instance.
+example : (ResolvedDescription.mk generic 0 [.nat] [] [] [] []).checked vocabulary = true := by
+  decide +kernel
+example : (linkedAt .nat).stages.all (CheckedScheme.stageAdmitted vocabulary) = false := by
+  decide +kernel
+example : (linkedAt .nat).admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+
+-- Its keys are not of the shape that the games run, so the scheme has no setup, and no game
+-- runs the keys on the empty tuple in place of a natural.
+example : (linkedAt .nat).setupShaped vocabulary = false := by decide +kernel
+example : (linkedAt .nat).setupAt vocabulary = none := by decide +kernel
+example : (linkedAt .nat).staging vocabulary = none := by decide +kernel
+
+-- The control: linked at the empty tuple, the keys take what the games give them and the
+-- scheme has a setup. The stage still takes a family from its instance, and is not admitted.
+example : (linkedAt Core.unit).setupShaped vocabulary = true := by decide +kernel
+example : ((linkedAt Core.unit).setupAt vocabulary).isSome = true := by decide +kernel
+example : (linkedAt Core.unit).stages.all (CheckedScheme.stageAdmitted vocabulary) = false := by
+  decide +kernel
+
+-- An admitted scheme has the setup that its games run: the scheme above has it by admission.
+example : (afterSetup.staging vocabulary).isSome = true :=
+  afterSetup.staging_of_admitted vocabulary
+    (by decide +kernel : afterSetup.admitted vocabulary (setupBy readsOutput) = true)
+
+-- The setup of the scheme above takes no argument and is a stage; linked at one natural of an
+-- instance, or at a binding of an interface, it is none.
+example : afterSetup.stages.all (CheckedScheme.stageAdmitted vocabulary) = true := by
+  decide +kernel
+example : CheckedScheme.stageClosed (.mk setupDescription 1 [] [] [] [] []) = false := by
+  decide +kernel
+example : ({ afterSetup with stages := [.mk setupDescription 1 [] [] [] [] [],
+    silentStage vocabulary 0 pairClaim] } : CheckedScheme).admitted vocabulary
+      (setupBy readsOutput) = false := by decide +kernel
+example : CheckedScheme.stageClosed (.mk setupDescription 0 [] [[]] [] [] []) = false := by
+  decide +kernel
+
+-- A claim's stage of a family linked at the naturals is checked as a description and is no
+-- stage of a scheme, at a relation of either claim. Its generated programs take a natural as
+-- the claim, where the signature of its source read at no family gives the empty tuple.
+def silentOf : Description := { silent vocabulary 0 family with families := [⟨0, .data⟩] }
+
+def claimOf (claim : Ty) : CheckedScheme :=
+  ⟨[.mk silentOf 0 [.nat] [] [] [] []], code [claim, .bool] .bool (truth true), .direct, [], []⟩
+
+example : (ResolvedDescription.mk silentOf 0 [.nat] [] [] [] []).checked vocabulary = true := by
+  decide +kernel
+example : ((claimOf .nat).inputs vocabulary .transcriptAndChannel).map (·.claim) = some .nat := by
+  decide +kernel
+example : (claimOf .nat).admitted vocabulary .transcriptAndChannel = false ∧
+    (claimOf Core.unit).admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+
+-- The keys are read at the scheme's naturals and the addresses of the roles: at a scheme of
+-- one natural more than the setup's, they are not of the shape that the games run.
+example : ({ afterSetup with naturals := [3] } : CheckedScheme).setupShaped vocabulary =
+    false := by decide +kernel
+
+-- The public output of the keys is of the type of the context: the keys of the setup above,
+-- whose output is a Boolean, are of the shape that the games run.
+example : (afterSetup.keysShape vocabulary).map (fun shape => (shape.2.2.1, shape.2.2.2)) =
+    some (.bool, [.tuple []]) := by decide +kernel
+
+/-! ## A description that takes a family, called by a setup that takes none
+
+The setup of a family is a stage of a scheme as the child of a description that takes no
+argument: the parent's signature is its own, and the child's family is an argument of the
+parent's link. -/
+
+/-- The roles of the setup of a family at the empty tuple. -/
+def unitRoles : List Role :=
+  [⟨false, Core.unit, .bytes, ⟨[], []⟩, [], []⟩, ⟨true, Core.unit, Core.unit, ⟨[], []⟩, [], []⟩]
+
+/-- A setup that takes no argument and calls the setup of a family at the empty tuple. -/
+def calling : Description where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  protocols := [⟨0, unitRoles, Core.unit, Core.unit, Core.unit, ⟨[], []⟩⟩]
+  signature := ⟨0, unitRoles, Core.unit, Core.unit, .tuple [Core.unit], ⟨[], []⟩⟩
+  body := .mk [.invoke 0 [] [0, 1] 2 [1, 0] Core.unit [.bytes, Core.unit] Core.unit] [2, 1, 0]
+
+/-- The calling setup, linked: its child is the setup of a family at the empty tuple. -/
+def callingStage : ResolvedDescription :=
+  .mk calling 0 [] [] [] [] [(.mk generic 0 [Core.unit] [] [] [] [], [])]
+
+/-- The scheme whose setup is the calling setup. -/
+def wrapped : CheckedScheme :=
+  ⟨[callingStage, silentStage vocabulary 0 unitClaim], always, .direct, [], []⟩
+
+example : CheckedScheme.stageAdmitted vocabulary callingStage = true := by decide +kernel
+example : wrapped.setupShaped vocabulary = true := by decide +kernel
+example : wrapped.admitted vocabulary .transcriptAndChannel = true := by decide +kernel
 
 end DemonstrandumTests.Statement.Setup
