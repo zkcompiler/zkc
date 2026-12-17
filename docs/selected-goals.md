@@ -333,7 +333,9 @@ by the cells asked and one at the error of a block, three in four and one in a t
 twenty-four, times the ratio of the bias of the block's slots at the scheme's table. The check reads one entry, so a vector zero at all positions but one passes with a
 true claim wherever the sum of the positions is a zero; the record's error is that chance over
 the block's three coins, which a player attains exactly, not a union over the coins. It rests on
-no hole. The bound of soundness that
+no hole. The stated bound is below one only at a budget of no cell asked (`knows_range`): from one
+cell on it is above one, so at the scheme's length of four and size of 256 it says something of
+a player that asks nothing only. The bound of soundness that
 knowledge gives is weaker than the direct one: at the scheme's table the error of the evidence of
 soundness, one in the size a block at the same ratio, is below the bound of knowledge
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
