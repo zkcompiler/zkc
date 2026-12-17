@@ -298,7 +298,7 @@ theorem Model.runsAt_of_reads (m : Model v) {entry : Resolved} {naturals : List 
   | error which => rfl
   | ok value =>
     obtain ⟨typed, decoded⟩ := Option.isSome_iff_exists.mp (reads initial _ member value rfl)
-    simp [readEnd, decoded, Except.map, encode_of_decode decoded]
+    simp [readEnd, decoded, Except.map, Provenance.reencode _ _ _ decoded]
 
 /-- At code that the model runs and that reads the world's table rightly, run at values that read
 at its parameters and hold no handle, every value that a run gives reads at the code's result
