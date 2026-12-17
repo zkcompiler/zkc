@@ -15,6 +15,10 @@ naturals after them: a size and a natural expression (`sized_append`, `strict_ap
 type (`Quod.Datum.Ty.eval_append_naturals`), which this module gives to the tie of a
 description to its code. A parameter past the naturals in scope reads one of the naturals
 after them: the address of a role (`sized_address`).
+
+The tie reads these with the laws of a checked body, which come with this module: how a
+statement of code is checked, and that two steps of a check that give a value each gave one
+(`ok_of_bind`).
 -/
 
 namespace Demonstrandum
