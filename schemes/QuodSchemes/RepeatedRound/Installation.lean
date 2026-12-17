@@ -197,7 +197,7 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challenge
     (by decide +kernel : (scheme 0 0).kindsProvided = true)
   have claimed : (scheme count top).claimShaped = true :=
     (by decide +kernel : (scheme 0 0).claimShaped = true)
-  have setup : (scheme count top).setupShaped = true := rfl
+  have setup : (scheme count top).setupShaped vocabulary = true := rfl
   have related : (scheme count top).relationShaped vocabulary = true :=
     (by decide +kernel : (scheme 0 0).relationShaped vocabulary = true)
   have checked :
