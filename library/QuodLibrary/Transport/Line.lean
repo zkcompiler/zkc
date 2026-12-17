@@ -6,7 +6,6 @@ public import Demonstrandum.Bridge.Deployed
 public import Demonstrandum.Bridge.Transport
 public import QuodLibrary.Transport.Law
 import Demonstrandum.Bridge.RandomOracle
-import Demonstrandum.Bridge.Restrict
 
 /-!
 # The goal of a verifier deployed over the line
@@ -26,9 +25,9 @@ is at most the number of values of half of its bits. The record and the bound on
 stated over universal values, that the hearing program ends with a verdict on every path is
 stated of the program, and the decision asks nothing: projection gives checked code, which the
 restriction keeps the meaning and the signature of, so a decision with an empty interface ends
-with a value or an exit (`Demonstrandum.Effects.orEnd_of_only`); nothing is stated about chunks,
-a hash or a seed. One hypothesis is about bytes: that the claim is written injectively, which
-formats that read back what they write give at every type of data
+with a value or an exit (`Demonstrandum.CheckedScheme.decision_ends`); nothing is stated about
+chunks, a hash or a seed. One hypothesis is about bytes: that the claim is written injectively,
+which formats that read back what they write give at every type of data
 (`Demonstrandum.writeValue_injective`). The bias of a slot of the seed against a uniform coin is
 no hypothesis: it is the ratio of the slot's width at every coin type
 (`Demonstrandum.slotCoin_within`, `Demonstrandum.slotDrawing`).
@@ -38,6 +37,15 @@ second projection (`Demonstrandum.RoundByRound.comap`). The line is written inje
 cell of a block is the frame of the root, the frame of the input of the tag, the naturals of the
 instance and the claim's bytes, and the frames of the chunks heard
 (`Demonstrandum.taggedLine`).
+
+What the statement layer computes of a scheme deployed over the line at a table is one
+structure of facts of data (`LineDeployed`), which a scheme fills once for all its goals: the
+unit installed in the table, the deployment and its reader, no setup, the claim's stage, the
+hearer and the decision that projection gives, the types of the calling convention, and the
+keys of the two interfaces. The generated verifier (`LineDeployed.verifier`), that the hearer
+only hears and draws (`LineDeployed.only`) and that the decision is how it ends
+(`LineDeployed.decides`) follow from it; the premises about what the programs mean are stated
+beside it.
 
 The steps are these. What an installation of the unit in the library's own table gives is one
 structure (`LineTable`), proved once (`lineTable_installs`). The record over values is a record
@@ -251,6 +259,90 @@ theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
       lineTable_answers a found line installed (hash_admitted found) root input before cache,
     isChunked_eq⟩
 
+/-- **A scheme deployed over the line at a table**: what the statement layer computes of the
+scheme at the table's registry of deployments, each a fact of data. The line's unit is
+installed in the table (`LineTable`). The scheme's deployment is the line at a purpose and a
+profile, and the registry reads it with the line's reader. The scheme has no setup; its claim's
+stage has as many naturals as the scheme; projection gives the stage's hearer and decision. The
+claim has the type of the stage's claim at the scheme's naturals, and the calling convention of
+the games has it with a proof of bytes and the witness. The hearer's interface has the coin and
+the receipt of a message and nothing else, and the decision's has nothing.
+
+One instance serves every goal of the scheme. What the programs mean is no part of it: the
+premises about their meaning are stated at the programs, which are parameters. -/
+structure LineDeployed (a : OracleTable v ByteArray (Seed width capacity))
+    (scheme : CheckedScheme) (purpose : List UInt8) (profile : Nat) (stage : ResolvedDescription)
+    (hearing decision : Resolved) (claim witness : GroundTy) : Prop where
+  /-- The line's unit is installed in the table. -/
+  table : LineTable a
+  /-- The scheme's deployment is the line's. -/
+  deployed : scheme.deployment = lineDeployment purpose profile width capacity
+  /-- The table's registry reads the deployment with the line's reader. -/
+  read : a.assembly.deployments.reader? scheme.deployment = some (lineReader width capacity)
+  /-- The scheme has no setup stage. -/
+  bare : scheme.setupStage = none
+  /-- The claim's stage. -/
+  last : scheme.claimStage = some stage
+  /-- The stage has as many naturals as the scheme. -/
+  counted : stage.source.signature.naturals = scheme.naturals.length
+  /-- The hearer that projection gives of the stage. -/
+  heard : scheme.hearer v = some hearing
+  /-- The decision that projection gives of the stage. -/
+  decided : scheme.decision v = some decision
+  /-- The type of the claim is the stage's at the scheme's naturals. -/
+  typed : claim = stage.source.signature.claim.eval scheme.naturals [] []
+  /-- The calling convention of the games: the claim, a proof of bytes and the witness. -/
+  inputs : scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩
+  /-- The hearer's interface has the coin and the receipt of a message and nothing else. -/
+  hears : hearing.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key]
+  /-- The decision's interface has nothing. -/
+  quiet : decision.signature.interface.keys = []
+
+namespace LineDeployed
+
+variable {a : OracleTable v ByteArray (Seed width capacity)} {scheme : CheckedScheme}
+  {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
+  {hearing decision : Resolved} {claim witness : GroundTy}
+
+/-- The verifier that the table's registry generates of a scheme deployed over the line is the
+wrapper of the line around the hearer and the decision. -/
+theorem generated (line : LineDeployed a scheme purpose profile stage hearing decision claim
+    witness) :
+    scheme.verifier v a.assembly.deployments =
+      some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
+        [stage.source.signature.claim, stage.source.signature.transcript,
+          stage.source.signature.output] []) := by
+  unfold CheckedScheme.verifier Deployments.verifier
+  rw [line.read]
+  simp [line.last, line.heard, line.decided, line.deployed, CheckedScheme.context, line.bare,
+    lineReader, lineDeployment, line.counted]
+
+/-- **The generated verifier of a scheme deployed over the line**, as the games read it. -/
+theorem verifier (line : LineDeployed a scheme purpose profile stage hearing decision claim
+    witness) :
+    scheme.GeneratedVerifier v a.assembly.deployments
+      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
+        [stage.source.signature.claim, stage.source.signature.transcript,
+          stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
+  ⟨line.bare, line.generated, line.inputs⟩
+
+/-- The hearer of a scheme deployed over the line only hears and draws, at every
+interpretation, naturals and arguments. -/
+theorem only (line : LineDeployed a scheme purpose profile stage hearing decision claim witness)
+    (I : Interpretation v) (naturals : List Nat) (arguments : List (Val I.carrier)) :
+    Effects.Only [Core.coin.key, Core.receive.key] (meaning I hearing naturals arguments) :=
+  (CheckedScheme.hearer_only I line.heard naturals arguments).mono line.hears
+
+/-- The decision of a scheme deployed over the line is how it ends, at every interpretation,
+naturals and arguments: it asks nothing. -/
+theorem decides (line : LineDeployed a scheme purpose profile stage hearing decision claim
+    witness) (I : Interpretation v) (naturals : List Nat) (arguments : List (Val I.carrier)) :
+    ∃ outcome : Except Ending (Val I.carrier),
+      meaning I decision naturals arguments = orEnd outcome :=
+  CheckedScheme.decision_ends I line.decided line.quiet naturals arguments
+
+end LineDeployed
+
 /-- No rejection of a process that is an outcome is that it is not the rejection. -/
 theorem notRejected_iff {I : Interpretation v} {α : Type} (outcome : Except Ending α) :
     notRejected outcome = true ↔ (orEnd outcome : Process I α) ≠ exit .reject := by
@@ -378,43 +470,28 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
       exact congrArg (pure : Bool → ProbComp Bool)
         (Bool.eq_iff_iff.mpr ((notRejected_iff outcome).trans decide_eq_true_iff.symm))
 
-/-- The goal of soundness of a scheme deployed over the line, from a round-by-round record of
-the two programs that projection gives of its claim's stage, heard over universal values, where
-the decision asks nothing.
+/-- The goal of soundness of a scheme deployed over the line (`LineDeployed`, the facts of data
+of the scheme at the table), from a round-by-round record of the two programs that projection
+gives of its claim's stage, heard over universal values, where the hearing program ends with a
+verdict on every path and the claim is written injectively.
 
 The record is of the claim; the line's claim is the tag with the claim, and the record is
 carried to it through the second projection. The error of the goal is at least the charge of
 the hash and the blocks of the hearing, times the bias of a slot to the power of the capacity,
 times the largest error of a block. -/
 theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
-    (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
-    (line : a = lineTable a.library a.sampling a.name a.charge found)
-    (installed : a.assembly.valid = true)
-    (supplied : entry a.library.carrier width capacity ∈ a.library.units)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    (purpose : List UInt8) (profile : Nat)
-    (deployed : scheme.deployment = lineDeployment purpose profile width capacity)
-    (read : a.assembly.deployments.reader? scheme.deployment = some (lineReader width capacity))
-    (bare : scheme.setupStage = none)
-    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
-    (counted : stage.source.signature.naturals = scheme.naturals.length)
-    {hearing decision : Resolved} (heard : scheme.hearer v = some hearing)
-    (decided : scheme.decision v = some decision)
-    {claim witness : GroundTy}
-    (inputs : scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩)
-    (typed : claim = stage.source.signature.claim.eval scheme.naturals [] [])
+    {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
+    {hearing decision : Resolved} {claim witness : GroundTy}
+    (line : LineDeployed a scheme purpose profile stage hearing decision claim witness)
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
-    (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning a.model.interpretation hearing scheme.naturals
-        [encode a.model.interpretation.carrier claim stated]))
     (total : ∀ stated, EndsByVerdict
       (meaning a.model.interpretation hearing scheme.naturals
         [encode a.model.interpretation.carrier claim stated]))
-    (quiet : decision.signature.interface.keys = [])
     (valid : El a.model.interpretation.carrier claim → Prop)
     {error : El a.model.interpretation.carrier claim →
       Path (Val a.model.interpretation.carrier) (CoinTypeOf v)
@@ -439,27 +516,6 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
           (slotRatio width ^ capacity * largest) ≤ bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by
   classical
-  have generated : scheme.verifier v a.assembly.deployments =
-      some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-      [stage.source.signature.claim, stage.source.signature.transcript,
-        stage.source.signature.output] []) := by
-    unfold CheckedScheme.verifier Deployments.verifier
-    rw [read]
-    simp [last, heard, decided, deployed, CheckedScheme.context, bare, lineReader, lineDeployment,
-      counted]
-  obtain ⟨projected, projects, restricted⟩ :
-      ∃ projected, stage.program? v .decide = some projected ∧ decision = projected.restrict :=
-    ResolvedDescription.roleProgram_spec.mp (by simpa [CheckedScheme.decision, last] using decided)
-  have checked := (ResolvedDescription.program_spec.mp projects).2
-  have decides : ∀ stated transcript, ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
-      meaning a.model.interpretation decision scheme.naturals
-        [encode a.model.interpretation.carrier claim stated, transcript] = orEnd outcome := by
-    intro stated transcript
-    rw [restricted, meaning_restrict a.model.interpretation checked]
-    exact Effects.orEnd_of_only (by
-      have bound := Effects.of_checked a.model.interpretation false projected checked
-        scheme.naturals [encode a.model.interpretation.carrier claim stated, transcript]
-      rwa [← Resolved.signature_restrict projected, ← restricted, quiet] at bound)
   have reads := fun stated => hearingOfBy_reads a.model.interpretation
     (chunkReader a.model.interpretation profile)
     (meaning a.model.interpretation hearing scheme.naturals
@@ -469,7 +525,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (second := chunkInteraction a.model.interpretation profile hearing decision
       scheme.naturals claim) reads (fun _ _ _ accepted => accepted) sound
   refine a.goal_of_reads (slotDrawing a.model.interpretation width capacity)
-    installed scheme position property alone unconstructed generated bare inputs
+    line.table.valid scheme position property alone unconstructed line.verifier
     ((chunkInteraction a.model.interpretation profile hearing decision scheme.naturals
       claim).comap Prod.snd)
     (fun tagged => valid tagged.2) (record.comap Prod.snd)
@@ -482,11 +538,12 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
-  exact lineEntry_reads a (lineTable_installs a found line installed supplied)
+  exact lineEntry_reads a line.table
     (slotRatio width ^ capacity) (slotDrawing a.model.interpretation width capacity).within
     purpose profile hearing decision scheme.naturals stage.source.signature.claim
     stage.source.signature.transcript stage.source.signature.output
-    claim typed only total decides given cache
+    claim line.typed (fun stated => line.only _ _ _) total (fun stated transcript =>
+      line.decides _ _ _) given cache
 
 end
 

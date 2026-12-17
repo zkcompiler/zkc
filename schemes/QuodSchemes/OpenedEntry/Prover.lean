@@ -336,9 +336,8 @@ theorem errorAt_complete (budget : Budget) :
 /-- **The goal of completeness of the opened entry** at the registry of the assembly's
 deployments: the honest prover's proof of a related claim is always accepted. -/
 theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
-  treeComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl rfl (by decide)
-    (generated found) (proved found) (proverInputs found) root 0 entriesLabel length 1 2 hearer
-    decision speaker proverLaw speaker_passes permitted
+  treeComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl (programs found) root 0
+    entriesLabel length 1 2 hearer decision speaker proverLaw speaker_passes permitted
     (fun budget => ⟨0, errorAt_complete budget⟩)
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's

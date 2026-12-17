@@ -275,7 +275,8 @@ theorem tree_never
     simp [unrelated]
 
 /-- **The goal of completeness of a scheme deployed at the tree provider over the line**, with
-no error, from the law of the prover's code at the scheme's generated verifier and prover, a
+no error, from the law of the prover's code at the scheme's generated verifier and prover
+(`Demonstrandum.CheckedScheme.GeneratedProver`), a
 bound with no error of the speaking group's program at the wire at names against the hearing at
 leaf payloads of the claim's stage at tagged claims, at the claims and witnesses of the scheme's
 relation, whose condition is that the program gives the transcript first and the transcript
@@ -291,11 +292,9 @@ theorem treeComplete
     (property : scheme.goals[position].property = Property.completeness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    (bare : scheme.setupStage = none) (offline : scheme.deployment.coins ≠ .channel)
-    {verify prove : Resolved} (generated : scheme.verifier v a.assembly.deployments = some verify)
-    (proving : scheme.prover v a.assembly.deployments = some prove)
-    {claim witness : GroundTy}
-    (convention : scheme.proverInputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩)
+    {verify prove : Resolved} {claim witness : GroundTy}
+    (programs : scheme.GeneratedProver v a.assembly.deployments verify prove
+      ⟨claim, .bytes, witness⟩)
     (root : ByteArray) (profile : Nat) (label : OracleLabel) (length openings roles : Nat)
     (hearer decision speaker : Resolved)
     (law : TreeProverLaw a root profile label length openings roles hearer decision speaker verify
@@ -318,8 +317,8 @@ theorem treeComplete
   refine ⟨completeness, by rw [property]; simp [Demonstrandum.property], fun budget =>
     ⟨_, by
       rw [unconstructed]
-      exact completeness_of_generated a.model scheme generated proving bare offline convention
-        budget,
+      exact completeness_of_generated a.model scheme programs.generated programs.proving
+        programs.bare programs.offline programs.convention budget,
       by rw [unconstructed]; simp, fun player _ => ⟨[], by rw [alone]; rfl,
         by rw [alone]; exact .nil, ?_⟩⟩⟩
   obtain ⟨bound, valued⟩ := stated budget

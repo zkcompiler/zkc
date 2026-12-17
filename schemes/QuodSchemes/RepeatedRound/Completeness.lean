@@ -26,7 +26,8 @@ The other conditions of the line: the decision ends with a verdict at every tran
 hearer reaches, since it is checked and cannot stop (`decisive`); every value that the hearer
 hears on the way to an end is a natural below the size, which reads back from its chunk
 (`readable`), a fact of the hearer alone, from a round's (`round_readable`) by the rules of the
-hearings; the speaking group's program says values and hears coins (`speaks`); and every coin
+hearings; the speaking group's program says values and hears coins, by the keys of its
+interface (`lineProved`, `QuodLibrary.Transport.LineProved.speaks`); and every coin
 of a path that the hearer follows comes right after a value heard and is below the size
 (`hearer_permits`), a type that a slot of one byte gives a coin of at every byte where it
 reduces to the size (`permitted`). So the line adds no error, and the error of completeness is
@@ -131,15 +132,6 @@ theorem readable (count top : Nat) (stated : El I.carrier .bool) :
   exact (rounds.bind fun _ => (Hearing.HearsOnly.done ()).map _).bind fun _ =>
     (Hearing.HearsOnly.done (Val.tuple [])).map _
 
-/-- The speaking group's program says values and hears coins, as its checked interface says. -/
-theorem speaks (count top : Nat) (stated : El I.carrier .bool)
-    (known : El I.carrier (.bounded (challengeSize top))) :
-    Effects.Only [Core.send.key, Core.getCoin.key]
-      (meaning I speaker [count, top, 0, 1]
-        [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) := by
-  rw [← speaker_shape.2.2]
-  exact Effects.of_checked I false speaker speaker_checked _ _
-
 /-- A round hears before it draws, and draws one coin below the size. -/
 theorem round_permits (top : Nat) (claim : Val I.carrier) :
     ((roundInteraction noAnswers top).hearing claim).permitsWithin (· = challengeCoin top) 1 0 := by
@@ -235,24 +227,31 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
 
 /-! ## The goal -/
 
-/-- **The goal of completeness of the repeated round**, at every table of the line with one slot
-of one byte, at the registry of deployments of its assembly, at every count of rounds and at
+/-- **The repeated round deployed over the line with its prover**: its speaking group's program,
+of the claim and the prover's value below the size, says values and hears coins, and the
+calling convention of the prover is the games'. -/
+theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
+    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
+      some (lineReader 1 1)) (count top : Nat) :
+    LineProved a (scheme count top) purpose 0 repeatedLinked hearer decision speaker .bool
+      (challenge 1) .bool (.bounded (challengeSize top)) :=
+  ⟨lineDeployed a installed read count top, spoke count top, speaker_shape.2.1,
+    proverInputs count top read, by rw [speaker_shape.2.2]⟩
+
+/-- **The goal of completeness of the repeated round**, at every table of one slot of one byte
+in which the line's unit is installed, at the registry of deployments of its assembly, at every
+count of rounds and at
 every top value that the slot reduces to: the honest run of the generated prover and verifier
 accepts a true claim. -/
 theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
-    (found : vocabulary.operationInScope? (hash 1 1).key = some (hash 1 1))
-    (line : a = lineTable a.library a.sampling a.name a.charge found)
-    (installed : a.assembly.valid = true)
-    (supplied : entry a.library.carrier 1 1 ∈ a.library.units)
+    (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨1, Nat.one_lt_two⟩ :=
-  complete_of_line a found line installed supplied (scheme count top) ⟨1, Nat.one_lt_two⟩
-    rfl rfl rfl purpose 0 rfl read rfl rfl rfl (heard count top) (decided count top)
-    (spoke count top) speaker_shape.2.1 (proverInputs count top read) rfl (only count top)
-    decision_keys (speaks count top)
+  complete_of_line a (scheme count top) ⟨1, Nat.one_lt_two⟩ rfl rfl rfl
+    (lineProved a installed read count top)
     (fun stated known related => (speaker_passes _ count top stated known related).mono
       (fun _ _ _ _ both => both.2) le_rfl)
     (readable count top) (decisive count top) (permitted count fits)
@@ -265,7 +264,7 @@ theorem complete_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSiz
     statement request count top ⟨1, Nat.one_lt_two⟩ := by
   refine (statement_iff request count fits _).mpr ⟨rfl, covered_complete count top, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
-  exact completeHolds table found rfl assembly_valid (List.mem_singleton_self _) read count fits
+  exact completeHolds table table_installed read count fits
 
 end
 

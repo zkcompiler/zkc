@@ -175,6 +175,15 @@ theorem proverInputs {readers : List DeploymentReader}
   rw [inputs found, proved found]
   decide +kernel
 
+/-- **The generated verifier and prover of the opened entry**, as the games read them, at such a
+registry: the scheme has no setup, the two programs are those in hand, the run is offline, and
+the calling convention takes a Boolean claim, bytes of a proof and the vector. -/
+theorem programs {readers : List DeploymentReader}
+    (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
+    scheme.GeneratedProver vocabulary (.ofReaders readers) verifierCode proverCode
+      ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
+  ⟨rfl, generated found, proved found, by decide, proverInputs found⟩
+
 /-! ## The programs read as the folds of the opening -/
 
 variable {I : Interpretation vocabulary}

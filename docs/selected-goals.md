@@ -247,10 +247,10 @@ the line, each at a challenge below a size, is not selected: its [statement at t
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
 of rounds and every top value whose size a slot of one byte reduces to, a size up to sixteen or
 a power of two up to 256, with the error of the queries and the rounds each at one in the size
-times the ratio of the bias of a slot, seventeen sixteenths) composes the protocol's export from the round's record
-through the protocol's blocks, and it rests on open [holes](holes.md), of the ties between the folds and the code that
-projection gives. Its
-goal of completeness is not selected either: its
+times the ratio of the bias of a slot, seventeen sixteenths) composes the protocol's export from
+the round's record through the protocol's blocks, and it rests on open [holes](holes.md), of the
+ties between the folds and the code that projection gives. Its goal of completeness is not
+selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
 (`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
 against the hearer and the decision, composed round by round from the bound of a round, with no

@@ -12,6 +12,7 @@ import Demonstrandum.Theory.Commitment.Players
 import Demonstrandum.Theory.Commitment.Referee
 import Demonstrandum.Theory.Commitment.Replay
 import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.Generated
 import Demonstrandum.Theory.Line.Route
 import Demonstrandum.Theory.Oracle.Salt
 import Demonstrandum.Theory.Oracle.Served
