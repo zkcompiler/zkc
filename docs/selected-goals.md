@@ -259,7 +259,9 @@ the line, each at a challenge below a size, is not selected: its [statement at t
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
 of rounds and every top value whose size a slot of one byte reduces to, a size up to sixteen or
 a power of two up to 256, with the error of the queries and the rounds each at one in the size
-times the ratio of the bias of a slot, seventeen sixteenths) composes the protocol's export from
+times the ratio of the bias of a slot, seventeen sixteenths; the error is at most one half
+where seventeen times the queries and the rounds are at most eight times the size, `error_half`,
+and a size is at most 256) composes the protocol's export from
 the round's record through the protocol's blocks, and it rests on no [hole](holes.md): the
 tie between the decision's fold and the code that projection gives, and the tie of a group's
 program to its run, over which the hearer hears as the description does, are proved. Its goal of
@@ -311,7 +313,11 @@ whatever the positions drawn, under the laws of the check (the tree unit's compa
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on the [hole](holes.md) of
 the law of the tree's code, and on no other; the bound of the tree provider's game, and the
-hearing and the decision that projection gives, are proved.
+hearing and the decision that projection gives, are proved. The stated error is below one only
+at small budgets (`error_range`): no query of the tree's hash and at most nine lines, one query
+and at most five lines, or two queries and at most two lines. At every other budget it is above
+one, so at three queries of the tree's hash the goal bounds nothing: the digest is one byte, and
+the tree provider's loss is counted against it.
 A player that commits the vector of
 zeros and makes the false claim is accepted at the
 ideal interaction with exactly one in the size, at every two positions; at the positions one and
