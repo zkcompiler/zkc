@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Program.Scoped
-public import Demonstrandum.Semantics.Checked.Body
 
 /-!
 # The steps of a typed view are written over the description's naturals

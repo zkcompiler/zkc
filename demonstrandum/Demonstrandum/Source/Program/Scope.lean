@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Meaning
-public import Demonstrandum.Semantics.Steps
 
 /-!
 # The values of code and of a group at a scope

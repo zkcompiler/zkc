@@ -1,9 +1,7 @@
 module
 
 public import Demonstrandum.Source.Program.Scope
-public import Demonstrandum.Semantics.Checked.Strict
-public import Demonstrandum.Semantics.Types.Instantiate
-public import Demonstrandum.Semantics.Types.Size
+public import Demonstrandum.Bridge.Appended
 
 /-!
 # What a local step reads of the naturals
@@ -87,51 +85,6 @@ def ArmsScoped (source : Place) : List LocalBlock → Nat → Prop
 termination_by structural blocks => blocks
 
 end
-
-/-! ## The addresses, read as naturals after the description's own -/
-
-/-- The address of a player, read as the natural after the description's own. -/
-theorem sized_address (naturals addresses indices : List Nat) (player : Nat) :
-    sized (naturals ++ addresses) indices (.parameter (naturals.length + player)) =
-      inScope addresses[player]? := by
-  by_cases within : player < addresses.length
-  · simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter,
-      within, inScope, List.getD_eq_getElem?_getD]
-  · simp [sized_eq, Size.wellScoped_parameter, within, inScope]
-
-/-- The addresses of players, read as naturals after the description's own. -/
-theorem sized_addresses (naturals addresses indices : List Nat) : (players : List Nat) →
-    (players.map (Size.parameter <| naturals.length + ·)).mapM
-        (sized (naturals ++ addresses) indices) =
-      inScope (players.mapM (addresses[·]?))
-  | [] => rfl
-  | player :: rest => by
-    rw [List.map_cons, List.mapM_cons, List.mapM_cons, sized_address,
-      sized_addresses naturals addresses indices rest]
-    cases addresses[player]? <;> cases rest.mapM (addresses[·]?) <;> rfl
-
-/-- A size that has no value is a fault. -/
-theorem sized_fault (naturals indices : List Nat) : (sizes : List Size) → (which : Ending) →
-    sizes.mapM (sized naturals indices) = .error which → which = .fault
-  | [], _, failed => by cases failed
-  | size :: rest, which, failed => by
-    rw [List.mapM_cons] at failed
-    cases first : sized naturals indices size with
-    | error other =>
-      rw [first] at failed
-      obtain rfl : other = which := Except.error.inj failed
-      rw [sized_eq] at first
-      split at first
-      · cases first
-      · exact (Except.error.inj first).symm
-    | ok value =>
-      rw [first] at failed
-      cases others : rest.mapM (sized naturals indices) with
-      | error other =>
-        rw [others] at failed
-        obtain rfl : other = which := Except.error.inj failed
-        exact sized_fault naturals indices rest other others
-      | ok values => rw [others] at failed; cases failed
 
 /-! ## The environment of the code and the place of the run -/
 
