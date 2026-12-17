@@ -62,7 +62,9 @@ def StepScoped (source : Place) : Local → Nat → Prop
   | .receiveFrom _ _ type, _ => TypeScoped source type
   | .hearHandle _ statics, indices | .sayHandle _ statics _, indices
   | .perform _ _ statics _, indices => StaticsScoped source indices statics
-  | .pass _, _ | .check _ _ _, _ => True
+  | .pass _, _ => True
+  | .check slot naturals _, indices =>
+    slot < source.slots.length ∧ naturals.all (·.wellScoped source.naturals indices) = true
   | .shared action, indices | .own action, indices => ActionScoped source indices action
   | .branch _ _ _ _ arms, indices => ArmsScoped source arms indices
   | .loop bound _ _ (.mk steps _), indices =>

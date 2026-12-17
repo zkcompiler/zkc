@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Source.Ties
+import Demonstrandum.Source.Decision.Tree
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Reach
 import DemonstrandumTests.Support.Sources
@@ -10,8 +10,8 @@ hand. The fold reads the transcript entry by entry and runs the told checks; rea
 it is the decision that projection gives on accepted transcripts, on a failed check, on the
 wrong arm of a branch, on a case out of range, on a malformed transcript, through a call, and on
 values that all compute by a call, that a loop carries or reads over, that a branch yields or
-that a child outputs, which is the owed statement at these instances. It differs where the
-naturals are more than the description's, which the owed statement excludes. -/
+that a child outputs, which is `Demonstrandum.Source.decision_code` at these instances. At other
+than the naturals of the description both fail, which the theorem says too. -/
 
 namespace DemonstrandumTests.Source.Decides
 
@@ -274,40 +274,58 @@ example : decided echoLinked [] (.bool false) (twoRounds true true false false) 
 example : accepted echoLinked [] (.bool false) (twoRounds true true false false) =
     failure := by kernel_rfl
 
--- `decision_code_miscounted` at the challenge and a natural more: both end with a fault,
--- whatever the claim and the transcript.
-example (claim transcript : Val I.carrier) :
-    meaning I ((challengeLinked.program? vocabulary .decide).get (by decide +kernel)) [5]
-        [claim, transcript] = exit .fault ∧
-      linkedDecision I challengeLinked [5] claim transcript = exit .fault :=
-  decision_code_miscounted (Option.some_get _).symm (by decide) claim transcript
+-- The hypothesis of `decision_code` holds at the challenge, at a description with a loop, at one
+-- with a call, at one whose loop carries a value and at one whose branch yields a value:
+-- projection gives each a decision that is checked code.
+example : (challengeLinked.program? vocabulary .decide).isSome = true := by decide +kernel
+example : (echoLinked.program? vocabulary .decide).isSome = true := by decide +kernel
+example : (sharedCallLinked.program? vocabulary .decide).isSome = true := by decide +kernel
+example : (carriedLoopLinked.program? vocabulary .decide).isSome = true := by decide +kernel
+example : (yieldingBranchLinked.program? vocabulary .decide).isSome = true := by decide +kernel
 
--- That statement rests on no hole.
-/--
-info: 'Demonstrandum.Source.decision_code_miscounted' depends on axioms: [propext,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.Source.decision_code_miscounted
-
--- The hypotheses of the owed statement hold at the challenge.
-example : (challengeLinked.program? vocabulary .decide).isSome = true ∧
-    ([] : List Nat).length = naturalsOf challengeLinked := ⟨by decide +kernel, rfl⟩
-
--- So the owed statement applies at the challenge, and at its decision says what the examples
--- above check.
+-- So the theorem applies there, at every claim and every transcript, and says what the
+-- examples above check: at the naturals of the description,
 example (claim transcript : Val I.carrier) :
     decidingOf I (meaning I ((challengeLinked.program? vocabulary .decide).get
         (by decide +kernel)) [] [claim, transcript]) =
       decidingOf I (linkedDecision I challengeLinked [] claim transcript) :=
-  decision_code_counted (Option.some_get _).symm rfl claim transcript
+  decision_code (Option.some_get _).symm claim transcript
+example (count : Nat) (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I ((echoLinked.program? vocabulary .decide).get
+        (by decide +kernel)) [count] [claim, transcript]) =
+      decidingOf I (linkedDecision I echoLinked [count] claim transcript) :=
+  decision_code (Option.some_get _).symm claim transcript
+example (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I ((sharedCallLinked.program? vocabulary .decide).get
+        (by decide +kernel)) [] [claim, transcript]) =
+      decidingOf I (linkedDecision I sharedCallLinked [] claim transcript) :=
+  decision_code (Option.some_get _).symm claim transcript
+example (count : Nat) (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I ((carriedLoopLinked.program? vocabulary .decide).get
+        (by decide +kernel)) [count] [claim, transcript]) =
+      decidingOf I (linkedDecision I carriedLoopLinked [count] claim transcript) :=
+  decision_code (Option.some_get _).symm claim transcript
+example (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I ((yieldingBranchLinked.program? vocabulary .decide).get
+        (by decide +kernel)) [] [claim, transcript]) =
+      decidingOf I (linkedDecision I yieldingBranchLinked [] claim transcript) :=
+  decision_code (Option.some_get _).symm claim transcript
 
--- The statement at every list of naturals, at a natural more.
+-- and at a natural more, where both end with a fault.
 example (claim transcript : Val I.carrier) :
     decidingOf I (meaning I ((challengeLinked.program? vocabulary .decide).get
         (by decide +kernel)) [5] [claim, transcript]) =
       decidingOf I (linkedDecision I challengeLinked [5] claim transcript) :=
   decision_code (Option.some_get _).symm claim transcript
+
+-- The theorem rests on no hole.
+/--
+info: 'Demonstrandum.Source.decision_code' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Source.decision_code
 
 /-! ## What the fold reaches -/
 

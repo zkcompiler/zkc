@@ -35,8 +35,9 @@ The live code that projection gives for a group is a fold of the same view
 (`Quod.Datum.View.programBody`). That its meaning is this one is
 `ResolvedDescription.program_run`, proved in `Demonstrandum.Source.Program.Tree`.
 
-Owed beside it: the meaning of the view of no role as the reader of a transcript, which the
-decision's code is a fold of.
+The decision's code is a fold of the view of no role, the reader of a transcript. That it
+decides as the decision fold of the description (`Demonstrandum.Source.Decides`) is
+`decision_code`, proved in `Demonstrandum.Source.Decision.Tree`.
 -/
 
 namespace Demonstrandum

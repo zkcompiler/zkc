@@ -35,9 +35,9 @@ zero (`errorAt_complete`). At the table of the scheme's assembly this is the sta
 goal of completeness at every count and every top value that a slot reduces to
 (`complete_holds`).
 
-No hole particular to the scheme remains. The goal rests on the hole of the decision that
-projection gives, through which the decision's fold is read; the tie of the program of the
-speaking group to its run, through which the program and the hearing are read, is proved.
+The goal rests on no hole: the tie of the decision that projection gives to the decision's
+fold, through which the decision is read, and the tie of the program of the speaking group to
+its run, through which the program and the hearing are read, are proved.
 -/
 
 namespace QuodSchemes.RepeatedRound.Completeness

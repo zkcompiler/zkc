@@ -256,16 +256,15 @@ assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, a
 of rounds and every top value whose size a slot of one byte reduces to, a size up to sixteen or
 a power of two up to 256, with the error of the queries and the rounds each at one in the size
 times the ratio of the bias of a slot, seventeen sixteenths) composes the protocol's export from
-the round's record through the protocol's blocks, and it rests on an open [hole](holes.md), the
-tie between the decision's fold and the code that projection gives; the tie of a group's program
-to its run, over which the hearer hears as the description does, is proved. Its goal of
+the round's record through the protocol's blocks, and it rests on no [hole](holes.md): the
+tie between the decision's fold and the code that projection gives, and the tie of a group's
+program to its run, over which the hearer hears as the description does, are proved. Its goal of
 completeness is not
 selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
 (`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
 against the hearer and the decision, composed round by round from the bound of a round, with no
-error, and it rests on the hole of the tie between the decision's fold and the code that
-projection gives, and on no hole particular to the scheme.
+error, and it rests on no hole.
 
 No goal of a scheme with a kind of oracle message is selected. The tree's unit gives the hash
 of a binary tree, the check of a path against a root in code and the law of that check, with
@@ -306,9 +305,9 @@ and the tree provider's loss) takes the author's
 evidence from the record of the ideal interaction at one block, with the error one in the size
 whatever the positions drawn, under the laws of the check (the tree unit's comparison and test
 of zero, and the position unit's sum); the goal's error is the error of the deployed route at
-every budget, and coverage passes on the same expression. It rests on the [holes](holes.md) of
-the law of the tree's code and of the decision that projection
-gives; the bound of the tree provider's game and the hearing that projection gives are proved.
+every budget, and coverage passes on the same expression. It rests on the [hole](holes.md) of
+the law of the tree's code, and on no other; the bound of the tree provider's game, and the
+hearing and the decision that projection gives, are proved.
 A player that commits the vector of
 zeros and makes the false claim is accepted at the
 ideal interaction with exactly one in the size, at every two positions; at the positions one and
@@ -324,7 +323,7 @@ by the cells asked and one at the error of a block, three in four and one in a t
 twenty-four, times the ratio of the bias of the block's slots at the scheme's table. The check reads one entry, so a vector zero at all positions but one passes with a
 true claim wherever the sum of the positions is a zero; the record's error is that chance over
 the block's three coins, which a player attains exactly, not a union over the coins. It rests on
-the hole of the decision that projection gives. The bound of soundness that
+no hole. The bound of soundness that
 knowledge gives is weaker than the direct one: at the scheme's table the error of the evidence of
 soundness, one in the size a block at the same ratio, is below the bound of knowledge
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
@@ -337,8 +336,8 @@ the root and one opening and not the leaves.
 The ideal interaction accepts a related claim with no error
 ([completeness](../schemes/QuodSchemes/OpenedEntry/Completeness.lean), `ideal_accepts_related`):
 where the payload committed answers each entry of the witness, the vector of zeros, the decision
-gives the empty tuple at every two positions and natural. It rests on the hole of the decision
-that projection gives. At the scheme's table the payload is the leaves of the witness, which the
+gives the empty tuple at every two positions and natural. It rests on no hole. At the scheme's
+table the payload is the leaves of the witness, which the
 tree provider reads back; the relation that some entry is zero would admit a witness that the
 ideal decision refuses ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)).
 
@@ -356,9 +355,8 @@ program written out, decided equal to the projected one by the kernel, read by t
 interpreter as a program that says the leaves and awaits three coins, and on the closed form of
 the hearing; and every coin drawn at every seed, since
 the hearing draws one block of two positions below four and a natural below the size, which a
-slot of one byte decodes at every byte. It rests on the [holes](holes.md) of the law of the
-prover's code and of the decision that projection
-gives. The verifier in hand accepts the honest proof at the scheme's fixed test functions
+slot of one byte decodes at every byte. It rests on the [hole](holes.md) of the law of the
+prover's code, and on no other. The verifier in hand accepts the honest proof at the scheme's fixed test functions
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group that gives
 the second position in place of the first in its view, the bound fails and the verifier refuses
 the proof of the prover in hand around it

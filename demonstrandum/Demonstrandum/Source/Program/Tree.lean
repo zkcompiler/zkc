@@ -24,36 +24,6 @@ public section
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
-/-! ## Lists that are made one item at a time -/
-
-/-- What is made from each item of a list is at the item's position, and they are as many. -/
-theorem mapM_ok_at {ε α β : Type} {make : α → Except ε β} :
-    (items : List α) → (made : List β) → items.mapM make = .ok made →
-    made.length = items.length ∧
-      ∀ (index : Nat) (item : α), items[index]? = some item →
-        ∃ value : β, made[index]? = some value ∧ make item = .ok value
-  | [], made, mapped => by
-    cases mapped
-    exact ⟨rfl, fun index item found => by simp at found⟩
-  | first :: rest, made, mapped => by
-    rw [List.mapM_cons] at mapped
-    cases head : make first with
-    | error _ => rw [head] at mapped; cases mapped
-    | ok value =>
-      cases others : rest.mapM make with
-      | error _ => rw [head, others] at mapped; cases mapped
-      | ok values =>
-        rw [head, others] at mapped
-        cases mapped
-        obtain ⟨counted, each⟩ := mapM_ok_at rest values others
-        refine ⟨by rw [List.length_cons, List.length_cons, counted], fun index item found => ?_⟩
-        cases index with
-        | zero =>
-          rw [List.getElem?_cons_zero] at found
-          cases found
-          exact ⟨value, rfl, head⟩
-        | succ index => exact each index item found
-
 /-! ## What the generated code of a group is -/
 
 /-- The views of the children of an instance are their emissions, in order. -/
@@ -65,6 +35,34 @@ theorem protocolViews_getElem? :
   | (_, _) :: _, 0 => by simp [protocolViews]
   | (_, _) :: rest, position + 1 => by
     simpa [protocolViews] using protocolViews_getElem? rest position
+
+/-- **The code that projection generates for a request**: the body of the request, with the
+request's signature and a slot for each call of the body after the description's slots. -/
+theorem generate_ok {request : Request} {d : Description} {result : Projection}
+    (generated : request.generate d = .ok result) :
+    ∃ layout sites,
+      d.layout = .ok layout ∧ request.body d layout = .ok (result.code.body, sites) ∧
+      sites.toList.mapM (request.child d) = .ok result.children ∧
+      result.code.vocabulary = d.vocabulary ∧
+      result.code.signature = request.signature d.signature ∧
+      result.code.slots = d.slots ++ result.children.map (·.signature) := by
+  unfold Request.generate at generated
+  simp only [bind, Except.bind, pure, Except.pure] at generated
+  cases typed : d.layout with
+  | error _ => simp only [typed, Except.mapError] at generated; cases generated
+  | ok layout =>
+    simp only [typed, Except.mapError] at generated
+    cases coded : request.body d layout with
+    | error _ => simp only [coded] at generated; cases generated
+    | ok pair =>
+      obtain ⟨body, sites⟩ := pair
+      simp only [coded] at generated
+      cases called : sites.toList.mapM (request.child d) with
+      | error _ => simp only [called] at generated; cases generated
+      | ok children =>
+        simp only [called] at generated
+        cases generated
+        exact ⟨layout, sites, rfl, coded, called, rfl, rfl, rfl⟩
 
 /-- **The code that projection generates for a group**: the body of the group's view, with the
 signature of the group's program and a slot for each call of the view after the description's
@@ -79,37 +77,23 @@ theorem generate_live {d : Description} {group : List Nat} {result : Projection}
       result.code.vocabulary = d.vocabulary ∧
       result.code.signature = d.signature.program (RoleSet.of d.signature group) ∧
       result.code.slots = d.slots ++ result.children.map (·.signature) := by
-  unfold Request.generate at generated
-  simp only [bind, Except.bind, pure, Except.pure] at generated
-  cases typed : d.layout with
-  | error _ => simp only [typed, Except.mapError] at generated; cases generated
-  | ok layout =>
-    simp only [typed, Except.mapError, Request.body, bind, Except.bind] at generated
-    cases below : group.forM (roleBelow d.signature.roles.length) with
-    | error _ => simp only [below] at generated; cases generated
-    | ok _ =>
-      simp only [below] at generated
-      cases viewed : layout.view group with
-      | error _ => simp only [viewed] at generated; cases generated
-      | ok view =>
-        simp only [viewed] at generated
-        cases coded : view.programBody d.signature (RoleSet.of d.signature group)
-            d.slots.length with
-        | error _ => simp only [coded] at generated; cases generated
-        | ok pair =>
-          obtain ⟨body, sites⟩ := pair
-          simp only [coded] at generated
-          cases called : sites.toList.mapM ((Request.live group).child d) with
-          | error _ => simp only [called] at generated; cases generated
-          | ok children =>
-            simp only [called] at generated
-            cases generated
-            exact ⟨layout, view, sites, rfl, viewed, coded, called, rfl, rfl, rfl⟩
+  obtain ⟨layout, sites, typed, coded, called, sameVocabulary, signed, slotted⟩ :=
+    generate_ok generated
+  simp only [Request.body, bind, Except.bind] at coded
+  cases below : group.forM (roleBelow d.signature.roles.length) with
+  | error _ => simp only [below] at coded; cases coded
+  | ok _ =>
+    simp only [below] at coded
+    cases viewed : layout.view group with
+    | error _ => simp only [viewed] at coded; cases coded
+    | ok view =>
+      simp only [viewed] at coded
+      exact ⟨layout, view, sites, typed, viewed, coded, called, sameVocabulary, signed, slotted⟩
 
-/-- The slot for a call of a group: the call's site, asked for the group below. -/
-theorem child_ok {group : List Nat} {d : Description} {site : CallSite} {call : ProjectedCall}
-    (made : (Request.live group).child d site = .ok call) :
-    call.site = site ∧ call.request = .live (groupBelow group site.players) := by
+/-- The slot for a call of a request: the call's site, asked for the request below. -/
+theorem child_ok {request : Request} {d : Description} {site : CallSite} {call : ProjectedCall}
+    (made : request.child d site = .ok call) :
+    call.site = site ∧ call.request = request.below site.players := by
   unfold Request.child at made
   simp only [bind, Except.bind, pure, Except.pure] at made
   repeat' split at made
