@@ -342,34 +342,6 @@ variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 
 /-! ## The chunk of an opening -/
 
-/-- A sequence is read back from its bytes, followed by any bytes, where each of its items
-is. -/
-theorem sequence_readsBefore {carrier : Carriers} (formats : Formats carrier) (profile : Nat)
-    {length : Nat} {item : Fin length → GroundTy}
-    (each : ∀ position (value : El carrier (item position)) (rest : List UInt8),
-      readValue formats profile (item position)
-        (writeValue formats profile (item position) value ++ rest) = some (value, rest)) :
-    ∀ (value : El carrier (.sequence length item)) (rest : List UInt8),
-      readValue formats profile (.sequence length item)
-        (writeValue formats profile (.sequence length item) value ++ rest) =
-          some (value, rest) := by
-  intro value rest
-  let written := List.ofFn fun position =>
-    writeValue formats profile (item position) (value position)
-  have whole := collect_reads (fun position => readValue formats profile (item position))
-    value (fun index => (written.drop index).flatten ++ rest) (fun position => by
-      have split : written.drop position.val =
-          writeValue formats profile (item position) (value position) ::
-            written.drop (position.val + 1) := by
-        rw [List.drop_eq_getElem_cons (by simp [written])]
-        simp [written]
-      simp only [split, List.flatten_cons, List.append_assoc]
-      exact each position (value position) _)
-  simp only [List.drop_zero, written] at whole
-  rw [List.drop_eq_nil_of_le (by simp)] at whole
-  rw [writeValue, readValue]
-  exact whole
-
 /-- A digest is read back from its bytes, followed by any bytes, under every formats: it is a
 sequence of bounded naturals, which no format of a primitive type reads. -/
 theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
@@ -378,7 +350,7 @@ theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
       readValue formats profile (digestType width)
         (writeValue formats profile (digestType width) value ++ rest) = some (value, rest) := by
   simp only [digestType, QuodLibrary.Tree.digest, Ty.eval]
-  refine sequence_readsBefore formats profile fun _ byte rest => ?_
+  refine readValue_writeValue_sequence formats profile fun _ byte rest => ?_
   simp only [writeValue, readValue, Quod.Datum.Bytes.readNatural_writeNatural, byte.isLt,
     dite_true]
   rfl
@@ -427,7 +399,7 @@ theorem opened_readsBack {carrier : Carriers} (formats : Formats carrier) (profi
         some (opening, []) := by
   rw [openedType_eval]
   refine placed_readsBack formats profile _ _ before fun siblings => ?_
-  have whole := sequence_readsBefore formats profile
+  have whole := readValue_writeValue_sequence formats profile
     (fun _ => digest_readsBefore formats profile width) siblings []
   rw [List.append_nil] at whole
   exact whole

@@ -352,11 +352,25 @@ set_option maxHeartbeats 3000000 in
 /-- **The same run accepts** at the format that leaves what follows. -/
 theorem honest_accepts : honest true = pure (true, initial true) := by kernel_rfl
 
+-- Every condition of `treeProverLaw` but the one on the chunk of an opening holds at the format
+-- that reads only where nothing follows: with that condition alone as a hypothesis, the law is
+-- stated there.
+example
+    (readsOpenings : ∀ opening, readValue L.formats 0
+      ((openedType 1 item (depthOf 2)).eval [] [] [])
+      (writeValue L.formats 0 ((openedType 1 item (depthOf 2)).eval [] [] []) opening) =
+        some (opening, [])) :
+    TreeProverLaw table root 0 label 2 1 0 hearer decision speaker inHand proveInHand [] stated
+      witnessType :=
+  treeProverLaw table valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
+    rfl [] 0 1 1 stage hearer decision speaker pair item 2 (by decide) inHand proveInHand
+    (Option.some_get _).symm (Option.some_get _).symm inHand_checked inHand_stopFree [] rfl stated
+    rfl rfl witnessType rfl handlesAtMost (canonical false) (readsItems false) readsOpenings
+
 /-- **The law of the prover's code does not hold** at the format that reads only where nothing
 follows: the law gives that every outcome of the honest run accepts where the compiled
 interaction accepts its end, and the run refuses. Every condition of `treeProverLaw` but the one
-on the chunk of an opening holds here (`valid`, `installed`, `inHand_checked`, `inHand_stopFree`,
-`handlesAtMost`, `canonical`, `readsItems`). -/
+on the chunk of an opening holds here, as the example above checks. -/
 theorem law_fails : ¬TreeProverLaw table root 0 label 2 1 0 hearer decision speaker inHand
     proveInHand [] stated witnessType := by
   intro law
