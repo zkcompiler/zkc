@@ -766,7 +766,7 @@ theorem guess_readable (stated : El L.carrier .bool) :
   obtain ⟨first, guess, coin, rfl, reads, -⟩ := guessBy_done reached
   simp only [Path.messages, List.mem_singleton] at inside
   subst inside
-  rw [← encode_of_decode reads]
+  rw [← Provenance.reencode _ _ _ reads]
   exact readsBack_bool 0 guess
 
 /-- The speaking group's program, against a chooser of coins, says the prover's bit and hears the

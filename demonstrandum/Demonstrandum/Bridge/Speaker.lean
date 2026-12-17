@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Bridge.LineReader
 public import Demonstrandum.Bridge.Speaking
+import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.Interaction.Paths
@@ -29,9 +30,9 @@ chunks of the path's values and hears its coins; and the reader of the line at t
 on the frames of those chunks, hears the path's values and draws its coins, to the transcript at
 which the hearing of the values ends along the path. A value heard is read at the type of the
 node that hears it, which is data, and a value that decodes at a type is the universal form of
-what it decodes to, so the chunk of a value reads back as that value (`ReadsBack`) where the
-formats of the profile read back what they write (`readsBack_of_lawful`), and a Boolean does at
-all formats (`readsBack_bool`).
+what it decodes to (`Provenance.reencode`), so the chunk of a value reads back as that value
+(`ReadsBack`) where the formats of the profile read back what they write
+(`readsBack_of_lawful`), and a Boolean does at all formats (`readsBack_bool`).
 
 Where a profile permits the coins of a hearing (`Hearing.permitsWithin`), every coin of a path
 that the hearing follows is of a type that is ok, at an index in its block below the width
@@ -156,181 +157,6 @@ theorem writeAny_universal (formats : Formats carrier) (profile : Nat) :
 termination_by structural types => types
 
 end
-
-/-- Where each position's computation may give no value and the whole gives values, each
-position's computation from `length - remaining` on gives one. -/
-private theorem collectFrom_isSome {length : Nat} {β : Fin length → Type}
-    (each : (position : Fin length) → Option (β position)) :
-    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
-    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
-    (inOrder : ∀ (index : Nat) (below : index < collected.size),
-      (collected[index]'below).1.val = index) →
-    (collectFrom each collected remaining within size inOrder).isSome = true →
-      ∀ position : Fin length, length - remaining ≤ position.val → (each position).isSome = true
-  | 0, _, _, _, _, _, position, after => absurd position.isLt (by omega)
-  | remaining + 1, collected, within, size, inOrder, gives, position, after => by
-    simp only [collectFrom] at gives
-    rcases found : each ⟨length - (remaining + 1), by omega⟩ with _ | value
-    · rw [found] at gives
-      exact absurd gives (by simp)
-    · rw [found] at gives
-      by_cases here : position.val = length - (remaining + 1)
-      · have same : position = ⟨length - (remaining + 1), by omega⟩ := Fin.ext here
-        rw [same, found]
-        rfl
-      · exact collectFrom_isSome each remaining _ _ _ _ gives position (by omega)
-
-/-- Where each position's computation may give no value and the whole gives values, each
-position's computation gives the value at that position. -/
-theorem collect_eq_some {length : Nat} {β : Fin length → Type}
-    {each : (position : Fin length) → Option (β position)}
-    {values : (position : Fin length) → β position}
-    (collected : collect length each = some values) (position : Fin length) :
-    each position = some (values position) := by
-  have every : ∀ position, (each position).isSome = true := fun position =>
-    collectFrom_isSome each length _ _ _ _ (by rw [collect] at collected; rw [collected]; rfl)
-      position (by omega)
-  have pointwise : each = fun position => some ((each position).get (every position)) :=
-    funext fun position => (Option.some_get (every position)).symm
-  rw [pointwise] at collected
-  have whole : (collect length fun position => some ((each position).get (every position))) =
-      some fun position => (each position).get (every position) :=
-    collect_pure (m := Option) fun position => (each position).get (every position)
-  rw [whole] at collected
-  cases collected
-  exact (Option.some_get (every position)).symm
-
-mutual
-
-/-- A value that decodes at a type is the universal form of what it decodes to. -/
-theorem encode_of_decodeAt : (type : GroundTy) → (value : Val carrier) →
-    (typed : El carrier type) → decode carrier type value = some typed →
-      encode carrier type typed = value
-  | .bool, value, typed, decoded => by
-    cases value <;> cases decoded
-    rfl
-  | .nat, value, typed, decoded => by
-    cases value <;> cases decoded
-    rfl
-  | .bounded bound, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i natural
-    change (if below : natural < bound then some ⟨natural, below⟩ else none) = some typed at decoded
-    split at decoded
-    · cases decoded
-      rfl
-    · cases decoded
-  | .bytes, value, typed, decoded => by
-    cases value <;> cases decoded
-    rfl
-  | .primitive key, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i found held
-    change (if same : found = key then some (same ▸ held) else none) = some typed at decoded
-    split at decoded
-    · rename_i same
-      subst same
-      cases decoded
-      rfl
-    · cases decoded
-  | .sequence length item, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i items
-    change (if size : items.size = length then
-      collect length fun position =>
-        decode carrier (item position) (items[position.val]'(Nat.lt_of_lt_of_eq position.isLt size.symm))
-      else none) = some typed at decoded
-    split at decoded
-    · rename_i size
-      change Val.sequence (Array.ofFn fun position => encode carrier (item position) (typed position)) = _
-      congr 1
-      apply Array.ext (by rw [Array.size_ofFn, size])
-      intro index inside _
-      rw [Array.getElem_ofFn]
-      exact encode_of_decodeAt (item ⟨index, _⟩) _ _ (collect_eq_some decoded ⟨index, _⟩)
-    · cases decoded
-  | .tuple types, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i items
-    change Val.tuple (encodeAll carrier types typed) = _
-    exact congrArg Val.tuple (encodeAll_of_decodeAll types items typed decoded)
-  | .variant cases, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i position payload
-    change Val.inject (encodeAny carrier cases typed).1 (encodeAny carrier cases typed).2 = _
-    rw [encodeAny_of_decodeAny cases position payload typed decoded]
-  | .handle kind naturals types, value, typed, decoded => by
-    cases value <;> try cases decoded
-    rename_i found sizes held name
-    change (if found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true then
-      some ⟨name⟩ else none) = some typed at decoded
-    split at decoded
-    · rename_i same
-      obtain ⟨rfl, rfl, sameTypes⟩ := same
-      cases GroundTy.eq_of_sameAll _ _ sameTypes
-      cases decoded
-      rfl
-    · cases decoded
-termination_by structural type => type
-
-/-- Values that decode at the types of a tuple are the universal forms of what they decode
-to. -/
-theorem encodeAll_of_decodeAll : (types : List GroundTy) → (values : List (Val carrier)) →
-    (typed : ElAll carrier types) → decodeAll carrier types values = some typed →
-      encodeAll carrier types typed = values
-  | [], [], _, _ => rfl
-  | [], _ :: _, _, decoded => by cases decoded
-  | _ :: _, [], _, decoded => by cases decoded
-  | type :: rest, value :: values, (first, others), decoded => by
-    change (match decode carrier type value, decodeAll carrier rest values with
-      | some first, some others => some (first, others)
-      | _, _ => none) = some (first, others) at decoded
-    rcases found : decode carrier type value with _ | heard
-    · rw [found] at decoded
-      cases decoded
-    rcases foundRest : decodeAll carrier rest values with _ | heardRest
-    · rw [found, foundRest] at decoded
-      cases decoded
-    rw [found, foundRest] at decoded
-    cases decoded
-    change encode carrier type first :: encodeAll carrier rest others = _
-    rw [encode_of_decodeAt type value first found,
-      encodeAll_of_decodeAll rest values others foundRest]
-termination_by structural types => types
-
-/-- A case and a payload that decode at the cases of a variant are the case and the universal
-form of the payload of what they decode to. -/
-theorem encodeAny_of_decodeAny : (types : List GroundTy) → (position : Nat) →
-    (payload : Val carrier) → (typed : ElAny carrier types) →
-    decodeAny carrier types position payload = some typed →
-      encodeAny carrier types typed = (position, payload)
-  | [], _, _, _, decoded => by cases decoded
-  | type :: _, 0, payload, typed, decoded => by
-    change (decode carrier type payload).map Sum.inl = some typed at decoded
-    rcases found : decode carrier type payload with _ | heard
-    · rw [found] at decoded
-      cases decoded
-    rw [found] at decoded
-    cases decoded
-    change (0, encode carrier type heard) = _
-    rw [encode_of_decodeAt type payload heard found]
-  | _ :: rest, position + 1, payload, typed, decoded => by
-    change (decodeAny carrier rest position payload).map Sum.inr = some typed at decoded
-    rcases found : decodeAny carrier rest position payload with _ | heard
-    · rw [found] at decoded
-      cases decoded
-    rw [found] at decoded
-    cases decoded
-    change ((encodeAny carrier rest heard).1 + 1, (encodeAny carrier rest heard).2) = _
-    rw [encodeAny_of_decodeAny rest position payload heard found]
-termination_by structural types => types
-
-end
-
-/-- A value that decodes at a type is the universal form of what it decodes to. -/
-theorem encode_of_decode {type : GroundTy} {value : Val carrier} {typed : El carrier type}
-    (decoded : decode carrier type value = some typed) : encode carrier type typed = value :=
-  encode_of_decodeAt type value typed decoded
 
 end Universal
 
@@ -609,7 +435,7 @@ theorem chunkReader_writeUniversal (profile : Nat) (lawful : I.formats.readsBack
     {type : GroundTy} (data : type.isData = true) {value : Val I.carrier}
     {typed : El I.carrier type} (decoded : decode I.carrier type value = some typed) :
     chunkReader I profile type (writeUniversal I.formats profile value) = some typed := by
-  rw [← encode_of_decode decoded, ← writeValue_universal]
+  rw [← Provenance.reencode _ _ _ decoded, ← writeValue_universal]
   have read := readValue_writeValue I.formats profile lawful type data typed []
   rw [List.append_nil] at read
   simp only [chunkReader, read]
