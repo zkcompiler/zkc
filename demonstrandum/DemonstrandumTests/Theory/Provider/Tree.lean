@@ -158,13 +158,13 @@ def wrongLeaf : Opening := ⟨1, true, [15, 1]⟩
 -- A table that answers a verified position with another leaf than the one extracted breaks
 -- the provider.
 example : (treeProvider Unit (Coin := Positions)).Broken [⟨(), sampleRoot⟩] sampleSeen
-    [treeTable (OpeningFormat.self Bool Digest) (layout Unit) [⟨(), sampleRoot⟩] [[wrongLeaf]]] :=
+    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩] [[wrongLeaf]]] :=
   Or.inl ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, _, rfl, 1, true,
     by decide, by decide⟩
 
 -- The honest table does not.
 example : ¬ (treeProvider Unit (Coin := Positions)).Broken [⟨(), sampleRoot⟩] sampleSeen
-    [treeTable (OpeningFormat.self Bool Digest) (layout Unit) [⟨(), sampleRoot⟩] [[openOne]]] := by
+    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩] [[openOne]]] := by
   rintro (⟨answers, member, entry, inside, extract, holding, position, reply, answered, wrong⟩ |
     ⟨entry, _, binds, _⟩)
   · simp only [List.mem_singleton] at member inside
@@ -206,7 +206,7 @@ example : extractLeaves flatLog 2 15 = fun _ => false := by decide
 -- So under a collision the honest opening of the position zero, which the check verifies,
 -- breaks the provider: the loss of the theorem is not to be removed.
 example : (treeProvider Unit (Coin := Positions)).Broken [⟨(), 15⟩] (Seen.note [] flatLog [⟨(), 15⟩])
-    [treeTable (OpeningFormat.self Bool Digest) (layout Unit) [⟨(), 15⟩]
+    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), 15⟩]
       [[⟨0, true, (simulateQ flat (buildTree 2 sample)).run.siblings 0⟩]]] :=
   Or.inl ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, _, rfl, 0, true,
     by decide, by decide⟩
@@ -257,8 +257,8 @@ noncomputable def pointTheorem (drawing : Drawing Unit Positions) :
 -- commitment it is nothing; with one commitment opened once at depth two, the check's three
 -- queries are each charged ten digests, three for each query logged and the one root, over
 -- sixteen.
-example : treeLoss Digest 0 1 2 (fun _ => 0) = 0 := by simp [treeLoss]
-example : treeLoss Digest 1 1 2 (fun _ => 0) = 30 / 16 := by simp [treeLoss]
+example : treeLoss Digest 0 1 2 (fun _ => 0) = 0 := by simp [treeLoss, Hashed.loss]
+example : treeLoss Digest 1 1 2 (fun _ => 0) = 30 / 16 := by simp [treeLoss, Hashed.loss]
 
 /-- **The deployed route at the tree provider and the point shape.** From the author's evidence,
 with the transfer and the provider's theorem as terms: the targets of the evidence and no

@@ -1,7 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Compile
-public import Demonstrandum.Theory.Provider.Opens
+public import Demonstrandum.Theory.Provider.Hashed
 
 /-!
 # The provider of a binary hash tree
@@ -16,7 +15,7 @@ in the order of the commitments, and draws no coin. A plain value is read as an 
 (`TreeOpening`): a position, a leaf and the digests of the siblings along the path from the
 root, by a format of the provider (`OpeningFormat`). The check verifies each opening against
 its commitment, recomputing the root from the leaf and the siblings (`pathRoot`), and gives
-the table that answers exactly the positions it verified (`treeTable`). How a position of a
+the table that answers exactly the positions it verified (`Hashed.Checking.table`). How a position of a
 label is a position of the vector, and how a leaf is a reply there, is a layout
 (`TreeLayout`).
 
@@ -36,7 +35,7 @@ are opened at all: a label with no opening is not checked, so a layout may give 
 a tree as its length needs.
 A path verified against a root agrees with the tree extracted at the declaration of the root
 unless two entries of the log collide, or a draw of the hash gives a digest already noted: a
-root declared, or a child of a node hashed before (`TreeKept`).
+root declared, or a child of a node hashed before (`Hashed.Kept`).
 
 The opening phase hears at most the bound of each label at each commitment, so an interaction
 compiled at the provider hears at most its own values and that many openings of each handle
@@ -231,21 +230,6 @@ def checkOpening (depth : Nat) (root : Digest) (plain : Plain) :
       if computed = root then pure ⟨⟩ else failure
     else failure
 
-/-- The leaf of the first opening at a position among plain values. -/
-def leafOpened (position : Nat) (plains : List Plain) : Option Leaf :=
-  plains.findSome? fun plain => (format.read plain).bind fun opening =>
-    if opening.position = position then some opening.leaf else none
-
-/-- The table of the openings at the handles: a position of a commitment is answered by the
-leaf of the first opening at its position of the vector, among those opened at that handle;
-any other position is not. -/
-def treeTable (handles : Handles Label fun _ => Digest) (opened : List (List Plain)) :
-    AnswerTable Label (fun _ => Digest) Position Reply :=
-  fun label root position =>
-    ((handles.zip opened).findSome? fun entry =>
-      if entry.1 = ⟨label, root⟩ then leafOpened format (layout.index label position).val entry.2
-      else none).map (layout.reply label position)
-
 /-- The leaf at a position given as a number; a fixed leaf beyond the vector. -/
 def leafAt [Inhabited Leaf] {depth : Nat} (leaves : Fin (2 ^ depth) → Leaf) (position : Nat) :
     Leaf :=
@@ -270,29 +254,43 @@ def treeOpenings [Inhabited Leaf]
     (openedPositions layout (most entry.1) entry.1 entry.2.1 asked).map fun position =>
       format.write ⟨position, leafAt entry.2.2.1 position, entry.2.2.2.siblings position⟩
 
-/-- **The provider of a binary hash tree.** A commitment is the root of the tree of a vector of
-leaves; the opening phase hears, for each commitment, as many openings as the bound of its
-label; the check verifies each against its root and answers the positions verified. Each label
-extracts its vector from the log of the hash. The prover keeps the tree of digests. -/
-abbrev Provider.tree [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
-    Provider (TreeHash Leaf Digest) Plain Label CoinType Coin Position Reply (fun _ => Digest)
+/-- **The verifier's side of the binary hash tree.** A position of a label reads the position of
+the vector that the layout gives; a plain value is checked as an opening against a root at the
+depth of the label, and opens a position where it reads as an opening there; a payload answers
+by the layout; the vector under a root is extracted from the log of the hash. -/
+abbrev treeChecking [Inhabited Leaf] :
+    Hashed.Checking (Leaf ⊕ Digest × Digest) Digest Plain Label Position Reply
       (fun label => Fin (2 ^ layout.depth label) → Leaf) where
-  Opened := List (List Plain)
-  opening := fun handles most => hearEach (handles.map fun handle => most handle.1)
-  check := fun handles opened =>
-    if opened.length = handles.length then do
-      (handles.zip opened).forM fun entry =>
-        entry.2.forM (checkOpening format (layout.depth entry.1.1) entry.1.2)
-      pure (treeTable format layout handles opened)
-    else failure
+  Leaf := Leaf
+  index := fun label position => (layout.index label position).val
+  reply := layout.reply
+  verify := fun label root plain => checkOpening format (layout.depth label) root plain
+  claimed := fun plain position => (format.read plain).bind fun opening =>
+    if opening.position = position then some opening.leaf else none
   read := fun label leaves position =>
     layout.reply label position (leaves (layout.index label position))
-  holding := fun label => .extracts fun root log => extractLeaves log (layout.depth label) root
+  extract := fun label root log => extractLeaves log (layout.depth label) root
+
+/-- **The prover's side of the binary hash tree.** The prover keeps the tree of digests of a
+vector, commits to its root, and says its openings in the opening phase. -/
+abbrev treeProver [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
+    Hashed.Prover (Leaf ⊕ Digest × Digest) Digest Plain Label Position
+      (fun label => Fin (2 ^ layout.depth label) → Leaf) Coin where
   Kept := fun label => DigestTree Digest (layout.depth label)
   commit := fun label leaves =>
     (fun tree => (tree.digest, tree)) <$> buildTree (layout.depth label) leaves
   respond := fun committed most asked =>
     Speaking.sayAll (treeOpenings format layout committed most asked)
+
+/-- **The provider of a binary hash tree**: the provider of a commitment over a hash, at the
+tree's two sides. A commitment is the root of the tree of a vector of leaves; the opening phase
+hears, for each commitment, as many openings as the bound of its label; the check verifies each
+against its root and answers the positions verified. Each label extracts its vector from the
+log of the hash. The prover keeps the tree of digests. -/
+abbrev Provider.tree [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
+    Provider (TreeHash Leaf Digest) Plain Label CoinType Coin Position Reply (fun _ => Digest)
+      (fun label => Fin (2 ^ layout.depth label) → Leaf) :=
+  (treeChecking format layout).provider (treeProver format layout)
 
 end Provider
 
@@ -355,26 +353,6 @@ theorem pathRoot_buildTree :
         ⟨position - 2 ^ depth, upper⟩) _ (position - 2 ^ depth))).run))) = _
       rw [root]
       rfl
-
-/-- A search that finds one value at an item of a list, and at every other item that value or
-nothing, finds that value. -/
-theorem findSome?_of_agree {Item Value : Type} (pick : Item → Option Value) (value : Value)
-    (item : Item) : (items : List Item) → item ∈ items → pick item = some value →
-      (∀ other ∈ items, pick other = none ∨ pick other = some value) →
-      items.findSome? pick = some value
-  | [], member, _, _ => absurd member List.not_mem_nil
-  | first :: rest, member, found, agree => by
-    rcases agree first List.mem_cons_self with nothing | same
-    · rw [List.findSome?_cons_of_isNone (by simp [nothing])]
-      have later : item ∈ rest := by
-        rcases List.mem_cons.mp member with here | there
-        · subst here
-          rw [found] at nothing
-          cases nothing
-        · exact there
-      exact findSome?_of_agree pick value item rest later found fun other inside =>
-        agree other (List.mem_cons_of_mem _ inside)
-    · simp [same]
 
 variable [DecidableEq Digest] {Plain Label : Type} {Position Reply : Label → Type}
   [DecidableEq Label] (format : OpeningFormat Plain Leaf Digest)
@@ -452,7 +430,7 @@ theorem tree_commitOf [Inhabited Leaf]
     (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).commitOf answers entry =
       ((simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run.digest,
         (simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run) := by
-  simp [Provider.commitOf, Provider.tree]
+  simp [Provider.commitOf, Provider.tree, treeProver]
 
 /-- The check of the tree provider, where each opening passes against its root: the table of
 the openings at the handles. -/
@@ -463,9 +441,9 @@ theorem tree_check [Inhabited Leaf] (handles : Handles Label fun _ => Digest)
         some ⟨⟩) :
     (simulateQ answers ((Provider.tree format layout (CoinType := CoinType)
       (Coin := Coin)).check handles opened).run).run =
-      some (treeTable format layout handles opened) := by
+      some ((treeChecking format layout).table handles opened) := by
   have passed : (simulateQ answers (forM (handles.zip opened) fun entry =>
-      forM entry.2 (checkOpening format (layout.depth entry.1.1) entry.1.2)).run).run =
+      forM entry.2 ((treeChecking format layout).verify entry.1.1 entry.1.2)).run).run =
         some ⟨⟩ := passes
   simp only [lengths, ite_true, OptionT.run_bind, Option.elimM, simulateQ_bind]
   simp [passed]
@@ -511,7 +489,7 @@ theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
   have zipped : (payloads.map (P.handleOf answers)).zip (payloads.map chunkOf) =
       payloads.map fun entry => (P.handleOf answers entry, chunkOf entry) :=
     List.zip_map'
-  refine ⟨treeTable format layout (payloads.map (P.handleOf answers)) (payloads.map chunkOf),
+  refine ⟨(treeChecking format layout).table (payloads.map (P.handleOf answers)) (payloads.map chunkOf),
     ?_, ?_⟩
   · have passes : (simulateQ answers ((payloads.map fun entry =>
         (P.handleOf answers entry, chunkOf entry)).forM fun entry =>
@@ -542,9 +520,9 @@ theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
     rw [root] at opened
     have leaf : leafAt query.1.2 (layout.index query.1.1 query.2).val =
         query.1.2 (layout.index query.1.1 query.2) := by simp [leafAt]
-    have inChunk : leafOpened format (layout.index query.1.1 query.2).val (chunkOf query.1) =
+    have inChunk : (treeChecking format layout).leafOpened (layout.index query.1.1 query.2).val (chunkOf query.1) =
         some (query.1.2 (layout.index query.1.1 query.2)) := by
-      unfold leafOpened
+      unfold Hashed.Checking.leafOpened treeChecking
       rw [List.findSome?_map]
       refine findSome?_of_agree _ _ _ _ opened ?_ fun position _ => ?_
       · simp [format.read_write, leaf]
@@ -554,7 +532,7 @@ theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
           simp [format.read_write, leaf]
         · left
           simp [format.read_write, same]
-    simp only [treeTable, zipped, List.findSome?_map]
+    simp only [Hashed.Checking.table, zipped, List.findSome?_map]
     rw [findSome?_of_agree _ (query.1.2 (layout.index query.1.1 query.2)) query.1 payloads
       (members query member) ?_ ?_]
     · rfl
@@ -632,61 +610,25 @@ def treeHashed : Key := key% "hash"
 
 /-- Every query of the hash of the trees is counted. -/
 def treeClasses (Leaf Digest : Type) : List (Key × (Leaf ⊕ Digest × Digest → Bool)) :=
-  [(treeHashed, fun _ => true)]
+  Hashed.classes (Leaf ⊕ Digest × Digest) treeHashed
 
-/-- The loss of the tree provider's game at one opening. At most `asked` queries of the hash
-are logged: the player's, and the check's, `height + 1` for each of at most `width` openings of
-each of at most `messages` commitments. At most `noted` roots are noted: those declared, and
-the commitments given. Each query drawn afresh gives, with at most `3 * asked + noted` over the
-size of the range, a digest of the log, a child of a node hashed before, or a root noted. -/
+/-- The digests that a query of the hash of the trees takes: none for a leaf, and the two
+children for a node. -/
+def treeChildren {Leaf Digest : Type} (asked : Leaf ⊕ Digest × Digest) : List Digest :=
+  match asked with
+  | .inl _ => []
+  | .inr (left, right) => [left, right]
+
+/-- The loss of the tree provider's game at one opening: the loss of a provider over a hash
+(`Hashed.loss`) at the weight three, an answer and two children, and at `height + 1` queries of
+one check, the leaf and a node at each level. At most `asked` queries of the hash are logged:
+the player's, and the check's for each of at most `width` openings of each of at most `messages`
+commitments. At most `noted` roots are noted: those declared, and the commitments given. Each
+query drawn afresh gives, with at most `3 * asked + noted` over the size of the range, a digest
+of the log, a child of a node hashed before, or a root noted. -/
 noncomputable def treeLoss (Digest : Type) [Fintype Digest] (messages width height : Nat)
     (budget : Budget) : ENNReal :=
-  let asked := budget treeHashed + messages * width * (height + 1)
-  let noted := budget CommitmentPackage.declared + messages
-  ((asked * (3 * asked + noted) : Nat) : ENNReal) / Fintype.card Digest
-
-variable {Leaf Digest Plain Label : Type} {Position Reply : Label → Type}
-
-/-- The state of the hash in the tree provider's game: the cache of the hash drawn as it is
-asked, the log, and the roots noted with their logs. -/
-abbrev TreeState (Leaf Digest Label : Type) : Type :=
-  CommitmentPackage.Trace (TreeHash Leaf Digest).QueryCache (TreeHash Leaf Digest) Label
-    fun _ => Digest
-
-/-- What the state of the hash keeps while no draw of the hash has given a digest of the log, a
-child of a node hashed before, or a root noted. Under it, a path verified against a noted root
-at the end agrees with the vector extracted at the root's log: each query of the path answers a
-digest of a node of that log, so it was asked before the root was noted. -/
-structure TreeKept (state : TreeState Leaf Digest Label) : Prop where
-  /-- Every answer of the cache is in the log. -/
-  logged : ∀ asked reply, state.1 asked = some reply → ⟨asked, reply⟩ ∈ state.2.1
-  /-- Two entries of the log with one answer have the same query. -/
-  apart : ∀ first ∈ state.2.1, ∀ second ∈ state.2.1, first.2 = second.2 → first.1 = second.1
-  /-- The log of a root noted is part of the log. -/
-  within : ∀ noted ∈ state.2.2, ∀ entry ∈ noted.2, entry ∈ state.2.1
-  /-- An entry of the log that answers a root noted is in the root's own log. -/
-  rooted : ∀ noted ∈ state.2.2, ∀ entry ∈ state.2.1, entry.2 = noted.1.2 → entry ∈ noted.2
-  /-- An entry of the log that answers a child of a node in the log of a root noted is in that
-  log too. -/
-  closed : ∀ noted ∈ state.2.2, ∀ node ∈ noted.2, ∀ left right, node.1 = .inr (left, right) →
-    ∀ entry ∈ state.2.1, (entry.2 = left ∨ entry.2 = right) → entry ∈ noted.2
-
-/-- Nothing asked and nothing noted is kept. -/
-theorem treeKept_empty [DecidableEq Leaf] [DecidableEq Digest] :
-    TreeKept ((∅ : (TreeHash Leaf Digest).QueryCache), ([] : QueryLog (TreeHash Leaf Digest)),
-      ([] : Seen (TreeHash Leaf Digest) Label fun _ => Digest)) where
-  logged := by simp
-  apart := by simp
-  within := by simp
-  rooted := by simp
-  closed := by simp
-
-/-- The potential of a state of the hash: what its draws so far may have cost, at most the
-size of its log times `3` times the log and the roots noted, over the size of the range. -/
-noncomputable def treePotential [Fintype Digest] (state : TreeState Leaf Digest Label) :
-    ENNReal :=
-  ((state.2.1.length * (3 * state.2.1.length + state.2.2.length) : Nat) : ENNReal) /
-    Fintype.card Digest
+  Hashed.loss Digest treeHashed 3 messages width (height + 1) budget
 
 end Theorem
 

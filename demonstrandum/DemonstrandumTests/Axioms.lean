@@ -47,7 +47,9 @@ import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.TreeBound
-import Demonstrandum.Theory.Provider.TreeKept
+import Demonstrandum.Theory.Provider.Hashed
+import Demonstrandum.Theory.Provider.HashedBound
+import Demonstrandum.Theory.Provider.HashedKept
 import Demonstrandum.Theory.Provider.TreePaths
 import Demonstrandum.Theory.Provider.Blocks
 import Demonstrandum.Theory.Provider.Ideal
@@ -296,8 +298,9 @@ world's table rightly (`Model.total_of_stopFree`) over it.
 
 The bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
 (`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
-no hole. The bound of the game of the provider of a binary hash tree at one opening
-(`Provider.tree_bounded`) is proved, and the provider's theorem over it rests on no hole. That
+no hole. The bound of the game of a provider over a hash at one opening is proved once for a
+commitment to vectors (`Hashed.Checking.bounded`); the binary hash tree's (`Provider.tree_bounded`)
+is that bound at the tree, and the provider's theorem over it rests on no hole. That
 the live code of a group means what the group's local description means
 (`ResolvedDescription.program_run`) is proved, and the hearing of the hearer that the compiler
 gives over it (`hearing_code`) rests on no hole: the hearer is a call of the live program of the

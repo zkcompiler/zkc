@@ -243,7 +243,7 @@ theorem deployed_error (budget : Budget) :
   have hashes : table.hashCharge = hashCharge := rfl
   have card : Fintype.card (Digest 1) = 256 := by simp [Digest]
   simp [errorValue, extractingIdealCounts, CommitmentPackage.extractionCounts,
-    ProviderTable.counts, treeLoss, card, hashedCells, declaredCells, declaredHashed,
+    ProviderTable.counts, treeLoss, Hashed.loss, card, hashedCells, declaredCells, declaredHashed,
     hashedDeclared, lines, hashes]
   simp only [div_eq_mul_inv]
   rw [add_assoc, show (3 : ENNReal) + 1 = 4 by norm_num]
