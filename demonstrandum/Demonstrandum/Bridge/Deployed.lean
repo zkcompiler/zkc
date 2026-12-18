@@ -186,7 +186,8 @@ theorem treeLoss_errorAt (Digest : Type) [Fintype Digest] [Nonempty Digest]
         (treeLossError hashed declared messages width height (Fintype.card Digest)) =
       some (treeLoss Digest messages width height tree) := by
   have sized : Fintype.card Digest ≠ 0 := Fintype.card_ne_zero
-  simp [treeLossError, errorAt, hashes, declares, ratioTerms, NatExpr.eval?, sized, treeLoss]
+  simp [treeLossError, errorAt, hashes, declares, ratioTerms, NatExpr.eval?, sized, treeLoss,
+    Hashed.loss]
   rw [div_eq_mul_inv]
 
 end
