@@ -18,9 +18,7 @@ model's world is one way of replying, so no run of it ends with a stop
 world's table rightly (`Execution.readsRightly`) and whose operations the model answers ends
 with a fault (`Model.runs_no_fault`), every run of a checked verifier that reads the table
 rightly and that the check admits ends with a verdict: the verifier is total at the model
-(`Model.total_of_stopFree`), and the game of
-soundness and the game in which the verifier does not reject a false claim are won alike by
-every player.
+(`Model.total_of_stopFree`).
 -/
 
 namespace Demonstrandum

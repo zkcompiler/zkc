@@ -170,12 +170,8 @@ This still permits stops and rejections.
 The verifier returns the empty tuple. Its verdict is how its run ends:
 a return accepts and an explicit rejection rejects. A stop or a fault
 gives no verdict, and the game of soundness counts it for no one.
-`Model.unrejected` is the game in which the verifier does not reject a
-false claim. It counts a missing verdict for the player.
-`Model.sound_bounded_of_unrejected` makes every bound of it a bound of
-soundness. Where the verifier is total (`Model.total`: no run from any
-state ends without a verdict), `Model.sound_eq_unrejected_of_total` gives
-the two games the same advantage for every player. The
+A verifier is total (`Model.total`) where no run from any state ends
+without a verdict. The
 [check of totality](../quod/Quod/Datum/Check/Total.lean) admits code with no
 exit `stop`, no guarded function and no natural that may have no strict value;
 `Model.total_of_stopFree` makes a verifier that it admits and that reads the

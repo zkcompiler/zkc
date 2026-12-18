@@ -300,7 +300,7 @@ example : ¬ ReadsFrom (I := I) [] (ignoring I) := by
 
 -- At this bad address the ideal interaction accepts no output, and the run faults, which is no
 -- acceptance; it is no rejection either, which the strict reading does not see.
-example : notRejected (Execution.decideAt [] (ignoring I)) = true ∧
+example : verdict (Execution.decideAt [] (ignoring I)) = none ∧
     accepts (Execution.decideAt [] (ignoring I)) = false := by
   exact ⟨rfl, rfl⟩
 

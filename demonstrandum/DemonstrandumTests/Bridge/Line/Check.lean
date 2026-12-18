@@ -5,7 +5,6 @@ import Demonstrandum.Bridge.Goal.Deployed
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Total
-import Demonstrandum.Bridge.Program.Verdict
 import Demonstrandum.Bridge.World.Services
 import Demonstrandum.Bridge.World.RandomOracle
 import Demonstrandum.Semantics.Branch
@@ -36,13 +35,11 @@ in place of its first rejection has the equation too: a stop is no acceptance, a
 of the line gives nothing there. The run itself ends with a stop and not with a rejection
 (`runs_stop`): the equation is of acceptance.
 
-The verdict of a stop: the game of soundness counts a stop for no one, and the game in which
-the verifier does not reject a false claim counts it for the player. A player that gives a
-false claim and a proof at which the code with a stop stops wins the second game always and
-the first never, so that code is not total. The verifier of the scheme ends every run with a
-verdict, so it is total, and the bound of its game of soundness is a bound of the other game.
-The check of totality admits the verifier of the scheme, which is total by the law of code that
-cannot stop, and refuses the code with a stop.
+The verdict of a stop: the game of soundness counts a stop for no one. A player that gives a
+false claim and a proof at which the code with a stop stops never wins it, and that code is not
+total. The verifier of the scheme ends every run with a verdict, so it is total. The check of
+totality admits the verifier of the scheme, which is total by the law of code that cannot stop,
+and refuses the code with a stop.
 
 Last the theory's side of the equation for a reader of the bytes of a proof. -/
 
@@ -607,17 +604,6 @@ theorem nonempty_false : ¬ ∃ witnessed : El table.model.interpretation.carrie
         encode table.model.interpretation.carrier (.tuple []) witnessed] :=
   fun ⟨_, held⟩ => nomatch (relates_iff nonempty).mp held
 
-/-- The game in which the verifier does not reject a false claim counts the stop for the
-player, who wins always. -/
-theorem stopping_unrejected : (table.model.unrejected linkedStop linkedRelation [] .bytes .bytes
-    (.tuple [])).advantage stopping = 1 := by
-  refine (Game.search_advantage _ _ _ _ _ stopping).trans ?_
-  unfold stopping
-  erw [simulateQ_pure, StateT.run_pure, pure_bind, runs_stop]
-  simp [notRejected, verdict, inRelation, nonempty_false]
-  erw [StateT.run'_eq, StateT.run_pure, map_pure]
-  simp
-
 /-- The game of soundness counts the stop for no one, and the player never wins. -/
 theorem stopping_sound : (table.model.sound linkedStop linkedRelation [] .bytes .bytes
     (.tuple [])).advantage stopping = 0 := by
@@ -646,30 +632,6 @@ theorem verify_total : table.model.total linkedVerify [] .bytes .bytes := by
   · erw [StateT.run_pure, support_pure, Set.mem_singleton_iff] at possible
     subst possible
     simp [verdict]
-
-/-- At the verifier of the scheme the two games are won as often by every player, and the bound
-of soundness is a bound of the game in which the verifier does not reject a false claim. -/
-example (player : Unit → OracleComp
-      (restrict table.model.interpretation (within table.model.asked))
-      (ElAll table.model.interpretation.carrier [.bytes, .bytes, .bytes])) :
-    (table.model.sound linkedVerify linkedRelation [] .bytes .bytes (.tuple [])).advantage player =
-      (table.model.unrejected linkedVerify linkedRelation [] .bytes .bytes (.tuple [])).advantage
-        player :=
-  table.model.sound_eq_unrejected_of_total verify_total player
-
-theorem unrejectedBounded : (table.model.unrejected linkedVerify linkedRelation [] .bytes .bytes
-    (.tuple [])).bounded fun budget =>
-      ((budget queries + 1 : Nat) : ENNReal) * ((Drawing.oneCoin Bool).ratio * (1 / 2)) :=
-  table.model.unrejected_bounded_of_total verify_total soundBounded
-
--- At the code with a stop the two games differ: the player that makes it stop wins the one
--- always and the other never.
-example : (table.model.sound linkedStop linkedRelation [] .bytes .bytes (.tuple [])).advantage
-      stopping ≠
-    (table.model.unrejected linkedStop linkedRelation [] .bytes .bytes (.tuple [])).advantage
-      stopping := by
-  rw [stopping_sound, stopping_unrejected]
-  exact zero_ne_one
 
 /-! ## The check of totality -/
 

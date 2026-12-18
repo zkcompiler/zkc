@@ -36,7 +36,6 @@ example : verdict (.error .reject : Except Ending Nat) = some false := rfl
 example : verdict (.ok 1 : Except Ending Nat) = some true := rfl
 example : verdict (.error .stop : Except Ending Nat) = none := rfl
 example : verdict (.error .fault : Except Ending Nat) = none := rfl
-example : notRejected (.error .fault : Except Ending Nat) = true := rfl
 example : accepts (.error .fault : Except Ending Nat) = false := rfl
 
 -- An exit of the datum is the end of its name; no exit is a fault.
