@@ -151,12 +151,27 @@ def sequenceItem : FunctionDecl :=
   ⟨key% "sequence.item", ⟨1, [⟨0, .any⟩]⟩,
     [.sequence T (.parameter 0), .bounded (.parameter 0)], T, false, false⟩
 
+/-- Whether a natural is a given position below a bound: of the natural and the position. Its
+static natural is the bound. A natural that a run gives and a position are values of two types,
+and no expression of the language compares them; a position asked is compared with a natural
+heard by this function. -/
+def boundedIs : FunctionDecl :=
+  ⟨key% "bounded.is", ⟨1, []⟩, [.nat, .bounded (.parameter 0)], .bool, false, false⟩
+
+/-- A natural as a position below a bound: the second case, with the position, where the
+natural is below the bound, and the first case where it is not. Its static natural is the
+bound. It has no domain condition: code that computes a position branches on the case, and no
+natural stops it. -/
+def boundedOf : FunctionDecl :=
+  ⟨key% "bounded.of", ⟨1, []⟩, [.nat], .variant [unit, .bounded (.parameter 0)], false, false⟩
+
 /-- The core vocabulary: one item, the same for every store. Each list is in increasing order
 of keys, as every vocabulary's is; a key is the number of its name's bytes, so a shorter name
 comes first. -/
 def vocabulary : Vocabulary where
   types := []
-  functions := [coinDecode, formatRead, formatWrite, sequenceGet, sequenceItem]
+  functions := [boundedIs, boundedOf, coinDecode, formatRead, formatWrite, sequenceGet,
+    sequenceItem]
   operations := [coin, send, sample, sendTo, getCoin, receive, receiveFrom]
   kinds := []
 

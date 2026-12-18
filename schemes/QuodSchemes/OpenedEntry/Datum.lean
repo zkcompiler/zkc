@@ -23,9 +23,9 @@ coin from bytes (`Core.coinDecode`) reduces all of its input to one value below 
 gives one coin and not two.
 
 The expressions of code have no equality of two values, so the check compares the answer with
-the natural drawn by the tree unit's comparison of a natural with a value below a bound
-(`QuodLibrary.Tree.opened`), and tests the answer for zero as a position below two to the depth
-zero (`QuodLibrary.Tree.inside`).
+the natural drawn by the core's comparison of a natural with a value below a bound
+(`Core.boundedIs`), and tests the answer for zero as a position below two to the depth zero
+(`QuodLibrary.Tree.inside`).
 
 The descriptions are over the vocabulary of the transport unit at one slot of one byte and a
 capacity of three coins, so that one block of three coins fits a line, of the tree unit at
@@ -59,7 +59,7 @@ def entries : KindDecl where
 unit's at digests of one byte, the position unit's, and the kind. -/
 def vocabulary : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, QuodLibrary.Tree.bit, QuodLibrary.Tree.same 1,
-      QuodLibrary.Transport.slot, QuodLibrary.Tree.inside, QuodLibrary.Tree.opened,
+      QuodLibrary.Transport.slot, QuodLibrary.Tree.inside,
       QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, QuodLibrary.Position.add],
     [QuodLibrary.Transport.hash 1 3, QuodLibrary.Tree.leafHash 1, QuodLibrary.Tree.nodeHash 1],
     [entries]⟩
@@ -84,8 +84,7 @@ at the length; the answer of the vector there; and then whether the answer is th
 or else the claim and whether the answer is zero. Its parameters are the handle, the two
 positions, the natural drawn and the claim, the last nearest. -/
 def accepts : Def where
-  vocabulary := ⟨[], [QuodLibrary.Tree.inside, QuodLibrary.Tree.opened,
-    QuodLibrary.Position.add], [], [entries]⟩
+  vocabulary := ⟨[], [QuodLibrary.Tree.inside, QuodLibrary.Position.add], [], [entries]⟩
   families := []
   interfaces := []
   slots := []
@@ -96,7 +95,7 @@ def accepts : Def where
     .compute position
       (.function QuodLibrary.Position.add.key ⟨[.literal length], []⟩ [3, 2]),
     .op .nat (.ofKind entries.key .query) ⟨[], []⟩ [5, 0],
-    .compute .bool (.function QuodLibrary.Tree.opened.key ⟨[.literal size], []⟩ [0, 3]),
+    .compute .bool (.function Core.boundedIs.key ⟨[.literal size], []⟩ [0, 3]),
     .branch .bool .boolean 0 [
       .mk [.branch .bool .boolean 3 [
         .mk [] 0,

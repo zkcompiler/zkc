@@ -60,7 +60,7 @@ def vectorOf (length : Nat) : KindDecl where
 
 /-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
 def jointAt (length : Nat) : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside, opened,
+  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
       QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [vectorOf length]⟩
 

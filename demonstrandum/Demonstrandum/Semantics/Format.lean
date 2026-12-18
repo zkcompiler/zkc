@@ -615,6 +615,10 @@ theorem Interpretation.apply_formatWrite {vocabulary : Vocabulary} (I : Interpre
     (profile : Nat) (family : List Nat → GroundTy) (value : El I.carrier (family [])) :
     I.apply Core.formatWrite.key ⟨[profile], [family]⟩ [encode I.carrier (family []) value] =
       .ok (.bytes ⟨(writeValue I.formats profile (family []) value).toArray⟩) := by
+  have notIs : (Core.boundedIs.key = Core.formatWrite.key) = False :=
+    eq_false (by decide +kernel)
+  have notOf : (Core.boundedOf.key = Core.formatWrite.key) = False :=
+    eq_false (by decide +kernel)
   have notDecode : (Core.coinDecode.key = Core.formatWrite.key) = False :=
     eq_false (by decide +kernel)
   have notRead : (Core.formatRead.key = Core.formatWrite.key) = False :=
@@ -623,7 +627,7 @@ theorem Interpretation.apply_formatWrite {vocabulary : Vocabulary} (I : Interpre
       1 = Core.formatWrite.statics.families.length) = True := eq_true (by decide +kernel)
   simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
     FunctionMeaning.call, Statics.fits]
-  simp only [notDecode, notRead, ↓reduceIte, Option.some_or]
+  simp only [notIs, notOf, notDecode, notRead, ↓reduceIte, Option.some_or]
   rw [dite_eq_left_of_eq_true fits]
   have decoded : decodeAll I.carrier [family []] [encode I.carrier (family []) value] =
       some (value, ()) := decodeAll_encodeAll I.carrier [family []] (value, ())

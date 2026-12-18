@@ -130,7 +130,8 @@ def RetainAll : (ds : List FunctionDecl) → FunctionMeanings c ds → Prop
 
 theorem fromCore (c : Carriers) (fm : Formats c) :
     RetainAll typedCore (typedCoreMeanings c fm) := by
-  refine ⟨harmless (d := Core.coinDecode) ?_ _, harmless (d := Core.formatRead) ?_ _,
+  refine ⟨harmless (d := Core.boundedIs) ?_ _, harmless (d := Core.boundedOf) ?_ _,
+    harmless (d := Core.coinDecode) ?_ _, harmless (d := Core.formatRead) ?_ _,
     harmless (d := Core.formatWrite) ?_ _, readGet c, readItem c, trivial⟩ <;> decide +kernel
 
 theorem fromOwn (ds : List FunctionDecl) (ms : FunctionMeanings c ds)

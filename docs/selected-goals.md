@@ -309,8 +309,8 @@ line's hash and the tree's hash, at most one handle and one opening of it, with 
 the size at the lines asked and four more, times the ratio of the bias of a block of three slots,
 and the tree provider's loss) takes the author's
 evidence from the record of the ideal interaction at one block, with the error one in the size
-whatever the positions drawn, under the laws of the check (the tree unit's comparison and test
-of zero, and the position unit's sum); the goal's error is the error of the deployed route at
+whatever the positions drawn, under the laws of the check (the tree unit's test of zero and the
+position unit's sum); the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on the [hole](holes.md) of
 the law of the tree's code, and on no other; the bound of the tree provider's game, and the
 hearing and the decision that projection gives, are proved. The stated error is below one only
