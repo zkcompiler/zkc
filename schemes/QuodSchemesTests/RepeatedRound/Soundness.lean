@@ -7,6 +7,7 @@ import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Checked.Stops
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the repeated round. The statement of its goal of soundness at its assembly,
@@ -43,8 +44,7 @@ namespace QuodSchemesTests.RepeatedRound.Soundness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
-open QuodSchemes.RepeatedRound.Generated (hearer hearer_checked hearer_stopFree hearer_shape
-  hearer_reads)
+open QuodSchemes.RepeatedRound.Generated (hearer hearer_checked hearer_stopFree hearer_shape)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/

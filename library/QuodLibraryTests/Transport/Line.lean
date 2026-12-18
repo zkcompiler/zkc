@@ -429,7 +429,9 @@ noncomputable def soundFor (chosen : Resolved)
       by_cases same : guess = coin
       · rw [same]
       · subst refused
-        exact absurd (rejects last same) accepted⟩
+        obtain ⟨output, returned⟩ := accepted
+        exact absurd (show some Ending.reject = none from
+          congrArg exitAt ((rejects last same).symm.trans returned)) (Option.some_ne_none _)⟩
   bound := fun stated path hearing found atCoin => by
     rw [value_hearing] at found
     obtain ⟨first, guess, rfl, reads, rfl⟩ := heardBy_atCoin found atCoin
@@ -472,15 +474,6 @@ theorem stated (budget : Budget) :
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
       simp [slotRatio_one]⟩
 
-/-- The hearing program ends with a verdict on every path: it hears, draws and hears, and
-computes nothing that can stop. -/
-theorem total (stated : El L.carrier .bool) :
-    EndsByVerdict (meaning L hearingR [] [encode L.carrier .bool stated]) := by
-  intro first
-  refine Bool.forall_bool.mpr ⟨trivial, ?_⟩
-  intro second
-  trivial
-
 /-- The hearing program asks only `receive` and `coin`, as its checked interface says. -/
 theorem only (stated : El L.carrier .bool) :
     Effects.Only [Core.coin.key, Core.receive.key]
@@ -514,7 +507,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     (taggedRead L .bool) (fun given => related given.2.1) ?_ stated
   intro given cache
   exact lineEntry_reads table lineInstalled _ (slotDrawing L 1 1).within
-    purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only total decides
+    purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only decides
     given cache
 
 /-- The library of the line's unit that supplies the reader of the tests in place of the
@@ -574,10 +567,11 @@ theorem attained :
       true).trans (by show ((Nat.card Bool : Nat) : ENNReal)⁻¹ = 1 / 2; simp)
   · cases coin
     · refine ⟨fun accepted => ?_, fun same => by cases same⟩
-      exact absurd (decision_rejects (guess := true) (coin := false) _ Bool.true_eq_false.mp)
-        accepted
-    · refine ⟨fun _ => rfl, fun _ => ?_⟩
-      exact fun equal => by cases equal
+      obtain ⟨output, returned⟩ := accepted
+      exact absurd (show some Ending.reject = none from
+        congrArg exitAt ((decision_rejects (guess := true) (coin := false) _
+          Bool.true_eq_false.mp).symm.trans returned)) (Option.some_ne_none _)
+    · exact ⟨fun _ => rfl, fun _ => ⟨.tuple [], rfl⟩⟩
 
 /-! A decision that does not read the claim. The decision of the run accepts where the guess
 is true, whatever the claim and the coin: the false claim is accepted with certainty, so a
@@ -622,17 +616,13 @@ theorem blind_error (valid : El L.carrier .bool → Prop)
         [.heard (.bool true), .coin boolCoin false]
         (.tuple [.bool true, .bool false, .inject 0 (.tuple [])]) () ()
         ((congrArg (Hearing.advance · _) (value_hearing blindR false)).trans rfl)
-        (show meaning L blindR [] [.bool false, .tuple [.bool true, .bool false, _]] ≠ _ by
-          rw [blind_accepts]
-          exact fun equal => by cases equal) trivial
+        ⟨.tuple [], blind_accepts false _⟩ trivial
       exact held
     · obtain ⟨_, _, held⟩ := record.finish false
         [.heard (.bool true), .coin boolCoin true, .heard (.bool true)]
         (.tuple [.bool true, .bool true, .inject 1 (.bool true)]) () ()
         ((congrArg (Hearing.advance · _) (value_hearing blindR false)).trans rfl)
-        (show meaning L blindR [] [.bool false, .tuple [.bool true, .bool true, _]] ≠ _ by
-          rw [blind_accepts]
-          exact fun equal => by cases equal) trivial
+        ⟨.tuple [], blind_accepts true _⟩ trivial
       obtain ⟨_, _, held⟩ := record.heard false [.heard (.bool true), .coin boolCoin true]
         (.bool true) () held
       exact held

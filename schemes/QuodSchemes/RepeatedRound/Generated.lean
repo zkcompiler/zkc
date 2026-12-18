@@ -6,6 +6,7 @@ public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Source.Decision.Tree
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Semantics.Checked.Reads
+public import Quod.Datum.Check.Total
 public import Demonstrandum.Bridge.Program.Restrict
 
 /-!
@@ -19,13 +20,12 @@ prover's value below the size as the witness (`inputs`).
 
 Read over universal values, the hearer is the hearing of the protocol's exported interaction
 (`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); its
-interface has only `receive` and `coin` (`hearer_keys`), it ends with a verdict on every path
-(`total`), and has at most as many blocks as rounds (`atMost`, from the shape of the part that the
-protocol agrees with). A transcript that it reaches reads at the decision's parameters
-(`decision_reads`), and read as deciding, the decision gives what the decision fold of the protocol
-gives (`decision_answered`, from `decision_code`), which is what the protocol's exported
-interaction accepts. A claim is valid exactly where the relation holds of it and some value below
-the size (`related`). These facts serve the proofs of both goals.
+interface has only `receive` and `coin` (`hearer_keys`), and it has at most as many blocks as
+rounds (`atMost`, from the shape of the part that the protocol agrees with). The decision
+performs nothing (`decision_only`), and read as deciding it gives what the decision fold of the
+protocol gives (`decision_answered`, from `decision_code`), which is what the protocol's
+exported interaction accepts. A claim is valid exactly where the relation holds of it and some
+value below the size (`related`). These facts serve the proofs of both goals.
 -/
 
 namespace QuodSchemes.RepeatedRound.Generated
@@ -81,7 +81,6 @@ theorem decision_checked : decision.checked vocabulary false = true := by decide
 
 theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
 
-theorem decision_stopFree : decision.stopFree = true := by decide +kernel
 
 /-- The hearer hears and draws, and performs nothing else. -/
 theorem hearer_keys :
@@ -100,11 +99,6 @@ the addresses of the two roles, and says values and hears coins. -/
 theorem speaker_shape : speaker.signature.naturals = 4 ∧
     speaker.signature.parameters = [.bool, challenge 1] ∧
     speaker.signature.interface.keys = [Core.send.key, Core.getCoin.key] := by
-  decide +kernel
-
-/-- The decision takes the claim and what the hearer gives, at the two naturals. -/
-theorem decision_shape : decision.signature.naturals = 2 ∧
-    decision.signature.parameters = [.bool, hearer.signature.result] := by
   decide +kernel
 
 /-! ## The scheme's programs -/
@@ -198,13 +192,6 @@ variable {I : Interpretation vocabulary}
 def valid (stated : El I.carrier .bool) : Prop :=
   ∃ witness, holdsTrue (encode I.carrier .bool stated) witness
 
-/-- A claim reads at the hearer's parameters. -/
-theorem hearer_reads (count top : Nat) (stated : El I.carrier .bool) :
-    ReadsAll I (groundAll [count, top] [] [] hearer.signature.parameters)
-      [encode I.carrier .bool stated] := by
-  rw [hearer_shape.2]
-  exact (readsAll_cons I).mpr ⟨reads_encode I _ _, rfl⟩
-
 /-- The hearer of the scheme, read over universal values, is the hearing of the protocol's
 exported interaction. -/
 theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
@@ -220,21 +207,6 @@ theorem atMost (count top : Nat) (stated : El I.carrier .bool) :
   rw [hearing_same]
   exact Loop.repeated_blocks _ noAnswers count top _
 
-/-- The claim and a transcript that the hearer reaches read at the decision's parameters: the
-hearer is checked, so the transcript at which it ends reads at its result. -/
-theorem decision_reads {count top : Nat} {stated : El I.carrier .bool}
-    {path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)} {transcript : Val I.carrier}
-    (reached : ((valueInteraction I hearer decision [count, top] .bool).hearing stated).advance
-      path = some (.done transcript)) :
-    ReadsAll I (groundAll [count, top] [] [] decision.signature.parameters)
-      [encode I.carrier .bool stated, transcript] := by
-  have readsTranscript : Reads I (hearer.signature.result.eval [count, top] [] []) transcript :=
-    Safe.done_of_advance (decode I.carrier)
-      (meaning_safe I false hearer hearer_checked [count, top] _ hearer_shape.1.symm
-        (hearer_reads count top stated)) reached
-  rw [decision_shape.2]
-  exact (readsAll_cons I).mpr ⟨reads_encode I _ _, (readsAll_cons I).mpr ⟨readsTranscript, rfl⟩⟩
-
 /-- Read as deciding, the decision gives what the decision fold of the loop gives, at every
 claim and transcript (`decision_code`). -/
 theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
@@ -245,13 +217,12 @@ theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
   unfold answeredBy
   rw [decision_code decisionCode_projected (sizes := [count, top])]
 
-/-- The hearer ends with a verdict on every path: it is checked and cannot stop. -/
-theorem total (count top : Nat) (stated : El I.carrier .bool) :
-    EndsByVerdict (meaning I hearer [count, top] [encode I.carrier .bool stated]) :=
-  endsByVerdict_of_safe
-    (meaning_safe I false hearer hearer_checked [count, top] _ hearer_shape.1.symm
-      (hearer_reads count top stated))
-    (meaning_neverStops I hearer hearer_stopFree [count, top] _)
+/-- The decision performs nothing: its interface has no key. -/
+theorem decision_only (count top : Nat) (claim transcript : Val I.carrier) :
+    Effects.Only [] (meaning I decision [count, top] [claim, transcript]) := by
+  have bound := Effects.of_checked I false decision decision_checked [count, top]
+    [claim, transcript]
+  rwa [decision_keys] at bound
 
 /-- The relation's meaning is the claim. -/
 theorem relation_meaning (count top : Nat) (stated : El I.carrier .bool)

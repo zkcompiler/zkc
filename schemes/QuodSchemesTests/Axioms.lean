@@ -46,8 +46,8 @@ and the bias of a slot, which the statement of soundness takes as the goal's hyp
 proved. So is what the goals read: that the program of the speaking group passes the hearer and
 the decision with no error (`speaker_passes`), the meaning of the speaking group's program
 (`speaker_meaning`), the bound of the blocks of the hearer (`atMost`), the values that it hears
-(`readable`), the coins that it draws (`hearer_permits`, `permitted`), that the hearer and the
-decision end with a verdict on every path (`total`, `decisive`), the record of soundness of a
+(`readable`), the coins that it draws (`hearer_permits`, `permitted`), that the decision
+performs nothing (`decision_only`), the record of soundness of a
 round and the export of the protocol, composed round by round, the protocol's hearing and
 decision as its rounds in turn, the installation of the assembly, the admission at every count
 and top value that a slot holds, and the coverage at every count and top value.

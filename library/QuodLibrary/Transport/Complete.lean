@@ -27,10 +27,10 @@ program under the writer and the wrapper's theory side on the proof that it writ
 the table at the cell in place of the hash. At a table where every coin of the path that the
 program says against the line's coins is the table's draw, the two sides return a value
 (`sidesAt_returns_of_hits`, `sidesAt_returns`): against the line's coins the program returns
-with a path that ends the hearing at a transcript that the decision does not reject, and every
-coin of that path is the line's choice (`Demonstrandum.chooser_returns`); the writer says the
-chunks of its values (`Demonstrandum.writer_of_chooser`); the reader hears them back
-(`Demonstrandum.reader_of_path`); and the decision ends with a verdict. At a model, every
+with a path that ends the hearing at a transcript at which the decision returns a value, and
+every coin of that path is the line's choice (`Demonstrandum.chooser_returns`); the writer says
+the chunks of its values (`Demonstrandum.writer_of_chooser`); and the reader hears them back
+(`Demonstrandum.reader_of_path`). At a model, every
 outcome of the honest run of the generated prover and verifier leaves a later cache, and has the
 verdict of the outcome of the two sides at every table that agrees with that cache
 (`lineSides`): the run at the world follows the two sides (`Follows`), since the world answers a
@@ -469,27 +469,15 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     (decides _) cache run inside
   exact ⟨last, same, fun answer agrees => ⟨run.1, (agree answer agrees).2, rfl⟩⟩
 
-/-- A decision that ends with a value or an exit, and with a verdict, and that does not reject,
-returns a value. -/
-theorem returns_of_verdict {α : Type} {decision : Process I α} {outcome : Except Ending α}
-    (decided : decision = orEnd outcome) (verdict : EndsByVerdict decision)
-    (kept : decision ≠ exit .reject) : ∃ value, decision = pure value := by
-  subst decided
-  cases outcome with
-  | ok value => exact ⟨value, rfl⟩
-  | error which =>
-    have rejects : which = .reject := verdict
-    subst rejects
-    exact absurd rfl kept
-
 /-- **At every table of answers of the hash, the two sides return a value where the speaking
 program passes**: the program, read at the wire, fails the hearing of the claim and the decision
 with no chance, so against the line's coins at the table it returns with a path that ends the
-hearing at a transcript that the decision does not reject (`Demonstrandum.chooser_returns`); the
-writer says the chunks of its values (`Demonstrandum.writer_of_chooser`); the reader hears them
-back (`Demonstrandum.reader_of_path`), since every value that the hearing hears on the way to an
-end reads back from its chunk; and the decision ends with a verdict. Every coin of the path that
-the program says against the line's coins at the table is the table's draw. -/
+hearing at a transcript at which the decision returns a value
+(`Demonstrandum.chooser_returns`); the writer says the chunks of its values
+(`Demonstrandum.writer_of_chooser`); and the reader hears them back
+(`Demonstrandum.reader_of_path`), since every value that the hearing hears on the way to an
+end reads back from its chunk. Every coin of the path that the program says against the line's
+coins at the table is the table's draw. -/
 theorem sidesAt_returns_of_hits [∀ type, SampleableType (CoinOf I type)] (profile : Nat)
     (root input : List UInt8)
     {hearing decision : Resolved} {naturals : List Nat} {claim : GroundTy}
@@ -503,12 +491,6 @@ theorem sidesAt_returns_of_hits [∀ type, SampleableType (CoinOf I type)] (prof
       (ReadsBack (I := I) profile))
     (only : Effects.Only [Core.coin.key, Core.receive.key]
       (meaning I hearing naturals [encode I.carrier claim stated]))
-    (decides : ∀ transcript, ∃ outcome : Except Ending (Val I.carrier),
-      meaning I decision naturals [encode I.carrier claim stated, transcript] = orEnd outcome)
-    (decisive : ∀ path transcript,
-      ((valueInteraction I hearing decision naturals claim).hearing stated).advance path =
-        some (.done transcript) →
-      EndsByVerdict (meaning I decision naturals [encode I.carrier claim stated, transcript]))
     (answer : ByteArray → Seed width capacity)
     (hits : ∀ result path,
       (simulateQ (chooserSpeaker I (lineChoose I profile (lineDraw I width capacity)
@@ -531,8 +513,7 @@ theorem sidesAt_returns_of_hits [∀ type, SampleableType (CoinOf I type)] (prof
     speaking said hits
   have back := reader_of_path profile (lineDraw I width capacity) seeds _ only reached
     (readable path transcript reached) hits
-  obtain ⟨outcome, decided⟩ := decides transcript
-  obtain ⟨value, returned⟩ := returns_of_verdict decided (decisive path transcript reached) kept
+  obtain ⟨value, returned⟩ := kept
   refine ⟨value, ?_⟩
   unfold sidesAt
   change (simulateQ (lineWriter I profile (lineDraw I width capacity)
@@ -567,12 +548,6 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
       (ReadsBack (I := I) profile))
     (only : Effects.Only [Core.coin.key, Core.receive.key]
       (meaning I hearing naturals [encode I.carrier claim stated]))
-    (decides : ∀ transcript, ∃ outcome : Except Ending (Val I.carrier),
-      meaning I decision naturals [encode I.carrier claim stated, transcript] = orEnd outcome)
-    (decisive : ∀ path transcript,
-      ((valueInteraction I hearing decision naturals claim).hearing stated).advance path =
-        some (.done transcript) →
-      EndsByVerdict (meaning I decision naturals [encode I.carrier claim stated, transcript]))
     (permits : ((valueInteraction I hearing decision naturals claim).hearing stated).permits
       (fun type => slotSupports width type = true) capacity)
     (answer : ByteArray → Seed width capacity) :
@@ -581,8 +556,8 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
       (fun transcript => meaning I decision naturals [encode I.carrier claim stated, transcript]) =
         pure value := by
   classical
-  refine sidesAt_returns_of_hits profile root input speaking passes readable only decides
-    decisive answer fun result path said => ?_
+  refine sidesAt_returns_of_hits profile root input speaking passes readable only
+    answer fun result path said => ?_
   obtain ⟨other, along, transcript, same, reached, -, coins⟩ := chooser_returns passes
     (lineChoose I profile (lineDraw I width capacity)
       (fun said => answer ⟨(addressCell root input said).toArray⟩)
@@ -634,11 +609,6 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
     (readable :
       ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing
         given.2.1).HearsOnly (ReadsBack (I := a.model.interpretation) profile))
-    (decisive : ∀ path transcript,
-      ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing
-        given.2.1).advance path = some (.done transcript) →
-      EndsByVerdict (meaning a.model.interpretation decision naturals
-        [encode a.model.interpretation.carrier claim given.2.1, transcript]))
     (permits :
       ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing
         given.2.1).permits (fun type => slotSupports width type = true) capacity)
@@ -660,7 +630,7 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
   obtain ⟨outcome, sides, reads⟩ := agree (fun line => (last line).getD default)
     fun line seed held => by simp [held]
   obtain ⟨value, returned⟩ := sidesAt_returns profile _ _ _ passes readable (only given.2.1)
-    (decides given.2.1) decisive permits _
+    permits _
   rw [returned] at sides
   cases outcome with
   | ok accepted =>
@@ -750,9 +720,9 @@ The scheme is deployed over the line with its prover (`LineProved`, the facts of
 scheme at the table): the speaking group's program says values and hears coins, and takes the
 claim and one witness; the hearing program hears and draws; the decision asks nothing. Beside
 it, every value that the hearing program hears on the way to an end reads back from its chunk;
-the decision ends with a verdict at every transcript that the hearing reaches; and the line's
-slots permit the hearing: no block has more coins than the capacity, each of a type that a slot
-of the width reduces to, so that every coin is drawn at every seed and the line adds no error.
+and the line's slots permit the hearing: no block has more coins than the capacity, each of a
+type that a slot of the width reduces to, so that every coin is drawn at every seed and the line
+adds no error.
 The goal's error has a value at every budget, and the advantage of every player is zero. -/
 theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
@@ -781,11 +751,6 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (readable : ∀ stated,
       ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
         stated).HearsOnly (ReadsBack (I := a.model.interpretation) profile))
-    (decisive : ∀ stated path transcript,
-      ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
-        stated).advance path = some (.done transcript) →
-      EndsByVerdict (meaning a.model.interpretation decision scheme.naturals
-        [encode a.model.interpretation.carrier claim stated, transcript]))
     (permits : ∀ stated,
       ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
         stated).permits (fun type => slotSupports width type = true) capacity)
@@ -823,7 +788,7 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
         (fun _ _ => line.speaks _ _ _) (fun _ => line.only _ _ _)
         (fun _ _ => line.decides _ _ _)
         given (passes _ _ related) (readable given.2.1)
-        (decisive given.2.1) (permits given.2.1) cache _ inside
+        (permits given.2.1) cache _ inside
       cases accepts
   · simp [inRelation, related]
 

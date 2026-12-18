@@ -6,7 +6,6 @@ public import Demonstrandum.Bridge.Table.OracleTable
 public import Demonstrandum.Theory.Provider.Ideal
 public import Demonstrandum.Theory.Provider.Route
 public import Demonstrandum.Theory.Provider.Tree
-import Demonstrandum.Bridge.Program.Verdict
 
 /-!
 # From the deployed route of a provider to the statement of a goal
@@ -451,14 +450,13 @@ variable {v : Vocabulary} [DecidableEq X] [∀ type, SampleableType (Coin type)]
 
 /-- The entry at a table of one service keeps to the budget and wins at least as often. The
 game of soundness of a verifier whose run, from the state of any cache of the table and at what
-a player gives, does not reject exactly where the line accepts what is read of it, and whose
+a player gives, accepts exactly where the line accepts what is read of it, and whose
 relation holds of the claim exactly where the claim read is valid: the built player asks a cell
 for each operation of the table's service that the given player performs, and wins the
 non-interactive game of the interaction with no label, at the trivial provider over the line of
 plain heard values, at least as often.
 
-The game of soundness is won only where the verifier does not reject
-(`Model.sound_le_unrejected`). The game in which it does not reject is carried by the table's
+The game of soundness is carried by the table's
 handler (`OracleTable.advantage`) onto the game over the table whose referee is the verifier of
 the line against the cache: by `reads` and `related` its referee is the line's score. Asked
 beside the primitive of nothing, the draws and cells are answered alike
@@ -483,7 +481,7 @@ theorem OracleTable.trivial_entry_le (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify naturals
+      (accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache) :
     let source := a.model.sound verify relation naturals claim proof witness
@@ -514,8 +512,7 @@ theorem OracleTable.trivial_entry_le (drawing : Drawing CoinType Coin)
     · rcases asked with draw | key
       · exact (isQueryBoundP_query_iff _ _ _).2 fun counted => by simp at counted
       · simp at uncounted
-  · refine (a.model.sound_le_unrejected player).trans
-      (le_of_eq_of_le (a.advantage id installed Function.injective_id _ finish read ?_ _) ?_)
+  · refine le_of_eq_of_le (a.advantage id installed Function.injective_id _ finish read ?_ _) ?_
     · intro given cache
       have scored : (finish (read given)).run' ((), cache) =
           lineScore interaction drawing write valid (read given) cache := by
@@ -600,7 +597,7 @@ noncomputable def OracleTable.trivialEntry (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify naturals
+      (accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache) :
     Route (a.model.sound verify relation naturals claim proof witness)
@@ -652,7 +649,7 @@ noncomputable def OracleTable.lineDeployed (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify naturals
+      (accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache) :
     Route (a.model.sound verify relation naturals claim proof witness) [] :=
@@ -688,7 +685,7 @@ theorem OracleTable.lineDeployed_error (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify naturals
+      (accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache) (budget : Budget) :
     (OracleTable.lineDeployed drawing a installed verify relation naturals claim proof witness
@@ -704,7 +701,7 @@ theorem OracleTable.lineDeployed_error (drawing : Drawing CoinType Coin)
 
 /-- **The bound of the game of soundness of a verifier on hashed lines**, by its deployed route
 at the trivial provider: from the one equation of its run, the run of the verifier at what a
-player gives, from the state of a cache, does not reject exactly where the verifier of the line
+player gives, from the state of a cache, accepts exactly where the verifier of the line
 accepts what was read of it. -/
 theorem OracleTable.sound_of_reads (drawing : Drawing CoinType Coin)
     (a : OracleTable v X drawing.Seed) (installed : a.assembly.valid = true)
@@ -724,7 +721,7 @@ theorem OracleTable.sound_of_reads (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify naturals
+      (accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache) :
     (a.model.sound verify relation naturals claim proof witness).bounded fun budget =>
@@ -765,7 +762,7 @@ theorem OracleTable.goal_of_reads (drawing : Drawing CoinType Coin)
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted cache,
-      (notRejected <$> a.model.runs verify scheme.naturals
+      (accepts <$> a.model.runs verify scheme.naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
       lineAccepts interaction drawing write (read submitted) cache)
     (stated : ∀ budget, ∃ bound,

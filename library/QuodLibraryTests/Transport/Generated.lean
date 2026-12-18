@@ -161,11 +161,6 @@ example (stated : El L.carrier .bool) (transcript : Val L.carrier) :
       meaning L silentDecisionR [] [encode L.carrier .bool stated, transcript] = orEnd outcome :=
   lined_deployed.decides L _ _
 
-theorem silent_total (stated : El L.carrier .bool) :
-    EndsByVerdict (meaning L silentHearerR [] [encode L.carrier .bool stated]) := by
-  rw [silent_hears]
-  trivial
-
 theorem silent_atMost (stated : El L.carrier .bool) :
     ((valueInteraction L silentHearerR silentDecisionR [] .bool).hearing stated).blocksAtMost
       0 := by
@@ -183,7 +178,7 @@ theorem lined_holds :
     GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl lined_deployed written
-    silent_total (fun _ => True) silentRecord 0 silent_atMost
+    (fun _ => True) silentRecord 0 silent_atMost
     0 (fun _ _ => le_rfl) silent_related
     (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
 
@@ -541,7 +536,8 @@ noncomputable def guessRecord :
       by_cases same : guess = coin
       · rw [same]
       · subst refused
-        exact absurd (guess_rejects same) accepted⟩
+        obtain ⟨output, returned⟩ := accepted
+        exact (exit_ne_pure _ output ((guess_rejects same).symm.trans returned)).elim⟩
   bound := fun stated path hearing found atCoin => by
     rw [guess_hearing] at found
     obtain ⟨first, guess, rfl, reads, rfl⟩ := guessBy_atCoin found atCoin
@@ -583,13 +579,6 @@ example : ¬ LineDeployed table guessed purpose 0 guessingLinked guessHearerR gu
     .bool .nat :=
   fun line => absurd (line.inputs.symm.trans guessed_inputs) (by decide)
 
-/-- The generated hearer ends with a verdict on every path: it hears, draws and gives the two,
-and computes nothing that can stop. -/
-theorem guess_total (stated : El L.carrier .bool) :
-    EndsByVerdict (meaning L guessHearerR [] [encode L.carrier .bool stated]) := by
-  intro first coin
-  trivial
-
 /-- The hearing over values has one block. -/
 theorem guess_atMost (stated : El L.carrier .bool) :
     ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).blocksAtMost 1 := by
@@ -612,7 +601,7 @@ theorem guessed_holds :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨0, Nat.zero_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl guessed_deployed written
-    guess_total (fun stated => stated = true) guessRecord 1
+    (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) guess_related guess_stated
 
 /-- The goal stated at the assembly of the table: the statement with admission, at the registry
@@ -682,7 +671,7 @@ every hypothesis discharged. The speaking group's program that projection gives 
 and awaits the coin, which the kernel reads at the wire; at a true claim it fails the hearer
 and the decision with no chance, since the decision accepts a true claim at every coin. The
 hearer hears one value on the way to an end, a bit, which reads back from its chunk. The
-decision ends with a verdict at every transcript; the one coin follows the bit heard, at the
+one coin follows the bit heard, at the
 first slot, and a Boolean coin is read from every byte, so the line adds no error. The control:
 at the false claim the program does not pass with no chance. -/
 
@@ -752,9 +741,7 @@ theorem guess_passes (stated : El L.carrier .bool) (known : Bool)
   simp only [read]
   refine FailsAtMost.coin fun coin => ?_
   refine FailsAtMost.pure ?_
-  show meaning L guessDecisionR [] [.bool true, .tuple [.bool known, .bool coin]] ≠ exit .reject
-  rw [guess_accepts known coin]
-  exact fun same => exit_ne_pure _ _ same.symm
+  exact ⟨.tuple [], guess_accepts known coin⟩
 
 /-- **The one value that the hearer of the guess hears on the way to an end reads back from its
 chunk**: it is a bit. -/
@@ -808,21 +795,8 @@ example (known : Bool) :
     (congrArg (Hearing.advance · _) (guess_hearing guessDecisionR false)).trans rfl
   obtain rfl : Val.tuple [.bool known, .bool !known] = transcript :=
     Hearing.done.inj (Option.some.inj (ended.symm.trans reached))
-  exact kept (guess_rejects (by cases known <;> decide))
-
-/-- The decision ends with a verdict at every transcript that the hearing reaches: it accepts or
-rejects, and computes nothing that can stop. -/
-theorem guess_decisive (stated : El L.carrier .bool)
-    (path : Path (Val L.carrier) Coins (CoinOf L)) (transcript : Val L.carrier)
-    (reached : ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).advance
-      path = some (.done transcript)) :
-    EndsByVerdict (meaning L guessDecisionR [] [encode L.carrier .bool stated, transcript]) := by
-  rw [guess_hearing] at reached
-  obtain ⟨first, guess, coin, -, -, rfl⟩ := guessBy_done reached
-  change Bool at stated guess coin
-  change EndsByVerdict (meaning L guessDecisionR [] [.bool stated, .tuple [.bool guess,
-    .bool coin]])
-  cases stated <;> cases guess <;> cases coin <;> trivial
+  obtain ⟨output, returned⟩ := kept
+  exact exit_ne_pure _ output ((guess_rejects (by cases known <;> decide)).symm.trans returned)
 
 /-- The line's slots permit the hearing of the guess: its one block holds one coin, a Boolean,
 which a slot of one byte reduces to. -/
@@ -865,7 +839,7 @@ theorem guessed_complete :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact complete_of_line table guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl guessed_proved guess_passes
-    guess_readable guess_decisive guess_permitted guess_complete_stated
+    guess_readable guess_permitted guess_complete_stated
 
 /-- The goal of completeness stated at the assembly of the table. -/
 theorem guessed_complete_stated :

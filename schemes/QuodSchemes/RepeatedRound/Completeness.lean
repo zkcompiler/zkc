@@ -19,11 +19,10 @@ detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_
 the hearer is the run of the protocol's public verifier
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`); and where the decision fold of the protocol
 gives a value, the decision gives it too (`QuodSchemes.RepeatedRound.Generated.decision_answered`),
-so it does not reject. A claim related to a value below the size is true (`holds_of_relates`). The
+and a decision that performs nothing returns the value that it gives. A claim related to a value below the size is true (`holds_of_relates`). The
 bound needs no law of the unit: at a true claim the check of a round gives true before it compares.
 
-The other conditions of the line: the decision ends with a verdict at every transcript that the
-hearer reaches, since it is checked and cannot stop (`decisive`); every value that the hearer
+The other conditions of the line: every value that the hearer
 hears on the way to an end is a natural below the size, which reads back from its chunk
 (`readable`), a fact of the hearer alone, from a round's (`round_readable`) by the rules of the
 hearings; the speaking group's program says values and hears coins, by the keys of its
@@ -66,18 +65,6 @@ theorem holds_of_relates {count top : Nat} {stated : El I.carrier .bool}
   exact held
 
 /-! ## The conditions of the line -/
-
-/-- The decision ends with a verdict at every transcript that the hearer reaches: it is checked
-and cannot stop. -/
-theorem decisive (count top : Nat) (stated : El I.carrier .bool)
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
-    (reached : ((valueInteraction I hearer decision [count, top] .bool).hearing stated).advance
-      path = some (.done transcript)) :
-    EndsByVerdict (meaning I decision [count, top] [encode I.carrier .bool stated, transcript]) :=
-  endsByVerdict_of_safe
-    (meaning_safe I false decision decision_checked [count, top] _ decision_shape.1.symm
-      (decision_reads reached))
-    (meaning_neverStops I decision decision_stopFree [count, top] _)
 
 /-- A round hears only a natural below the size, which reads back from its chunk. -/
 theorem round_readable (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Val I.carrier) :
@@ -220,11 +207,10 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
   rw [publicHearing_eq, held]
   refine ((repeated_speaks_detailed answer noAnswers count top known).map wireOf).mono ?_ le_rfl
   rintro - transcript mine - ⟨packet, rfl, rfl, result, accepted⟩
-  refine ⟨rfl, fun rejects => ?_⟩
+  refine ⟨rfl, result, ?_⟩
   have gives := (decision_answered count top _ _).trans accepted
-  rw [held] at rejects
-  rw [rejects, answeredBy_exit] at gives
-  cases gives
+  rw [held]
+  exact returns_of_answeredBy (decision_only count top _ _) gives
 
 /-! ## The goal -/
 
@@ -255,7 +241,7 @@ theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (lineProved a installed read count top)
     (fun stated known related => (speaker_passes _ count top stated known related).mono
       (fun _ _ _ _ both => both.2) le_rfl)
-    (readable count top) (decisive count top) (permitted count fits)
+    (readable count top) (permitted count fits)
     (fun budget => ⟨_, errorAt_complete count top budget⟩)
 
 /-- **The statement of the goal of completeness of the repeated round** at every count of rounds

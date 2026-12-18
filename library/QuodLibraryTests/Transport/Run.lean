@@ -513,9 +513,10 @@ example : seen W (code W 0 decision 1 hearing true [1, 1]) = (none, (written tru
 
 Where the program stops, the verifier in code stops, which is no rejection, and so does the
 line's reader: the wrapper's equation holds of every program. The theory rejects: its hearing
-reads the stop as a rejection, with bytes left or not. So the fusion of the reader with the
-stream asks of the program that it ends with a verdict on every path
-(`Demonstrandum.EndsByVerdict`), which this program does not. -/
+reads the stop as a rejection, with bytes left or not. Neither is an acceptance, and the cells
+asked are the same. So the fusion of the reader with the stream is an equation of the two with
+every end read as a rejection (`Demonstrandum.rejecting`), which is what an observation of
+acceptance reads, and it holds of this program too. -/
 
 example : seen W (code W 0 decision 1 stopping false [1, 1, 1, 1]) = (some .stop, [lineOf false [[1]]]) := by
   decide +kernel
@@ -535,18 +536,6 @@ example : seen W (code W 0 decision 1 stopping false [1, 1, 1, 1]) =
 example : seen W (code W 0 decision 1 stopping false [1, 1]) =
     seen W (read W 0 decision 1 admittedW stopping false [1, 1]) := by
   decide +kernel
-
--- The program does not end with a verdict on every path: after the coin true it stops. The
--- equation of the line asks for this of the program, and so does not hold of it.
-example : ¬ EndsByVerdict (meaning W (.mk stopping 0 [] [] [] []) [] [.bool false]) :=
-  fun total => nomatch (total true true : Ending.stop = Ending.reject)
-
--- The program of the line does.
-example : EndsByVerdict (meaning W (.mk hearing 0 [] [] [] []) [] [.bool false]) := by
-  intro first
-  refine Bool.forall_bool.mpr ⟨trivial, ?_⟩
-  intro second
-  trivial
 
 /-! ## Two lists of naturals
 

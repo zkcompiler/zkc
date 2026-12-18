@@ -2,8 +2,6 @@ module
 
 import QuodSchemes.RepeatedRound.Soundness
 import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.Program.Verdict
-import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
@@ -28,10 +26,8 @@ one slot of the seed, its residue modulo four; every byte gives a coin, and a fo
 `0`. The line writes its cells injectively, so at two rounds the second cell differs from the first
 and is drawn fresh (`cells_apart`). The equation of the run asks a bound of the bias of the slots,
 which is no part of the acceptance: the ratio infinity serves, for every draw (`drawWithin_top`).
-The game of soundness counts an acceptance, and the line counts what is not a rejection; the two
-agree at a verifier that the check of totality admits, since code that the check admits never stops
-(`Demonstrandum.meaning_neverStops`), at the verifier and at the hearer; so the advantages and the
-games that the template gives rest on no hole.
+The game of soundness counts an acceptance, and so does the line: the decision accepts where it
+returns a value. So the advantages and the games that the template gives rest on no hole.
 
 The control is a round at fault: its check compares the bytes of the value said with themselves,
 so every round passes. The variant is checked and admitted. Its hearer is not the scheme's, since
@@ -195,28 +191,21 @@ theorem replay_zero {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
   simp only [Function.comp_apply, pure_bind, Hearing.blockFrom]
   cases draw 0 four seed <;> simp
 
-/-- A process that ends with a value does not reject. -/
-theorem stands_of_value {process : Process L (Val L.carrier)} {value : Val L.carrier}
-    (ends : process = pure value) : process ≠ exit .reject := by
-  intro same
-  have stands := congrArg exitAt (ends.symm.trans same)
-  have atValue : exitAt (pure value : Process L (Val L.carrier)) = none := rfl
-  have atExit : exitAt (exit .reject : Process L (Val L.carrier)) = some .reject := rfl
-  rw [atValue, atExit] at stands
-  cases stands
-
-/-- A process that exits with a rejection rejects. -/
+/-- A process that exits with a rejection returns no value. -/
 theorem rejects_of_exitAt {process : Process L (Val L.carrier)}
-    (exits : exitAt process = some .reject) : ¬ process ≠ exit .reject :=
-  fun apart => apart (eq_exit_of_exitAt exits)
+    (exits : exitAt process = some .reject) : ¬ ∃ value, process = pure value := by
+  rintro ⟨value, ends⟩
+  rw [ends] at exits
+  exact absurd (show (none : Option Ending) = some .reject from exits) (by simp)
 
 /-- The decision of the scheme at the false claim, at one round and the size four, accepts the
 transcript of the value `0` said exactly where the coin is `0`. -/
 theorem decision_accepts (drawn : CoinOf L four) :
-    meaning L decision [1, 3] [.bool false, heardWith drawn] ≠ exit .reject ↔ drawn.val = 0 := by
+    (∃ output, meaning L decision [1, 3] [.bool false, heardWith drawn] = pure output) ↔
+      drawn.val = 0 := by
   obtain ⟨value, below⟩ := drawn
   rcases value with _ | _ | _ | _ | value
-  · exact iff_of_true (stands_of_value (value := .tuple []) (by kernel_rfl)) rfl
+  · exact iff_of_true (⟨.tuple [], by kernel_rfl⟩) rfl
   · exact iff_of_false (rejects_of_exitAt (by kernel_rfl)) (by simp)
   · exact iff_of_false (rejects_of_exitAt (by kernel_rfl)) (by simp)
   · exact iff_of_false (rejects_of_exitAt (by kernel_rfl)) (by simp)
@@ -321,36 +310,32 @@ noncomputable abbrev lineWith (count : Nat) (hears decides : Resolved) (bytes : 
       repeated.signature.transcript, repeated.signature.output] []) 0 [count, 3] .bool)
     (taggedRead L .bool (givenWith bytes)) ∅
 
-/-- A hearer that the line takes at a count of rounds: it asks only `receive` and `coin`, and it
-ends with a verdict on every path. -/
+/-- A hearer that the line takes at a count of rounds: it asks only `receive` and `coin`. -/
 def Heard (count : Nat) (hears : Resolved) : Prop :=
-  (∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning L hears [count, 3] [encode L.carrier .bool stated])) ∧
-    ∀ stated, EndsByVerdict (meaning L hears [count, 3] [encode L.carrier .bool stated])
+  ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
+    (meaning L hears [count, 3] [encode L.carrier .bool stated])
 
 /-- The scheme's hearer is one that the line takes. -/
 theorem hearer_heard (count : Nat) : Heard count hearer :=
-  ⟨fun _ => (lineDeployed table table_installed read count 3).only L _ _, Generated.total count 3⟩
+  fun _ => (lineDeployed table table_installed read count 3).only L _ _
 
 /-- **The advantage of the player** at the game of a hearer that the line takes and a checked
-decision that performs nothing, at a verifier that is total: the chance that the line accepts
+decision that performs nothing: the chance that the line accepts
 what it gives. The run of the verifier is the acceptance of the line
 (`QuodLibrary.Transport.lineEntry_reads`), from the empty cache, at the drawing of slots with the
 ratio infinity. -/
 theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolved}
     (heard : Heard count hears) (checked : decides.checked vocabulary false = true)
-    (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith hears decides) [count, 3] .bool .bytes) :
+    (quiet : decides.signature.interface.keys = []) :
     (gameWith count hears decides).advantage (fixedWith count hears decides bytes) =
       Pr{let won ← lineWith count hears decides bytes}[won = true] := by
-  have reads : (notRejected <$> table.model.runs (verifierWith hears decides) [count, 3]
+  have reads : (accepts <$> table.model.runs (verifierWith hears decides) [count, 3]
         (encodeAll L.carrier _ (givenWith bytes))).run' (table.state ∅) =
       lineWith count hears decides bytes := lineEntry_reads table
     table_installed ⊤
     (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hears decides
     [count, 3] repeated.signature.claim repeated.signature.transcript repeated.signature.output
-    .bool rfl heard.1 heard.2 (decides_of_checked count checked quiet) (givenWith bytes) ∅
-  rw [table.model.sound_eq_unrejected_of_total total]
+    .bool rfl heard (decides_of_checked count checked quiet) (givenWith bytes) ∅
   refine (Game.search_advantage _ _ _ _ _ (fixedWith count hears decides bytes)).trans ?_
   unfold fixedWith
   erw [simulateQ_pure, StateT.run_pure, pure_bind]
@@ -366,19 +351,19 @@ theorem fresh : ∀ line, (∅ : (ByteArray →ₒ Seed 1 1).QueryCache) line = 
 
 /-- The advantage at one round, at a hearer that hears the chunk of the value `0` and then draws
 one coin below the size: the chance that the coin from a uniform seed is one at whose transcript
-the decision does not reject. -/
+the decision returns a value. -/
 theorem advantage_with {hears decides : Resolved} (heard : Heard 1 hears)
     (first : hearingOf 1 hears = .hear (firstHeard (hearingOf 1 hears)))
     (zeroed : firstHeard (hearingOf 1 hears) zero = .coin four fun drawn => .done (heardWith drawn))
     (checked : decides.checked vocabulary false = true)
     (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith hears decides) [1, 3] .bool .bytes)
     (accepted : CoinOf L four → Prop)
     (accepts : ∀ drawn,
-      meaning L decides [1, 3] [.bool false, heardWith drawn] ≠ exit .reject ↔ accepted drawn) :
+      (∃ output, meaning L decides [1, 3] [.bool false, heardWith drawn] = pure output) ↔
+        accepted drawn) :
     (gameWith 1 hears decides).advantage (fixedWith 1 hears decides proof) =
       Pr{let seed ← $ᵗ (Seed 1 1)}[accepted (cut (seed 0 0))] := by
-  refine (advantage_line 1 proof heard checked quiet total).trans ?_
+  refine (advantage_line 1 proof heard checked quiet).trans ?_
   have proved : given.2.2.1 = proof := rfl
   have hearing : (Interaction.comap Prod.snd
       (chunkInteraction L 0 hears decides [1, 3] .bool)).hearing
@@ -415,15 +400,10 @@ theorem plays (budget : Budget) :
   soundness_of_generated table.model (scheme 1 3) (Generated.generated 1 3 read) rfl
     (Generated.inputs 1 3 read) budget
 
-/-- The generated verifier is total: the check of totality admits it. -/
-theorem verifier_total : table.model.total (verifierWith hearer decision) [1, 3] .bool .bytes :=
-  table.model.total_of_stopFree _ [1, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
-
 /-- **The player wins with one chance in four.** -/
 theorem fixed_advantage : game.advantage fixed = 1 / 4 :=
   (advantage_with (hearer_heard 1) hears_first hears_zero decision_checked decision_keys
-    verifier_total _ decision_accepts).trans chance
+    _ decision_accepts).trans chance
 
 /-- **The stated bound is attained up to the ratio of a slot**: the player asks nothing, and the
 goal's error at no query and one round is its advantage times the ratio of the bias of a slot of
@@ -499,32 +479,15 @@ example : faultyLoop.hearer? vocabulary ≠ repeatedLinked.hearer? vocabulary :=
 
 theorem faultyHearer_checked : faultyHearer.checked vocabulary false = true := by decide +kernel
 
-theorem faultyHearer_stopFree : faultyHearer.stopFree = true := by decide +kernel
-
 theorem faultyHearer_keys :
     faultyHearer.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key] := by
   decide +kernel
 
-theorem faultyHearer_shape :
-    faultyHearer.signature.naturals = 2 ∧ faultyHearer.signature.parameters = [.bool] := by
-  decide +kernel
-
-/-- A claim reads at the parameters of the variant's hearer. -/
-theorem faultyHearer_reads (count : Nat) (stated : El L.carrier .bool) :
-    ReadsAll L (groundAll [count, 3] [] [] faultyHearer.signature.parameters)
-      [encode L.carrier .bool stated] := by
-  rw [faultyHearer_shape.2]
-  exact (readsAll_cons L).mpr ⟨reads_encode L _ _, rfl⟩
-
-/-- The variant's hearer is one that the line takes: it is checked, asks only `receive` and
-`coin`, and cannot stop. -/
+/-- The variant's hearer is one that the line takes: it is checked and asks only `receive` and
+`coin`. -/
 theorem faultyHearer_heard (count : Nat) : Heard count faultyHearer :=
-  ⟨fun _ => (Effects.of_checked L false faultyHearer faultyHearer_checked [count, 3] _).mono
-      faultyHearer_keys,
-    fun stated => endsByVerdict_of_safe
-      (meaning_safe L false faultyHearer faultyHearer_checked [count, 3] _
-        faultyHearer_shape.1.symm (faultyHearer_reads count stated))
-      (meaning_neverStops L faultyHearer faultyHearer_stopFree [count, 3] _)⟩
+  fun _ => (Effects.of_checked L false faultyHearer faultyHearer_checked [count, 3] _).mono
+    faultyHearer_keys
 
 theorem faulty_heard (count top : Nat) :
     (faulty count top).hearer vocabulary = some faultyHearer := by
@@ -561,14 +524,10 @@ theorem faulty_plays (count : Nat) (budget : Budget) :
   soundness_of_generated table.model (faulty count 3) (faulty_generated count 3) rfl
     (faulty_inputs count 3) budget
 
-theorem faulty_total :
-    table.model.total (verifierWith faultyHearer faultyDecision) [1, 3] .bool .bytes :=
-  table.model.total_of_stopFree _ [1, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
-
 /-- The decision at fault accepts the false claim at every coin. -/
 theorem faulty_accepts (drawn : CoinOf L four) :
-    meaning L faultyDecision [1, 3] [.bool false, heardWith drawn] ≠ exit .reject ↔ True := by
+    (∃ output, meaning L faultyDecision [1, 3] [.bool false, heardWith drawn] = pure output) ↔
+      True := by
   have accepted : ∀ drawn : CoinOf L four,
       meaning L faultyDecision [1, 3] [.bool false, heardWith drawn] = pure (.tuple []) := by
     rintro ⟨value, below⟩
@@ -578,7 +537,7 @@ theorem faulty_accepts (drawn : CoinOf L four) :
     · kernel_rfl
     · kernel_rfl
     · exact absurd below (by rw [challengeSize_eq]; omega)
-  exact iff_true_intro (stands_of_value (accepted drawn))
+  exact iff_true_intro ⟨_, accepted drawn⟩
 
 /-- The variant's hearer hears a chunk first. -/
 theorem faulty_hears_first :
@@ -604,7 +563,7 @@ theorem faulty_advantage :
     (gameWith 1 faultyHearer faultyDecision).advantage
       (fixedWith 1 faultyHearer faultyDecision proof) = 1 :=
   (advantage_with (faultyHearer_heard 1) faulty_hears_first faulty_hears_zero
-    faultyDecision_checked faultyDecision_keys faulty_total _ faulty_accepts).trans
+    faultyDecision_checked faultyDecision_keys _ faulty_accepts).trans
     ((SampleableType.prEvent_uniformSample_eq_one_iff _).mpr fun _ => trivial)
 
 /-- The statement of the goal of soundness with the scheme's error is false for the variant at a
@@ -737,7 +696,7 @@ theorem cells_apart (root : ByteArray) (naturals : List Nat)
 
 /-- The advantage at two rounds, at a hearer that hears the chunk of the value `0` and then draws
 one coin below the size, twice: the chance that the coins from two uniform seeds are ones at whose
-transcript the decision does not reject. The two cells differ, since the line writes its cells
+transcript the decision returns a value. The two cells differ, since the line writes its cells
 injectively, so the second is drawn fresh. -/
 theorem advantage_two {hears decides : Resolved} (heard : Heard 2 hears)
     (first : hearingOf 2 hears = .hear (firstHeard (hearingOf 2 hears)))
@@ -747,14 +706,14 @@ theorem advantage_two {hears decides : Resolved} (heard : Heard 2 hears)
       .coin four fun second => .done (heardTwo drawn second))
     (checked : decides.checked vocabulary false = true)
     (quiet : decides.signature.interface.keys = [])
-    (total : table.model.total (verifierWith hears decides) [2, 3] .bool .bytes)
     (accepted : CoinOf L four → CoinOf L four → Prop)
-    (accepts : ∀ first second, meaning L decides [2, 3] [.bool false, heardTwo first second] ≠
-      exit .reject ↔ accepted first second) :
+    (accepts : ∀ first second,
+      (∃ output, meaning L decides [2, 3] [.bool false, heardTwo first second] = pure output) ↔
+        accepted first second) :
     (gameWith 2 hears decides).advantage (fixedWith 2 hears decides proofTwo) =
       Pr{let first ← $ᵗ (Seed 1 1); let second ← $ᵗ (Seed 1 1)}[
         accepted (cut (first 0 0)) (cut (second 0 0))] := by
-  refine (advantage_line 2 proofTwo heard checked quiet total).trans ?_
+  refine (advantage_line 2 proofTwo heard checked quiet).trans ?_
   have proved : (givenWith proofTwo).2.2.1 = proofTwo := rfl
   have hearing : (Interaction.comap Prod.snd
       (chunkInteraction L 0 hears decides [2, 3] .bool)).hearing
@@ -787,16 +746,10 @@ theorem plays_two (budget : Budget) :
   soundness_of_generated table.model (scheme 2 3) (Generated.generated 2 3 read) rfl
     (Generated.inputs 2 3 read) budget
 
-/-- The generated verifier is total at two rounds. -/
-theorem verifier_total_two :
-    table.model.total (verifierWith hearer decision) [2, 3] .bool .bytes :=
-  table.model.total_of_stopFree _ [2, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
-
 /-- The decision of the scheme at the false claim, at two rounds and the size four, accepts the
 transcript of the value `0` said at both exactly where a coin is `0`. -/
 theorem decision_accepts_two (first second : CoinOf L four) :
-    meaning L decision [2, 3] [.bool false, heardTwo first second] ≠ exit .reject ↔
+    (∃ output, meaning L decision [2, 3] [.bool false, heardTwo first second] = pure output) ↔
       first.val = 0 ∨ second.val = 0 := by
   obtain ⟨value, below⟩ := first
   obtain ⟨other, beneath⟩ := second
@@ -806,9 +759,9 @@ theorem decision_accepts_two (first second : CoinOf L four) :
   obtain ⟨small, little⟩ := small
   interval_cases value <;> interval_cases other <;>
     first
-    | exact iff_of_true (stands_of_value (value := .tuple []) (by show _ = _; kernel_rfl))
+    | exact iff_of_true ⟨.tuple [], by show _ = _; kernel_rfl⟩
         (.inl rfl)
-    | exact iff_of_true (stands_of_value (value := .tuple []) (by show _ = _; kernel_rfl))
+    | exact iff_of_true ⟨.tuple [], by show _ = _; kernel_rfl⟩
         (.inr rfl)
     | exact iff_of_false (rejects_of_exitAt (by show _ = _; kernel_rfl)) (by simp)
 
@@ -826,7 +779,7 @@ theorem miss : Pr{let seed ← $ᵗ (Seed 1 1)}[¬ (cut (seed 0 0)).val = 0] = 3
 round's coin comes from its own cell, and it loses where neither is `0`. -/
 theorem fixed_advantage_two : gameTwo.advantage fixedTwo = 7 / 16 := by
   rw [advantage_two (hearer_heard 2) hears_two_first hears_two_zero hears_two_second
-    decision_checked decision_keys verifier_total_two _ decision_accepts_two]
+    decision_checked decision_keys _ decision_accepts_two]
   have whole := prEvent_add_prEvent_not_eq_prEvent_true
     (do let first ← $ᵗ (Seed 1 1); let second ← $ᵗ (Seed 1 1); pure (first, second))
     fun both => (cut (both.1 0 0)).val = 0 ∨ (cut (both.2 0 0)).val = 0
@@ -866,17 +819,11 @@ theorem bounded_two : gameTwo.within (fun _ => 0) fixedTwo ∧
 
 /-! ## A round at fault, at two rounds -/
 
-/-- The variant's verifier is total at two rounds. -/
-theorem faulty_total_two :
-    table.model.total (verifierWith faultyHearer faultyDecision) [2, 3] .bool .bytes :=
-  table.model.total_of_stopFree _ [2, 3] .bool .bytes (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) rfl (by decide +kernel) rfl (by decide +kernel)
-
 /-- The decision at fault accepts the false claim at two rounds at every pair of coins. -/
 theorem faulty_accepts_two (first second : CoinOf L four) :
-    meaning L faultyDecision [2, 3] [.bool false, heardTwo first second] ≠ exit .reject ↔
+    (∃ output, meaning L faultyDecision [2, 3] [.bool false, heardTwo first second] = pure output) ↔
       True := by
-  refine iff_true_intro (stands_of_value (value := .tuple []) ?_)
+  refine iff_true_intro ⟨.tuple [], ?_⟩
   obtain ⟨value, below⟩ := first
   obtain ⟨other, beneath⟩ := second
   have small : value < 4 ∧ other < 4 := by
@@ -923,7 +870,7 @@ theorem faulty_advantage_two :
     (gameWith 2 faultyHearer faultyDecision).advantage
       (fixedWith 2 faultyHearer faultyDecision proofTwo) = 1 := by
   rw [advantage_two (faultyHearer_heard 2) faulty_hears_two_first faulty_hears_two_zero
-    faulty_hears_two_second faultyDecision_checked faultyDecision_keys faulty_total_two _
+    faulty_hears_two_second faultyDecision_checked faultyDecision_keys _
     faulty_accepts_two]
   simp only [OracleComp.prEvent_bind_const, prEvent_true_eq_one]
 

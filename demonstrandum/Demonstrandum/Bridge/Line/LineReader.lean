@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Line.Transport
+public import Demonstrandum.Bridge.Program.Rejecting
 public import Demonstrandum.Semantics.Checked.Effects
 public import Demonstrandum.Statement.Execution
 import Demonstrandum.Semantics.Signature
@@ -25,8 +26,9 @@ program that asks only `receive` and `coin`, run under the reader and with bytes
 rejection, is the stream over the program's strict hearing, ended where the stream gives no
 transcript by a rejection. The equation is of processes, so the cells asked are on both sides,
 in order. The strict hearing reads every end of the program with no result as a rejection, and
-the run of code does not: the equation asks that the program end with a verdict on every path
-(`EndsByVerdict`), here and nowhere else.
+the run of code does not: the equation is of the two processes with their ends read as
+rejections (`rejecting`), which is what every observation of acceptance reads of them, and it
+asks nothing of how the program ends.
 
 The stream is generic in the monad of its cell. On frames it is the replay of the messages
 parsed, and run against a world that answers each cell as some computation with a state of its
@@ -282,19 +284,20 @@ theorem streamEnd_map {Path Path' α : Type} (change : Path → Path') (outcome 
   cases outcome <;> rfl
 
 /-- The reader fused with the stream of the hearing: a program that asks only `receive` and
-`coin` and ends with a verdict on every path, run under the reader from a state and with bytes
-left read as a rejection, is the stream over its strict hearing from the same state, ended by a
-rejection where the stream gives no transcript. -/
+`coin`, run under the reader from a state and with bytes left read as a rejection, is the stream
+over its strict hearing from the same state, ended by a rejection where the stream gives no
+transcript, with the ends of both read as rejections (`rejecting`): where the program stops, the
+run under the reader stops and the strict hearing rejects, and no observation of acceptance
+tells the two apart. -/
 theorem reader_stream {Seed α : Type} (profile : Nat)
     (draw : Nat → (type : CoinTypeOf vocabulary) → Seed → Option (CoinOf I type))
     (cell : List (List UInt8) → Process I Seed) (process : Process I α)
     (only : Effects.Only [Core.coin.key, Core.receive.key] process)
-    (total : EndsByVerdict process) (before : List (List UInt8))
-    (block : Option (Seed × Nat)) (rest : List UInt8) :
-    (simulateQ (lineReader I profile draw cell) process).run ⟨before, block, rest⟩ >>=
-        readerEnd I =
-      stream draw cell chunkFrames.next (hearingOfBy I (chunkReader I profile) process) before
-        block rest >>= streamEnd I := by
+    (before : List (List UInt8)) (block : Option (Seed × Nat)) (rest : List UInt8) :
+    rejecting ((simulateQ (lineReader I profile draw cell) process).run ⟨before, block, rest⟩ >>=
+        readerEnd I) =
+      rejecting (stream draw cell chunkFrames.next
+        (hearingOfBy I (chunkReader I profile) process) before block rest >>= streamEnd I) := by
   induction process using OracleComp.inductionOn generalizing before block rest with
   | pure value =>
     simp only [simulateQ_pure, StateT.run_pure, pure_bind, readerEnd, hearingOfBy_pure, stream]
@@ -303,7 +306,6 @@ theorem reader_stream {Seed α : Type} (profile : Nat)
     cases asked with
     | inl operation =>
       obtain ⟨member, onlyNext⟩ := only
-      have totalNext : ∀ reply, EndsByVerdict (next reply) := total
       simp only [List.mem_cons, List.not_mem_nil, or_false] at member
       have hearing := hearingOfBy_query_bind (chunkReader I profile) operation next
       rw [hearing, simulateQ_run_query_bind]
@@ -313,8 +315,8 @@ theorem reader_stream {Seed α : Type} (profile : Nat)
         rw [drawn, lineReader_coin profile draw cell operation coinKey]
         rw [stream_coin, openBlock_eq]
         simp only [bind_assoc]
-        apply bind_congr
-        intro opened
+        rw [rejecting_bind, rejecting_bind]
+        refine bind_congr fun opened => ?_
         have drawsAt : drawAt I draw opened.2 operation.reply opened.1 =
             draw opened.2 ⟨operation.reply, coin⟩ opened.1 := by
           simp only [drawAt, coin, dite_true]
@@ -323,7 +325,7 @@ theorem reader_stream {Seed α : Type} (profile : Nat)
         · simp only [exit_bind, pure_bind]
           rfl
         · simp only [pure_bind, bind_map_left, streamEnd_map]
-          exact ih value (onlyNext value) (totalNext value) _ _ _
+          exact ih value (onlyNext value) _ _ _
       · rw [hearingAtBy_receive (chunkReader I profile) operation _ receiveKey,
           lineReader_receive profile draw cell operation receiveKey, stream_hear]
         simp only [bind_assoc]
@@ -335,18 +337,20 @@ theorem reader_stream {Seed α : Type} (profile : Nat)
           · simp only [exit_bind, bind_map_left]
             rfl
           · simp only [pure_bind, bind_map_left, streamEnd_map]
-            exact ih value (onlyNext value) (totalNext value) _ _ _
+            exact ih value (onlyNext value) _ _ _
     | inr which =>
-      have rejects : which = .reject := total
-      subst rejects
-      have ends : (liftM ((signature I).query (.inr Ending.reject)) >>= next : Process I α) =
-          exit .reject := by
+      have ends : (liftM ((signature I).query (.inr which)) >>= next : Process I α) =
+          exit which := by
         unfold exit
         exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
-      rw [ends, hearingOfBy_exit, simulateQ_exit, StateT.run_bind]
-      simp only [stream, pure_bind, streamEnd, lineReader, StateT.run_monadLift, bind_assoc]
-      unfold exit
-      exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
+      have under : (simulateQ (lineReader I profile draw cell) (exit which : Process I α)).run
+          ⟨before, block, rest⟩ >>= readerEnd I = exit which := by
+        rw [simulateQ_exit, StateT.run_bind]
+        simp only [lineReader, StateT.run_monadLift, bind_assoc]
+        unfold exit
+        exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
+      rw [ends, under, hearingOfBy_exit]
+      simp only [stream, pure_bind, streamEnd, rejecting_exit]
 
 /-- The run of a replay whose cells the world answers as another computation answers them,
 from a state that the other's state projects to, is the other's replay with the state

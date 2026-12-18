@@ -36,7 +36,7 @@ root and the input, the hearing program under the reader, the check of bytes lef
 decision (`lineProcess`). The result, the reason of an end, the input left and every hash asked,
 in order, are on both sides, so under any world the two runs are equal with the world's whole
 state (`lineInstance_world`). Its projections are the verdict, the verdict with the path parsed
-(`lineProcess_stream`, where the hearing program ends with a verdict), and the state.
+(`lineProcess_stream`, with every end read as a rejection), and the state.
 
 SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as
 its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
@@ -856,23 +856,25 @@ theorem lineInstance_world (model : Model v) (install : LineInstallation model.i
   rw [lineInstance_process install root profile hearing decision naturals claimType
     transcriptType outputType queries claim typed given]
 
-/-- The theory's side with the path: where the hearing program asks only `receive` and `coin`
-and ends with a verdict on every path, it is the guard, the stream of the program's hearing over
-the proof, which gives the path heard and the transcript, and the decision. -/
+/-- The theory's side with the path: where the hearing program asks only `receive` and `coin`,
+it is the guard, the stream of the program's hearing over the proof, which gives the path heard
+and the transcript, and the decision, with the ends of both read as rejections (`rejecting`):
+where the hearing program stops the wrapper stops and the stream rejects, which no observation
+of acceptance tells apart. -/
 theorem lineProcess_stream (profile : Nat)
     (admitted : admits v (hash width capacity) [] [] = true) (root input : List UInt8)
     (hearing : Process I (Val I.carrier)) (decision : Val I.carrier → Process I (Val I.carrier))
-    (only : Effects.Only [Core.coin.key, Core.receive.key] hearing)
-    (total : EndsByVerdict hearing) (proof : List UInt8) :
-    lineProcess I profile admitted root input hearing decision proof =
-      if isChunked proof then
+    (only : Effects.Only [Core.coin.key, Core.receive.key] hearing) (proof : List UInt8) :
+    rejecting (lineProcess I profile admitted root input hearing decision proof) =
+      rejecting (if isChunked proof then
         stream (lineDraw I width capacity) (lineCell I admitted root input) chunkFrames.next
             (hearingOfBy I (chunkReader I profile) hearing) [] none proof >>= fun outcome =>
           streamEnd I outcome >>= decision
-      else exit .reject := by
+      else exit .reject) := by
   unfold lineProcess
   split
-  · rw [← bind_assoc, reader_stream profile _ _ hearing only total, bind_assoc]
+  · rw [← bind_assoc, rejecting_bind, reader_stream profile _ _ hearing only, ← rejecting_bind,
+      bind_assoc]
   · rfl
 
 end

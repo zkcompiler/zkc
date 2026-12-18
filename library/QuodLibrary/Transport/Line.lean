@@ -22,8 +22,8 @@ its demand of coins, with the profile: its widest block within the capacity of t
 each coin type that it draws one that a slot reduces to (`Demonstrandum.coinReduces`): a
 Boolean and a natural below a bound, at a size that divides the number of values of a slot or
 is at most the number of values of half of its bits. The record and the bound on the blocks are
-stated over universal values, that the hearing program ends with a verdict on every path is
-stated of the program, and the decision asks nothing: projection gives checked code, which the
+stated over universal values, nothing is asked of how the hearing program ends, since the run
+is read at acceptance, and the decision asks nothing: projection gives checked code, which the
 restriction keeps the meaning and the signature of, so a decision with an empty interface ends
 with a value or an exit (`Demonstrandum.CheckedScheme.decision_ends`); nothing is stated about
 chunks, a hash or a seed. One hypothesis is about bytes: that the claim is written injectively,
@@ -343,45 +343,154 @@ theorem decides (line : LineDeployed a scheme purpose profile stage hearing deci
 
 end LineDeployed
 
-/-- No rejection of a process that is an outcome is that it is not the rejection. -/
-theorem notRejected_iff {I : Interpretation v} {α : Type} (outcome : Except Ending α) :
-    notRejected outcome = true ↔ (orEnd outcome : Process I α) ≠ exit .reject := by
-  have exitAt_exit : ∀ which : Ending, exitAt (exit which : Process I α) = some which := by
-    intro which; rfl
+/-- An outcome is an acceptance exactly where the process that is the outcome is a value. -/
+theorem accepts_iff {I : Interpretation v} {α : Type} (outcome : Except Ending α) :
+    accepts outcome = true ↔ ∃ value, (orEnd outcome : Process I α) = pure value := by
   cases outcome with
-  | ok value =>
-    simp only [notRejected, verdict, bne_iff_ne, ne_eq]
-    refine ⟨fun _ same => ?_, fun _ => by simp⟩
-    have stands := congrArg exitAt same
-    have standsNot : exitAt (orEnd (I := I) (Except.ok value)) = none := rfl
-    rw [exitAt_exit, standsNot] at stands
-    cases stands
+  | ok value => exact ⟨fun _ => ⟨value, rfl⟩, fun _ => rfl⟩
   | error which =>
-    constructor
-    · intro kept same
-      have stands := congrArg exitAt same
-      simp only [orEnd, exitAt_exit, Option.some.injEq] at stands
-      subst stands
-      simp [notRejected, verdict] at kept
-    · intro apart
-      cases which with
-      | reject => exact absurd rfl apart
-      | stop => rfl
-      | fault => rfl
+    refine ⟨fun accepted => ?_, fun ⟨value, same⟩ => ?_⟩
+    · cases which <;> simp [accepts, verdict] at accepted
+    · have stands := congrArg exitAt same
+      have exits : exitAt (exit which : Process I α) = some which := rfl
+      have returns : exitAt (pure value : Process I α) = none := rfl
+      simp only [orEnd, exits, returns] at stands
+      cases stands
+
+/-- **The run of the line's process at acceptance, with what follows it.** In a world that
+answers a cell of the line as another computation does, from a state that the other's state
+projects to (`answers`), and at a hearing program that asks only `receive` and `coin`: the
+line's process on the bytes of a proof, followed by any process of its result, accepts as often
+as this computation does, from every state. Bytes that are not chunks are no acceptance; the
+hearing is replayed over the chunks at the other computation's cells, with the coins of a block
+drawn from the slots of its seed; no transcript is no acceptance; and at a transcript the
+decision and what follows run in the world, from the state that the replay leaves projected.
+
+Nothing is asked of how the hearing program, the decision or what follows end, and the decision
+and what follows may perform operations: they are answered by the world, after the line's. A
+stop of any of them is no acceptance, on both sides. -/
+theorem lineProcess_accepts (model : Model v)
+    (admitted : admits v (hash width capacity) [] [] = true) {Other α : Type}
+    (project : Other → Execution.State model.services) (profile : Nat) (root input : List UInt8)
+    (hearing : Process model.interpretation (Val model.interpretation.carrier))
+    (decision : Val model.interpretation.carrier →
+      Process model.interpretation (Val model.interpretation.carrier))
+    (rest : Val model.interpretation.carrier → Process model.interpretation α)
+    (other : List (List UInt8) → StateT Other ProbComp (Seed width capacity))
+    (answers : ∀ before state,
+      (Execution.run model.services
+        (lineCell model.interpretation admitted root input before)).run (project state) =
+      (fun answer => (Except.ok answer.1, project answer.2)) <$> (other before).run state)
+    (only : Effects.Only [Core.coin.key, Core.receive.key] hearing)
+    (proof : List UInt8) (state : Other) :
+    (accepts <$> Execution.run model.services
+        (lineProcess model.interpretation profile admitted root input hearing decision proof >>=
+          rest)).run' (project state) =
+      match chunkFrames.parse proof with
+      | none => pure false
+      | some heard =>
+        (replay (lineDraw model.interpretation width capacity) other
+          (hearingOfBy model.interpretation (chunkReader model.interpretation profile) hearing)
+          [] heard).run state >>=
+          fun answer =>
+            match answer.1 with
+            | none => pure false
+            | some read =>
+              (accepts <$> Execution.run model.services (decision read.2 >>= rest)).run'
+                (project answer.2) := by
+  classical
+  refine (Execution.run'_rejecting model.services _ (project state)).symm.trans ?_
+  rw [rejecting_bind, lineProcess_stream profile _ _ _ _ _ only, ← rejecting_bind]
+  refine (Execution.run'_rejecting model.services _ (project state)).trans ?_
+  rw [isChunked_eq]
+  cases parsed : chunkFrames.parse proof with
+  | none =>
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false, exit_bind, Execution.run_exit]
+    rfl
+  | some heard =>
+    simp only [Option.isSome_some, ite_true, bind_assoc]
+    rw [← chunkFrames.write_of_parse parsed,
+      (stream_write chunkFrames (lineDraw model.interpretation width capacity)
+        (lineCell model.interpretation admitted _ _) _).1 [] heard,
+      Execution.run_bind]
+    have replayed := run_replay project
+      (lineCell model.interpretation admitted root input) other answers
+      (lineDraw model.interpretation width capacity)
+      (hearingOfBy model.interpretation (chunkReader model.interpretation profile) hearing)
+      [] heard state
+    erw [StateT.run'_eq, StateT.run_map, StateT.run_bind, replayed, bind_map_left]
+    simp only [map_eq_bind_pure_comp, bind_assoc]
+    refine bind_congr (m := ProbComp) fun answer => ?_
+    rcases answer with ⟨_ | ⟨path, transcript⟩, after⟩
+    · simp only [streamEnd, exit_bind, Execution.run_exit, Function.comp_apply]
+      rfl
+    · simp only [streamEnd, pure_bind, Function.comp_apply]
+      erw [StateT.run'_eq, StateT.run_bind]
+      simp only [StateT.run_pure, map_bind, map_pure, Function.comp_apply]
+
+/-- **The run of the wrapper of the line at acceptance, with the decision as what follows**: on
+a tag, a claim and the bytes of a proof, the wrapper accepts as the line's process does
+(`lineProcess_accepts`, with nothing after it): the hearing replayed over the chunks at the
+other computation's cells, and at a transcript the decision of the claim and the transcript run
+in the world, from the state that the replay leaves projected. The decision may perform
+operations, and nothing is asked of how the two programs end. -/
+theorem lineInstance_accepts (model : Model v)
+    (install : LineInstallation model.interpretation width capacity) {Other : Type}
+    (project : Other → Execution.State model.services) (root : ByteArray) (profile : Nat)
+    (hearing decision : Resolved) (naturals : List Nat)
+    (claimType transcriptType outputType : Ty) (queries : List OperationKey) (claim : GroundTy)
+    (typed : claim = claimType.eval naturals [] [])
+    (given : ElAll model.interpretation.carrier [.bytes, claim, .bytes])
+    (other : List (List UInt8) → StateT Other ProbComp (Seed width capacity))
+    (answers : ∀ before state,
+      (Execution.run model.services (lineCell model.interpretation install.admitted
+        root.data.toList (lineInput model.interpretation profile naturals claim given.1 given.2.1)
+        before)).run (project state) =
+      (fun answer => (Except.ok answer.1, project answer.2)) <$> (other before).run state)
+    (only : Effects.Only [Core.coin.key, Core.receive.key]
+      (meaning model.interpretation hearing naturals
+        [encode model.interpretation.carrier claim given.2.1]))
+    (state : Other) :
+    (accepts <$> model.runs (lineInstance root profile width capacity hearing decision
+        naturals.length [claimType, transcriptType, outputType] queries) naturals
+        (encodeAll model.interpretation.carrier _ given)).run' (project state) =
+      match chunkFrames.parse given.2.2.1.data.toList with
+      | none => pure false
+      | some heard =>
+        (replay (lineDraw model.interpretation width capacity) other
+          (hearingOfBy model.interpretation (chunkReader model.interpretation profile)
+            (meaning model.interpretation hearing naturals
+              [encode model.interpretation.carrier claim given.2.1])) [] heard).run state >>=
+          fun answer =>
+            match answer.1 with
+            | none => pure false
+            | some read =>
+              (accepts <$> Execution.run model.services
+                (meaning model.interpretation decision naturals
+                  [encode model.interpretation.carrier claim given.2.1, read.2])).run'
+                (project answer.2) := by
+  rw [lineInstance_world model install root profile hearing decision naturals claimType
+      transcriptType outputType queries claim typed given]
+  have framed := lineProcess_accepts model install.admitted project profile root.data.toList
+    (lineInput model.interpretation profile naturals claim given.1 given.2.1)
+    (meaning model.interpretation hearing naturals
+      [encode model.interpretation.carrier claim given.2.1])
+    (fun transcript => meaning model.interpretation decision naturals
+      [encode model.interpretation.carrier claim given.2.1, transcript])
+    pure other answers only given.2.2.1.data.toList state
+  simp only [bind_pure] at framed
+  exact framed
 
 /-- The run of the wrapper of the line is the acceptance of the line: on a tag, a claim and
-the bytes of a proof, against the random function of the hash, the verifier in code does not
-reject exactly as the line of the two programs heard over chunks accepts the tag with the claim,
-with the coins of a block drawn from the slots of the seed at the cell of the root, the input
-and the chunks heard before the block. The two are equal as computations, from every state of
-the random function.
+the bytes of a proof, against the random function of the hash, the verifier in code accepts
+exactly as the line of the two programs heard over chunks accepts the tag with the claim, with
+the coins of a block drawn from the slots of the seed at the cell of the root, the input and the
+chunks heard before the block. The two are equal as computations, from every state of the random
+function.
 
-It follows from the wrapper's equation (`lineInstance_world`), the fusion of the reader with
-the stream of the hearing (`Demonstrandum.reader_stream`), the stream on frames as the replay
-(`stream_write`), and the world's answer to a cell (`LineTable.answers`). The hearing program
-asks only `receive` and `coin`, and ends with a verdict on every path: where it stopped, the code
-would stop, which is no rejection, and the strict hearing of the line rejects; this is where the
-strict reading needs it. The decision asks nothing. -/
+It is the wrapper's run at acceptance (`lineInstance_accepts`) at the world's answer to a cell
+(`LineTable.answers`) and a decision that asks nothing. The hearing program asks only `receive`
+and `coin`; nothing is asked of how it ends. -/
 theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (table : LineTable a) [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (ratio : ENNReal)
@@ -396,16 +505,13 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
       (meaning a.model.interpretation hearing naturals
         [encode a.model.interpretation.carrier claim stated]))
-    (total : ∀ stated, EndsByVerdict
-      (meaning a.model.interpretation hearing naturals
-        [encode a.model.interpretation.carrier claim stated]))
     (decides : ∀ stated transcript,
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         meaning a.model.interpretation decision naturals
           [encode a.model.interpretation.carrier claim stated, transcript] = orEnd outcome)
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
-    (notRejected <$> a.model.runs
+    (accepts <$> a.model.runs
         (lineEntry purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] []) naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
@@ -419,61 +525,40 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
           profile naturals claim)
         (taggedRead a.model.interpretation claim given) cache := by
   classical
-  have process := lineInstance_world a.model table.installation
-    (lineRoot purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] [])
-    profile hearing decision naturals claimType transcriptType outputType [] claim typed given
   rw [show lineEntry purpose profile width capacity hearing decision naturals.length
       [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose profile
         width capacity hearing decision naturals.length [claimType, transcriptType, outputType] [])
         profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] [] from rfl, process,
-    lineProcess_stream profile _ _ _ _ _ (only given.2.1) (total given.2.1), table.guard]
-  simp only [lineAccepts, taggedRead]
-  cases parsed : chunkFrames.parse given.2.2.1.data.toList with
-  | none =>
-    simp only [Option.isSome_none, Bool.false_eq_true, ite_false, Execution.run_exit]
-    rfl
-  | some heard =>
-    simp only [Option.isSome_some, ite_true]
-    rw [← chunkFrames.write_of_parse parsed,
-      (stream_write chunkFrames (lineDraw a.model.interpretation width capacity)
-        (lineCell a.model.interpretation table.installation.admitted _ _) _).1 [] heard,
-      Execution.run_bind]
-    have replayed := run_replay (a.state)
-      (lineCell a.model.interpretation table.installation.admitted
-        (lineRoot purpose profile width capacity hearing decision naturals.length
-          [claimType, transcriptType, outputType] []).data.toList
-        (lineInput a.model.interpretation profile naturals claim given.1 given.2.1))
+        [claimType, transcriptType, outputType] [] from rfl,
+    lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
+      claimType transcriptType outputType [] claim typed given
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
         ⟨(addressCell (lineRoot purpose profile width capacity hearing decision
           naturals.length [claimType, transcriptType, outputType] []).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)
           before).toArray⟩)
-      (fun before state => table.answers _ _ before state)
-      (lineDraw a.model.interpretation width capacity)
-      (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
-        (meaning a.model.interpretation hearing naturals
-          [encode a.model.interpretation.carrier claim given.2.1])) [] heard cache
-    erw [StateT.run'_eq, StateT.run_map, StateT.run_bind, replayed, bind_map_left]
-    simp only [map_eq_bind_pure_comp, bind_assoc]
+      (fun before state => table.answers _ _ before state) (only given.2.1) cache]
+  simp only [lineAccepts, taggedRead]
+  cases parsed : chunkFrames.parse given.2.2.1.data.toList with
+  | none => rfl
+  | some heard =>
+    simp only
+    rw [map_eq_bind_pure_comp]
     refine bind_congr (m := ProbComp) fun answer => ?_
     rcases answer with ⟨_ | ⟨path, transcript⟩, state⟩
-    · simp only [streamEnd, exit_bind, Execution.run_exit, Function.comp_apply]
-      rfl
+    · rfl
     · obtain ⟨outcome, decided⟩ := decides given.2.1 transcript
       have runs : Execution.run a.model.services
           (orEnd outcome : Process a.model.interpretation _) = pure outcome := by
         cases outcome <;> simp [orEnd]
-      simp only [streamEnd, pure_bind, decided, runs, Function.comp_apply, Interaction.comap,
-        chunkInteraction]
+      simp only [decided, runs, Function.comp_apply, Interaction.comap, chunkInteraction]
       exact congrArg (pure : Bool → ProbComp Bool)
-        (Bool.eq_iff_iff.mpr ((notRejected_iff outcome).trans decide_eq_true_iff.symm))
+        (Bool.eq_iff_iff.mpr ((accepts_iff outcome).trans decide_eq_true_iff.symm))
 
 /-- The goal of soundness of a scheme deployed over the line (`LineDeployed`, the facts of data
 of the scheme at the table), from a round-by-round record of the two programs that projection
-gives of its claim's stage, heard over universal values, where the hearing program ends with a
-verdict on every path and the claim is written injectively.
+gives of its claim's stage, heard over universal values, where the claim is written
+injectively.
 
 The record is of the claim; the line's claim is the tag with the claim, and the record is
 carried to it through the second projection. The error of the goal is at least the charge of
@@ -489,9 +574,6 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     {hearing decision : Resolved} {claim witness : GroundTy}
     (line : LineDeployed a scheme purpose profile stage hearing decision claim witness)
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
-    (total : ∀ stated, EndsByVerdict
-      (meaning a.model.interpretation hearing scheme.naturals
-        [encode a.model.interpretation.carrier claim stated]))
     (valid : El a.model.interpretation.carrier claim → Prop)
     {error : El a.model.interpretation.carrier claim →
       Path (Val a.model.interpretation.carrier) (CoinTypeOf v)
@@ -542,7 +624,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (slotRatio width ^ capacity) (slotDrawing a.model.interpretation width capacity).within
     purpose profile hearing decision scheme.naturals stage.source.signature.claim
     stage.source.signature.transcript stage.source.signature.output
-    claim line.typed (fun stated => line.only _ _ _) total (fun stated transcript =>
+    claim line.typed (fun stated => line.only _ _ _) (fun stated transcript =>
       line.decides _ _ _) given cache
 
 end

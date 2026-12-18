@@ -58,6 +58,27 @@ variable {answers : QueryImpl (Asks I) Id} {α β : Type}
     answeredBy I answers (exit which : Process I α) = none := by
   simp [answeredBy]
 
+/-- Read as deciding, with what it asks answered, a value or an end is its value, and nothing
+at an end. -/
+theorem answeredBy_orEnd (outcome : Except Ending α) :
+    answeredBy I answers (orEnd outcome : Process I α) = outcome.toOption := by
+  cases outcome with
+  | ok value => exact answeredBy_pure value
+  | error which => exact answeredBy_exit which
+
+/-- **A decision that performs nothing returns the value that it gives**, read as deciding with
+what it asks answered: where the reading gives a value, the process is that value. The other way
+is `answeredBy_pure`. -/
+theorem returns_of_answeredBy {process : Process I α} (only : Effects.Only [] process)
+    {value : α} (gives : answeredBy I answers process = some value) : process = pure value := by
+  obtain ⟨outcome, rfl⟩ := Effects.orEnd_of_only only
+  rw [answeredBy_orEnd] at gives
+  cases outcome with
+  | ok found =>
+    cases gives
+    rfl
+  | error which => cases gives
+
 theorem answeredBy_bind (process : Process I α) (next : α → Process I β) :
     answeredBy I answers (process >>= next) =
       (answeredBy I answers process).bind fun value => answeredBy I answers (next value) := by

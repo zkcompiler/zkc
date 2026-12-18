@@ -93,7 +93,6 @@ import Demonstrandum.Source.Follows.Steps
 import Demonstrandum.Source.Follows.Call
 import Demonstrandum.Source.Follows.Loop
 import Demonstrandum.Source.Follows.CallLoop
-import Demonstrandum.Source.Total
 import Demonstrandum.Source.Meaning
 import Demonstrandum.Source.Program.Scope
 import Demonstrandum.Source.Program.Means
@@ -155,6 +154,7 @@ import Demonstrandum.Theory.StateRestoration.TableRuns
 import Demonstrandum.Bridge.World.Worlds
 import Demonstrandum.Bridge.World.Store
 import Demonstrandum.Bridge.Program.Verdict
+import Demonstrandum.Bridge.Program.Rejecting
 import Demonstrandum.Bridge.World.Simulates
 import Demonstrandum.Bridge.Line.Address
 import Demonstrandum.Bridge.Line.LineReader
