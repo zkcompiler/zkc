@@ -186,6 +186,10 @@ import Demonstrandum.Semantics.Checked.HandleProcesses
 import Demonstrandum.Semantics.Checked.HandleOrigin
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Binders.Run
+import Demonstrandum.Semantics.Binders.Related
+import Demonstrandum.Semantics.Binders.Adequate
+import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Packing
 import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.JointRun
@@ -247,6 +251,7 @@ import Quod.Description.RoleMap
 import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Selection
+import Quod.Datum.Binders
 import Quod.Datum.Scheme
 import Quod.Datum.Size
 import Quod.Datum.Ty

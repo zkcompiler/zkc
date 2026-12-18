@@ -33,6 +33,32 @@ example : ({ pathCheck 0 1 with
     signature := { (pathCheck 0 1).signature with
       interface := ⟨[(leafHash 1).key], []⟩ } } : Def).check ≠ .ok () := by decide +kernel
 
+-- The body of the check, written with binders, is this code at positions: the position of
+-- the opening is the ninth value back in a round of the climb, and the root the tenth at the
+-- comparison.
+example : (pathCheck 0 1).body = .mk [
+    .compute .nat (.project 0 0),
+    .compute .nat (.natural (.parameter 0)),
+    .compute .bool (.function inside.key noStatics [1, 0]),
+    .branch .bool .boolean 0 [
+      .mk [.compute .bool (.boolean false)] 0,
+      .mk [
+        .compute leafType (.project 3 1),
+        .compute (siblingsType 1 depthSize) (.project 4 2),
+        .compute .bytes (.function Core.formatWrite.key ⟨[.literal 0], [leafType]⟩ [1]),
+        .op (digest 1) (leafHash 1).key noStatics [0],
+        .loop (.tuple [digest 1, .sequence Core.unit depthSize]) depthSize (digest 1) 0
+          [2] Core.unit (.mk [
+            .compute .nat (.natural (.index 0)),
+            .compute .bool (.function bit.key noStatics [9, 0]),
+            .branch (digest 1) .boolean 0 [
+              .mk [.op (digest 1) (nodeHash 1).key noStatics [2, 3]] 0,
+              .mk [.op (digest 1) (nodeHash 1).key noStatics [3, 2]] 0],
+            .compute Core.unit (.tuple []),
+            .compute (climbItem 1) (.tuple [1, 0])] 0),
+        .compute (digest 1) (.project 0 0),
+        .compute .bool (.function (same 1).key noStatics [0, 10])] 0]] 0 := rfl
+
 -- Refused: a round that asks the hash of a node at one child.
 example : ({ pathCheck 0 1 with
     body := .mk [

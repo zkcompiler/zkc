@@ -6,6 +6,7 @@ public import Demonstrandum.Theory.Provider.Tree
 public import Demonstrandum.Semantics.Value
 public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Branch
+public import Demonstrandum.Semantics.Binders.Rules
 public import Demonstrandum.Bridge.Units
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
@@ -28,9 +29,13 @@ digest is the sequence of its bytes.
 
 The proof reads the theory's path, at a position below two to the number of siblings, as a
 climb from the leaf, one level at a time, the level's bit ordering the node's sides
-(`pathRoot_reverse`); a round of the check's loop is one level (`climbRound_step`); and a loop
-whose every round climbs one level is the climb, by the loop law of the interpreter
-(`Demonstrandum.rounds_eq_mapM`, used in `rounds_climb_bind`).
+(`pathRoot_reverse`). The check's code is written with binders (`pathCode`), and its law is
+proved on the run of that code by the rules of the run: a round of the check's loop is one level
+of the climb (`climbCode_run`), the loop over the siblings is the rounds of that level over
+their list (`Quod.Datum.Binders.Code.run_loop_over`), and those rounds are the climb
+(`roundsOver_climb`). The law at a typed opening (`pathCheck_law`) is the run's, by adequacy of
+the code; the law at an opening in the universal form (`pathCheck_meaning`) is that law at the
+opening written.
 -/
 
 namespace QuodLibrary.Tree
@@ -257,14 +262,6 @@ theorem TreeInstallation.ofLibrary {v : Vocabulary} {width : Nat} (library : Lib
     · rename_i apart
       exact absurd rfl apart
 
-private theorem except_bind_ok {ε α β : Type} (a : α) (f : α → Except ε β) :
-    (Except.ok a >>= f) = f a := rfl
-
-private theorem except_pure_ok {ε α : Type} (a : α) : (pure a : Except ε α) = .ok a := rfl
-
-private theorem except_map_ok {ε α β : Type} (a : α) (f : α → β) :
-    (f <$> (Except.ok a : Except ε α)) = Except.ok (f a) := rfl
-
 /-! ## The steps of the check -/
 
 section Steps
@@ -303,112 +300,149 @@ theorem ofValues_node (left right : El I.carrier (digestType width)) :
   erw [decoded]
   rfl
 
-/-- One round of the climb: the node of the digest computed and the sibling, in the order that
-the bit of the position at the round's level says, and the digest it gives with no item. -/
-theorem climbRound_step (environment : Environment I) (naturals : List Nat) (done after : Nat)
-    (computed sibling : El I.carrier (digestType width))
-    (first second third fourth fifth sixth : Val I.carrier) (position : Nat)
-    (tail : List (Val I.carrier)) :
-    evalBody I environment naturals (climbRound width) [done, after]
-        (encode I.carrier _ computed :: encode I.carrier _ sibling :: first ::
-          second :: third :: fourth :: fifth :: sixth :: .nat position :: tail) =
-      (if position.testBit done then perform (nodeAt I install.nodeAdmitted sibling computed)
-      else perform (nodeAt I install.nodeAdmitted computed sibling)) >>=
-        fun reply => pure (.tuple [encode I.carrier _ reply, .tuple []]) := by
-  simp only [climbRound, evalBody_mk, evalStatements_cons, evalStatement_compute,
-    evalExpression, strict, NatExpr.eval?, List.getElem?_cons_zero, List.getElem?_cons_succ,
-    orEnd, pure_bind, noStatics, List.mapM_nil, valuesAt, inScope, except_bind_ok,
-    List.map_nil, except_map_ok, install.bit]
-  rw [evalStatement_branch_boolean I environment naturals _ 0 _ _ _ (position.testBit done) rfl]
-  cases position.testBit done <;>
-    simp only [evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons, evalStatement_op,
-      evalOperation, Bool.false_eq_true, ↓reduceIte, List.mapM_nil, valuesAt,
-      List.getElem?_cons_zero, List.getElem?_cons_succ, inScope, except_bind_ok, List.map_nil,
-      ofValues_node install, evalStatements_nil, orEnd, bind_assoc, pure_bind] <;>
-    exact (bind_map_left _ _ _).trans rfl
+/-- One level of the climb: the node of the digest computed and the sibling, in the order that
+the bit of the position at the level says. -/
+def climbStep (nodeAdmitted : admits v (nodeHash width) [] [] = true) (position level : Nat)
+    (sibling computed : El I.carrier (digestType width)) :
+    Process I (El I.carrier (digestType width) × Unit) :=
+  (if position.testBit level then perform (nodeAt I nodeAdmitted sibling computed)
+    else perform (nodeAt I nodeAdmitted computed sibling)) >>= fun reply => pure (reply, ())
 
-/-- The rounds of a loop that climbs, from a round on, in order, are the climb from that
-level, its digests written in the universal form. -/
-theorem rounds_climb (siblings : List (El I.carrier (digestType width))) (position : Nat)
-    (body : Nat → Val I.carrier → Process I (Val I.carrier × Val I.carrier))
-    (step : ∀ round (below : round < siblings.length) computed,
-      body round (encode I.carrier _ computed) =
-        (if position.testBit round then
-          perform (nodeAt I install.nodeAdmitted siblings[round] computed)
-        else perform (nodeAt I install.nodeAdmitted computed siblings[round])) >>=
-          fun reply => pure (encode I.carrier _ reply, .tuple [])) :
-    ∀ (count start : Nat) (computed : El I.carrier (digestType width)),
-      start + count = siblings.length →
-      Prod.snd <$> ((List.range' start count).mapM fun round =>
-          (StateT.mk fun state => Prod.swap <$> body round state :
-            StateT (Val I.carrier) (Process I) (Val I.carrier))).run
-          (encode I.carrier _ computed) =
-        encode I.carrier _ <$> simulateQ (treeAnswer I install.leafAdmitted install.nodeAdmitted)
-          (climb position start (siblings.drop start) computed) := by
-  intro count
-  induction count with
-  | zero =>
-    intro start computed ended
-    rw [show siblings.drop start = [] from List.drop_eq_nil_of_le (by omega)]
-    simp [climb]
-  | succ count ih =>
-    intro start computed ended
-    have below : start < siblings.length := by omega
-    rw [List.drop_eq_getElem_cons below, List.range'_succ, List.mapM_cons]
-    simp only [StateT.run_bind, StateT.run_mk, map_bind, bind_assoc,
-      step start below computed, climb, simulateQ_bind]
-    simp only [map_pure, pure_bind, StateT.run_pure, Prod.swap]
-    cases position.testBit start <;>
+/-- **The rounds of the levels of the climb over the siblings are the climb**, under the unit's
+operations. -/
+theorem roundsOver_climb (position : Nat) (siblings : List (El I.carrier (digestType width))) :
+    ∀ (level : Nat) (computed : El I.carrier (digestType width)),
+      Prod.fst <$> roundsOver (climbStep install.nodeAdmitted position) level siblings
+          computed =
+        simulateQ (treeAnswer I install.leafAdmitted install.nodeAdmitted)
+          (climb position level siblings computed) := by
+  induction siblings with
+  | nil =>
+    intro level computed
+    simp [roundsOver, climb]
+  | cons sibling rest ih =>
+    intro level computed
+    simp only [roundsOver, climb, climbStep, simulateQ_bind, map_bind, bind_assoc, pure_bind,
+      Functor.map_map]
+    cases position.testBit level <;>
       simp only [Bool.false_eq_true, ↓reduceIte, hashNode, simulateQ_spec_query] <;>
       refine bind_congr fun reply => ?_ <;>
-      rw [← ih (start + 1) reply (by omega)] <;>
-      exact (bind_pure_comp Prod.snd _).trans rfl
+      exact ih _ _
 
-/-- **A loop that climbs is the climb**: a loop over the siblings whose every round climbs one
-level, from the digest of the leaf, followed by what reads its last digest, is the climb from
-the leaf followed by the same on the climb's digest. -/
-theorem rounds_climb_bind {β : Type} (siblings : List (El I.carrier (digestType width)))
-    (position : Nat) (leafDigest : El I.carrier (digestType width))
-    (round : Fin siblings.length → Val I.carrier → Process I (Val I.carrier × Val I.carrier))
-    (step : ∀ (index : Fin siblings.length) computed,
-      round index (encode I.carrier _ computed) =
-        (if position.testBit index.val then
-          perform (nodeAt I install.nodeAdmitted siblings[index] computed)
-        else perform (nodeAt I install.nodeAdmitted computed siblings[index])) >>=
-          fun reply => pure (encode I.carrier _ reply, .tuple []))
-    (next : Val I.carrier → Process I β) :
-    (rounds siblings.length (ι := fun _ => Val I.carrier) round (encode I.carrier _ leafDigest) >>=
-        fun result => next result.1) =
-      simulateQ (treeAnswer I install.leafAdmitted install.nodeAdmitted)
-          (climb position 0 siblings leafDigest) >>= fun computed =>
-        next (encode I.carrier _ computed) := by
-  let body : Nat → Val I.carrier → Process I (Val I.carrier × Val I.carrier) :=
-    fun index carried =>
-      if within : index < siblings.length then round ⟨index, within⟩ carried else exit .fault
-  have rounded : round = fun index carried => body index.val carried := by
-    funext index carried
-    simp [body, index.isLt]
-  have ordered :=
-    rounds_eq_mapM (m := Process I) siblings.length body (encode I.carrier _ leafDigest)
-  have climbed := rounds_climb install siblings position body
-    (fun index below computed => by simpa [body, below] using step ⟨index, below⟩ computed)
-    siblings.length 0 leafDigest (by omega)
-  rw [List.drop_zero] at climbed
-  have first : Prod.fst <$> rounds siblings.length (ι := fun _ => Val I.carrier) round
-      (encode I.carrier _ leafDigest) =
-      encode I.carrier _ <$> simulateQ (treeAnswer I install.leafAdmitted install.nodeAdmitted)
-        (climb position 0 siblings leafDigest) := by
-    rw [← climbed, rounded]
-    calc Prod.fst <$> rounds siblings.length (ι := fun _ => Val I.carrier)
-          (fun index carried => body index.val carried) (encode I.carrier _ leafDigest)
-        = Prod.fst <$> ((fun result => (result.1, List.ofFn result.2)) <$>
-            rounds siblings.length (ι := fun _ => Val I.carrier)
-              (fun index carried => body index.val carried) (encode I.carrier _ leafDigest)) := by
-          rw [Functor.map_map]
-      _ = _ := by rw [ordered, Functor.map_map]; rfl
-  rw [← bind_map_left Prod.fst, first, bind_map_left]
+/-- One round of the climb, from its code: the level of the climb at the round, and the digest
+it gives with no item. -/
+theorem climbCode_run (environment : Environment I) (naturals : List Nat)
+    (position level after : Nat) (indices : List Nat)
+    (computed sibling : El I.carrier (digestType width)) :
+    (climbCode width (.nat position) (encode I.carrier _ computed)
+        (encode I.carrier _ sibling)).run I environment naturals (level :: after :: indices) =
+      climbStep install.nodeAdmitted position level sibling computed >>= fun result =>
+        pure (.tuple [encode I.carrier (digestType width) result.1, Val.tuple []]) := by
+  unfold climbCode climbStep
+  simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Code.run_op,
+    Binders.Code.run_branch, Binders.Expression.value, orEnd, List.mapM_nil, List.map_nil,
+    exceptBind_ok, except_pure_ok, except_map_ok, pure_bind, bind_pure,
+    strict_index naturals (level :: after :: indices) 0 level rfl, noStatics,
+    install.bit]
+  cases position.testBit level <;>
+    simp only [Bool.false_eq_true, ↓reduceIte,
+      Binders.performAt_noStatics environment naturals _ _ _ _ (ofValues_node install _ _),
+      bind_assoc, bind_map_left, pure_bind] <;>
+    rfl
 
 end Steps
+
+/-! ## An opening, typed -/
+
+/-- The ground type of an opening at a type of leaf and a depth: the position, the leaf and the
+siblings from the leaf up. -/
+abbrev openingGround (width : Nat) (leaf : GroundTy) (depth : Nat) : GroundTy :=
+  .tuple [.nat, leaf, .sequence depth fun _ => digestType width]
+
+section Opening
+
+variable {v : Vocabulary} {I : Interpretation v} {width : Nat} {leaf : GroundTy} {depth : Nat}
+
+/-- The position of an opening. -/
+def positionOf (opening : El I.carrier (openingGround width leaf depth)) : Nat :=
+  natOf (firstOf (itemsOf opening))
+
+/-- The leaf of an opening. -/
+def leafOf (opening : El I.carrier (openingGround width leaf depth)) : El I.carrier leaf :=
+  firstOf (restOf (itemsOf opening))
+
+/-- The siblings of an opening, from the leaf up. -/
+def siblingsOf (opening : El I.carrier (openingGround width leaf depth)) :
+    El I.carrier (.sequence depth fun _ => digestType width) :=
+  firstOf (restOf (restOf (itemsOf opening)))
+
+/-- The depth at the check's one natural. -/
+theorem depthSize_sized (depth : Nat) (indices : List Nat) :
+    sized [depth] indices depthSize = .ok depth := by
+  simp [sized_eq, depthSize, Size.wellScoped_parameter, Size.eval_parameter]
+
+variable (install : TreeInstallation I width) (environment : Environment I)
+include install
+
+/-- **The run of the code of the check of a path**, at a typed root and a typed opening of the
+check's depth, where the environment's one family is the opening's type of leaf at no argument,
+is what the theory's path gives. The loop is read by its rule, the operations by the unit's
+operations at their values. -/
+theorem pathCode_run (profile : Nat) (indices : List Nat)
+    (opening : El I.carrier (openingGround width leaf depth))
+    (root : El I.carrier (digestType width))
+    (families : environment.families.getD 0 (fun _ => .tuple []) [] = leaf) :
+    (pathCode profile width (encode I.carrier (digestType width) root)
+        (encode I.carrier (openingGround width leaf depth) opening)).run I environment [depth]
+        indices =
+      pathTheory I install.leafAdmitted install.nodeAdmitted profile depth leaf (leafOf opening)
+        (positionOf opening) (List.ofFn (itemAt (siblingsOf opening))) root := by
+  unfold pathCode pathTheory positionOf
+  simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Code.run_op,
+    Binders.Code.run_branch, Binders.Expression.value, Binders.projectAt, inScope, orEnd,
+    List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons, sized_literal, except_bind_ok,
+    exceptBind_ok, except_pure_ok, except_map_ok, pure_bind, bind_pure, List.getElem?_cons_zero,
+    List.getElem?_cons_succ, encode_nat, encode_tuple, encodeAll_cons, encodeAll_nil,
+    strict_parameter [depth] indices 0 depth rfl, noStatics, install.inside]
+  by_cases within : natOf (firstOf (itemsOf opening)) < 2 ^ depth
+  · simp only [pure_bind, within, decide_true, ↓reduceIte, leafType,
+      apply_formatWrite_parameter I profile [depth] environment.families indices 0 leaf families,
+      Binders.performAt_noStatics environment [depth] _ _ _ _ (ofValues_leaf install _),
+      bind_map_left]
+    rw [pathRoot_reverse _ _ _ (by rw [List.length_ofFn]; exact within), simulateQ_bind]
+    simp only [hashLeaf, simulateQ_spec_query, map_bind]
+    refine bind_congr fun (reply : El I.carrier (digestType width)) => ?_
+    refine (Binders.Code.run_loop_over environment [depth] (encode I.carrier (digestType width))
+      (fun _ : Unit => Val.tuple []) _ _ _ _ _ _ indices depth (depthSize_sized depth indices)
+      (siblingsOf opening) (climbStep install.nodeAdmitted (natOf (firstOf (itemsOf opening))))
+      (fun round carried => by
+        simp only [Binders.Round.run_item, Binders.Round.run_code]
+        exact climbCode_run install environment [depth] _ round.val _ indices carried _)
+      reply).trans ?_
+    rw [← roundsOver_climb install]
+    simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Expression.value,
+      Binders.projectAt, inScope, orEnd, List.mapM_nil, List.map_nil, exceptBind_ok, except_pure_ok,
+      pure_bind, bind_pure, List.getElem?_cons_zero, install.same]
+    simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
+  · simp only [within, decide_false, ↓reduceIte]
+    rfl
+
+/-- **The law of the check of a path at a typed opening**: the interpreter at the check's body
+is what the theory's path gives, by adequacy of the code. -/
+theorem pathCheck_law (profile : Nat) (indices : List Nat)
+    (opening : El I.carrier (openingGround width leaf depth))
+    (root : El I.carrier (digestType width))
+    (families : environment.families.getD 0 (fun _ => .tuple []) [] = leaf) :
+    evalBody I environment [depth] (pathCheck profile width).body indices
+        [encode I.carrier _ opening, encode I.carrier _ root] =
+      pathTheory I install.leafAdmitted install.nodeAdmitted profile depth leaf (leafOf opening)
+        (positionOf opening) (List.ofFn (itemAt (siblingsOf opening))) root :=
+  (Binders.Code.adequate_body I environment [depth]
+    (values := [encode I.carrier _ opening, encode I.carrier _ root])
+    (by repeat (first | intro _ | exact rfl | constructor)) indices).trans
+    (pathCode_run install environment profile indices opening root families)
+
+end Opening
 
 /-- **The law of the check of a path.** At an installation of the tree's unit, at a type of
 leaf, a root and an opening whose siblings are as many as the depth, the meaning of the check of
@@ -434,49 +468,21 @@ theorem pathCheck_meaning {v : Vocabulary} {I : Interpretation v} {width : Nat}
         (pathCheck profile width).signature.parameters.length) = true := by
     simp [pathCheck, install.holds]
   simp only [cond, ↓reduceIte]
-  simp only [pathCheck, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
-    strict, NatExpr.eval?, List.reverse_cons, List.reverse_nil, List.nil_append,
-    List.cons_append, List.getElem?_cons_zero, List.getElem?_cons_succ, openingValue, inScope,
-    orEnd, pure_bind, noStatics, List.mapM_nil, valuesAt, except_bind_ok, except_map_ok,
-    List.map_nil, install.inside]
-  rw [evalStatement_branch_boolean I _ _ _ 0 _ _ _ (decide (position < 2 ^ siblings.length)) rfl]
-  unfold pathTheory
-  by_cases inside : position < 2 ^ siblings.length
-  · simp only [inside, decide_true, ↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk,
-      evalStatements_cons, evalStatement_compute, evalExpression, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, inScope, orEnd, pure_bind, except_bind_ok, List.mapM_nil,
-      valuesAt, List.map_cons, List.map_nil, List.mapM_cons, sized_literal, evalStatements_nil]
-    have written := I.apply_formatWrite profile
-      (Ty.family [siblings.length] [Ty.family [] [] [] leaf] [] leafType) value
-    rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family [siblings.length]
-        [Ty.family [] [] [] leaf] [] leafType]⟩ [encode I.carrier (Ty.eval [] [] [] leaf) value] =
-          _ from written]
-    have sizedDepth : sized [siblings.length] [] depthSize = .ok siblings.length := by
-      simp [sized_eq, depthSize, Size.wellScoped_parameter, Size.eval_parameter]
-    simp only [except_bind_ok, pure_bind, evalStatement_op, evalOperation, List.mapM_nil,
-      valuesAt, List.getElem?_cons_zero, inScope, List.map_nil, ofValues_leaf install,
-      evalStatement_loop, bind_map_left]
-    simp only [loopMeaning, List.getElem?_cons_zero, inScope, sizedDepth, valuesAt,
-      List.getElem?_cons_succ, except_bind_ok, pure_bind, bind_map_left, bind_assoc,
-      except_pure_ok]
-    rw [pathRoot_reverse _ _ _ inside, simulateQ_bind]
-    simp only [hashLeaf, simulateQ_spec_query, map_bind, bind_pure]
-    refine bind_congr fun reply => ?_
-    change (rounds siblings.length _ (encode I.carrier (digestType width) reply) >>= _) = _
-    refine (rounds_climb_bind install siblings position reply _ ?_ fun computed =>
-      orEnd (I.apply (same width).key ⟨[], []⟩ [computed, encode I.carrier _ root])).trans ?_
-    · intro index computed
-      have items : itemsAt [Val.sequence (siblings.map (encode I.carrier _)).toArray] index.val =
-          some [encode I.carrier _ siblings[index.val]] := by
-        simp [itemsAt]
-      simp only [items, List.reverse_singleton, List.cons_append, List.nil_append]
-      rw [climbRound_step install, bind_assoc]
-      simp only [pure_bind]
-      rfl
-    simp only [install.same, orEnd, bind_pure_comp]
-  · simp only [inside, decide_false, Bool.false_eq_true, ↓reduceIte, evalArm_zero, evalBody_mk,
-      evalStatements_cons, evalStatement_compute, evalExpression, evalStatements_nil,
-      List.getElem?_cons_zero, inScope, orEnd, pure_bind]
+  let opening : El I.carrier (openingGround width (leaf.eval [] [] []) siblings.length) :=
+    (position, value, (fun level => siblings[level]), ())
+  have written : openingValue position (encode I.carrier _ value) siblings =
+      encode I.carrier _ opening := by
+    have listed : (List.ofFn fun level : Fin siblings.length =>
+        encode I.carrier (digestType width) siblings[level]) =
+        siblings.map (encode I.carrier _) := by
+      apply List.ext_getElem <;> simp
+    simp only [opening, encode, encodeAll, openingValue, ← List.toArray_ofFn, listed]
+  have listed : List.ofFn (itemAt (siblingsOf opening)) = siblings := by
+    apply List.ext_getElem <;> simp [opening, siblingsOf, itemAt, itemsOf, restOf, firstOf]
+  have law := pathCheck_law install ⟨[Ty.family [] [] [] leaf], [], []⟩ profile [] opening root rfl
+  rw [listed] at law
+  rw [written]
+  exact law
 
 end
 
