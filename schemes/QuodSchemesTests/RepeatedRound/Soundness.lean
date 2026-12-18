@@ -1,9 +1,9 @@
 module
 
 import QuodSchemes.RepeatedRound.Soundness
-import Demonstrandum.Bridge.Assembly
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps

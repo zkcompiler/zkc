@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Bridge.Store
+import Demonstrandum.Bridge.World.Store
 import Demonstrandum.Semantics.Checked.Congruence
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature

@@ -1,8 +1,8 @@
 module
 
 import QuodSchemes.RepeatedRound.Completeness
-import Demonstrandum.Bridge.Assembly
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import DemonstrandumTests.Support.KernelRfl

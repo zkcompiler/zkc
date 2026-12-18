@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Tree.Compiled
-public import Demonstrandum.Bridge.Deployed
+public import Demonstrandum.Bridge.Goal.Deployed
 public import Demonstrandum.Theory.Provider.Extracting
 public import Demonstrandum.Theory.Provider.TreeBound
 

@@ -44,7 +44,7 @@ a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too
 SKELETON: real. The laws that a read of what was written gives the value and the bytes after
 it, and that a read which gives a value has read the bytes of that value and no other, are in
 `Demonstrandum.Semantics.Format`. The bias of a coin reduced from uniform bytes is in
-`Demonstrandum.Bridge.Transport`.
+`Demonstrandum.Bridge.Line.Transport`.
 -/
 
 namespace Demonstrandum

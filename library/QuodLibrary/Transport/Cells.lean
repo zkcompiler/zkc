@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Complete
-import Demonstrandum.Bridge.Restrict
+import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # The cells that an honest run over the line adds

@@ -1,8 +1,8 @@
 module
 
 public import Demonstrandum.Source.Compose
-public import Demonstrandum.Bridge.Total
-public import Demonstrandum.Bridge.Transport
+public import Demonstrandum.Bridge.World.Total
+public import Demonstrandum.Bridge.Line.Transport
 
 /-!
 # Code that cannot stop ends with a verdict

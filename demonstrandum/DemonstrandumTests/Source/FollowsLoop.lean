@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Source.Follows.CallLoop
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.World.Coins
 import DemonstrandumTests.Source.Follows
 
 /-!

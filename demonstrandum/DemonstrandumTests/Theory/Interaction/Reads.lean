@@ -3,7 +3,7 @@ module
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Interaction.Drawing
 import Demonstrandum.Theory.StateRestoration.Bound
-import Demonstrandum.Bridge.Chunks
+import Demonstrandum.Bridge.Line.Chunks
 import DemonstrandumTests.Support.KernelRfl
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 

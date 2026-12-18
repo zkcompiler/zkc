@@ -3,8 +3,8 @@ module
 public import Demonstrandum.Source.Program.View
 public import Demonstrandum.Source.Program.Typed
 public import Demonstrandum.Source.Addresses
-public import Demonstrandum.Bridge.Positions
-public import Demonstrandum.Bridge.Restrict
+public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # The live code of a group means the group's local description

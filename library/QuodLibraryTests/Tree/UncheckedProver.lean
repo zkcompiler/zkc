@@ -2,9 +2,9 @@ module
 
 public import QuodLibrary.Tree.Speaks
 public import QuodLibrary.Tree.Law
-public import Demonstrandum.Bridge.Store
-public import Demonstrandum.Bridge.Coins
-public import Demonstrandum.Bridge.Coverage
+public import Demonstrandum.Bridge.World.Store
+public import Demonstrandum.Bridge.World.Coins
+public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Semantics.Signature
 public import Demonstrandum.Semantics.Steps
 public import DemonstrandumTests.Support.KernelRfl

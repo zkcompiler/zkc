@@ -1,7 +1,7 @@
 module
 
-import Demonstrandum.Bridge.Assembly
-import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Bridge.Goal.Route
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.KernelRfl

@@ -3,8 +3,8 @@ module
 import Demonstrandum.Statement.Registry
 import Quod.Description.Code
 import Quod.Datum.Equality
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Theory.Route.Carried
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Fixed

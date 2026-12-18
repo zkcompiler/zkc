@@ -1,8 +1,8 @@
 module
 
 import QuodSchemes.Schnorr.Spec
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Coverage
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.World.Coverage
 import DemonstrandumTests.Support.Replay
 
 /-!

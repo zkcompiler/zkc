@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Wrapper
-public import Demonstrandum.Bridge.Address
+public import Demonstrandum.Bridge.Line.Address
 
 /-!
 # The root of the wrapper as the root of a public specification

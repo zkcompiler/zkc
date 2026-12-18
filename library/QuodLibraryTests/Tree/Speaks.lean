@@ -2,7 +2,7 @@ module
 
 public import QuodLibraryTests.Tree.Prover
 public import QuodLibrary.Tree.Speaks
-public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.World.Coins
 
 /-! The attacks on the law of the prover's code at the tree provider, each evaluated at the stage
 of `QuodLibraryTests.Tree.Prover` under fixed functions: on the code's side, the proof that the

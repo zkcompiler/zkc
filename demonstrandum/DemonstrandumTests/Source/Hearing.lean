@@ -1,7 +1,7 @@
 module
 
 import Demonstrandum.Source.Heard
-import Demonstrandum.Bridge.Transport
+import Demonstrandum.Bridge.Line.Transport
 import Quod.Description.Demand
 import DemonstrandumTests.Support.Sources
 import DemonstrandumTests.Support.KernelRfl

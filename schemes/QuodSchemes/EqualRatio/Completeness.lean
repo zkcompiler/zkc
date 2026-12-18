@@ -1,8 +1,8 @@
 module
 
-public import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Worlds
-import Demonstrandum.Bridge.Coverage
+public import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.World.Worlds
+import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Theory.Route.Carried
 public import QuodSchemes.EqualRatio.Services
 public import QuodSchemes.EqualRatio.Installation

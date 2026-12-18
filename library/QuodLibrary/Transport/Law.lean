@@ -2,9 +2,9 @@ module
 
 public import QuodLibrary.Transport.Entry
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.LineReader
-public import Demonstrandum.Bridge.Simulates
-public import Demonstrandum.Bridge.Units
+public import Demonstrandum.Bridge.Line.LineReader
+public import Demonstrandum.Bridge.World.Simulates
+public import Demonstrandum.Bridge.World.Units
 public import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
@@ -38,7 +38,7 @@ in order, are on both sides, so under any world the two runs are equal with the 
 state (`lineInstance_world`). Its projections are the verdict, the verdict with the path parsed
 (`lineProcess_stream`, where the hearing program ends with a verdict), and the state.
 
-SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.LineReader` as
+SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as
 its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
 serves both packages.
 -/

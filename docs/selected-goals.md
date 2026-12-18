@@ -131,13 +131,13 @@ an oracle handler as a parameter.
    no witness. So the statement of a goal of
    knowledge gives the statement of a goal of soundness with no constructed
    algorithm and the same reductions and error
-   ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Knowledge.lean)).
+   ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Goal/Knowledge.lean)).
    Four failures stay apart: a malformed
    scheme, a refused request, a model that does not cover, a goal that is
    false. Admission alone is `Admits` and claims no security.
    `Stated.registered` gives the statement over the registry without admission,
    `stated_iff_admits` makes the statement those two together, and
-   [`Assembly.statement_iff`](../demonstrandum/Demonstrandum/Bridge/Assembly.lean)
+   [`Assembly.statement_iff`](../demonstrandum/Demonstrandum/Bridge/World/Assembly.lean)
    reads all the conditions out.
    The equal-ratio [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
    identifies the unique request and model at either position. A refused
@@ -151,7 +151,7 @@ its solver from a player, around a code part of the scheme; the goal states
 strict counts of the runs, the calls and the solver's queries. A part reaches
 the adversary only by runs and the code part only by calls.
 
-The [safety results](../demonstrandum/Demonstrandum/Bridge/Coverage.lean)
+The [safety results](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)
 apply to every submitted value, even an unrelated claim and witness.
 `Model.verifier_safe_of_covered` excludes a fault in the generated verifier
 on any value of its parameters in any starting state, where the verifier
@@ -204,9 +204,9 @@ The player may sample and query the oracle before submitting values.
 Player and code share the same cache. Every challenge request by the player
 uses one unit of `q`, including a cache hit. A private sample uses none.
 
-Two results hold for any valid assembly. [`Assembly.player_cases`](../demonstrandum/Demonstrandum/Bridge/Ownership.lean)
+Two results hold for any valid assembly. [`Assembly.player_cases`](../demonstrandum/Demonstrandum/Bridge/World/Ownership.lean)
 classifies a public request as a private sample or a request charged to
-exactly one service. [`Assembly.player_run`](../demonstrandum/Demonstrandum/Bridge/Services.lean)
+exactly one service. [`Assembly.player_run`](../demonstrandum/Demonstrandum/Bridge/World/Services.lean)
 shows that even a player choosing later requests from earlier replies
 can run with just the sampling and ideal services. Keeping the initial
 service state fixed, removing the wire and message table preserves the

@@ -2,10 +2,10 @@ module
 
 public import QuodLibrary.Provider.Wrapper
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.Positions
-public import Demonstrandum.Bridge.ProviderEntry
-public import Demonstrandum.Bridge.Transport
-public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Provider.Entry
+public import Demonstrandum.Bridge.Line.Transport
+public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Theory.Provider.Hashed
 public import Demonstrandum.Theory.Provider.Wire
 public import Demonstrandum.Theory.Compose.Seq

@@ -13,7 +13,7 @@ function outside its domain, a natural with no strict value. Code that the check
 admits (`Quod.Datum.Resolved.stopFree`) asks for none, in itself or in what fills its slots and
 packages, so no path of its meaning ends with a stop, whatever replies what it performs gets
 (`meaning_neverStops`). A run under a world is one way of replying, so no run of such code ends
-with a stop either (`Model.runs_no_stop`, `Demonstrandum.Bridge.Total`).
+with a stop either (`Model.runs_no_stop`, `Demonstrandum.Bridge.World.Total`).
 
 The law asks for the check of totality alone. It asks neither that the code is checked nor
 that it is given what it declares: unchecked code and code given other naturals or values end

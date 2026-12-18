@@ -2,9 +2,9 @@ module
 
 public import QuodSchemes.EqualRatio.Code
 public import QuodSchemes.EqualRatio.Installation
-import Demonstrandum.Bridge.Services
-import Demonstrandum.Bridge.RandomOracle
-import Demonstrandum.Bridge.Direct
+import Demonstrandum.Bridge.World.Services
+import Demonstrandum.Bridge.World.RandomOracle
+import Demonstrandum.Bridge.World.Direct
 
 /-!
 # The installed oracle and the verifier

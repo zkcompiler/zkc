@@ -5,10 +5,10 @@ public import QuodLibrary.Tree.Spec
 public import QuodLibrary.Tree.Wrapper
 public import QuodLibrary.Provider.Compiled
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.Positions
-public import Demonstrandum.Bridge.ProviderEntry
-public import Demonstrandum.Bridge.Transport
-public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Provider.Entry
+public import Demonstrandum.Bridge.Line.Transport
+public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Theory.Provider.Tree
 public import Demonstrandum.Theory.Provider.Wire
 public import Demonstrandum.Theory.Compose.Seq

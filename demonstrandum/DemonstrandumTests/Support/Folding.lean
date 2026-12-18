@@ -2,7 +2,7 @@ module
 
 public import QuodTests.Description.Folding
 public import Demonstrandum.Source.Decides
-public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Semantics.Function
 public import DemonstrandumTests.Support.Unwritten
 

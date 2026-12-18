@@ -1,11 +1,11 @@
 module
 
 import Demonstrandum.Source.Heard
-import Demonstrandum.Bridge.Transport
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.Line.Transport
+import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Theory.Provider.TreeBound
 import Demonstrandum.Theory.Provider.Extracting
-import Demonstrandum.Bridge.Deployed
+import Demonstrandum.Bridge.Goal.Deployed
 import DemonstrandumTests.Support.Folding
 import DemonstrandumTests.Support.KernelRfl
 

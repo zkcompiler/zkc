@@ -6,7 +6,7 @@ public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Source.Decision.Tree
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Semantics.Checked.Reads
-public import Demonstrandum.Bridge.Restrict
+public import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # A round repeated: the programs that projection gives

@@ -1,8 +1,8 @@
 module
 
 public import QuodLibrary.Tree.Speaks
-public import Demonstrandum.Bridge.ProviderSearch
-public import Demonstrandum.Bridge.Goal
+public import Demonstrandum.Bridge.Provider.Search
+public import Demonstrandum.Bridge.Goal.Route
 public import Demonstrandum.Theory.Provider.Blocks
 
 /-!

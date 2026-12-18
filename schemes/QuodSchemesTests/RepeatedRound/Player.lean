@@ -1,9 +1,9 @@
 module
 
 import QuodSchemes.RepeatedRound.Soundness
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Verdict
-import Demonstrandum.Bridge.Total
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.Program.Verdict
+import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Semantics.Signature
 import VCVio.OracleComp.Constructions.SampleableType.Measure

@@ -6,8 +6,8 @@ import QuodLibrary.Transport.Complete
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Sources
-import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.World.Coins
+import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Checked.EffectBound
 import Quod.Datum.Check.Code

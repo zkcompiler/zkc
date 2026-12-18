@@ -1,7 +1,7 @@
 module
 
-public import Demonstrandum.Bridge.Goal
-public import Demonstrandum.Bridge.Restoration
+public import Demonstrandum.Bridge.Goal.Route
+public import Demonstrandum.Bridge.Table.Restoration
 import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Interaction.Drawing
 public import QuodSchemes.EqualRatio.Protocol
