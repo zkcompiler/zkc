@@ -1,6 +1,5 @@
 module
 
-import Demonstrandum.Bridge.Program.Verdict
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.Signature
@@ -12,11 +11,11 @@ import Quod.Description.Check
 /-!
 A checked description broadcasts one bit. The roles perform their own tests through
 two slots. Role two goes first in the description. In a deployment of separate roles,
-role one can stop before role two rejects. Even a stateless handler and agreement on
-every acceptance leave room for a loss of one.
+role one can stop before role two rejects: with a stateless handler and agreement on every
+acceptance, the two runs still end differently, one with no verdict and one with a rejection.
 -/
 
-namespace DemonstrandumTests.Bridge.Program.Verdict
+namespace DemonstrandumTests.Semantics.RoleOrder
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
 
@@ -132,7 +131,8 @@ example (allowed : Operation model → Operation model → Prop) :
   let answers : Handler :=
     ⟨fun op => Classical.choice (nonempty_of_hasValue model op.reply op.hasReply)⟩
   have same := Schedule.observe_eq (γ := Bool) answers (fun _ _ _ => by rfl) steps
-    (fun _ => true) (fun _ => true) (fun e => notRejected (.error e : Except Ending Unit))
+    (fun _ => true) (fun _ => true)
+    (fun e => verdict (.error e : Except Ending Unit) != some false)
     (fun _ _ _ => rfl)
   have impossible : true = false :=
     Eq.trans (by kernel_rfl) (same.trans (by kernel_rfl))
@@ -160,42 +160,11 @@ theorem agreement (b : Bool) :
   · rw [(success world).1, (success world).2]
     rfl
 
-example (runs : ProbComp Bool) (p : Bool → Prop) :
-    Pr{let b ← runs}[p b ∧ notRejected (apart world b) = true] ≤
-      Pr{let b ← runs}[p b ∧ notRejected (together world b) = true] +
-        Pr{let b ← runs}[p b ∧ verdict (apart world b) = none ∧
-          verdict (together world b) = some false] :=
-  pr_notRejected_le_add runs p p _ _ (fun _ _ h => h)
-    (fun b _ _ h => (agreement world b).symm.trans h)
-
-example :
-    Pr{let b ← (pure false : ProbComp Bool)}[notRejected (apart world b) = true] = 1 ∧
-    Pr{let b ← (pure false : ProbComp Bool)}[notRejected (together world b) = true] = 0 ∧
-    Pr{let b ← (pure false : ProbComp Bool)}[verdict (apart world b) = none ∧
-      verdict (together world b) = some false] = 1 := by
-  simp [prEvent_norm, (exits world).1, (exits world).2, notRejected, verdict]
-
--- In the reverse comparison the combined verifier always decides.
-example (runs : ProbComp Bool) :
-    Pr{let b ← runs}[True ∧ notRejected (together world b) = true] ≤
-      Pr{let b ← runs}[True ∧ notRejected (apart world b) = true] := by
-  apply pr_notRejected_le_of_verdict _ _ _ _ _ (fun _ _ h => h)
-    (fun b _ _ h => (agreement world b).trans h)
-  intro b _ _
-  cases b <;> simp [(exits world).2, (success world).2, verdict]
-
--- Both handlers can leave trials undecided. A stop against a fault costs nothing.
-def outcome (which : Ending) (b : Bool) : Except Ending Unit :=
-  .error (if b then .reject else which)
-
-example (runs : ProbComp Bool) :
-    Pr{let b ← runs}[True ∧ notRejected (outcome .stop b) = true] ≤
-      Pr{let b ← runs}[True ∧ notRejected (outcome .fault b) = true] := by
-  apply pr_notRejected_le_of_no_gap _ _ _ _ _ (fun _ _ h => h)
-  · intro b _ _ accepted
-    cases b <;> exact accepted
-  · intro b _ _ rejected
-    cases b <;> simp_all [outcome, verdict]
+-- The two runs agree on acceptance and differ in their verdicts: apart there is none, together
+-- there is a rejection.
+example : verdict (apart world false) = none ∧ verdict (together world false) = some false := by
+  rw [(exits world).1, (exits world).2]
+  exact ⟨rfl, rfl⟩
 
 /-! ## Which information determines the combined verdict?
 
@@ -237,4 +206,4 @@ theorem noRecovery :
   rw [samePrograms, stops] at rejects
   contradiction
 
-end DemonstrandumTests.Bridge.Program.Verdict
+end DemonstrandumTests.Semantics.RoleOrder

@@ -48,7 +48,7 @@ definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports
 | Folder | Content |
 |---|---|
 | `Bridge/World` | one operation through a model's world: services, ownership, the store of messages, a unit's function, coverage, and that checked code cannot fault |
-| `Bridge/Program` | a program read as a hearing, a speaking or a decision of the theory, and the comparison of verdicts |
+| `Bridge/Program` | a program read as a hearing, a speaking or a decision of the theory, and a process with every end read as a rejection |
 | `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
 | `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
 | `Bridge/Provider` | the game at two random functions, the line's and a commitment's, and the serving of vectors |

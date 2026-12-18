@@ -251,7 +251,6 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Bridge.Program.PublicDecision` | query-only execution of a selected public decision and access on transcripts returned by the corresponding hearer of a checked description |
 | `Demonstrandum.Bridge.World.Safety` | coverage, preservation of result types and exclusion of faults for checked runs on handle-free inputs of code that reads the world's table rightly: it makes no handle, or its operations hold no query of a kind, whatever handles it makes |
 | `Demonstrandum.Bridge.World.Store` | a send appends its own payload and returns its handle, and a query at a stored name of the same label returns the reader’s answer without changing the store |
-| `Demonstrandum.Bridge.Program.Verdict` | transferring non-rejection on coupled runs, including the loss when one side stops or faults where the other rejects; and on one run, the game of soundness below the game in which the verifier does not reject, equal to it at a total verifier |
 | `Demonstrandum.Bridge.World.Worlds` | service composition, state equations, sequential execution and exits |
 | `Demonstrandum.Bridge.World.RandomOracle` | the single query and cache transition of a typed port |
 | `Demonstrandum.Bridge.World.Assembly` | the statement of an approved assembly read out, equality to the resolved model, the registry of an assembly at a request of names, refusal, and the routes of a valid assembly |

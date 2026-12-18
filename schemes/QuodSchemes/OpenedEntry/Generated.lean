@@ -88,7 +88,6 @@ theorem decision_checked : decision.checked vocabulary false = true := by decide
 
 theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
 
-theorem decision_stopFree : decision.stopFree = true := by decide +kernel
 
 /-! ## The scheme's programs -/
 

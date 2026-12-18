@@ -58,9 +58,8 @@ fault of the verifier is no acceptance and counts for no one. In the completenes
 player gives a claim and a witness and has won where they are in the relation and the prover
 and then the verifier do not end with an acceptance: a stop or a fault of either is a failure
 of the honest code, and so is a proof that does not read at the proof type. A verifier is total
-at a model (`Model.total`) where none of its runs ends in a stop or a fault; at a total verifier
-the soundness game has the advantage, player by player, of the game in which the verifier does
-not reject a false claim (`Model.unrejected`).
+at a model (`Model.total`) where none of its runs ends in a stop or a fault: every run of it
+gives a verdict.
 
 The games of the templates (`property`):
 
@@ -199,35 +198,17 @@ noncomputable def Model.search (model : Model vocabulary) {Output : Type}
     (pure ((), ())) (fun _ => referee) 0 model.classes
 
 open Classical in
-/-- The game of a false claim, at a reading of the outcome of a verifier, at the types of a
-claim, a proof and a witness. A player gives a tag, a claim and a proof. It has won where the
-reading of the outcome of `verify` of them is true and no witness is in the relation with the
-claim. -/
-noncomputable def Model.falseClaim (model : Model vocabulary)
-    (reading : Except Ending (Val model.interpretation.carrier) → Bool)
-    (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy) : Game :=
-  model.search fun (given : ElAll model.interpretation.carrier [.bytes, claim, proof]) => do
-    let outcome ← model.runs verify naturals (encodeAll model.interpretation.carrier _ given)
-    pure (reading outcome &&
-      decide (¬ ∃ witnessed : El model.interpretation.carrier witness,
-        inRelation model.interpretation relation naturals claim witness given.2.1 witnessed))
-
 /-- The game of soundness of a verifier and a relation at the types of a claim, a proof and
 a witness. A player gives a tag, a claim and a proof. It has won where `verify` of them
 accepts, that is returns a value, and no witness is in the relation with the claim. A stop or
 a fault of `verify` is no acceptance. -/
 noncomputable def Model.sound (model : Model vocabulary) (verify relation : Resolved)
     (naturals : List Nat) (claim proof witness : GroundTy) : Game :=
-  model.falseClaim accepts verify relation naturals claim proof witness
-
-/-- The game in which a verifier does not reject a false claim: a player has won where `verify`
-of what it gives does not end with a rejection (it accepts, stops or faults) and no witness is
-in the relation with the claim. No property names it. Every bound of it is a bound of the game
-of soundness, and at a verifier that is total at the model the two games have the same
-advantage for every player; the bound of a verifier on hashed lines is proved for it. -/
-noncomputable def Model.unrejected (model : Model vocabulary) (verify relation : Resolved)
-    (naturals : List Nat) (claim proof witness : GroundTy) : Game :=
-  model.falseClaim notRejected verify relation naturals claim proof witness
+  model.search fun (given : ElAll model.interpretation.carrier [.bytes, claim, proof]) => do
+    let outcome ← model.runs verify naturals (encodeAll model.interpretation.carrier _ given)
+    pure (accepts outcome &&
+      decide (¬ ∃ witnessed : El model.interpretation.carrier witness,
+        inRelation model.interpretation relation naturals claim witness given.2.1 witnessed))
 
 /-- A verifier is total at a model and at the types of a claim and a proof where no run of it,
 from any state of the model's world and on any tag, claim and proof of those types, ends in a
@@ -236,9 +217,7 @@ stop or a fault: every outcome of every run is a verdict.
 The interpreter may stop where printed code goes on: at a value outside a domain, at an
 operation outside an interface. The game of soundness counts a stop for no one, so of printed
 code that agrees with the interpreter only up to the interpreter's first stop it says what it
-says of the interpreter's run where the verifier is total, and there the game of soundness
-and the game in which the verifier does not reject a false claim (`Model.unrejected`) are won
-alike by every player. -/
+says of the interpreter's run where the verifier is total. -/
 def Model.total (model : Model vocabulary) (verify : Resolved) (naturals : List Nat)
     (claim proof : GroundTy) : Prop :=
   ∀ (given : ElAll model.interpretation.carrier [.bytes, claim, proof])
