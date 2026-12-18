@@ -5,6 +5,7 @@ public import QuodSchemes.OpenedEntry.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 public import QuodLibrary.Position.Law
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Size
@@ -20,9 +21,9 @@ four. A message that does not read as a handle of the kind is a rejection.
 
 Its decision is its told check (`opening_decision`), which computes the position asked as the sum
 of the two positions at the length by the position unit's function, asks the vector there, and
-accepts where the tree unit's comparison says the answer is the natural drawn, or else where the
-claim is true and the answer is zero (`accepts_meaning`). The three functions are read through
-their laws at the interpretation (`CheckLaw`). Read as deciding, the decision asks one query, of
+accepts where the core's comparison says the answer is the natural drawn, or else where the
+claim is true and the answer is zero (`accepts_meaning`). The two functions of units are read
+through their laws at the interpretation (`CheckLaw`). Read as deciding, the decision asks one query, of
 the handle's name at the sum of the positions, and accepts exactly where the answer is the
 natural drawn or the claim is true and the answer is zero (`opening_deciding`).
 -/
@@ -187,13 +188,6 @@ theorem opening_decision (claim handleValue first second drawn : Val I.carrier) 
 
 /-! ## The check -/
 
-/-- The law of the tree unit's comparison as an interpretation applies it: a natural and a value
-below the size compare equal exactly where they are the same natural. The installation of the
-tree unit gives it. -/
-def OpenedLaw (I : Interpretation vocabulary) : Prop :=
-  ∀ (answer : Nat) (drawn : Fin size), I.apply QuodLibrary.Tree.opened.key ⟨[size], []⟩
-    [.nat answer, .nat drawn.val] = .ok (.bool (decide (answer = drawn.val)))
-
 /-- The law of the tree unit's test of a position below two to a depth, at the depth zero, as an
 interpretation applies it: a natural is below one exactly where it is zero. The installation of
 the tree unit gives it. -/
@@ -201,10 +195,9 @@ def ZeroLaw (I : Interpretation vocabulary) : Prop :=
   ∀ answer : Nat, I.apply QuodLibrary.Tree.inside.key ⟨[], []⟩ [.nat answer, .nat 0] =
     .ok (.bool (decide (answer = 0)))
 
-/-- **The laws that the check reads**: the tree unit's comparison and its test of zero, and the
-position unit's sum. -/
+/-- **The laws that the check reads**: the tree unit's test of zero and the position unit's
+sum. The comparison is the core's, which is its law at every interpretation. -/
 structure CheckLaw (I : Interpretation vocabulary) : Prop where
-  opened : OpenedLaw I
   zero : ZeroLaw I
   position : QuodLibrary.Position.PositionLaw I
 
@@ -281,7 +274,7 @@ theorem accepts_meaning (laws : CheckLaw I) (claim : Bool) (name : El I.carrier 
   have encoded : encode I.carrier (queryNode name (first + second)).reply answer =
       .nat (replyNat answer) := rfl
   simp only [sizes, Quod.Datum.Bytes.ok_bind, encoded]
-  rw [laws.opened (replyNat answer) drawn]
+  rw [I.apply_boundedIs size (replyNat answer) drawn]
   simp only [pure_bind]
   rw [evalStatement_branch_boolean _ _ _ _ _ _ _ _ (decide (replyNat answer = drawn.val)) rfl]
   by_cases guessed : replyNat answer = drawn.val

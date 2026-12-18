@@ -150,6 +150,21 @@ theorem FunctionMeanings.find_declaration {carrier : Carriers} :
 The same at every interpretation, and typed as a unit's functions are: those of the formats
 and of a coin from the interpretation's formats of the primitive types. -/
 
+/-- Whether a natural is a given position below a bound. -/
+def boundedIs (carrier : Carriers) : FunctionMeaning carrier Core.boundedIs :=
+  .total fun _ arguments => decide ((show Nat from arguments.1) = arguments.2.1.val)
+
+/-- A natural as a position below a bound: the second case where it is below the bound, and
+the first case otherwise. -/
+def belowBound (carrier : Carriers) (bound value : Nat) :
+    El carrier (.variant [.tuple [], .bounded bound]) :=
+  if below : value < bound then .inr (.inl ⟨value, below⟩) else .inl ()
+
+/-- A natural as a position below the bound that the use gives: `belowBound` at that bound. -/
+def boundedOf (carrier : Carriers) : FunctionMeaning carrier Core.boundedOf :=
+  .total fun inputs arguments =>
+    belowBound carrier ((Size.parameter 0).eval inputs.values.naturals []) arguments.1
+
 /-- The item of a sequence at a position that is a value of the run. -/
 def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
   .total fun _ arguments => arguments.1 arguments.2.1
@@ -241,12 +256,14 @@ def coinDecode (carrier : Carriers) :
 /-- The core functions, each with a typed meaning: all of them, in the order of the core
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
-  [Core.coinDecode, Core.formatRead, Core.formatWrite, Core.sequenceGet, Core.sequenceItem]
+  [Core.boundedIs, Core.boundedOf, Core.coinDecode, Core.formatRead, Core.formatWrite,
+    Core.sequenceGet, Core.sequenceItem]
 
 /-- Their meanings, from the formats of the primitive types. -/
 def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) :
     FunctionMeanings carrier typedCore :=
-  (.total fun inputs => coinDecode carrier inputs.values,
+  (boundedIs carrier, boundedOf carrier,
+    .total fun inputs => coinDecode carrier inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
     .total fun inputs => formatWrite carrier formats inputs.values,
     sequenceGet carrier, sequenceItem carrier, ())

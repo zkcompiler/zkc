@@ -22,8 +22,8 @@ and unable to stop, the line at the root of the verifier in hand (`line`), the k
 hearer fixed by place with at most one commitment, formats that read nothing (`canonical`) and
 naturals read back (`nat_readsBack`). The evidence at the ideal game of the tree provider is the
 record of `QuodSchemes.OpenedEntry.Evidence`, where the library applies the check's functions as
-their laws (`check_law`): the tree unit's comparison (`opened_law`) and test of zero, from the
-installation, and the position unit's sum (`QuodLibrary.Position.PositionLaw.ofLibrary`). The
+their laws (`check_law`): the tree unit's test of zero, from the installation, and the position
+unit's sum (`QuodLibrary.Position.PositionLaw.ofLibrary`). The
 compiled hearing hears at most two values, the commitment and its one opening (`atMost`), with
 one opening of each handle (`narrow`) into a tree of depth two (`shallow`).
 
@@ -103,38 +103,13 @@ theorem installed : TreeInstallation L 1 where
       rfl
     · rename_i apart
       exact absurd rfl apart
-  opened length position asked := by
-    refine (library.apply_of_valid library_valid treeUnit_supplied
-      (key := QuodLibrary.Tree.opened.key)
-      (found := ⟨QuodLibrary.Tree.opened, treeUnit.functions.2.2.2.1⟩) rfl
-      (by exact (by decide : QuodLibrary.Tree.opened.key ∉ typedCore.map (·.key))) _ _).trans ?_
-    unfold FunctionMeaning.call
-    split
-    · have below : asked.val < (Size.parameter 0).eval [length] [] := by
-        rw [Size.eval_parameter]
-        exact asked.isLt
-      have decoded : decodeAll library.carrier
-          (Ty.evalAll [length] [] [] QuodLibrary.Tree.opened.parameters)
-          [.nat position, .nat asked.val] = some (position, ⟨asked.val, below⟩, ()) :=
-        decodeAll_encodeAll library.carrier
-          [.nat, .bounded ((Size.parameter 0).eval [length] [])] (position, ⟨asked.val, below⟩, ())
-      dsimp only
-      erw [decoded]
-      rfl
-    · rename_i apart
-      exact absurd rfl apart
-
-/-- **The tree unit's comparison at the library is its law**, from the installation. -/
-theorem opened_law : OpenedLaw L := installed.opened size
-
 /-- The position unit, as the library holds it. -/
 theorem positionUnit_supplied : QuodLibrary.Position.entry library.carrier ∈ library.units :=
   List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
 
-/-- **The laws that the check reads, at the library**: the tree unit's comparison and test of
-zero, from the installation, and the position unit's sum. -/
+/-- **The laws that the check reads, at the library**: the tree unit's test of zero, from the
+installation, and the position unit's sum. -/
 theorem check_law : CheckLaw L where
-  opened := opened_law
   zero answer := (installed.inside answer 0).trans (by simp)
   position := QuodLibrary.Position.PositionLaw.ofLibrary library library_valid
     positionUnit_supplied

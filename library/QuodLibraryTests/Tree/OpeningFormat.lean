@@ -46,7 +46,7 @@ def label : OracleLabel := ⟨pair.key, [], []⟩
 /-- The vocabulary: the line's and the tree's, with the primitive and the kind. -/
 def joint : Vocabulary :=
   ⟨[atom], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-    opened, QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 /-- The unit that declares the primitive and the kind. -/

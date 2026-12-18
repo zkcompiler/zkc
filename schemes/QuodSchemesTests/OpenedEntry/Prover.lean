@@ -53,8 +53,8 @@ def honestRun (prover : Resolved) (offset : Nat) (vector : List Nat) :
   | none => (none, none)
 
 -- At the offset zero, the proof: the frame of the root's digest 51, then the frame of the
--- opening at the position 1, the leaf 0 and the digests 1 and 11 of its path; accepted.
-example : honestRun proverCode 0 [0, 0, 0, 0] = (some [1, 51, 4, 1, 0, 1, 11], some true) := by
+-- opening at the position 3, the leaf 0 and the digests 1 and 11 of its path; accepted.
+example : honestRun proverCode 0 [0, 0, 0, 0] = (some [1, 51, 4, 3, 0, 1, 11], some true) := by
   decide +kernel
 
 end

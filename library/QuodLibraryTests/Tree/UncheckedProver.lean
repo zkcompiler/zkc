@@ -59,7 +59,7 @@ def unservedLabel : OracleLabel := ⟨unserved.key, [], []⟩
 /-- The vocabulary: the line's and the tree's, with the two kinds. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-    opened, QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [single, unserved]⟩
 
 /-- The unit that declares the kind of vectors. -/

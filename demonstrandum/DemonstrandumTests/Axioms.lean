@@ -195,6 +195,7 @@ import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.JointRun
 import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Function
+import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature

@@ -27,10 +27,11 @@ leaf's bytes and then, for each level from the leaf up, the hash of the node who
 what was computed and the sibling, in the order that the bit of the position at that level
 says.
 
-The unit declares two operations and four functions with no domain condition: whether a
-position is below two to a depth, the bit of a position at a level, the equality of two
-digests, and whether a position opened is a position asked. No expression of the language
-computes with a natural that a run gives, so these are functions.
+The unit declares two operations and three functions with no domain condition: whether a
+position is below two to a depth, the bit of a position at a level, and the equality of two
+digests. No expression of the language computes with a natural that a run gives, so these are
+functions. Whether a position opened is a position asked is the core's comparison of a natural
+with a position (`Core.boundedIs`).
 
 **The kinds served.** The provider serves a kind of fixed vectors (`vectorKind?`): a kind with
 no static parameter whose payload is a sequence of a fixed length of items of its answer type,
@@ -106,14 +107,9 @@ def bit : FunctionDecl := function key% "tree.bit" [.nat, .nat] .bool
 def same (width : Nat) : FunctionDecl :=
   function key% "digest.eq" [digest width, digest width] .bool
 
-/-- Whether a position opened is a position asked below a length: of the natural that an
-opening gives and the position. Its natural is the length. -/
-def opened : FunctionDecl :=
-  ⟨key% "tree.opened", ⟨1, []⟩, [.nat, .bounded (.parameter 0)], .bool, false, false⟩
-
 /-- The declarations of the unit, each list in increasing order of keys. -/
 def vocabulary (width : Nat) : Vocabulary :=
-  ⟨[], [bit, same width, inside, opened], [leafHash width, nodeHash width], []⟩
+  ⟨[], [bit, same width, inside], [leafHash width, nodeHash width], []⟩
 
 def declarations (width : Nat) : UnitData :=
   ⟨⟨key% "tree", 1⟩, vocabulary width, vocabulary width⟩
@@ -310,7 +306,7 @@ where the index asked is at `index`. -/
 def openingRound (item : Ty) (length index : Nat) : Body :=
   .mk [
     .compute .nat (.project 1 0),
-    .compute .bool (.function opened.key ⟨[.literal length], []⟩ [0, index + 1]),
+    .compute .bool (.function Core.boundedIs.key ⟨[.literal length], []⟩ [0, index + 1]),
     .branch (found item) .boolean 0 [
       .mk [.compute (found item) (.inject 0 2)] 0,
       .mk [.compute item (.project 3 1), .compute (found item) (.inject 1 0)] 0]] 0
