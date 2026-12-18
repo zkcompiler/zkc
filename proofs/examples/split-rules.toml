@@ -1,0 +1,18 @@
+version = 1
+imports = [
+  "QuodSchemes.EqualRatio.Completeness.Rule",
+  "QuodProofsTests.Application.Response",
+]
+rules = [
+  "And.intro",
+  "QuodSchemes.EqualRatio.Completeness.of_honest_response",
+  "QuodProofsTests.Application.Laws.response",
+]
+
+[answers]
+"QuodProofsTests.Application.Laws.Distribute" = [
+  "QuodProofsTests.Application.Distribute", "QuodProofsTests.Application.Laws.distribute",
+]
+"QuodProofsTests.Application.Laws.Associate" = [
+  "QuodProofsTests.Application.Associate", "QuodProofsTests.Application.Laws.associate",
+]

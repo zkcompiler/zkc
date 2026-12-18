@@ -55,8 +55,9 @@ Position supplies a position below a bound computed from values of a run.
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
+| `proofs/` | proof assembly (`QuodProofs`), its tests (`QuodProofsTests`) and the reader and catalog examples |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
-| `scripts/` | the document checker, the Lean source check, the check of holes and the check of layers |
+| `scripts/` | the source checks, proof assembly commands and tests of the proof gate |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -408,8 +409,10 @@ Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds t
 description and the linked check of a proof, `Spec` fixes the checked scheme, the assembly and
 the goals, `Generated` writes out the programs that projection gives and the scheme's verifier
 and prover, and `Installation` proves that the request denotes this model at both positions.
-`Code` and `Services` connect the interpreter to the experiment. `Protocol` gives the mathematical interaction.
-`Soundness` and `Completeness` prove the two statements separately.
+`Code` and `Services` connect the interpreter to the experiment. `Protocol.Bound` gives the
+mathematical interaction. `Algebra` states the two field laws. `Soundness.Rule` and
+`Completeness.Rule` each take one of them. `Soundness` and `Completeness` supply the
+library proofs and prove the two statements separately.
 The layer check requires each proof to reach the approved statement and
 refuses a dependency on the other proof through any number of imports.
 It checks each scheme specification, including files below `Spec`, against
@@ -524,6 +527,19 @@ tree provider's loss, the honest proof of the generated prover accepted by the g
 verifier at fixed functions, and, at a speaking group that swaps the first position for the
 second in the view that it gives, the bound failing and that prover's proof refused.
 
+### The library `QuodProofs`
+
+[Proof assembly](proof-assembly.md) consumes typed Lean rules. `Demand` reads a
+proposition from its public definition. `Application` uses this helper and the Lean
+toolchain to derive a term and its required mathematical inputs. `EqualRatio`
+defines the two targets from the scheme specification. The import check keeps
+targets, resolution, mathematical answers and scheme proofs separate. No scheme
+or lower library depends on proof assembly.
+
+The versioned manifests in [the examples](../proofs/examples/equal-ratio.toml)
+supply the target and rule names. The [reader](../scripts/proof_gate.py) can
+freeze the closed goals before a catalog or an author solution exists.
+
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
@@ -551,9 +567,12 @@ module of them.
 | `just test-library` | builds `QuodLibrary` and its tests |
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
+| `just test-proofs` | builds `QuodProofs`, its tests and its axiom audit |
+| `just prove READER.toml CATALOG.toml` | assembles the requested goals, reports any mathematical inputs still needed and checks the resulting theorems. Use `just prove --help` for options. Needs `bwrap` |
+| `just check-proof-gate` | tests partial and closed proofs, composition, replay and refusal against independently frozen demands. Needs `bwrap` |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and tests proof selection and output handling. The kernel checks the proofs separately |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
-| `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
+| `just check-sandbox` | builds the default targets, the five libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`). This catches unchecked declarations and refuses holes anywhere in the project. It takes minutes and needs `bwrap` |
 
 ## Tests
 
@@ -583,16 +602,17 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems. The source checks require the `module` header, a directory
+final goal theorems. `QuodProofsTests.Axioms` covers proof assembly.
+The source checks require the `module` header, a directory
 per name component above the file, direct audit imports, and a `#rests_on_holes`
 command naming each library root. The commands run when the suites build.
 
 ## CI
 
-The workflow `Check` runs the source checks of `just check`, including the import layers,
+The workflow `Check` runs the checks of `just check`, including the import layers and proof commands,
 on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
 The workflow builds nothing. Run the affected libraries and tests locally. A change to
-shared semantics should include all four test suites and, when the sandbox is available and
+shared semantics should include all five test suites and, when the sandbox is available and
 the hole list is empty, `just check-sandbox`. Report the checks and any missing validation
 in the pull request. The build audits recorded axioms. The sandbox check also replays
 declarations through the kernel.

@@ -5,6 +5,12 @@ import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated
 import QuodSchemes.EqualRatio.Installation
+import QuodSchemes.EqualRatio.Algebra
+import QuodSchemes.EqualRatio.Algebra.UniqueChallenge
+import QuodSchemes.EqualRatio.Algebra.HonestResponse
+import QuodSchemes.EqualRatio.Protocol.Bound
+import QuodSchemes.EqualRatio.Soundness.Rule
+import QuodSchemes.EqualRatio.Completeness.Rule
 import QuodSchemes.EqualRatio.Protocol
 import QuodSchemes.EqualRatio.Code
 import QuodSchemes.EqualRatio.Services

@@ -219,8 +219,9 @@ from a reset, separate instances and a projection that discards its input.
 - **Soundness.** A player wins on a false claim if the verifier accepts it.
   A stop or a fault counts for no one. Two different accepting challenges
   for the same commitment would yield a witness. The
-  [interaction proof](../schemes/QuodSchemes/EqualRatio/Protocol.lean)
-  uses this fact. The code proof translates the player's queries to the
+  [interaction proof](../schemes/QuodSchemes/EqualRatio/Protocol/Bound.lean)
+  uses this fact. The [code proof](../schemes/QuodSchemes/EqualRatio/Soundness/Rule.lean)
+  translates the player's queries to the
   corresponding cells in the state restoration game, preserving the winning
   probability and bounding the number of queries. The final check accounts
   for the additional challenge in the bound. A
@@ -236,7 +237,13 @@ from a reset, separate instances and a projection that discards its input.
 - **Completeness.** A player wins when a related claim and witness fail to
   produce an accepted proof. The prover and verifier see the same challenge
   at the same input even after the player's earlier requests. The proof
-  follows the evaluated prover and verifier in sequence.
+  [follows the evaluated prover and verifier](../schemes/QuodSchemes/EqualRatio/Completeness/Rule.lean)
+  in sequence.
+
+Each proof takes one [field law](../schemes/QuodSchemes/EqualRatio/Algebra.lean).
+The library supplies both proofs. [Proof assembly](proof-assembly.md) can also
+expose either law as a mathematical request and check the conditional result
+against the same selected goal before a proof of that law is supplied.
 
 ## Scope
 

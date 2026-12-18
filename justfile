@@ -38,13 +38,27 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
-# Check the public tree, documents, Lean sources, holes and import layers without a build.
+# Build proof assembly, its examples and its axiom audit.
+test-proofs:
+    lake build --iofail QuodProofs QuodProofsTests
+
+# Assemble the targets of a reader manifest using a rule catalog.
+[positional-arguments]
+prove *args:
+    @python3 scripts/assemble_proofs.py "$@"
+
+# Replay and compare selected exports, including submissions that must be refused.
+check-proof-gate:
+    python3 scripts/test_proof_gate.py
+
+# Check the public tree, documents, Lean sources, layers and proof commands without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
     python3 scripts/check_lean_hygiene.py
     python3 scripts/check_holes.py
     python3 scripts/check_layers.py
+    python3 scripts/test_proof_gate.py ProofCommands
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:

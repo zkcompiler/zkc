@@ -3,7 +3,8 @@ version = "0.0.0"
 restoreAllArtifacts = true
 # What the toolchain's check of a project builds and replays through the kernel.
 defaultTargets = ["Quod", "QuodTests", "Demonstrandum", "DemonstrandumTests",
-  "QuodLibrary", "QuodLibraryTests", "QuodSchemes", "QuodSchemesTests"]
+  "QuodLibrary", "QuodLibraryTests", "QuodSchemes", "QuodSchemesTests",
+  "QuodProofs", "QuodProofsTests"]
 
 [leanOptions]
 autoImplicit = false
@@ -75,4 +76,17 @@ requiresModuleSystem = true
 name = "QuodSchemesTests"
 srcDir = "schemes"
 globs = ["QuodSchemesTests.+"]
+requiresModuleSystem = true
+
+# The resolver and the reader are independent of schemes. No scheme imports this library.
+[[lean_lib]]
+name = "QuodProofs"
+srcDir = "proofs"
+globs = ["QuodProofs.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "QuodProofsTests"
+srcDir = "proofs"
+globs = ["QuodProofsTests.+"]
 requiresModuleSystem = true

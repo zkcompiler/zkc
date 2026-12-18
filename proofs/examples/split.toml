@@ -1,0 +1,12 @@
+version = 1
+imports = ["QuodProofsTests.Application.Fields"]
+math = ["QuodProofsTests.Application.Laws"]
+
+[targets]
+"QuodSchemes.EqualRatio.Completeness.complete_holds" = "QuodProofs.EqualRatio.completeness"
+"Examples.bothFields" = "QuodProofsTests.Application.Fields.both"
+
+# Deliberately reverse the argument order of the response lemma.
+[inputs]
+associate = "QuodProofsTests.Application.Laws.Associate"
+distribute = "QuodProofsTests.Application.Laws.Distribute"
