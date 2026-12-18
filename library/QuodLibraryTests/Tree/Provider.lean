@@ -70,9 +70,8 @@ the law's reading chain the game of soundness of the verifier in hand to the com
 the tree provider at chunks and tagged claims (`providerRoute`); so does the law at the stage,
 and with the transfer of the tree provider and the bound of its game, the law at the stage and
 the author's evidence at the ideal game give the deployed route. The law compares acceptance, so
-it asks nothing of whether the verifier can stop, a stop being no acceptance: the verifier in
-hand at the stage's hearer cannot stop, and the one at a hearer that stops can, and the law is
-stated of both. A run of the verifier in hand, evaluated, rejects a proof that reads as no chunks
+it asks nothing of whether the verifier can stop, a stop being no acceptance; a hearer that
+stops is in `QuodLibraryTests.Tree.Stops`. A run of the verifier in hand, evaluated, rejects a proof that reads as no chunks
 before it asks anything. A hearer that draws its position before it hears is a control, in
 `QuodLibraryTests.Tree.DrawsFirst`. -/
 
@@ -966,29 +965,6 @@ def endOf {α : Type} : Process L α → Option (Except Ending α) :=
 example : (match endOf (meaning L inHand [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨#[5]⟩]) with
     | some (.error .reject) => true
     | _ => false) = true := by
-  decide +kernel
-
-/-- A hearer that stops before it hears. -/
-def stoppingHearer : Resolved :=
-  .mk { vocabulary := joint
-        families := []
-        interfaces := []
-        slots := []
-        packages := []
-        signature := ⟨0, [Core.unit], transcript,
-          ⟨[Core.coin.key, .ofKind pair.key .receive], []⟩⟩
-        body := .mk [
-          .exit .stop,
-          .op pairHandle (.ofKind pair.key .receive) ⟨[], []⟩ [],
-          .op (.bounded (.literal 2)) Core.coin.key ⟨[], [.bounded (.literal 2)]⟩ [],
-          .compute transcript (.tuple [1, 0])] 0 } 0 [] [] [] []
-
--- The hole compares acceptance, and a stop is no acceptance, so it asks nothing of whether the
--- verifier can stop. The verifier in hand at the stage's hearer cannot, and the one at a hearer
--- that stops can; the hole is stated of both.
-example : inHand.stopFree = true := by decide +kernel
-example : (providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage stoppingHearer decision pair
-    .nat 2).map Resolved.stopFree = some false := by
   decide +kernel
 
 end
