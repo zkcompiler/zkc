@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Position.Spec
-public import Demonstrandum.Bridge.Units
+public import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Size
 

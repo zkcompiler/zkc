@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Source.Follows.Loop
-public import Demonstrandum.Bridge.Speaking
+public import Demonstrandum.Bridge.Program.Speaking
 
 /-!
 # The steps of a speaking group against a hearing

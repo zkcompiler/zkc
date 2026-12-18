@@ -109,21 +109,21 @@ example, a block at parameters `(row, n, T)` can use the core sequence reader at
 
 At a given view, prove `ReadsFrom sent process` by following the actual answers of the
 store. Each requested name must have a message of its label at that position. The
-[decision theorem](../demonstrandum/Demonstrandum/Bridge/Decision.lean) compares a run
+[decision theorem](../demonstrandum/Demonstrandum/Bridge/Program/Decision.lean) compares a run
 against this store to the ideal interaction with the same ordered messages. Both may
 append further messages and the ideal table may use arbitrary salts. The result covers
 adaptive queries, rejection and missing verdicts. The comparison alone assumes a view
 and a table.
 
-For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/PublicDecision.lean),
+For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/Program/PublicDecision.lean),
 `Execution.run_selected` derives the restriction to queries and shows that the run
 preserves both the table and the service state. With the matching live verifier of a
 checked description and a successful positioned hearing, `selectedDecision_issued` derives
 `ReadsFrom` for the returned view. Every handle used in a query was issued after the initial prefix,
-even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/PublicDecision.lean)
+even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/Program/PublicDecision.lean)
 uses programs retrieved from a checked store.
 
-More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Safety.lean)
+More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
 rules out a fault in the support of any checked entry that reads the world's table rightly
 (`Execution.readsRightly`), run with the right number of static arguments, well-typed
 inputs without handles and the interface coverage checked by `Execution.covers`. Checked
@@ -145,7 +145,7 @@ An arbitrary process can also write, so this comparison requires the read-only
 restriction. The [tests](../demonstrandum/DemonstrandumTests/Statement/Store.lean)
 include a successful sender that cannot serve as an ideal decision.
 
-[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Named.lean) illustrates why
+[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Program/Named.lean) illustrates why
 access matters for the other verdicts. The ideal lookup rejects every output at that
 position. The code runner faults, even if the continuation would ignore the answer.
 The fault is a missing verdict. The game of soundness counts it for no one, and a game
@@ -159,14 +159,14 @@ requires a schedule, a law for each allowed exchange of requests and a choice of
 A local stop can precede a rejection when the roles run apart. Agreement on acceptance
 then leaves a difference in non-rejection. A game that reads non-rejection counts a missing
 verdict for the adversary, while the game of soundness reads acceptance.
-For [coupled runs](../demonstrandum/Demonstrandum/Bridge/Verdict.lean) that preserve the
+For [coupled runs](../demonstrandum/Demonstrandum/Bridge/Program/Verdict.lean) that preserve the
 other winning conditions and acceptance, charge the probability of a missing verdict
 against a rejection on eligible trials. For zero loss it suffices to supply a verdict
 on those trials where the reference rejects. Neither run has to decide on all trials.
 A proof using the bound must still relate the players, budgets, observations and
 distributions of the two games.
 
-In the [broadcast example](../demonstrandum/DemonstrandumTests/Bridge/Verdict.lean)
+In the [broadcast example](../demonstrandum/DemonstrandumTests/Bridge/Program/Verdict.lean)
 all programs and the decision come from one checked description. The two judges use
 different slots. One stops on a false bit and the other rejects it. Changing the order
 of the sides changes the verdict even with a stateless handler. The difference in

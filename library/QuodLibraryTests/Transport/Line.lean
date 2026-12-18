@@ -4,8 +4,8 @@ import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Table
 import QuodLibraryTests.Transport.Programs
-import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Assembly
+import Demonstrandum.Bridge.World.Coins
+import Demonstrandum.Bridge.World.Assembly
 import DemonstrandumTests.Support.Fixed
 import Quod.Datum.Equality
 import Demonstrandum.Semantics.Steps

@@ -4,8 +4,8 @@ import Quod.Datum.Check.Code
 import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Kind
-import Demonstrandum.Bridge.Reading
-import Demonstrandum.Bridge.Safety
+import Demonstrandum.Bridge.Program.Reading
+import Demonstrandum.Bridge.World.Safety
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.KernelRfl
 

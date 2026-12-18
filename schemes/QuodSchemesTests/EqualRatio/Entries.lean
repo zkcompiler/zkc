@@ -6,11 +6,11 @@ import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Signature
-import Demonstrandum.Bridge.Coverage
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Generic
-import Demonstrandum.Bridge.Knowledge
-import Demonstrandum.Bridge.Total
+import Demonstrandum.Bridge.World.Coverage
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.Goal.Generic
+import Demonstrandum.Bridge.Goal.Knowledge
+import Demonstrandum.Bridge.World.Total
 
 /-!
 The generated verifier with its slot filled, the generated prover, the possible games and the

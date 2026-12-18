@@ -2,10 +2,10 @@ module
 
 public import QuodLibrary.Transport.Datum
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.Deployed
-public import Demonstrandum.Bridge.Transport
+public import Demonstrandum.Bridge.Goal.Deployed
+public import Demonstrandum.Bridge.Line.Transport
 public import QuodLibrary.Transport.Law
-import Demonstrandum.Bridge.RandomOracle
+import Demonstrandum.Bridge.World.RandomOracle
 
 /-!
 # The goal of a verifier deployed over the line

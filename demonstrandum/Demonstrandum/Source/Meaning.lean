@@ -1,7 +1,7 @@
 module
 
 public import Quod.Description.Linked
-public import Demonstrandum.Bridge.Reading
+public import Demonstrandum.Bridge.Program.Reading
 
 /-!
 # The meaning of a local description

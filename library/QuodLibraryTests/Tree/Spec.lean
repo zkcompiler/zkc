@@ -5,10 +5,10 @@ public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Statement.Games
-import Demonstrandum.Bridge.Coins
-import Demonstrandum.Bridge.Deployed
-import Demonstrandum.Bridge.ProviderEntry
-import Demonstrandum.Bridge.Transport
+import Demonstrandum.Bridge.World.Coins
+import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Bridge.Provider.Entry
+import Demonstrandum.Bridge.Line.Transport
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The meanings of the tree's unit: the bit of a position, whether a position is below two to a

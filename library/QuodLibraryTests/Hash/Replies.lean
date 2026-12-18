@@ -3,7 +3,7 @@ module
 import QuodLibraryTests.Hash.Shared
 meta import QuodLibraryTests.Hash.Shared
 import DemonstrandumTests.Support.KernelRfl
-import Demonstrandum.Bridge.Services
+import Demonstrandum.Bridge.World.Services
 
 /-!
 Two ports, one cache. A reset, an independent service and a projection

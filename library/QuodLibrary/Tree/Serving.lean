@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Tree.Wrapper
-public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Bridge.Provider.VectorLayout
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Kind

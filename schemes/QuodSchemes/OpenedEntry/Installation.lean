@@ -1,9 +1,9 @@
 module
 
 public import QuodSchemes.OpenedEntry.Generated
-public import Demonstrandum.Bridge.Assembly
-public import Demonstrandum.Bridge.Coverage
-public import Demonstrandum.Bridge.Goal
+public import Demonstrandum.Bridge.World.Assembly
+public import Demonstrandum.Bridge.World.Coverage
+public import Demonstrandum.Bridge.Goal.Route
 
 /-!
 # An entry opened: the registry

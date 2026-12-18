@@ -3,7 +3,7 @@ module
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
 import Quod.Datum.Check.Code
-import Demonstrandum.Bridge.Transport
+import Demonstrandum.Bridge.Line.Transport
 import QuodLibrary.Transport.Law
 
 /-! The run of the verifier of a line, against the line's reader and against what the theory

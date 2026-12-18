@@ -2,7 +2,7 @@ module
 
 import QuodSchemes.RepeatedRound.Loop
 import QuodSchemes.RepeatedRound.Installation
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.World.Coins
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 import DemonstrandumTests.Support.KernelRfl
 

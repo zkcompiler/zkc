@@ -3,7 +3,7 @@ module
 import QuodLibraryTests.Hash.Shared
 import QuodLibrary.Hash.Spec
 import QuodLibrary.Arithmetic.Spec
-import Demonstrandum.Bridge.Ownership
+import Demonstrandum.Bridge.World.Ownership
 
 /-!
 Resolving a request checks the approved request and the assembly independently.

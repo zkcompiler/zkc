@@ -3,9 +3,9 @@ module
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Sender
 public import QuodLibrary.Transport.Wrapper
-public import Demonstrandum.Bridge.Speaker
+public import Demonstrandum.Bridge.Line.Speaker
 public import Demonstrandum.Theory.Compose.Heard
-public import Demonstrandum.Bridge.Completeness
+public import Demonstrandum.Bridge.Table.Completeness
 
 /-!
 # The completeness of a scheme deployed over the line

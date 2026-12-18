@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Tree.Compiled
-public import Demonstrandum.Bridge.Speaker
+public import Demonstrandum.Bridge.Line.Speaker
 public import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Types.Size

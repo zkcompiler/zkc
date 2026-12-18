@@ -13,8 +13,8 @@ public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
 public import Demonstrandum.Semantics.Signature
 public import Demonstrandum.Semantics.Checked.HandleOrigin
-public import Demonstrandum.Bridge.Coins
-public import Demonstrandum.Bridge.Safety
+public import Demonstrandum.Bridge.World.Coins
+public import Demonstrandum.Bridge.World.Safety
 public import Demonstrandum.Semantics.Steps
 public import DemonstrandumTests.Support.KernelRfl
 public import DemonstrandumTests.Support.Unwritten

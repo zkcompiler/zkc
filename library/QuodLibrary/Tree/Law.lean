@@ -7,7 +7,7 @@ public import Demonstrandum.Semantics.Value
 public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Branch
 public import Demonstrandum.Semantics.Binders.Rules
-public import Demonstrandum.Bridge.Units
+public import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
 

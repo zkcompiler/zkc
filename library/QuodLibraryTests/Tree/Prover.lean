@@ -7,7 +7,7 @@ public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
 public import DemonstrandumTests.Support.Unwritten
-public import Demonstrandum.Bridge.VectorLayout
+public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Theory.Provider.Tree
 
 /-! The prover that the reader of the tree provider gives, run against the verifier in hand.

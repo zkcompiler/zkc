@@ -277,6 +277,6 @@ that the decision will reproduce a result.
   own empty transcripts. Two results of the same player can carry different bits.
 - In [two calls of one child](../demonstrandum/DemonstrandumTests/Semantics/Schedule.lean),
   exchanging requests can change who gets which bit even when the final state agrees.
-- In the [verdict example](../demonstrandum/DemonstrandumTests/Bridge/Verdict.lean),
+- In the [verdict example](../demonstrandum/DemonstrandumTests/Bridge/Program/Verdict.lean),
   one side stops before another rejects. No permission to exchange operations can
   give a schedule with identical exit labels. See [the probability bound](composing-code.md).

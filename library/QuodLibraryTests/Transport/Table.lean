@@ -2,7 +2,7 @@ module
 
 public import QuodLibrary.Transport.Line
 public import QuodLibraryTests.Transport.Spec
-public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.World.Coins
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Quod.Datum.Check.Code
 

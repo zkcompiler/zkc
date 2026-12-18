@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Tree.Complete
-public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.World.Coins
 public import Demonstrandum.Semantics.Signature
 public import Demonstrandum.Semantics.Steps
 public import DemonstrandumTests.Support.KernelRfl

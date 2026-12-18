@@ -4,7 +4,7 @@ public import QuodSchemes.RepeatedRound.Generated
 public import QuodSchemes.RepeatedRound.Installation
 public import QuodLibrary.Transport.Complete
 public import QuodSchemes.RepeatedRound.Speaks
-import Demonstrandum.Bridge.Coins
+import Demonstrandum.Bridge.World.Coins
 
 /-!
 # A round repeated: completeness over the line

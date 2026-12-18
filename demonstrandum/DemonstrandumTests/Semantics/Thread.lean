@@ -3,7 +3,7 @@ module
 import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Exits
-import Demonstrandum.Bridge.Reading
+import Demonstrandum.Bridge.Program.Reading
 import Demonstrandum.Statement.Model
 import DemonstrandumTests.Support.KernelRfl
 import QuodTests.Description.Thread

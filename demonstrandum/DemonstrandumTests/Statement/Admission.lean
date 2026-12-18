@@ -1,10 +1,10 @@
 module
 
-import Demonstrandum.Bridge.Assembly
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Generic
-import Demonstrandum.Bridge.Coverage
-import Demonstrandum.Bridge.Knowledge
+import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.Goal.Generic
+import Demonstrandum.Bridge.World.Coverage
+import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
 import DemonstrandumTests.Support.Unwritten

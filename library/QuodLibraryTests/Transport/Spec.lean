@@ -3,7 +3,7 @@ module
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
-import Demonstrandum.Bridge.Chunks
+import Demonstrandum.Bridge.Line.Chunks
 import QuodLibrary.Transport.Line
 import DemonstrandumTests.Support.KernelRfl
 

@@ -5,9 +5,9 @@ public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.Tree.Goal
 public import QuodLibrary.Tree.Law
 public import QuodLibrary.Tree.Share
-public import Demonstrandum.Bridge.Units
-public import Demonstrandum.Bridge.Transport
-public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.World.Units
+public import Demonstrandum.Bridge.Line.Transport
+public import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Semantics.Value
 import Quod.Bytes.Natural.Laws
 

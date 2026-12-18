@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Source.Program.Scope
-public import Demonstrandum.Bridge.Appended
+public import Demonstrandum.Bridge.Program.Appended
 
 /-!
 # What a local step reads of the naturals

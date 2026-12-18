@@ -3,7 +3,7 @@ module
 public import QuodSchemes.RepeatedRound.Generated
 public import QuodSchemes.RepeatedRound.Installation
 public import QuodLibrary.Transport.Line
-public import Demonstrandum.Bridge.Coins
+public import Demonstrandum.Bridge.World.Coins
 
 /-!
 # A round repeated: soundness over the line

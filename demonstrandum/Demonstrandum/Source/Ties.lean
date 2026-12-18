@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Source.Supported
 public import Demonstrandum.Source.Program.Tree
 public import Demonstrandum.Theory.Compose.Iterate
-import Demonstrandum.Bridge.Restrict
+import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # The steps of a run, read as a hearing and as deciding

@@ -1,8 +1,8 @@
 module
 
 import Demonstrandum.Theory.Line.Route
-import Demonstrandum.Bridge.Goal
-import Demonstrandum.Bridge.Generic
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.Goal.Generic
 
 /-! The line of a transcript, on a line that writes a claim before the values heard: what
 the built player of state restoration asks for the strings that a player asks. Then the last

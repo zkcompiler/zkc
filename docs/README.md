@@ -2,6 +2,7 @@
 
 | Document | Content |
 |---|---|
+| [Architecture](architecture.md) | the libraries, their layers, where each component lives and what of it is proved |
 | [Development](development.md) | prerequisites, layout, commands and CI |
 | [Descriptions](descriptions.md) | joint typing, role programs, linking a protocol root and comparing runs |
 | [Composing checked code](composing-code.md) | primitive meanings, slot replacement, linking, stored messages and verdicts |

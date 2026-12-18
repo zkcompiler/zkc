@@ -1,0 +1,82 @@
+# Architecture
+
+One page: what the libraries are for, how they are layered, where each component lives and
+what of it is proved. The [development guide](development.md) lists every module; the
+[list of holes](holes.md) says which declared bodies are open.
+
+## What is built
+
+An author writes a protocol once, for all its roles, as a description. From the description
+come the programs that run, a verifier and a prover, and statements about those programs at the
+level of bytes: soundness, knowledge and completeness, each a bound in a game whose idealized
+primitives are named. A statement is proved with the three axioms of the
+[contribution guide](../.github/CONTRIBUTING.md#change-requirements) and no other.
+
+A statement is about code, and its proof is about an interaction of the theory, which has no
+code. Between them stands one kind of theorem: this code behaves as that interaction does. It
+is proved once for the code that every description generates, and once for each component
+that is written by hand in a library.
+
+## The four libraries
+
+| Library | Holds | Imports |
+|---|---|---|
+| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, the store | nothing of the others |
+| [`Demonstrandum`](../demonstrandum/Demonstrandum) | what is proved for every protocol: the meaning of code, the statements, the theory, and what joins code to the theory | `Quod` |
+| [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
+| [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |
+
+Each has its tests beside it. Which folder may import which is a table in
+`scripts/check_layers.py`, checked by `just check`: a module takes the layer of its folder, and
+an import outside the table is refused.
+
+## The layers of `Demonstrandum`
+
+| Folder | Question it answers |
+|---|---|
+| `Semantics` | what does code mean when it runs? |
+| `Statement` | what does a goal state: which game, over which programs, in which world? |
+| `Theory` | what is an interaction, and what bounds its games? No code. |
+| `Source` | does the code generated from a description do what the description says? |
+| `Bridge` | does a program in a world behave as an interaction of the theory does? |
+
+A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
+definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports a proof.
+
+`Bridge` is divided by what is joined:
+
+| Folder | Content |
+|---|---|
+| `Bridge/World` | one operation through a model's world: services, ownership, the store of messages, a unit's function, coverage, and that checked code cannot fault |
+| `Bridge/Program` | a program read as a hearing, a speaking or a decision of the theory, and the comparison of verdicts |
+| `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
+| `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
+| `Bridge/Provider` | the game at two random functions, the line's and a commitment's, and the serving of vectors |
+| `Bridge/Goal` | the last steps: from a route of the theory to the statement of a goal |
+
+## The components of a scheme
+
+A scheme is made of three kinds of code, and each has its own theorem that the code behaves as
+the theory says.
+
+| Component | Its theory | What joins them | Its code | Proved |
+|---|---|---|---|---|
+| the programs generated from a description | the description itself | `Source` | generated, not written | yes, for every description |
+| the line: messages as bytes, coins from a hash | `Theory/Line`, `Theory/Transport` | `Bridge/Table`, `Bridge/Line` | [`QuodLibrary/Transport`](../library/QuodLibrary/Transport) | yes |
+| a provider: a vector heard as a commitment and read by openings | `Theory/Provider` | `Bridge/Provider` | [`QuodLibrary/Provider`](../library/QuodLibrary/Provider), and a commitment such as [`QuodLibrary/Tree`](../library/QuodLibrary/Tree) | the theory's bound, yes; the two laws of the code are the open [holes](holes.md) |
+
+So a scheme with no oracle message rests on no hole, and a scheme whose stage sends one rests
+on the two laws of the provider's code: one at the verifier, stated once for every commitment,
+and one at the prover.
+
+A provider is written once over a commitment's code. A commitment supplies its code, its share
+(what its code is against the theory: its types and readers, its comparison, its check) and its
+soundness. The binary hash tree is the one commitment of the library.
+
+## What has no code yet
+
+The surface language and its frontend, the printer of the programs that run, the command line,
+and the gate of a release have layers in the table and no module. Of the properties, the two
+of zero knowledge and strong unforgeability have no template. Of the protocols, the library holds no sumcheck
+and no proximity test: the schemes are small ones that exercise the parts. The
+[list of holes](holes.md) names the parts that have no declaration.

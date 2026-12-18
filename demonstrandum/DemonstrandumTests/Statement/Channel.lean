@@ -1,10 +1,10 @@
 module
 
-import Demonstrandum.Bridge.Assembly
-import Demonstrandum.Bridge.Goal
+import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Bridge.Goal.Route
 import DemonstrandumTests.Support.Sources
 import Quod.Datum.Equality
-import Demonstrandum.Bridge.Worlds
+import Demonstrandum.Bridge.World.Worlds
 
 /-!
 Completeness over a channel. The protocol: the verifier draws a coin and the prover says it
