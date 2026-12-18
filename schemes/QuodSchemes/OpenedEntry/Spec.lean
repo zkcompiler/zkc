@@ -16,8 +16,8 @@ entry that the decision asks is opened against it. The relation is that the clai
 every entry of the vector is zero, and the goals are soundness and completeness. Its verifier is
 generated: the registry of deployments of the assembly reads the deployment at the tree provider
 with the reader that the tree unit supplies, into the verifier in hand around the programs that
-projection gives (`QuodLibrary.Tree.providerInHand`). Its prover is generated alike, the prover in
-hand around the program of the speaking group that projection gives
+projection gives (`QuodLibrary.Provider.providerInHand`, at the tree's code). Its prover is
+generated alike, the prover in hand around the program of the speaking group that projection gives
 (`QuodLibrary.Tree.proverInHand`).
 
 The error of soundness is the error of the deployed route at the tree provider, written with the

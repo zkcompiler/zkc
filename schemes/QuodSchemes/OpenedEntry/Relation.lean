@@ -149,13 +149,13 @@ theorem not_relates_false (zero : ZeroLaw I) (witness : El I.carrier witnessType
 
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
 theorem valid_true (zero : ZeroLaw I) (tag : List UInt8) :
-    QuodLibrary.Tree.taggedValid I relationR [] .bool witnessType
+    QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
       ((tag, true) : List UInt8 × El I.carrier .bool) :=
   ⟨zeroVector, relates_zeros zero⟩
 
 /-- A false claim is not valid, at any tag. -/
 theorem not_valid_false (zero : ZeroLaw I) (tag : List UInt8) :
-    ¬ QuodLibrary.Tree.taggedValid I relationR [] .bool witnessType
+    ¬ QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
       ((tag, false) : List UInt8 × El I.carrier .bool) :=
   fun ⟨witness, related⟩ => not_relates_false zero witness related
 

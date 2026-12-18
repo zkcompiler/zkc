@@ -70,10 +70,10 @@ compiled interaction accepts, which the condition on the commitments heard exclu
 takes no condition on the origin of handles.
 
 SKELETON: the law at the prover and the verifier that the reader gives is a hole (`tree.prover`).
-It is stated where the two services are as in the law of the tree's code, the verifier is checked
-and cannot stop, the speaking group takes the claim and one witness, the stage's interaction at
-names hears at most as many commitments as the code keeps handles, the formats at the profile
-accept nothing but what they write, the format of an item reads back what it writes, the
+It is stated where the two services are as in the law of the verifier's code, the verifier is
+checked and cannot stop, the speaking group takes the claim and one witness, the stage's
+interaction at names hears at most as many commitments as the code keeps handles, the formats at
+the profile accept nothing but what they write, the format of an item reads back what it writes, the
 chunk of an opening, as the prover's code writes it, reads back what it writes, and the prover in
 hand is checked code. The condition on the chunk is one of its own: in the chunk the item stands
 before the digests of the siblings, and a format of the item that reads back only where nothing
@@ -92,6 +92,7 @@ run.
 namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Provider
 
 @[expose] public section
 
@@ -376,19 +377,6 @@ theorem placed_readsBack {carrier : Carriers} (formats : Formats carrier) (profi
     Quod.Datum.Bytes.readNatural_writeNatural, before value, after last]
   rfl
 
-/-- The type of an opening heard, evaluated: the position, the item and the digests of the
-siblings. -/
-theorem openedType_eval (width : Nat) (item : Ty) (depth : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) :
-    (openedType width item depth).eval naturals families [] =
-      .tuple [.nat, item.eval naturals families [], .sequence depth fun _ => digestType width] := by
-  simp only [openedType, openingType, siblingsType, digestType, QuodLibrary.Tree.digest,
-    Ty.eval, Ty.evalAll, Size.eval_literal]
-  rw [Size.eval_literal, Size.eval_literal]
-  congr 5
-  funext position
-  rw [Size.eval_literal]
-
 /-- **The chunk of an opening reads back what it writes** where the format of its item reads
 back what it writes before any bytes. In the chunk the item stands before the digests of the
 siblings, so a format of the item that reads back only where nothing follows does not give
@@ -463,9 +451,9 @@ code (`readOpening`), the chunk of an opening reading back what it writes.
 The verifier's run: the hearing under the receipt hears what the prover said, draws the same
 coins at the same cells of the line, so it asks no cell that the prover did not, and its verdict
 accepts where the compiled decision accepts at the function of the tree's hash that agrees with
-the second cache: the comparison of the law of the tree's code (`tree.law`, its part from the
-tree's checks against the compiled decision) read the other way, at a transcript that reads
-back. -/
+the second cache: the comparison of the law of the provider's code (`provider.law`, its part
+from the commitment's checks against the compiled decision) read the other way, at a transcript
+that reads back. -/
 theorem treeProverLaw
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width))
@@ -487,8 +475,8 @@ theorem treeProverLaw
     (signature : DescriptionSignature) (hearer decision speaker : Resolved) (kind : KindDecl)
     (item : Ty) (length : Nat) (shaped : vectorKind? kind = some (item, length))
     (verify prove : Resolved)
-    (inHand : providerInHand purpose profile lineWidth lineCapacity width handles openings
-      signature hearer decision kind item length = some verify)
+    (inHand : providerInHand (treeCode profile width item length) purpose profile lineWidth
+      lineCapacity handles openings signature hearer decision kind item length = some verify)
     (proved : proverInHand purpose profile lineWidth lineCapacity width handles openings
       signature hearer decision speaker kind item length = some prove)
     (checked : verify.checked v = true) (stops : verify.stopFree = true)
@@ -508,8 +496,8 @@ theorem treeProverLaw
       (writeValue a.library.interpretation.formats profile
         ((openedType width item (depthOf length)).eval [] [] []) opening) = some (opening, []))
     (checkedProver : prove.checked v = true) :
-    TreeProverLaw a (providerRoot purpose profile lineWidth lineCapacity width handles openings
-        signature hearer decision kind item length)
+    TreeProverLaw a (providerRoot (treeCode profile width item length) purpose profile lineWidth
+        lineCapacity handles openings signature hearer decision kind item length)
       profile ⟨kind.key, [], []⟩ length openings signature.roles.length hearer decision speaker
       verify prove naturals claim witness := sorry
 

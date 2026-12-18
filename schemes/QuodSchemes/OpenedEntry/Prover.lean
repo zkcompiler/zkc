@@ -53,6 +53,7 @@ which the hearing of the bound, the bound of commitments and the coins are read,
 namespace QuodSchemes.OpenedEntry.Prover
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness
@@ -320,7 +321,7 @@ theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
 
 /-- **The law of the prover's code at the scheme's verifier and prover in hand**, at the table of
 the assembly: at a claim of data, the Boolean, and a witness of the vector, with the speaking
-group's program that projection gives, at the sizes of the law of the tree's code. -/
+group's program that projection gives, at the sizes of the law of the verifier's code. -/
 theorem proverLaw :
     TreeProverLaw table root 0 entriesLabel length 1 2 hearer decision speaker verifierCode
       proverCode [] .bool witnessType :=

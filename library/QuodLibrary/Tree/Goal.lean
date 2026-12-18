@@ -10,13 +10,14 @@ public import Demonstrandum.Theory.Provider.TreeBound
 
 The chain from the game of soundness of the verifier that the tree's reader gives to the
 statement of a goal of soundness, at the tree provider at chunks over the line
-(`Provider.goal_of_deployed`). Its steps are the entry of the tree's verifier over the law of the
-tree's code (`treeEntry`); the transfer of the tree provider (`treeTransfer`): the route of the
-law's reading onto the committed game, and then the route of a provider all of whose labels
-extract (`Provider.extractingRoute`), since the tree provider extracts the leaves of each root
-from the log of the hash, to the ideal game and the provider's game at one opening; the author's
-evidence at the ideal game; and the bound of the provider's game (`Provider.treeTheorem`), at a
-bound of the openings of each label and of the depth of each label's tree.
+(`Provider.goal_of_deployed`). Its steps are the entry of the provider's verifier over the law
+of the provider's code (`QuodLibrary.Provider.providerEntry`); the transfer of the tree provider
+(`treeTransfer`): the route of the law's reading onto the committed game, and then the route of a
+provider all of whose labels extract (`Provider.extractingRoute`), since the tree provider
+extracts the leaves of each root from the log of the hash, to the ideal game and the provider's
+game at one opening; the author's evidence at the ideal game; and the bound of the provider's
+game (`Provider.treeTheorem`), at a bound of the openings of each label and of the depth of each
+label's tree.
 
 The game of soundness is at tagged claims: the line's claim is the tag with the claim, and the
 relation of a tagged claim is the relation of its claim (`taggedValid`). The coins of a block are
@@ -38,6 +39,7 @@ hole.
 namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Provider
 
 public section
 
@@ -64,8 +66,8 @@ theorem generated_providerInHand {v : Vocabulary} (scheme : CheckedScheme)
     (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
     (shaped : vectorKind? kind = some (item, length)) :
     scheme.verifier v (.ofReaders readers) =
-      providerInHand purpose profile lineWidth lineCapacity width handles openings
-        stage.source.signature hearer decision kind item length := by
+      providerInHand (treeCode profile width item length) purpose profile lineWidth lineCapacity
+        handles openings stage.source.signature hearer decision kind item length := by
   have notDirect : scheme.deployment ≠ Deployment.direct := by
     rw [deployed]; simp [providerDeployment, Deployment.direct]
   have notChannel : scheme.deployment ≠ Deployment.channel := by
@@ -96,8 +98,8 @@ theorem table_generated {v : Vocabulary} {X Seed A D : Type} [DecidableEq X]
     (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
     (shaped : vectorKind? kind = some (item, length)) :
     scheme.verifier v a.assembly.deployments =
-      providerInHand purpose profile lineWidth lineCapacity width handles openings
-        stage.source.signature hearer decision kind item length :=
+      providerInHand (treeCode profile width item length) purpose profile lineWidth lineCapacity
+        handles openings stage.source.signature hearer decision kind item length :=
   generated_providerInHand scheme a.library.deploymentReaders deployed found bare last heard
     decided declared shaped
 
@@ -179,8 +181,9 @@ noncomputable def treeTransfer
     {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
-    (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
-      naturals claim line)
+    (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
+      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      profile hearer decision hearing verdict verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
@@ -188,7 +191,9 @@ noncomputable def treeTransfer
         tagged).heardAtMost messages) :
     Route ((treeProvider a.library.interpretation profile width).nonInteractiveOver
         (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
-        (taggedWire a profile item label hearing verdict naturals claim) line
+        (taggedWire a (treeProvider a.library.interpretation profile width)
+        (heardBack a.library.interpretation profile item label width) profile hearing verdict
+        naturals claim) line
         (lineSlots a ratio within) (TreeHash ByteArray (Digest width)).randomOracle ∅
         (treeClasses ByteArray (Digest width))
         (taggedValid a.library.interpretation relation naturals claim witness))
@@ -201,7 +206,9 @@ noncomputable def treeTransfer
           ∅ (treeClasses ByteArray (Digest width))] :=
   ((treeProvider a.library.interpretation profile width).wireRoute (openingsAt label openings)
       (taggedNames a profile hearer decision naturals claim)
-      (taggedWire a profile item label hearing verdict naturals claim)
+      (taggedWire a (treeProvider a.library.interpretation profile width)
+        (heardBack a.library.interpretation profile item label width) profile hearing verdict
+        naturals claim)
       (law.reading.comap Prod.snd) line (lineSlots a ratio within)
       (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))
       (taggedValid a.library.interpretation relation naturals claim witness)).substitute
@@ -226,8 +233,9 @@ theorem treeDeployed_error
     {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
-    (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
-      naturals claim line)
+    (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
+      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      profile hearer decision hearing verdict verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
@@ -247,7 +255,7 @@ theorem treeDeployed_error
         (treeClasses ByteArray (Digest width))
         (taggedValid a.library.interpretation relation naturals claim witness)
         (TreeContext a.library.interpretation width claim) messages 1
-        (treeEntry installed law ratio within relation witness)
+        (providerEntry installed law treeHashed (by decide) ratio within relation witness)
         (treeTransfer law ratio within relation witness messages atMost) evidence
         (Provider.treeTheorem (chunkOpenings width) (treeLayout a.library.interpretation profile)
           (TreeContext a.library.interpretation width claim) (openingsAt label openings)
@@ -257,16 +265,16 @@ theorem treeDeployed_error
         treeLoss (Digest width) messages most height
           (CommitmentPackage.extractionCounts messages (a.counts treeHashed budget)) := by
   simp [Provider.deployedFrom, Provider.deployed, Route.substitute, Route.substituteSecond,
-    treeEntry, treeTransfer, Provider.treeTheorem, Route.ofBounded, Provider.extractingRoute,
+    providerEntry, treeTransfer, Provider.treeTheorem, Route.ofBounded, Provider.extractingRoute,
     Provider.wireRoute, ProviderTable.providerEntry, PositionalReading.lineRoute, Line.route,
     PositionalReading.route, Route.added, Constructions.after, Constructions.append,
     Construction.andThen]
   rfl
 
 /-- **The goal of soundness of a scheme deployed at the tree provider over the line**, from the
-law of the tree's code at its generated verifier. At a view of an installed assembly of the line's
-hash and the tree's hash, where the scheme's goal at a position is of soundness, alone and not
-constructed, its verifier is generated with no setup stage and its proof is bytes
+law of the provider's code at its generated verifier. At a view of an installed assembly of the
+line's hash and the tree's hash, where the scheme's goal at a position is of soundness, alone and
+not constructed, its verifier is generated with no setup stage and its proof is bytes
 (`Demonstrandum.CheckedScheme.GeneratedVerifier`): from the law,
 the author's evidence at the ideal game of the tree provider at tagged claims, a bound of the
 openings of each label and of the depth of each label's tree, and the value of the goal's error
@@ -287,8 +295,9 @@ theorem treeGoal
     {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
     {hearer decision hearing verdict : Resolved}
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
-    (law : TreeCodeLaw a profile item label openings hearer decision hearing verdict verify
-      scheme.naturals claim line)
+    (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
+      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      profile hearer decision hearing verdict verify scheme.naturals claim line)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
       (openingsAt label openings) (taggedNames a profile hearer decision scheme.naturals
@@ -312,7 +321,7 @@ theorem treeGoal
     (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))
     (taggedValid a.library.interpretation scheme.relation scheme.naturals claim witness)
     (TreeContext a.library.interpretation width claim) messages 1
-    (treeEntry installed law _ (slotsWithin a) scheme.relation witness)
+    (providerEntry installed law treeHashed (by decide) _ (slotsWithin a) scheme.relation witness)
     (treeTransfer law _ (slotsWithin a) scheme.relation witness messages atMost) evidence
     (Provider.treeTheorem (chunkOpenings width) (treeLayout a.library.interpretation profile)
       (TreeContext a.library.interpretation width claim) (openingsAt label openings) messages

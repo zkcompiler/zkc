@@ -461,6 +461,37 @@ theorem pathCheck_meaning {v : Vocabulary} {I : Interpretation v} {width : Nat}
   rw [written]
   exact law
 
+/-! ## The unit's types, evaluated -/
+
+/-- The ground type of a digest, at any static values. -/
+theorem digest_eval (width : Nat) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    (digest width).eval naturals families indices = digestType width := by
+  simp only [digestType, digest, Ty.eval, Size.eval_literal]
+  rw [Size.eval_literal, Size.eval_literal]
+
+/-- A ground sequence at two equal lengths whose items are equal at each position. -/
+theorem groundSequence_congr {length length' : Nat} {item : Fin length → GroundTy}
+    {item' : Fin length' → GroundTy} (equal : length = length')
+    (items : ∀ (position : Nat) (below : position < length),
+      item ⟨position, below⟩ = item' ⟨position, equal ▸ below⟩) :
+    GroundTy.sequence length item = GroundTy.sequence length' item' := by
+  subst equal
+  exact congrArg _ (funext fun position => items position.val position.isLt)
+
+/-- The type of an opening heard, evaluated: the position, the item and the digests of the
+siblings. -/
+theorem openedType_eval (width : Nat) (item : Ty) (depth : Nat) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    (openedType width item depth).eval naturals families indices =
+      .tuple [.nat, item.eval naturals families indices,
+        .sequence depth fun _ => digestType width] := by
+  have siblings : (siblingsType width (.literal depth)).eval naturals families indices =
+      .sequence depth fun _ => digestType width := by
+    simp only [siblingsType, Ty.eval]
+    exact groundSequence_congr (Size.eval_literal _ _ _) fun _ _ => digest_eval _ _ _ _
+  simp only [openedType, openingType, Ty.eval, Ty.evalAll, siblings]
+
 end
 
 end QuodLibrary.Tree

@@ -4,6 +4,7 @@ public import QuodSchemes.OpenedEntry.Evidence
 public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.Tree.Goal
 public import QuodLibrary.Tree.Law
+public import QuodLibrary.Tree.Share
 public import Demonstrandum.Bridge.Units
 public import Demonstrandum.Bridge.Transport
 public import Demonstrandum.Bridge.Coins
@@ -16,9 +17,9 @@ import Quod.Bytes.Natural.Laws
 The scheme's goal of soundness follows from `QuodLibrary.Tree.treeGoal` at the table of the
 assembly's two services, the line's hash and the tree's hash (`QuodSchemes.OpenedEntry.table`).
 The scheme's verifier there is the verifier in hand that the tree's reader gives
-(`QuodSchemes.OpenedEntry.Generated.generated`), and the law of the tree's code at it (`law`) is
-taken at the instance: the tree unit installed at the library (`installed`), the verifier checked
-and unable to stop, the line at the root of the verifier in hand (`line`), the kinds of the
+(`QuodSchemes.OpenedEntry.Generated.generated`), and the law of the provider's code at it (`law`)
+is taken at the instance: the tree unit installed at the library (`installed`), the verifier
+checked, the line at the root of the verifier in hand (`line`), the kinds of the
 hearer fixed by place with at most one commitment, formats that read nothing (`canonical`) and
 naturals read back (`nat_readsBack`). The evidence at the ideal game of the tree provider is the
 record of `QuodSchemes.OpenedEntry.Evidence`, where the library applies the check's functions as
@@ -45,6 +46,7 @@ that of the stated bound and not of what a player attains.
 namespace QuodSchemes.OpenedEntry.Soundness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
@@ -114,7 +116,7 @@ theorem check_law : CheckLaw L where
   position := QuodLibrary.Position.PositionLaw.ofLibrary library library_valid
     positionUnit_supplied
 
-/-! ## The law of the tree's code at the scheme's verifier -/
+/-! ## The law of the provider's code at the scheme's verifier -/
 
 /-- The coins of the model are drawn by the uniform sampler of every coin type. -/
 @[instance_reducible]
@@ -135,7 +137,8 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
 
 /-- The root of the verifier in hand. -/
 abbrev root : ByteArray :=
-  providerRoot purpose 0 1 3 1 1 1 opening.signature hearer decision entries .nat length
+  providerRoot (treeCode 0 1 .nat length) purpose 0 1 3 1 1 opening.signature hearer decision
+      entries .nat length
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def line : Line (List UInt8 × El L.carrier .bool) (List UInt8) ByteArray :=
@@ -162,13 +165,13 @@ theorem hearer_makesNoHandle : hearer.makesNoHandle = true :=
   Provenance.hearer_makesNoHandle
     (by decide +kernel : openingLinked.checked vocabulary = true) hearer_found
 
-/-- **The law of the tree's code at the scheme's verifier**, at the table of the assembly: at a
+/-- **The law of the provider's code at the scheme's verifier**, at the table of the assembly: at a
 claim of data, the Boolean, and at the stage's hearer, which the check admits and which makes no
 handle itself (`hearer_makesNoHandle`, from projection). -/
 noncomputable def law :=
   treeCodeLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl purpose 0 1 1 opening.signature hearer decision entries .nat length (by decide)
-    verifierCode verifierCode_inHand (by decide +kernel) (by decide +kernel) [] rfl .bool rfl
+    (by decide) verifierCode verifierCode_inHand (by decide +kernel) [] rfl .bool rfl
     rfl hearer_checked hearer_makesNoHandle
     line rfl kindAt (kinds 0) (handlesAtMost 0) canonical nat_readsBack
 

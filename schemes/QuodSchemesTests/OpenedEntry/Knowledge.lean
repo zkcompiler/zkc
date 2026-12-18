@@ -24,6 +24,7 @@ in the size.
 namespace QuodSchemesTests.OpenedEntry.Knowledge
 
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
 open QuodSchemes.OpenedEntry.Relation QuodSchemes.OpenedEntry.Knowledge
 open QuodSchemes.OpenedEntry.Soundness (L check_law coins)
