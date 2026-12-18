@@ -15,6 +15,8 @@ one kind of value and is proved once:
 * the run of a construct is its equation (`Code.run_ret`, `Code.run_compute`, `Code.run_op`,
   `Code.run_branch`), and a round at its items is its code (`Round.run_item`,
   `Round.run_code`);
+* code that binds a variable for each item of a list is the steps of the items in order and
+  then what follows at their values (`Code.run_each`);
 * a typed value is read through named readers (`natOf`, `itemsOf`, `firstOf`, `restOf`,
   `itemAt`), so that a law is typed without unfolding the type of typed values;
 * an operation whose node is read off the values is that node, performed
@@ -259,6 +261,23 @@ theorem Round.run_item (next : Val I.carrier → Round (Val I.carrier)) (first :
 theorem Round.run_code (round : Code (Val I.carrier)) (indices : List Nat) :
     (Round.code round).run I environment naturals [] indices =
       round.run I environment naturals indices := rfl
+
+/-- **The run of code that binds a variable for each item of a list**, where the run of the
+statement of an item is a step and then what follows at the step's value: the steps of the
+items in order, and then what follows all of them at the values. -/
+theorem Code.run_each {ι : Type}
+    (statement : ι → (Val I.carrier → Code (Val I.carrier)) → Code (Val I.carrier))
+    (step : ι → Process I (Val I.carrier)) (indices : List Nat)
+    (formed : ∀ item rest, (statement item rest).run I environment naturals indices =
+      step item >>= fun bound => (rest bound).run I environment naturals indices) :
+    ∀ (items : List ι) (rest : List (Val I.carrier) → Code (Val I.carrier)),
+      (Code.each statement items rest).run I environment naturals indices =
+        items.mapM step >>= fun bounds => (rest bounds).run I environment naturals indices
+  | [], rest => by simp [Code.each]
+  | first :: others, rest => by
+    simp only [Code.each, formed, List.mapM_cons, bind_assoc, pure_bind]
+    refine bind_congr fun bound => ?_
+    exact Code.run_each statement step indices formed others _
 
 end Constructs
 

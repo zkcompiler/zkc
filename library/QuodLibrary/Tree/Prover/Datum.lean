@@ -38,7 +38,7 @@ namespace QuodLibrary.Tree
 
 open Quod.Datum
 
-open QuodLibrary.Provider (rejected)
+open QuodLibrary.Provider (rejectedBody)
 
 @[expose] public section
 
@@ -173,7 +173,7 @@ def commitBody (profile width handles : Nat) (kind : KindDecl) (item : Ty) (leng
     emitSized fun size ix => .branch (.tuple [state, kind.handle]) .natural (ix counted)
       ((List.range handles).map (fun count => writtenBody size
         (commitArm width handles kind length count counted vectors trees 1 tree)) ++
-        [rejected (.tuple [state, kind.handle])])
+        [rejectedBody (.tuple [state, kind.handle])])
 
 /-- **The commitment of the provider's prover** at a kind of fixed vectors: it hashes a vector's
 tree, says its root through the line, keeps the vector and the tree, and replies the handle that
@@ -253,7 +253,7 @@ def answerArm (width handles openings : Nat) (kind : KindDecl) (item : Ty) (leng
   let own ← emitStatement fun ix => .compute (treeSlot width length)
     (staticItem (treeSlot width length) handles handle (ix trees))
   emitSized fun size ix => .branch (.tuple [state, item]) .variant (ix slot) [
-    rejected (.tuple [state, item]),
+    rejectedBody (.tuple [state, item]),
     writtenBody (size + 1) do
       let answer ← emitStatement fun ix => .compute item
         (.function Core.sequenceItem.key ⟨[.literal length], [item]⟩ [ix size, ix asked])
@@ -261,7 +261,7 @@ def answerArm (width handles openings : Nat) (kind : KindDecl) (item : Ty) (leng
         ((List.range (length + 1)).map fun known =>
           .mk [.compute .nat (.natural (.literal (if known < length then known else 0)))] 0)
       emitSized fun inner ix => .branch (.tuple [state, item]) .variant (ix own) [
-        rejected (.tuple [state, item]),
+        rejectedBody (.tuple [state, item]),
         writtenBody (inner + 1) do
           let root ← emitStatement fun ix => .compute (digest width)
             (staticItem (digest width) (treeSize length) (treeSize length - 1) (ix inner))
@@ -284,7 +284,7 @@ def recordBody (width handles openings : Nat) (kind : KindDecl) (item : Ty) (len
     emitSized fun size ix => .branch (.tuple [state, item]) .natural (ix name)
       ((List.range handles).map (fun handle => writtenBody size
         (answerArm width handles openings kind item length handle state vectors trees 0 2)) ++
-        [rejected (.tuple [state, item])])
+        [rejectedBody (.tuple [state, item])])
 
 /-- **The record of the provider's prover** at the same kind: the query answers from the vectors
 kept, and at each handle the first `openings` positions asked at its root are recorded. It asks
@@ -332,7 +332,7 @@ def handleOpenings (width handles openings : Nat) (item : Ty) (length handle : N
     let position ← emitStatement fun ix => .compute .nat (staticItem .nat openings slot (ix own))
     discard <| emitSized fun size ix => .branch Core.unit .natural (ix position)
       ((List.range length).map (fun known => writtenBody size
-        (openingArm width item length known vector tree)) ++ [rejected Core.unit])
+        (openingArm width item length known vector tree)) ++ [rejectedBody Core.unit])
   emitStatement fun _ => .compute Core.unit (.tuple [])
 
 /-- The openings of the handle at a name, where it was made: its vector and its tree. -/
@@ -343,10 +343,10 @@ def writeHandle (width handles openings : Nat) (kind : KindDecl) (item : Ty) (le
   let treeAt ← emitStatement fun ix => .compute (treeSlot width length)
     (staticItem (treeSlot width length) handles handle (ix trees))
   emitSized fun size ix => .branch Core.unit .variant (ix vectorAt) [
-    rejected Core.unit,
+    rejectedBody Core.unit,
     writtenBody (size + 1) do
       emitSized fun inner ix => .branch Core.unit .variant (ix treeAt) [
-        rejected Core.unit,
+        rejectedBody Core.unit,
         writtenBody (inner + 1)
           (handleOpenings width handles openings item length handle positions size inner)]]
 
@@ -430,7 +430,7 @@ def proverSpeaking (vocabulary : Vocabulary) (naturals roles : Nat) (claim witne
       let _ ← emitSized fun size ix => .branch Core.unit .natural (ix count)
         ((List.range (handles + 1)).map (fun made => writtenBody size
           (handlesOpened width handles openings kind item length made asked keptVectors
-            keptTrees)) ++ [rejected Core.unit])
+            keptTrees)) ++ [rejectedBody Core.unit])
       pure said }
 
 end
