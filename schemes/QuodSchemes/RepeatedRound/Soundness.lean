@@ -19,10 +19,9 @@ are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`). The reco
 soundness carries to the interaction of the two
 programs because the hearer is the fold of the protocol's hearer
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts no more than the
-decision fold of the protocol: it performs nothing, so it ends at once, never with a fault (the
-law of checked code, at the transcript that the hearer reaches, which reads at the hearer's
-result) and never with a stop (`Demonstrandum.meaning_neverStops`); where it does not reject it
-gives the fold's output (`decision_code`), so the protocol's exported interaction accepts.
+decision fold of the protocol: the interaction accepts where the decision returns a value, and
+read as deciding the decision then gives that value, which is the fold's output
+(`decision_code`), so the protocol's exported interaction accepts.
 
 The error is one in the size at every position
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so
@@ -49,28 +48,26 @@ attribute [local irreducible] Generated.hearer decisionCode
 
 variable {I : Interpretation vocabulary}
 
-/-- **The decision accepts no more than the protocol**, at a transcript that the hearing
-reaches. -/
+/-- **The decision accepts no more than the protocol**, at every transcript: where the decision
+returns a value, read as deciding it gives that value, which is what the decision fold of the
+protocol gives. The premise that the hearing reaches the transcript is the form that the record's
+transfer takes (`Interaction.inside_of_fewer`) and is not read. -/
 theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
     (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
     (result : Unit)
-    (reached : (((repeatedExport.interaction I (decode I.carrier) noAnswers
+    (_reached : (((repeatedExport.interaction I (decode I.carrier) noAnswers
       [count, top]).acceptance.comap (encode I.carrier .bool)).hearing stated).advance path =
         some (.done transcript))
     (accepted : (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript
       result) :
     ((repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).acceptance.comap
       (encode I.carrier .bool)).accepts stated transcript result := by
-  have readsBoth := decision_reads (by rw [hearing_same]; exact reached)
-  have only : Effects.Only []
-      (meaning I decision [count, top] [encode I.carrier .bool stated, transcript]) := by
-    have bound := Effects.of_checked I false decision decision_checked [count, top]
-      [encode I.carrier .bool stated, transcript]
-    rwa [decision_keys] at bound
-  obtain ⟨output, gives, -⟩ := answeredBy_of_not_reject noAnswers only
-    (meaning_safe I false decision decision_checked [count, top] _ decision_shape.1.symm
-      readsBoth)
-    (meaning_neverStops I decision decision_stopFree [count, top] _) accepted
+  obtain ⟨output, returned⟩ := accepted
+  have gives : answeredBy I noAnswers
+      (meaning I decision [count, top] [encode I.carrier .bool stated, transcript]) =
+        some output := by
+    rw [returned]
+    exact answeredBy_pure output
   rw [decision_answered] at gives
   exact ⟨output, gives⟩
 
@@ -147,7 +144,7 @@ theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed :
     (charged : a.charge = queries) (count top : Nat) :
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨0, Nat.zero_lt_two⟩ :=
   goal_of_line a (scheme count top) ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
-    (lineDeployed a installed read count top) written (total count top) valid
+    (lineDeployed a installed read count top) written valid
     (sound installed.installation.functions.same count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
     (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ _ path)

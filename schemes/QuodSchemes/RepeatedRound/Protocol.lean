@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Source.Total
+public import Demonstrandum.Source.Compose
+public import Demonstrandum.Bridge.Line.Transport
 public import QuodSchemes.RepeatedRound.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps

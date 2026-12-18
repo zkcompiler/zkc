@@ -2,7 +2,8 @@ module
 
 public import Demonstrandum.Source.Follows.Call
 public import Demonstrandum.Source.Follows.Steps
-public import Demonstrandum.Source.Total
+public import Demonstrandum.Source.Compose
+public import Demonstrandum.Bridge.Line.Transport
 public import Demonstrandum.Semantics.Checked.Effects
 public import Demonstrandum.Semantics.Steps
 public import DemonstrandumTests.Support.Sources

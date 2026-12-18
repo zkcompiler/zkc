@@ -20,8 +20,7 @@ nothing here is about a package or a wrapper.
 The program heard over chunks is the program heard over universal values, read node by node
 (`hearingOfBy_reads`): a chunk that reads at a node is the universal form of its value
 there, and a chunk that does not read is a rejection. The reading is strict at both readers, so
-an end of the program with no result is a rejection at both, and whether the program ends with
-a verdict on every path is a fact about the program (`EndsByVerdict`), at no reader. So a round-by-round record that an
+an end of the program with no result is a rejection at both. So a round-by-round record that an
 author writes over values is a record over chunks (`RoundByRound.ofReads`), and no type is
 written on the wire.
 
@@ -104,17 +103,6 @@ def hearingOfBy_reads (I : Interpretation vocabulary) {Other α : Type} (read : 
       | .inr _, _, _ => .reject)
     process
 
-/-- Whether a process ends with a verdict on every path: every end of it is its value or a
-rejection, and none is a stop or a fault. The strict hearing reads a stop as a rejection, and
-the run of code does not reject there, so a statement that equates the two asks this of the
-program that hears. -/
-def EndsByVerdict {I : Interpretation vocabulary} {α : Type} : Process I α → Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun _ => True)
-    fun asked _ after =>
-      match asked with
-      | .inl _ => ∀ reply, after reply
-      | .inr which => which = .reject
-
 /-- The coin of a type from a slot of a seed, a number of bytes: the coin that the bytes of the
 slot reduce to. -/
 def slotCoin (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vocabulary)
@@ -132,7 +120,8 @@ noncomputable def slotRatio (width : Nat) : ENNReal :=
 
 /-- The interaction over chunks of a program that hears and draws and of a decision, both in
 hand: the hearing of a claim is the program's, read over chunks, and a transcript is accepted
-where the decision of the claim and the transcript does not reject. -/
+where the decision of the claim and the transcript returns a value: a decision that rejects,
+stops or faults accepts nothing, as a run of the code that ends so is no acceptance. -/
 def chunkInteraction (I : Interpretation vocabulary) (profile : Nat) (hearing decision : Resolved)
     (naturals : List Nat) (claim : GroundTy) :
     Interaction (List UInt8) (CoinTypeOf vocabulary) (CoinOf I) (El I.carrier claim)
@@ -140,7 +129,8 @@ def chunkInteraction (I : Interpretation vocabulary) (profile : Nat) (hearing de
   hearing stated := hearingOfBy I (chunkReader I profile)
     (meaning I hearing naturals [encode I.carrier claim stated])
   accepts stated transcript _ :=
-    meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
+    ∃ output, meaning I decision naturals [encode I.carrier claim stated, transcript] =
+      pure output
 
 /-- The same interaction over universal values, which an author reasons about. -/
 def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolved)
@@ -149,7 +139,8 @@ def valueInteraction (I : Interpretation vocabulary) (hearing decision : Resolve
       (Val I.carrier) Unit where
   hearing stated := hearingOf I (meaning I hearing naturals [encode I.carrier claim stated])
   accepts stated transcript _ :=
-    meaning I decision naturals [encode I.carrier claim stated, transcript] ≠ exit .reject
+    ∃ output, meaning I decision naturals [encode I.carrier claim stated, transcript] =
+      pure output
 
 /-- The cell of a tagged claim and the chunks heard, at a root and at the naturals of a run:
 the frame of the root, the frame of the input, which is the frames of the tag, of the naturals

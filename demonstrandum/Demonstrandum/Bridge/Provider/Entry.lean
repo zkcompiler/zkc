@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Goal.Deployed
 import Demonstrandum.Bridge.World.RandomOracle
-import Demonstrandum.Bridge.Program.Verdict
 import Demonstrandum.Theory.Commitment.Players
 import Demonstrandum.Theory.Interaction.Positional
 import Demonstrandum.Theory.Line.Route

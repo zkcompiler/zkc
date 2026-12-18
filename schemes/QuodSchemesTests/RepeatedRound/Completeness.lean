@@ -149,7 +149,8 @@ example :
         some (.done (.tuple [.sequence #[.tuple [.tuple [.nat 1, .nat 0]]]])) := by
     kernel_rfl
   obtain rfl := Hearing.done.inj (Option.some.inj (ended.symm.trans reached))
-  refine kept (eq_exit_of_exitAt ?_)
+  obtain ⟨output, returned⟩ := kept
+  refine exit_ne_pure .reject output ((eq_exit_of_exitAt ?_).symm.trans returned)
   kernel_rfl
 
 /-! ## A proof with no bytes -/

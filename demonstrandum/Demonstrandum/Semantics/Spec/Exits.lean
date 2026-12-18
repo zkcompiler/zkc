@@ -66,9 +66,8 @@ def accepts {α : Type} (outcome : Except Ending α) : Bool :=
 
 /-- Whether an outcome is no rejection: an acceptance, a stop or a fault. No game of a
 property reads an outcome so. The game in which a verifier does not reject a false claim
-(`Model.unrejected`) does, and an equation of a verifier's run may be stated with it; a bound
-of that game is a bound of the game of soundness, and the two have the same advantage where
-the verifier is total at the model (`Model.total`). -/
+(`Model.unrejected`) does; a bound of that game is a bound of the game of soundness, and the two
+have the same advantage where the verifier is total at the model (`Model.total`). -/
 def notRejected {α : Type} (outcome : Except Ending α) : Bool :=
   verdict outcome != some false
 

@@ -26,14 +26,15 @@ First a verifier written over the model's world: it is the verifier of the line 
 input and every cache, so it has the bound, and a player that asks nothing attains the bound.
 
 Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
-a cache, does not reject exactly where the verifier of the line accepts, and the statement of
+a cache, accepts exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
 of the table, by the deployed route at the trivial provider, whose transfer is proved. The
 verifier is a straight line of code and its line is the meaning of
 one function: it exercises every hypothesis of the theorem from a verifier's run to a goal's
 statement, and it is no verifier that reads frames under a package. The same code with a stop
-in place of its first rejection does not have the equation: a stop is no rejection, and the
-verifier of the line gives nothing there.
+in place of its first rejection has the equation too: a stop is no acceptance, and the verifier
+of the line gives nothing there. The run itself ends with a stop and not with a rejection
+(`runs_stop`): the equation is of acceptance.
 
 The verdict of a stop: the game of soundness counts a stop for no one, and the game in which
 the verifier does not reject a false claim counts it for the player. A player that gives a
@@ -447,26 +448,26 @@ def reading (input : ElAll carrier [.bytes, .bytes, .bytes]) : Chunk × Option (
 /-- **The one equation of the verifier's run.** -/
 theorem reads (given : ElAll carrier [.bytes, .bytes, .bytes])
     (cache : (ByteArray →ₒ (Drawing.oneCoin Bool).Seed).QueryCache) :
-    (notRejected <$> table.model.runs linkedVerify []
+    (accepts <$> table.model.runs linkedVerify []
         (encodeAll carrier _ given)).run' (table.state cache) =
       lineAccepts guess (Drawing.oneCoin Bool) line (reading given) cache := by
   obtain ⟨tag, claim, proof, ⟨⟩⟩ := given
   have run := (runs_verify tag claim proof).trans (run_verifier claim proof)
   refine (congrArg (fun entry : StateT _ ProbComp _ =>
-    (notRejected <$> entry).run' (table.state cache)) run).trans ?_
+    (accepts <$> entry).run' (table.state cache)) run).trans ?_
   unfold lineAccepts reading
   cases formed : formedB proof
-  · show (notRejected <$> (pure (.error .reject) : StateT _ ProbComp _)).run' _ = _
-    simp [notRejected, verdict]
+  · show (accepts <$> (pure (.error .reject) : StateT _ ProbComp _)).run' _ = _
+    simp [accepts, verdict]
   · simp only [ite_true]
     refine Eq.trans (b := (fun drawn : Bool × (ByteArray →ₒ Bool).QueryCache =>
         namesB proof drawn.1) <$>
         ((ByteArray →ₒ Bool).randomOracle (lineB claim proof)).run cache) ?_ ?_
     · have step : ∀ {σ α β : Type} (handler : StateT σ ProbComp α) (rest : α → Except Ending β)
           (state : σ),
-          (notRejected <$> (handler >>= fun value => pure (rest value)) : StateT σ ProbComp _).run'
+          (accepts <$> (handler >>= fun value => pure (rest value)) : StateT σ ProbComp _).run'
               state =
-            (fun result : α × σ => notRejected (rest result.1)) <$> handler.run state := by
+            (fun result : α × σ => accepts (rest result.1)) <$> handler.run state := by
         intros
         simp [StateT.run'_eq]
       refine (step _ _ _).trans ?_
@@ -570,24 +571,23 @@ theorem runs_stop (tag claim : ByteArray) :
   (congrArg (Execution.run table.model.services) (meaning_stop tag claim)).trans
     (Execution.run_exit _ _)
 
-/-- The equation of the verifier's run fails for it: at a proof that is not formed the run
-stops, which is no rejection, and the verifier of the line accepts nothing. -/
-theorem stop_differs (tag claim : ByteArray)
+/-- The equation of the verifier's run holds for it: at a proof that is not formed the run
+stops, which is no acceptance, and the verifier of the line accepts nothing. -/
+theorem stop_reads (tag claim : ByteArray)
     (cache : (ByteArray →ₒ (Drawing.oneCoin Bool).Seed).QueryCache) :
-    (notRejected <$> table.model.runs linkedStop []
+    (accepts <$> table.model.runs linkedStop []
         (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ()))).run'
-        (table.state cache) ≠
+        (table.state cache) =
       lineAccepts guess (Drawing.oneCoin Bool) line (reading (tag, claim, long, ())) cache := by
   have ran := runs_stop tag claim
-  have left : (notRejected <$> table.model.runs linkedStop []
+  have left : (accepts <$> table.model.runs linkedStop []
       (encodeAll carrier [.bytes, .bytes, .bytes] (tag, claim, long, ()))).run'
-      (table.state cache) = pure true := by
+      (table.state cache) = pure false := by
     rw [ran]
     rfl
   have right : lineAccepts guess (Drawing.oneCoin Bool) line (reading (tag, claim, long, ()))
       cache = pure false := rfl
   rw [left, right]
-  exact fun equal => Bool.noConfusion ((OracleComp.pure_inj _ _).mp equal)
 
 /-! ## The verdict of a stop -/
 

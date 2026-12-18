@@ -78,7 +78,7 @@ with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerCodeLaw: 1372463645,
-  stated over 2030 declarations: 15102086507543848944
+  stated over 2030 declarations: 6379602722859159654
 QuodLibrary.Tree.treeProverLaw: 1143761590,
   stated over 2256 declarations: 8608895669165474804
 -/
