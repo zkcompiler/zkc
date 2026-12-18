@@ -122,6 +122,7 @@ and no other; a proof is never published.
 | `Quod.Datum.Scheme` | goals as data: the property by key, the constructed algorithms that a goal needs (the key of a generic part, a code part and strict counts of runs and calls), the reductions and the error; and the entries of a release that the store tags |
 | `Quod.Datum.Equality` | decidable equality of written code and of code in hand, so that the kernel decides an equation of generated code |
 | `Quod.Datum.Selection` | versioned owners, ports, service names and a request of names |
+| `Quod.Datum.Binders` | code with binders: a body written with variables of the host language in place of positions, over any type of variables, and its body at levels, where a use of a variable is the distance to where it was bound |
 | `Quod.Store.Tag` | the tag of a checked verifier, its characterization by bindings and first visits, the encoding of the names reached and the naturals that it hashes, which is read back, and the alternatives when two tags agree |
 | `Quod.Store.Manifest` | a goal of a release with what closes it, and the manifest of a release |
 | `Quod.Datum.Check.Static` | errors, scopes and static argument rules shared by calls and readers; a place knows the kind that its body provides, which is the kind of the operation of a package whose body it is, and none elsewhere |
@@ -168,6 +169,10 @@ The folders of `Quod`, each importing only the ones above it:
 | `Demonstrandum.Semantics.Exits` | the equations of a run with exits |
 | `Demonstrandum.Semantics.Steps` | one step of each recursion of the interpreter at each form of the code, by `rfl`: what a proof about the meaning of code rewrites by, where it would otherwise unfold the recursion |
 | `Demonstrandum.Semantics.Branch` | the law of a branch on a Boolean that is not known: the arm of the Boolean |
+| `Demonstrandum.Semantics.Binders.Run` | the run of code with binders at values: what each statement binds, with the interpreter's own loop, search, operation, call and package at those values |
+| `Demonstrandum.Semantics.Binders.Related` | the relation between the reading of one piece of code at levels and its reading at values, in a scope |
+| `Demonstrandum.Semantics.Binders.Adequate` | adequacy: the interpreter at the body of code with binders is its run, proved once for every construct |
+| `Demonstrandum.Semantics.Binders.Rules` | the rules that a law of a unit's code is proved by: the equation of a construct's run, readers of typed values, an operation whose node is known, and a loop over a typed sequence as the rounds of a step over its items |
 | `Demonstrandum.Semantics.Value` | the laws of values: whether a universal value holds a handle, that a sequence of returned values is those values, that the interpreter's loop is its body at each round in order with the state passed on, and that a typed value written in the universal form reads back as itself |
 | `Demonstrandum.Semantics.Function` | restriction to declared arities, agreement of applications, and the derivation of reader alignment from the vocabulary check |
 | `Demonstrandum.Semantics.Signature` | existence of an interpretation over inhabited carriers and formats, absence of handles in data, data in a kind of a checked vocabulary and the law of a process at an end |

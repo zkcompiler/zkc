@@ -1,0 +1,352 @@
+module
+
+public import Demonstrandum.Semantics.Binders.Adequate
+public import Demonstrandum.Semantics.Value
+public import Demonstrandum.Semantics.Steps
+public import Demonstrandum.Semantics.Format
+
+/-!
+# Rules of the run of code with binders
+
+A law of a unit whose code is written with binders is proved on the run of the code at values
+written from typed values, one construct after another. Each rule here reads one construct or
+one kind of value and is proved once:
+
+* the run of a construct is its equation (`Code.run_ret`, `Code.run_compute`, `Code.run_op`,
+  `Code.run_branch`), and a round at its items is its code (`Round.run_item`,
+  `Round.run_code`);
+* a typed value is read through named readers (`natOf`, `itemsOf`, `firstOf`, `restOf`,
+  `itemAt`), so that a law is typed without unfolding the type of typed values;
+* an operation whose node is read off the values is that node, performed
+  (`performAt_known`);
+* **a loop over one typed sequence whose every round is a typed step is the rounds of the step
+  over the items** (`Code.run_loop_over`, `roundsOver`): a law of a loop is then an induction
+  over a list, and reads neither the interpreter's rounds nor a position.
+
+A proof rewrites by the rules of the constructs and of the values that its code uses, with
+`simp only`, and by the lemmas that its unit adds.
+-/
+
+namespace Demonstrandum
+
+open Quod.Datum
+
+public section
+
+/-! ## Steps of `Except` -/
+
+theorem except_bind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
+    (Except.ok value >>= next) = next value := rfl
+
+/-- The same at the function that the monad's bind is. -/
+theorem exceptBind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
+    (Except.ok value).bind next = next value := rfl
+
+theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α) = .ok value := rfl
+
+theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
+    (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
+
+/-! ## Values written from typed values
+
+Typed values are read through these, so that what a unit says is typed without unfolding
+`El`. -/
+
+section Written
+
+variable {c : Carriers}
+
+/-- The natural of a typed natural. -/
+@[expose] def natOf (value : El c .nat) : Nat := value
+
+/-- The items of a typed tuple. -/
+@[expose] def itemsOf {types : List GroundTy} (value : El c (.tuple types)) : ElAll c types :=
+  value
+
+/-- The first of typed items. -/
+@[expose] def firstOf {type : GroundTy} {rest : List GroundTy}
+    (value : ElAll c (type :: rest)) : El c type := value.1
+
+/-- The typed items after the first. -/
+@[expose] def restOf {type : GroundTy} {rest : List GroundTy}
+    (value : ElAll c (type :: rest)) : ElAll c rest := value.2
+
+/-- The item of a typed sequence at a position. -/
+@[expose] def itemAt {length : Nat} {item : Fin length → GroundTy}
+    (value : El c (.sequence length item)) (position : Fin length) : El c (item position) :=
+  value position
+
+theorem encode_nat (value : El c .nat) : encode c .nat value = .nat (natOf value) := rfl
+
+theorem encode_tuple (types : List GroundTy) (value : El c (.tuple types)) :
+    encode c (.tuple types) value = .tuple (encodeAll c types (itemsOf value)) := rfl
+
+theorem encodeAll_cons (type : GroundTy) (rest : List GroundTy)
+    (value : ElAll c (type :: rest)) :
+    encodeAll c (type :: rest) value =
+      encode c type (firstOf value) :: encodeAll c rest (restOf value) :=
+  rfl
+
+theorem encodeAll_nil (value : ElAll c []) : encodeAll c [] value = [] := rfl
+
+/-- The items at a round of sequences, the first written from a typed sequence. -/
+theorem itemsAt_written (length : Nat) (item : Fin length → GroundTy)
+    (value : El c (.sequence length item)) (others : List (Val c)) (round : Fin length) :
+    itemsAt (encode c (.sequence length item) value :: others) round.val =
+      (itemsAt others round.val).map (encode c (item round) (itemAt value round) :: ·) := by
+  have here : (Array.ofFn fun position => encode c (item position) (value position))[round.val]? =
+      some (encode c (item round) (value round)) := by
+    simp [round.isLt]
+  unfold itemsAt
+  rw [List.mapM_cons]
+  show (((Array.ofFn fun position => encode c (item position) (value position))[round.val]? :
+    Option _) >>= fun first => _) = _
+  rw [here]
+  generalize (List.mapM _ others : Option (List (Val c))) = found
+  cases found <;> rfl
+
+/-- The items at a round of one typed sequence. -/
+theorem itemsAt_one (length : Nat) (item : Fin length → GroundTy)
+    (value : El c (.sequence length item)) (round : Fin length) :
+    itemsAt [encode c (.sequence length item) value] round.val =
+      some [encode c (item round) (itemAt value round)] := by
+  rw [itemsAt_written]
+  rfl
+
+end Written
+
+/-! ## Naturals -/
+
+theorem strict_parameter (naturals indices : List Nat) (position value : Nat)
+    (found : naturals[position]? = some value) :
+    strict naturals indices (.parameter position) = .ok value := by
+  simp [strict, NatExpr.eval?, found]
+
+theorem strict_index (naturals indices : List Nat) (position value : Nat)
+    (found : indices[position]? = some value) :
+    strict naturals indices (.index position) = .ok value := by
+  simp [strict, NatExpr.eval?, found]
+
+/-! ## The format of a value at a family that is a parameter -/
+
+/-- The write of a format at a family that is the parameter at a position, where the
+environment's family there is a ground type at no argument. -/
+theorem apply_formatWrite_parameter {v : Vocabulary} (I : Interpretation v) (profile : Nat)
+    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
+    (position : Nat) (type : GroundTy)
+    (family : families.getD position (fun _ => .tuple []) [] = type) (value : El I.carrier type) :
+    I.apply Core.formatWrite.key
+        ⟨[profile], [Ty.family naturals families indices (.parameter position [])]⟩
+        [encode I.carrier type value] =
+      .ok (.bytes ⟨(writeValue I.formats profile type value).toArray⟩) := by
+  subst family
+  exact I.apply_formatWrite profile _ value
+
+/-! ## The rounds of a step over the items of a list -/
+
+/-- The rounds of a step over the items of a list, each at its position counted from a first
+one: the last state and the values of the rounds, in order. -/
+@[expose] def roundsOver {m : Type → Type} [Monad m] {σ α β : Type}
+    (step : Nat → α → σ → m (σ × β)) : Nat → List α → σ → m (σ × List β)
+  | _, [], state => pure (state, [])
+  | round, item :: rest, state =>
+    step round item state >>= fun out =>
+      (fun after => (after.1, out.2 :: after.2)) <$> roundsOver step (round + 1) rest out.1
+
+/-- A body at each round of a range, the state passed on, where the body at a written state is
+a step at the round's item of a list, written: the rounds of the step over the items from the
+round, written. -/
+theorem mapM_range'_roundsOver {m : Type → Type} [Monad m] [LawfulMonad m] {σ τ α β γ : Type}
+    (write : σ → τ) (emit : β → γ) (items : List α) (step : Nat → α → σ → m (σ × β))
+    (body : Nat → τ → m (τ × γ))
+    (each : ∀ round (below : round < items.length) state,
+      body round (write state) = Prod.map write emit <$> step round items[round] state) :
+    ∀ (count start : Nat) (state : σ), start + count = items.length →
+      Prod.swap <$> ((List.range' start count).mapM fun round =>
+          (StateT.mk fun carried => Prod.swap <$> body round carried : StateT τ m γ)).run
+          (write state) =
+        Prod.map write (List.map emit) <$> roundsOver step start (items.drop start) state := by
+  intro count
+  induction count with
+  | zero =>
+    intro start state ended
+    rw [show items.drop start = [] from List.drop_eq_nil_of_le (by omega)]
+    simp [roundsOver]
+  | succ count ih =>
+    intro start state ended
+    have below : start < items.length := by omega
+    rw [List.drop_eq_getElem_cons below, List.range'_succ, List.mapM_cons]
+    simp only [StateT.run_bind, StateT.run_mk, map_bind, each start below state, roundsOver,
+      bind_map_left, Prod.swap_prod_mk, StateT.run_map, Functor.map_map, bind_pure_comp]
+    refine bind_congr fun out => ?_
+    have next := ih (start + 1) out.1 (by omega)
+    refine Eq.trans ?_ ((congrArg
+      (Functor.map fun after : τ × List γ => (after.1, emit out.2 :: after.2)) next).trans ?_)
+    · rw [Functor.map_map]
+      rfl
+    · rw [Functor.map_map]
+      rfl
+
+/-- **What follows the interpreter's loop and reads the values of its rounds as a list**, where
+the body at a written state is a step at the round's item of a list, written, follows the
+rounds of the step over the items. -/
+theorem rounds_over {m : Type → Type} [Monad m] [LawfulMonad m] {σ τ α β γ δ : Type}
+    (write : σ → τ) (emit : β → γ) (items : List α) (step : Nat → α → σ → m (σ × β))
+    (body : Nat → τ → m (τ × γ))
+    (each : ∀ round (below : round < items.length) state,
+      body round (write state) = Prod.map write emit <$> step round items[round] state)
+    (count : Nat) (sized : items.length = count) (initial : σ) (next : τ × List γ → m δ) :
+    (rounds count (ι := fun _ => γ) (fun round carried => body round.val carried)
+        (write initial) >>= fun result => next (result.1, List.ofFn result.2)) =
+      roundsOver step 0 items initial >>= fun result =>
+        next (write result.1, result.2.map emit) := by
+  subst sized
+  have listed := mapM_range'_roundsOver write emit items step body each items.length 0 initial
+    (by omega)
+  rw [List.drop_zero] at listed
+  rw [← bind_map_left (fun result : τ × ((_ : Fin items.length) → γ) =>
+      (result.1, List.ofFn result.2)), rounds_eq_mapM, listed, bind_map_left]
+  rfl
+
+end
+
+end Demonstrandum
+
+namespace Quod.Datum.Binders
+
+open Demonstrandum OracleSpec OracleComp
+
+public section
+
+/-! ## The run of a construct
+
+A loop is read by its rule below, never by its meaning. -/
+
+section Constructs
+
+variable {v : Vocabulary} {I : Interpretation v} (environment : Environment I)
+  (naturals : List Nat)
+
+theorem Code.run_ret (value : Val I.carrier) (indices : List Nat) :
+    (Code.ret value).run I environment naturals indices = pure value := rfl
+
+theorem Code.run_compute (type : Ty) (value : Expression (Val I.carrier))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.compute type value rest).run I environment naturals indices =
+      orEnd (value.value I environment naturals indices) >>= fun bound =>
+        (rest bound).run I environment naturals indices := rfl
+
+theorem Code.run_op (type : Ty) (key : OperationKey) (statics : StaticArgs)
+    (arguments : List (Val I.carrier)) (rest : Val I.carrier → Code (Val I.carrier))
+    (indices : List Nat) :
+    (Code.op type key statics arguments rest).run I environment naturals indices =
+      performAt I environment naturals indices key statics arguments >>= fun bound =>
+        (rest bound).run I environment naturals indices := rfl
+
+theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carrier))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.branch type (.bool subject) no yes rest).run I environment naturals indices =
+      (if subject then yes.run I environment naturals indices
+        else no.run I environment naturals indices) >>= fun bound =>
+        (rest bound).run I environment naturals indices := by
+  cases subject <;> rfl
+
+theorem Round.run_item (next : Val I.carrier → Round (Val I.carrier)) (first : Val I.carrier)
+    (others : List (Val I.carrier)) (indices : List Nat) :
+    (Round.item next).run I environment naturals (first :: others) indices =
+      (next first).run I environment naturals others indices := rfl
+
+theorem Round.run_code (round : Code (Val I.carrier)) (indices : List Nat) :
+    (Round.code round).run I environment naturals [] indices =
+      round.run I environment naturals indices := rfl
+
+end Constructs
+
+/-! ## An operation whose node is read off the values -/
+
+section Operation
+
+variable {v : Vocabulary} {I : Interpretation v} (environment : Environment I)
+  (naturals : List Nat)
+
+/-- **An operation at values whose node is known is that node, performed.** -/
+theorem performAt_known (indices : List Nat) (key : OperationKey) (statics : StaticArgs)
+    (arguments : List (Val I.carrier)) (sizes : List Nat) (operation : Operation I)
+    (counted : statics.naturals.mapM (sized naturals indices) = .ok sizes)
+    (read : Operation.ofValues I key sizes
+      (statics.families.map (·.eval naturals environment.families indices)) arguments =
+        .ok operation) :
+    performAt I environment naturals indices key statics arguments =
+      encode I.carrier _ <$> perform operation := by
+  unfold performAt
+  rw [counted, exceptBind_ok, read]
+
+/-- The same at no static argument. -/
+theorem performAt_noStatics (indices : List Nat) (key : OperationKey)
+    (arguments : List (Val I.carrier)) (operation : Operation I)
+    (read : Operation.ofValues I key [] [] arguments = .ok operation) :
+    performAt I environment naturals indices key ⟨[], []⟩ arguments =
+      encode I.carrier _ <$> perform operation :=
+  performAt_known environment naturals indices key ⟨[], []⟩ arguments [] operation rfl read
+
+end Operation
+
+/-! ## A loop over one typed sequence -/
+
+section Loop
+
+variable {v : Vocabulary} {I : Interpretation v} (environment : Environment I)
+  (naturals : List Nat)
+
+/-- **The run of a loop over one typed sequence whose every round is a typed step at the round
+and its item is the rounds of the step over the list of the items**, from round zero: the last
+state and the values of the rounds, written, go to what follows the loop. -/
+theorem Code.run_loop_over {σ β : Type} {itemType : GroundTy} (write : σ → Val I.carrier)
+    (emit : β → Val I.carrier) (type : Ty) (bound : Size) (state : Ty) (item : Ty)
+    (round : Val I.carrier → Round (Val I.carrier))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) (count : Nat)
+    (counted : sized naturals indices bound = .ok count)
+    (sequence : El I.carrier (.sequence count fun _ => itemType))
+    (step : Nat → El I.carrier itemType → σ → Process I (σ × β))
+    (each : ∀ (index : Fin count) carried,
+      (round (write carried)).run I environment naturals
+          [encode I.carrier itemType (itemAt sequence index)]
+          (index.val :: (count - index.val - 1) :: indices) =
+        step index.val (itemAt sequence index) carried >>= fun result =>
+          pure (.tuple [write result.1, emit result.2]))
+    (initial : σ) :
+    (Code.loop type bound state (write initial)
+        [encode I.carrier (.sequence count fun _ => itemType) sequence] item round rest).run I
+        environment naturals indices =
+      roundsOver step 0 (List.ofFn (itemAt sequence)) initial >>= fun result =>
+        (rest (.tuple [write result.1, .sequence (result.2.map emit).toArray])).run I
+          environment naturals indices := by
+  simp only [Code.run, loopMeaning, List.getElem?_cons_zero, inScope, counted, valuesAt_tail,
+    except_bind_ok, except_pure_ok]
+  rw [bind_map_left]
+  simp only [← List.toArray_ofFn]
+  refine (rounds_over write emit (List.ofFn (itemAt sequence)) step
+    (fun index carried =>
+      match itemsAt [encode I.carrier (.sequence count fun _ => itemType) sequence] index with
+      | some found =>
+        (round carried).run I environment naturals found
+            (index :: (count - index - 1) :: indices) >>= fun
+          | .tuple [next, item] => pure (next, item)
+          | _ => Demonstrandum.exit .fault
+      | none => Demonstrandum.exit .fault) ?_ count List.length_ofFn initial
+    (fun out => (rest (.tuple [out.1, .sequence out.2.toArray])).run I environment naturals
+      indices)).trans ?_
+  · intro index below carried
+    rw [List.length_ofFn] at below
+    have found := itemsAt_one count (fun _ => itemType) sequence ⟨index, below⟩
+    have stepped := each ⟨index, below⟩ carried
+    simp only [found, stepped, List.getElem_ofFn, bind_assoc, pure_bind]
+    rw [map_eq_bind_pure_comp]
+    rfl
+  · rfl
+
+end Loop
+
+end
+
+end Quod.Datum.Binders

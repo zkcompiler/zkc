@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Binders
 public import Quod.Datum.Resolved
 public import Quod.Datum.Selection
 
@@ -145,24 +146,44 @@ def depthSize : Size := .parameter 0
 /-- What a round of the climb gives: the digest one level up, and no item. -/
 def climbItem (width : Nat) : Ty := .tuple [digest width, Core.unit]
 
-/-- One round of the climb from the leaf, at the level of the rounds done: the bit of the
-position there says whether what was computed is the right child, and the node of the two
-children is asked. The values in scope are the digest computed, the sibling at the level, and
-then those of the body around the climb, where the position is the ninth. -/
-def climbRound (width : Nat) : Body :=
-  .mk [
-    .compute .nat (.natural (.index 0)),
-    .compute .bool (.function bit.key noStatics [9, 0]),
-    .branch (digest width) .boolean 0 [
-      .mk [.op (digest width) (nodeHash width).key noStatics [2, 3]] 0,
-      .mk [.op (digest width) (nodeHash width).key noStatics [3, 2]] 0],
-    .compute Core.unit (.tuple []),
-    .compute (climbItem width) (.tuple [1, 0])] 0
+/-- One round of the climb from the leaf, at the level of the rounds done, over the position of
+the opening, the digest computed and the sibling at the level: the bit of the position there
+says whether what was computed is the right child, and the node of the two children is asked. -/
+def climbCode (width : Nat) {V : Type} (position computed sibling : V) : Binders.Code V :=
+  .compute .nat (.natural (.index 0)) fun level =>
+  .compute .bool (.function bit.key noStatics [position, level]) fun side =>
+  .branch (digest width) side
+    (.op (digest width) (nodeHash width).key noStatics [computed, sibling] .ret)
+    (.op (digest width) (nodeHash width).key noStatics [sibling, computed] .ret) fun next =>
+  .compute Core.unit (.tuple []) fun nothing =>
+  .compute (climbItem width) (.tuple [next, nothing]) .ret
+
+/-- The code of the check of a path, over a root and an opening: where the position is inside,
+the hash of the leaf's bytes, the climb over the siblings, and the comparison with the root. -/
+def pathCode (profile width : Nat) {V : Type} (root opening : V) : Binders.Code V :=
+  .compute .nat (.project opening 0) fun position =>
+  .compute .nat (.natural (.parameter 0)) fun depth =>
+  .compute .bool (.function inside.key noStatics [position, depth]) fun within =>
+  .branch .bool within
+    (.compute .bool (.boolean false) .ret)
+    (.compute leafType (.project opening 1) fun leaf =>
+      .compute (siblingsType width depthSize) (.project opening 2) fun siblings =>
+      .compute .bytes
+        (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [leaf]) fun bytes =>
+      .op (digest width) (leafHash width).key noStatics [bytes] fun start =>
+      .loop (.tuple [digest width, .sequence Core.unit depthSize]) depthSize (digest width)
+        start [siblings] Core.unit
+        (fun computed => .item fun sibling => .code (climbCode width position computed sibling))
+        fun climbed =>
+      .compute (digest width) (.project climbed 0) fun top =>
+      .compute .bool (.function (same width).key noStatics [top, root]) .ret)
+    .ret
 
 /-- **The check of a path against a root**, at a depth (its one natural) and a type of leaf
 (its one family), with leaves written in the format of `profile`: of a root and an opening,
 whether the position is below two to the depth and the root recomputed from the bytes of the
-leaf and the siblings is the root. Where the position is outside it asks nothing. -/
+leaf and the siblings is the root. Where the position is outside it asks nothing. Its body is
+the code with binders (`pathCode`) at the levels of its two parameters. -/
 def pathCheck (profile width : Nat) : Def where
   vocabulary := vocabulary width
   families := [⟨0, .data⟩]
@@ -171,21 +192,7 @@ def pathCheck (profile width : Nat) : Def where
   packages := []
   signature := ⟨1, [digest width, openingType width leafType depthSize], .bool,
     ⟨[(leafHash width).key, (nodeHash width).key], []⟩⟩
-  body := .mk [
-    .compute .nat (.project 0 0),
-    .compute .nat (.natural (.parameter 0)),
-    .compute .bool (.function inside.key noStatics [1, 0]),
-    .branch .bool .boolean 0 [
-      .mk [.compute .bool (.boolean false)] 0,
-      .mk [
-        .compute leafType (.project 3 1),
-        .compute (siblingsType width depthSize) (.project 4 2),
-        .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [1]),
-        .op (digest width) (leafHash width).key noStatics [0],
-        .loop (.tuple [digest width, .sequence Core.unit depthSize]) depthSize (digest width) 0
-          [2] Core.unit (climbRound width),
-        .compute (digest width) (.project 0 0),
-        .compute .bool (.function (same width).key noStatics [0, 10])] 0]] 0
+  body := (pathCode profile width (V := Nat) 0 1).body 2
 
 /-- The check of a path in hand, at the type of a leaf. -/
 def pathCheckAt (profile width : Nat) (leaf : Ty) : Resolved :=
