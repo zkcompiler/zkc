@@ -417,7 +417,8 @@ example (env : Environment interpretation) (table : Val interpretation.carrier) 
 -- At two handles of two openings each, the openings heard after the hearer are the first
 -- handle's two, then the second's, in the order heard.
 example (env : Environment interpretation) (values : List (Val interpretation.carrier)) :
-    evalBody interpretation env [] (openingsArm (openedType 1 .nat 1) 2 2 2) [] values =
+    evalBody interpretation env []
+        ((openingsArm (openedType 1 .nat 1) 2 2 2 (V := Nat)).body 0) [] values =
       evalOperation interpretation env [] [] values Core.receive.key
           ⟨[], [openedType 1 .nat 1]⟩ [] >>= fun first =>
         evalOperation interpretation env [] [] values Core.receive.key
@@ -816,35 +817,36 @@ example :
       | _, _ => false) = true := by
   decide +kernel
 
-/-- A receipt that names a handle by the count after. -/
-def nextNamed (count : Nat) : Body :=
-  let state := pairState 1 2
-  let kept := (otherPositions 1 count).length
-  .mk ([
-    .op (digest 1) Core.receive.key ⟨[], [digest 1]⟩ [],
-    .compute (commitmentSlot (digest 1)) (.inject 1 0)] ++
-    (otherPositions 1 count).zipIdx.map (fun (position, rank) =>
-      .compute (commitmentSlot (digest 1)) (.function Core.sequenceGet.key
-        ⟨[.literal position, .literal (1 - 1 - position)], [commitmentSlot (digest 1)]⟩
-        [3 + rank])) ++ [
-    .compute (commitmentsType (digest 1) 1) (.sequence ((List.range 1).map fun position =>
-      if position = count then kept
-      else kept - 1 - (if position < count then position else position - 1))),
-    .compute .nat (.natural (.literal (count + 1))),
-    .compute pair.handle (.namedHandle pair.key ⟨[], []⟩ 0),
-    .compute state (.tuple [1, 2, kept + 5]),
-    .compute (.tuple [state, pair.handle]) (.tuple [0, 1])]) 0
+/-- A receipt that names a handle by the count after: the arm of the receipt with the next
+count computed before the handle, and the handle named by it. -/
+def nextNamed (count : Nat) {V : Type} (table commitments : V) : Binders.Code V :=
+  .op (digest 1) Core.receive.key ⟨[], [digest 1]⟩ [] fun heard =>
+  .compute (commitmentSlot (digest 1)) (.inject 1 heard) fun slot =>
+  Binders.Code.each
+    (fun position => .compute (commitmentSlot (digest 1)) (.function Core.sequenceGet.key
+      ⟨[.literal position, .literal (1 - 1 - position)], [commitmentSlot (digest 1)]⟩
+      [commitments]))
+    (otherPositions 1 count) fun kept =>
+  .compute (commitmentsType (digest 1) 1) (.sequence ((List.range 1).map fun position =>
+    if position = count then slot else kept.getD (otherRank count position) slot)) fun stored =>
+  .compute .nat (.natural (.literal (count + 1))) fun next =>
+  .compute pair.handle (.namedHandle pair.key ⟨[], []⟩ next) fun handle =>
+  .compute (pairState 1 2) (.tuple [next, stored, table]) fun after =>
+  .compute (.tuple [pairState 1 2, pair.handle]) (.tuple [after, handle]) .ret
+
+/-- The code of the receipt that names by the count after, over the state. -/
+def nextCode {V : Type} (held : V) : Binders.Code V :=
+  .compute .nat (.project held 0) fun count =>
+  .compute (commitmentsType (digest 1) 1) (.project held 1) fun commitments =>
+  .compute (tableType (openedType 1 .nat 1) 1 2) (.project held 2) fun table =>
+  .natural (.tuple [pairState 1 2, pair.handle]) count
+    [nextNamed 0 table commitments,
+      receivePast (digest 1) (.tuple [pairState 1 2, pair.handle])] .ret
 
 /-- The receipt that names by the count after. -/
 def nextReceipt : ResolvedPackage :=
   .mk { pairReceipt joint.types 1 2 with
-    operations := [(.ofKind pair.key .receive,
-      .mk [
-        .compute .nat (.project 0 0),
-        .compute (commitmentsType (digest 1) 1) (.project 1 1),
-        .compute (tableType (openedType 1 .nat 1) 1 2) (.project 2 2),
-        .branch (.tuple [pairState 1 2, pair.handle]) .natural 2
-          [nextNamed 0, receivePast (digest 1) (.tuple [pairState 1 2, pair.handle])]] 0)] }
+    operations := [(.ofKind pair.key .receive, (nextCode (V := Nat) 0).body 1)] }
     0 [] [] [] []
 
 -- At the receipt that names by the count after, the same path is a rejection: what the hearing

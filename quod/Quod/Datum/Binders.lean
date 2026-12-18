@@ -22,7 +22,10 @@ a recursion over the code and over its lists of arms.
 
 The round of a loop or of a search binds the carried value and then one variable for each
 sequence that it reads (`Binders.Round`). In the body that is the order of the scope from the
-latest back: the carried value, then the items in the order of the sequences.
+latest back: the carried value, then the items from the last sequence to the first.
+
+Code that a generator writes has one statement for each item of a list, each binding a variable.
+It is a function into the same code (`Binders.Code.each`), so it adds no form to the readings.
 -/
 
 namespace Quod.Datum
@@ -78,6 +81,15 @@ inductive Round (V : Type) where
   | code (round : Code V)
 
 end
+
+/-- Code that binds a variable for each item of a list, by the statement formed from the item,
+and then goes on at the variables bound, in the order of the items: what a generator writes,
+one statement for each item. The statement of an item is given what follows it. -/
+def Code.each {V α : Type} (statement : α → (V → Code V) → Code V) :
+    List α → (List V → Code V) → Code V
+  | [], rest => rest []
+  | first :: others, rest =>
+    statement first fun bound => Code.each statement others fun bounds => rest (bound :: bounds)
 
 /-- The distance of a use to the value bound at a level, where `depth` values are in scope:
 the position that the use names it by. -/
