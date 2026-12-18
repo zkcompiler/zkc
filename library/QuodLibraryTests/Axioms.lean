@@ -14,6 +14,7 @@ import QuodLibrary.Position.Spec
 import QuodLibrary.Provider.Compiled
 import QuodLibrary.Provider.Datum
 import QuodLibrary.Provider.Line
+import QuodLibrary.Provider.Runs
 import QuodLibrary.Provider.Share
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum

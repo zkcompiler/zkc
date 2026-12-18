@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Tree.Wrapper
+public import QuodLibrary.Provider.Runs
 public import QuodLibrary.Tree.Spec
 public import QuodLibrary.Tree.Serving
 public import QuodLibrary.Tree.Compiled
@@ -399,6 +400,23 @@ theorem past_rejects (env : Environment interpretation)
         .branch (.tuple [pairState 1 1, pair.handle]) .variant 0 []] 0 [] heard =
       exit .reject :=
   eq_exit_of_exitAt (by kernel_rfl)
+
+-- The run of the receipt's code at the count 0, at the state as a value: what the interpreter
+-- at the receipt's body gives there.
+example (env : Environment interpretation) (roots table : Val interpretation.carrier) :
+    (receiveCode (digest 1) (openedType 1 .nat 1) 1 1 pair
+        (.tuple [.nat 0, roots, table])).run interpretation env [] [] =
+      evalOperation interpretation env [] [] [table, roots, .nat 0, .tuple [.nat 0, roots, table]]
+          Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
+        pure (.tuple [.tuple [.nat 1, .sequence #[.inject 1 root], table],
+          .handle pair.key [] [] 0]) :=
+  (receiveBody_run interpretation env [] [] _ _ 1 1 pair _).symm.trans
+    (receive_atZero env [] rfl roots table _ rfl)
+
+-- The rejecting body that code written at positions takes is the exit and the value of no case
+-- read at no arm, at every type.
+example (type : Ty) :
+    rejectedBody type = .mk [.exit .reject, .branch type .variant 0 []] 0 := rfl
 
 -- At two handles, the receipt at the count 1 keeps the root at 0 and puts the root heard at 1,
 -- and replies the handle 1.
