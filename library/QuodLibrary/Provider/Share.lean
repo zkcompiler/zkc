@@ -229,11 +229,12 @@ The comparison, in three steps. The equation of the wrapper: the run of the prov
 (`providerVerifier`) on a tag, a claim and a proof is the line's process (`lineProcess`) whose
 decision is the meaning of the verdict of code (`providerVerdict`), since the two run the same
 checks after the line's decision and after the decision under the answers. The line's
-comparison at a decision that asks the second service, at acceptance: at the state of the two
-caches, the line's cells answer from the first cache and the verdict's queries of the
-commitment's hash from the second, the hearing under the receipt asking only `receive` and
-`coin`, as its checked interface says; a path on which the code stops is no acceptance, and the
-strict hearing of the line rejects there. And the commitment's checks against the compiled
+comparison at a decision that asks the second service is proved, at acceptance and at the state
+of the two caches (`tableLine_accepts`): the line's cells answer from the first cache and what
+follows the line asks the commitment's hash from the second
+(`Demonstrandum.ProviderTable.run_hash_bind`); its use is owed, at the hearing under the
+receipt, which asks only `receive` and `coin`, as its checked interface says. A path on which
+the code stops is no acceptance there. And the commitment's checks against the compiled
 decision: at a transcript that reads back, the verdict accepts at most as often as the compiled
 decision, from the share's law of the check at each opening, the answers from the first opening
 of a commitment at the position as the theory's table answers, by the share's laws of the

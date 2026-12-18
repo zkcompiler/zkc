@@ -40,6 +40,11 @@ with each operation carried by the step of its service (`ProviderTable.step`): t
 service and the samples as at a table of one service, and the primitive's service by its own
 step (`ProviderTable.hash_step`), which is the step of that service at its place in the
 installation.
+
+Code that a verifier runs is carried by the same two steps in the model's world
+(`ProviderTable.run_line_bind`, `ProviderTable.run_hash_bind`): an operation of a service is
+answered by that service's random function from its own cache, and the other cache is as it
+was. The law of a unit's code is proved from them.
 -/
 
 namespace Demonstrandum
@@ -321,6 +326,44 @@ theorem step (valid : a.assembly.valid = true)
       rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_right hashed)]
       erw [run_sample, Functor.map_map]
       rfl
+
+/-- **A step of code at the line's service**: code that performs an operation of the line's
+service and goes on runs, from the state of two caches, as the random function of the line
+answers at the port's reading of the operation from the first cache, and then as what follows
+from the cache that it leaves, with the primitive's cache as it was. -/
+theorem run_line_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
+    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
+    (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
+    (lineCache : (X →ₒ Seed).QueryCache) (hashCache : (A →ₒ D).QueryCache) :
+    (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
+      ((X →ₒ Seed).randomOracle (a.linePort.project ⟨op, paid⟩).val).run lineCache >>=
+        fun answer => (Execution.run a.model.services
+          (rest (cast (a.linePort.project ⟨op, paid⟩).property answer.1))).run
+            (a.state answer.2 hashCache) := by
+  let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
+  refine (Assembly.run_service_bind valid ref op paid rest [] [] (lineCache, hashCache, ())).trans
+    ?_
+  erw [a.linePort.answer ⟨_, paid⟩ lineCache, bind_map_left]
+  rfl
+
+/-- **A step of code at the primitive's service**: code that performs an operation of the
+primitive's service and goes on runs, from the state of two caches, as the random function of
+the primitive answers at the port's reading of the operation from the second cache, and then as
+what follows from the cache that it leaves, with the line's cache as it was. -/
+theorem run_hash_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
+    (hashed : within (a.hashPorts.map (·.operation)) op = true) {α : Type}
+    (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
+    (lineCache : (X →ₒ Seed).QueryCache) (hashCache : (A →ₒ D).QueryCache) :
+    (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
+      ((A →ₒ D).randomOracle (a.hashPort.project ⟨op, hashed⟩).val).run hashCache >>=
+        fun answer => (Execution.run a.model.services
+          (rest (cast (a.hashPort.project ⟨op, hashed⟩).property answer.1))).run
+            (a.state lineCache answer.2) := by
+  let ref : Ideal.Reference a.hashService.install a.model.ideals := .there _ (.here _)
+  refine (Assembly.run_service_bind valid ref op hashed rest [] []
+    (lineCache, hashCache, ())).trans ?_
+  erw [a.hashPort.answer ⟨_, hashed⟩ hashCache, bind_map_left]
+  rfl
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 /-- Draws lifted beside the primitive and the line's table ask neither: lifted beside the
