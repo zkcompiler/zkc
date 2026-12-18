@@ -34,6 +34,7 @@ calling convention of the games (`proverInputs`).
 namespace QuodSchemes.OpenedEntry.Generated
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry.Protocol
 
 @[expose] public section
@@ -114,11 +115,13 @@ theorem spoke : scheme.speaker vocabulary = some speaker := by
 /-- The verifier in hand of the scheme: the tree provider's, at one slot of one byte and three
 coins, digests of one byte, one handle and one opening, around the hearer and the decision. -/
 def verifierCode : Resolved :=
-  (providerInHand purpose 0 1 3 1 1 1 opening.signature hearer decision entries .nat length).get
+  (providerInHand (treeCode 0 1 .nat length) purpose 0 1 3 1 1 opening.signature hearer decision
+      entries .nat length).get
     (by decide +kernel)
 
 theorem verifierCode_inHand :
-    providerInHand purpose 0 1 3 1 1 1 opening.signature hearer decision entries .nat length =
+    providerInHand (treeCode 0 1 .nat length) purpose 0 1 3 1 1 opening.signature hearer decision
+        entries .nat length =
       some verifierCode :=
   (Option.some_get _).symm
 

@@ -23,6 +23,7 @@ a path. -/
 namespace QuodLibraryTests.Tree.Spec
 
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 
 @[expose] public section
 
@@ -291,7 +292,7 @@ example [∀ type, SampleableType (CoinOf B type)] (ratio : ENNReal) (one : 1 �
         relates B relation []
           [encode B.carrier claim submitted.2.1, encode B.carrier witness witnessed])
     (reads : ∀ submitted lineCache hashCache,
-      Pr{let accepted ← ((notRejected <$> table.model.runs verify []
+      Pr{let accepted ← ((accepts <$> table.model.runs verify []
           (encodeAll B.carrier _ submitted)).run' (table.state lineCache hashCache))}[
             accepted = true] ≤
         Pr{let accepted ← (P.wireAccepts most names wire line

@@ -26,6 +26,7 @@ position; and its kind reads the item at a position.
 namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum
+open QuodLibrary.Provider
 
 public section
 

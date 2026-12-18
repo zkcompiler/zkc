@@ -4,7 +4,7 @@ import QuodLibraryTests.Tree.Provider
 
 /-! The origin of the handles of a stage's transcript at the tree provider.
 
-The law of the tree's code is stated where the stage's hearer is checked and makes no handle
+The law of the provider's code is stated where the stage's hearer is checked and makes no handle
 itself. A hearer that makes its handle through a package of its own passes the ordinary check,
 and the reader gives a checked verifier of it that cannot stop and that accepts the empty proof;
 its compiled hearing ends with a handle that no commitment gave and the hearing of wire messages
@@ -17,6 +17,7 @@ table held before is below the count and is not issued on the path. -/
 namespace QuodLibraryTests.Tree.Origin
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
+open QuodLibrary.Provider
 open QuodLibraryTests.Tree.Provider
 
 attribute [local instance] lawCoins statedEquality
@@ -69,14 +70,13 @@ def forgingStage : DescriptionSignature :=
 
 /-- The hearing of that hearer under the reader's receipt. -/
 def forgingHearing : Resolved :=
-  hearingUnder joint forgingStage forgingHearer (receiptOf joint 1 1 2 pair .nat 2) 1 .nat 2 1 2
+  hearingUnder pairCode joint forgingStage forgingHearer (receiptOf pairCode joint 1 2 pair) 1 2
 
 /-- The verdict of code after it. -/
 def forgingVerdict : Resolved :=
-  verdictUnder 0 joint forgingStage
-    (decidingUnder joint forgingStage ignoringDecision (answersOf joint 1 1 2 pair .nat 2)
-      1 .nat 2 1 2)
-    1 .nat 2 1 2
+  verdictUnder pairCode joint forgingStage
+    (decidingUnder pairCode joint forgingStage ignoringDecision (answersOf pairCode joint 1 2 pair
+        .nat 2) 1 2) 1 2
 
 -- The hearer passes the ordinary check, and it makes a handle; the stage's own hearer makes
 -- none. The reader gives a verifier of the forging stage that is checked and cannot stop, so
@@ -84,25 +84,26 @@ def forgingVerdict : Resolved :=
 example : forgingHearer.checked joint = true := by decide +kernel
 example : forgingHearer.makesNoHandle = false := by decide +kernel
 example : hearer.checked joint = true ∧ hearer.makesNoHandle = true := by decide +kernel
-example : (providerInHand [] 0 1 1 1 1 2 forgingStage forgingHearer ignoringDecision pair .nat
-    2).map (fun code => code.checked joint && code.stopFree) = some true := by
+example : (providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 1 2 forgingStage forgingHearer
+    ignoringDecision pair .nat 2).map (fun code => code.checked joint && code.stopFree) = some true
+    := by
   decide +kernel
 
 -- The compiled hearing of the forging stage ends at once, with a transcript that names a handle
 -- where no commitment was heard; the hearing of wire messages rejects, since the transcript
 -- names a handle that the receipt did not make.
-example : rootNode (compiledHearing lawTable 0 pairLabel 2 forgingHearer ignoringDecision []
+example : rootNode (compiledHearing lawTable lawProvider lawMost 0 forgingHearer ignoringDecision []
     (stage.claim.eval [] [] []) ()) = 0 := by
   decide +kernel
-example : rootNode (wireHearing lawTable 0 (Ty.eval [] [] [] .nat) pairLabel forgingHearing
+example : rootNode (wireHearing lawTable lawProvider lawBack 0 forgingHearing
     forgingVerdict [] (stage.claim.eval [] [] []) ()) = 1 := by
   decide +kernel
 
 -- The verifier in hand of the forging stage, run on the empty tag, the claim and the empty
 -- proof, ends with a verdict and asks nothing: the code itself does not look at the names of
 -- the transcript, so the rejection above is the read-back's and not the verifier's.
-example : ((providerInHand [] 0 1 1 1 1 2 forgingStage forgingHearer ignoringDecision pair .nat
-    2).map fun code =>
+example : ((providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 1 2 forgingStage forgingHearer
+    ignoringDecision pair .nat 2).map fun code =>
       match endOf (meaning L code [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨#[]⟩]) with
       | some (.ok _) => true
       | _ => false) = some true := by
@@ -113,7 +114,7 @@ that makes its handle itself, since the hearing of wire messages rejects where t
 hearing ends. The hole is stated at a hearer that makes no handle, so it says nothing of this
 stage. -/
 theorem forging_fails
-    (law : TreeCodeLaw lawTable 0 (Ty.eval [] [] [] .nat) pairLabel 2 forgingHearer
+    (law : ProviderCodeLaw lawTable lawProvider lawBack lawMost 0 forgingHearer
       ignoringDecision forgingHearing forgingVerdict inHand [] stated lawLine) : False := by
   have same := rootNode_reads (law.reading.reads ())
   exact absurd same (by decide +kernel)

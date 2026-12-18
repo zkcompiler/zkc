@@ -48,6 +48,7 @@ not stated.
 namespace QuodSchemes.OpenedEntry.Knowledge
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 

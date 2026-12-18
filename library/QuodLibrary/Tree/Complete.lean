@@ -40,6 +40,7 @@ goal: it is where a run draws each seed.
 namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Provider
 
 public section
 

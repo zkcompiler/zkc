@@ -24,6 +24,7 @@ among the stored messages, a state that no pair of caches gives, so the law does
 namespace QuodLibraryTests.Tree.UncheckedProver
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Provider
 
 @[expose] public section
 
@@ -173,7 +174,8 @@ def speaker : Resolved :=
 
 /-- The verifier in hand at the kind of vectors, as the reader gives it. -/
 def inHand : Resolved :=
-  (providerInHand [] 0 1 1 1 1 1 stage hearer decision single item 1).get (by decide +kernel)
+  (providerInHand (treeCode 0 1 item 1) [] 0 1 1 1 1 stage hearer decision single item 1).get (by
+      decide +kernel)
 
 /-- The prover in hand at the kind of vectors, as the reader gives it. -/
 def proveInHand : Resolved :=
@@ -181,7 +183,7 @@ def proveInHand : Resolved :=
     (by decide +kernel)
 
 /-- The root of the verifier's line. -/
-def root := providerRoot [] 0 1 1 1 1 1 stage hearer decision single item 1
+def root := providerRoot (treeCode 0 1 item 1) [] 0 1 1 1 1 stage hearer decision single item 1
 
 theorem inHand_checked : inHand.checked joint = true := by decide +kernel
 

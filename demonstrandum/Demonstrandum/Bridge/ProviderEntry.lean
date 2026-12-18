@@ -29,7 +29,7 @@ is the instance at the compiled hearing itself.
 
 The route takes one comparison of the verifier's run, where the entry at a table of one service
 takes an equation: from the state of any two caches, the run of the verifier at what a player
-gives does not reject at most as often as the hearing of wire messages, replayed on the line at
+gives accepts at most as often as the hearing of wire messages, replayed on the line at
 what is read of the proof, reaches a transcript that the compiled decision accepts in the world
 of the primitive at the second cache (`Provider.wireAccepts`). Code may reject where the theory
 accepts, and that loses the player nothing. The comparison is the law of a unit's code; it is a
@@ -471,7 +471,7 @@ theorem ProviderTable.toProvider_within
 
 /-- **The entry at a table of two services keeps to the budget and wins at least as often.**
 The game of soundness of a verifier whose run, from the state of any two caches and at what a
-player gives, does not reject at most as often as a hearing of wire messages that gives the
+player gives, accepts at most as often as a hearing of wire messages that gives the
 transcripts of the interaction compiled by a provider whose primitive is the second service's
 random function, replayed on the line of wire messages at what is read of the proof, is accepted
 in the world of the primitive at the second cache, and whose relation holds of the claim exactly
@@ -481,8 +481,8 @@ non-interactive game of the compiled interaction over the hearing of wire messag
 primitive answered by its random function from no query, at least as often.
 
 The budget is the built player's own (`ProviderTable.toProvider_within`). The advantage is as
-at the entry at a table of one service (`OracleTable.trivial_entry_le`): the game of soundness
-is won only where the verifier does not reject (`Model.sound_le_unrejected`); the built player's
+at the entry at a table of one service (`OracleTable.trivial_entry_le`), with the comparison at
+acceptance: the game of soundness is won only where the verifier accepts; the built player's
 handler carries the model's world at the two caches onto the world of the non-interactive game,
 each operation by the step of its service (`ProviderTable.step`, whose step of the primitive's
 service is the hole); and at each proof and pair of caches that both games reach, by `reads` and
@@ -506,7 +506,7 @@ theorem ProviderTable.provider_entry_le
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted lineCache hashCache,
-      Pr{let accepted ← ((notRejected <$> a.model.runs verify naturals
+      Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
           (a.state lineCache hashCache))}[accepted = true] ≤
       Pr{let accepted ← (P.wireAccepts most names wire line drawing (A →ₒ D).randomOracle
@@ -522,8 +522,7 @@ theorem ProviderTable.provider_entry_le
   refine ⟨fun budget player held => a.toProvider_within drawing hashed apart verify relation
     naturals claim proof witness P most names wire line valid read budget player held,
     fun budget player _ => ?_⟩
-  · refine (a.model.sound_le_unrejected player).trans ?_
-    refine advantage_translated_map_le a.handler () _ _ _ _ _ _ _ _
+  · refine advantage_translated_map_le a.handler () _ _ _ _ _ _ _ _
       (fun submitted => ((read submitted).1, (read submitted).2.getD [], ())) 0 _ _ a.carry
       rfl ?_ ?_ player
     · rintro ⟨op, asked⟩ ⟨⟩ ⟨hashCache, lineCache⟩
@@ -569,7 +568,7 @@ variable {v : Vocabulary} {X A D : Type} [DecidableEq X] [DecidableEq A] [Sample
   {Claim View Output Wire : Type} [DecidableEq Label] [∀ type, SampleableType (Coin type)]
 
 /-- **The entry at a table of two services**: from the game of soundness of a verifier whose run
-does not reject at most as often as a hearing of wire messages that gives the transcripts of an
+accepts at most as often as a hearing of wire messages that gives the transcripts of an
 interaction compiled by a provider is accepted over the line of wire messages, to the
 non-interactive game of that compiled interaction over the hearing of wire messages, with no
 loss. -/
@@ -590,7 +589,7 @@ noncomputable def ProviderTable.providerEntry (drawing : Drawing CoinType Coin) 
           [encode a.model.interpretation.carrier claim submitted.2.1,
             encode a.model.interpretation.carrier witness witnessed])
     (reads : ∀ submitted lineCache hashCache,
-      Pr{let accepted ← ((notRejected <$> a.model.runs verify naturals
+      Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
           (a.state lineCache hashCache))}[accepted = true] ≤
       Pr{let accepted ← (P.wireAccepts most names wire line drawing (A →ₒ D).randomOracle

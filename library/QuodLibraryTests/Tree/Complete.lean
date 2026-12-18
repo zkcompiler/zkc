@@ -20,6 +20,7 @@ every hypothesis discharged, is at the scheme of the opened entry
 namespace QuodLibraryTests.Tree.Complete
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
+open QuodLibrary.Provider
 open QuodLibraryTests.Tree.Provider
 
 attribute [local instance] lawCoins statedEquality
@@ -76,7 +77,8 @@ abbrev witnessType : GroundTy := pairWitness.eval [] [] []
 
 /-- **The law of the prover's code at the stage of the pair**, from the hole. -/
 theorem pairProverLaw :
-    TreeProverLaw lawTable (providerRoot [] 0 1 1 1 1 2 stage hearer decision pair .nat 2) 0
+    TreeProverLaw lawTable (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer decision
+        pair .nat 2) 0
       ⟨pair.key, [], []⟩ 2 2 0 hearer decision pairSpeaker inHand proveInHand [] stated
       witnessType :=
   treeProverLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode

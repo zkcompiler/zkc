@@ -38,6 +38,8 @@ namespace QuodLibrary.Tree
 
 open Quod.Datum
 
+open QuodLibrary.Provider (rejected)
+
 @[expose] public section
 
 /-! ## PositionalWriting code by positions from the bottom -/
@@ -178,7 +180,8 @@ tree, says its root through the line, keeps the vector and the tree, and replies
 the count names. It makes handles. -/
 def commitPackage (types : List TypeDecl) (profile width handles : Nat) (kind : KindDecl)
     (item : Ty) (length : Nat) : Package where
-  vocabulary := providerVocabulary types width kind
+  vocabulary := Provider.providerVocabulary types (vocabulary width).functions
+    (vocabulary width).operations kind
   families := []
   interfaces := []
   slots := []
@@ -288,7 +291,8 @@ kept, and at each handle the first `openings` positions asked at its root are re
 nothing outward and makes no handle. -/
 def recordPackage (types : List TypeDecl) (width handles openings : Nat) (kind : KindDecl)
     (item : Ty) (length : Nat) : Package where
-  vocabulary := providerVocabulary types width kind
+  vocabulary := Provider.providerVocabulary types (vocabulary width).functions
+    (vocabulary width).operations kind
   families := []
   interfaces := []
   slots := []

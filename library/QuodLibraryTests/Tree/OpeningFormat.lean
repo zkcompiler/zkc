@@ -21,6 +21,7 @@ follows, the chunk reads back and the same run accepts. -/
 namespace QuodLibraryTests.Tree.OpeningFormat
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Provider
 
 @[expose] public section
 
@@ -221,7 +222,8 @@ def relation : Resolved :=
 /-- The verifier in hand at the kind, with one handle and one opening, as the reader gives
 it. -/
 def inHand : Resolved :=
-  (providerInHand [] 0 1 1 1 1 1 stage hearer decision pair item 2).get (by decide +kernel)
+  (providerInHand (treeCode 0 1 item 2) [] 0 1 1 1 1 stage hearer decision pair item 2).get (by
+      decide +kernel)
 
 /-- The prover in hand at the kind, as the reader gives it. -/
 def proveInHand : Resolved :=
@@ -229,7 +231,7 @@ def proveInHand : Resolved :=
     (by decide +kernel)
 
 /-- The root of the verifier's line. -/
-def root := providerRoot [] 0 1 1 1 1 1 stage hearer decision pair item 2
+def root := providerRoot (treeCode 0 1 item 2) [] 0 1 1 1 1 stage hearer decision pair item 2
 
 theorem inHand_checked : inHand.checked joint = true := by decide +kernel
 
