@@ -76,6 +76,24 @@ def aryCheck (read : Plain → Option (AryOpening Leaf Digest arity)) (depth : N
       if computed = root then pure ⟨⟩ else failure
     else failure
 
+/-- The query of the first entry of a log that answers a digest. -/
+def preimage {Query : Type} (digest : Digest) (log : QueryLog (Query →ₒ Digest)) :
+    Option Query :=
+  log.findSome? fun entry => if (entry.2 : Digest) = digest then some entry.1 else none
+
+/-- In a part of a log whose answers are apart, the preimage of a digest is any query that the
+part answers with it. -/
+theorem preimage_of_apart {Query : Type} {full part : QueryLog (Query →ₒ Digest)}
+    (apart : Apart full) (within : part ⊆ full) {asked : Query} {digest : Digest}
+    (member : ⟨asked, digest⟩ ∈ part) : preimage digest part = some asked := by
+  refine findSome?_of_agree _ _ _ _ member (by simp) ?_
+  rintro ⟨other, reply⟩ inLog
+  by_cases same : (reply : Digest) = digest
+  · have here : other = asked := apart _ (within inLog) _ (within member) same
+    subst here
+    simp [same]
+  · simp [same]
+
 /-- The vector under a root as the log holds it, at positions given as numbers: through the
 node first answered with each digest, down to the leaf first answered with the digest at the
 bottom; a fixed leaf where the log has no such preimage. -/

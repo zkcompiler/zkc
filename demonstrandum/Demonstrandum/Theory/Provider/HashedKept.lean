@@ -79,13 +79,22 @@ section Kept
 
 variable {Query Digest Label : Type}
 
-/-- What the state of the hash keeps while no draw has given a digest of the log, a digest
-taken by a query of the log, or a root noted. -/
+/-- What the state of the hash keeps while no draw of the hash has given a digest of the log, a
+digest taken by a query of the log, or a root noted. Under it, an opening verified against a
+noted root at the end agrees with the payload extracted at the root's log: each query that the
+extraction follows answers a digest taken by a query of that log, so it was asked before the
+root was noted. -/
 structure Kept (children : Query → List Digest) (state : State Query Digest Label) : Prop where
+  /-- Every answer of the cache is in the log. -/
   logged : ∀ asked reply, state.1 asked = some reply → ⟨asked, reply⟩ ∈ state.2.1
+  /-- Two entries of the log with one answer have the same query. -/
   apart : Apart state.2.1
+  /-- The log of a root noted is part of the log. -/
   within : ∀ noted ∈ state.2.2, ∀ entry ∈ noted.2, entry ∈ state.2.1
+  /-- An entry of the log that answers a root noted is in the root's own log. -/
   rooted : ∀ noted ∈ state.2.2, Rooted noted.1.2 state.2.1 noted.2
+  /-- An entry of the log that answers a digest taken by a query in the log of a root noted is
+  in that log too. -/
   closed : ∀ noted ∈ state.2.2, Closed children state.2.1 noted.2
 
 /-- Nothing asked and nothing noted is kept. -/
@@ -207,13 +216,18 @@ section Steps
 variable {Query Digest Label : Type} [DecidableEq Query] [DecidableEq Digest]
   [SampleableType Digest]
 
-/-- The potential of a state of the hash. -/
+/-- The potential of a state of the hash: what its draws so far may have cost, at most the
+size of its log times the weight times the log and the roots noted, over the size of the
+range. -/
 noncomputable def potential [Fintype Digest] (weight : Nat) (state : State Query Digest Label) :
     ENNReal :=
   ((state.2.1.length * (weight * state.2.1.length + state.2.2.length) : Nat) : ENNReal) /
     Fintype.card Digest
 
-/-- **A query of the logged hash is a step of the potential.** -/
+/-- **A query of the logged hash is a step of the potential.** A query answered from the cache
+keeps what the state keeps. A query drawn afresh breaks it only at a digest of the targets,
+with at most the weight times the log and the roots noted over the size of the range, which the
+potential of the longer log pays. -/
 theorem logged_potentialStep [Fintype Digest] {children : Query → List Digest} {weight : Nat}
     (bounded : ∀ asked, (children asked).length + 1 ≤ weight) :
     IsPotentialStep (logged Query Digest Label) (fun state => ¬ Kept children state)
@@ -250,13 +264,16 @@ theorem logged_potentialStep [Fintype Digest] {children : Query → List Digest}
 
 variable [DecidableEq Label]
 
-/-- The world of the player: its own draws, the logged hash, and declarations. -/
+/-- The world of the player of the provider's game: its own draws, the logged hash, and
+declarations, which note a commitment at the log. -/
 abbrev world (Query Digest Label : Type) [DecidableEq Query] [DecidableEq Digest]
     [SampleableType Digest] [DecidableEq Label] :=
   CommitmentPackage.extractionWorld (Label := Label) (Com := fun _ => Digest)
     (Query →ₒ Digest).randomOracle
 
-/-- **A step of the player's world is a step of the potential.** -/
+/-- **A step of the player's world is a step of the potential.** A draw of the player leaves
+the state as it was, a query of the hash is the logged hash's step, and a declaration is a note
+of one commitment. -/
 theorem world_potentialStep [Fintype Digest] {children : Query → List Digest} {weight : Nat}
     (bounded : ∀ asked, (children asked).length + 1 ≤ weight) :
     IsPotentialStep (world Query Digest Label) (fun state => ¬ Kept children state)
@@ -286,12 +303,14 @@ section Budget
 variable {Query Digest Label K Seed : Type} [DecidableEq Query] [DecidableEq Digest]
   [SampleableType Digest] [DecidableEq Label] [DecidableEq K] [SampleableType Seed]
 
-/-- The oracles of the player beside a table. -/
+/-- The oracles of the player of the provider's game beside a table: its own draws, the hash,
+declarations, and the cells of the table. -/
 abbrev Asks (Query Digest Label K Seed : Type) :=
   (unifSpec + ((Query →ₒ Digest) + CommitmentPackage.Declares Label fun _ => Digest)) +
     Table K Seed
 
-/-- The world of the player beside a table of cells. -/
+/-- The world of the player of the provider's game beside a table of cells, which the state of
+the hash takes no note of. -/
 abbrev tabled (Query Digest Label K Seed : Type) [DecidableEq Query] [DecidableEq Digest]
     [SampleableType Digest] [DecidableEq Label] [DecidableEq K] [SampleableType Seed] :=
   tableWorld (K := K) (Seed := Seed) (world Query Digest Label) (fun _ state => state)

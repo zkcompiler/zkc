@@ -171,12 +171,18 @@ variable {Query Digest Plain Label : Type} {Position Reply Payload : Label → T
   {CoinType : Type} {Coin : CoinType → Type}
   (prover : Prover Query Digest Plain Label Position Payload Coin)
 
-/-- Every opening of a row is left in the log. -/
+/-- Every opening of a row, a handle with the plain values opened at it, is left in the log, at
+the handle's label and against its digest. -/
 def RowLogged (row : ((_ : Label) × Digest) × List Plain) (log : QueryLog (Query →ₒ Digest)) :
     Prop :=
   ∀ plain ∈ row.2, sound.Logged row.1.1 row.1.2 plain log
 
-/-- **The check leaves every opening of every row in the log.** -/
+/-- **The check leaves every opening of every row in the log.** At lists opened of the lengths
+of the bounds, with at most `width` openings of each label and at most `height` queries of a
+check at each label that is opened at all, the check adds at most
+`handles.length * width * height` entries to the log and notes nothing, whether it gives a
+table or not; and a table that it gives is the table of the openings, with every opening of
+every row left in the log. -/
 theorem check_logged (handles : Handles Label fun _ => Digest) (opened : List (List Plain))
     (most : Label → Nat) (width height : Nat) (narrow : ∀ label, most label ≤ width)
     (shallow : ∀ label, 0 < most label → sound.cost label ≤ height)
@@ -230,7 +236,9 @@ theorem seen_logOf_note_mem (log : QueryLog (Query →ₒ Digest))
   rw [split]
   exact List.mem_append_right _ List.mem_cons_self
 
-/-- A position that the table answers is answered by an opening left in the log. -/
+/-- A position that the table of the openings answers is answered at an opening of its row: a
+plain value that opens the leaf at the position of the vector, and that is left in the log
+where every opening of every row is. -/
 theorem table_opened {handles : Handles Label fun _ => Digest} {opened : List (List Plain)}
     {log : QueryLog (Query →ₒ Digest)} {label : Label} {root : Digest}
     {position : Position label} {reply : Reply label}
@@ -248,7 +256,9 @@ theorem table_opened {handles : Handles Label fun _ => Digest} {opened : List (L
   obtain ⟨plain, inRow, read⟩ := List.exists_of_findSome?_eq_some atPosition
   exact ⟨plain, leaf, rows _ member plain inRow, read, same⟩
 
-/-- **The table answers at the payload extracted.** -/
+/-- **The table answers at the payload extracted.** Under what the state keeps, a position that
+the table of the openings answers at a root noted is answered as the payload extracted at the
+root's log reads, where every opening of every row is left in the log. -/
 theorem table_agrees {state : State Query Digest Label} (kept : Kept sound.children state)
     {handles : Handles Label fun _ => Digest} {opened : List (List Plain)} {label : Label}
     {root : Digest} {position : Position label} {reply : Reply label}
@@ -260,7 +270,9 @@ theorem table_agrees {state : State Query Digest Label} (kept : Kept sound.child
   exact sound.agrees position kept.apart (fun _ member => kept.within _ isNoted _ member)
     (kept.closed _ isNoted) (kept.rooted _ isNoted) logged claimed
 
-/-- **The table of the openings breaks no commitment noted.** -/
+/-- **The table of the openings breaks no commitment noted.** Under what the state keeps, where
+each handle is noted with its log and every opening of every row is left in the log, no
+position that the table answers differs from the payload extracted. -/
 theorem unbroken {state : State Query Digest Label} {handles : Handles Label fun _ => Digest}
     {opened : List (List Plain)} (kept : Kept sound.children state)
     (noted : ∀ handle ∈ handles, (handle, state.2.2.logOf handle) ∈ state.2.2)
@@ -279,7 +291,9 @@ end Checking
 
 /-! ## The bound of the provider's game -/
 
-/-- What the potential may grow to through the check. -/
+/-- What the potential may grow to through the check: the potential of a state with the
+queries of the check added to the log, `height` for each of at most `width` openings of each of
+at most `messages` commitments, and the commitments given added to the roots noted. -/
 noncomputable def ceiling {Query Digest Label : Type} [Fintype Digest]
     (weight messages width height : Nat) (state : State Query Digest Label) : ENNReal :=
   let asked := state.2.1.length + messages * width * height
@@ -294,7 +308,9 @@ theorem potential_le_ceiling {Query Digest Label : Type} [Fintype Digest]
   dsimp only
   gcongr <;> omega
 
-/-- A play of the provider's game as its world leaves it. -/
+/-- A play of the provider's game as its world leaves it: the claim, of a context, commitments
+and a number of openings, with the values given; the state of the hash; and the table of
+cells. -/
 abbrev Played (Query Digest Plain Label Context Seed : Type) : Type :=
   ((Context × Handles Label (fun _ => Digest) × Nat) × List Plain × Unit) ×
     State Query Digest Label ×
@@ -309,7 +325,11 @@ variable {Query Digest Plain Label Context : Type} {Position Reply Payload : Lab
   {CoinType : Type} {Coin : CoinType → Type}
   (prover : Prover Query Digest Plain Label Position Payload Coin)
 
-/-- **The verdict at one opening is rare where the state keeps what it keeps.** -/
+/-- **The verdict at one opening is rare where the state keeps what it keeps.** At lists opened
+of the lengths of the bounds, from a state that keeps what it keeps and whose potential may
+grow to at most a finite limit, the table of the check breaks a commitment given with at most
+the limit less the potential: the commitments are noted, the check asks the hash under the
+steps of the potential, and where the invariant holds at its end the table breaks nothing. -/
 theorem brokenVerdict_le (messages width height : Nat) (most : Label → Nat)
     (narrow : ∀ label, most label ≤ width)
     (shallow : ∀ label, 0 < most label → sound.cost label ≤ height)
@@ -374,7 +394,10 @@ theorem brokenVerdict_le (messages width height : Nat) (most : Label → Nat)
 
 variable [∀ type, SampleableType (Coin type)] [DecidableEq Context] [DecidableEq Plain]
 
-/-- The verdict of the provider's game after a play. -/
+/-- The verdict of the provider's game after a play: where the claim asks one opening, the
+opening phase is replayed on the values given, over the table that the play left, and the
+verdict is that of the check at the state of the hash that the play left; a claim of any other
+number of openings does not win. -/
 noncomputable def afterPlay (messages : Nat) (most : Label → Nat)
     (drawing : Drawing CoinType Coin)
     (played : Played Query Digest Plain Label Context drawing.Seed) : ProbComp Bool :=
@@ -388,7 +411,9 @@ noncomputable def afterPlay (messages : Nat) (most : Label → Nat)
         played.1.1.2.1 found.2
   else pure false
 
-/-- **The verdict after a play is rare where the state keeps what it keeps.** -/
+/-- **The verdict after a play is rare where the state keeps what it keeps**: the replay of the
+opening phase draws no coin and gives lists of the lengths of the bounds, at which the verdict
+of the check is rare. -/
 theorem afterPlay_le (messages width height : Nat) (most : Label → Nat)
     (narrow : ∀ label, most label ≤ width)
     (shallow : ∀ label, 0 < most label → sound.cost label ≤ height)
@@ -477,7 +502,9 @@ theorem bounded (hashed : Key) (Context : Type) [DecidableEq Context] (most : La
     · refine le_trans (prEvent_mono _ _ (fun _ => False) fun won both => fits both.2) ?_
       simp
 
-/-- **The provider's theorem, built once.** -/
+/-- **The theorem of a provider over a hash.** At one opening, under the hash drawn as it is
+asked, a route from the provider's game to no problem, with the loss in the player's budget, for
+any commitment that supplies what soundness asks and any prover's side. -/
 noncomputable def providerTheorem (hashed : Key) (Context : Type) [DecidableEq Context]
     (most : Label → Nat) (messages : Nat) (drawing : Drawing CoinType Coin) (width height : Nat)
     (narrow : ∀ label, most label ≤ width)

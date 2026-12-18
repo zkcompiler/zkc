@@ -153,33 +153,17 @@ def Closed (children : Query → List Digest) (full part : QueryLog (Query →�
 def Rooted (root : Digest) (full part : QueryLog (Query →ₒ Digest)) : Prop :=
   ∀ entry ∈ full, (entry.2 : Digest) = root → entry ∈ part
 
-/-- The query of the first entry of a log that answers a digest. -/
-def preimage [DecidableEq Digest] (digest : Digest) (log : QueryLog (Query →ₒ Digest)) :
-    Option Query :=
-  log.findSome? fun entry => if (entry.2 : Digest) = digest then some entry.1 else none
-
-/-- In a part of a log whose answers are apart, the preimage of a digest is any query that the
-part answers with it. -/
-theorem preimage_of_apart [DecidableEq Digest] {full part : QueryLog (Query →ₒ Digest)}
-    (apart : Apart full) (within : part ⊆ full) {asked : Query} {digest : Digest}
-    (member : ⟨asked, digest⟩ ∈ part) : preimage digest part = some asked := by
-  refine findSome?_of_agree _ _ _ _ member (by simp) ?_
-  rintro ⟨other, reply⟩ inLog
-  by_cases same : (reply : Digest) = digest
-  · have here : other = asked := apart _ (within inLog) _ (within member) same
-    subst here
-    simp [same]
-  · simp [same]
-
 end Log
 
 /-! ## The state of the hash, and runs under the logged hash -/
 
-/-- The state of the hash in the provider's game. -/
+/-- The state of the hash in the provider's game: the cache of the hash drawn as it is asked,
+the log, and the roots noted with their logs. -/
 abbrev State (Query Digest Label : Type) : Type :=
   CommitmentPackage.Trace (Query →ₒ Digest).QueryCache (Query →ₒ Digest) Label fun _ => Digest
 
-/-- The hash drawn as it is asked, logging its queries. -/
+/-- The hash drawn as it is asked, logging its queries, over the state of the provider's
+game. -/
 abbrev logged (Query Digest Label : Type) [DecidableEq Query] [SampleableType Digest] :
     QueryImpl (Query →ₒ Digest) (StateT (State Query Digest Label) ProbComp) :=
   CommitmentPackage.logged (Query →ₒ Digest).randomOracle
@@ -188,10 +172,15 @@ section Runs
 
 variable {Query Digest Label : Type}
 
-/-- A state of the hash after another, in a run that asks the hash and notes nothing. -/
+/-- A state of the hash after another, in a run that asks the hash and notes nothing: the log
+holds the earlier log, the roots noted are those noted, and at most `count` entries are
+added. -/
 structure Grows (before after : State Query Digest Label) (count : Nat) : Prop where
+  /-- The log holds the earlier log. -/
   logged : before.2.1 ⊆ after.2.1
+  /-- The roots noted are those noted before. -/
   seen : after.2.2 = before.2.2
+  /-- At most `count` entries are added. -/
   bound : after.2.1.length ≤ before.2.1.length + count
 
 /-- A state grows to itself, by any count. -/
@@ -260,7 +249,11 @@ theorem Runs.some_bind {program : OptionT (OracleComp (Query →ₒ Digest)) α}
     exact .inl ⟨ended.2.symm ▸ first, ended.1⟩
   · exact .inr ⟨value, middle, first, second⟩
 
-/-- Checks in turn that accept leave what each establishes of the log. -/
+/-- **Checks in turn that accept leave what each establishes of the log.** Where a check of an
+item adds at most `count` entries and, accepting, establishes a property of the item at the
+log that a longer log keeps, the checks of a list in turn, which stop at the first that does
+not accept, add at most `count` for each item, and where all accept the property holds of
+every item at the last log. -/
 theorem Runs.forM_logged {Item : Type} (items : List Item)
     (test : Item → OptionT (OracleComp (Query →ₒ Digest)) PUnit)
     (holds : Item → QueryLog (Query →ₒ Digest) → Prop) (count : Nat)
@@ -288,7 +281,9 @@ theorem Runs.forM_logged {Item : Type} (items : List Item)
       · exact stable _ _ _ (here rfl) further.logged
       · exact there accepted other inside
 
-/-- The roots noted are no input of a run under the logged hash. -/
+/-- **The roots noted are no input of a run under the logged hash.** A program over the hash,
+run from a state, gives its result as it does from the state with other roots noted: the
+logged hash reads the cache and writes the cache and the log. -/
 theorem run'_seen (program : OracleComp (Query →ₒ Digest) α)
     (seen : Seen (Query →ₒ Digest) Label fun _ => Digest) (start : State Query Digest Label) :
     (simulateQ (logged Query Digest Label) program).run' start =
@@ -329,16 +324,28 @@ payload extracted at any part of the log that is closed under children and holds
 the root. -/
 structure Sound [DecidableEq Query] [SampleableType Digest]
     (C : Checking Query Digest Plain Label Position Reply Payload) where
+  /-- The digests that a query takes: those whose queries an extraction follows from it. -/
   children : Query → List Digest
+  /-- What one entry of the log costs a later draw: a digest for its answer and one for each
+  digest that its query takes. -/
   weight : Nat
+  /-- The weight is above the number of digests that any query takes. -/
   children_le : ∀ asked, (children asked).length + 1 ≤ weight
+  /-- The queries of one check at a label, at most. -/
   cost : Label → Nat
+  /-- What an accepted opening of a plain value against a digest leaves in the log. -/
   Logged : Label → Digest → Plain → QueryLog (Query →ₒ Digest) → Prop
+  /-- What an opening leaves in a log, it leaves in a longer one. -/
   logged_mono : ∀ {label root plain log wider}, Logged label root plain log → log ⊆ wider →
     Logged label root plain wider
+  /-- A run of the check adds at most its queries and notes nothing, and where it accepts the
+  opening is left in the log. -/
   verify_logged : ∀ {label root plain} {before after : State Query Digest Label}
     {result : Option PUnit.{1}}, Runs (C.verify label root plain).run before result after →
       Grows before after (cost label) ∧ (result = some ⟨⟩ → Logged label root plain after.2.1)
+  /-- An opening left in a log whose answers are apart answers a position as the payload
+  extracted at a part of the log does, where the part is closed under the digests that its
+  queries take and holds every entry that answers the root. -/
   agrees : ∀ {full part : QueryLog (Query →ₒ Digest)} {label root plain}
     (position : Position label) {leaf : C.Leaf}, Apart full → part ⊆ full →
       Closed children full part → Rooted root full part → Logged label root plain full →
