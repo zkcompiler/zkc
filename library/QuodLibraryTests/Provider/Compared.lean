@@ -16,6 +16,10 @@ before it give: the table is valid and supplies the line's unit, the pair is a k
 vectors, the verifier in hand and the test's hearer are checked, the hearer makes no handle,
 and the claim is of data. The coins are drawn by the table's uniform sampler (`lawCoins`).
 
+The law of the tree's provider at that verifier, from its positional reading alone
+(`QuodLibrary.Provider.CommitmentShare.lawOfReading`): given the reading, the law's two parts
+are it and the comparison.
+
 The typed lookup answers only below the count of a state that counts its handles
 (`QuodLibrary.Provider.stateAnswer_lt`), at the state of one handle with two openings; the
 control is a state whose count is none and that holds a commitment with openings, where the
@@ -80,6 +84,56 @@ noncomputable example
     QuodLibraryTests.Tree.Provider.decision .nat 2 pairShaped inHand inHand_some inHand_checked
     hearer_checked hearer_plain [] rfl stated rfl rfl line writes most ratio within submitted
     lineCache hashCache
+
+-- The law of the tree's provider at the verifier in hand of the tree's test, from its positional
+-- reading alone: the comparison is the one above, at the count of two openings of the pair.
+noncomputable example
+    (prover : Hashed.Prover (Asked 1) (Digest 1) (List UInt8) OracleLabel
+      (QueryPosition lawTable.library.interpretation) _
+      (CoinOf lawTable.library.interpretation))
+    (line : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray)
+    (writes : line.write = taggedLine L (providerRoot pairCode [] 0 1 1 1 2 stage hearer
+      QuodLibraryTests.Tree.Provider.decision pair .nat 2) 0 [] stated)
+    (reading : PositionalReading
+      (wireHearing lawTable
+        ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
+        (QuodLibrary.Provider.heardBack L pairShare.comBack pairShare.openedBack
+          ⟨pair.key, [], []⟩) 0
+        (hearingUnder pairCode (Deployment.codeVocabulary
+            QuodLibraryTests.Tree.Provider.decision) stage hearer
+          (receiptOf pairCode (Deployment.codeVocabulary
+            QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
+        (verdictUnder pairCode (Deployment.codeVocabulary
+            QuodLibraryTests.Tree.Provider.decision) stage
+          (decidingUnder pairCode (Deployment.codeVocabulary
+              QuodLibraryTests.Tree.Provider.decision) stage
+            QuodLibraryTests.Tree.Provider.decision
+            (answersOf pairCode (Deployment.codeVocabulary
+              QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
+          1 2) [] stated)
+      (compiledHearing lawTable
+        ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
+        (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer QuodLibraryTests.Tree.Provider.decision []
+        stated)) :
+    ProviderCodeLaw lawTable ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
+      (QuodLibrary.Provider.heardBack L pairShare.comBack pairShare.openedBack
+        ⟨pair.key, [], []⟩)
+      (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer QuodLibraryTests.Tree.Provider.decision
+      (hearingUnder pairCode (Deployment.codeVocabulary
+          QuodLibraryTests.Tree.Provider.decision) stage hearer
+        (receiptOf pairCode (Deployment.codeVocabulary
+          QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
+      (verdictUnder pairCode (Deployment.codeVocabulary
+          QuodLibraryTests.Tree.Provider.decision) stage
+        (decidingUnder pairCode (Deployment.codeVocabulary
+            QuodLibraryTests.Tree.Provider.decision) stage
+          QuodLibraryTests.Tree.Provider.decision
+          (answersOf pairCode (Deployment.codeVocabulary
+            QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
+        1 2) inHand [] stated line :=
+  pairShare.lawOfReading prover lawTableValid lawHash rfl (List.Mem.head _) [] 0 1 2 stage
+    hearer QuodLibraryTests.Tree.Provider.decision .nat 2 pairShaped inHand inHand_some
+    inHand_checked hearer_checked hearer_plain [] rfl stated rfl rfl line writes reading
 
 -- The typed lookup at the state of one handle with two openings answers only below its count.
 example {name asked : Nat} {answer : El L.carrier .nat}

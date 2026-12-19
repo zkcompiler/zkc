@@ -38,6 +38,9 @@ passes: the code by the walk as the theory's loop (`CommitmentShare.stateChecks_
 the hash's port (`CommitmentShare.run_asking`), the theory by the decision's value. The two are
 then equal.
 
+**The law from its reading** (`CommitmentShare.lawOfReading`): with the comparison in hand, the
+law of a provider's code at a share is its positional reading and nothing more.
+
 SKELETON: real. Owed and not stated here: that the hearing of wire messages reads the compiled
 hearing by position, the other part of the law of a provider's code
 (`QuodLibrary.Provider.providerCodeLaw`).
@@ -456,6 +459,70 @@ theorem CommitmentShare.reads {kind : KindDecl}
     signature decision handles openings item length shaped held naturals counted answered
     (encode a.library.interpretation.carrier claim submitted.2.1) read.val.1
     read.val.2.val)).mp bound).of_map
+
+/-- **The law of a provider's code from its positional reading alone**, at a share of a
+commitment at a kind of fixed vectors and the commitment's provider at any prover's side, at the
+count of openings of the kind's one label: the comparison of the law is
+`CommitmentShare.reads`, so what the law of a provider's code
+(`QuodLibrary.Provider.providerCodeLaw`) still owes is that the hearing of wire messages reads
+the compiled hearing by position. -/
+noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
+    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (share : CommitmentShare a code C ⟨kind.key, [], []⟩)
+    (prover : Hashed.Prover A D (List UInt8) OracleLabel
+      (QueryPosition a.library.interpretation) Payload (CoinOf a.library.interpretation))
+    (valid : a.assembly.valid = true)
+    (lineFound : v.operationInScope? (hash lineWidth lineCapacity).key =
+      some (hash lineWidth lineCapacity))
+    (lineServed : a.lineService = Ideal.Recipe.oracle a.lineName a.lineCharge
+      [port lineWidth lineCapacity] (linePort a.library.interpretation lineFound))
+    (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
+      a.library.units)
+    (purpose : List UInt8) (profile handles openings : Nat) (signature : DescriptionSignature)
+    (hearer decision : Resolved) (item : Ty) (length : Nat)
+    (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
+    (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
+      signature hearer decision kind item length = some verify)
+    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
+    (counted : naturals.length = signature.naturals) (claim : GroundTy)
+    (typed : signature.claim.eval naturals [] [] = claim)
+    (claimData : claim.isData = true)
+    (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
+    (writes : line.write = taggedLine a.library.interpretation
+      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
+        hearer decision kind item length) profile naturals claim)
+    (reading : PositionalReading
+      (wireHearing a (C.provider prover)
+        (heardBack a.library.interpretation share.comBack share.openedBack ⟨kind.key, [], []⟩)
+        profile
+        (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
+          (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
+          openings)
+        (verdictUnder code (Deployment.codeVocabulary decision) signature
+          (decidingUnder code (Deployment.codeVocabulary decision) signature decision
+            (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
+              length) handles openings)
+          handles openings) naturals claim)
+      (compiledHearing a (C.provider prover) (openingsAt ⟨kind.key, [], []⟩ openings) profile
+        hearer decision naturals claim)) :
+    ProviderCodeLaw a (C.provider prover)
+      (heardBack a.library.interpretation share.comBack share.openedBack ⟨kind.key, [], []⟩)
+      (openingsAt ⟨kind.key, [], []⟩ openings) profile hearer decision
+      (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
+        (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
+        openings)
+      (verdictUnder code (Deployment.codeVocabulary decision) signature
+        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
+          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
+            length) handles openings)
+        handles openings) verify naturals claim line where
+  reading := reading
+  reads := fun ratio within submitted lineCache hashCache =>
+    share.reads prover valid lineFound lineServed lineSupplied purpose profile handles openings
+      signature hearer decision item length shaped verify built checked hearerChecked
+      hearerPlain naturals counted claim typed.symm claimData line writes
+      (openingsAt ⟨kind.key, [], []⟩ openings) ratio within submitted lineCache hashCache
 
 end Compared
 

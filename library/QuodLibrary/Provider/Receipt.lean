@@ -33,10 +33,9 @@ heard (`storedAt_at`).
 At a share of a commitment (`CommitmentShare.receiveBody_receives`) the ground type is the
 share's.
 
-SKELETON: real. Owed and not stated here: that the node of the receipt is admitted at the
-commitment's type, which is what the hearing needs to go on; and what a state that counts its
-handles reads as in the theory. Both are parts of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. That the node of the receipt is admitted at the commitment's type is not
+shown; the law says the fault where it is not. What a state that counts its handles and holds
+their openings reads as in the theory is in `QuodLibrary.Provider.StateAsTheory`.
 -/
 
 namespace QuodLibrary.Provider
