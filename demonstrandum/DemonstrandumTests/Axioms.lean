@@ -57,6 +57,7 @@ import Demonstrandum.Theory.Provider.TreeServing
 import Demonstrandum.Theory.Provider.Wire
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Interaction.Positional
+import Demonstrandum.Theory.Interaction.Through
 import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.Compose.Iterate
@@ -157,6 +158,7 @@ import Demonstrandum.Bridge.Program.Rejecting
 import Demonstrandum.Bridge.World.Simulates
 import Demonstrandum.Bridge.World.PackageLaw
 import Demonstrandum.Bridge.Line.Address
+import Demonstrandum.Bridge.Line.HeardValues
 import Demonstrandum.Bridge.Line.LineReader
 import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker

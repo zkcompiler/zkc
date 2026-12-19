@@ -77,9 +77,9 @@ then the walk of the state's checks accept at most as often as the compiled verd
 value read back. That comparison at a value is `CommitmentShare.compared` in
 `QuodLibrary.Provider.Compared`.
 
-SKELETON: real. Owed and not stated here: that the hearing of wire messages reads the compiled
-hearing by position, a part of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. That the hearing of wire messages reads the compiled hearing by position, the
+other part of the law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`), is
+`CommitmentShare.reading` in `QuodLibrary.Provider.Reading`.
 -/
 
 namespace QuodLibrary.Provider

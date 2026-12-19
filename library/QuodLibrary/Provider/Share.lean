@@ -6,25 +6,25 @@ import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 
 /-!
-# What a commitment supplies to the provider's law, and the law stated once
+# What a commitment supplies to the provider's law
 
-The law of a provider's code (`ProviderCodeLaw`) is stated once, for every commitment: at the
-verifier that the reader gives over a commitment's code (`CommitmentCode`), over the provider of
-the commitment's verifier's side in the theory (`Demonstrandum.Hashed.Checking`) at any prover's
-side, at the read-back by the commitment's readers.
+The law of a provider's code (`ProviderCodeLaw`) is stated and proved once, for every commitment
+(`QuodLibrary.Provider.providerCodeLaw`): at the verifier that the reader gives over a
+commitment's code (`CommitmentCode`), over the provider of the commitment's verifier's side in
+the theory (`Demonstrandum.Hashed.Checking`) at any prover's side, at the read-back by the
+commitment's readers.
 
 **The share of a commitment** (`CommitmentShare`) is what ties a commitment's code to its
 theory, and all that the one law reads of a commitment: the ground types of a commitment and of
-an opening; the readers of the two, from typed values and from universal values alike, the
-opening's one to one; the law of the function that compares two commitments; the operations
+an opening; the readers of the two, from typed values and from universal values alike, each
+one to one; the law of the function that compares two commitments; the operations
 that ask the theory's hash, through the table's port; the law of the check, that the check of
 code is the theory's check asked through those operations; and the leaf, the reply and the
 index of an answer. It holds no statement about the provider's wrapper, the line or the world:
 those are the law's, once.
 
-SKELETON: the law is a hole (`provider.law`), stated for every commitment. A commitment adds no
-hole of its own on the verifier's side: its share is proved (`QuodLibrary.Tree.treeShare` for
-the binary hash tree).
+SKELETON: real. A commitment's share is proved (`QuodLibrary.Tree.treeShare` for the binary
+hash tree).
 -/
 
 namespace QuodLibrary.Provider
@@ -45,7 +45,7 @@ theory, and at a label.
 * the ground types: of a commitment, and of an opening, which is a position, an item and what
   the commitment adds;
 * the readers: what a commitment and an opening of code are in the theory, from typed values
-  and from universal values alike, the opening's one to one;
+  and from universal values alike, each one to one;
 * the function that compares two commitments decides the equality of what they read as;
 * the hash: each query of the theory's hash is an operation of the unit that the table's port
   reads as that query;
@@ -89,6 +89,9 @@ structure CommitmentShare (a : ProviderTable v X Seed A D) (code : CommitmentCod
   /-- The reader of an opening reads what a typed opening encodes to. -/
   openedBack_encode : ∀ opening,
     openedBack (encode a.library.interpretation.carrier _ opening) = some (readOpened opening)
+  /-- Two commitments of code that are one commitment in the theory are the same
+  commitment. -/
+  com_injective : Function.Injective readCom
   /-- Two openings of code with one plain value are the same opening. -/
   opened_injective : Function.Injective readOpened
   /-- The function that compares two commitments decides the equality of what they read
@@ -196,109 +199,6 @@ theorem VectorShape.types {v : Vocabulary} {kind : KindDecl} {item : Ty} {length
   simp only [OracleLabel.answer, OracleLabel.payload, declared, typeAt, Statics.ground,
     OracleLabel.statics, Statics.ofTypes, List.map_nil, shape.answer, payload, Ty.eval,
     sequenceLength, Size.eval_of_literal? [] [] number, and_self]
-
-set_option warn.sorry false in
-/-- **The law of the provider's code at the verifier that the reader gives**, for every
-commitment. At a view of an assembly whose first service is the line's hash at the deployment's
-sizes, supplied by the line's unit, and whose second is the commitment's hash; at a commitment's
-code and its share at the kind's label; at a kind of fixed vectors of an item and a length, the
-item evaluating to the share's; where the stage's hearer, before the receipt is under it, is
-checked and makes no handle itself, and the claim's type is of data, so that the transcript
-holds only handles that the hearing heard (`namesOf_recorded`); where the reader gives a
-verifier of the stage's hearer and decision that is checked, at naturals of the stage's count
-and its claim's type; at a line that writes a tagged claim and chunks as the tagged line at the
-root of that verifier; where what the stage's interaction at names hears at a place is fixed by
-the values heard before it, so that a reader by position can read each chunk; where it hears at
-most as many commitments as the receipt keeps handles; and where the formats at the profile
-accept nothing but what they write: the hearing under the receipt, the verdict after it and the
-verifier obey the law of the provider's code, over the commitment's provider at any prover's
-side, the kind's label and the openings of each handle, at acceptance. Nothing is asked of
-whether the verifier's code can stop: a stop is no acceptance.
-
-HOLE(provider.law): two parts, each generic in the commitment.
-
-The reading, node by node, from the steps of the hearing under the receipt: the hearer's nodes
-as in the line's law (`hearingAtBy_reads`), a chunk at a place of a plain value read as itself,
-and at a place of a commitment of the kind, where the receipt hears the commitment at its type
-and names the handle by the count, read as the commitment that the share reads, as the compiled
-hearing names it by the handles before; then the openings of each handle made, each chunk that
-the code reads at the type of an opening read as the plain value that the share reads of it,
-one to one by the share and where the formats accept nothing but what they write; and what the
-hearing gives read back, where every handle of the transcript names a handle made: the lemma
-that this step takes is proved, from the hearer's condition, at the positioned hearing of the
-interaction at names (`namesOf_recorded`), and its use is owed, with the receipt's count being
-the count of the commitments heard. The reader of a place is fixed by the chunks before it,
-since `kindAt` fixes the kind there.
-
-The comparison, in three steps. The equation of the wrapper: the run of the provider's verifier
-(`providerVerifier`) on a tag, a claim and a proof is the line's process (`lineProcess`) whose
-decision is the meaning of the verdict of code (`providerVerdict`), since the two run the same
-checks after the line's decision and after the decision under the answers. The line's
-comparison at a decision that asks the second service is proved, at acceptance and at the state
-of the two caches (`tableLine_accepts`): the line's cells answer from the first cache and what
-follows the line asks the commitment's hash from the second
-(`Demonstrandum.ProviderTable.run_hash_bind`); its use is owed, at the hearing under the
-receipt, which asks only `receive` and `coin`, as its checked interface says. A path on which
-the code stops is no acceptance there. And the commitment's checks against the compiled
-decision: at a transcript that reads back, the verdict accepts at most as often as the compiled
-decision, from the share's law of the check at each opening, the answers from the first opening
-of a commitment at the position as the theory's table answers, by the share's laws of the
-comparison, the leaf, the reply and the index and the core's comparison of a natural with a
-position, and the decision, which asks nothing of the world, before or after the checks alike;
-at a transcript that does not read back, the verdict does not accept. The code does not look at
-the names of the transcript, so that last step is owed at the count, the commitments and the
-openings; that the names read back is owed from the hearer's condition, as in the reading. -/
-noncomputable def providerCodeLaw
-    (a : ProviderTable v ByteArray (Seed lineWidth lineCapacity) A D)
-    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
-    (valid : a.assembly.valid = true)
-    (lineFound : v.operationInScope? (hash lineWidth lineCapacity).key =
-      some (hash lineWidth lineCapacity))
-    (lineServed : a.lineService = Ideal.Recipe.oracle a.lineName a.lineCharge
-      [port lineWidth lineCapacity] (linePort a.library.interpretation lineFound))
-    (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
-      a.library.units)
-    (code : CommitmentCode) {Payload : OracleLabel → Type}
-    (C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
-      (AnswerOf a.library.interpretation) Payload)
-    (prover : Hashed.Prover A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
-      Payload (CoinOf a.library.interpretation))
-    (purpose : List UInt8) (profile handles openings : Nat)
-    (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl)
-    (item : Ty) (length : Nat) (shaped : vectorKind? kind = some (item, length))
-    (share : CommitmentShare a code C ⟨kind.key, [], []⟩)
-    (itemIs : item.eval [] [] [] = share.itemG)
-    (verify : Resolved)
-    (inHand : providerInHand code purpose profile lineWidth lineCapacity handles openings
-      signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true)
-    (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
-    (typed : signature.claim.eval naturals [] [] = claim)
-    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
-    (hearerPlain : hearer.makesNoHandle = true)
-    (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
-    (writes : line.write = taggedLine a.library.interpretation
-      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-        hearer decision kind item length) profile naturals claim)
-    (kindAt : El a.library.interpretation.carrier claim →
-      List (Heard (List UInt8) OracleLabel (Name OracleLabel)) → Option (Option OracleLabel))
-    (kinds : (namesOf a.library.interpretation profile hearer decision naturals
-      claim).KindsByPlace kindAt)
-    (bounded : ∀ stated, ((namesOf a.library.interpretation profile hearer decision naturals
-      claim).hearing stated).HandlesAtMost handles)
-    (canonical : a.library.interpretation.formats.canonical profile) :
-    ProviderCodeLaw a (C.provider prover)
-      (heardBack a.library.interpretation share.comBack share.openedBack ⟨kind.key, [], []⟩)
-      (openingsAt ⟨kind.key, [], []⟩ openings) profile hearer decision
-      (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
-        (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
-        openings)
-      (verdictUnder code (Deployment.codeVocabulary decision) signature
-        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-            length) handles openings)
-        handles openings)
-      verify naturals claim line := sorry
 
 end
 
