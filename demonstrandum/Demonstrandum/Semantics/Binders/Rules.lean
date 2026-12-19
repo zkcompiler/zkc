@@ -17,7 +17,9 @@ one kind of value and is proved once:
   `Code.run_call`, `Code.run_exit`, `Code.run_branch`, `Code.run_natural`), and a round at its
   items is its code (`Round.run_item`, `Round.run_code`);
 * a call of a slot that holds a meaning, at static sizes that have values, is the meaning at
-  the sizes and the arguments (`callAt_known`);
+  the sizes and the arguments (`callAt_known`), and a body under a package that is installed
+  is the body run under the package's handler from the state, as the last state and the
+  body's value (`Code.run_under`, `underAt_known`);
 * the arm at a chosen natural of arms generated from a list and a last arm is the arm of the
   item at the natural, or the last (`Code.runArm_generated`);
 * code that binds a variable for each item of a list is the steps of the items in order and
@@ -365,6 +367,31 @@ theorem callAt_known (indices : List Nat) (slot : Nat) (static : List Size)
     callAt I environment naturals indices slot static arguments = callee sizes arguments := by
   unfold callAt
   simp only [found, counted, inScope, except_bind_ok, except_pure_ok]
+
+theorem Code.run_under (type : Ty) (body : Code (Val I.carrier)) (package : Nat)
+    (static : List Size) (arguments : List (Val I.carrier)) (state : Val I.carrier)
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.under type body package static arguments state rest).run I environment naturals
+        indices =
+      underAt I environment naturals indices package static arguments state
+          (body.run I environment naturals indices) >>= fun bound =>
+        (rest bound).run I environment naturals indices := by
+  rw [Code.run]
+
+/-- **A body under a package that is installed, at static sizes that have values, is the body
+run under the package's handler from the state**: its value and the last state. -/
+theorem underAt_known (indices : List Nat) (package : Nat) (static : List Size)
+    (arguments : List (Val I.carrier)) (state : Val I.carrier)
+    (body : Process I (Val I.carrier)) (install : PackageMeaning I) (sizes : List Nat)
+    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier))
+    (found : environment.packages[package]? = some install)
+    (counted : static.mapM (sized naturals indices) = .ok sizes)
+    (installed : install sizes arguments = .ok handler) :
+    underAt I environment naturals indices package static arguments state body =
+      (fun result => Val.tuple [result.1, result.2]) <$>
+        (simulateQ (underPackage I handler) body).run state := by
+  unfold underAt
+  simp only [found, counted, installed, inScope, except_bind_ok, except_pure_ok]
 
 theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carrier))
     (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :

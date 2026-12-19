@@ -90,10 +90,10 @@ example {α : Type}
     pair _ .nat 2 pairShaped installed).run program state
 
 /-- The node of the pair's receipt. -/
-def receiveNode : Operation L := ⟨pair.operation .receive, [], [], by decide +kernel, ()⟩
+@[expose] def receiveNode : Operation L := ⟨pair.operation .receive, [], [], by decide +kernel, ()⟩
 
 /-- The node of the pair's query at the name of a handle and a position. -/
-def queryNode (name : Nat) (asked : Fin 2) : Operation L :=
+@[expose] def queryNode (name : Nat) (asked : Fin 2) : Operation L :=
   ⟨pair.operation .query, [], [], by decide +kernel, (⟨name⟩, asked, ())⟩
 
 -- The receipt replies a handle of the pair's label, and the query a natural.
