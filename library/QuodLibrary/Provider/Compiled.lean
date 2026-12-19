@@ -32,9 +32,8 @@ compiled interaction's transcript, the stage's transcript with the handles made 
 label and their commitments, and the plain value of each opening, where every handle that the
 transcript holds names a handle made; otherwise it reads back as nothing. The code does not
 look at those names. At a hearer that is checked and makes no handle itself, and a claim of
-data, the transcript holds only handles issued on the path, each at a commitment of its label,
-so they are below the count (`namesOf_recorded`, from the theory's law of a handle's origin at
-a reader that keeps names, `Provenance.recordedBy`). The hearing of wire messages is the code's
+data, the transcript that the hearing on typed states gives names only handles below the
+state's count (`CommitmentShare.inHand_named`). The hearing of wire messages is the code's
 hearing over chunks with what it gives read back, and a rejection where it reads back as
 nothing (`wireHearing`); its transcripts are the compiled interaction's.
 
@@ -107,18 +106,6 @@ theorem heardChunk_handle (profile : Nat) (label : OracleLabel)
       obtain ⟨rfl, rfl, rfl⟩ := same
       rfl
 
-/-- The reader of chunks keeps names: a plain chunk reads as a value that holds no handle, and
-a commitment as the handle of its label and name. -/
-theorem heardChunk_keepsNames (profile : Nat) : Provenance.KeepsNames (heardChunk I profile) := by
-  intro allowed type heard value permitted found
-  cases heard with
-  | plain chunk =>
-    simp only [heardChunk, Option.filter_eq_some_iff] at found
-    exact Provenance.plain allowed _ (by simpa using found.2)
-  | oracle label name =>
-    rw [Provenance.reencode _ _ _ found]
-    exact permitted
-
 /-- **The interaction at names of a hearer and a decision of code, at chunks**: the hearer's
 values read from chunks inside its hearing, as the line's interaction reads them. -/
 noncomputable def namesOf (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
@@ -185,31 +172,6 @@ theorem allNamesBelow_of_known {carrier : Carriers} {P : OracleLabel → Nat →
 termination_by structural values => values
 
 end
-
-/-- **The stage's hearing gives only handles that it heard.** At a claim of data and a hearer
-that is checked and makes no handle itself, on a returning path of the stage's interaction at
-names over chunks, from any table: the table at the end is the table at the start and then the
-commitments of the path; the transcript holds only handles issued on the path, each at a
-commitment of its label; and so every handle that it holds names one below the table's length,
-which is what the read-back of the hearing under the receipt asks (`heardBack`). -/
-theorem namesOf_recorded {v : Vocabulary} {I : Interpretation v} [DecidableEq (CoinTypeOf v)]
-    {Handle : OracleLabel → Type} {hearer decision : Resolved} {profile : Nat}
-    {naturals : List Nat} {claim : GroundTy} {stated : El I.carrier claim}
-    {transcript : Val I.carrier} {table last : Handles OracleLabel Handle}
-    {path : Path (Heard (List UInt8) OracleLabel Handle) (CoinTypeOf v) (CoinOf I)}
-    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
-    (hearerPlain : hearer.makesNoHandle = true)
-    (reached : (Hearing.positioned table
-      ((namesOf I profile hearer decision naturals claim).hearing stated)).advance path =
-        some (.done (transcript, last))) :
-    last = table ++ Heard.handles (Path.messages path) ∧
-      Provenance.Known (Provenance.Issued table.length last) transcript ∧
-      namesBelow last.length transcript = true := by
-  have issued := Provenance.recordedBy (heardChunk_keepsNames I profile) hearerChecked hearerPlain
-    (fun allowed => Provenance.plainList allowed _ (by
-      simp [Val.anyHoldsHandle, holdsHandle_encode I.carrier claim claimData stated])) reached
-  exact ⟨issued.1, issued.2, namesBelow_of_known last.length
-    (fun _ _ ⟨_, _, found⟩ => (List.getElem?_eq_some_iff.mp found).1) transcript issued.2⟩
 
 section Back
 

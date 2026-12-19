@@ -1,14 +1,14 @@
 module
 
 public import QuodLibrary.Tree.Compiled
-public import QuodLibrary.Provider.Share
+public import QuodLibrary.Provider.Reading
 public import Demonstrandum.Theory.Provider.TreeBound
 public import QuodLibrary.Tree.Serving
 
 /-!
 # The binary hash tree's share, and the law of the provider's code at the tree
 
-The law of the provider's code is stated once, for every commitment
+The law of the provider's code is proved once, for every commitment
 (`QuodLibrary.Provider.providerCodeLaw`), and reads a commitment through its share
 (`QuodLibrary.Provider.CommitmentShare`). This module proves the tree's share (`treeShare`): at
 the tree's code (`treeCode`) and the tree's verifier's side in the theory at chunks
@@ -27,7 +27,7 @@ that the leaf of an opening is the bytes of its item, answered as the item.
 So the law of the provider's code at the tree (`treeCodeLaw`) is the one law at the tree's code
 and share, and the tree adds no hole on the verifier's side.
 
-SKELETON: real. `treeCodeLaw` rests on the one hole `provider.law`.
+SKELETON: real.
 -/
 
 namespace QuodLibrary.Tree
@@ -400,6 +400,7 @@ noncomputable def treeShare (installed : TreeInstallation a.library.interpretati
       openingChunk
   comBack_encode := fun com => by rw [decode_encode]; rfl
   openedBack_encode := readOpening_encode a profile _ _
+  com_injective := digestOfValue_injective _
   opened_injective := treeOpened_injective a profile _ _ readsItems
   same_law := fun left right => by
     rw [show (treeCode profile width item length).same = (same width).key from rfl,
@@ -503,8 +504,8 @@ noncomputable def treeCodeLaw
     purpose profile handles openings signature hearer decision kind item length shaped
     (treeShare a installed leafFound nodeFound served profile kind item length shaped declared
       readsItems)
-    rfl verify inHand checked naturals counted claim typed claimData hearerChecked hearerPlain
-    line writes kindAt kinds bounded canonical
+    verify inHand checked naturals counted claim typed claimData hearerChecked hearerPlain line
+    writes kindAt kinds bounded canonical
 
 end TreeLaw
 

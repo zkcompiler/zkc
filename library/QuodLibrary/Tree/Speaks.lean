@@ -451,9 +451,9 @@ code (`readOpening`), the chunk of an opening reading back what it writes.
 The verifier's run: the hearing under the receipt hears what the prover said, draws the same
 coins at the same cells of the line, so it asks no cell that the prover did not, and its verdict
 accepts where the compiled decision accepts at the function of the tree's hash that agrees with
-the second cache: the comparison of the law of the provider's code (`provider.law`, its part
-from the commitment's checks against the compiled decision) read the other way, at a transcript
-that reads back. -/
+the second cache: the comparison of the law of the provider's code
+(`QuodLibrary.Provider.CommitmentShare.compared`, the commitment's checks against the compiled
+decision) read the other way, at a transcript that reads back. -/
 theorem treeProverLaw
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width))

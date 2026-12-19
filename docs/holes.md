@@ -83,15 +83,7 @@ declaration.
 
 ## The holes
 
-The open holes are these two. One is the law of
-a provider's code at the verifier that the reader gives over a commitment's code, stated once
-for every commitment that supplies its share (the binary hash tree's share is proved): its
-hearing of wire messages reads the hearing of the interaction compiled by the commitment's
-provider by position and one to one, and the verifier's run accepts at most as often as the
-compiled interaction is accepted over the hearing of wire messages and the line at its root,
-the comparison that the entry at two services takes; the route from that verifier to the
-committed game of the provider takes the law as a hypothesis and rests on no other hole. One is
-the law of
+One hole is open: the law of
 the tree provider's code at the prover and the verifier that its reader gives: an outcome of the
 honest run of the two, where the speaking group's program at the wire gives first the view of
 the transcript at which it ends,
@@ -101,7 +93,14 @@ wherever the line's slots draw every coin of that path and the compiled interact
 the goal of completeness at the tree provider with no error takes the law as a hypothesis and
 rests on no other hole;
 no goal reads what the law says of the new cells of the line, and the tests' runs are its
-evidence. That the program of the speaking group of the repeated
+evidence. The law of a provider's code at the verifier that the reader gives over a
+commitment's code is proved (`providerCodeLaw`), once for every commitment that supplies its
+share (the binary hash tree's share is proved): its hearing of wire messages reads the hearing
+of the interaction compiled by the commitment's provider by position and one to one, and the
+verifier's run accepts at most as often as the compiled interaction is accepted over the
+hearing of wire messages and the line at its root, the comparison that the entry at two
+services takes; the route from that verifier to the committed game of the provider takes the
+law as a hypothesis and rests on no hole. That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is
 proved (`speaker_passes`), from the bound of its prover against
 the rounds heard in turn, and rests on no hole. That a block of slots is within the bias of a slot to the
@@ -146,7 +145,6 @@ of its call.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
-| `provider.law` | `providerCodeLaw` | `library/QuodLibrary/Provider/Share.lean` | that at a view whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and whose second is a commitment's hash, at a commitment's code and its share at the label of a kind of fixed vectors (the types of a commitment and an opening, their readers, the comparison of two commitments, the operations that ask the hash through the table's port, the law of the check, and the leaf, the reply and the index of an answer), at a claim of data and a stage's hearer that is checked and makes no handle itself, at the verifier that the reader gives over that code, checked, and a line that writes as the tagged line at its root, where what the stage's interaction at names hears at a place is fixed by the values heard before it, it hears at most as many commitments as the receipt keeps handles and the formats accept nothing but what they write: the hearing of wire messages of the hearer under the receipt reads the hearing compiled by the commitment's provider, at any prover's side, by position and one to one, and the run of the verifier, on every tag, claim and proof and from every pair of caches, accepts at most as often as the compiled interaction is accepted over the hearing of wire messages at tagged claims on that line at the drawing of the line's slots. Nothing is asked of whether the verifier's code can stop: a stop is no acceptance. Owed, each generic in the commitment: the reading node by node (the hearer's nodes as in the line's law, a chunk at a place of a plain value read as itself, the receipt's commitment read as the share reads it, the chunk of an opening read as the plain value that the share reads of it, and what the hearing gives read back, where the lemma that the names of the transcript are below the count of the commitments heard, at a hearer that makes no handle, is proved, and its use and the receipt's count being that count are owed); the equation of the wrapper (the run of the provider's verifier is the line's process whose decision is the meaning of the verdict of code); the use of the line's run at a table of two services, which is proved at acceptance for a decision and checks that ask the second service (`QuodLibrary.Provider.tableLine_accepts`); and the commitment's checks against the compiled decision (the share's law of the check at each opening, the answers from the first opening of a commitment at a position by the share's laws and the core's comparison of a natural with a position, the decision asking nothing of the world, and no acceptance where the count, the commitments or the openings of the transcript do not read back) |
 | `tree.prover` | `treeProverLaw` | `library/QuodLibrary/Tree/Speaks.lean` | that at a view whose first service is the line's hash at the deployment's sizes, supplied by the line's unit, and whose second is the tree's hash, installed, at the verifier that the tree's reader gives, checked and unable to stop, and its prover of a speaking group that takes the claim and one witness, where the stage's interaction at names hears at most as many commitments as the code keeps handles, the formats at the profile accept only what they write and read an item back, and the chunk of an opening as the prover's code writes it reads back what it writes (a condition of its own: at a format of the item that reads back only where nothing follows, every other condition holds and the honest run refuses), and the prover in hand is checked code (a condition of its own: at a checked speaking group that sends a payload of another kind, every other condition holds and the honest run leaves a stored message that no pair of caches holds; the generated prover of a covered goal of completeness is checked code), at a claim and a witness where the speaking group's program at the wire at names, whenever it returns against a chooser of coins with a path that ends the hearing at leaf payloads, gives first the view of the transcript at which it ends, every outcome of the honest run of the two from a pair of caches leaves later caches at whose every completion by a table of seeds and a function of the tree's hash at which the program's transcript at payloads compiles (so that two payloads committed have two handles there), where the compiled prover of that program (the program with each vector committed through the tree's hash, then the openings of the queries that the decision asks at the view given) returns against the line's chooser at the cells of the line at the root with a path that ends the compiled hearing, every new cell of the line starts a block of that path and the outcome accepts where the slots draw every coin of the path and the compiled interaction accepts its end. Owed: the speaking group's run under the commitment says what the compiled prover says against the line's chooser, asks the line's hash only at the first coin of a block, at the cell of the chunks said before it, and ends at the first coin that the slots do not draw; the decision's run under the record asks what the compiled prover's queries read, and the openings said are the theory's prover's, written as the code writes them; and the hearing under the receipt hears what was said, draws the same coins, asks no cell of the line that the prover did not, and the verdict accepts where the slots draw every coin of the path and the compiled decision accepts, the comparison of the law of the tree's code read the other way |
 
 ## Bodies that stand in

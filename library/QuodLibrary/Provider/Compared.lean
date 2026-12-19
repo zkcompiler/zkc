@@ -41,9 +41,9 @@ then equal.
 **The law from its reading** (`CommitmentShare.lawOfReading`): with the comparison in hand, the
 law of a provider's code at a share is its positional reading and nothing more.
 
-SKELETON: real. Owed and not stated here: that the hearing of wire messages reads the compiled
-hearing by position, the other part of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. The other part of the law, that the hearing of wire messages reads the compiled
+hearing by position, is `CommitmentShare.reading` in `QuodLibrary.Provider.Reading`, where the
+law is proved (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider
@@ -463,9 +463,9 @@ theorem CommitmentShare.reads {kind : KindDecl}
 /-- **The law of a provider's code from its positional reading alone**, at a share of a
 commitment at a kind of fixed vectors and the commitment's provider at any prover's side, at the
 count of openings of the kind's one label: the comparison of the law is
-`CommitmentShare.reads`, so what the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`) still owes is that the hearing of wire messages reads
-the compiled hearing by position. -/
+`CommitmentShare.reads`, so the law of a provider's code
+(`QuodLibrary.Provider.providerCodeLaw`) is that comparison and the reading of the compiled
+hearing by position (`CommitmentShare.reading`). -/
 noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     (share : CommitmentShare a code C ⟨kind.key, [], []⟩)

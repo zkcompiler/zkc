@@ -53,8 +53,9 @@ decision as its rounds in turn, the installation of the assembly, the admission 
 and top value that a slot holds, and the coverage at every count and top value.
 
 The goal of soundness of the opened entry, at its statement at the scheme's assembly
-(`sound_holds`), rests on the law of the provider's code at the verifier that the tree's reader
-gives (`treeCodeLaw`, from the one hole `providerCodeLaw`), and on no other hole: the bound of the tree provider's game
+(`sound_holds`), rests on no hole: the law of the provider's code at the verifier that the
+tree's reader gives (`treeCodeLaw`) is proved, for every commitment
+(`QuodLibrary.Provider.providerCodeLaw`); the bound of the tree provider's game
 (`Provider.tree_bounded`), which the deployed route of the tree provider reads, is proved; that
 the line's slots draw each block within a ratio (`slotsWithin`) rests on none. The record of the
 ideal interaction and its route (`idealSound`, `evidence`), the decision's acceptance at the
@@ -83,10 +84,7 @@ none. -/
 /--
 info: [QuodSchemes.OpenedEntry.Prover.completeHolds,
  QuodSchemes.OpenedEntry.Prover.complete_holds,
- QuodSchemes.OpenedEntry.Prover.proverLaw,
- QuodSchemes.OpenedEntry.Soundness.goalHolds,
- QuodSchemes.OpenedEntry.Soundness.law,
- QuodSchemes.OpenedEntry.Soundness.sound_holds]
+ QuodSchemes.OpenedEntry.Prover.proverLaw]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes
