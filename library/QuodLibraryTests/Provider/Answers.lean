@@ -34,27 +34,27 @@ public section
 abbrev siblings : List GroundTy := [.sequence 1 fun _ => digestType 1]
 
 /-- A digest of one byte. -/
-def root (byte : Fin 256) : El L.carrier (digestType 1) := fun _ => byte
+@[expose] def root (byte : Fin 256) : El L.carrier (digestType 1) := fun _ => byte
 
 /-- An opening of a position with an item, and one sibling. -/
-def opened (position item : Nat) : El L.carrier (openedG .nat siblings) :=
+@[expose] def opened (position item : Nat) : El L.carrier (openedG .nat siblings) :=
   (position, item, (fun _ => root 0), ())
 
 /-- Two openings as the openings of a handle. -/
-def heard (first second : El L.carrier (openedG .nat siblings)) :
+@[expose] def heard (first second : El L.carrier (openedG .nat siblings)) :
     El L.carrier (optionOf (.sequence 2 fun _ => openedG .nat siblings)) :=
   writeOption (some fun position => if position.val = 0 then first else second)
 
 /-- Two handles of the root 7: the first opened at the position 0 twice, the second at 1 and
 at 0. -/
-def twoHandles : El L.carrier (stateG (digestType 1) .nat siblings 2 2) :=
+@[expose] def twoHandles : El L.carrier (stateG (digestType 1) .nat siblings 2 2) :=
   ((2 : Nat), (fun _ => writeOption (some (root 7))),
     (fun handle =>
       if handle.val = 0 then heard (opened 0 10) (opened 0 11)
       else heard (opened 1 21) (opened 0 20)), ())
 
 /-- One handle of the root 7, opened at the position 0 twice, and no second handle. -/
-def oneHandle : El L.carrier (stateG (digestType 1) .nat siblings 2 2) :=
+@[expose] def oneHandle : El L.carrier (stateG (digestType 1) .nat siblings 2 2) :=
   ((1 : Nat),
     (fun handle => if handle.val = 0 then writeOption (some (root 7)) else writeOption none),
     (fun handle =>
@@ -65,7 +65,7 @@ example : encode L.carrier _ twoHandles = QuodLibraryTests.Tree.Provider.twoHand
 example : encode L.carrier _ oneHandle = QuodLibraryTests.Tree.Provider.oneHandle := rfl
 
 /-- The tree's comparison of two digests. -/
-def agree (left right : El L.carrier (digestType 1)) : Bool :=
+@[expose] def agree (left right : El L.carrier (digestType 1)) : Bool :=
   decide (bytesOf left = bytesOf right)
 
 /-- The query's body at the tree's commitment and the pair, two handles of two openings. -/

@@ -307,6 +307,12 @@ theorem Vocabulary.function?_of_holds {whole part : Vocabulary}
   rw [← same]
   exact held.1.1.2 declaration member
 
+/-- A kind that the part declares is the kind of its key in the whole. -/
+theorem Vocabulary.kind?_of_holds {whole part : Vocabulary} (held : whole.holds part = true)
+    {kind : KindDecl} (inside : kind ∈ part.kinds) : whole.kind? kind.key = some kind := by
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+  exact held.2 kind inside
+
 /-- An operation of the part, declared or of a kind, is the same operation of the whole. -/
 theorem Vocabulary.operation?_of_holds {whole part : Vocabulary}
     (held : whole.holds part = true) {key : OperationKey} {declaration : OperationDecl}

@@ -155,6 +155,7 @@ import Demonstrandum.Bridge.World.Worlds
 import Demonstrandum.Bridge.World.Store
 import Demonstrandum.Bridge.Program.Rejecting
 import Demonstrandum.Bridge.World.Simulates
+import Demonstrandum.Bridge.World.PackageLaw
 import Demonstrandum.Bridge.Line.Address
 import Demonstrandum.Bridge.Line.LineReader
 import Demonstrandum.Bridge.Program.Speaking
