@@ -32,6 +32,10 @@ the named hearing of the test's hearer replayed over the chunks, and then, at th
 and the filled state that the replay gives, the test's decision with its queries answered from
 the state and the checks of the state.
 
+The hearing of wire messages (`QuodLibrary.Provider.CommitmentShare.inHand_wire`) of the
+test's hearing under the receipt, at the tree's provider at any prover's side, is the named
+hearing of the test's hearer over chunks, read back at the share's readers.
+
 At what the hearing gives, a transcript with a typed state written, the decision under the
 answers and the code that follows it, in the environment of the verifier in hand, are the
 stage's decision under the answers at the state and then the checks of the state.
@@ -157,6 +161,26 @@ theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
     rcases answer with ⟨_ | read, after⟩
     · rfl
     · rfl
+
+-- The hearing of wire messages of the test's hearing under the receipt, at the tree's provider
+-- at any prover's side and any verdict, is the named hearing of the test's hearer over chunks,
+-- read back at the share's readers: at every claim.
+example (prover : Hashed.Prover (Asked 1) (Digest 1) (List UInt8) OracleLabel (QueryPosition L)
+      _ (CoinOf L))
+    (verdict : Resolved) (claim : El L.carrier stated) :
+    wireHearing lawTable
+        ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
+        (QuodLibrary.Provider.heardBack L pairShare.comBack pairShare.openedBack
+          ⟨pair.key, [], []⟩) 0 under verdict [] stated claim =
+      (hearingOfBy L (chunkReader L 0)
+        (namedHearing pair.key (meaning L hearer [] [encode L.carrier stated claim])
+          (heard_named claim))).map
+        fun heard => readBack pairShare.readCom pairShare.readOpened ⟨pair.key, [], []⟩
+          heard.val := by
+  obtain ⟨handler, installed⟩ := receiptOf_installed L pairCode joint 1 2 pair
+    (by decide +kernel)
+  exact pairShare.inHand_wire prover joint stage hearer verdict 0 1 2 Verdict.held [] rfl
+    installed stated claim (heard_named claim)
 
 -- Control: bytes that are no chunks are no acceptance, at every tag, claim and pair of caches.
 example (tag : ByteArray) (claim : El L.carrier stated)

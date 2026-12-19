@@ -62,9 +62,17 @@ those of the law of a provider's code: a valid table whose first service is the 
 share at a kind of fixed vectors, a checked verifier in hand, a checked hearer that makes no
 handle, and naturals and a claim of data of the stage's.
 
-SKELETON: real. Owed and not stated here: what the named hearing, the answers at the filled
-state and the walk of its checks read as in the theory, which is a part of the law of a
-provider's code (`QuodLibrary.Provider.providerCodeLaw`).
+**The hearing of wire messages** (`CommitmentShare.inHand_wire`), which the law of a provider's
+code compares the verifier with: at the commitment's provider at any prover's side, the hearing
+of wire messages of the hearing under the receipt is the named hearing over chunks with each
+value read back at the share's readers (`readBack`). Both sides of the law's comparison
+therefore replay one hearing, the named one, and differ in what follows a value of it.
+
+SKELETON: real. Owed and not stated here: that, at a value of the named hearing, the stage's
+decision with its queries answered from the state and the walk of the state's checks accept at
+most as the theory's check and the compiled decision at the value read back; and that the
+hearing of wire messages reads the compiled hearing by position. Each is a part of the law of
+a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider
@@ -554,6 +562,52 @@ theorem CommitmentShare.inHand_accepts {kind : KindDecl}
         (share.decided_checked (Deployment.codeVocabulary decision) signature decision handles
           openings item length shaped held naturals counted answered _ _ read.2.val.1
           read.2.val.2.val)
+
+omit [DecidableEq A] [SampleableType D] in
+/-- **The hearing of wire messages of the hearing under the receipt is the named hearing over
+chunks, read back**, at a share of a commitment and the commitment's provider at any prover's
+side: the hearing of code is the typed hearing written, the typed hearing is the values of the
+named one, and what a named value is written as reads back as its read-back, never as nothing.
+So the hearing of wire messages rejects nowhere that the named hearing gives a value, and the
+transcript of the compiled interaction that it gives is a function of that value. -/
+theorem CommitmentShare.inHand_wire {kind : KindDecl}
+    (share : CommitmentShare a code C label)
+    (prover : Hashed.Prover A D (List UInt8) OracleLabel
+      (QueryPosition a.library.interpretation) Payload (CoinOf a.library.interpretation))
+    (vocabulary : Vocabulary) (signature : DescriptionSignature) (hearer verdict : Resolved)
+    (profile handles openings : Nat) (held : v.holds vocabulary = true) (naturals : List Nat)
+    (counted : naturals.length = signature.naturals)
+    {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
+      (Demonstrandum.operations a.library.interpretation)
+      (Val a.library.interpretation.carrier)}
+    (installed : packageMeaning a.library.interpretation
+      (receiptOf code vocabulary handles openings kind) [] [] = .ok handler)
+    (claim : GroundTy) (stated : El a.library.interpretation.carrier claim)
+    (named : ∀ heard ∈ support (typedHearing (comG := share.comG) (itemG := share.itemG)
+      (more := share.more) (handles := handles) (openings := openings) kind.key
+      (meaning a.library.interpretation hearer naturals
+        [encode a.library.interpretation.carrier claim stated])), Named heard) :
+    wireHearing a (C.provider prover)
+        (heardBack a.library.interpretation share.comBack share.openedBack label) profile
+        (hearingUnder code vocabulary signature hearer
+          (receiptOf code vocabulary handles openings kind) handles openings)
+        verdict naturals claim stated =
+      (hearingOfBy a.library.interpretation (chunkReader a.library.interpretation profile)
+        (namedHearing kind.key (meaning a.library.interpretation hearer naturals
+          [encode a.library.interpretation.carrier claim stated]) named)).map
+        fun heard => readBack share.readCom share.readOpened label heard.val := by
+  unfold wireHearing
+  change ((hearingOfBy a.library.interpretation (chunkReader a.library.interpretation profile)
+    (meaning a.library.interpretation
+      (hearingUnder code vocabulary signature hearer
+        (receiptOf code vocabulary handles openings kind) handles openings) naturals
+      [encode a.library.interpretation.carrier claim stated])).bind _) = _
+  rw [share.hearing_meaning vocabulary signature hearer handles openings held naturals counted
+      installed _, ← namedHearing_val kind.key _ named, Functor.map_map, hearingOfBy_map,
+    Hearing.bind_map, Hearing.map_eq_bind]
+  refine congrArg _ (funext fun heard => ?_)
+  simp only [heardBack_written share.comBack share.openedBack label share.readCom
+    share.readOpened share.comBack_encode share.openedBack_encode heard.val heard.property]
 
 end Typed
 
