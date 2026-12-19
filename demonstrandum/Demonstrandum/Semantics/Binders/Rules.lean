@@ -4,6 +4,7 @@ public import Demonstrandum.Semantics.Binders.Adequate
 public import Demonstrandum.Semantics.Value
 public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Format
+public import Demonstrandum.Semantics.Signature
 
 /-!
 # Rules of the run of code with binders
@@ -13,12 +14,16 @@ written from typed values, one construct after another. Each rule here reads one
 one kind of value and is proved once:
 
 * the run of a construct is its equation (`Code.run_ret`, `Code.run_compute`, `Code.run_op`,
-  `Code.run_branch`), and a round at its items is its code (`Round.run_item`,
-  `Round.run_code`);
+  `Code.run_exit`, `Code.run_branch`, `Code.run_natural`), and a round at its items is its
+  code (`Round.run_item`, `Round.run_code`);
+* the arm at a chosen natural of arms generated from a list and a last arm is the arm of the
+  item at the natural, or the last (`Code.runArm_generated`);
 * code that binds a variable for each item of a list is the steps of the items in order and
   then what follows at their values (`Code.run_each`);
 * a typed value is read through named readers (`natOf`, `itemsOf`, `firstOf`, `restOf`,
   `itemAt`), so that a law is typed without unfolding the type of typed values;
+* the core's read of a typed sequence of one type of item at a static position is its item
+  (`apply_sequenceGet`);
 * an operation whose node is read off the values is that node, performed
   (`performAt_known`);
 * **a loop over one typed sequence whose every round is a typed step is the rounds of the step
@@ -115,6 +120,17 @@ theorem itemsAt_one (length : Nat) (item : Fin length → GroundTy)
   rw [itemsAt_written]
   rfl
 
+/-- The items at a round of two typed sequences. -/
+theorem itemsAt_two (length : Nat) (item other : Fin length → GroundTy)
+    (value : El c (.sequence length item)) (second : El c (.sequence length other))
+    (round : Fin length) :
+    itemsAt [encode c (.sequence length item) value, encode c (.sequence length other) second]
+        round.val =
+      some [encode c (item round) (itemAt value round),
+        encode c (other round) (itemAt second round)] := by
+  rw [itemsAt_written, itemsAt_written]
+  rfl
+
 end Written
 
 /-! ## Naturals -/
@@ -143,6 +159,54 @@ theorem apply_formatWrite_parameter {v : Vocabulary} (I : Interpretation v) (pro
       .ok (.bytes ⟨(writeValue I.formats profile type value).toArray⟩) := by
   subst family
   exact I.apply_formatWrite profile _ value
+
+/-! ## The read of a sequence at a static position -/
+
+section Get
+
+variable {v : Vocabulary} (I : Interpretation v)
+
+/-- The length that the declaration of the read gives a sequence with a position and the items
+after it. -/
+private def splitLength (position after : Nat) : Nat :=
+  (((Size.parameter 0).add (.parameter 1)).add (.literal 1)).eval [position, after] []
+
+private theorem splitLength_eq (position after : Nat) :
+    splitLength position after = position + after + 1 := by
+  change Size.eval [position, after] [] (.mk [.mk 1 [] (.mk []), .mk 1 [.parameter 0] (.mk []),
+    .mk 1 [.parameter 1] (.mk [])]) = _
+  simp only [Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval, List.getD_cons_zero,
+    List.getD_cons_succ, Nat.mul_one, Nat.one_mul, Nat.add_zero]
+  omega
+
+private theorem apply_sequenceGet_split (type : GroundTy) (position after : Nat)
+    (value : El I.carrier (.sequence (splitLength position after) fun _ => type)) :
+    I.apply Core.sequenceGet.key ⟨[position, after], [fun _ => type]⟩
+        [encode I.carrier (.sequence (splitLength position after) fun _ => type) value] =
+      .ok (encode I.carrier type (value ⟨position, by rw [splitLength_eq]; omega⟩)) := by
+  let ground := GroundTy.sequence (splitLength position after) (fun _ => type)
+  let statics : Statics := ⟨[position, after], [fun _ => type]⟩
+  let declared := statics.declared Core.sequenceGet.statics rfl
+  let arguments : ElAll I.carrier [ground] := (value, ())
+  change (inScope (decodeAll I.carrier [ground] (encodeAll I.carrier [ground] arguments))).bind
+    ((sequenceGet I.carrier).finish declared) = _
+  rw [decodeAll_encodeAll]
+  rfl
+
+/-- **The read of a typed sequence of one type of item at a static position is its item.** The
+cast of the function's meaning is paid here, once. -/
+theorem apply_sequenceGet (type : GroundTy) {length : Nat} (position : Fin length)
+    (value : El I.carrier (.sequence length fun _ => type)) :
+    I.apply Core.sequenceGet.key ⟨[position.val, length - 1 - position.val], [fun _ => type]⟩
+        [encode I.carrier (.sequence length fun _ => type) value] =
+      .ok (encode I.carrier type (itemAt value position)) := by
+  rcases position with ⟨position, below⟩
+  generalize after : length - 1 - position = rest
+  have split : length = splitLength position rest := by rw [splitLength_eq]; omega
+  subst split
+  exact apply_sequenceGet_split I type position rest value
+
+end Get
 
 /-! ## The rounds of a step over the items of a list -/
 
@@ -278,6 +342,44 @@ theorem Code.run_each {ι : Type}
     simp only [Code.each, formed, List.mapM_cons, bind_assoc, pure_bind]
     refine bind_congr fun bound => ?_
     exact Code.run_each statement step indices formed others _
+
+/-- The run of an exit is the exit: what follows it is not run. -/
+theorem Code.run_exit (which : Exit) (rest : Val I.carrier → Code (Val I.carrier))
+    (indices : List Nat) :
+    (Code.exit which rest).run I environment naturals indices =
+      Demonstrandum.exit (Ending.ofExit which) := by
+  simp only [Code.run, exit_bind]
+
+theorem Code.run_natural (type : Ty) (chosen : Nat) (arms : List (Code (Val I.carrier)))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.natural type (.nat chosen) arms rest).run I environment naturals indices =
+      Code.runArm I environment naturals arms (min chosen (arms.length - 1)) indices >>=
+        fun bound => (rest bound).run I environment naturals indices := rfl
+
+/-- The arm at a chosen natural of arms generated from the items of a list, and a last arm:
+the arm of the item at the natural, or the last arm past the list. -/
+theorem Code.runArm_generated {β : Type} (arm : β → Code (Val I.carrier)) (list : List β)
+    (last : Code (Val I.carrier)) (indices : List Nat) (chosen : Nat) :
+    Code.runArm I environment naturals (list.map arm ++ [last])
+        (min chosen ((list.map arm ++ [last]).length - 1)) indices =
+      match list[chosen]? with
+      | some index => (arm index).run I environment naturals indices
+      | none => last.run I environment naturals indices := by
+  induction list generalizing chosen with
+  | nil =>
+    simp only [List.map_nil, List.nil_append, List.length_singleton, Nat.sub_self, Nat.min_zero,
+      List.getElem?_nil]
+    rfl
+  | cons head tail ih =>
+    cases chosen with
+    | zero => rfl
+    | succ chosen =>
+      have step := ih chosen
+      simp only [List.map_cons, List.cons_append, List.length_cons, List.length_append,
+        List.length_map, List.length_nil, Nat.zero_add, Nat.add_sub_cancel,
+        List.getElem?_cons_succ] at step ⊢
+      rw [show min (chosen + 1) (tail.length + 1) = min chosen tail.length + 1 by omega]
+      exact step
 
 end Constructs
 
