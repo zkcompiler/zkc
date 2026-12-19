@@ -28,6 +28,13 @@ hearer that makes one handle names only handles that its state counts, at every 
 control of the hearer's condition: a hearer that returns a handle that it was never answered
 gives a transcript that names a handle past the count.
 
+The read-back (`QuodLibrary.Provider.heardBack_written`): at readers that read a typed
+commitment as itself and a typed opening as the empty plain value, the handle 0 with the state
+of one handle and its two openings, written, reads back as its read-back, of one handle and two
+openings; at the tree's share, every value that names only handles that its state counts does,
+at the share's readers. The controls: a transcript that names the handle 1 with that state
+reads back as nothing; the state with no opening filed reads back as nothing.
+
 At the tree's share the hearing under the receipt of the tree's test, the one that its
 verifier in hand gives the line's reader, is the hearing on typed states of the test's hearer,
 written. The control of the count of naturals: at one natural, where the stage has none, the
@@ -149,6 +156,55 @@ example :
     hearAt_bind, hearAt_bind]
   refine congrArg (hearAt L (digestType 1)) (funext fun _ => ?_)
   rw [exit_bind, exit_bind]
+
+/-- A reader of an opening that reads a typed opening as the empty plain value. -/
+def emptyBack (value : Val L.carrier) : Option (List UInt8) :=
+  (decode L.carrier (openedG .nat siblings) value).map fun _ => []
+
+/-- The handle 0 with the state of one handle and its two openings. -/
+def oneHeard : Val L.carrier × {state : State // Filled state} :=
+  (.handle pair.key [] [] 0, ⟨stateFilled oneMade twoOpenings, oneMade_counted.filled twoOpenings⟩)
+
+-- The read-back at readers that read a typed commitment as itself and a typed opening as the
+-- empty plain value: that value, written, reads back as its read-back, which has one handle
+-- and two openings of it.
+example : QuodLibrary.Provider.heardBack L (decode L.carrier (digestType 1)) emptyBack
+    ⟨pair.key, [], []⟩ (heardWritten oneHeard) =
+    some (readBack id (fun _ => []) ⟨pair.key, [], []⟩ oneHeard) :=
+  heardBack_written _ emptyBack _ id (fun _ => []) (decode_encode L.carrier _)
+    (fun opening => congrArg (Option.map fun _ => [])
+      (decode_encode L.carrier (openedG .nat siblings) opening)) oneHeard rfl
+
+example : ((readBack (D := Digest 1) id (fun _ => []) ⟨pair.key, [], []⟩ oneHeard).1.2.length,
+    (readBack (D := Digest 1) id (fun _ => []) ⟨pair.key, [], []⟩ oneHeard).2.map
+      List.length) = (1, [2]) := by
+  simp only [readBack, List.length_ofFn, List.map_ofFn, Function.comp_def]
+  rfl
+
+-- Control of the names: a transcript that names the handle 1, with the same state of one
+-- handle, reads back as nothing, at any readers.
+example (comBack : Val L.carrier → Option (Digest 1))
+    (openedBack : Val L.carrier → Option (List UInt8)) :
+    QuodLibrary.Provider.heardBack L comBack openedBack ⟨pair.key, [], []⟩
+      (heardWritten (.handle pair.key [] [] 1, oneHeard.2)) = none := rfl
+
+-- Control of the filling: the state after one receipt with no opening filed, written beside a
+-- transcript that names its handle, reads back as nothing.
+example : QuodLibrary.Provider.heardBack L (decode L.carrier (digestType 1)) emptyBack
+    ⟨pair.key, [], []⟩ (.tuple [.handle pair.key [] [] 0, encode L.carrier _ oneMade]) =
+    none := rfl
+
+-- At the tree's share, every value that names only handles that its state counts, written,
+-- reads back as its read-back at the share's readers.
+example (heard : Val L.carrier ×
+      {state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2) //
+        Filled state})
+    (named : Named heard) :
+    QuodLibrary.Provider.heardBack L pairShare.comBack pairShare.openedBack ⟨pair.key, [], []⟩
+        (heardWritten heard) =
+      some (readBack pairShare.readCom pairShare.readOpened ⟨pair.key, [], []⟩ heard) :=
+  heardBack_written pairShare.comBack pairShare.openedBack _ pairShare.readCom
+    pairShare.readOpened pairShare.comBack_encode pairShare.openedBack_encode heard named
 
 -- The hearing under the receipt of the tree's test, the one that its verifier in hand gives
 -- the line's reader, is the hearing on typed states of the test's hearer, written.

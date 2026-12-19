@@ -54,9 +54,17 @@ under the receipt gives. **The named hearing** (`namedHearing`) is the typed hea
 fact beside each value that it gives, and the typed hearing is its values
 (`namedHearing_val`), so that what replays one replays the other.
 
-SKELETON: real. Owed and not stated here: what a transcript with a filled state that names
-only its handles reads as in the theory, which is a part of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+**The read-back** (`readBack`, `heardBack_written`). What the typed hearing gives, written, is
+read back by the reader of the compiled interaction (`heardBack`) as the transcript with, for
+each handle below the count in order, its commitment read at the label, and the plain value of
+each of its openings: where the transcript names only handles that the state counts, at
+readers of a commitment and of an opening that read what a typed one encodes to. A filled
+state has a commitment and its openings at every handle below the count (`comMade`,
+`rowMade`), so the read-back is a function of the value and never nothing.
+
+SKELETON: real. Owed and not stated here: what the stage's decision with its queries answered
+from a filled state, and the walk of the state's checks, read as at the transcript read back,
+which is a part of the law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider
@@ -443,6 +451,159 @@ theorem namedHearing_val (key : Key) (hearer : Process I (Val I.carrier))
   exact WeaklyLawfulMonadAttach.map_attach
 
 end Names
+
+/-! ## The read-back of what the hearing gives -/
+
+/-- Values at places that each read as some value read, in order, as those values. -/
+theorem mapM_ofFn {α β : Type} (read : α → Option β) :
+    ∀ {count : Nat} (items : Fin count → α) (values : Fin count → β),
+      (∀ place, read (items place) = some (values place)) →
+      (List.ofFn items).mapM read = some (List.ofFn values)
+  | 0, _, _, _ => rfl
+  | count + 1, items, values, reads => by
+    rw [List.ofFn_succ, List.mapM_cons, List.ofFn_succ, reads 0,
+      mapM_ofFn read (fun place => items place.succ) (fun place => values place.succ)
+        (fun place => reads place.succ)]
+    rfl
+
+/-- The first values at places, where each of them reads as some value, read in order as those
+values. -/
+theorem mapM_take_ofFn {α β : Type} (read : α → Option β) :
+    ∀ (count length : Nat) (items : Fin length → α) (within : count ≤ length)
+      (values : Fin count → β),
+      (∀ place : Fin count, read (items (Fin.castLE within place)) = some (values place)) →
+      ((List.ofFn items).take count).mapM read = some (List.ofFn values)
+  | 0, _, _, _, _, _ => rfl
+  | count + 1, 0, _, within, _, _ => absurd within (Nat.not_succ_le_zero count)
+  | count + 1, length + 1, items, within, values, reads => by
+    rw [List.ofFn_succ, List.take_succ_cons, List.mapM_cons, List.ofFn_succ]
+    have first := reads 0
+    have rest := mapM_take_ofFn read count length (fun place => items place.succ)
+      (Nat.le_of_succ_le_succ within) (fun place => values place.succ)
+      (fun place => reads place.succ)
+    rw [show items 0 = items (Fin.castLE within 0) from rfl, first, rest]
+    rfl
+
+section Back
+
+variable {v : Vocabulary} {I : Interpretation v} {D : Type} {comG itemG : GroundTy}
+  {more : List GroundTy} {handles openings : Nat}
+
+/-- The slot of a handle among the commitments, written, reads as the commitment that it holds,
+read: at a reader that reads what a typed commitment encodes to. -/
+theorem comOf_encode (comBack : Val I.carrier → Option D) (readCom : El I.carrier comG → D)
+    (law : ∀ com, comBack (encode I.carrier comG com) = some (readCom com))
+    (slot : El I.carrier (optionOf comG)) :
+    comOf I comBack (encode I.carrier (optionOf comG) slot) = (readOption slot).map readCom := by
+  rcases slot with _ | value | impossible
+  · rfl
+  · exact law value
+  · exact nomatch impossible
+
+/-- The slot of a handle among the openings, written, reads as the openings that it holds, each
+written. -/
+theorem openedOf_encode
+    (slot : El I.carrier (optionOf (.sequence openings fun _ => openedG itemG more))) :
+    openedOf I (encode I.carrier _ slot) = (readOption slot).map fun row =>
+      List.ofFn fun place => encode I.carrier (openedG itemG more) (itemAt row place) := by
+  rcases slot with _ | row | impossible
+  · rfl
+  · exact congrArg some Array.toList_ofFn
+  · exact nomatch impossible
+
+/-- The commitment of a handle below the count of a filled state. -/
+@[expose] def comMade (state : El I.carrier (stateG comG itemG more handles openings))
+    (filled : Filled state) (handle : Fin (natOf (firstOf (itemsOf state)))) :
+    El I.carrier comG :=
+  (readOption (itemAt (firstOf (restOf (itemsOf state)))
+    (Fin.castLE filled.1.1 handle))).get ((filled.1.2 _).mpr handle.isLt)
+
+/-- The openings of a handle below the count of a filled state. -/
+@[expose] def rowMade (state : El I.carrier (stateG comG itemG more handles openings))
+    (filled : Filled state) (handle : Fin (natOf (firstOf (itemsOf state)))) :
+    El I.carrier (.sequence openings fun _ => openedG itemG more) :=
+  (readOption (itemAt (firstOf (restOf (restOf (itemsOf state))))
+    (Fin.castLE filled.1.1 handle))).get ((filled.2 _).mpr handle.isLt)
+
+/-- **What the hearing on typed states gives, read back**: the transcript, the handles made at
+a label with their commitments read, in order, and the plain value of each opening of each. -/
+@[expose] def readBack (readCom : El I.carrier comG → D)
+    (readOpened : El I.carrier (openedG itemG more) → List UInt8) (label : OracleLabel)
+    (heard : Val I.carrier ×
+      {state : El I.carrier (stateG comG itemG more handles openings) // Filled state}) :
+    (Val I.carrier × Handles OracleLabel fun _ => D) × List (List (List UInt8)) :=
+  ((heard.1, List.ofFn fun handle =>
+      (⟨label, readCom (comMade heard.2.val heard.2.property handle)⟩ : (_ : OracleLabel) × D)),
+    List.ofFn fun handle => List.ofFn fun place =>
+      readOpened (itemAt (rowMade heard.2.val heard.2.property handle) place))
+
+/-- The read-back at written parts: a transcript that names only handles below a count, the
+count, and commitments and openings written that hold a commitment and openings at every handle
+below the count. -/
+theorem heardBack_parts (comBack : Val I.carrier → Option D)
+    (openedBack : Val I.carrier → Option (List UInt8)) (label : OracleLabel)
+    (readCom : El I.carrier comG → D)
+    (readOpened : El I.carrier (openedG itemG more) → List UInt8)
+    (comLaw : ∀ com, comBack (encode I.carrier comG com) = some (readCom com))
+    (openedLaw : ∀ opening,
+      openedBack (encode I.carrier (openedG itemG more) opening) = some (readOpened opening))
+    (said : Val I.carrier) (count : Nat)
+    (commitments : Fin handles → El I.carrier (optionOf comG))
+    (table : Fin handles →
+      El I.carrier (optionOf (.sequence openings fun _ => openedG itemG more)))
+    (within : count ≤ handles) (below : namesBelow count said = true)
+    (coms : Fin count → El I.carrier comG)
+    (rows : Fin count → El I.carrier (.sequence openings fun _ => openedG itemG more))
+    (comsAt : ∀ handle, readOption (commitments (Fin.castLE within handle)) = some (coms handle))
+    (rowsAt : ∀ handle, readOption (table (Fin.castLE within handle)) = some (rows handle)) :
+    heardBack I comBack openedBack label
+        (.tuple [said, .tuple [.nat count,
+          .sequence (Array.ofFn fun position =>
+            encode I.carrier (optionOf comG) (commitments position)),
+          .sequence (Array.ofFn fun position => encode I.carrier
+            (optionOf (.sequence openings fun _ => openedG itemG more)) (table position))]]) =
+      some ((said, List.ofFn fun handle =>
+          (⟨label, readCom (coms handle)⟩ : (_ : OracleLabel) × D)),
+        List.ofFn fun handle => List.ofFn fun place =>
+          readOpened (itemAt (rows handle) place)) := by
+  simp only [heardBack, below, Array.size_ofFn, within, decide_true, Bool.and_self, ↓reduceIte,
+    Array.toList_ofFn]
+  rw [mapM_take_ofFn (comOf I comBack) count handles _ within
+      (fun handle => readCom (coms handle))
+      (fun handle => (comOf_encode comBack readCom comLaw _).trans
+        (congrArg (Option.map readCom) (comsAt handle))),
+    mapM_take_ofFn (openedOf I) count handles _ within
+      (fun handle => List.ofFn fun place => encode I.carrier (openedG itemG more)
+        (itemAt (rows handle) place))
+      (fun handle => (openedOf_encode _).trans (congrArg (Option.map _) (rowsAt handle)))]
+  simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  rw [mapM_ofFn (fun openings => List.mapM openedBack openings) _
+    (fun handle => List.ofFn fun place => readOpened (itemAt (rows handle) place))
+    (fun handle => mapM_ofFn openedBack _ _ fun place => openedLaw _)]
+  simp only [Option.bind_some, List.map_ofFn]
+  rfl
+
+/-- **What the hearing on typed states gives, written, reads back as its read-back**, where
+the transcript names only handles that the state counts: at readers of a commitment and of an
+opening that read what a typed one encodes to. -/
+theorem heardBack_written (comBack : Val I.carrier → Option D)
+    (openedBack : Val I.carrier → Option (List UInt8)) (label : OracleLabel)
+    (readCom : El I.carrier comG → D)
+    (readOpened : El I.carrier (openedG itemG more) → List UInt8)
+    (comLaw : ∀ com, comBack (encode I.carrier comG com) = some (readCom com))
+    (openedLaw : ∀ opening,
+      openedBack (encode I.carrier (openedG itemG more) opening) = some (readOpened opening))
+    (heard : Val I.carrier ×
+      {state : El I.carrier (stateG comG itemG more handles openings) // Filled state})
+    (named : Named heard) :
+    heardBack I comBack openedBack label (heardWritten heard) =
+      some (readBack readCom readOpened label heard) := by
+  obtain ⟨said, ⟨⟨count, commitments, table, _⟩, filled⟩⟩ := heard
+  exact heardBack_parts comBack openedBack label readCom readOpened comLaw openedLaw said
+    (natOf count) commitments table filled.1.1 named _ _
+    (fun _ => (Option.some_get _).symm) (fun _ => (Option.some_get _).symm)
+
+end Back
 
 /-! ## At a share of a commitment -/
 
