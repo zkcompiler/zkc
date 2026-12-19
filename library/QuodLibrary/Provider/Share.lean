@@ -145,10 +145,15 @@ public section
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
   [DecidableEq D] [SampleableType D]
 
-/-- **What a kind of fixed vectors is**, as `vectorKind?` reads it: its item is closed, so it has
-one ground type wherever it is evaluated; its answer is the item; and its payload is a sequence
-of the item at a size that is the length. -/
+/-- **What a kind of fixed vectors is**, as `vectorKind?` reads it: it has no static parameter;
+its item is closed, so it has one ground type wherever it is evaluated; its answer is the item;
+its index is a natural below the length; and its payload is a sequence of the item at a size
+that is the length. -/
 structure VectorShape (kind : KindDecl) (item : Ty) (length : Nat) : Prop where
+  /-- The kind has no static parameter. -/
+  statics : kind.statics = ⟨0, []⟩
+  /-- The index of the kind is a natural below the length. -/
+  index : kind.index = .bounded (.literal length)
   /-- The item has one ground type wherever it is evaluated. -/
   closed : ∀ (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat),
     item.eval naturals families indices = item.eval [] [] []
@@ -163,15 +168,15 @@ theorem vectorShape {kind : KindDecl} {item : Ty} {length : Nat}
     (shaped : vectorKind? kind = some (item, length)) : VectorShape kind item length := by
   unfold vectorKind? at shaped
   split at shaped
-  · rename_i size _ payload
+  · rename_i size statics payload
     split at shaped
     · rename_i number
       split at shaped
       · rename_i holds
         cases shaped
         simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at holds
-        obtain ⟨⟨⟨⟨⟨_, closed⟩, _⟩, answer⟩, _⟩, _⟩ := holds
-        exact ⟨fun naturals families indices =>
+        obtain ⟨⟨⟨⟨⟨_, closed⟩, index⟩, answer⟩, _⟩, _⟩ := holds
+        exact ⟨statics, index, fun naturals families indices =>
           Ty.eval_congr 0 [] naturals [] families []
             (fun _ below => absurd below (Nat.not_lt_zero _))
             (fun _ _ found => by simp at found) _ 0 indices []
