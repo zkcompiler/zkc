@@ -10,8 +10,9 @@ The instances of `QuodLibrary.Provider.checkedAfter_run` at the library of the t
 (`L`), at the tree's commitment of one byte and the pair, with two handles of two openings, in
 an environment whose second slot gives one truth value at every call. At the state of two
 handles of the root 7, each of two openings, the walk is the check of the four openings against
-the root, handle after handle and opening after opening, at every typed check. Where every check
-passes the run gives the decision's output, and where every check fails it rejects.
+the root, handle after handle and opening after opening, at every typed check; at two handles
+of two roots, each handle's openings are checked against its own root. Where every check passes
+the run gives the decision's output, and where every check fails it rejects.
 
 The controls: at the state of no handle nothing is checked, so the run gives the output even
 where every check fails, and at the state of one handle the slot not made is passed over; at
@@ -54,6 +55,22 @@ theorem walk_two (checks : El L.carrier (digestType 1) → El L.carrier (openedG
       [[opened 0 10, opened 0 11], [opened 1 21, opened 0 20]].forM fun openings =>
         openings.forM (passes checks (root 7)) := rfl
 
+/-- Two handles of two roots, 7 and 9, each of two openings. -/
+@[expose] def twoRoots : State :=
+  ((2 : Nat),
+    (fun handle => if handle.val = 0 then writeOption (some (root 7))
+      else writeOption (some (root 9))),
+    (fun handle =>
+      if handle.val = 0 then heard (opened 0 10) (opened 0 11)
+      else heard (opened 1 21) (opened 0 20)), ())
+
+-- At two handles of two roots, each handle's openings are checked against its own root.
+example (checks : El L.carrier (digestType 1) → El L.carrier (openedG .nat siblings) →
+      Process L Bool) :
+    stateChecks checks twoRoots =
+      [(root 7, [opened 0 10, opened 0 11]), (root 9, [opened 1 21, opened 0 20])].forM
+        fun entry => entry.2.forM (passes checks entry.1) := rfl
+
 -- Where every check passes the run gives the output, and where every check fails it rejects.
 example : (after (.tuple [.nat 5, encode L.carrier _ Answers.twoHandles])).run L
     (constant true) [] [] = pure (.nat 5) :=
@@ -85,16 +102,17 @@ example : (after (.tuple [.nat 5, encode L.carrier _ afterOne])).run L (constant
   rw [exit_bind, exit_bind]
 
 -- The law at the tree's share, in the environment that the verdict after the hearing builds of
--- a decision under the provider and the commitment's check.
-example (deciding : Resolved) (own : List Nat) (result : Val L.carrier)
+-- a decision under the provider and the commitment's check: neither has a leading natural, so
+-- its slots are their meanings at no natural, at every list of naturals of the run.
+example (deciding : Resolved) (naturals : List Nat) (result : Val L.carrier)
     (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :
     (checkedAfter .nat pairCode.com pairCode.opening pairCode.statics 1 2
         (.tuple [result, encode L.carrier _ state])).run L
-        ⟨[], meanings L own [(deciding, []), (pairCode.check, [])], packageMeanings L own []⟩
-        own [] =
+        ⟨[], meanings L [] [(deciding, []), (pairCode.check, [])], packageMeanings L [] []⟩
+        naturals [] =
       stateChecks pairShare.checks state >>= fun _ => pure result :=
-  pairShare.checkedAfter_run _ own [] (checkSlot L own (deciding, []) pairCode.check) .nat 1 2
-    result state
+  pairShare.checkedAfter_run _ naturals [] (checkSlot L [] (deciding, []) pairCode.check) .nat
+    1 2 result state
 
 end
 
