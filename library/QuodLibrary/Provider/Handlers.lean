@@ -17,11 +17,16 @@ in between.
 of fixed vectors, a node of the kind has no static value (`vectorNode_plain`): its receipt
 replies a handle of the kind's one label (`vectorReceive_reply`), its query replies an item
 (`vectorQuery_reply`), and its query asks at a handle of that label and a natural below the
-length, read as the typed request at that name (`vectorQuery_asked`).
+length, read as the typed request at that name (`vectorQuery_asked`). So a handle of that label
+reads at the receipt's reply type (`vectorReceive_reads`), and an item written reads at the
+query's, where the item of the kind evaluates to the type of the item (`vectorQuery_reads`).
 
-**The handlers.** The receipt on typed states (`typedReceipt`) answers the kind's receipt: it
-hears a commitment, and at a count below the bound replies the handle that the count names from
-the state after the receipt (`stateReceived`), and rejects at a count past it. The answers on
+**The handlers.** Each replies what it found read at the node's reply type, as a package of
+code does and as the theory's hearing and decision do at the same node; at a kind of fixed
+vectors that read has a value, by the two facts above. The receipt on typed states
+(`typedReceipt`) answers the kind's receipt: it hears a commitment, and at a count below the
+bound replies the handle that the count names from the state after the receipt
+(`stateReceived`), and rejects at a count past it. The answers on
 typed states (`typedAnswers`) answer the kind's query by the typed lookup (`stateAnswer`) at the
 name and the position of the typed request, and reject where it finds nothing (`answered`); at a
 kind of fixed vectors that position is the natural asked (`typedAnswers_query`). Each passes every other
@@ -37,7 +42,10 @@ reaches is a typed state written.
 
 At a share of a commitment (`CommitmentShare.receiptSimulates`,
 `CommitmentShare.answersSimulates`) the packages are the ones that the verifier in hand is
-built over (`receiptOf`, `answersOf`), installed as its meaning installs them.
+built over (`receiptOf`, `answersOf`), installed as its meaning installs them; each is installed
+where the interpretation's vocabulary holds the provider's (`receiptOf_installed`,
+`answersOf_installed`). The receipt's law takes as a premise that the node that hears a
+commitment is admitted at the commitment's ground type.
 -/
 
 namespace QuodLibrary.Provider
@@ -108,6 +116,33 @@ theorem vectorQuery_asked (operation : Operation I)
   refine ⟨name, asked, ⟨index, operation.admitted_query asks⟩, below, written,
     operation.query_of_arguments asks name index encoded, ?_⟩
   rw [encoded, written, noNaturals, noTypes]
+
+/-- At the receipt of a kind of fixed vectors, a handle of the kind's one label reads at the
+node's reply type, as a value written as that handle. -/
+theorem vectorReceive_reads (operation : Operation I)
+    (receives : operation.declaration.key = .ofKind kind.key .receive) (name : Nat) :
+    ∃ handle, decode I.carrier operation.reply (.handle kind.key [] [] name) = some handle ∧
+      encode I.carrier operation.reply handle = .handle kind.key [] [] name := by
+  have reads : ∀ type : GroundTy, type = .handle kind.key [] [] →
+      ∃ handle, decode I.carrier type (.handle kind.key [] [] name) = some handle ∧
+        encode I.carrier type handle = .handle kind.key [] [] name := by
+    rintro _ rfl
+    exact ⟨⟨name⟩, decode_encode I.carrier (.handle kind.key [] []) ⟨name⟩, rfl⟩
+  exact reads _ (vectorReceive_reply shape declared operation receives)
+
+/-- At the query of a kind of fixed vectors, an item written reads at the node's reply type, as
+a value written as that item, where the item of the kind evaluates to the type of the item. -/
+theorem vectorQuery_reads {itemG : GroundTy} (itemIs : item.eval [] [] [] = itemG)
+    (operation : Operation I) (asks : operation.declaration.key = .ofKind kind.key .query)
+    (answer : El I.carrier itemG) :
+    ∃ reply, decode I.carrier operation.reply (encode I.carrier itemG answer) = some reply ∧
+      encode I.carrier operation.reply reply = encode I.carrier itemG answer := by
+  have reads : ∀ type : GroundTy, type = itemG →
+      ∃ reply, decode I.carrier type (encode I.carrier itemG answer) = some reply ∧
+        encode I.carrier type reply = encode I.carrier itemG answer := by
+    rintro _ rfl
+    exact ⟨answer, decode_encode I.carrier _ answer, rfl⟩
+  exact reads _ ((vectorQuery_reply shape declared operation asks).trans itemIs)
 
 end Nodes
 
@@ -329,6 +364,37 @@ theorem answersSimulates (agree : El I.carrier comG → El I.carrier comG → Bo
       rfl
 
 end Law
+
+/-! ## The packages of the verifier in hand -/
+
+section Installed
+
+variable {v : Vocabulary} (I : Interpretation v) (code : CommitmentCode)
+
+/-- The receipt that the verifier in hand is built over is installed where the interpretation's
+vocabulary holds the provider's. -/
+theorem receiptOf_installed (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl)
+    (held : v.holds (providerVocabulary vocabulary.types code.vocabulary.functions
+      code.vocabulary.operations kind) = true) :
+    ∃ handler, packageMeaning I (receiptOf code vocabulary handles openings kind) [] [] =
+      .ok handler :=
+  evalPackage_installed (package := receiptPackage vocabulary.types code.vocabulary.functions
+    code.vocabulary.operations handles openings kind code.com code.opening) ⟨[], [], []⟩ held
+    rfl rfl
+
+/-- The answers that the verifier in hand is built over are installed where the
+interpretation's vocabulary holds the provider's. -/
+theorem answersOf_installed (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl)
+    (item : Ty) (length : Nat)
+    (held : v.holds (providerVocabulary vocabulary.types code.vocabulary.functions
+      code.vocabulary.operations kind) = true) :
+    ∃ handler, packageMeaning I (answersOf code vocabulary handles openings kind item length)
+      [] [] = .ok handler :=
+  evalPackage_installed (package := answerPackage vocabulary.types code.vocabulary.functions
+    code.vocabulary.operations handles openings kind code.com code.opening code.same item
+    length) ⟨[], [], []⟩ held rfl rfl
+
+end Installed
 
 /-! ## At a share of a commitment -/
 

@@ -21,7 +21,7 @@ and refuse a position that no opening of the root holds and a name past the boun
 The controls: the typed receipt passes the pair's query on with the state as it was; and at a
 comparison that never agrees the typed answers refuse the query that the tree's comparison
 answers. The laws at a share of a commitment are instantiated at the tree's share, at the
-packages that the verifier in hand is built over.
+packages that the tree's verifier in hand is built over, which are installed in the library.
 -/
 
 namespace QuodLibraryTests.Provider.Handlers
@@ -103,6 +103,17 @@ example : receiveNode.reply = .handle pair.key [] [] :=
 example (name : Nat) (asked : Fin 2) : (queryNode name asked).reply = .nat :=
   vectorQuery_reply (vectorShape pairShaped) pairDeclared (queryNode name asked) rfl
 
+-- A handle of the pair's label reads at the receipt's reply type, and a natural at the query's.
+example (name : Nat) : ∃ handle,
+    decode L.carrier receiveNode.reply (.handle pair.key [] [] name) = some handle ∧
+      encode L.carrier receiveNode.reply handle = .handle pair.key [] [] name :=
+  vectorReceive_reads (vectorShape pairShaped) pairDeclared receiveNode rfl name
+
+example (name : Nat) (asked : Fin 2) (answer : Nat) : ∃ reply,
+    decode L.carrier (queryNode name asked).reply (encode L.carrier .nat answer) = some reply ∧
+      encode L.carrier (queryNode name asked).reply reply = encode L.carrier .nat answer :=
+  vectorQuery_reads (vectorShape pairShaped) pairDeclared rfl (queryNode name asked) rfl answer
+
 -- The typed receipt at the node, from no handle: the handle 0 and the state after the receipt.
 example : (typedReceipt admitted pair.key (.inl receiveNode)).run started =
     perform (receiveAt L (digestType 1) admitted) >>= fun heard =>
@@ -151,22 +162,35 @@ example (state : State) : ∃ name asked : Nat, asked < 2 ∧
       answered (queryNode 1 0) state (stateAnswer agree state name asked) :=
   typedAnswers_query agree (vectorShape pairShaped) pairDeclared (queryNode 1 0) rfl state
 
--- The laws at the tree's share, at the packages that the verifier in hand is built over.
+-- The packages that the tree's verifier in hand is built over, one handle of two openings over
+-- the vocabulary of the decision's code, are installed in the library.
+example : ∃ handler, packageMeaning L
+    (receiptOf pairCode (Deployment.codeVocabulary decision) 1 2 pair) [] [] = .ok handler :=
+  receiptOf_installed L pairCode _ 1 2 pair (by decide +kernel)
+
+example : ∃ handler, packageMeaning L
+    (answersOf pairCode (Deployment.codeVocabulary decision) 1 2 pair .nat 2) [] [] =
+      .ok handler :=
+  answersOf_installed L pairCode _ 1 2 pair .nat 2 (by decide +kernel)
+
+-- The laws at the tree's share, at those packages.
 example
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
-    (installed : packageMeaning L (receiptOf pairCode joint 2 2 pair) [] [] = .ok handler) :
+    (installed : packageMeaning L
+      (receiptOf pairCode (Deployment.codeVocabulary decision) 1 2 pair) [] [] = .ok handler) :
     Simulates (underPackage L handler) (typedReceipt shareAdmitted pair.key)
-      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 2 2)) :=
-  pairShare.receiptSimulates shareAdmitted joint 2 2 pair installed
+      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
+  pairShare.receiptSimulates shareAdmitted _ 1 2 pair installed
 
 example
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
-    (installed : packageMeaning L (answersOf pairCode joint 2 2 pair .nat 2) [] [] =
-      .ok handler) :
+    (installed : packageMeaning L
+      (answersOf pairCode (Deployment.codeVocabulary decision) 1 2 pair .nat 2) [] [] =
+        .ok handler) :
     Simulates (underPackage L handler)
       (typedAnswers (itemG := pairShare.itemG) pairShare.agree pair.key)
-      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 2 2)) :=
-  pairShare.answersSimulates joint 2 2 pair .nat 2 pairShaped installed
+      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
+  pairShare.answersSimulates _ 1 2 pair .nat 2 pairShaped installed
 
 end
 
