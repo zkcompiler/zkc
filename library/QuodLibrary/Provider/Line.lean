@@ -21,10 +21,9 @@ leaves and the second cache untouched (`tableLine_accepts`, from
 service; an operation of it is answered from the second cache
 (`Demonstrandum.ProviderTable.run_hash_bind`).
 
-SKELETON: real. Owed and not stated here: the equation of a provider's verifier in hand with
-the line's process followed by the commitment's checks, and the comparison of those checks with
-the compiled decision; both are parts of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. The equation of a provider's verifier in hand with the line's process followed
+by the commitment's checks is in `QuodLibrary.Provider.InHand`, and the comparison of those
+checks with the compiled decision in `QuodLibrary.Provider.Compared`.
 -/
 
 namespace QuodLibrary.Provider

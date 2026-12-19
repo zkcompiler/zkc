@@ -33,9 +33,8 @@ they read as the same commitment of the theory, and the typed state is of the ty
 written type of the state over the commitment's code evaluates to
 (`CommitmentShare.providerState_eval`).
 
-SKELETON: real. Owed and not stated here: that the typed lookup is the answer of the theory's
-table at what the state reads as; it is a part of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. That the typed lookup is the answer of the theory's table at what a filled
+state reads as is `CommitmentShare.table_answer` in `QuodLibrary.Provider.StateAsTheory`.
 -/
 
 namespace QuodLibrary.Provider

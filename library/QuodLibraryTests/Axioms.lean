@@ -14,6 +14,7 @@ import QuodLibrary.Position.Spec
 import QuodLibrary.Provider.Compiled
 import QuodLibrary.Provider.Answers
 import QuodLibrary.Provider.Checks
+import QuodLibrary.Provider.Compared
 import QuodLibrary.Provider.Datum
 import QuodLibrary.Provider.Handlers
 import QuodLibrary.Provider.Hearing
@@ -22,6 +23,7 @@ import QuodLibrary.Provider.Line
 import QuodLibrary.Provider.Receipt
 import QuodLibrary.Provider.Runs
 import QuodLibrary.Provider.Share
+import QuodLibrary.Provider.StateAsTheory
 import QuodLibrary.Provider.Verdict
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum

@@ -68,11 +68,18 @@ of wire messages of the hearing under the receipt is the named hearing over chun
 value read back at the share's readers (`readBack`). Both sides of the law's comparison
 therefore replay one hearing, the named one, and differ in what follows a value of it.
 
-SKELETON: real. Owed and not stated here: that, at a value of the named hearing, the stage's
-decision with its queries answered from the state and the walk of the state's checks accept at
-most as the theory's check and the compiled decision at the value read back; and that the
-hearing of wire messages reads the compiled hearing by position. Each is a part of the law of
-a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
+**The comparison from the comparison at each value** (`CommitmentShare.inHand_reads`): both
+sides of the law's comparison parse the proof's bytes as the same chunks and replay the named
+hearing at the same cells of the line, so the verifier accepts at most as often as the compiled
+interaction is accepted where, at every value of the named hearing and every cache of the line
+that the replay may leave, the stage's decision with its queries answered from the state and
+then the walk of the state's checks accept at most as often as the compiled verdict at the
+value read back. That comparison at a value is `CommitmentShare.compared` in
+`QuodLibrary.Provider.Compared`.
+
+SKELETON: real. Owed and not stated here: that the hearing of wire messages reads the compiled
+hearing by position, a part of the law of a provider's code
+(`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider
@@ -608,6 +615,123 @@ theorem CommitmentShare.inHand_wire {kind : KindDecl}
   refine congrArg _ (funext fun heard => ?_)
   simp only [heardBack_written share.comBack share.openedBack label share.readCom
     share.readOpened share.comBack_encode share.openedBack_encode heard.val heard.property]
+
+omit [DecidableEq A] [DecidableEq D] [SampleableType D] in
+/-- A run from a state whose value goes through a function and then on is the run with its
+state, the value through the function and then on. -/
+theorem run'_map_bind {σ α β γ : Type} (process : StateT σ ProbComp α) (change : α → β)
+    (next : β → ProbComp γ) (start : σ) :
+    (change <$> process).run' start >>= next =
+      process.run start >>= fun answer => next (change answer.1) := by
+  simp [StateT.run'_eq, map_eq_bind_pure_comp, bind_assoc]
+
+/-- **The comparison of the law of a provider's code follows from the comparison at each value
+of the named hearing**, at a share of a commitment and the commitment's provider at any
+prover's side. Both sides parse the proof's bytes as the same chunks and replay one hearing, the
+named hearing of the stage's hearer over chunks, at the same cells of the line with the same
+draw: the verifier by its acceptance on typed states (`CommitmentShare.inHand_accepts`), the
+compiled interaction over the hearing of wire messages by that hearing as the named one read
+back (`CommitmentShare.inHand_wire`). So the verifier accepts at most as often as the compiled
+interaction is accepted where, at every value of the named hearing and every cache of the line
+that the replay may leave, the stage's decision with its queries answered from the state and
+then the walk of the state's checks, run at the table's services, accept at most as often as
+the compiled verdict at the value read back, run at the hash from the same cache. -/
+theorem CommitmentShare.inHand_reads {kind : KindDecl}
+    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
+    (share : CommitmentShare a code C label)
+    (prover : Hashed.Prover A D (List UInt8) OracleLabel
+      (QueryPosition a.library.interpretation) Payload (CoinOf a.library.interpretation))
+    (valid : a.assembly.valid = true)
+    (lineFound : v.operationInScope? (hash lineWidth lineCapacity).key =
+      some (hash lineWidth lineCapacity))
+    (lineServed : a.lineService = Ideal.Recipe.oracle a.lineName a.lineCharge
+      [port lineWidth lineCapacity] (linePort a.library.interpretation lineFound))
+    (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
+      a.library.units)
+    (purpose : List UInt8) (profile handles openings : Nat) (signature : DescriptionSignature)
+    (hearer decision : Resolved) (item : Ty) (length : Nat)
+    (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
+    (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
+      signature hearer decision kind item length = some verify)
+    (checked : verify.checked v = true) (naturals : List Nat)
+    (counted : naturals.length = signature.naturals) (claim : GroundTy)
+    (typed : claim = signature.claim.eval naturals [] [])
+    (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
+    (writes : line.write = taggedLine a.library.interpretation
+      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
+        hearer decision kind item length) profile naturals claim)
+    (most : OracleLabel → Nat) (ratio : ENNReal) (within : SlotsWithin a ratio)
+    (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
+    (named : ∀ heard ∈ support (typedHearing (comG := share.comG) (itemG := share.itemG)
+      (more := share.more) (handles := handles) (openings := openings) kind.key
+      (meaning a.model.interpretation hearer naturals
+        [encode a.model.interpretation.carrier claim submitted.2.1])), Named heard)
+    (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
+    (hashCache : (A →ₒ D).QueryCache)
+    (pointwise : ∀ (read : {heard : Val a.model.interpretation.carrier ×
+          {state : El a.model.interpretation.carrier
+            (stateG share.comG share.itemG share.more handles openings) // Filled state} //
+          Named heard})
+        (lineAfter : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache),
+      Pr{let accepted ← ((accepts <$> Execution.run a.model.services
+          (simulateQ (answersAt share.agree kind.key read.val.2.val)
+              (meaning a.model.interpretation decision naturals
+                [encode a.model.interpretation.carrier claim submitted.2.1, read.val.1]) >>=
+            fun out => stateChecks share.checks read.val.2.val >>= fun _ => pure out)).run'
+          (a.state lineAfter hashCache))}[accepted = true] ≤
+        Pr{let accepted ← (((C.provider prover).verdict most
+          (taggedNames a profile hearer decision naturals claim) (A →ₒ D).randomOracle
+          (fun _ => False) hashCache (submitted.1.data.toList, submitted.2.1) []
+          (readBack share.readCom share.readOpened label read.val) ()).run'
+          hashCache)}[accepted = true]) :
+    Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
+        (encodeAll a.model.interpretation.carrier _ submitted)).run'
+        (a.state lineCache hashCache))}[accepted = true] ≤
+      Pr{let accepted ← ((C.provider prover).wireAccepts most
+        (taggedNames a profile hearer decision naturals claim)
+        (taggedWire a (C.provider prover)
+          (heardBack a.library.interpretation share.comBack share.openedBack label) profile
+          (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
+            (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
+            openings)
+          (verdictUnder code (Deployment.codeVocabulary decision) signature
+            (decidingUnder code (Deployment.codeVocabulary decision) signature decision
+              (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
+                length) handles openings)
+            handles openings) naturals claim) line
+        (lineSlots a ratio within) (A →ₒ D).randomOracle
+        (taggedRead a.library.interpretation claim submitted) lineCache hashCache)}[
+          accepted = true] := by
+  obtain ⟨held, hearing, -⟩ := providerInHand_checked code purpose profile handles
+    openings signature hearer decision kind item length verify built checked
+  obtain ⟨receipt, received⟩ := receiptOf_installed a.library.interpretation code
+    (Deployment.codeVocabulary decision) handles openings kind
+    (receiptOf_held code _ signature hearer handles openings kind hearing)
+  rw [share.inHand_accepts valid lineFound lineServed lineSupplied purpose profile handles
+    openings signature hearer decision item length shaped verify built checked naturals counted
+    claim typed submitted named lineCache hashCache]
+  unfold Provider.wireAccepts taggedRead
+  dsimp only
+  cases chunkFrames.parse submitted.2.2.1.data.toList with
+  | none => exact le_refl _
+  | some heard =>
+    dsimp only
+    have wire := share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer
+      (verdictUnder code (Deployment.codeVocabulary decision) signature
+        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
+          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
+            length) handles openings)
+        handles openings) profile handles openings held naturals
+      (counted.trans rfl) received claim submitted.2.1 named
+    simp only [taggedWire, wire, replay_map]
+    rw [writes]
+    refine le_of_le_of_eq ?_ (congrArg
+      (fun run : ProbComp Bool => Pr{let accepted ← run}[accepted = true])
+      (run'_map_bind _ _ _ _).symm)
+    refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_
+    rcases answer with ⟨_ | read, after⟩
+    · exact le_refl _
+    · exact pointwise read.2 after
 
 end Typed
 

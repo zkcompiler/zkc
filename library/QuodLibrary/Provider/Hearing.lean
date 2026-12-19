@@ -62,9 +62,9 @@ readers of a commitment and of an opening that read what a typed one encodes to.
 state has a commitment and its openings at every handle below the count (`comMade`,
 `rowMade`), so the read-back is a function of the value and never nothing.
 
-SKELETON: real. Owed and not stated here: what the stage's decision with its queries answered
-from a filled state, and the walk of the state's checks, read as at the transcript read back,
-which is a part of the law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. What the walk of a filled state's checks and the typed lookup read as at the
+transcript read back is in `QuodLibrary.Provider.StateAsTheory`, and the stage's decision with
+its queries answered from a filled state in `QuodLibrary.Provider.Compared`.
 -/
 
 namespace QuodLibrary.Provider
