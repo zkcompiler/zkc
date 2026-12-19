@@ -20,6 +20,7 @@ import QuodLibrary.Provider.Line
 import QuodLibrary.Provider.Receipt
 import QuodLibrary.Provider.Runs
 import QuodLibrary.Provider.Share
+import QuodLibrary.Provider.Verdict
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
