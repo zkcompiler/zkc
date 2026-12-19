@@ -527,7 +527,7 @@ at the entry at a table of one service (`OracleTable.trivial_entry_le`), with th
 acceptance: the game of soundness is won only where the verifier accepts; the built player's
 handler carries the model's world at the two caches onto the world of the non-interactive game,
 each operation by the step of its service (`ProviderTable.step`, whose step of the primitive's
-service is the hole); and at each proof and pair of caches that both games reach, by `reads` and
+service is `ProviderTable.hash_step`); and at each proof and pair of caches that both games reach, by `reads` and
 `related`, the first game is won at most as often as the second, whose referee replays the
 hearing of wire messages at the cells of the line, which leave the primitive's cache as it was,
 and reads the compiled verdict there. -/
