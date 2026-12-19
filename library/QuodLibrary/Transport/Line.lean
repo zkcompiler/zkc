@@ -183,16 +183,14 @@ theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
   cases line
   exact hash_answer _ installed admitted _ (by simp [within, hashAt, port]) rfl cache
 
-/-- The library of a valid assembly holds the vocabulary of each of its units. -/
-theorem holds_of_supplied (a : OracleTable v ByteArray (Seed width capacity))
-    (installed : a.assembly.valid = true)
-    (supplied : entry a.library.carrier width capacity ∈ a.library.units) :
+/-- A valid library holds the vocabulary of the unit that it supplies. -/
+theorem holds_of_valid (library : Library v)
+    (valid : Ownership.valid v library.declarations = true)
+    (supplied : entry library.carrier width capacity ∈ library.units) :
     v.holds (vocabulary width capacity) = true := by
-  have valid := installed
-  simp only [OracleTable.assembly, Assembly.valid, Bool.and_eq_true] at valid
-  have owned := valid.1.1
+  have owned := valid
   simp only [Ownership.valid, Bool.and_eq_true, List.all_eq_true] at owned
-  have fits := owned.1.1.1.1.2 (entry a.library.carrier width capacity).declarations
+  have fits := owned.1.1.1.1.2 (entry library.carrier width capacity).declarations
     (List.mem_map_of_mem supplied)
   simp only [Ownership.fits, Bool.and_eq_true] at fits
   simpa [entry, declarations] using fits.1.1.1.1.2
@@ -245,6 +243,16 @@ theorem lineFunctions_of_supplied (library : Library v)
     · rename_i apart
       exact absurd rfl apart
 
+/-- **The installation at a library that supplies the unit**: a valid library whose vocabulary
+declares the hash, with the unit among its units. -/
+theorem LineInstallation.ofLibrary (library : Library v)
+    (valid : Ownership.valid v library.declarations = true)
+    (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
+    (supplied : entry library.carrier width capacity ∈ library.units) :
+    LineInstallation library.interpretation width capacity :=
+  ⟨holds_of_valid library valid supplied, hash_admitted found,
+    lineFunctions_of_supplied library valid supplied⟩
+
 /-- The installation of the unit in the library's own table. -/
 theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
@@ -253,8 +261,7 @@ theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
     (supplied : entry a.library.carrier width capacity ∈ a.library.units) : LineTable a := by
   have valid := installed
   simp only [OracleTable.assembly, Assembly.valid, Bool.and_eq_true] at valid
-  exact ⟨⟨holds_of_supplied a installed supplied, hash_admitted found,
-      lineFunctions_of_supplied a.library valid.1.1 supplied⟩, installed,
+  exact ⟨LineInstallation.ofLibrary a.library valid.1.1 found supplied, installed,
     fun root input before cache =>
       lineTable_answers a found line installed (hash_admitted found) root input before cache,
     isChunked_eq⟩
