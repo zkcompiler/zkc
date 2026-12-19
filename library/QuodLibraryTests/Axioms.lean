@@ -15,6 +15,7 @@ import QuodLibrary.Provider.Compiled
 import QuodLibrary.Provider.Answers
 import QuodLibrary.Provider.Datum
 import QuodLibrary.Provider.Line
+import QuodLibrary.Provider.Receipt
 import QuodLibrary.Provider.Runs
 import QuodLibrary.Provider.Share
 import QuodLibrary.Provider.Wrapper

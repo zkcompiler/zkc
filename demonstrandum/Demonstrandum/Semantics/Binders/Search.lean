@@ -46,6 +46,19 @@ variable {c : Carriers}
   | none => .inl ()
   | some value => .inr (.inl value)
 
+/-- A value that is absent is written as the first case, of the empty tuple. -/
+theorem encode_writeOption_none (type : GroundTy) :
+    encode c (optionOf type) (writeOption none) = .inject 0 (.tuple []) := rfl
+
+/-- A value that is present is written as the second case, of the value. -/
+theorem encode_writeOption_some {type : GroundTy} (value : El c type) :
+    encode c (optionOf type) (writeOption (some value)) = .inject 1 (encode c type value) := rfl
+
+/-- A value written from a reading reads back as it. -/
+theorem readOption_writeOption {type : GroundTy} (value : Option (El c type)) :
+    readOption (writeOption value) = value := by
+  cases value <;> rfl
+
 end Absent
 
 /-! ## The first that is found -/
