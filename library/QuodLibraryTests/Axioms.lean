@@ -13,6 +13,7 @@ import QuodLibrary.Position.Law
 import QuodLibrary.Position.Spec
 import QuodLibrary.Provider.Compiled
 import QuodLibrary.Provider.Answers
+import QuodLibrary.Provider.Checks
 import QuodLibrary.Provider.Datum
 import QuodLibrary.Provider.Handlers
 import QuodLibrary.Provider.Line

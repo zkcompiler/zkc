@@ -14,8 +14,10 @@ written from typed values, one construct after another. Each rule here reads one
 one kind of value and is proved once:
 
 * the run of a construct is its equation (`Code.run_ret`, `Code.run_compute`, `Code.run_op`,
-  `Code.run_exit`, `Code.run_branch`, `Code.run_natural`), and a round at its items is its
-  code (`Round.run_item`, `Round.run_code`);
+  `Code.run_call`, `Code.run_exit`, `Code.run_branch`, `Code.run_natural`), and a round at its
+  items is its code (`Round.run_item`, `Round.run_code`);
+* a call of a slot that holds a meaning, at static sizes that have values, is the meaning at
+  the sizes and the arguments (`callAt_known`);
 * the arm at a chosen natural of arms generated from a list and a last arm is the arm of the
   item at the natural, or the last (`Code.runArm_generated`);
 * code that binds a variable for each item of a list is the steps of the items in order and
@@ -29,9 +31,12 @@ one kind of value and is proved once:
   ground type: the node performed where it is admitted there, and a fault where it is not
   (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`);
 * steps that each give a value give the values in order (`mapM_pure_of_mem`);
-* **a loop over one typed sequence whose every round is a typed step is the rounds of the step
-  over the items** (`Code.run_loop_over`, `roundsOver`): a law of a loop is then an induction
-  over a list, and reads neither the interpreter's rounds nor a position.
+* **a loop whose every round is a typed step at the round's item of a list is the rounds of
+  the step over the list** (`Code.run_loop`, `roundsOver`), over any sequences whose items at
+  a round are known; over one typed sequence the list is its items (`Code.run_loop_over`). A
+  law of a loop is then an induction over a list, and reads neither the interpreter's rounds
+  nor a position. Rounds that keep a state of one value and only act are the acts over the
+  list in order (`roundsOver_forM`).
 
 A proof rewrites by the rules of the constructs and of the values that its code uses, with
 `simp only`, and by the lemmas that its unit adds.
@@ -293,6 +298,21 @@ theorem rounds_over {m : Type → Type} [Monad m] [LawfulMonad m] {σ τ α β �
       (result.1, List.ofFn result.2)), rounds_eq_mapM, listed, bind_map_left]
   rfl
 
+/-- **Rounds that keep their state and only act are the acts over the items in order**, before
+what follows and reads neither the state nor the values of the rounds. -/
+theorem roundsOver_forM {m : Type → Type} [Monad m] [LawfulMonad m] {α β γ : Type}
+    (act : α → m PUnit) (out : β) (next : m γ) :
+    ∀ (items : List α) (start : Nat),
+      (roundsOver (fun _ item (state : PUnit) => (fun _ => (state, out)) <$> act item)
+          start items ⟨⟩ >>= fun _ => next) =
+        (items.forM act >>= fun _ => next)
+  | [], _ => by simp [roundsOver]
+  | item :: rest, start => by
+    have later := roundsOver_forM act out next rest (start + 1)
+    simp only [roundsOver, List.forM_eq_forM, List.forM_cons, bind_assoc,
+      map_eq_bind_pure_comp, Function.comp, pure_bind] at later ⊢
+    exact bind_congr fun _ => later
+
 end
 
 end Demonstrandum
@@ -327,6 +347,24 @@ theorem Code.run_op (type : Ty) (key : OperationKey) (statics : StaticArgs)
     (Code.op type key statics arguments rest).run I environment naturals indices =
       performAt I environment naturals indices key statics arguments >>= fun bound =>
         (rest bound).run I environment naturals indices := rfl
+
+theorem Code.run_call (type : Ty) (slot : Nat) (static : List Size)
+    (arguments : List (Val I.carrier)) (rest : Val I.carrier → Code (Val I.carrier))
+    (indices : List Nat) :
+    (Code.call type slot static arguments rest).run I environment naturals indices =
+      callAt I environment naturals indices slot static arguments >>= fun bound =>
+        (rest bound).run I environment naturals indices := by
+  rw [Code.run]
+
+/-- **A call of a slot that holds a meaning, at static sizes that have values, is the meaning
+at the sizes and the arguments.** -/
+theorem callAt_known (indices : List Nat) (slot : Nat) (static : List Size)
+    (arguments : List (Val I.carrier)) (callee : Meaning I) (sizes : List Nat)
+    (found : environment.slots[slot]? = some callee)
+    (counted : static.mapM (sized naturals indices) = .ok sizes) :
+    callAt I environment naturals indices slot static arguments = callee sizes arguments := by
+  unfold callAt
+  simp only [found, counted, inScope, except_bind_ok, except_pure_ok]
 
 theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carrier))
     (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
@@ -503,16 +541,60 @@ theorem performAt_receive (indices : List Nat) (type : Ty) (ground : GroundTy)
 
 end Operation
 
-/-! ## A loop over one typed sequence -/
+/-! ## A loop over typed sequences -/
 
 section Loop
 
 variable {v : Vocabulary} {I : Interpretation v} (environment : Environment I)
   (naturals : List Nat)
 
-/-- **The run of a loop over one typed sequence whose every round is a typed step at the round
-and its item is the rounds of the step over the list of the items**, from round zero: the last
-state and the values of the rounds, written, go to what follows the loop. -/
+/-- **The run of a loop whose every round is a typed step at the round and its item of a list
+is the rounds of the step over the list**, from round zero, over sequences whose items at each
+round are known: the last state and the values of the rounds, written, go to what follows the
+loop. -/
+theorem Code.run_loop {σ α β : Type} (write : σ → Val I.carrier) (emit : β → Val I.carrier)
+    (type : Ty) (bound : Size) (state : Ty) (over : List (Val I.carrier)) (item : Ty)
+    (round : Val I.carrier → Round (Val I.carrier))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) (count : Nat)
+    (counted : sized naturals indices bound = .ok count)
+    (list : List α) (long : list.length = count)
+    (items : Nat → List (Val I.carrier))
+    (aligned : ∀ index, index < count → itemsAt over index = some (items index))
+    (step : Nat → α → σ → Process I (σ × β))
+    (each : ∀ (index : Nat) (below : index < list.length) carried,
+      (round (write carried)).run I environment naturals (items index)
+          (index :: (count - index - 1) :: indices) =
+        step index list[index] carried >>= fun result =>
+          pure (.tuple [write result.1, emit result.2]))
+    (initial : σ) :
+    (Code.loop type bound state (write initial) over item round rest).run I environment
+        naturals indices =
+      roundsOver step 0 list initial >>= fun result =>
+        (rest (.tuple [write result.1, .sequence (result.2.map emit).toArray])).run I
+          environment naturals indices := by
+  simp only [Code.run, loopMeaning, List.getElem?_cons_zero, inScope, counted, valuesAt_tail,
+    except_bind_ok, except_pure_ok]
+  rw [bind_map_left]
+  simp only [← List.toArray_ofFn]
+  refine (rounds_over write emit list step
+    (fun index carried =>
+      match itemsAt over index with
+      | some found =>
+        (round carried).run I environment naturals found
+            (index :: (count - index - 1) :: indices) >>= fun
+          | .tuple [next, item] => pure (next, item)
+          | _ => Demonstrandum.exit .fault
+      | none => Demonstrandum.exit .fault) ?_ count long initial
+    (fun out => (rest (.tuple [out.1, .sequence out.2.toArray])).run I environment naturals
+      indices)).trans ?_
+  · intro index below carried
+    have stepped := each index below carried
+    simp only [aligned index (long ▸ below), stepped, bind_assoc, pure_bind]
+    rw [map_eq_bind_pure_comp]
+    rfl
+  · rfl
+
+/-- The same over one typed sequence: the list is the list of its items. -/
 theorem Code.run_loop_over {σ β : Type} {itemType : GroundTy} (write : σ → Val I.carrier)
     (emit : β → Val I.carrier) (type : Ty) (bound : Size) (state : Ty) (item : Ty)
     (round : Val I.carrier → Round (Val I.carrier))
@@ -532,30 +614,20 @@ theorem Code.run_loop_over {σ β : Type} {itemType : GroundTy} (write : σ → 
         environment naturals indices =
       roundsOver step 0 (List.ofFn (itemAt sequence)) initial >>= fun result =>
         (rest (.tuple [write result.1, .sequence (result.2.map emit).toArray])).run I
-          environment naturals indices := by
-  simp only [Code.run, loopMeaning, List.getElem?_cons_zero, inScope, counted, valuesAt_tail,
-    except_bind_ok, except_pure_ok]
-  rw [bind_map_left]
-  simp only [← List.toArray_ofFn]
-  refine (rounds_over write emit (List.ofFn (itemAt sequence)) step
-    (fun index carried =>
-      match itemsAt [encode I.carrier (.sequence count fun _ => itemType) sequence] index with
-      | some found =>
-        (round carried).run I environment naturals found
-            (index :: (count - index - 1) :: indices) >>= fun
-          | .tuple [next, item] => pure (next, item)
-          | _ => Demonstrandum.exit .fault
-      | none => Demonstrandum.exit .fault) ?_ count List.length_ofFn initial
-    (fun out => (rest (.tuple [out.1, .sequence out.2.toArray])).run I environment naturals
-      indices)).trans ?_
-  · intro index below carried
-    rw [List.length_ofFn] at below
-    have found := itemsAt_one count (fun _ => itemType) sequence ⟨index, below⟩
-    have stepped := each ⟨index, below⟩ carried
-    simp only [found, stepped, List.getElem_ofFn, bind_assoc, pure_bind]
-    rw [map_eq_bind_pure_comp]
-    rfl
-  · rfl
+          environment naturals indices :=
+  Code.run_loop environment naturals write emit type bound state _ item round rest indices count
+    counted (List.ofFn (itemAt sequence)) List.length_ofFn
+    (fun index => if below : index < count
+      then [encode I.carrier itemType (itemAt sequence ⟨index, below⟩)] else [])
+    (fun index below => by
+      simp only [below, ↓reduceDIte]
+      exact itemsAt_one count (fun _ => itemType) sequence ⟨index, below⟩)
+    step
+    (fun index below carried => by
+      rw [List.length_ofFn] at below
+      simp only [below, ↓reduceDIte, List.getElem_ofFn]
+      exact each ⟨index, below⟩ carried)
+    initial
 
 end Loop
 
