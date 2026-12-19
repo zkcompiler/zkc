@@ -36,10 +36,10 @@ the verdict after the hearing (`verdictUnder`), which the law of a provider's co
 at: where the interpretation's vocabulary holds the description's, the naturals are as many as
 the description's, and the answers are installed.
 
-SKELETON: real. Owed and not stated here: that what the hearing under the provider gives is a
-transcript with a typed state written; what the answers at that state and the walk of its
-checks read as in the theory; and the same law of the wrapper around the line's verifier. Each
-is a part of the law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
+SKELETON: real. That what the hearing under the provider gives is a transcript with a typed
+state written is `QuodLibrary.Provider.CommitmentShare.hearing_meaning`. Owed and not stated
+here: what the answers at that state and the walk of its checks read as in the theory, which is
+a part of the law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider

@@ -11,6 +11,8 @@ of the tree's test (`L`), at the tree's commitment of one byte and the pair, wit
 two openings. Both packages are installed in the library, and every program run under either,
 from a typed state written, is the program run under the handler on typed states; under the
 receipt from the value that the hearing starts from, it is the run from the state of no handle.
+The typed receipt's states are the typed states that count their handles (`Tallied`): the state
+of no handle and the states after one receipt and after two are such states.
 
 The nodes of the pair: its receipt replies a handle of the pair's label and its query a natural.
 At the receipt's node the typed receipt hears a root and gives the handle 0 from the state of no
@@ -53,15 +55,28 @@ example : ∃ handler, evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok hand
 example : ∃ handler, evalPackage L ⟨[], [], []⟩ answersAt [] [] = .ok handler :=
   evalPackage_installed _ (by decide +kernel) rfl rfl
 
--- Every program under the receipt's package, from a typed state written, is the program under
--- the typed receipt.
+/-- A typed state of the test that counts its handles. -/
+abbrev Tallied : Type := {state : State // Counted state}
+
+/-- The state of no handle, as a state that counts its handles. -/
+@[expose] def atStart : Tallied := ⟨started, counted_start⟩
+
+/-- The state after one receipt, as a state that counts its handles. -/
+@[expose] def atOne : Tallied := ⟨afterOne, counted_start.received (by decide) _⟩
+
+/-- The state after two receipts, as a state that counts its handles. -/
+@[expose] def atTwo : Tallied :=
+  ⟨afterTwo, (counted_start.received (by decide) _).received (by decide) _⟩
+
+-- Every program under the receipt's package, from a typed state that counts its handles,
+-- written, is the program under the typed receipt.
 example {α : Type}
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
     (installed : evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok handler)
-    (program : Process L α) (state : State) :
-    Prod.map id (encode L.carrier _) <$>
+    (program : Process L α) (state : Tallied) :
+    Prod.map id (fun state : Tallied => encode L.carrier _ state.val) <$>
         (simulateQ (typedReceipt (comG := digestType 1) pair.key) program).run state =
-      (simulateQ (underPackage L handler) program).run (encode L.carrier _ state) :=
+      (simulateQ (underPackage L handler) program).run (encode L.carrier _ state.val) :=
   (receiptSimulates _ (digest 1) (digest_eval 1) [] [] [] pair _ installed).run
     program state
 
@@ -73,8 +88,8 @@ example {α : Type}
     (simulateQ (underPackage L handler) program).run
         (.tuple [.nat 0, .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])],
           .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])]]) =
-      Prod.map id (encode L.carrier _) <$>
-        (simulateQ (typedReceipt pair.key) program).run started :=
+      Prod.map id (fun state : Tallied => encode L.carrier _ state.val) <$>
+        (simulateQ (typedReceipt pair.key) program).run atStart :=
   receipt_fromStart _ (digest 1) (digest_eval 1) [] [] [] pair _ installed program
 
 -- Every program under the answers' package, from a typed state written, is the program under
@@ -114,20 +129,25 @@ example (name : Nat) (asked : Fin 2) (answer : Nat) : ∃ reply,
       encode L.carrier (queryNode name asked).reply reply = encode L.carrier .nat answer :=
   vectorQuery_reads (vectorShape pairShaped) pairDeclared rfl (queryNode name asked) rfl answer
 
--- The typed receipt at the node, from no handle: the handle 0 and the state after the receipt.
-example : (typedReceipt pair.key (.inl receiveNode)).run started =
-    hearAt L (digestType 1) fun heard => pure (⟨0⟩, stateReceived started heard) := rfl
+-- The typed receipt at the node, from no handle: the handle 0 and the state after the receipt,
+-- which counts its handles.
+example : (typedReceipt pair.key (.inl receiveNode)).run atStart =
+    hearAt L (digestType 1) fun heard =>
+      pure (⟨0⟩, (⟨stateReceived started heard, counted_start.received (by decide) heard⟩ :
+        Tallied)) := rfl
 
 -- After one receipt: the handle 1.
-example : (typedReceipt pair.key (.inl receiveNode)).run afterOne =
-    hearAt L (digestType 1) fun heard => pure (⟨1⟩, stateReceived afterOne heard) := rfl
+example : (typedReceipt pair.key (.inl receiveNode)).run atOne =
+    hearAt L (digestType 1) fun heard =>
+      pure (⟨1⟩, (⟨stateReceived afterOne heard, atOne.property.received (by decide) heard⟩ :
+        Tallied)) := rfl
 
 -- After two: the root is heard and the receipt rejects.
-example : (typedReceipt pair.key (.inl receiveNode)).run afterTwo =
+example : (typedReceipt pair.key (.inl receiveNode)).run atTwo =
     hearAt L (digestType 1) fun _ => exit .reject := rfl
 
 -- The control: the typed receipt passes the pair's query on, with the state as it was.
-example (state : State) :
+example (state : Tallied) :
     (typedReceipt (comG := digestType 1) pair.key (.inl (queryNode 0 0))).run state =
       (·, state) <$> perform (queryNode 0 0) := rfl
 
@@ -177,7 +197,8 @@ example
     (installed : packageMeaning L
       (receiptOf pairCode (Deployment.codeVocabulary decision) 1 2 pair) [] [] = .ok handler) :
     Simulates (underPackage L handler) (typedReceipt (comG := pairShare.comG) pair.key)
-      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
+      (fun state =>
+        encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2) state.val) :=
   pairShare.receiptSimulates _ 1 2 pair installed
 
 example
