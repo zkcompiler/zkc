@@ -25,8 +25,9 @@ one kind of value and is proved once:
 * the core's read of a typed sequence of one type of item at a static position is its item
   (`apply_sequenceGet`);
 * an operation whose node is read off the values is that node, performed
-  (`performAt_known`), and the operation that hears a value of a type is its node at the ground
-  type, heard at that type (`receiveAt`, `heardOf`, `performAt_receive`);
+  (`performAt_known`), and the operation that hears a value of a type is the hearing at the
+  ground type: the node performed where it is admitted there, and a fault where it is not
+  (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`);
 * steps that each give a value give the values in order (`mapM_pure_of_mem`);
 * **a loop over one typed sequence whose every round is a typed step is the rounds of the step
   over the items** (`Code.run_loop_over`, `roundsOver`): a law of a loop is then an induction
@@ -439,24 +440,66 @@ variable (I) in
 @[expose] def heardOf {ground : GroundTy} (admitted : admits v Core.receive [] [ground] = true)
     (heard : El I.carrier (receiveAt I ground admitted).reply) : El I.carrier ground := heard
 
-/-- **The operation that hears a value of a type is its node at the type's ground type**, and
-its value is what the node hears, written at the ground type. -/
+variable (I) in
+/-- **To hear a value of a ground type**: the node that hears it, performed, and what follows
+at what it hears; a fault where the node is not admitted at the type, as the interpreter has
+it. -/
+@[expose] def hearAt {α : Type} (ground : GroundTy)
+    (next : El I.carrier ground → Process I α) : Process I α :=
+  if admitted : admits v Core.receive [] [ground] = true then
+    perform (receiveAt I ground admitted) >>= fun heard => next (heardOf I admitted heard)
+  else exit .fault
+
+/-- Where the node is admitted, to hear a value is the node performed. -/
+theorem hearAt_admitted {α : Type} {ground : GroundTy}
+    (admitted : admits v Core.receive [] [ground] = true)
+    (next : El I.carrier ground → Process I α) :
+    hearAt I ground next =
+      perform (receiveAt I ground admitted) >>= fun heard => next (heardOf I admitted heard) := by
+  simp only [hearAt, admitted, ↓reduceDIte]
+
+/-- Where the node is not admitted, to hear a value is a fault. -/
+theorem hearAt_refused {α : Type} {ground : GroundTy}
+    (refused : ¬ admits v Core.receive [] [ground] = true)
+    (next : El I.carrier ground → Process I α) : hearAt I ground next = exit .fault := by
+  simp only [hearAt, refused, Bool.false_eq_true, ↓reduceDIte]
+
+/-- What follows a hearing follows what the hearing gives. -/
+theorem hearAt_bind {α β : Type} (ground : GroundTy)
+    (next : El I.carrier ground → Process I α) (rest : α → Process I β) :
+    hearAt I ground next >>= rest = hearAt I ground fun heard => next heard >>= rest := by
+  by_cases admitted : admits v Core.receive [] [ground] = true
+  · rw [hearAt_admitted admitted, hearAt_admitted admitted, bind_assoc]
+  · rw [hearAt_refused admitted, hearAt_refused admitted, exit_bind]
+
+/-- A function over a hearing is over what the hearing gives. -/
+theorem map_hearAt {α β : Type} (ground : GroundTy)
+    (next : El I.carrier ground → Process I α) (f : α → β) :
+    f <$> hearAt I ground next = hearAt I ground fun heard => f <$> next heard := by
+  by_cases admitted : admits v Core.receive [] [ground] = true
+  · rw [hearAt_admitted admitted, hearAt_admitted admitted, map_bind]
+  · rw [hearAt_refused admitted, hearAt_refused admitted, map_eq_bind_pure_comp, exit_bind]
+
+/-- **The operation that hears a value of a type is the hearing at the type's ground type**,
+and its value is what is heard, written at the ground type. -/
 theorem performAt_receive (indices : List Nat) (type : Ty) (ground : GroundTy)
-    (evaluated : type.eval naturals environment.families indices = ground)
-    (admitted : admits v Core.receive [] [ground] = true) :
+    (evaluated : type.eval naturals environment.families indices = ground) :
     performAt I environment naturals indices Core.receive.key ⟨[], [type]⟩ [] =
-      perform (receiveAt I ground admitted) >>= fun heard =>
-        pure (encode I.carrier ground (heardOf I admitted heard)) := by
-  have found : v.operationInScope? Core.receive.key = some Core.receive := by
-    have parts := admitted
-    simp only [admits, Bool.and_eq_true, beq_iff_eq] at parts
-    exact parts.1.1.1
-  refine (performAt_known environment naturals indices _ _ _ [] (receiveAt I ground admitted)
-    rfl ?_).trans (map_eq_bind_pure_comp _ _ _)
-  simp only [List.map_cons, List.map_nil, evaluated]
-  unfold Operation.ofValues
-  simp only [found, admitted, ↓reduceDIte]
-  rfl
+      hearAt I ground fun heard => pure (encode I.carrier ground heard) := by
+  have found : v.operationInScope? Core.receive.key = some Core.receive := rfl
+  by_cases admitted : admits v Core.receive [] [ground] = true
+  · rw [hearAt_admitted admitted]
+    refine (performAt_known environment naturals indices _ _ _ [] (receiveAt I ground admitted)
+      rfl ?_).trans (map_eq_bind_pure_comp _ _ _)
+    simp only [List.map_cons, List.map_nil, evaluated]
+    unfold Operation.ofValues
+    simp only [found, admitted, ↓reduceDIte]
+    rfl
+  · rw [hearAt_refused admitted]
+    unfold performAt
+    simp only [List.mapM_nil, List.map_cons, List.map_nil, evaluated]
+    unfold Operation.ofValues
+    simp only [found, pure, Except.pure, Except.bind, admitted, Bool.false_eq_true, ↓reduceDIte]
 
 end Operation
 

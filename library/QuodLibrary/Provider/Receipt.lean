@@ -16,9 +16,10 @@ and the commitment heard: the next count, the commitments with the one heard at 
 the value that the hearing starts the receipt from (`encode_stateStart`).
 
 **The law** (`receiveCode_run`, `receiveBody_receives`): the interpreter at the receipt's body, at
-a typed state, is the node that hears a value of the commitment's ground type (`receiveAt`), and
-then what a receipt gives of what it heard (`received`): the state after the receipt, written,
-with the handle that the count names, or a rejection at a count past the bound. It is proved of
+a typed state, is the hearing of a value of the commitment's ground type (`hearAt`: the node
+that hears it, and a fault where that node is not admitted at the type), and then what a receipt
+gives of what it heard (`received`): the state after the receipt, written, with the handle that
+the count names, or a rejection at a count past the bound. It takes no premise. It is proved of
 the run of the code by the rules of the constructs; the commitments are rebuilt from the slots
 other than the count (`otherPositions_rank`, `stored_written`). So the state that follows a
 typed state is a typed state.
@@ -33,8 +34,8 @@ At a share of a commitment (`CommitmentShare.receiveBody_receives`) the ground t
 share's.
 
 SKELETON: real. Owed and not stated here: that the node of the receipt is admitted at the
-commitment's type, which the law takes as a premise; and what a state that counts its handles
-reads as in the theory. Both are parts of the law of a provider's code
+commitment's type, which is what the hearing needs to go on; and what a state that counts its
+handles reads as in the theory. Both are parts of the law of a provider's code
 (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
@@ -226,7 +227,6 @@ theorem stored_written (commitments : El I.carrier (commitmentsG comG handles))
 
 variable (environment : Environment I) (naturals indices : List Nat) (com : Ty)
   (evaluated : ∀ naturals families indices, com.eval naturals families indices = comG)
-  (admitted : admits v Core.receive [] [comG] = true)
 
 include evaluated
 
@@ -249,16 +249,15 @@ theorem receiveArm_run (count : Fin handles) (kind : KindDecl) (written : Ty)
     (commitments : El I.carrier (commitmentsG comG handles)) (table : Val I.carrier) :
     (receiveArm com handles count.val kind written table (encode I.carrier _ commitments)
         (.nat count.val)).run I environment naturals indices =
-      perform (receiveAt I comG admitted) >>= fun heard =>
+      hearAt I comG fun heard =>
         pure (.tuple [.tuple [.nat (count.val + 1),
-          encode I.carrier _ (storedAt commitments count.val (heardOf I admitted heard)), table],
+          encode I.carrier _ (storedAt commitments count.val heard), table],
           .handle kind.key [] [] count.val]) := by
   unfold receiveArm
-  rw [Code.run_op, performAt_receive environment naturals indices com comG (evaluated _ _ _)
-    admitted]
-  simp only [bind_assoc, pure_bind]
-  refine bind_congr fun heard => ?_
-  rw [Code.run_compute]
+  rw [Code.run_op, performAt_receive environment naturals indices com comG (evaluated _ _ _),
+    hearAt_bind]
+  refine congrArg (hearAt I comG) (funext fun heard => ?_)
+  rw [pure_bind, Code.run_compute]
   simp only [Expression.value, orEnd, pure_bind]
   rw [Code.run_each environment naturals _
     (fun position => orEnd ((Expression.function Core.sequenceGet.key
@@ -271,7 +270,7 @@ theorem receiveArm_run (count : Fin handles) (kind : KindDecl) (written : Ty)
           have := (List.mem_filter.mp inside).1
           simpa using this)]
   simp only [pure_bind, Code.run_compute, Code.run_ret, Expression.value, orEnd, List.mapM_nil,
-    stored_written commitments count (heardOf I admitted heard), strict_literal]
+    stored_written commitments count heard, strict_literal]
   rfl
 
 omit evaluated in
@@ -291,21 +290,20 @@ theorem receiveCode_run (opening : Ty) (kind : KindDecl)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
     (receiveCode com opening handles openings kind (encode I.carrier _ state)).run I environment
         naturals indices =
-      perform (receiveAt I comG admitted) >>= fun heard =>
-        received kind.key state (heardOf I admitted heard) := by
+      hearAt I comG fun heard => received kind.key state heard := by
   unfold receiveCode received
   simp only [Code.run_ret, Code.run_compute, Code.run_natural, Expression.value, projectAt,
     inScope, orEnd, pure_bind, bind_pure, List.getElem?_cons_zero, List.getElem?_cons_succ,
     encode_tuple, encodeAll_cons, encode_nat, Code.runArm_generated]
   by_cases below : natOf (firstOf (itemsOf state)) < handles
   · simp only [List.getElem?_range below, below, ↓reduceIte]
-    exact receiveArm_run environment naturals indices com evaluated admitted
+    exact receiveArm_run environment naturals indices com evaluated
       ⟨natOf (firstOf (itemsOf state)), below⟩ kind _ _ _
   · have outside : (List.range handles)[natOf (firstOf (itemsOf state))]? = none :=
       List.getElem?_eq_none (by simpa using below)
     simp only [outside, below, ↓reduceIte, receivePast, Code.run_op,
-      performAt_receive environment naturals indices com comG (evaluated _ _ _) admitted,
-      bind_assoc, pure_bind, rejected_run]
+      performAt_receive environment naturals indices com comG (evaluated _ _ _), hearAt_bind,
+      pure_bind, rejected_run]
 
 /-- **The interpreter at the receipt's body, at a typed state, hears a commitment and gives what
 a receipt gives of it.** -/
@@ -313,10 +311,9 @@ theorem receiveBody_receives (opening : Ty) (kind : KindDecl)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
     evalBody I environment naturals (receiveBody com opening handles openings kind) indices
         [encode I.carrier _ state] =
-      perform (receiveAt I comG admitted) >>= fun heard =>
-        received kind.key state (heardOf I admitted heard) :=
+      hearAt I comG fun heard => received kind.key state heard :=
   (receiveBody_run I environment naturals indices com opening handles openings kind _).trans
-    (receiveCode_run environment naturals indices com evaluated admitted opening kind state)
+    (receiveCode_run environment naturals indices com evaluated opening kind state)
 
 end Law
 
@@ -336,16 +333,14 @@ over the commitment's code, at a typed state, hears a commitment of the share's 
 gives what a receipt gives of it. -/
 theorem CommitmentShare.receiveBody_receives (share : CommitmentShare a code C label)
     (environment : Environment a.library.interpretation) (naturals indices : List Nat)
-    (admitted : admits v Core.receive [] [share.comG] = true) (handles openings : Nat)
-    (kind : KindDecl)
+    (handles openings : Nat) (kind : KindDecl)
     (state : El a.library.interpretation.carrier
       (stateG share.comG share.itemG share.more handles openings)) :
     evalBody a.library.interpretation environment naturals
         (receiveBody code.com code.opening handles openings kind) indices
         [encode a.library.interpretation.carrier _ state] =
-      perform (receiveAt a.library.interpretation share.comG admitted) >>= fun heard =>
-        received kind.key state (heardOf a.library.interpretation admitted heard) :=
-  Provider.receiveBody_receives environment naturals indices code.com share.com_eval admitted
+      hearAt a.library.interpretation share.comG fun heard => received kind.key state heard :=
+  Provider.receiveBody_receives environment naturals indices code.com share.com_eval
     code.opening kind state
 
 end Share

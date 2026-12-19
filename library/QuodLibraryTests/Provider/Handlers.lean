@@ -60,9 +60,9 @@ example {α : Type}
     (installed : evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok handler)
     (program : Process L α) (state : State) :
     Prod.map id (encode L.carrier _) <$>
-        (simulateQ (typedReceipt admitted pair.key) program).run state =
+        (simulateQ (typedReceipt (comG := digestType 1) pair.key) program).run state =
       (simulateQ (underPackage L handler) program).run (encode L.carrier _ state) :=
-  (receiptSimulates _ (digest 1) (digest_eval 1) admitted [] [] [] pair _ installed).run
+  (receiptSimulates _ (digest 1) (digest_eval 1) [] [] [] pair _ installed).run
     program state
 
 -- From the value that the hearing starts from, it is the run from the state of no handle.
@@ -74,8 +74,8 @@ example {α : Type}
         (.tuple [.nat 0, .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])],
           .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])]]) =
       Prod.map id (encode L.carrier _) <$>
-        (simulateQ (typedReceipt admitted pair.key) program).run started :=
-  receipt_fromStart _ (digest 1) (digest_eval 1) admitted [] [] [] pair _ installed program
+        (simulateQ (typedReceipt pair.key) program).run started :=
+  receipt_fromStart _ (digest 1) (digest_eval 1) [] [] [] pair _ installed program
 
 -- Every program under the answers' package, from a typed state written, is the program under
 -- the typed answers at the tree's comparison.
@@ -115,22 +115,20 @@ example (name : Nat) (asked : Fin 2) (answer : Nat) : ∃ reply,
   vectorQuery_reads (vectorShape pairShaped) pairDeclared rfl (queryNode name asked) rfl answer
 
 -- The typed receipt at the node, from no handle: the handle 0 and the state after the receipt.
-example : (typedReceipt admitted pair.key (.inl receiveNode)).run started =
-    perform (receiveAt L (digestType 1) admitted) >>= fun heard =>
-      pure (⟨0⟩, stateReceived started (heardOf L admitted heard)) := rfl
+example : (typedReceipt pair.key (.inl receiveNode)).run started =
+    hearAt L (digestType 1) fun heard => pure (⟨0⟩, stateReceived started heard) := rfl
 
 -- After one receipt: the handle 1.
-example : (typedReceipt admitted pair.key (.inl receiveNode)).run afterOne =
-    perform (receiveAt L (digestType 1) admitted) >>= fun heard =>
-      pure (⟨1⟩, stateReceived afterOne (heardOf L admitted heard)) := rfl
+example : (typedReceipt pair.key (.inl receiveNode)).run afterOne =
+    hearAt L (digestType 1) fun heard => pure (⟨1⟩, stateReceived afterOne heard) := rfl
 
 -- After two: the root is heard and the receipt rejects.
-example : (typedReceipt admitted pair.key (.inl receiveNode)).run afterTwo =
-    perform (receiveAt L (digestType 1) admitted) >>= fun _ => exit .reject := rfl
+example : (typedReceipt pair.key (.inl receiveNode)).run afterTwo =
+    hearAt L (digestType 1) fun _ => exit .reject := rfl
 
 -- The control: the typed receipt passes the pair's query on, with the state as it was.
 example (state : State) :
-    (typedReceipt admitted pair.key (.inl (queryNode 0 0))).run state =
+    (typedReceipt (comG := digestType 1) pair.key (.inl (queryNode 0 0))).run state =
       (·, state) <$> perform (queryNode 0 0) := rfl
 
 -- The typed answers at the query's node: through the second handle at the position 0, the
@@ -178,9 +176,9 @@ example
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
     (installed : packageMeaning L
       (receiptOf pairCode (Deployment.codeVocabulary decision) 1 2 pair) [] [] = .ok handler) :
-    Simulates (underPackage L handler) (typedReceipt shareAdmitted pair.key)
+    Simulates (underPackage L handler) (typedReceipt (comG := pairShare.comG) pair.key)
       (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
-  pairShare.receiptSimulates shareAdmitted _ 1 2 pair installed
+  pairShare.receiptSimulates _ 1 2 pair installed
 
 example
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
