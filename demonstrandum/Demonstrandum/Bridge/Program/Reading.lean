@@ -225,6 +225,15 @@ variable {I} in
   rw [hearingOfBy_bind]
   rfl
 
+variable {I} in
+/-- The hearing of a process with its value through a function is the hearing of the process,
+its value through the function. -/
+theorem hearingOfBy_map {Message α β : Type} (read : Reader I Message) (change : α → β)
+    (process : Process I α) :
+    hearingOfBy I read (change <$> process) = (hearingOfBy I read process).map change := by
+  rw [map_eq_bind_pure_comp, hearingOfBy_bind, Hearing.map_eq_bind]
+  rfl
+
 /-- The decision at one node, given the decision after each reply: a query of a kind asks the
 position at the label and the name of its handle; any other operation, or an answer that does
 not read, is a failure. -/

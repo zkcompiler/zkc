@@ -31,7 +31,9 @@ one kind of value and is proved once:
 * an operation whose node is read off the values is that node, performed
   (`performAt_known`), and the operation that hears a value of a type is the hearing at the
   ground type: the node performed where it is admitted there, and a fault where it is not
-  (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`);
+  (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`); as many hearings at one ground
+  type as a list has items are the hearing of that many values, written in order
+  (`hearVector`, `mapM_hearAt`);
 * steps that each give a value give the values in order (`mapM_pure_of_mem`);
 * **a loop whose every round is a typed step at the round's item of a list is the rounds of
   the step over the list** (`Code.run_loop`, `roundsOver`), over any sequences whose items at
@@ -565,6 +567,46 @@ theorem performAt_receive (indices : List Nat) (type : Ty) (ground : GroundTy)
     simp only [List.mapM_nil, List.map_cons, List.map_nil, evaluated]
     unfold Operation.ofValues
     simp only [found, pure, Except.pure, Except.bind, admitted, Bool.false_eq_true, ↓reduceDIte]
+
+variable (I) in
+/-- **To hear as many values of a ground type as a count**, in order: the values by their
+place. -/
+@[expose] def hearVector (ground : GroundTy) :
+    (count : Nat) → Process I (Fin count → El I.carrier ground)
+  | 0 => pure fun place => place.elim0
+  | count + 1 => hearAt I ground fun first =>
+      (fun rest => (Fin.cases first rest : Fin (count + 1) → El I.carrier ground)) <$>
+        hearVector ground count
+
+omit environment naturals in
+/-- As many hearings at a ground type as a list has items, each giving what it hears written,
+are the hearing of that many values, written in order. -/
+theorem mapM_hearAt_length {ι : Type} (ground : GroundTy) : ∀ items : List ι,
+    items.mapM (fun _ => hearAt I ground fun heard => pure (encode I.carrier ground heard)) =
+      (fun vector : Fin items.length → El I.carrier ground =>
+        List.ofFn fun place => encode I.carrier ground (vector place)) <$>
+        hearVector I ground items.length
+  | [] => by
+    simp only [List.mapM_nil, List.length_nil, hearVector, map_pure, List.ofFn_zero]
+  | first :: rest => by
+    rw [List.mapM_cons, List.length_cons, hearVector, hearAt_bind, map_hearAt]
+    refine congrArg (hearAt I ground) (funext fun heard => ?_)
+    rw [pure_bind, mapM_hearAt_length ground rest]
+    simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp]
+    refine bind_congr fun vector => ?_
+    simp only [List.ofFn_succ, Fin.cases_zero, Fin.cases_succ]
+
+omit environment naturals in
+/-- **As many hearings at a ground type as a count**, over a list of that length, each giving
+what it hears written, are the hearing of that many values, written in order. -/
+theorem mapM_hearAt {ι : Type} (ground : GroundTy) (count : Nat) (items : List ι)
+    (long : items.length = count) :
+    items.mapM (fun _ => hearAt I ground fun heard => pure (encode I.carrier ground heard)) =
+      (fun vector : Fin count → El I.carrier ground =>
+        List.ofFn fun place => encode I.carrier ground (vector place)) <$>
+        hearVector I ground count := by
+  subst long
+  exact mapM_hearAt_length ground items
 
 end Operation
 

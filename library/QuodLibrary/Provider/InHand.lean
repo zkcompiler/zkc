@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Provider.Compiled
+public import QuodLibrary.Provider.Hearing
 public import QuodLibrary.Provider.Line
 public import QuodLibrary.Provider.Verdict
 
@@ -21,6 +22,13 @@ and a claim of the stage's; nothing is asked of the hearer or the decision. The 
 (`inHandLine`) and the environment of the verifier in hand (`inHandEnvironment`) are named for
 the statement.
 
+**What the check gives** (`providerInHand_checked`): the check of the verifier in hand descends
+to its parts, so that the interpretation's vocabulary holds the vocabulary of the decision's
+code, and the hearing under the receipt and the decision under the answers are checked. A
+checked hearing under the receipt asks only `receive` and `coin` (`hearingUnder_only`), and
+where either is checked the interpretation's vocabulary holds the provider's
+(`receiptOf_held`, `answersOf_held`), so that the receipt and the answers are installed.
+
 **At what the hearing gave** (`CommitmentShare.decided_checked`), a transcript with a typed
 state written, the decision under the answers and the code that follows it are the stage's
 decision with its queries answered from the state, and then the walk of the checks of the
@@ -30,14 +38,25 @@ state.
 hash and whose library supplies the line's unit, the run of the verifier in hand in the model's
 world accepts as the hearing under the receipt replayed over the chunks of the proof at the
 line's random function, and then the decision under the answers and the code that follows it,
-run in the model's world from the caches that the replay leaves. It takes that the hearing
-under the receipt asks only `receive` and `coin`.
+run in the model's world from the caches that the replay leaves. It takes that the verifier in
+hand is checked.
 
-SKELETON: real. Owed and not stated here: that the hearing under the receipt asks only
-`receive` and `coin` and gives a transcript with a typed state written, from the hearer's
-check; what the answers at that state and the walk of its checks read as in the theory; and
-that the interpretation's vocabulary holds the vocabulary of the decision's code, from the
-check of the verifier in hand. Each is a part of the law of a provider's code
+**On typed states** (`CommitmentShare.inHand_accepts`), at a share of a commitment: the
+hearing replayed is the hearing on typed states (`typedHearing`), the stage's hearer under the
+typed receipt and then the openings of the handles made; and at the transcript and the filled
+state that the replay gives, what runs in the model's world is the stage's decision with its
+queries answered from the state and then the theory's check of each opening of each handle
+made. The hearing of code is the typed hearing with its value written
+(`CommitmentShare.hearing_meaning`), a hearing with its value through a function is replayed as
+the hearing, and the decision and the checks at a state written are the typed ones. Its
+premises are among those of the law of a provider's code: a valid table whose first service is
+the line's hash, a share at a kind of fixed vectors, a checked verifier in hand, and naturals
+and a claim of the stage's.
+
+SKELETON: real. Owed and not stated here: that the handles of the transcript that the typed
+hearing gives name handles below the count of the state, from the hearer's check; and what the
+typed hearing, the answers at the filled state and the walk of its checks read as in the
+theory. Each is a part of the law of a provider's code
 (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
@@ -168,6 +187,74 @@ theorem providerInHand_process (install : LineInstallation I lineWidth lineCapac
 
 end InHand
 
+/-! ## What the check of the verifier in hand gives -/
+
+section Descent
+
+variable {v : Vocabulary} (code : CommitmentCode) {lineWidth lineCapacity : Nat}
+
+/-- **The check of the verifier in hand descends to its parts**: the interpretation's
+vocabulary holds the description's, and the hearing under the receipt and the decision under
+the answers, which the line's reader is given, are checked. -/
+theorem providerInHand_checked (purpose : List UInt8) (profile handles openings : Nat)
+    (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl)
+    (item : Ty) (length : Nat) (verify : Resolved)
+    (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
+      signature hearer decision kind item length = some verify)
+    (checked : verify.checked v = true) :
+    v.holds (Deployment.codeVocabulary decision) = true ∧
+      (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
+        (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
+        openings).checked v = true ∧
+      (decidingUnder code (Deployment.codeVocabulary decision) signature decision
+        (answersOf code (Deployment.codeVocabulary decision) handles openings kind item length)
+        handles openings).checked v = true := by
+  rw [providerInHand_root] at built
+  obtain rfl := Option.some.inj built
+  simp only [Resolved.checked, checkedAll, lineInstance, Bool.and_eq_true] at checked
+  obtain ⟨⟨⟨⟨held, -⟩, -⟩, ⟨⟨-, ⟨hearing, deciding, -⟩⟩, -⟩, -⟩, -⟩ := checked
+  exact ⟨held, hearing, deciding⟩
+
+variable {I : Interpretation v}
+
+/-- The hearing under a receipt, checked, asks only to draw and to hear, as its interface
+says. -/
+theorem hearingUnder_only (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (hearer : Resolved) (receipt : ResolvedPackage) (handles openings : Nat)
+    (checked : (hearingUnder code vocabulary signature hearer receipt handles
+      openings).checked v = true) (naturals : List Nat) (arguments : List (Val I.carrier)) :
+    Effects.Only [Core.coin.key, Core.receive.key]
+      (meaning I (hearingUnder code vocabulary signature hearer receipt handles openings)
+        naturals arguments) :=
+  Effects.of_checked I false _ checked naturals arguments
+
+/-- Where the hearing under the provider's receipt is checked, the interpretation's vocabulary
+holds the provider's, so that the receipt is installed (`receiptOf_installed`). -/
+theorem receiptOf_held (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (hearer : Resolved) (handles openings : Nat) (kind : KindDecl)
+    (checked : (hearingUnder code vocabulary signature hearer
+      (receiptOf code vocabulary handles openings kind) handles openings).checked v = true) :
+    v.holds (providerVocabulary vocabulary.types code.vocabulary.functions
+      code.vocabulary.operations kind) = true := by
+  simp only [hearingUnder, receiptOf, Resolved.checked, ResolvedPackage.checked,
+    checkedPackages, Bool.and_eq_true] at checked
+  exact checked.2.1.1.1.1.1
+
+/-- Where the decision under the provider's answers is checked, the interpretation's
+vocabulary holds the provider's, so that the answers are installed (`answersOf_installed`). -/
+theorem answersOf_held (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (decision : Resolved) (handles openings : Nat) (kind : KindDecl) (item : Ty) (length : Nat)
+    (checked : (decidingUnder code vocabulary signature decision
+      (answersOf code vocabulary handles openings kind item length) handles
+      openings).checked v = true) :
+    v.holds (providerVocabulary vocabulary.types code.vocabulary.functions
+      code.vocabulary.operations kind) = true := by
+  simp only [decidingUnder, answersOf, Resolved.checked, ResolvedPackage.checked,
+    checkedPackages, Bool.and_eq_true] at checked
+  exact checked.2.1.1.1.1.1
+
+end Descent
+
 /-! ## At what the hearing gave -/
 
 section Share
@@ -233,7 +320,8 @@ the receipt is replayed over the chunks at the random function of the line, from
 cache; no transcript is no acceptance; and at what the hearing gave, the decision under the
 answers and the code that follows it run in the model's world, from the first cache as the
 replay leaves it and the second cache as it was. From the equation of the verifier in hand
-(`providerInHand_process`) and the line's acceptance at such a table (`tableLine_accepts`). -/
+(`providerInHand_process`) and the line's acceptance at such a table (`tableLine_accepts`); the
+verifier in hand is checked, which gives what both take (`providerInHand_checked`). -/
 theorem providerInHand_accepts
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D)
     (valid : a.assembly.valid = true)
@@ -248,15 +336,10 @@ theorem providerInHand_accepts
     (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (held : v.holds (Deployment.codeVocabulary decision) = true) (naturals : List Nat)
+    (checked : verify.checked v = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : claim = signature.claim.eval naturals [] [])
     (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
-    (only : Effects.Only [Core.coin.key, Core.receive.key]
-      (meaning a.model.interpretation
-        (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
-          (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
-          openings) naturals [encode a.model.interpretation.carrier claim submitted.2.1]))
     (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
     (hashCache : (A →ₒ D).QueryCache) :
     (accepts <$> a.model.runs verify naturals
@@ -299,13 +382,130 @@ theorem providerInHand_accepts
   simp only [ProviderTable.assembly, Assembly.valid, Bool.and_eq_true] at owned
   have install : LineInstallation a.model.interpretation lineWidth lineCapacity :=
     LineInstallation.ofLibrary a.library owned.1.1 lineFound lineSupplied
+  obtain ⟨held, hearing, -⟩ := providerInHand_checked code purpose profile handles openings
+    signature hearer decision kind item length verify built checked
   unfold Model.runs
   rw [providerInHand_process code install purpose profile handles openings signature hearer
     decision kind item length verify built held naturals counted claim typed submitted]
-  exact tableLine_accepts a valid lineFound lineServed profile _ _ _ _ _ only _ lineCache
-    hashCache
+  exact tableLine_accepts a valid lineFound lineServed profile _ _ _ _ _
+    (hearingUnder_only code _ signature hearer _ handles openings hearing naturals _) _
+    lineCache hashCache
 
 end Table
+
+/-! ## The acceptance on typed states -/
+
+section Typed
+
+variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
+  [DecidableEq D] [SampleableType D]
+  {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D}
+  {code : CommitmentCode} {Payload : OracleLabel → Type}
+  {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
+    (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
+
+/-- **The acceptance of the verifier in hand, on typed states**, at a share of a commitment
+and a table of two services. For a tag, a claim and the bytes of a proof and every pair of
+caches, the run of a checked verifier in hand in the model's world accepts as follows: bytes
+that are no chunks are no acceptance; the hearing on typed states, the stage's hearer under the
+typed receipt and then the openings of the handles made, is replayed over the chunks at the
+random function of the line, from the first cache; no transcript is no acceptance; and at the
+transcript and the filled state that the replay gives, the stage's decision runs with its
+queries answered from the state, and then the theory's check of each opening of each handle
+made, in the model's world, from the first cache as the replay leaves it and the second cache
+as it was. No value of code is left between the hearing and the decision: the state that the
+checks walk and the answers read is the one that the hearing filled. -/
+theorem CommitmentShare.inHand_accepts {kind : KindDecl}
+    (share : CommitmentShare a code C label)
+    (valid : a.assembly.valid = true)
+    (lineFound : v.operationInScope? (hash lineWidth lineCapacity).key =
+      some (hash lineWidth lineCapacity))
+    (lineServed : a.lineService = Ideal.Recipe.oracle a.lineName a.lineCharge
+      [port lineWidth lineCapacity] (linePort a.library.interpretation lineFound))
+    (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
+      a.library.units)
+    (purpose : List UInt8) (profile handles openings : Nat) (signature : DescriptionSignature)
+    (hearer decision : Resolved) (item : Ty) (length : Nat)
+    (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
+    (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
+      signature hearer decision kind item length = some verify)
+    (checked : verify.checked v = true) (naturals : List Nat)
+    (counted : naturals.length = signature.naturals) (claim : GroundTy)
+    (typed : claim = signature.claim.eval naturals [] [])
+    (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
+    (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
+    (hashCache : (A →ₒ D).QueryCache) :
+    (accepts <$> a.model.runs verify naturals
+        (encodeAll a.model.interpretation.carrier _ submitted)).run'
+        (a.state lineCache hashCache) =
+      match chunkFrames.parse submitted.2.2.1.data.toList with
+      | none => pure false
+      | some heard =>
+        (replay (lineDraw a.model.interpretation lineWidth lineCapacity)
+          (fun before => (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth
+            lineCapacity).randomOracle
+            ⟨(addressCell (providerRoot code purpose profile lineWidth lineCapacity handles
+              openings signature hearer decision kind item length).data.toList
+              (lineInput a.model.interpretation profile naturals claim submitted.1
+                submitted.2.1) before).toArray⟩)
+          (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
+            (typedHearing (comG := share.comG) (itemG := share.itemG) (more := share.more)
+              (handles := handles) (openings := openings) kind.key
+              (meaning a.model.interpretation hearer naturals
+                [encode a.model.interpretation.carrier claim submitted.2.1]))) [] heard).run
+          lineCache >>=
+          fun answer =>
+            match answer.1 with
+            | none => pure false
+            | some read =>
+              (accepts <$> Execution.run a.model.services
+                (simulateQ (answersAt share.agree kind.key read.2.2.val)
+                    (meaning a.model.interpretation decision naturals
+                      [encode a.model.interpretation.carrier claim submitted.2.1,
+                        read.2.1]) >>= fun out =>
+                  stateChecks share.checks read.2.2.val >>= fun _ => pure out)).run'
+                (a.state answer.2 hashCache) := by
+  obtain ⟨held, hearing, deciding⟩ := providerInHand_checked code purpose profile handles
+    openings signature hearer decision kind item length verify built checked
+  obtain ⟨receipt, received⟩ := receiptOf_installed a.library.interpretation code
+    (Deployment.codeVocabulary decision) handles openings kind
+    (receiptOf_held code _ signature hearer handles openings kind hearing)
+  obtain ⟨answers, answered⟩ := answersOf_installed a.library.interpretation code
+    (Deployment.codeVocabulary decision) handles openings kind item length
+    (answersOf_held code _ signature decision handles openings kind item length deciding)
+  refine (providerInHand_accepts code a valid lineFound lineServed lineSupplied purpose profile
+    handles openings signature hearer decision kind item length verify built checked naturals
+    counted claim typed submitted lineCache hashCache).trans ?_
+  cases chunkFrames.parse submitted.2.2.1.data.toList with
+  | none => rfl
+  | some heard =>
+    have heardAs : hearingOfBy a.model.interpretation
+        (chunkReader a.model.interpretation profile)
+        (meaning a.model.interpretation
+          (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
+            (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
+            openings) naturals [encode a.model.interpretation.carrier claim submitted.2.1]) =
+        (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
+          (typedHearing (comG := share.comG) (itemG := share.itemG) (more := share.more)
+            (handles := handles) (openings := openings) kind.key
+            (meaning a.model.interpretation hearer naturals
+              [encode a.model.interpretation.carrier claim submitted.2.1]))).map
+          heardWritten :=
+      (congrArg (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile))
+        (share.hearing_meaning (Deployment.codeVocabulary decision) signature hearer handles
+          openings held naturals counted received _)).trans (hearingOfBy_map _ _ _)
+    dsimp only
+    rw [heardAs, replay_map, StateT.run_map, bind_map_left]
+    refine bind_congr fun answer => ?_
+    rcases answer with ⟨_ | read, cache⟩
+    · rfl
+    · dsimp only [Option.map_some]
+      exact congrArg (fun run => (accepts <$> Execution.run a.model.services run).run'
+        (a.state cache hashCache))
+        (share.decided_checked (Deployment.codeVocabulary decision) signature decision handles
+          openings item length shaped held naturals counted answered _ _ read.2.1 read.2.2.val)
+
+end Typed
 
 end
 

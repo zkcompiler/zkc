@@ -16,6 +16,7 @@ import QuodLibrary.Provider.Answers
 import QuodLibrary.Provider.Checks
 import QuodLibrary.Provider.Datum
 import QuodLibrary.Provider.Handlers
+import QuodLibrary.Provider.Hearing
 import QuodLibrary.Provider.InHand
 import QuodLibrary.Provider.Line
 import QuodLibrary.Provider.Receipt
