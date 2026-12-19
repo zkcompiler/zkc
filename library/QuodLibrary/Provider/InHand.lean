@@ -68,11 +68,18 @@ of wire messages of the hearing under the receipt is the named hearing over chun
 value read back at the share's readers (`readBack`). Both sides of the law's comparison
 therefore replay one hearing, the named one, and differ in what follows a value of it.
 
-SKELETON: real. Owed and not stated here: that, at a value of the named hearing, the stage's
-decision with its queries answered from the state and the walk of the state's checks accept at
-most as the theory's check and the compiled decision at the value read back; and that the
-hearing of wire messages reads the compiled hearing by position. Each is a part of the law of
-a provider's code (`QuodLibrary.Provider.providerCodeLaw`).
+**The comparison from the comparison at each value** (`CommitmentShare.inHand_reads`): both
+sides of the law's comparison parse the proof's bytes as the same chunks and replay the named
+hearing at the same cells of the line, so the verifier accepts at most as often as the compiled
+interaction is accepted where, at every value of the named hearing and every cache of the line
+that the replay may leave, the stage's decision with its queries answered from the state and
+then the walk of the state's checks accept at most as often as the compiled verdict at the
+value read back. That comparison at a value is `CommitmentShare.compared` in
+`QuodLibrary.Provider.Compared`.
+
+SKELETON: real. Owed and not stated here: that the hearing of wire messages reads the compiled
+hearing by position, a part of the law of a provider's code
+(`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider

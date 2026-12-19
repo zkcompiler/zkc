@@ -30,12 +30,12 @@ queries asked as the unit's operation, and the second slot is the meaning of the
 check, which is what the verifier in hand and the verdict after the hearing fill it with
 (`checkSlot`).
 
-SKELETON: real. Owed and not stated here: what the walk reads as in the theory. The theory's
+SKELETON: real. What the walk reads as in the theory is stated at a filled state
+(`CommitmentShare.stateChecks_asProcess` in `QuodLibrary.Provider.StateAsTheory`). The theory's
 check walks the handles made and fails before any query where the openings are not as many as
 the handles; the walk here passes over the slots not made and rejects at a handle made with no
 openings when it reaches it. The two are one where the state holds openings exactly at the
-handles made, which is a part of the law of a provider's code
-(`QuodLibrary.Provider.providerCodeLaw`).
+handles made.
 -/
 
 namespace QuodLibrary.Provider
