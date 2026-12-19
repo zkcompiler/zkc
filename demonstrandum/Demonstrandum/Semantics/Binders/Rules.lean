@@ -25,7 +25,9 @@ one kind of value and is proved once:
 * the core's read of a typed sequence of one type of item at a static position is its item
   (`apply_sequenceGet`);
 * an operation whose node is read off the values is that node, performed
-  (`performAt_known`);
+  (`performAt_known`), and the operation that hears a value of a type is its node at the ground
+  type, heard at that type (`receiveAt`, `heardOf`, `performAt_receive`);
+* steps that each give a value give the values in order (`mapM_pure_of_mem`);
 * **a loop over one typed sequence whose every round is a typed step is the rounds of the step
   over the items** (`Code.run_loop_over`, `roundsOver`): a law of a loop is then an induction
   over a list, and reads neither the interpreter's rounds nor a position.
@@ -53,6 +55,18 @@ theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α)
 
 theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
     (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
+
+/-- Steps over a list that each give a value give the values in order. -/
+theorem mapM_pure_of_mem {m : Type → Type} [Monad m] [LawfulMonad m] {α β : Type}
+    (step : α → m β) (value : α → β) :
+    ∀ list : List α, (∀ item ∈ list, step item = pure (value item)) →
+      list.mapM step = pure (list.map value)
+  | [], _ => by simp
+  | first :: rest, known => by
+    simp only [List.mapM_cons, known first List.mem_cons_self, pure_bind,
+      mapM_pure_of_mem step value rest fun item inside =>
+        known item (List.mem_cons_of_mem _ inside),
+      List.map_cons]
 
 /-! ## Values written from typed values
 
@@ -144,6 +158,10 @@ theorem strict_index (naturals indices : List Nat) (position value : Nat)
     (found : indices[position]? = some value) :
     strict naturals indices (.index position) = .ok value := by
   simp [strict, NatExpr.eval?, found]
+
+theorem strict_literal (naturals indices : List Nat) (value : Nat) :
+    strict naturals indices (.literal value) = .ok value := by
+  simp [strict, NatExpr.eval?]
 
 /-! ## The format of a value at a family that is a parameter -/
 
@@ -409,6 +427,36 @@ theorem performAt_noStatics (indices : List Nat) (key : OperationKey)
     performAt I environment naturals indices key ⟨[], []⟩ arguments =
       encode I.carrier _ <$> perform operation :=
   performAt_known environment naturals indices key ⟨[], []⟩ arguments [] operation rfl read
+
+variable (I) in
+/-- The operation that hears a value of a ground type. -/
+@[expose] def receiveAt (ground : GroundTy)
+    (admitted : admits v Core.receive [] [ground] = true) : Operation I :=
+  ⟨Core.receive, [], [ground], admitted, ()⟩
+
+variable (I) in
+/-- What that operation hears, at the ground type: its reply's type is the ground type. -/
+@[expose] def heardOf {ground : GroundTy} (admitted : admits v Core.receive [] [ground] = true)
+    (heard : El I.carrier (receiveAt I ground admitted).reply) : El I.carrier ground := heard
+
+/-- **The operation that hears a value of a type is its node at the type's ground type**, and
+its value is what the node hears, written at the ground type. -/
+theorem performAt_receive (indices : List Nat) (type : Ty) (ground : GroundTy)
+    (evaluated : type.eval naturals environment.families indices = ground)
+    (admitted : admits v Core.receive [] [ground] = true) :
+    performAt I environment naturals indices Core.receive.key ⟨[], [type]⟩ [] =
+      perform (receiveAt I ground admitted) >>= fun heard =>
+        pure (encode I.carrier ground (heardOf I admitted heard)) := by
+  have found : v.operationInScope? Core.receive.key = some Core.receive := by
+    have parts := admitted
+    simp only [admits, Bool.and_eq_true, beq_iff_eq] at parts
+    exact parts.1.1.1
+  refine (performAt_known environment naturals indices _ _ _ [] (receiveAt I ground admitted)
+    rfl ?_).trans (map_eq_bind_pure_comp _ _ _)
+  simp only [List.map_cons, List.map_nil, evaluated]
+  unfold Operation.ofValues
+  simp only [found, admitted, ↓reduceDIte]
+  rfl
 
 end Operation
 
