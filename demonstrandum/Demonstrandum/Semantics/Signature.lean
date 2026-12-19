@@ -125,6 +125,14 @@ value of the empty type reaches it. -/
   simp only [exit, bind_assoc]
   exact congrArg _ (funext fun impossible => nomatch impossible)
 
+/-- An exit gives no value. -/
+theorem support_exit {I : Interpretation vocabulary} (which : Ending) {α : Type} :
+    support (exit which : Process I α) = ∅ := by
+  ext value
+  simp only [exit, mem_support_bind_iff, Set.mem_empty_iff_false, iff_false]
+  rintro ⟨impossible, -, -⟩
+  exact nomatch impossible
+
 /-- A process that stands at an exit is that exit: what its node says would follow is of no
 value of the empty type. -/
 theorem eq_exit_of_exitAt {I : Interpretation vocabulary} {α : Type} {process : Process I α}

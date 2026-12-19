@@ -160,30 +160,28 @@ end
 
 mutual
 
-/-- A value whose handles are issued in a table names only handles below the table's length. -/
-theorem namesBelow_of_issued {carrier : Carriers} {Handle : OracleLabel → Type}
-    (table : Handles OracleLabel Handle) (start : Nat) :
-    (value : Val carrier) → Provenance.Known (Provenance.Issued start table) value →
-      namesBelow table.length value = true
-  | .handle _ _ _ _, known => by
-    obtain ⟨_, payload, found⟩ := known
-    exact decide_eq_true (List.getElem?_eq_some_iff.mp found).1
+/-- A value whose handles are permitted names only handles below a count, where every permitted
+name is below it. -/
+theorem namesBelow_of_known {carrier : Carriers} {P : OracleLabel → Nat → Prop} (count : Nat)
+    (below : ∀ label name, P label name → name < count) :
+    (value : Val carrier) → Provenance.Known P value → namesBelow count value = true
+  | .handle _ _ _ _, known => decide_eq_true (below _ _ known)
   | .sequence ⟨items⟩, known | .tuple items, known =>
-    allNamesBelow_of_issued table start items known
-  | .inject _ payload, known => namesBelow_of_issued table start payload known
+    allNamesBelow_of_known count below items known
+  | .inject _ payload, known => namesBelow_of_known count below payload known
   | .bool _, _ | .nat _, _ | .bytes _, _ | .primitive _ _, _ => rfl
 termination_by structural value => value
 
-/-- The values of a list whose handles are issued in a table name only handles below the table's
-length. -/
-theorem allNamesBelow_of_issued {carrier : Carriers} {Handle : OracleLabel → Type}
-    (table : Handles OracleLabel Handle) (start : Nat) :
-    (values : List (Val carrier)) → Provenance.Knows (Provenance.Issued start table) values →
-      allNamesBelow table.length values = true
+/-- The values of a list whose handles are permitted name only handles below a count, where
+every permitted name is below it. -/
+theorem allNamesBelow_of_known {carrier : Carriers} {P : OracleLabel → Nat → Prop} (count : Nat)
+    (below : ∀ label name, P label name → name < count) :
+    (values : List (Val carrier)) → Provenance.Knows P values →
+      allNamesBelow count values = true
   | [], _ => rfl
   | value :: rest, known => Bool.and_eq_true_iff.mpr
-      ⟨namesBelow_of_issued table start value known.1,
-        allNamesBelow_of_issued table start rest known.2⟩
+      ⟨namesBelow_of_known count below value known.1,
+        allNamesBelow_of_known count below rest known.2⟩
 termination_by structural values => values
 
 end
@@ -210,7 +208,8 @@ theorem namesOf_recorded {v : Vocabulary} {I : Interpretation v} [DecidableEq (C
   have issued := Provenance.recordedBy (heardChunk_keepsNames I profile) hearerChecked hearerPlain
     (fun allowed => Provenance.plainList allowed _ (by
       simp [Val.anyHoldsHandle, holdsHandle_encode I.carrier claim claimData stated])) reached
-  exact ⟨issued.1, issued.2, namesBelow_of_issued last table.length transcript issued.2⟩
+  exact ⟨issued.1, issued.2, namesBelow_of_known last.length
+    (fun _ _ ⟨_, _, found⟩ => (List.getElem?_eq_some_iff.mp found).1) transcript issued.2⟩
 
 section Back
 

@@ -23,6 +23,11 @@ commitment and then two openings, and gives the handle 0 and the state of that h
 two openings. The control: where the receipt keeps no handle, of a hearer that asks a receipt
 it rejects after the commitment and before any opening is heard.
 
+The names of the transcript (`QuodLibrary.Provider.typedHearing_named`): the hearing of the
+hearer that makes one handle names only handles that its state counts, at every reply. The
+control of the hearer's condition: a hearer that returns a handle that it was never answered
+gives a transcript that names a handle past the count.
+
 At the tree's share the hearing under the receipt of the tree's test, the one that its
 verifier in hand gives the line's reader, is the hearing on typed states of the test's hearer,
 written. The control of the count of naturals: at one natural, where the stage has none, the
@@ -90,9 +95,9 @@ example : (simulateQ (typedReceipt (itemG := .nat) (more := siblings) (handles :
   simp only [hearAt_admitted admitted]
   rfl
 
--- A hearer that makes one handle: the commitment is heard, then two openings, and the hearing
--- gives the handle 0 and the state of that handle with the two openings.
-example :
+/-- A hearer that makes one handle: the commitment is heard, then two openings, and the hearing
+gives the handle 0 and the state of that handle with the two openings. -/
+theorem asking_one :
     typedHearing (comG := digestType 1) (itemG := .nat) (more := siblings) (handles := 2)
         (openings := 2) pair.key (asking 1) =
       hearAt L (digestType 1) fun commitment =>
@@ -106,6 +111,28 @@ example :
   have opens : admits joint Core.receive [] [openedG .nat siblings] = true := by decide +kernel
   simp only [hearAt_admitted admitted, hearAt_admitted opens]
   rfl
+
+-- That hearing names only handles that its state counts, at every reply: the hearer returns the
+-- handle that it was answered, and the hearing asks only to hear in public.
+example : ∀ heard ∈ support (typedHearing (comG := digestType 1) (itemG := .nat)
+    (more := siblings) (handles := 2) (openings := 2) pair.key (asking 1)), Named heard :=
+  typedHearing_named pair.key (asking 1) (fun _ => ⟨True.intro, fun _ known => known⟩) (by
+    rw [asking_one]
+    have admitted : admits joint Core.receive [] [digestType 1] = true := Receipt.admitted
+    have opens : admits joint Core.receive [] [openedG .nat siblings] = true := by decide +kernel
+    simp only [hearAt_admitted admitted, hearAt_admitted opens]
+    exact ⟨.tail _ (.head _), fun _ => ⟨.tail _ (.head _), fun _ =>
+      ⟨.tail _ (.head _), fun _ => True.intro⟩⟩⟩)
+
+-- Control of the hearer's condition: a hearer that returns a handle that it was never answered
+-- gives a transcript that names a handle past the count, which is zero.
+example : ¬ ∀ heard ∈ support (typedHearing (comG := digestType 1) (itemG := .nat)
+    (more := siblings) (handles := 2) (openings := 2) pair.key
+    (pure (.handle pair.key [] [] 0) : Process L (Val L.carrier))), Named heard := fun named =>
+  Bool.false_ne_true (named
+    (.handle pair.key [] [] 0, ⟨stateFilled started fun place => place.elim0,
+      counted_start.filled _⟩)
+    ((mem_support_pure_iff _ _).mpr rfl))
 
 -- Control: where the receipt keeps no handle, a hearer that asks a receipt is rejected after
 -- the commitment, and no opening is heard.

@@ -21,11 +21,16 @@ the line's unit, and the verifier in hand is checked (`inHand_checked`), which g
 library's vocabulary holds the vocabulary of the decision's code and that the hearing under
 the receipt asks only `receive` and `coin`.
 
+The names of the transcript (`heard_named`), the instance of
+`QuodLibrary.Provider.CommitmentShare.inHand_named`: the test's hearer is checked and makes no
+handle, so the hearing on typed states of it names only handles that its state counts, at
+every claim and every reply.
+
 On typed states (`inHand_typed`), the instance of
 `QuodLibrary.Provider.CommitmentShare.inHand_accepts` at the tree's share: the run accepts as
-the hearing on typed states of the test's hearer replayed over the chunks, and then, at the
-transcript and the filled state that the replay gives, the test's decision with its queries
-answered from the state and the checks of the state.
+the named hearing of the test's hearer replayed over the chunks, and then, at the transcript
+and the filled state that the replay gives, the test's decision with its queries answered from
+the state and the checks of the state.
 
 At what the hearing gives, a transcript with a typed state written, the decision under the
 answers and the code that follows it, in the environment of the verifier in hand, are the
@@ -94,6 +99,21 @@ theorem inHand_accepts (submitted : ElAll L.carrier [.bytes, stated, .bytes])
     · dsimp only
       congr 4
 
+/-- The test's hearer is checked. -/
+theorem hearer_checked : hearer.checked joint = true := by decide +kernel
+
+/-- The test's hearer makes no handle itself. -/
+theorem hearer_plain : hearer.makesNoHandle = true := by decide +kernel
+
+/-- **The hearing on typed states of the test's hearer names only handles that its state
+counts**, at every claim and every reply. -/
+theorem heard_named (claim : El L.carrier stated) :
+    ∀ heard ∈ support (typedHearing (comG := pairShare.comG) (itemG := pairShare.itemG)
+      (more := pairShare.more) (handles := 1) (openings := 2) pair.key
+      (meaning L hearer [] [encode L.carrier stated claim])), Named heard :=
+  pairShare.inHand_named [] 0 1 2 stage hearer QuodLibraryTests.Tree.Provider.decision .nat 2
+    inHand inHand_some inHand_checked hearer_checked hearer_plain [] rfl stated rfl claim
+
 /-- **The acceptance of the tree test's verifier in hand, on typed states**, at every tag,
 claim and proof and every pair of caches. -/
 theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
@@ -110,23 +130,23 @@ theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
               QuodLibraryTests.Tree.Provider.decision pair .nat 2).data.toList
               (lineInput L 0 [] stated submitted.1 submitted.2.1) before).toArray⟩)
           (hearingOfBy L (chunkReader L 0)
-            (typedHearing (comG := pairShare.comG) (itemG := pairShare.itemG)
-              (more := pairShare.more) (handles := 1) (openings := 2) pair.key
-              (meaning L hearer [] [encode L.carrier stated submitted.2.1]))) [] heard).run
+            (namedHearing pair.key (meaning L hearer [] [encode L.carrier stated submitted.2.1])
+              (heard_named submitted.2.1))) [] heard).run
           lineCache >>=
           fun answer =>
             match answer.1 with
             | none => pure false
             | some read =>
               (accepts <$> Execution.run lawTable.model.services
-                (simulateQ (answersAt pairShare.agree pair.key read.2.2.val)
+                (simulateQ (answersAt pairShare.agree pair.key read.2.val.2.val)
                     (meaning L QuodLibraryTests.Tree.Provider.decision []
-                      [encode L.carrier stated submitted.2.1, read.2.1]) >>= fun out =>
-                  stateChecks pairShare.checks read.2.2.val >>= fun _ => pure out)).run'
+                      [encode L.carrier stated submitted.2.1, read.2.val.1]) >>= fun out =>
+                  stateChecks pairShare.checks read.2.val.2.val >>= fun _ => pure out)).run'
                 (lawTable.state answer.2 hashCache) := by
   refine (pairShare.inHand_accepts lawTableValid lawHash rfl (List.Mem.head _) [] 0 1 2 stage
     hearer QuodLibraryTests.Tree.Provider.decision .nat 2 pairShaped inHand inHand_some
-    inHand_checked [] rfl stated rfl submitted lineCache hashCache).trans ?_
+    inHand_checked [] rfl stated rfl submitted (heard_named submitted.2.1) lineCache
+    hashCache).trans ?_
   -- The two statements differ by the test's name of the library.
   cases chunkFrames.parse submitted.2.2.1.data.toList with
   | none => rfl

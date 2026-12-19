@@ -1,7 +1,10 @@
 module
 
+public import QuodLibrary.Provider.Compiled
 public import QuodLibrary.Provider.Handlers
 public import QuodLibrary.Provider.Wrapper
+public import Demonstrandum.Bridge.Line.LineReader
+public import Demonstrandum.Bridge.World.Safety
 
 /-!
 # The hearing under the receipt, on typed states
@@ -38,9 +41,21 @@ hearing under the receipt (`hearingUnder`), which the verifier in hand gives the
 as its hearing: where the interpretation's vocabulary holds the description's, the naturals are
 as many as the description's, and the receipt is installed.
 
-SKELETON: real. Owed and not stated here: that the handles of the transcript name handles
-below the count, which is a fact of the stage's hearer and not of this code; and what a filled
-state reads as in the theory. Each is a part of the law of a provider's code
+**The names of the transcript** (`typedHearing_named`). Every handle of the transcript that the
+typed hearing gives names a handle below the count of the state that it gives with it
+(`Named`), at every reply: where the hearer, at every bound, asks and returns only names below
+the bound if it is answered only names below it, and the typed hearing asks nothing but to draw
+and to hear in public. The receipt replies the handle that the count names and then counts one
+more, and what is drawn or heard in public is of data, which holds no handle
+(`typedReceipt_step`); so by induction on the hearer, with the bound free, the transcript at
+each end holds only names below the count there (`receipt_known`). The first condition is that
+of a checked hearer that makes no handle, and the second is what the check of the hearing
+under the receipt gives. **The named hearing** (`namedHearing`) is the typed hearing with that
+fact beside each value that it gives, and the typed hearing is its values
+(`namedHearing_val`), so that what replays one replays the other.
+
+SKELETON: real. Owed and not stated here: what a transcript with a filled state that names
+only its handles reads as in the theory, which is a part of the law of a provider's code
 (`QuodLibrary.Provider.providerCodeLaw`).
 -/
 
@@ -286,6 +301,148 @@ theorem providerHearingCode_run (com opening : Ty)
   rfl
 
 end Hearing
+
+/-! ## The names of the transcript -/
+
+section Names
+
+variable {v : Vocabulary} {I : Interpretation v} {comG itemG : GroundTy} {more : List GroundTy}
+  {handles openings : Nat}
+
+/-- A name below a bound, at every label. -/
+@[expose] def NameBelow (bound : Nat) : OracleLabel → Nat → Prop := fun _ name => name < bound
+
+/-- **A step of the typed receipt keeps the names below the count.** At every reply, the state
+after an operation counts at least what it counted, and the answer holds only names below
+every bound from the count after: the kind's receipt answers the handle that the count names
+and counts one more, and every other operation, where the step asks nothing but to draw and to
+hear in public, answers a value of data and keeps the state. -/
+theorem typedReceipt_step (key : Key) (operation : Operation I)
+    (state : {state : El I.carrier (stateG comG itemG more handles openings) // Counted state})
+    (only : Effects.Only [Core.coin.key, Core.receive.key]
+      ((typedReceipt key (.inl operation)).run state))
+    (answer : (signature I).Range (.inl operation) ×
+      {state : El I.carrier (stateG comG itemG more handles openings) // Counted state})
+    (reached : answer ∈ support ((typedReceipt key (.inl operation)).run state)) :
+    natOf (firstOf (itemsOf state.val)) ≤ natOf (firstOf (itemsOf answer.2.val)) ∧
+      ∀ bound, natOf (firstOf (itemsOf answer.2.val)) ≤ bound →
+        Provenance.Known (NameBelow bound) (encode I.carrier operation.reply answer.1) := by
+  by_cases receives : operation.declaration.key = .ofKind key .receive
+  · simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte] at reached
+    by_cases admitted : admits v Core.receive [] [comG] = true
+    · rw [hearAt_admitted admitted, mem_support_bind_iff] at reached
+      obtain ⟨heard, -, reached⟩ := reached
+      by_cases below : natOf (firstOf (itemsOf state.val)) < handles
+      · simp only [below, ↓reduceDIte] at reached
+        cases found : decode I.carrier operation.reply
+            (.handle key [] [] (natOf (firstOf (itemsOf state.val)))) with
+        | none =>
+          rw [found] at reached
+          simp only [inScope, orEnd, map_eq_bind_pure_comp, exit_bind, support_exit,
+            Set.mem_empty_iff_false] at reached
+        | some reply =>
+          rw [found] at reached
+          obtain ⟨given, inside, rfl⟩ := mem_support_map_peel _ _ reached
+          have same : given = reply := eq_of_mem_support_pure _ inside
+          subst same
+          exact ⟨Nat.le_succ _, fun bound within =>
+            Provenance.decoded _ _ found fun _ => within⟩
+      · simp only [below, ↓reduceDIte, support_exit, Set.mem_empty_iff_false] at reached
+    · rw [hearAt_refused admitted, support_exit] at reached
+      exact reached.elim
+  · simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte] at reached only
+    obtain ⟨reply, -, rfl⟩ := mem_support_map_peel _ _ reached
+    have listed := only.of_map.1
+    have data : operation.reply.isData = true := Execution.ordinaryReply operation (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at listed
+      rcases listed with coin | receive
+      · rw [coin]; rfl
+      · rw [receive]; rfl)
+    exact ⟨Nat.le_refl _, fun bound _ => Provenance.data _ data reply⟩
+
+/-- **A run under the typed receipt returns only names below the count that it ends at**, at
+every reply: where the process, at every bound from the count of the state that the run starts
+from, asks and returns only names below the bound if it is answered only names below it, and
+the run asks nothing but to draw and to hear in public. The bound is free through the
+induction: at a receipt the handle that the count names is below every bound from the count
+after, and at an end the bound is the count there. -/
+theorem receipt_known (key : Key) (process : Process I (Val I.carrier)) :
+    ∀ state : {state : El I.carrier (stateG comG itemG more handles openings) // Counted state},
+      (∀ bound, natOf (firstOf (itemsOf state.val)) ≤ bound →
+        Provenance.Complies (NameBelow bound) (Provenance.Known (NameBelow bound)) process) →
+      Effects.Only [Core.coin.key, Core.receive.key]
+        ((simulateQ (typedReceipt key) process).run state) →
+      ∀ result ∈ support ((simulateQ (typedReceipt key) process).run state),
+        Provenance.Known (NameBelow (natOf (firstOf (itemsOf result.2.val)))) result.1 := by
+  induction process using OracleComp.inductionOn with
+  | pure said =>
+    intro state keeps _ result reached
+    simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at reached
+    subst reached
+    exact keeps _ (Nat.le_refl _)
+  | query_bind node next ih =>
+    intro state keeps only result reached
+    cases node with
+    | inl operation =>
+      rw [simulateQ_run_query_bind] at reached only
+      rw [mem_support_bind_iff] at reached
+      obtain ⟨answer, stepped, reached⟩ := reached
+      obtain ⟨grew, known⟩ := typedReceipt_step key operation state only.first answer stepped
+      exact ih answer.1 answer.2
+        (fun bound within => (keeps bound (Nat.le_trans grew within)).2 answer.1
+          (known bound within))
+        (only.after stepped) result reached
+    | inr which =>
+      rw [simulateQ_query_bind, StateT.run_bind, mem_support_bind_iff] at reached
+      obtain ⟨answer, -, -⟩ := reached
+      exact nomatch answer.1
+
+/-- What a hearing on typed states gives names only handles that its state counts: every handle
+of the transcript names one below the count. It is what the read-back of the hearing asks of
+the transcript (`heardBack`). -/
+@[expose] def Named (heard : Val I.carrier ×
+    {state : El I.carrier (stateG comG itemG more handles openings) // Filled state}) : Prop :=
+  namesBelow (natOf (firstOf (itemsOf heard.2.val))) heard.1 = true
+
+/-- **The hearing on typed states names only handles that its state counts**, at every reply:
+where the hearer, at every bound, asks and returns only names below the bound if it is answered
+only names below it, and the hearing asks nothing but to draw and to hear in public. -/
+theorem typedHearing_named (key : Key) (hearer : Process I (Val I.carrier))
+    (keeps : ∀ bound,
+      Provenance.Complies (NameBelow bound) (Provenance.Known (NameBelow bound)) hearer)
+    (only : Effects.Only [Core.coin.key, Core.receive.key]
+      (typedHearing (comG := comG) (itemG := itemG) (more := more) (handles := handles)
+        (openings := openings) key hearer)) :
+    ∀ heard ∈ support (typedHearing (comG := comG) (itemG := itemG) (more := more)
+      (handles := handles) (openings := openings) key hearer), Named heard := by
+  intro heard reached
+  unfold typedHearing at reached only
+  rw [mem_support_bind_iff] at reached
+  obtain ⟨result, ran, reached⟩ := reached
+  obtain ⟨_, -, rfl⟩ := mem_support_map_peel _ _ reached
+  exact namesBelow_of_known _ (fun _ _ within => within) _
+    (receipt_known key hearer _ (fun bound _ => keeps bound) only.first result ran)
+
+/-- **The named hearing**: the hearing on typed states with, beside each value that it gives,
+that the transcript names only handles that the state counts. -/
+@[expose] def namedHearing (key : Key) (hearer : Process I (Val I.carrier))
+    (named : ∀ heard ∈ support (typedHearing (comG := comG) (itemG := itemG) (more := more)
+      (handles := handles) (openings := openings) key hearer), Named heard) :
+    Process I {heard : Val I.carrier ×
+      {state : El I.carrier (stateG comG itemG more handles openings) // Filled state} //
+        Named heard} :=
+  (fun heard => ⟨heard.1, named heard.1 heard.2⟩) <$>
+    MonadAttach.attach (typedHearing key hearer)
+
+/-- The hearing on typed states is the values of the named hearing. -/
+theorem namedHearing_val (key : Key) (hearer : Process I (Val I.carrier))
+    (named : ∀ heard ∈ support (typedHearing (comG := comG) (itemG := itemG) (more := more)
+      (handles := handles) (openings := openings) key hearer), Named heard) :
+    Subtype.val <$> namedHearing key hearer named = typedHearing key hearer := by
+  rw [namedHearing, Functor.map_map]
+  exact WeaklyLawfulMonadAttach.map_attach
+
+end Names
 
 /-! ## At a share of a commitment -/
 
