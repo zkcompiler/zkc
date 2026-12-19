@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Provider.Datum
-public import Demonstrandum.Semantics.Binders.Adequate
+public import Demonstrandum.Semantics.Binders.Rules
 
 /-!
 # The provider's bodies are the runs of their code
@@ -13,7 +13,8 @@ of its code at the values of its parameters, by adequacy: the receipt (`receiveB
 answers (`queryBody_run`), the hearing (`providerHearing_run`), the decision
 (`providerDecision_run`), the wrapper (`providerVerifier_run`) and the verdict after the hearing
 (`providerVerdict_run`). A law of the provider's code starts from these: it is proved of the run
-of the code, by the rules of the constructs, and reads no position.
+of the code, by the rules of the constructs, and reads no position. The run of the code that
+rejects is the rejection (`rejected_run`).
 
 The receipt's arm and the hearing's arm of the openings have a statement for each item of a
 list. Their relation is by the lemma of such code: a variable bound before the list is behind
@@ -223,6 +224,11 @@ theorem providerVerdict_run (vocabulary : Vocabulary) (count : Nat)
   Code.adequate_body I environment naturals
     (providerVerdictCode_related count output com opening statics handles openings stated heard)
     indices
+
+/-- The run of the code that rejects is the rejection. -/
+theorem rejected_run (type : Ty) :
+    (rejected type (V := Val I.carrier)).run I environment naturals indices = exit .reject := by
+  simp only [rejected, Code.run_exit, Ending.ofExit]
 
 end Runs
 

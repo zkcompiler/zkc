@@ -191,6 +191,7 @@ import Demonstrandum.Semantics.Binders.Run
 import Demonstrandum.Semantics.Binders.Related
 import Demonstrandum.Semantics.Binders.Adequate
 import Demonstrandum.Semantics.Binders.Rules
+import Demonstrandum.Semantics.Binders.Search
 import Demonstrandum.Semantics.Packing
 import Demonstrandum.Semantics.Schedule
 import Demonstrandum.Semantics.JointRun
