@@ -30,10 +30,11 @@ and whose second is the typed check, the run of the verdict's code is that decis
 the checks of the state, with the decision's output.
 
 **At a share of a commitment** (`CommitmentShare.deciding_meaning`,
-`CommitmentShare.verdict_meaning`) the two are the meanings of the definitions that the
-verifier in hand is built of (`decidingUnder`, `verdictUnder`), where the interpretation's
-vocabulary holds the description's, the naturals are as many as the description's, and the
-answers are installed.
+`CommitmentShare.verdict_meaning`) the two are the meanings of the decision under the answers
+(`decidingUnder`), which the verifier in hand gives the line's reader as its decision, and of
+the verdict after the hearing (`verdictUnder`), which the law of a provider's code is stated
+at: where the interpretation's vocabulary holds the description's, the naturals are as many as
+the description's, and the answers are installed.
 
 SKELETON: real. Owed and not stated here: that what the hearing under the provider gives is a
 transcript with a typed state written; what the answers at that state and the walk of its
