@@ -44,8 +44,9 @@ At a share of a commitment (`CommitmentShare.receiptSimulates`,
 `CommitmentShare.answersSimulates`) the packages are the ones that the verifier in hand is
 built over (`receiptOf`, `answersOf`), installed as its meaning installs them; each is installed
 where the interpretation's vocabulary holds the provider's (`receiptOf_installed`,
-`answersOf_installed`). The receipt's law takes as a premise that the node that hears a
-commitment is admitted at the commitment's ground type.
+`answersOf_installed`). No law here takes a premise of admission: the typed receipt hears by
+`hearAt`, which is a fault where the node that hears a commitment is not admitted at the
+commitment's ground type, as the package's body is.
 -/
 
 namespace QuodLibrary.Provider
@@ -166,15 +167,15 @@ def askedOf : Val I.carrier → Nat
 and at a count below the bound replies the handle that the count names, read at the node's reply
 type, from the state after the receipt; at a count past the bound it rejects. Every other
 operation and every end is passed on. -/
-def typedReceipt (admitted : admits v Core.receive [] [comG] = true) (key : Key) :
+def typedReceipt (key : Key) :
     QueryImpl (signature I)
       (StateT (El I.carrier (stateG comG itemG more handles openings)) (Process I)) :=
   ⟨fun
     | .inl operation => StateT.mk fun state =>
       if operation.declaration.key = .ofKind key .receive then
-        perform (receiveAt I comG admitted) >>= fun heard =>
+        hearAt I comG fun heard =>
           if natOf (firstOf (itemsOf state)) < handles then
-            (·, stateReceived state (heardOf I admitted heard)) <$>
+            (·, stateReceived state heard) <$>
               orEnd (inScope (decode I.carrier operation.reply
                 (.handle key [] [] (natOf (firstOf (itemsOf state))))))
           else exit .reject
@@ -249,14 +250,13 @@ include evaluated
 
 /-- **The receipt's package is the receipt on typed states**: the typed receipt simulates the
 package installed, through the writing of a typed state. -/
-theorem receiptSimulates (admitted : admits v Core.receive [] [comG] = true)
-    (types : List TypeDecl) (functions : List FunctionDecl) (operations : List OperationDecl)
-    (kind : KindDecl) (opening : Ty)
+theorem receiptSimulates (types : List TypeDecl) (functions : List FunctionDecl)
+    (operations : List OperationDecl) (kind : KindDecl) (opening : Ty)
     {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
     (installed : evalPackage I environment
       (receiptPackage types functions operations handles openings kind com opening) [] [] =
         .ok handler) :
-    Simulates (underPackage I handler) (typedReceipt admitted kind.key)
+    Simulates (underPackage I handler) (typedReceipt (comG := comG) kind.key)
       (encode I.carrier (stateG comG itemG more handles openings)) :=
   Simulates.ofPackage installed (fun _ => rfl) fun operation state => by
     by_cases receives : operation.declaration.key = .ofKind kind.key .receive
@@ -273,11 +273,11 @@ theorem receiptSimulates (admitted : admits v Core.receive [] [comG] = true)
       have run := receiveBody_receives (I := I)
         ⟨environment.families ++ operation.statics.families, environment.slots,
           environment.packages⟩
-        ([] ++ operation.naturals) [] com evaluated admitted opening kind state
+        ([] ++ operation.naturals) [] com evaluated opening kind state
       refine Eq.trans ?_ (congrArg (· >>= _) run.symm)
-      refine Eq.trans ?_ (bind_assoc _ _ _).symm
-      simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte, map_bind]
-      refine bind_congr fun heard => ?_
+      refine Eq.trans ?_ (hearAt_bind _ _ _).symm
+      simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte]
+      refine (map_hearAt _ _ _).trans (congrArg (hearAt I comG) (funext fun heard => ?_))
       unfold received
       by_cases below : natOf (firstOf (itemsOf state)) < handles
       · simp only [below, ↓reduceIte, Functor.map_map]
@@ -295,9 +295,8 @@ theorem receiptSimulates (admitted : admits v Core.receive [] [comG] = true)
 
 /-- **A run under the receipt's package from the value that the hearing starts from** is the run
 under the typed receipt from the state of no handle, with the state written at the end. -/
-theorem receipt_fromStart (admitted : admits v Core.receive [] [comG] = true)
-    (types : List TypeDecl) (functions : List FunctionDecl) (operations : List OperationDecl)
-    (kind : KindDecl) (opening : Ty)
+theorem receipt_fromStart (types : List TypeDecl) (functions : List FunctionDecl)
+    (operations : List OperationDecl) (kind : KindDecl) (opening : Ty)
     {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
     (installed : evalPackage I environment
       (receiptPackage types functions operations handles openings kind com opening) [] [] =
@@ -306,10 +305,10 @@ theorem receipt_fromStart (admitted : admits v Core.receive [] [comG] = true)
         (.tuple [.nat 0, .sequence (List.replicate handles (.inject 0 (.tuple []))).toArray,
           .sequence (List.replicate handles (.inject 0 (.tuple []))).toArray]) =
       Prod.map id (encode I.carrier (stateG comG itemG more handles openings)) <$>
-        (simulateQ (typedReceipt admitted kind.key) program).run stateStart := by
+        (simulateQ (typedReceipt (comG := comG) kind.key) program).run stateStart := by
   rw [← encode_stateStart (I := I) (comG := comG) (itemG := itemG) (more := more)]
-  exact ((receiptSimulates environment com evaluated admitted types functions operations kind
-    opening installed).run program stateStart).symm
+  exact ((receiptSimulates environment com evaluated types functions operations kind opening
+    installed).run program stateStart).symm
 
 /-- **The answers' package is the answers on typed states**, at a kind of fixed vectors: the
 typed answers simulate the package installed, through the writing of a typed state, where the
@@ -411,16 +410,16 @@ omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 commitment: the typed receipt simulates the package that the verifier in hand is built over,
 installed as its meaning installs it. -/
 theorem CommitmentShare.receiptSimulates (share : CommitmentShare a code C label)
-    (admitted : admits v Core.receive [] [share.comG] = true) (vocabulary : Vocabulary)
-    (handles openings : Nat) (kind : KindDecl)
+    (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl)
     {handler : QueryImpl.Stateful (signature a.library.interpretation)
       (Demonstrandum.operations a.library.interpretation) (Val a.library.interpretation.carrier)}
     (installed : packageMeaning a.library.interpretation
       (receiptOf code vocabulary handles openings kind) [] [] = .ok handler) :
-    Simulates (underPackage a.library.interpretation handler) (typedReceipt admitted kind.key)
+    Simulates (underPackage a.library.interpretation handler)
+      (typedReceipt (comG := share.comG) kind.key)
       (encode a.library.interpretation.carrier
         (stateG share.comG share.itemG share.more handles openings)) :=
-  Provider.receiptSimulates ⟨[], [], []⟩ code.com share.com_eval admitted vocabulary.types
+  Provider.receiptSimulates ⟨[], [], []⟩ code.com share.com_eval vocabulary.types
     code.vocabulary.functions code.vocabulary.operations kind code.opening installed
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
