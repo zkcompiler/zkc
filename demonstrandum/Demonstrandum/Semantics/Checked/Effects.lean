@@ -50,6 +50,39 @@ theorem Only.bind (hp : Only keys p) (next : ∀ t, Only keys (f t)) :
 theorem Only.map (hp : Only keys p) (g : α → β) : Only keys (g <$> p) := by
   rw [map_eq_bind_pure_comp]; exact hp.bind (fun _ => .done)
 
+/-- The first part of a process that asks only listed operations asks only them. -/
+theorem Only.first (hp : Only keys (p >>= f)) : Only keys p := by
+  induction p using OracleComp.inductionOn with
+  | pure => exact .done
+  | query_bind q k ih =>
+    rw [bind_assoc] at hp
+    cases q with
+    | inl a => exact ⟨hp.1, fun r => ih r (hp.2 r)⟩
+    | inr => exact trivial
+
+/-- A process whose value goes through a function asks only listed operations where the whole
+does. -/
+theorem Only.of_map {g : α → β} (hp : Only keys (g <$> p)) : Only keys p := by
+  rw [map_eq_bind_pure_comp] at hp
+  exact hp.first
+
+/-- What follows a value that the first part of a process can give asks only listed operations
+where the whole does. -/
+theorem Only.after (hp : Only keys (p >>= f)) {a : α} (reached : a ∈ support p) :
+    Only keys (f a) := by
+  induction p using OracleComp.inductionOn with
+  | pure b =>
+    rw [pure_bind] at hp
+    simp only [support_pure, Set.mem_singleton_iff] at reached
+    exact reached ▸ hp
+  | query_bind q k ih =>
+    rw [bind_assoc] at hp
+    rw [mem_support_bind_iff] at reached
+    obtain ⟨r, -, reached⟩ := reached
+    cases q with
+    | inl => exact ih r (hp.2 r) reached
+    | inr => exact nomatch r
+
 theorem Only.mono (hp : Only keys p) (sub : keys ⊆ more) : Only more p := by
   induction p using OracleComp.inductionOn with
   | pure => exact .done

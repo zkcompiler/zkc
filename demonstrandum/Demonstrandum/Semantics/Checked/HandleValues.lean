@@ -157,6 +157,22 @@ theorem data (P : OracleLabel → Nat → Prop) (h : GroundTy.isData k = true)
     (a : El c k) : Known P (encode c k a) :=
   plain P _ (holdsHandle_encode c _ h a)
 
+/-- A handle read at a type is permitted where its name is permitted at every label: only a
+type of handles reads a handle, and what it reads keeps the name. -/
+theorem decoded (P : OracleLabel → Nat → Prop) (type : GroundTy) {key : Key}
+    {sizes : List Nat} {held : List GroundTy} {name : Nat} {reply : El c type}
+    (found : decode c type (.handle key sizes held name) = some reply)
+    (permitted : ∀ label, P label name) : Known P (encode c type reply) := by
+  cases type with
+  | handle kind naturals types =>
+    change (if key = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true
+      then some (⟨name⟩ : Handle kind naturals types) else none) = some reply at found
+    split at found
+    · cases found
+      exact permitted _
+    · cases found
+  | bool | nat | bounded | bytes | primitive | sequence | tuple | variant => cases found
+
 theorem allKnown : Knows P xs ↔ ∀ y ∈ xs, Known P y := by
   induction xs <;> simp [Knows, *]
 
