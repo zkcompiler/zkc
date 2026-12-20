@@ -189,7 +189,7 @@ def answered (operation : Operation I)
 of the state at the name and the position of the typed request, read at the node's reply type,
 and rejects where the lookup finds nothing; the state is kept. Every other operation and every
 end is passed on. -/
-def typedAnswers (agree : El I.carrier comG → El I.carrier comG → Bool) (key : Key) :
+def typedAnswers (key : Key) :
     QueryImpl (signature I)
       (StateT (El I.carrier (stateG comG itemG more handles openings)) (Process I)) :=
   ⟨fun
@@ -198,7 +198,7 @@ def typedAnswers (agree : El I.carrier comG → El I.carrier comG → Bool) (key
         match operation.query? with
         | none => exit .fault
         | some request =>
-          answered operation state (stateAnswer agree state request.2.1
+          answered operation state (stateAnswer state request.2.1
             (askedOf (encode I.carrier _ request.2.2.val)))
       else (·, state) <$> perform operation
     | .inr which => liftM (liftM ((signature I).query (.inr which)) :
@@ -267,21 +267,21 @@ theorem receiptSimulates (types : List TypeDecl) (functions : List FunctionDecl)
       simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte]
       rfl
 
+omit evaluated in
 /-- **The answers' package is the answers on typed states**, at a kind of fixed vectors: the
 typed answers simulate the package installed, through the writing of a typed state, where the
-function that compares two commitments decides as `agree` does. -/
-theorem answersSimulates (agree : El I.carrier comG → El I.carrier comG → Bool) (same : Key)
-    (compares : ∀ left right : El I.carrier comG,
-      I.apply same ⟨[], []⟩ [encode I.carrier comG left, encode I.carrier comG right] =
-        .ok (.bool (agree left right)))
+written type of an opening evaluates to a position, an item and what the commitment adds. -/
+theorem answersSimulates
     (types : List TypeDecl) (functions : List FunctionDecl) (operations : List OperationDecl)
     (kind : KindDecl) (opening item : Ty) (length : Nat)
+    (opened : ∀ naturals families indices,
+      opening.eval naturals families indices = openedG itemG more)
     (shaped : vectorKind? kind = some (item, length))
     {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
     (installed : evalPackage I environment
-      (answerPackage types functions operations handles openings kind com opening same item
+      (answerPackage types functions operations handles openings kind com opening item
         length) [] [] = .ok handler) :
-    Simulates (underPackage I handler) (typedAnswers (itemG := itemG) agree kind.key)
+    Simulates (underPackage I handler) (typedAnswers (itemG := itemG) kind.key)
       (encode I.carrier (stateG comG itemG more handles openings)) :=
   Simulates.ofPackage installed (fun _ => rfl) fun operation state => by
     have declared : v.kind? kind.key = some kind :=
@@ -289,21 +289,21 @@ theorem answersSimulates (agree : El I.carrier comG → El I.carrier comG → Bo
         (by simp [answerPackage, providerVocabulary])
     by_cases asks : operation.declaration.key = .ofKind kind.key .query
     · have found : (answerPackage types functions operations handles openings kind com opening
-          same item length).body? operation.declaration.key =
-          some (queryBody com opening same item length handles openings
+          item length).body? operation.declaration.key =
+          some (queryBody opening item length handles openings
             (providerState com opening handles openings)) := by
         simp [Package.body?, answerPackage, asks]
       obtain ⟨name, asked, position, below, written, typed, arguments⟩ :=
         vectorQuery_asked (vectorShape shaped) declared operation asks
       rw [packageStep_body found, arguments]
-      have run := queryBody_answers (I := I) agree
+      have run := queryBody_answers (I := I) (comG := comG)
         ⟨environment.families ++ operation.statics.families, environment.slots,
           environment.packages⟩
-        ([] ++ operation.naturals) [] same compares com evaluated opening item length
+        ([] ++ operation.naturals) [] opening opened item length
         ⟨asked, below⟩ (providerState com opening handles openings) state kind.key [] [] name
       refine Eq.trans ?_ (congrArg (· >>= _) run.symm)
       simp only [typedAnswers, StateT.run_mk, asks, ↓reduceIte, typed, written, askedOf]
-      cases stateAnswer agree state name asked with
+      cases stateAnswer state name asked with
       | none =>
         simp only [replied, answered]
         rw [map_eq_bind_pure_comp, exit_bind]
@@ -312,7 +312,7 @@ theorem answersSimulates (agree : El I.carrier comG → El I.carrier comG → Bo
         simp only [replied, answered, Functor.map_map]
         exact (pure_bind _ _).symm
     · have absent : (answerPackage types functions operations handles openings kind com opening
-          same item length).body? operation.declaration.key = none := by
+          item length).body? operation.declaration.key = none := by
         simp only [Package.body?, answerPackage]
         simp [Ne.symm asks]
       rw [packageStep_absent absent]
@@ -347,7 +347,7 @@ theorem answersOf_installed (vocabulary : Vocabulary) (handles openings : Nat) (
     ∃ handler, packageMeaning I (answersOf code vocabulary handles openings kind item length)
       [] [] = .ok handler :=
   evalPackage_installed (package := answerPackage vocabulary.types code.vocabulary.functions
-    code.vocabulary.operations handles openings kind code.com code.opening code.same item
+    code.vocabulary.operations handles openings kind code.com code.opening item
     length) ⟨[], [], []⟩ held rfl rfl
 
 end Installed
@@ -357,7 +357,7 @@ end Installed
 section Share
 
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
+  [DecidableEq A] [SampleableType D]
   {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
@@ -381,9 +381,8 @@ theorem CommitmentShare.receiptSimulates (share : CommitmentShare a code C label
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 /-- **The answers of the verifier in hand are the answers on typed states**, at a share of a
-commitment and a kind of fixed vectors: the typed answers, where two commitments agree as they
-read as the same commitment of the theory, simulate the package that the verifier in hand is
-built over, installed as its meaning installs it. -/
+commitment and a kind of fixed vectors: the typed answers simulate the package that the
+verifier in hand is built over, installed as its meaning installs it. -/
 theorem CommitmentShare.answersSimulates (share : CommitmentShare a code C label)
     (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl) (item : Ty)
     (length : Nat) (shaped : vectorKind? kind = some (item, length))
@@ -392,12 +391,12 @@ theorem CommitmentShare.answersSimulates (share : CommitmentShare a code C label
     (installed : packageMeaning a.library.interpretation
       (answersOf code vocabulary handles openings kind item length) [] [] = .ok handler) :
     Simulates (underPackage a.library.interpretation handler)
-      (typedAnswers (itemG := share.itemG) share.agree kind.key)
+      (typedAnswers (itemG := share.itemG) kind.key)
       (encode a.library.interpretation.carrier
         (stateG share.comG share.itemG share.more handles openings)) :=
-  Provider.answersSimulates ⟨[], [], []⟩ code.com share.com_eval share.agree code.same
-    share.same_law vocabulary.types code.vocabulary.functions code.vocabulary.operations kind
-    code.opening item length shaped installed
+  Provider.answersSimulates ⟨[], [], []⟩ code.com vocabulary.types
+    code.vocabulary.functions code.vocabulary.operations kind code.opening item length
+    share.opening_eval shaped installed
 
 end Share
 

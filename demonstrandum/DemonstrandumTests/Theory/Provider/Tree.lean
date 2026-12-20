@@ -78,7 +78,7 @@ example : openOne = ⟨1, false, [15, 1]⟩ := by decide
 
 -- The honest prover opens the position of the query that it recorded.
 example : (treeProvider Unit (Coin := Positions)).respond [⟨(), sampleRoot, sample, sampleTree⟩]
-    (fun _ => 1) [⟨(), sampleRoot, 1⟩] = Speaking.sayAll [openOne] :=
+    (fun _ => 1) [⟨(), 0, 1⟩] = Speaking.sayAll [openOne] :=
   congrArg Speaking.sayAll (by decide)
 
 -- The compiled hearing: the commitment, the coin, and the opening phase of one opening.
@@ -116,7 +116,7 @@ example : ¬ (((treeProvider Unit).compile (fun _ => 1) (point Opening)).answere
 -- The table answers the position opened and refuses the others.
 example : ((simulateQ mixing ((treeProvider Unit (Coin := Positions)).check [⟨(), sampleRoot⟩]
     [[openOne]]).run).run.map fun table =>
-      (table () sampleRoot 1, table () sampleRoot 2)) = some (some false, none) := by decide
+      (table () 0 1, table () 0 2)) = some (some false, none) := by decide
 
 -- The decision's query at a position that was not opened is a refusal.
 example : ¬ (((treeProvider Unit).compile (fun _ => 1) (point Opening)).answered mixing).accepts
@@ -130,10 +130,10 @@ example : Ends ((treeProvider Unit (Coin := Positions)).opening [⟨(), sampleRo
     (fun opened (_ : Unit) => opened = [[openOne]])
     (Speaking.said (answering mixing) (fun _ _ => some 0)
       ((treeProvider Unit).respond [⟨(), sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-        [⟨(), sampleRoot, 1⟩, ⟨(), sampleRoot, 2⟩]) []) := by
+        [⟨(), 0, 1⟩, ⟨(), 0, 2⟩]) []) := by
   have opens : (treeProvider Unit (Coin := Positions)).respond
       [⟨(), sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-      [⟨(), sampleRoot, 1⟩, ⟨(), sampleRoot, 2⟩] = Speaking.sayAll [openOne] :=
+      [⟨(), 0, 1⟩, ⟨(), 0, 2⟩] = Speaking.sayAll [openOne] :=
     congrArg Speaking.sayAll (by decide)
   rw [opens, Speaking.said_sayAll_alone]
   exact ⟨(), _, [[openOne]], rfl, rfl, rfl⟩
@@ -155,23 +155,28 @@ def sampleSeen : Seen TreeSpec Unit fun _ => Digest := Seen.note [] sampleLog [�
 /-- The opening of the position one with the other leaf, and the honest siblings. -/
 def wrongLeaf : Opening := ⟨1, true, [15, 1]⟩
 
--- A table that answers a verified position with another leaf than the one extracted breaks
--- the provider.
+-- A table that answers a verified position at the name of the root with another leaf than the
+-- one extracted breaks the provider.
 example : (treeProvider Unit (Coin := Positions)).Broken [⟨(), sampleRoot⟩] sampleSeen
-    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩] [[wrongLeaf]]] :=
-  Or.inl ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, _, rfl, 1, true,
-    by decide, by decide⟩
+    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩]
+      [[wrongLeaf]]] :=
+  Or.inl ⟨_, List.mem_singleton_self _, 0, _, rfl, _, rfl, 1, true, by decide, by decide⟩
 
 -- The honest table does not.
 example : ¬ (treeProvider Unit (Coin := Positions)).Broken [⟨(), sampleRoot⟩] sampleSeen
-    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩] [[openOne]]] := by
-  rintro (⟨answers, member, entry, inside, extract, holding, position, reply, answered, wrong⟩ |
-    ⟨entry, _, binds, _⟩)
-  · simp only [List.mem_singleton] at member inside
-    subst member inside
-    cases holding
-    revert position reply
-    decide
+    [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), sampleRoot⟩]
+      [[openOne]]] := by
+  rintro (⟨answers, member, name, entry, inside, extract, holding, position, reply, answered,
+    wrong⟩ | ⟨_, entry, _, binds, _⟩)
+  · simp only [List.mem_singleton] at member
+    subst member
+    rcases name with _ | _
+    · simp only [List.getElem?_cons_zero, Option.some.injEq] at inside
+      subst inside
+      cases holding
+      revert position reply
+      decide
+    · simp at inside
   · cases binds
 
 -- Under `mixing` the other leaf fails the check, so no accepted table has it.
@@ -205,11 +210,11 @@ example : extractLeaves flatLog 2 15 = fun _ => false := by decide
 
 -- So under a collision the honest opening of the position zero, which the check verifies,
 -- breaks the provider: the loss of the theorem is not to be removed.
-example : (treeProvider Unit (Coin := Positions)).Broken [⟨(), 15⟩] (Seen.note [] flatLog [⟨(), 15⟩])
+example : (treeProvider Unit (Coin := Positions)).Broken [⟨(), 15⟩]
+    (Seen.note [] flatLog [⟨(), 15⟩])
     [(treeChecking (OpeningFormat.self Bool Digest) (layout Unit)).table [⟨(), 15⟩]
       [[⟨0, true, (simulateQ flat (buildTree 2 sample)).run.siblings 0⟩]]] :=
-  Or.inl ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, _, rfl, 0, true,
-    by decide, by decide⟩
+  Or.inl ⟨_, List.mem_singleton_self _, 0, _, rfl, _, rfl, 0, true, by decide, by decide⟩
 
 -- The check verifies that opening.
 example : ((simulateQ flat ((treeProvider Unit (Coin := Positions)).check [⟨(), 15⟩]
@@ -364,7 +369,7 @@ theorem twoTrees_opens : twoTrees.Opens :=
 -- says.
 example : twoTrees.respond [⟨.inl (), sampleRoot, sample, sampleTree⟩,
     ⟨.inr 0, sampleRoot, sample, sampleTree⟩] (fun _ => 1)
-    [⟨.inl (), sampleRoot, (1 : Fin 4)⟩, ⟨.inr 0, sampleRoot, (1 : Fin 4)⟩] =
+    [⟨.inl (), 0, (1 : Fin 4)⟩, ⟨.inr 0, 1, (1 : Fin 4)⟩] =
       (Speaking.sayAll [openOne] >>= fun _ => Speaking.sayAll [openOne]) :=
   congrArg₂ (fun first second => Speaking.sayAll first >>= fun _ => Speaking.sayAll second)
     (by decide) (by decide)

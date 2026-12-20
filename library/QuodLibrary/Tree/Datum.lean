@@ -187,7 +187,6 @@ of two digests, and the check of a path at that depth. -/
 def treeCode (profile width : Nat) (item : Ty) (length : Nat) : Provider.CommitmentCode where
   com := digest width
   opening := openedType width item (depthOf length)
-  same := (same width).key
   statics := [.literal (depthOf length)]
   vocabulary := vocabulary width
   check := pathCheckAt profile width item

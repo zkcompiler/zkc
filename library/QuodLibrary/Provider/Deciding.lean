@@ -56,7 +56,7 @@ variable {v : Vocabulary} {I : Interpretation v} {comG itemG : GroundTy} {more :
 query, the typed lookup of the state at the name and the position of the typed request, read at
 the node's reply type, and a rejection where the lookup finds nothing. Every other operation
 and every end is passed on. -/
-@[expose] def answersAt (agree : El I.carrier comG → El I.carrier comG → Bool) (key : Key)
+@[expose] def answersAt (key : Key)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
     QueryImpl (signature I) (Process I) :=
   ⟨fun
@@ -65,7 +65,7 @@ and every end is passed on. -/
         match operation.query? with
         | none => exit .fault
         | some request =>
-          match stateAnswer agree state request.2.1
+          match stateAnswer state request.2.1
               (askedOf (encode I.carrier _ request.2.2.val)) with
           | none => exit .reject
           | some answer =>
@@ -76,11 +76,11 @@ and every end is passed on. -/
 
 /-- The typed answers keep the state at every operation: from a state, an operation is answered
 as the answers at the state answer it, with the state beside the answer. -/
-theorem typedAnswers_keeps (agree : El I.carrier comG → El I.carrier comG → Bool) (key : Key)
+theorem typedAnswers_keeps (key : Key)
     (state : El I.carrier (stateG comG itemG more handles openings))
     (query : (signature I).Domain) :
-    (typedAnswers agree key query).run state =
-      (·, state) <$> answersAt agree key state query := by
+    (typedAnswers key query).run state =
+      (·, state) <$> answersAt key state query := by
   match query with
   | .inl operation =>
     simp only [typedAnswers, answersAt, StateT.run_mk]
@@ -90,7 +90,7 @@ theorem typedAnswers_keeps (agree : El I.carrier comG → El I.carrier comG → 
       | none => exact ((map_eq_bind_pure_comp _ _ _).trans (exit_bind _ _)).symm
       | some request =>
         dsimp only
-        generalize stateAnswer agree state request.2.1
+        generalize stateAnswer state request.2.1
           (askedOf (encode I.carrier _ request.2.2.val)) = found
         cases found with
         | none => exact ((map_eq_bind_pure_comp _ _ _).trans (exit_bind _ _)).symm
@@ -101,12 +101,12 @@ theorem typedAnswers_keeps (agree : El I.carrier comG → El I.carrier comG → 
 
 /-- **A run under the typed answers ends at the state it started from**: it is the program
 under the answers at that state, with the state beside its value. -/
-theorem typedAnswers_run (agree : El I.carrier comG → El I.carrier comG → Bool) (key : Key)
+theorem typedAnswers_run (key : Key)
     {α : Type} (program : Process I α)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
-    (simulateQ (typedAnswers agree key) program).run state =
-      (·, state) <$> simulateQ (answersAt agree key state) program :=
-  run_of_keeps _ state _ (typedAnswers_keeps agree key state) program
+    (simulateQ (typedAnswers key) program).run state =
+      (·, state) <$> simulateQ (answersAt key state) program :=
+  run_of_keeps _ state _ (typedAnswers_keeps key state) program
 
 end Answers
 
@@ -116,7 +116,7 @@ section Law
 
 variable {v : Vocabulary} {I : Interpretation v} {comG itemG : GroundTy} {more : List GroundTy}
   {handles openings : Nat}
-  (agree : El I.carrier comG → El I.carrier comG → Bool) (key : Key)
+  (key : Key)
   (environment : Environment I) (naturals : List Nat)
 
 /-- **The run of the decision's code at what the hearing gave**, a transcript with a typed
@@ -128,14 +128,14 @@ theorem providerDecisionCode_run (decide : Meaning I)
     (install : PackageMeaning I) (package : environment.packages[0]? = some install)
     (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier))
     (installed : install [] [] = .ok handler)
-    (law : Simulates (underPackage I handler) (typedAnswers agree key)
+    (law : Simulates (underPackage I handler) (typedAnswers key)
       (encode I.carrier (stateG comG itemG more handles openings)))
     (transcript output written : Ty) (claim said : Val I.carrier)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
     (providerDecisionCode naturals.length transcript output written claim
         (.tuple [said, encode I.carrier _ state])).run I environment naturals [] =
       (fun out => Val.tuple [out, encode I.carrier _ state]) <$>
-        simulateQ (answersAt agree key state) (decide naturals [claim, said]) := by
+        simulateQ (answersAt key state) (decide naturals [claim, said]) := by
   unfold providerDecisionCode
   simp only [Code.run_compute, Code.run_ret, Expression.value, projectAt, inScope, orEnd,
     pure_bind, bind_pure, List.getElem?_cons_zero, List.getElem?_cons_succ, Code.run_under,
@@ -153,16 +153,15 @@ end Law
 section Share
 
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
+  [DecidableEq A] [SampleableType D]
   {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 /-- **The decision under the answers, at what the hearing gave**, a transcript with a typed
-state written: the stage's decision with its queries answered from the state, where two
-commitments agree as they read as one commitment of the theory, and the state written beside
-its output. -/
+state written: the stage's decision with its queries answered from the state, each at the name
+of its handle, and the state written beside its output. -/
 theorem CommitmentShare.deciding_meaning {kind : KindDecl}
     (share : CommitmentShare a code C label) (vocabulary : Vocabulary)
     (signature : DescriptionSignature) (decision : Resolved) (handles openings : Nat)
@@ -182,7 +181,7 @@ theorem CommitmentShare.deciding_meaning {kind : KindDecl}
           (answersOf code vocabulary handles openings kind item length) handles openings)
         naturals [claim, .tuple [said, encode a.library.interpretation.carrier _ state]] =
       (fun out => Val.tuple [out, encode a.library.interpretation.carrier _ state]) <$>
-        simulateQ (answersAt share.agree kind.key state)
+        simulateQ (answersAt kind.key state)
           (meaning a.library.interpretation decision naturals [claim, said]) := by
   rw [decidingUnder, meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, List.map_nil, eval,
@@ -193,7 +192,7 @@ theorem CommitmentShare.deciding_meaning {kind : KindDecl}
     (answersOf code vocabulary handles openings kind item length).signature
     (stateOf code handles openings) claim _).trans ?_
   rw [← counted]
-  exact providerDecisionCode_run share.agree kind.key _ naturals
+  exact providerDecisionCode_run kind.key _ naturals
     (meaning a.library.interpretation decision) rfl _ rfl handler installed
     (share.answersSimulates vocabulary handles openings kind item length shaped installed)
     _ _ _ claim said state

@@ -361,10 +361,6 @@ noncomputable def treeShare (installed : TreeInstallation a.library.interpretati
   readOpened := treeOpened a.library.interpretation profile (item.eval [] [] []) (depthOf length)
   com_injective := digestOfValue_injective _
   opened_injective := treeOpened_injective a profile _ _ readsItems
-  same_law := fun left right => by
-    rw [show (treeCode profile width item length).same = (same width).key from rfl,
-      installed.same]
-    simp only [bytesOf_iff]
   asks := treeAsks a installed
   asks_within := fun asked => by
     rw [(treeService_ports a leafFound nodeFound served).1]

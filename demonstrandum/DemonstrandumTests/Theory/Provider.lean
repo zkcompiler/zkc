@@ -7,19 +7,21 @@ public import Demonstrandum.Theory.Provider.Opens
 
 A hash provider: a commitment of a vector of four bits is its digest under a hash, and the
 opening phase hears the vectors of the commitments in order; the check hashes each and answers
-a position of a commitment from the first vector opened at it. Its prover's law holds
-(`hashProvider_opens`). The three shapes: a message read whole with one challenge, at the
-trivial provider (`DemonstrandumTests.Theory.Provider.Route`); one oracle message under the
-hash with one query at a position from a coin (`point`); two oracle messages, a folding of the
-first into the second, with queries at positions from coins (`folding`). A provider whose
-opening phase hears as many positions of each commitment as its label's bound
-(`positionsProvider`) answers those and refuses a query at any other position, and a query
-recorded over the bound is not answered. Two kinds in one protocol: the hash provider and a
-provider that binds only, each lifted to the sum of their primitives, as one provider
-(`twoKinds`). What breaks a provider: an answer otherwise than the payload extracted, at the
-hash provider, and two answers that no one payload agrees with, at the binding provider; the
-honest tables break neither. The deployed route at the hash provider, with its transfer as a
-term, is in `DemonstrandumTests.Theory.Provider.Extracting`. -/
+a position at the name of a commitment from the vector opened at that name. Its prover's law
+holds (`hashProvider_opens`). Under a hash that answers every vector alike, two commitments of
+one label have one digest, and the check answers each name from its own vector. The three
+shapes: a message read whole with one challenge, at the trivial provider
+(`DemonstrandumTests.Theory.Provider.Route`); one oracle message under the hash with one query
+at a position from a coin (`point`); two oracle messages, a folding of the first into the
+second, with queries at positions from coins (`folding`). A provider whose opening phase hears
+as many positions of each commitment as its label's bound (`positionsProvider`) answers those
+and refuses a query at any other position, and a query recorded over the bound is not answered.
+Two kinds in one protocol: the hash provider and a provider that binds only, each lifted to the
+sum of their primitives, as one provider (`twoKinds`). What breaks a provider: an answer at the
+name of a commitment otherwise than the payload extracted, at the hash provider, and two answers
+at one name that no one payload agrees with, at the binding provider; the honest tables break
+neither. The deployed route at the hash provider, with its transfer as a term, is in
+`DemonstrandumTests.Theory.Provider.Extracting`. -/
 
 namespace DemonstrandumTests.Theory.Provider
 
@@ -41,18 +43,18 @@ abbrev HashSpec : OracleSpec.{0, 0} Vec := Vec →ₒ Digest
 /-- One coin type, a position below four. -/
 abbrev Positions : Unit → Type := fun _ => Fin 4
 
-/-- The table of vectors opened at handles: a position of the first vector opened at a
-handle. -/
-def tableOf (Label : Type) [DecidableEq Label] (handles : Handles Label fun _ => Digest)
-    (opened : List Vec) : AnswerTable Label (fun _ => Digest) (fun _ => Fin 4) (fun _ => Bool) :=
-  fun label digest position => ((handles.zip opened).lookup ⟨label, digest⟩).map (· position)
+/-- The table of vectors opened at names: a position at a name is read from the vector opened at
+that name. -/
+def tableOf (Label : Type) (opened : List Vec) :
+    AnswerTable Label (Name Label) (fun _ => Fin 4) (fun _ => Bool) :=
+  fun _ name position => opened[name]?.map (· position)
 
 /-- The hash of a vector, asked. -/
 def hashOf (vector : Vec) : OracleComp HashSpec Digest := liftM (HashSpec.query vector)
 
 /-- The hash provider at any labels: a commitment is a digest, extracted as the first vector
 hashed to it; the opening phase hears the vectors of the commitments in order, and the check
-hashes each against its commitment. -/
+hashes each against its commitment and answers a name from the vector opened at it. -/
 def hashProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
     {Coin : CoinType → Type} :
     Provider HashSpec Vec Label CoinType Coin (fun _ => Fin 4) (fun _ => Bool) (fun _ => Digest)
@@ -62,7 +64,7 @@ def hashProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
   check := fun handles opened =>
     if opened.length = handles.length then do
       let digests ← OptionT.lift (opened.mapM hashOf)
-      if digests = handles.map (·.2) then pure (tableOf Label handles opened) else failure
+      if digests = handles.map (·.2) then pure (tableOf Label opened) else failure
     else failure
   read := fun _ vector position => vector position
   holding := fun _ => .extracts fun digest log =>
@@ -86,12 +88,6 @@ theorem hashes_run (answers : QueryImpl HashSpec Id) :
       List.map_cons] at rest_run ⊢
     rw [← rest_run]
     rfl
-
-theorem zip_map_map {Item Left Right : Type} (left : Item → Left) (right : Item → Right) :
-    (items : List Item) →
-      (items.map left).zip (items.map right) = items.map fun item => (left item, right item)
-  | [] => rfl
-  | _ :: rest => congrArg (_ :: ·) (zip_map_map left right rest)
 
 /-- A lookup of the key of an item, among items each with its key and value, finds its value
 where every item of that key has that value. -/
@@ -125,13 +121,13 @@ theorem hashProvider_commitOf (Label : Type) [DecidableEq Label] (answers : Quer
   rfl
 
 /-- The check of the hash provider, where each vector opened hashes to its commitment: the
-table of the vectors opened at the handles. -/
+table of the vectors opened at their names. -/
 theorem hashProvider_check (Label : Type) [DecidableEq Label] (answers : QueryImpl HashSpec Id)
     (handles : Handles Label fun _ => Digest) (opened : List Vec)
     (lengths : opened.length = handles.length)
     (hashed : opened.map (fun vector => answers vector) = handles.map (·.2)) :
     (simulateQ answers ((hashProvider Label (Coin := Coin)).check handles opened).run).run =
-      some (tableOf Label handles opened) := by
+      some (tableOf Label opened) := by
   have asked : simulateQ answers (opened.mapM hashOf) =
       (pure (opened.map fun vector => answers vector) : Id (List Digest)) :=
     hashes_run answers opened
@@ -140,11 +136,11 @@ theorem hashProvider_check (Label : Type) [DecidableEq Label] (answers : QueryIm
   simp
 
 /-- **The hash provider's prover passes its check.** The opening phase hears the payloads in
-order; each hashes to its commitment; and the first payload opened at the handle of a query is
-the payload of the query, as two payloads of one handle are one payload. -/
+order; each hashes to its commitment; and the vector opened at the name of a query is the
+payload at that name, whatever the commitments of the other payloads are. -/
 theorem hashProvider_opens (Label : Type) [DecidableEq Label] [DecidableEq CoinType] :
     (hashProvider Label (Coin := Coin)).Opens := by
-  intro answers payloads most asked choose distinct members _
+  intro answers payloads most asked choose _ _
   have committed : ((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
       (fun entry => entry.2.2.1) = payloads.map (·.2) := by
     simp [Provider.commitAll, Function.comp_def]
@@ -157,21 +153,11 @@ theorem hashProvider_opens (Label : Type) [DecidableEq Label] [DecidableEq CoinT
   refine ⟨(), _, payloads.map (·.2), rfl, ?_, ?_⟩
   · have ends := hearList_advance (CoinType := CoinType) (Coin := Coin) (payloads.map (·.2))
     simpa using ends
-  refine ⟨tableOf Label (payloads.map ((hashProvider Label (Coin := Coin)).handleOf answers))
-      (payloads.map (·.2)),
+  refine ⟨tableOf Label (payloads.map (·.2)),
     hashProvider_check Label answers _ _ (by simp)
       (by simp [Provider.handleOf, hashProvider_commitOf, Function.comp_def]), ?_⟩
-  intro query member
-  have functional : ∀ other ∈ payloads, (hashProvider Label (Coin := Coin)).handleOf answers other =
-      (hashProvider Label (Coin := Coin)).handleOf answers query.1 → other.2 = query.1.2 := by
-    intro other inside same
-    rw [distinct other inside query.1 (members query member) same]
-  simp only [tableOf, zip_map_map]
-  rw [show (⟨query.1.1, ((hashProvider Label (Coin := Coin)).commitOf answers query.1).1⟩ :
-      (_ : Label) × Digest) = (hashProvider Label (Coin := Coin)).handleOf answers query.1 from rfl,
-    lookup_functional ((hashProvider Label (Coin := Coin)).handleOf answers) (·.2) _ payloads
-      (members query member) functional]
-  rfl
+  intro query _ payload found
+  simp [tableOf, List.getElem?_map, found, hashProvider]
 
 end Law
 
@@ -228,11 +214,16 @@ example : ¬ (((hashProvider Unit).compile (fun _ => 1) (point Vec)).answered pa
   show ¬ (none : Option Unit) = some ()
   decide
 
--- The law's hypothesis that distinct payloads have distinct handles is needed: where the
--- hash answers every vector alike, two payloads of one handle are answered from the first, and
--- a query of the second at a position where they differ is answered otherwise than it reads.
-example : tableOf Unit [⟨(), 0⟩, ⟨(), 0⟩] [sample, other] () 0 1 = some (sample 1) ∧
-    sample 1 ≠ other 1 := ⟨rfl, by decide⟩
+/-- A hash that answers every vector alike. -/
+def alike : QueryImpl HashSpec Id := ⟨fun _ => 0⟩
+
+-- Under it two payloads of one label have one digest, and the check passes both: the table
+-- answers each name from the vector opened at that name, so at a position where the two differ
+-- the second name is answered as the second payload reads.
+example : (simulateQ alike ((hashProvider Unit (Coin := Positions)).check [⟨(), 0⟩, ⟨(), 0⟩]
+    [sample, other]).run).run.map (fun table => (table () 0 1, table () 1 1)) =
+      some (some (sample 1), some (other 1)) ∧ sample 1 ≠ other 1 := by
+  decide
 
 /-! ## A provider whose opening phase is sized by the bound of each label -/
 
@@ -242,11 +233,11 @@ abbrev PairHash : OracleSpec.{0, 0} (Fin 4 × Bool) := (Fin 4 × Bool) →ₒ Di
 /-- A commitment of the positions provider: a digest at each position. -/
 abbrev Digests : Unit → Type := fun _ => Fin 4 → Digest
 
-/-- The positions and bits opened at each commitment, as a table. -/
-def pairTable (handles : Handles Unit Digests) (opened : List (List (Fin 4 × Bool))) :
-    AnswerTable Unit Digests (fun _ => Fin 4) (fun _ => Bool) :=
-  fun label digests position =>
-    ((handles.zip opened).lookup ⟨label, digests⟩).bind fun pairs => pairs.lookup position
+/-- The positions and bits opened at each name, as a table: a position at a name is answered by
+the bit opened with it there. -/
+def pairTable (opened : List (List (Fin 4 × Bool))) :
+    AnswerTable Unit (Name Unit) (fun _ => Fin 4) (fun _ => Bool) :=
+  fun _ name position => opened[name]?.bind fun pairs => pairs.lookup position
 
 /-- The check of an opened position and bit against a commitment. -/
 def checkPair (digests : Fin 4 → Digest) (pair : Fin 4 × Bool) :
@@ -261,7 +252,8 @@ def hashPair (position : Fin 4) (bit : Bool) : OracleComp PairHash Digest :=
 /-- A provider that opens positions: a commitment is a digest of each position with its bit,
 and the opening phase hears, for each commitment, as many positions with their bits as the
 bound of its label. Only those positions are answered; the decision's query at another is a
-refusal. -/
+refusal. Its prover opens, at the commitment of each name, the positions of the queries
+recorded at that name and then the position zero, as many as the bound. -/
 def positionsProvider : Provider PairHash (Fin 4 × Bool) Unit Unit Positions (fun _ => Fin 4)
     (fun _ => Bool) Digests (fun _ => Vec) where
   Opened := List (List (Fin 4 × Bool))
@@ -269,7 +261,7 @@ def positionsProvider : Provider PairHash (Fin 4 × Bool) Unit Unit Positions (f
   check := fun handles opened =>
     if opened.length = handles.length then do
       (handles.zip opened).forM fun entry => entry.2.forM (checkPair entry.1.2)
-      pure (pairTable handles opened)
+      pure (pairTable opened)
     else failure
   read := fun _ vector position => vector position
   holding := fun _ => .binds
@@ -281,11 +273,11 @@ def positionsProvider : Provider PairHash (Fin 4 × Bool) Unit Unit Positions (f
     let fourth ← hashPair 3 (vector 3)
     pure (![first, second, third, fourth], ())
   respond := fun committed most asked =>
-    Speaking.sayAll (committed.flatMap fun entry =>
-      ((asked.filterMap fun (query : (_ : Unit) × Digests () × Fin 4) =>
-          if query.2.1 = entry.2.1 then some query.2.2 else none) ++
+    Speaking.sayAll (committed.mapIdx fun name entry =>
+      ((asked.filterMap fun (query : (_ : Unit) × Nat × Fin 4) =>
+          if query.2.1 = name then some query.2.2 else none) ++
         List.replicate (most entry.1) 0).take (most entry.1) |>.map
-          fun position => (position, entry.2.2.1 position))
+          fun position => (position, entry.2.2.1 position)).flatten
 
 /-- The hash of a position and a bit: the position twice, and the bit. -/
 def pairing : QueryImpl PairHash Id := ⟨fun pair => ⟨2 * pair.1.val + pair.2.toNat, by
@@ -323,7 +315,7 @@ example : ((positionsProvider.compile (fun _ => 1) (point (Fin 4 × Bool))).answ
 -- the position at the coin, and the query there is a refusal.
 example : ((simulateQ pairing (positionsProvider.check [⟨(), sampleDigests⟩]
     [[(2, true)]]).run).run.map fun table =>
-      (table () sampleDigests 2, table () sampleDigests 1)) = some (some true, none) := by
+      (table () 0 2, table () 0 1)) = some (some true, none) := by
   decide
 
 example : ¬ ((positionsProvider.compile (fun _ => 1) (point (Fin 4 × Bool))).answered
@@ -339,7 +331,7 @@ example : ¬ ((positionsProvider.compile (fun _ => 1) (point (Fin 4 × Bool))).a
 
 -- The honest prover opens the position that it recorded.
 example : positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
-    [⟨(), sampleDigests, 1⟩] = Speaking.sayAll [(1, false)] :=
+    [⟨(), 0, 1⟩] = Speaking.sayAll [(1, false)] :=
   congrArg Speaking.sayAll (by decide)
 
 -- Over the bound: two queries recorded at the bound of one. The honest prover opens the first
@@ -349,15 +341,15 @@ example : Ends (positionsProvider.opening [⟨(), sampleDigests⟩] (fun _ => 1)
     (fun opened (_ : Unit) => opened = [[(1, false)]])
     (Speaking.said (answering pairing) (fun _ _ => some 0)
       (positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
-        [⟨(), sampleDigests, 1⟩, ⟨(), sampleDigests, 2⟩]) []) := by
+        [⟨(), 0, 1⟩, ⟨(), 0, 2⟩]) []) := by
   have opens : positionsProvider.respond [⟨(), sampleDigests, sample, ()⟩] (fun _ => 1)
-      [⟨(), sampleDigests, 1⟩, ⟨(), sampleDigests, 2⟩] = Speaking.sayAll [(1, false)] :=
+      [⟨(), 0, 1⟩, ⟨(), 0, 2⟩] = Speaking.sayAll [(1, false)] :=
     congrArg Speaking.sayAll (by decide)
   rw [opens, Speaking.said_sayAll_alone]
   exact ⟨(), _, [[(1, false)]], rfl, rfl, rfl⟩
 
 example : ((simulateQ pairing (positionsProvider.check [⟨(), sampleDigests⟩]
-    [[(1, false)]]).run).run.map fun table => table () sampleDigests 2) = some none := by
+    [[(1, false)]]).run).run.map fun table => table () 0 2) = some none := by
   decide
 
 /-! ## Two oracle messages, a folding, and queries at positions from coins -/
@@ -430,7 +422,7 @@ def shiftProvider (Label : Type) [DecidableEq Label] {CoinType : Type} {Coin : C
     if opened.length = handles.length then do
       let shift ← OptionT.lift (liftM (SetupSpec.query ()))
       if opened.map (fun vector => pack vector + shift) = handles.map (·.2) then
-        pure (tableOf Label handles opened)
+        pure (tableOf Label opened)
       else failure
     else failure
   read := fun _ vector position => vector position
@@ -518,35 +510,38 @@ def sampleLog : QueryLog HashSpec := [⟨sample, pack sample⟩]
 def sampleSeen : Seen HashSpec Unit fun _ => Digest :=
   Seen.note [] sampleLog [⟨(), pack sample⟩]
 
--- A table that answers the commitment to the sample as another vector breaks the hash
--- provider: the payload extracted from the log is the sample, and the two differ at one.
+-- A table that answers the name of the commitment to the sample as another vector breaks the
+-- hash provider: the payload extracted from the log is the sample, and the two differ at one.
 example : (hashProvider Unit (Coin := Positions)).Broken [⟨(), pack sample⟩] sampleSeen
-    [tableOf Unit [⟨(), pack sample⟩] [other]] :=
-  Or.inl ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, _, rfl, 1, true, rfl,
-    by decide⟩
+    [tableOf Unit [other]] :=
+  Or.inl ⟨_, List.mem_singleton_self _, 0, _, rfl, _, rfl, 1, true, rfl, by decide⟩
 
 -- The honest table does not.
 example : ¬ (hashProvider Unit (Coin := Positions)).Broken [⟨(), pack sample⟩] sampleSeen
-    [tableOf Unit [⟨(), pack sample⟩] [sample]] := by
-  rintro (⟨answers, member, entry, inside, extract, holding, position, reply, answered, wrong⟩ |
-    ⟨entry, _, binds, _⟩)
-  · simp only [List.mem_singleton] at member inside
-    subst member inside
-    simp only [hashProvider, Holding.extracts.injEq] at holding
-    subst holding
-    revert position reply
-    decide
+    [tableOf Unit [sample]] := by
+  rintro (⟨answers, member, name, entry, inside, extract, holding, position, reply, answered,
+    wrong⟩ | ⟨_, entry, _, binds, _⟩)
+  · simp only [List.mem_singleton] at member
+    subst member
+    rcases name with _ | _
+    · simp only [List.getElem?_cons_zero, Option.some.injEq] at inside
+      subst inside
+      simp only [hashProvider, Holding.extracts.injEq] at holding
+      subst holding
+      revert position reply
+      decide
+    · simp at inside
   · simp [hashProvider] at binds
 
 /-- The commitment to the sample under the shift provider, at the shift five. -/
 def shiftedSample : Digest := pack sample + 5
 
--- Two accepted tables that answer the position one of a binding commitment differently break
--- the shift provider: no one payload agrees with both.
+-- Two accepted tables that answer the position one at the name of a binding commitment
+-- differently break the shift provider: no one payload agrees with both.
 example : (shiftProvider Unit (Coin := Positions)).Broken [⟨(), shiftedSample⟩] []
-    [tableOf Unit [⟨(), shiftedSample⟩] [sample], tableOf Unit [⟨(), shiftedSample⟩] [other]] := by
-  refine Or.inr ⟨⟨(), shiftedSample⟩, List.mem_singleton_self _, rfl,
-    ⟨_, List.mem_cons_self, 0, true, rfl⟩, fun payload => ?_⟩
+    [tableOf Unit [sample], tableOf Unit [other]] := by
+  refine Or.inr ⟨0, ⟨(), shiftedSample⟩, rfl, rfl, ⟨_, List.mem_cons_self, 0, true, rfl⟩,
+    fun payload => ?_⟩
   cases bit : payload 1
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), 1, true, rfl,
       by simp [shiftProvider, bit]⟩
@@ -554,16 +549,18 @@ example : (shiftProvider Unit (Coin := Positions)).Broken [⟨(), shiftedSample�
 
 -- One accepted table does not: the vector it opens agrees with it.
 example : ¬ (shiftProvider Unit (Coin := Positions)).Broken [⟨(), shiftedSample⟩] []
-    [tableOf Unit [⟨(), shiftedSample⟩] [sample]] := by
-  rintro (⟨_, _, _, _, _, holding, _⟩ | ⟨entry, inside, _, _, disagrees⟩)
+    [tableOf Unit [sample]] := by
+  rintro (⟨_, _, _, _, _, _, holding, _⟩ | ⟨name, entry, inside, _, _, disagrees⟩)
   · simp [shiftProvider] at holding
-  · simp only [List.mem_singleton] at inside
-    subst inside
-    obtain ⟨answers, member, position, reply, answered, wrong⟩ := disagrees sample
+  · obtain ⟨answers, member, position, reply, answered, wrong⟩ := disagrees sample
     simp only [List.mem_singleton] at member
     subst member
-    revert position reply
-    decide
+    rcases name with _ | _
+    · simp only [List.getElem?_cons_zero, Option.some.injEq] at inside
+      subst inside
+      revert position reply
+      decide
+    · simp at inside
 
 end
 

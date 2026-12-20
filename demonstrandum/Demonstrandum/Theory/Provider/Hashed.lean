@@ -90,9 +90,9 @@ structure Prover (Query Digest Plain Label : Type) (Position Payload : Label →
   /-- The commitment to a payload, and what the prover keeps of it. -/
   commit : (label : Label) → Payload label → OracleComp (Query →ₒ Digest) (Digest × Kept label)
   /-- What the prover says in the opening phase, of what it committed to in order, the bounds
-  of the labels and the queries recorded. -/
+  of the labels and the queries recorded, each at a name. -/
   respond : List ((label : Label) × Digest × Payload label × Kept label) → (Label → Nat) →
-    List ((label : Label) × Digest × Position label) → Speaking (Query →ₒ Digest) Plain Coin Unit
+    List ((label : Label) × Nat × Position label) → Speaking (Query →ₒ Digest) Plain Coin Unit
 
 namespace Checking
 
@@ -104,15 +104,34 @@ variable {Query Digest Plain Label : Type} {Position Reply Payload : Label → T
 def leafOpened (position : Nat) (plains : List Plain) : Option C.Leaf :=
   plains.findSome? fun plain => C.claimed plain position
 
-/-- The table of the openings at the handles: a position of a commitment is answered by the
-leaf of the first plain value that opens its position of the vector, among those opened at that
-handle; any other position is not. -/
+/-- The table of the openings at the names of the handles: a position at a name that holds a
+commitment of the label asked is answered by the leaf of the first plain value that opens its
+position of the vector, among those opened at that handle; any other position is not. -/
 def table (handles : Handles Label fun _ => Digest) (opened : List (List Plain)) :
-    AnswerTable Label (fun _ => Digest) Position Reply :=
-  fun label root position =>
-    ((handles.zip opened).findSome? fun entry =>
-      if entry.1 = ⟨label, root⟩ then C.leafOpened (C.index label position) entry.2
+    AnswerTable Label (Name Label) Position Reply :=
+  fun label name position =>
+    ((handles.zip opened)[name]?.bind fun entry =>
+      if entry.1.1 = label then C.leafOpened (C.index label position) entry.2
       else none).map (C.reply label position)
+
+omit [DecidableEq Digest] in
+/-- The table of the openings answers within the handles: a name is answered only at a row
+whose handle is of the label asked. -/
+theorem table_within (handles : Handles Label fun _ => Digest)
+    (opened : List (List Plain)) :
+    AnswerTable.within handles (C.table handles opened) = C.table handles opened := by
+  funext label name position
+  rcases found : (handles.zip opened)[name]? with _ | ⟨entry, plains⟩
+  · have none : C.table handles opened label name position = none := by simp [table, found]
+    simp only [AnswerTable.within, none]
+    split
+    · split <;> rfl
+    · rfl
+  · have atHandle := (List.getElem?_zip_eq_some.mp found).1
+    simp only [AnswerTable.within, atHandle]
+    by_cases same : entry.1 = label
+    · simp [same]
+    · simp [same, table, found]
 
 /-- **The provider of a commitment to vectors**, with any prover's side. -/
 abbrev provider {CoinType : Type} {Coin : CoinType → Type}

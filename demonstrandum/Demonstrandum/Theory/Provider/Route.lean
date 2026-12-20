@@ -64,8 +64,8 @@ variable {Plain Label : Type} {Position Reply Payload : Label → Type} {Claim V
 
 /-- **A round-by-round record is evidence of soundness.** A record of the ideal interaction at
 payloads with no salt, of the interaction that says only whether it accepts, with an error of
-each block at most `largest` and at most `blocks` blocks on a path, gives a route from the ideal game at any commitments with no target: no
-player that asks a number of cells wins with more than that number and the blocks of a path,
+each block at most `largest` and at most `blocks` blocks on a path, gives a route from the
+ideal game at any commitments with no target: no player that asks a number of cells wins with more than that number and the blocks of a path,
 times the ratio of the drawing and the largest error. -/
 noncomputable def RoundByRound.idealRoute
     {names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output}
@@ -161,9 +161,9 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain : Type}
 /-- Nothing breaks the trivial provider: it has no commitment. -/
 theorem Provider.trivial_not_broken (handles : Handles Empty Empty.elim)
     (seen : Seen prim Empty Empty.elim)
-    (accepted : List (AnswerTable Empty Empty.elim Empty.elim Empty.elim)) :
+    (accepted : List (AnswerTable Empty (Name Empty) Empty.elim Empty.elim)) :
     ¬ (Provider.trivial prim Plain CoinType Coin).Broken handles seen accepted := by
-  rintro (⟨_, _, entry, _, _⟩ | ⟨entry, _⟩)
+  rintro (⟨_, _, _, entry, _⟩ | ⟨_, entry, _⟩)
   · exact entry.1.elim
   · exact entry.1.elim
 

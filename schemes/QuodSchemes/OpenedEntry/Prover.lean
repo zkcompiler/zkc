@@ -219,13 +219,13 @@ theorem leaf_hearing (tagged : List UInt8 × El L.carrier .bool) :
   idealNames_hearing (treeProvider L 0 1).read (fun _ => Unit) 0 tagged
 
 /-- The queries that the decision asks at an end of the hearing at payloads: the vector once, at
-the sum of the two positions. -/
+its name and at the sum of the two positions. -/
 theorem asked (tagged : List UInt8 × El L.carrier .bool)
     (held : Provider.Unsalted (TreePayload L 0) entriesLabel) (first second : Fin length)
     (drawn : Fin size) :
     (treeProvider L 0 1).askedAt (taggedNames table 0 hearer decision [] .bool) tagged
         (openedView first second drawn, [⟨entriesLabel, held⟩]) =
-      [⟨⟨entriesLabel, held.2⟩, positionAt (first + second)⟩] := by
+      [⟨entriesLabel, 0, positionAt (first + second)⟩] := by
   unfold Provider.askedAt
   rw [show (taggedNames table 0 hearer decision [] .bool).decision tagged
       (openedView first second drawn) =
@@ -233,33 +233,31 @@ theorem asked (tagged : List UInt8 × El L.carrier .bool)
     deciding_same, openedView,
     opening_deciding check_law (show Bool from tagged.2) ⟨0⟩ first second drawn,
     decidingAt_queryNode (I := L) ⟨0⟩ (first + second)]
+  have indexed : Handles.indexed [(⟨entriesLabel, held⟩ :
+      (label : OracleLabel) × Provider.Unsalted (TreePayload L 0) label)] =
+      [⟨entriesLabel, (0, held)⟩] := rfl
+  rw [indexed]
   simp [OptionT.run_bind, Option.elimM, byPosition, queriesOf]
   split <;> simp
 
 /-- **An end of the hearing at the witness's leaves compiles**, at a related claim: the ideal
-decision accepts it; it holds one commitment, so its payloads are apart; and the decision asks
-the vector once, within the one opening. -/
+decision accepts it, and the decision asks the vector once, within the one opening. -/
 theorem end_compiles (tagged : List UInt8 × El L.carrier .bool) (known : El L.carrier witnessType)
     (related : relates L scheme.relation scheme.naturals
       [encode L.carrier .bool tagged.2, encode L.carrier witnessType known])
-    (first second : Fin length) (drawn : Fin size)
-    (answers : QueryImpl (TreeHash ByteArray (Digest 1)) Id) :
-    (treeProvider L 0 1).Compiles answers (openingsAt entriesLabel 1)
+    (first second : Fin length) (drawn : Fin size) :
+    (treeProvider L 0 1).Compiles (openingsAt entriesLabel 1)
       (taggedNames table 0 hearer decision [] .bool) tagged
       (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves known)⟩])
       (openedView first second drawn) := by
   refine ⟨rfl, ⟨.tuple [], ideal_accepts_related (treeProvider L 0 1).read check_law 0
-    witnessLeaves witnessLeaves_readsBack tagged known related first second drawn⟩, ?_, ?_⟩
-  · intro one inOne other inOther _
-    simp only [Provider.payloadsOf, List.map_cons, List.map_nil, List.mem_singleton]
-      at inOne inOther
-    rw [inOne, inOther]
-  · intro other
-    rw [asked]
-    by_cases same : other = entriesLabel
-    · subst same
-      simp [openingsAt]
-    · simp [openingsAt, same, Ne.symm same]
+    witnessLeaves witnessLeaves_readsBack tagged known related first second drawn⟩, ?_⟩
+  intro other
+  rw [asked]
+  by_cases same : other = entriesLabel
+  · subst same
+    simp [openingsAt]
+  · simp [openingsAt, same, Ne.symm same]
 
 /-- **The speaking group's program passes the hearing at leaf payloads with no error**, at
 every related tagged claim and witness, at an end that compiles and with the transcript of the
@@ -286,7 +284,7 @@ theorem speaker_passes (tagged : List UInt8 × El L.carrier .bool)
   refine FailsAtMost.coin fun first => FailsAtMost.coin fun second => FailsAtMost.coin fun drawn =>
     FailsAtMost.pure ?_
   exact ⟨⟨[.tuple [], .tuple [.tuple []]], rfl⟩,
-    fun answers => end_compiles tagged known related first second drawn answers⟩
+    end_compiles tagged known related first second drawn⟩
 
 /-! ## The coins -/
 

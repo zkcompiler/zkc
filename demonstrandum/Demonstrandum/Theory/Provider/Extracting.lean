@@ -13,12 +13,13 @@ from its committed game to its ideal game and its game at one opening
 values heard before the end of the interaction, and the two players are the ones built for it
 (`Provider.extractingIdeal`, `Provider.extractingGame`).
 
-The transfer needs three things. Every label extracts. The compiled interaction hears at most
-`messages` values. The opening phase hears before it draws a coin (`Hearing.HearsFirst`): the
-coins of one block share the seed of one cell, so coins drawn at the start of the opening
-phase share the seed of the last coins of the interaction, and the provider's game draws them
-from a cell of its own; with a coin first there is no carrying. The provider of a package
-opens by hearing one value, and the hash provider of the tests by hearing the vectors.
+The transfer needs three things. Every label extracts. The compiled
+interaction hears at most `messages` values. The opening phase hears before it draws a coin
+(`Hearing.HearsFirst`): the coins of one block share the seed of one cell, so coins drawn at the
+start of the opening phase share the seed of the last coins of the interaction, and the
+provider's game draws them from a cell of its own; with a coin first there is no carrying. The
+provider of a package opens by hearing one value, and the hash provider of the tests by hearing
+the vectors.
 
 The bound of the route (`Provider.extracting_committed_le`) is read after one play of the
 given player in the world of a package's committed game: there the committed referee says yes
@@ -30,7 +31,8 @@ of the hearing first, and the second by the built player of the provider's game
 (`Provider.extracting_broken_le`).
 
 The provider of a package is such a provider: every label extracts by the package's extractor,
-and its opening phase hears one value. Its route and its transfer (`Provider.packageRoute`,
+its table is the package's read through the handles, which answers within them, and its opening
+phase hears one value. Its route and its transfer (`Provider.packageRoute`,
 `Provider.packageTransfer`) are these, at it.
 
 SKELETON: real.
@@ -96,14 +98,14 @@ theorem Provider.extracting_referees_le
     (P.extracting_broken_le names most messages atMost hearsFirst drawing world start classes
       player)
 
-/-- **The bound of the transfer of a provider all of whose labels extract.** The committed
-game's advantage is at most the ideal game's advantage of the built player of the ideal game
-and the provider's game's advantage of the built player of the provider's game, at one
-opening. After one play of the given player in the world of a package's committed game, the
-committed referee says yes no more often than the ideal decision at the extracted payloads
-accepts a claim that is not valid and the check's table breaks the provider, together
-(`Provider.referee_le_of_extracts`); these two are bounded by the two built players
-(`Provider.extracting_referees_le`). -/
+/-- **The bound of the transfer of a provider all of whose labels extract**, and whose tables
+answer within the handles. The committed game's advantage is at most the ideal game's
+advantage of the built player of the ideal game and the provider's game's advantage of the
+built player of the provider's game, at one opening. After one play of the given player in the
+world of a package's committed game, the committed referee says yes no more often than the
+ideal decision at the extracted payloads accepts a claim that is not valid and the check's
+table breaks the provider, together (`Provider.referee_le_of_extracts`); these two are bounded
+by the two built players (`Provider.extracting_referees_le`). -/
 theorem Provider.extracting_committed_le
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
@@ -125,10 +127,11 @@ theorem Provider.extracting_committed_le
   refine le_trans ?_ (P.extracting_referees_le extract names most messages atMost hearsFirst
     drawing world start classes valid player)
   refine prEvent_bind_le_add_of_forall_le_of_support _ _ _ _ _ _ _ fun played _ => ?_
-  exact P.referee_le_of_extracts extract extracts most names messages atMost hearsFirst drawing
-    world valid played.1.1 played.1.2.1 played.2.1 played.2.2
+  exact P.referee_le_of_extracts extract extracts most names messages atMost hearsFirst
+    drawing world valid played.1.1 played.1.2.1 played.2.1 played.2.2
 
-/-- **The route of a provider all of whose labels extract.** From the committed game to the
+/-- **The route of a provider all of whose labels extract**, and whose tables answer within the
+handles. From the committed game to the
 ideal game, by the built player of the ideal game, and to the provider's game at one opening,
 by the built player of the provider's game. The bound is the sum of the two advantages. -/
 noncomputable def Provider.extractingRoute
@@ -162,7 +165,8 @@ noncomputable def Provider.extractingRoute
       hearsFirst drawing world start classes valid player).trans_eq ?_
     simp only [Constructions.advantages, List.sum_cons, List.sum_nil, add_zero]
 
-/-- **The transfer of a provider all of whose labels extract.** From its non-interactive game
+/-- **The transfer of a provider all of whose labels extract**, and whose tables answer within
+the handles. From its non-interactive game
 to its ideal game and its game at one opening: the route of the line, and then the route of
 the committed game. -/
 noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
@@ -181,8 +185,8 @@ noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
         P.game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
           classes] :=
   (P.lineRoute most names line drawing world start classes valid).substitute
-    (P.extractingRoute extract extracts names most messages atMost hearsFirst drawing world start
-      classes valid)
+    (P.extractingRoute extract extracts names most messages atMost hearsFirst drawing
+      world start classes valid)
 
 end Route
 
@@ -198,7 +202,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   (Kept : Label → Type)
   (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
   (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-    List ((label : Label) × Com label × Position label) → Plain)
+    List ((label : Label) × Nat × Position label) → Plain)
 
 /-- **The route of the provider of a package.** From its committed game to its ideal game and
 its game at one opening, with the context the claim and the values heard before the opening:

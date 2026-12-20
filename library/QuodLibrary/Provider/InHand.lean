@@ -305,7 +305,7 @@ end Descent
 section Share
 
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
+  [DecidableEq A] [SampleableType D]
   {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
@@ -339,7 +339,7 @@ theorem CommitmentShare.decided_checked {kind : KindDecl}
           decided).run a.library.interpretation
           ⟨[], meanings a.library.interpretation [] [first, (code.check, [])],
             packageMeanings a.library.interpretation [] []⟩ naturals []) =
-      simulateQ (answersAt share.agree kind.key state)
+      simulateQ (answersAt kind.key state)
           (meaning a.library.interpretation decision naturals [claim, said]) >>= fun out =>
         stateChecks share.checks state >>= fun _ => pure out := by
   rw [share.deciding_meaning vocabulary signature decision handles openings item length shaped
@@ -442,7 +442,7 @@ end Table
 section Typed
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
   {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D}
   {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
@@ -545,7 +545,7 @@ theorem CommitmentShare.inHand_accepts {kind : KindDecl}
             | none => pure false
             | some read =>
               (accepts <$> Execution.run a.model.services
-                (simulateQ (answersAt share.agree kind.key read.2.val.2.val)
+                (simulateQ (answersAt kind.key read.2.val.2.val)
                     (meaning a.model.interpretation decision naturals
                       [encode a.model.interpretation.carrier claim submitted.2.1,
                         read.2.val.1]) >>= fun out =>
@@ -634,7 +634,7 @@ theorem CommitmentShare.inHand_wire {kind : KindDecl}
   simp only [heardBack_written share.comBack share.openedBack label share.readCom
     share.readOpened share.comBack_encode share.openedBack_encode heard.val heard.property]
 
-omit [DecidableEq A] [DecidableEq D] [SampleableType D] in
+omit [DecidableEq A] [SampleableType D] in
 /-- A run from a state whose value goes through a function and then on is the run with its
 state, the value through the function and then on. -/
 theorem run'_map_bind {σ α β γ : Type} (process : StateT σ ProbComp α) (change : α → β)
@@ -692,7 +692,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
           Named heard})
         (lineAfter : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache),
       Pr{let accepted ← ((accepts <$> Execution.run a.model.services
-          (simulateQ (answersAt share.agree kind.key read.val.2.val)
+          (simulateQ (answersAt kind.key read.val.2.val)
               (meaning a.model.interpretation decision naturals
                 [encode a.model.interpretation.carrier claim submitted.2.1, read.val.1]) >>=
             fun out => stateChecks share.checks read.val.2.val >>= fun _ => pure out)).run'

@@ -41,10 +41,11 @@ In the theory, the label of the kind is a label of the serving of vectors by bin
 at the depth of its length, from the reader's serving and from the registry's; a label of the
 kind at a static natural is not.
 
-The answers run: of two handles with one root, the query through the second answers from the
-first's openings where they hold the position, as the theory's table does, and from the second's
-where only they do; a position that no opening of that root holds is a rejection, and so is a
-name that holds no root.
+The answers run: of two handles with one root, the query through each answers from the openings
+at its own name, as the theory's table at names does, the second's opening at the position 0
+through the second and the first's through the first; a position that no opening at the name
+holds is a rejection though the other handle of the same root holds it, and so is a name that
+holds no opening.
 
 What the receipt owes as a package that makes handles is proved of it at one handle: every name
 that it makes is below the bound, at the states whose count is at most the bound. Its receipt at
@@ -126,7 +127,7 @@ abbrev pairReceipt (types : List TypeDecl) (handles openings : Nat) : Package :=
 /-- The answers of the provider at the tree's code and the pair. -/
 abbrev pairAnswers (handles openings : Nat) : Package :=
   answerPackage [] (vocabulary 1).functions (vocabulary 1).operations handles openings pair
-    (digest 1) (openedType 1 .nat 1) (same 1).key .nat 2
+    (digest 1) (openedType 1 .nat 1) .nat 2
 
 /-- The state of the provider at the tree's code. -/
 abbrev pairState (handles openings : Nat) : Ty :=
@@ -335,19 +336,27 @@ def oneHandle : Val (fun _ => Unit) :=
 /-- The handle of the kind that a natural names. -/
 def named (name : Nat) : Val (fun _ => Unit) := .handle pair.key [] [] name
 
--- Through the second handle at the position 0: the first handle with its root holds the
--- position, and its first opening there answers.
+-- Through the second handle at the position 0: its own opening there answers, though the first
+-- handle, of the same root, holds the position first with another item.
 example : meaning interpretation asking [] [named 1, .nat 0, twoHandles] =
+    pure (.tuple [.nat 20, twoHandles]) := by
+  kernel_rfl
+-- Through the first handle at the position 0: the first of its two openings there.
+example : meaning interpretation asking [] [named 0, .nat 0, twoHandles] =
     pure (.tuple [.nat 10, twoHandles]) := by
   kernel_rfl
--- At the position 1, only the second handle's openings hold it.
+-- At the position 1, the second handle's openings hold it.
 example : meaning interpretation asking [] [named 1, .nat 1, twoHandles] =
     pure (.tuple [.nat 21, twoHandles]) := by
   kernel_rfl
--- Refused: no opening of the root holds the position 1.
+-- Refused: no opening at the first name holds the position 1, though the second handle, of
+-- the same root, holds it.
+example : meaning interpretation asking [] [named 0, .nat 1, twoHandles] = exit .reject :=
+  eq_exit_of_exitAt (by kernel_rfl)
+-- Refused: no opening at the name holds the position 1.
 example : meaning interpretation asking [] [named 0, .nat 1, oneHandle] = exit .reject :=
   eq_exit_of_exitAt (by kernel_rfl)
--- Refused: the name 1 holds no root.
+-- Refused: the name 1 holds no opening.
 example : meaning interpretation asking [] [named 1, .nat 0, oneHandle] = exit .reject :=
   eq_exit_of_exitAt (by kernel_rfl)
 

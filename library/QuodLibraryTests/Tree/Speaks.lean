@@ -22,11 +22,12 @@ speaking group or the honest one, and a decision that asks nothing or asks the h
 (`QuodLibraryTests.Tree.SpeaksOwnHandle`); a decision that makes a handle below the count of
 commitments and past it (`QuodLibraryTests.Tree.SpeaksNamedHandle`); two commitments with a
 speaking group that gives the first handle or the second, and two commitments at a reader of one
-handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`); a transcript with a plain value that the
-decision reads and no query does, with a speaking group that gives another value in its place
-(`QuodLibraryTests.Tree.SpeaksPlainValue`). Where the code does not accept, the
-compiled side does not either, or the condition on what the program gives or the condition on
-the commitments heard excludes the case. -/
+handle (`QuodLibraryTests.Tree.SpeaksTwoCommitments`); two commitments of one root, of two
+payloads and of one said twice (`QuodLibraryTests.Tree.SpeaksOneRoot`); a transcript with a
+plain value that the decision reads and no query does, with a speaking group that gives another
+value in its place (`QuodLibraryTests.Tree.SpeaksPlainValue`). Where the code does not accept,
+the compiled side does not either, or the condition on what the program gives or the condition
+on the commitments heard excludes the case. -/
 
 namespace QuodLibraryTests.Tree.Speaks
 

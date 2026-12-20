@@ -139,7 +139,7 @@ theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
             | none => pure false
             | some read =>
               (accepts <$> Execution.run lawTable.model.services
-                (simulateQ (answersAt pairShare.agree pair.key read.2.val.2.val)
+                (simulateQ (answersAt pair.key read.2.val.2.val)
                     (meaning L QuodLibraryTests.Tree.Provider.decision []
                       [encode L.carrier stated submitted.2.1, read.2.val.1]) >>= fun out =>
                   stateChecks pairShare.checks read.2.val.2.val >>= fun _ => pure out)).run'
@@ -213,7 +213,7 @@ example (claim said : Val L.carrier)
           decided).run L
           (inHandEnvironment pairCode L [] 0 1 1 1 2 stage hearer
             QuodLibraryTests.Tree.Provider.decision pair .nat 2) [] []) =
-      simulateQ (answersAt pairShare.agree pair.key state)
+      simulateQ (answersAt pair.key state)
           (meaning L QuodLibraryTests.Tree.Provider.decision [] [claim, said]) >>= fun out =>
         stateChecks pairShare.checks state >>= fun _ => pure out := by
   obtain ⟨handler, installed⟩ := answersOf_installed L pairCode joint 1 2 pair .nat 2

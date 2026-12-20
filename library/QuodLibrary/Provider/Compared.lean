@@ -23,12 +23,11 @@ decision of the interaction at names with each query sent to the handle at its n
 answered from the table of the openings.
 
 **The decision** (`CommitmentShare.decision_table`): where the stage's decision with its
-queries answered from a filled state returns a value, the decision of the theory, answered by
-position from the handles made and then from the table of the openings made, returns the same
-value. A query at the kind asks at a name and a position that is a natural below the length;
-the typed lookup answers it only at a name below the state's count
-(`stateAnswer_lt`), where the handle at the name is the one made, and the table's answer at
-that handle's commitment is the lookup's (`CommitmentShare.table_answer`). Any other operation,
+queries answered from a filled state returns a value, the decision of the theory, answered
+from the table of the openings made at the names of the handles made, returns the same value.
+A query at the kind asks at a name and a position that is a natural below the length; the
+typed lookup answers it only at a name below the state's count (`stateAnswer_lt`), where the
+table's answer at the name is the lookup's (`CommitmentShare.table_answer`). Any other operation,
 and any end, returns no value on the code's side.
 
 **At one value**: the decision under the answers asks nothing outward, so it is a value or an
@@ -85,24 +84,25 @@ theorem decideWith_query_bind {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
   refine bind_congr fun outcome => ?_
   cases outcome <;> simp
 
-/-- The typed lookup answers only at a name below the count of a state whose count is as its
-commitments. -/
+/-- The typed lookup answers only at a name below the count of a filled state, which holds
+openings at no other name. -/
 theorem stateAnswer_lt {c : Carriers} {comG itemG : GroundTy} {more : List GroundTy}
-    {handles openings : Nat} (agree : El c comG → El c comG → Bool)
-    (state : El c (stateG comG itemG more handles openings)) (counted : Counted state)
+    {handles openings : Nat}
+    (state : El c (stateG comG itemG more handles openings)) (filled : Filled state)
     {name asked : Nat} {answer : El c itemG}
-    (looked : stateAnswer agree state name asked = some answer) :
+    (looked : stateAnswer state name asked = some answer) :
     name < natOf (firstOf (itemsOf state)) := by
   unfold stateAnswer at looked
   split at looked
   · rename_i below
-    refine (counted.2 ⟨name, below⟩).mp ?_
-    unfold nameAnswer at looked
-    cases found : readOption (itemAt (firstOf (restOf (itemsOf state))) ⟨name, below⟩) with
+    refine (filled.2 ⟨name, below⟩).mp ?_
+    unfold heldAnswer at looked
+    cases found : readOption (itemAt (firstOf (restOf (restOf (itemsOf state))))
+        ⟨name, below⟩) with
     | none =>
       rw [found] at looked
       cases looked
-    | some root => rfl
+    | some row => rfl
   · cases looked
 
 /-- The value of a run from a state through a function is the function at the value of the
@@ -115,17 +115,17 @@ theorem run'_map {σ α β : Type} (process : StateT σ ProbComp α) (change : �
 
 section Decision
 
-variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq D]
+variable {v : Vocabulary} {X Seed A D : Type}
   {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload}
 
 /-- **Where the stage's decision with its queries answered from a filled state returns a
 value, the theory's decision returns it**: the decision read as one that asks at names
-(`decidingOf`), with each query sent to the handle at its name among the handles made
-(`byPosition`) and answered from the theory's table of the openings made (`answerFrom`). At a
-query of the kind, the lookup that answered names a handle made, and the table at that handle's
-commitment and the position gives the lookup's answer at the operation's reply type. At any
+(`decidingOf`), with each query answered from the theory's table of the openings made, at the
+names of the handles made (`answerFrom`). At a query of the kind, the lookup that answered
+names a handle made, and the table at that name and the position gives the lookup's answer at
+the operation's reply type. At any
 other operation and at an end the code's side returns no value. -/
 theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : Nat}
     (share : CommitmentShare a code C ⟨kind.key, [], []⟩)
@@ -134,21 +134,20 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
     (state : El a.library.interpretation.carrier
       (stateG share.comG share.itemG share.more handles openings))
     (filled : Filled state) {α : Type} (process : Process a.library.interpretation α) :
-    ∀ out : α, simulateQ (answersAt share.agree kind.key state) process = pure out →
+    ∀ out : α, simulateQ (answersAt kind.key state) process = pure out →
       decideWith (answerFrom (hash := A →ₒ D)
           (C.table (share.madeHandles state filled) (share.madeOpened state filled)))
-        (decideWith (byPosition (share.madeHandles state filled))
-          (decidingOf a.library.interpretation process)) = pure out := by
+        (decidingOf a.library.interpretation process) = pure out := by
   induction process using OracleComp.inductionOn with
   | pure value =>
     intro out run
     rw [simulateQ_pure] at run
     obtain rfl := (OracleComp.pure_inj _ _).mp run
-    rw [decidingOf_pure, decideWith_pure, decideWith_pure]
+    rw [decidingOf_pure, decideWith_pure]
   | query_bind node next ih =>
     intro out run
-    have stepped : answersAt share.agree kind.key state node >>= (fun reply =>
-        simulateQ (answersAt share.agree kind.key state) (next reply)) = pure out := by
+    have stepped : answersAt kind.key state node >>= (fun reply =>
+        simulateQ (answersAt kind.key state) (next reply)) = pure out := by
       rw [simulateQ_query_bind] at run
       exact run
     obtain ⟨reply, answered, rest⟩ := (OracleComp.bind_eq_pure_iff _ _ _).mp stepped
@@ -170,18 +169,18 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
         obtain rfl : request = ⟨operation.label kind.key, name, position⟩ :=
           Option.some.inj (asksFor.symm.trans found)
         rw [node, decided]
-        have shown : answersAt share.agree kind.key state (.inl operation) =
-            match stateAnswer share.agree state name asked with
+        have shown : answersAt kind.key state (.inl operation) =
+            match stateAnswer state name asked with
             | none => exit .reject
             | some answer => orEnd (inScope (decode a.library.interpretation.carrier
                 operation.reply (encode a.library.interpretation.carrier share.itemG answer))) := by
           simp only [answersAt, asks, ↓reduceIte, found, written, askedOf]
-          cases stateAnswer share.agree state name asked <;> rfl
+          cases stateAnswer state name asked <;> rfl
         rw [shown] at answered
         clear shown node decided asksFor found
         generalize operation.label kind.key = asking at position written same plain ⊢
         subst plain
-        cases looked : stateAnswer share.agree state name asked with
+        cases looked : stateAnswer state name asked with
         | none =>
           rw [looked] at answered
           exact absurd answered (exit_ne_pure _ _)
@@ -191,14 +190,9 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
           obtain ⟨typed, reads, -⟩ := vectorQuery_reads shape declared itemIs operation asks answer
           rw [reads] at answered
           obtain rfl : typed = reply := (OracleComp.pure_inj _ _).mp answered
-          have counts := stateAnswer_lt share.agree state filled.1 looked
-          have handled : (share.madeHandles state filled)[name]? =
-              some ⟨⟨kind.key, [], []⟩,
-                share.readCom (comMade state filled ⟨name, counts⟩)⟩ := by
-            simp only [CommitmentShare.madeHandles, List.getElem?_ofFn, counts, dite_true]
+          have counts := stateAnswer_lt state filled looked
           have tabled : C.table (share.madeHandles state filled)
-              (share.madeOpened state filled) ⟨kind.key, [], []⟩
-              (share.readCom (comMade state filled ⟨name, counts⟩)) position =
+              (share.madeOpened state filled) ⟨kind.key, [], []⟩ name position =
               some (cast (congrArg (El a.library.interpretation.carrier) share.answerIs.symm)
                 answer) := by
             unfold Hashed.Checking.table
@@ -206,8 +200,6 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
               (by rw [(shape.types declared).2]; exact below)]
             rw [share.table_answer state filled ⟨name, counts⟩ asked, looked, Option.map_some,
               Option.map_some, share.reply_law]
-          rw [decideWith_query_bind]
-          simp only [byPosition, handled, ↓reduceDIte]
           rw [decideWith_query_bind]
           simp only [answerFrom, tabled, pure_bind, cast_cast]
           have back : ∀ (type : GroundTy) (toType : share.itemG = type)
@@ -220,7 +212,7 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
           have typedIs := back operation.reply (share.answerIs.symm.trans same.symm) typed reads
           subst typedIs
           exact ih _ out rest
-      · have passed : answersAt share.agree kind.key state (.inl operation) =
+      · have passed : answersAt kind.key state (.inl operation) =
             perform operation := by
           simp only [answersAt, asks, ↓reduceIte]
           rfl
@@ -234,7 +226,7 @@ end Decision
 section Compared
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
   {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D}
   {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
@@ -261,13 +253,13 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
     (heard : Val a.library.interpretation.carrier ×
       {state : El a.library.interpretation.carrier
         (stateG share.comG share.itemG share.more handles openings) // Filled state})
-    (quiet : Effects.Only [] (simulateQ (answersAt share.agree kind.key heard.2.val)
+    (quiet : Effects.Only [] (simulateQ (answersAt kind.key heard.2.val)
       (meaning a.library.interpretation decision naturals
         [encode a.library.interpretation.carrier claim stated, heard.1])))
     (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
     (hashCache : (A →ₒ D).QueryCache) :
     Pr{let accepted ← ((accepts <$> Execution.run a.model.services
-        (simulateQ (answersAt share.agree kind.key heard.2.val)
+        (simulateQ (answersAt kind.key heard.2.val)
             (meaning a.model.interpretation decision naturals
               [encode a.model.interpretation.carrier claim stated, heard.1]) >>=
           fun out => stateChecks share.checks heard.2.val >>= fun _ => pure out)).run'
@@ -279,7 +271,7 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
         hashCache)}[accepted = true] := by
   obtain ⟨outcome, decidedAs⟩ := Effects.orEnd_of_only quiet
   change Pr{let accepted ← ((accepts <$> Execution.run a.model.services
-        (simulateQ (answersAt share.agree kind.key heard.2.val)
+        (simulateQ (answersAt kind.key heard.2.val)
             (meaning a.library.interpretation decision naturals
               [encode a.library.interpretation.carrier claim stated, heard.1]) >>=
           fun out => stateChecks share.checks heard.2.val >>= fun _ => pure out)).run'
@@ -317,6 +309,7 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
       simp only [Provider.compile, Hashed.Checking.provider, share.readBack_made, lengths,
         ↓reduceIte, bind_assoc, pure_bind]
       refine bind_congr fun _ => ?_
+      rw [Hashed.Checking.table_within]
       exact decided
     have walked : stateChecks share.checks heard.2.val =
         share.asProcess (((share.madeHandles heard.2.val heard.2.property).zip

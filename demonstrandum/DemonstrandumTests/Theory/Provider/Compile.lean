@@ -16,6 +16,12 @@ interaction itself: the same hearing with nothing opened after it, and the same 
 
 The commitment package of the tests of commitments, as a provider, compiles an interaction as
 the package does.
+
+The compiled decision reads the checked table within the handles heard. A provider whose check
+answers every name at every label (`everyName`) gives a table that answers a name past the
+handles heard and a name of a handle at another label than its own; the compiled decision
+accepts where the decision asks the name of a handle at its label, and refuses where it asks
+either of the other two.
 -/
 
 namespace DemonstrandumTests.Theory.Provider.Compile
@@ -124,6 +130,69 @@ example (claim : Nat) (transcript : ((Nat × Bool) × Handles Nat Byte) × List 
 -- Each label of the package's provider extracts its payload.
 example (label : Nat) : ∃ extract, packageProvider.holding label = .extracts extract :=
   ⟨_, rfl⟩
+
+/-! ## The table read within the handles heard -/
+
+/-- A provider whose check answers every name, at every label and position, with true: nothing
+is opened, and a commitment is the bit committed. -/
+def everyName : Provider BitHash Bool (Fin 2) Unit (fun _ => Bool) (fun _ => Unit)
+    (fun _ => Bool) (fun _ => Bool) (fun _ => Bool) where
+  Opened := Unit
+  opening := fun _ _ => .done ()
+  check := fun _ _ => pure fun _ _ _ => some true
+  read := fun _ bit _ => bit
+  holding := fun _ => .binds
+  Kept := fun _ => Unit
+  commit := fun _ bit => pure (bit, ())
+  respond := fun _ _ _ => pure ()
+
+/-- One oracle message of the label zero; the decision asks a label at the name of the message
+plus an offset, and accepts where the answer is true. -/
+def askAt (label : Fin 2) (offset : Nat) : NamedInteraction Bool (Fin 2) Unit (fun _ => Bool)
+    (fun _ => Unit) (fun _ => Bool) Unit Nat Unit where
+  hearing := fun _ => .hear fun
+    | .oracle heard name => if heard = 0 then .done name else .reject
+    | .plain _ => .reject
+  decision := fun _ name => do
+    let bit ← OptionT.lift (liftM ((Queries (Fin 2) (Name (Fin 2)) (fun _ => Unit)
+      fun _ => Bool).query ⟨label, name + offset, ()⟩))
+    if bit then pure () else failure
+
+-- The compiled hearing hears one commitment of the label zero, at the name zero, and opens
+-- nothing.
+example (label : Fin 2) (offset : Nat) :
+    ((everyName.compile (fun _ => 1) (askAt label offset)).hearing ()).advance
+      [.heard (.oracle 0 true)] = some (.done ((0, [⟨0, true⟩]), ())) := rfl
+
+-- The table that the check gives answers the name one, past the one handle heard, and the name
+-- zero at the label one, which is not the label of the handle there.
+example : (simulateQ itself (everyName.check [⟨0, true⟩] ()).run).run.map
+    (fun table => (table 0 1 (), table 1 0 ())) = some (some true, some true) := rfl
+
+-- Read within the handles heard, it answers neither.
+example : AnswerTable.within (Com := fun _ => Bool) [⟨0, true⟩]
+      (fun _ _ _ => some true : AnswerTable (Fin 2) (Name (Fin 2)) (fun _ => Unit) fun _ => Bool)
+      0 1 () = none ∧
+    AnswerTable.within (Com := fun _ => Bool) [⟨0, true⟩]
+      (fun _ _ _ => some true : AnswerTable (Fin 2) (Name (Fin 2)) (fun _ => Unit) fun _ => Bool)
+      1 0 () = none := ⟨rfl, rfl⟩
+
+-- The decision that asks the name of the handle at its label is accepted.
+example : ((everyName.compile (fun _ => 1) (askAt 0 0)).answered itself).accepts ()
+    ((0, [⟨0, true⟩]), ()) () := rfl
+
+-- The decision that asks the name past the handles heard is refused, where the table answers.
+example : ¬ ((everyName.compile (fun _ => 1) (askAt 0 1)).answered itself).accepts ()
+    ((0, [⟨0, true⟩]), ()) () := by
+  show ¬ (none : Option Unit) = some ()
+  decide
+
+-- The decision that asks the name of the handle at the other label is refused, where the table
+-- answers.
+example : ¬ ((everyName.compile (fun _ => 1) (askAt 1 0)).answered itself).accepts ()
+    ((0, [⟨0, true⟩]), ()) () := by
+  show ¬ (none : Option Unit) = some ()
+  decide
 
 end
 

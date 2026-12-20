@@ -61,7 +61,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   (Kept : Label → Type)
   (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
   (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-    List ((label : Label) × Com label × Position label) → Plain)
+    List ((label : Label) × Nat × Position label) → Plain)
 
 omit [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)] in
 /-- A step of the world of the package's committed game, with what the hash logged and noted
@@ -164,9 +164,9 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   (Kept : Label → Type)
   (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
   (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-    List ((label : Label) × Com label × Position label) → Plain)
+    List ((label : Label) × Nat × Position label) → Plain)
 
-omit [DecidableEq Label] [DecidableEq Plain] [∀ label, DecidableEq (Com label)]
+omit [DecidableEq Plain] [∀ label, DecidableEq (Com label)]
   [∀ label, DecidableEq (Payload label)] [∀ type, SampleableType (Coin type)] in
 /-- The openings of the provider of a package, replayed: a number of openings of one value
 each hear that many values, with no coin, so the replay draws nothing. -/
@@ -192,28 +192,29 @@ value opened, where it gives one opening of one value, and nothing otherwise. -/
 omit [DecidableEq Plain] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)] in
 /-- Accepted tables break a provider all of whose labels extract exactly where one of them
-answers a position of a commitment otherwise than the payload extracted from its log. -/
+answers a position of the name of a commitment otherwise than the payload extracted from its
+log. -/
 theorem Provider.broken_iff_of_extracts
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
     (handles : Handles Label Com) (seen : Seen prim Label Com)
-    (accepted : List (AnswerTable Label Com Position Reply)) :
+    (accepted : List (AnswerTable Label (Name Label) Position Reply)) :
     P.Broken handles seen accepted ↔
-      ∃ answers ∈ accepted, ∃ entry ∈ handles, ∃ position reply,
-        answers entry.1 entry.2 position = some reply ∧
+      ∃ answers ∈ accepted, ∃ name entry, handles[name]? = some entry ∧ ∃ position reply,
+        answers entry.1 name position = some reply ∧
           reply ≠ P.read entry.1 (extract entry.1 entry.2 (seen.logOf entry)) position := by
   constructor
-  · rintro (⟨answers, member, entry, inside, found, holding, position, reply, answered, wrong⟩ |
-      ⟨entry, _, binds, _⟩)
+  · rintro (⟨answers, member, name, entry, found, _, holding, position, reply, answered,
+      wrong⟩ | ⟨name, entry, _, binds, _⟩)
     · rw [extracts, Holding.extracts.injEq] at holding
       subst holding
-      exact ⟨answers, member, entry, inside, position, reply, answered, wrong⟩
+      exact ⟨answers, member, name, entry, found, position, reply, answered, wrong⟩
     · rw [extracts] at binds
       exact absurd binds nofun
-  · rintro ⟨answers, member, entry, inside, position, reply, answered, wrong⟩
-    exact Or.inl ⟨answers, member, entry, inside, _, extracts entry.1, position, reply, answered,
-      wrong⟩
+  · rintro ⟨answers, member, name, entry, found, position, reply, answered, wrong⟩
+    exact Or.inl ⟨answers, member, name, entry, found, _, extracts entry.1, position, reply,
+      answered, wrong⟩
 
 omit [DecidableEq Plain] [∀ label, DecidableEq (Payload label)]
   [∀ type, SampleableType (Coin type)] in
@@ -222,7 +223,35 @@ theorem Provider.not_broken_nil
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (handles : Handles Label Com) (seen : Seen prim Label Com) :
     ¬ P.Broken handles seen [] := by
-  rintro (⟨_, member, _⟩ | ⟨_, _, _, ⟨_, member, _⟩, _⟩) <;> exact absurd member List.not_mem_nil
+  rintro (⟨_, member, _⟩ | ⟨_, _, _, _, ⟨_, member, _⟩, _⟩) <;>
+    exact absurd member List.not_mem_nil
+
+omit [DecidableEq Plain] [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  [∀ type, SampleableType (Coin type)] in
+/-- A table at commitments read at names through the handles has a name of a handle where some
+property holds of the answers at it exactly where the property holds of the table's answers at
+a handle's commitment. -/
+theorem AnswerTable.exists_named_iff (handles : Handles Label Com)
+    (table : AnswerTable Label Com Position Reply)
+    (holds : (entry : (label : Label) × Com label) →
+      (Position entry.1 → Option (Reply entry.1)) → Prop) :
+    (∃ name entry, handles[name]? = some entry ∧
+        holds entry fun position => AnswerTable.named handles table entry.1 name position) ↔
+      ∃ entry ∈ handles, holds entry fun position => table entry.1 entry.2 position := by
+  constructor
+  · rintro ⟨name, entry, found, holding⟩
+    refine ⟨entry, List.mem_of_getElem? found, ?_⟩
+    have same : (fun position => AnswerTable.named handles table entry.1 name position) =
+        fun position => table entry.1 entry.2 position :=
+      funext fun position => AnswerTable.named_of_getElem? handles table found position
+    rwa [same] at holding
+  · rintro ⟨entry, member, holding⟩
+    obtain ⟨name, found⟩ := List.mem_iff_getElem?.mp member
+    refine ⟨name, entry, found, ?_⟩
+    have same : (fun position => AnswerTable.named handles table entry.1 name position) =
+        fun position => table entry.1 entry.2 position :=
+      funext fun position => AnswerTable.named_of_getElem? handles table found position
+    rwa [same]
 
 omit [∀ label, DecidableEq (Payload label)] in
 /-- **The game of the provider of a package at one opening, as the game of the package.** After
@@ -254,12 +283,21 @@ theorem Provider.ofPackage_game_advantage (Context : Type) [DecidableEq Context]
     · split_ifs <;> simp [Provider.not_broken_nil]
     · simp only [Option.elim]
       split_ifs
-      · simp only [StateT.run_map, Functor.map_map]
-        refine congrArg (· <$> _) (funext fun found => ?_)
+      · simp only [StateT.run_map, Functor.map_map, OptionT.run_map, simulateQ_map]
+        refine congrArg (· <$> (simulateQ (CommitmentPackage.logged world)
+          (package.check handles opening).run).run trace) (funext fun found => ?_)
         rcases found with ⟨_ | answers, state⟩
         · simp [Provider.not_broken_nil]
-        · simp [Provider.broken_iff_of_extracts (Provider.ofPackage (CoinType := CoinType)
-            (Coin := Coin) package read Kept commit opens) package.extract (fun _ => rfl)]
+        · have key := AnswerTable.exists_named_iff handles answers fun entry answersAt =>
+            ∃ position reply, answersAt position = some reply ∧ ¬ reply = read entry.1
+              (package.extract entry.1 entry.2 ((trace.2.2.note trace.2.1 handles).logOf entry))
+              position
+          simp only at key
+          simp only [Option.map_some, decide_eq_decide]
+          rw [Provider.broken_iff_of_extracts _ package.extract (fun _ => rfl)]
+          simp only [List.filterMap_cons, id_eq, List.filterMap_nil, List.mem_singleton,
+            exists_eq_left, ne_eq, Option.some.injEq, exists_eq_left']
+          exact key
       · simp
   · split <;> rfl
 
@@ -313,7 +351,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   (Kept : Label → Type)
   (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
   (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-    List ((label : Label) × Com label × Position label) → Plain)
+    List ((label : Label) × Nat × Position label) → Plain)
 
 /-- What a player of the provider's game at one opening gives the game of the package: the
 commitments that it claims, and the value opened where it gives one opening of one value. -/
@@ -429,7 +467,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   (Kept : Label → Type)
   (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
   (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-    List ((label : Label) × Com label × Position label) → Plain)
+    List ((label : Label) × Nat × Position label) → Plain)
 
 /-- **The theorem of the provider of a package.** Its game at one opening, with any context,
 is the game of the package: the player under a table of cells of its own, with the same

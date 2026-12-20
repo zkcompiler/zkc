@@ -9,12 +9,12 @@ public import QuodLibrary.Provider.Deciding
 The instances of `QuodLibrary.Provider.answersAt` and of the laws over it at the library of the
 tree's test (`L`), at the tree's commitment of one byte and the pair, with two handles of two
 openings. The answers at the state of two handles answer the pair's query at the second handle
-and the position 0 by the first opening of the root there, and refuse a position that no opening
-of the root holds; a run under the typed answers from a state is the program under the answers
+and the position 0 by that handle's opening there, and refuse a position that no opening at the
+name holds; a run under the typed answers from a state is the program under the answers
 at that state, with the state beside its value.
 
-The controls: the answers at a state pass the pair's receipt on; at a comparison that never
-agrees they refuse the query that the tree's comparison answers.
+The controls: the answers at a state pass the pair's receipt on; of two handles of one root
+they refuse through the first a position that only the second's openings hold.
 
 The law at a share of a commitment is instantiated at the tree's share and at the decision
 under the answers of the tree's test: the tree's stage, one handle of two openings, over the
@@ -35,31 +35,32 @@ open QuodLibraryTests.Provider.Receipt QuodLibraryTests.Provider.Handlers Oracle
 public section
 
 -- The answers at two handles, at the query's node: through the second handle at the position
--- 0, the first opening of the root there.
-example : answersAt agree pair.key Answers.twoHandles (.inl (queryNode 1 0)) =
-    pure (10 : Nat) := rfl
+-- 0, its own opening there.
+example : answersAt pair.key Answers.twoHandles (.inl (queryNode 1 0)) =
+    pure (20 : Nat) := rfl
 
--- At the position 1, only the second handle's openings hold it, through the first handle too.
-example : answersAt agree pair.key Answers.twoHandles (.inl (queryNode 0 1)) =
+-- At the position 1, the second handle's openings hold it.
+example : answersAt pair.key Answers.twoHandles (.inl (queryNode 1 1)) =
     pure (21 : Nat) := rfl
 
--- Refused: no opening of the root holds the position 1.
-example : answersAt agree pair.key Answers.oneHandle (.inl (queryNode 0 1)) =
+-- Refused: no opening at the name holds the position 1.
+example : answersAt pair.key Answers.oneHandle (.inl (queryNode 0 1)) =
     exit .reject := rfl
 
 -- Controls. The answers at a state pass the pair's receipt on.
-example (state : State) : answersAt agree pair.key state (.inl receiveNode) =
+example (state : State) : answersAt pair.key state (.inl receiveNode) =
     perform receiveNode := rfl
 
--- At a comparison that never agrees, the query that the tree's comparison answers is refused.
-example : answersAt (fun _ _ => false) pair.key Answers.twoHandles (.inl (queryNode 1 0)) =
+-- Through the first handle, a position that only the openings of the second hold is refused,
+-- though the two hold one root.
+example : answersAt pair.key Answers.twoHandles (.inl (queryNode 0 1)) =
     exit .reject := rfl
 
 -- A run under the typed answers ends at the state it started from.
 example {α : Type} (program : Process L α) (state : State) :
-    (simulateQ (typedAnswers agree pair.key) program).run state =
-      (·, state) <$> simulateQ (answersAt agree pair.key state) program :=
-  typedAnswers_run agree pair.key program state
+    (simulateQ (typedAnswers pair.key) program).run state =
+      (·, state) <$> simulateQ (answersAt pair.key state) program :=
+  typedAnswers_run pair.key program state
 
 /-- The library's vocabulary holds itself. -/
 theorem held : joint.holds joint = true := by decide +kernel
@@ -79,7 +80,7 @@ example (claim said : Val L.carrier)
     (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :
     meaning L deciding [] [claim, .tuple [said, encode L.carrier _ state]] =
       (fun out => Val.tuple [out, encode L.carrier _ state]) <$>
-        simulateQ (answersAt pairShare.agree pair.key state)
+        simulateQ (answersAt pair.key state)
           (meaning L QuodLibraryTests.Tree.Provider.decision [] [claim, said]) := by
   obtain ⟨handler, installed⟩ := answersOf_installed L pairCode joint 1 2 pair .nat 2
     (by decide +kernel)

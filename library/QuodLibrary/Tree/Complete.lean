@@ -14,9 +14,8 @@ of an assembly of two services, the line's hash and the tree's hash, the law of 
 (`namesSpeaking`) against the hearing at leaf payloads say what an outcome of the honest run
 leaves (`tree_outcome`). The bound's condition (`TreeCompiles`) is that the program gives first
 the transcript at which the hearing ends, which is the law's condition, and that the transcript
-compiles at every function of the tree's hash: the ideal decision accepts it, its payloads are
-apart and its queries are within the openings of each label. A bound with no error passes at
-every chooser of coins (`FailsAtMost.chosen`), so the caches that the outcome leaves complete to
+compiles: the ideal decision accepts it and its queries are within the openings of each label.
+A bound with no error passes at every chooser of coins (`FailsAtMost.chosen`), so the caches that the outcome leaves complete to
 a table of seeds and a function of the tree's hash at which the compiled prover returns with a
 path along which the compiled interaction ends at a transcript that it accepts
 (`Provider.speaking_ends`, at the tree provider's law of the prover's side,
@@ -90,10 +89,11 @@ theorem treeCompiled_drawn
       (permits tagged)) reached seed
 
 /-- **A transcript of the hearing at leaf payloads and a result of the speaking group compile at
-the tree provider**: the result gives the transcript first, and at every function of the tree's
-hash the transcript compiles (`Provider.Compiles`): the ideal decision accepts it, its payloads
-have distinct handles, and the decision asks at each label at most the openings of the label.
-This is the condition of the bound of a speaking group's program that the goals take. -/
+the tree provider**: the result gives the transcript first, and the transcript compiles
+(`Provider.Compiles`): the ideal decision accepts it, and the decision asks at each label at
+most the openings of the label. Nothing is asked of the commitments or of the tree's hash: two
+payloads committed may be one payload. This is the condition of the bound of a speaking group's
+program that the goals take. -/
 @[expose] def TreeCompiles
     (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
       (Digest width))
@@ -104,10 +104,9 @@ This is the condition of the bound of a speaking group's program that the goals 
       Handles OracleLabel (Provider.Unsalted (TreePayload a.library.interpretation profile)))
     (result : Val a.library.interpretation.carrier) : Prop :=
   (∃ rest, result = .tuple (transcript.1 :: rest)) ∧
-    ∀ answers : QueryImpl (TreeHash ByteArray (Digest width)) Id,
-      (treeProvider a.library.interpretation profile width).Compiles answers
-        (openingsAt label openings) (taggedNames a profile hearer decision naturals claim) tagged
-        transcript transcript.1
+    (treeProvider a.library.interpretation profile width).Compiles
+      (openingsAt label openings) (taggedNames a profile hearer decision naturals claim) tagged
+      transcript transcript.1
 
 /-- **What an outcome of the honest run at a related tagged claim leaves**: the state of a later
 pair of caches, and at their completion by a fallback seed and a fallback digest, the path with
@@ -198,7 +197,7 @@ theorem tree_outcome
   have viewed : Ends ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
         (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing
           (submitted.1.data.toList, submitted.2.1))
-      ((treeProvider a.library.interpretation profile width).Compiles answers
+      ((treeProvider a.library.interpretation profile width).Compiles
         (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
         (submitted.1.data.toList, submitted.2.1))
       (Speaking.said (m := Option) ⟨fun _ => none⟩
@@ -216,7 +215,7 @@ theorem tree_outcome
         path))
     rw [map_eq_bind_pure_comp, Speaking.said_bind, run]
     subst given
-    exact Ends.some_iff.mpr ⟨transcript, reached, compiles answers⟩
+    exact Ends.some_iff.mpr ⟨transcript, reached, compiles⟩
   obtain ⟨⟨⟩, path, transcript, run, reached, output, accepted⟩ :=
     (Provider.speaking_ends (treeProvider a.library.interpretation profile width)
       (Provider.tree_opens _ _) answers (openingsAt label openings)
@@ -255,7 +254,8 @@ theorem tree_never
       ∀ before type value rest, path = before ++ .coin type value :: rest →
         ∀ seed, (slotsDraw a (Path.coinsSince before) type seed).isSome)
     (player : (a.model.complete verify prove relation naturals claim .bytes witness).Player) :
-    (a.model.complete verify prove relation naturals claim .bytes witness).advantage player = 0 := by
+    (a.model.complete verify prove relation naturals claim .bytes witness).advantage player =
+      0 := by
   classical
   refine a.search_never valid _ ?_ player
   intro submitted lineCache hashCache won member
@@ -265,8 +265,8 @@ theorem tree_never
   by_cases related : relates a.library.interpretation relation naturals
     [encode a.library.interpretation.carrier claim submitted.2.1,
       encode a.library.interpretation.carrier witness submitted.2.2.1]
-  · obtain ⟨lastLine, -, -, path, transcript, reached, -, accepting⟩ := tree_outcome a root profile label
-      length openings roles hearer decision speaker verify prove relation naturals claim witness law
+  · obtain ⟨lastLine, -, -, path, transcript, reached, -, accepting⟩ := tree_outcome a root
+      profile label length openings roles hearer decision speaker verify prove relation naturals claim witness law
       passes submitted related lineCache hashCache _ inside (fun _ _ => 0)
     have yes : accepted = true := accepting fun before type value rest split =>
       drawn _ path transcript reached before type value rest split _
@@ -281,7 +281,7 @@ no error, from the law of the prover's code at the scheme's generated verifier a
 bound with no error of the speaking group's program at the wire at names against the hearing at
 leaf payloads of the claim's stage at tagged claims, at the claims and witnesses of the scheme's
 relation, whose condition is that the program gives the transcript first and the transcript
-compiles at every function of the tree's hash (`TreeCompiles`), and the line's slots permit the
+compiles (`TreeCompiles`), and the line's slots permit the
 hearing at leaf payloads. The goal's error has a value
 at every budget, and the advantage of every player is zero (`tree_never`). -/
 theorem treeComplete

@@ -248,8 +248,7 @@ verifier in hand, from every pair of caches of the line's hash and the tree's, l
 of a later pair of caches; and at every table of seeds and function of the tree's hash that
 agree with them, where the program at leaf payloads, against the line's chooser (`treeChoose`)
 through the commitments at that function, ends the interaction at payloads at a transcript that
-compiles at that function (`Provider.Compiles`: among its conditions, the payloads committed
-have distinct handles there), and the compiled prover of the program (`Provider.speaking`),
+compiles (`Provider.Compiles`), and the compiled prover of the program (`Provider.speaking`),
 against the line's chooser at the cells of the line at the root, returns with a path along
 which the compiled interaction ends, every cell of the line that the later cache holds and the
 first did not is the cell of the chunks before a coin of that path that starts a block, and the
@@ -288,7 +287,7 @@ structure TreeProverLaw [∀ type, SampleableType (CoinOf a.library.interpretati
           Ends ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
               (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing
                 (submitted.1.data.toList, submitted.2.1))
-            ((treeProvider a.library.interpretation profile width).Compiles answers
+            ((treeProvider a.library.interpretation profile width).Compiles
               (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
               (submitted.1.data.toList, submitted.2.1))
             (Speaking.said (m := Option) ⟨fun _ => none⟩
@@ -420,9 +419,14 @@ prover that is checked code, so the condition holds wherever such a goal is stat
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
 its handle itself, and at a decision that makes a handle or provides the kind's query itself,
 the code and the compiled interaction agree: the tests carry each case, evaluated. It is owed
-only at a function of the tree's hash at which the transcript at payloads compiles, so at which
-two payloads committed have two handles: the record of the code answers a query by the handle
-that it names, and the theory's table by the label and the root.
+where the transcript at payloads compiles, which asks nothing of the commitments: two payloads
+committed may have one root. The theory's table and the answers of the verifier in hand answer
+a query at the name of its handle. The record of the code keeps, at each handle, the positions
+asked at a handle of its root, so where two handles have one root it opens at each the
+positions asked at either, which hold those asked at its name while the queries at the label
+are within its openings. The tests carry both cases, evaluated: two payloads of one root, the
+second asked where they differ, and one payload said twice, each handle asked at a position of
+its own.
 
 HOLE(tree.prover): three parts, at a function of the tree's hash and a table of seeds that agree
 with the later caches.
@@ -443,8 +447,9 @@ cell of the chunks said before it, and ends at the first coin that the slots do 
 The decision's run under the record: on that transcript, the decision under the record
 (`recordPackage`) asks the kind's query at the handles that the transcript names and answers each
 from the vector kept, as the compiled prover's queries (`Provider.recorded`) read the payload; the
-positions recorded at a root are the first `openings` positions asked of it, and the openings said
-are those of the theory's prover (`Provider.respond`, `openedPositions`) written as the code
+positions recorded at a root are the first `openings` positions asked of it, so the openings said
+at a handle hold those of the theory's prover at its name (`Provider.respond`,
+`openedPositions`), and are those where no other handle has its root, written as the code
 writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
 code (`treeOpened`), the chunk of an opening reading back what it writes.
 
