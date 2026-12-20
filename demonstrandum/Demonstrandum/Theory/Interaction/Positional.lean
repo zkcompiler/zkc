@@ -170,11 +170,6 @@ theorem translateAt_injective
     rw [translateAt_injective oneToOne (place ++ [said]) rest rest' tail' translatedRest
       translatedRest']
 
-/-- A list does not read where its head does not read at the place. -/
-theorem translateAt_cons_none {place : List Other} {said : Other} (rest : List Other)
-    (unread : readAt place said = none) : translateAt readAt place (said :: rest) = none := by
-  simp [translateAt, unread]
-
 end
 
 /-! ## The replays of a hearing and of its reading -/

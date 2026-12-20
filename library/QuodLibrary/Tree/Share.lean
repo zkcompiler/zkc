@@ -3,7 +3,8 @@ module
 public import QuodLibrary.Tree.Compiled
 public import QuodLibrary.Provider.Reading
 public import Demonstrandum.Theory.Provider.TreeBound
-public import QuodLibrary.Tree.Serving
+public import QuodLibrary.Tree.Wrapper
+public import Demonstrandum.Bridge.Provider.VectorLayout
 
 /-!
 # The binary hash tree's share, and the law of the provider's code at the tree
@@ -40,6 +41,20 @@ public section
 
 section TreeFacts
 
+/-- The depth that the code of the provider is written at is the least depth whose tree holds
+the length. -/
+theorem depthOf_eq_clog (length : Nat) : depthOf length = Nat.clog 2 length := by
+  unfold depthOf
+  split
+  · rename_i small
+    exact (Nat.clog_of_right_le_one small 2).symm
+  · have positive : length - 1 ≠ 0 := by omega
+    have below := Nat.log2_self_le positive
+    have above := Nat.lt_log2_self (n := length - 1)
+    apply le_antisymm
+    · exact (Nat.lt_clog_iff_pow_lt Nat.one_lt_two).mpr (by omega)
+    · exact (Nat.clog_le_iff_le_pow Nat.one_lt_two).mpr (by omega)
+
 /-- The depth of the one label of a kind of fixed vectors is the depth of its length. -/
 theorem vectorDepth_of_vectorKind {v : Vocabulary} {kind : KindDecl} {item : Ty} {length : Nat}
     (shaped : vectorKind? kind = some (item, length)) (declared : v.kind? kind.key = some kind) :
@@ -70,28 +85,6 @@ theorem bytesOf_iff (first second : El I.carrier (digestType width)) :
     exact Fin.ext (congrFun (List.ofFn_inj.mp equal) position)
   · rintro rfl
     rfl
-
-/-- Digests read back from their universal forms. -/
-theorem readDigests_map (values : List (El I.carrier (digestType width))) :
-    readDigests I width (values.map (encode I.carrier _)) =
-      some (values.map (digestOfValue I width)) := by
-  induction values with
-  | nil => rfl
-  | cons value rest held =>
-    simp only [readDigests, List.map_cons, List.mapM_cons] at held ⊢
-    rw [held]
-    simp [decode_encode]
-
-/-- The digests of a sequence of digests, read back from its universal form. -/
-theorem readDigests_ofFn (depth : Nat) (siblings : Fin depth → El I.carrier (digestType width)) :
-    readDigests I width
-        (Array.ofFn fun level => encode I.carrier (digestType width) (siblings level)).toList =
-      some (List.ofFn fun level => digestOfValue I width (siblings level)) := by
-  rw [Array.toList_ofFn,
-    show (List.ofFn fun level => encode I.carrier (digestType width) (siblings level)) =
-      (List.ofFn siblings).map (encode I.carrier _) by rw [List.map_ofFn]; rfl,
-    readDigests_map, List.map_ofFn]
-  rfl
 
 /-- An opening of code, in its universal form, is the opening value that the law of the check
 of a path reads. -/
@@ -155,15 +148,6 @@ section TreeShare
 variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
   (a : ProviderTable v ByteArray (Seed lineWidth lineCapacity) (Asked width) (Digest width))
 
-/-- The tree's reading of an opening of code. -/
-noncomputable def treeOpened (profile : Nat) (itemG : GroundTy) (depth : Nat)
-    (opening : El a.library.interpretation.carrier
-      (.tuple [.nat, itemG, .sequence depth fun _ => digestType width])) : List UInt8 :=
-  openingChunk ⟨(show Nat from opening.1),
-    itemBytes a.library.interpretation profile itemG opening.2.1,
-    (List.ofFn fun level : Fin depth =>
-      digestOfValue a.library.interpretation width (opening.2.2.1 level)).reverse⟩
-
 /-- The tree's hash asked as operations of the unit. -/
 def treeAsks (installed : TreeInstallation a.library.interpretation width) :
     Asked width → Operation a.library.interpretation
@@ -172,24 +156,13 @@ def treeAsks (installed : TreeInstallation a.library.interpretation width) :
       (digestValue a.library.interpretation width left)
       (digestValue a.library.interpretation width right)
 
-/-- The code's value of an opening reads as the opening that the tree reads it as. -/
-theorem readOpening_encode (profile : Nat) (itemG : GroundTy) (depth : Nat)
-    (opening : El a.library.interpretation.carrier
-      (.tuple [.nat, itemG, .sequence depth fun _ => digestType width])) :
-    (readOpening a.library.interpretation profile width itemG
-        (encode a.library.interpretation.carrier _ opening)).map openingChunk =
-      some (treeOpened a profile itemG depth opening) := by
-  obtain ⟨position, value, siblings, ⟨⟩⟩ := opening
-  simp only [encode, encodeAll, readOpening, decode_encode]
-  rw [readDigests_ofFn a.library.interpretation depth siblings]
-  rfl
-
 /-- The tree's reading of an opening of code is one to one, where the format of an item reads
 back what it writes. -/
 theorem treeOpened_injective (profile : Nat) (itemG : GroundTy) (depth : Nat)
     (readsItems : ∀ value, readValue a.library.interpretation.formats profile itemG
       (writeValue a.library.interpretation.formats profile itemG value) = some (value, [])) :
-    Function.Injective (treeOpened a profile itemG depth) := by
+    Function.Injective
+      (treeOpened (width := width) a.library.interpretation profile itemG depth) := by
   intro first second equal
   obtain ⟨position, value, siblings, ⟨⟩⟩ := first
   obtain ⟨position', value', siblings', ⟨⟩⟩ := second
@@ -239,7 +212,8 @@ theorem treePort_asks (installed : TreeInstallation a.library.interpretation wid
     rw [dite_eq_right_of_eq_false (eq_false second)]
     show Sum.inr (cast _ (digestValue a.library.interpretation width left),
       cast _ (digestValue a.library.interpretation width right)) = _
-    exact congrArg Sum.inr (Prod.ext ((cast_cast _ _ _).trans (cast_eq _ _)) ((cast_cast _ _ _).trans (cast_eq _ _)))
+    exact congrArg Sum.inr (Prod.ext ((cast_cast _ _ _).trans (cast_eq _ _))
+      ((cast_cast _ _ _).trans (cast_eq _ _)))
 
 /-- At the tree's service, the table's hash is the tree's two ports. -/
 theorem treeService_ports
@@ -281,7 +255,7 @@ theorem treeClaimed (profile : Nat) (itemG : GroundTy) (depth : Nat)
     (opening : El a.library.interpretation.carrier
       (.tuple [.nat, itemG, .sequence depth fun _ => digestType width])) (position : Nat) :
     (treeChecking (chunkOpenings width) (treeLayout a.library.interpretation profile)).claimed
-        (treeOpened a profile itemG depth opening) position =
+        (treeOpened a.library.interpretation profile itemG depth opening) position =
       if (show Nat from opening.1) = position then
         some (itemBytes a.library.interpretation profile itemG opening.2.1)
       else none := by
@@ -329,7 +303,7 @@ theorem treeCheck_law (installed : TreeInstallation a.library.interpretation wid
           QueryImpl (Asked width →ₒ Digest width) (Process a.library.interpretation))
           ((treeChecking (chunkOpenings width) (treeLayout a.library.interpretation profile)).verify
             label (digestOfValue a.library.interpretation width root)
-            (treeOpened a profile (item.eval [] [] []) depth
+            (treeOpened a.library.interpretation profile (item.eval [] [] []) depth
               (position, value, siblings, ()))).run := by
   have law := pathCheck_meaning installed profile item value position (List.ofFn siblings) root
   rw [List.length_ofFn] at law
@@ -384,15 +358,7 @@ noncomputable def treeShare (installed : TreeInstallation a.library.interpretati
   sizes := [depthOf length]
   sized := fun naturals indices => sized_literals naturals indices [depthOf length]
   readCom := digestOfValue a.library.interpretation width
-  readOpened := treeOpened a profile (item.eval [] [] []) (depthOf length)
-  comBack := fun value =>
-    (decode a.library.interpretation.carrier (digestType width) value).map
-      (digestOfValue a.library.interpretation width)
-  openedBack := fun value =>
-    (readOpening a.library.interpretation profile width (item.eval [] [] []) value).map
-      openingChunk
-  comBack_encode := fun com => by rw [decode_encode]; rfl
-  openedBack_encode := readOpening_encode a profile _ _
+  readOpened := treeOpened a.library.interpretation profile (item.eval [] [] []) (depthOf length)
   com_injective := digestOfValue_injective _
   opened_injective := treeOpened_injective a profile _ _ readsItems
   same_law := fun left right => by
@@ -429,7 +395,8 @@ variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 /-- **The law of the provider's code at the tree**, from the one law of the provider's code at
 the tree's code and the tree's share. At a view of an assembly whose first service is the
 line's hash at the deployment's sizes, supplied by the line's unit, and whose second is the
-tree's hash, installed; at a kind of fixed vectors of an item and a length; with the premises of the one law at the verifier that the tree's reader gives; and
+tree's hash, installed; at a kind of fixed vectors of an item and a length; with the premises
+of the one law at the verifier that the tree's reader gives; and
 where the format of an item at the profile reads back what it writes, so that a leaf answers
 the item it holds: the hearing under the receipt and the verifier in hand obey the
 law of the provider's code, over the tree provider at chunks, the tree's read-back, the kind's
@@ -475,7 +442,8 @@ noncomputable def treeCodeLaw
       (writeValue a.library.interpretation.formats profile (item.eval [] [] []) value) =
         some (value, [])) :
     ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
-      (heardBack a.library.interpretation profile (item.eval [] [] []) ⟨kind.key, [], []⟩ width)
+      (heardBack a.library.interpretation profile (item.eval [] [] []) (depthOf length)
+        ⟨kind.key, [], []⟩ width)
       (openingsAt ⟨kind.key, [], []⟩ openings) profile hearer decision
       (hearingUnder (treeCode profile width item length) (Deployment.codeVocabulary decision)
         signature hearer

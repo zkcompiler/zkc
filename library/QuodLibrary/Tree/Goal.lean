@@ -128,12 +128,13 @@ noncomputable def treeTransfer
     {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity)
       (Asked width) (Digest width)}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
-    {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
+    {profile : Nat} {item : GroundTy} {depth : Nat} {label : OracleLabel} {openings : Nat}
     {hearer decision hearing verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
-      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      (heardBack a.library.interpretation profile item depth label width)
+      (openingsAt label openings)
       profile hearer decision hearing verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
@@ -143,7 +144,7 @@ noncomputable def treeTransfer
     Route ((treeProvider a.library.interpretation profile width).nonInteractiveOver
         (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
         (taggedWire a (treeProvider a.library.interpretation profile width)
-        (heardBack a.library.interpretation profile item label width) profile hearing
+        (heardBack a.library.interpretation profile item depth label width) profile hearing
         naturals claim) line
         (lineSlots a ratio within) (TreeHash ByteArray (Digest width)).randomOracle ∅
         (treeClasses ByteArray (Digest width))
@@ -158,7 +159,7 @@ noncomputable def treeTransfer
   ((treeProvider a.library.interpretation profile width).wireRoute (openingsAt label openings)
       (taggedNames a profile hearer decision naturals claim)
       (taggedWire a (treeProvider a.library.interpretation profile width)
-        (heardBack a.library.interpretation profile item label width) profile hearing
+        (heardBack a.library.interpretation profile item depth label width) profile hearing
         naturals claim)
       (law.reading.comap Prod.snd) line (lineSlots a ratio within)
       (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))
@@ -180,12 +181,13 @@ theorem treeDeployed_error
       (Asked width) (Digest width)}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     (installed : a.assembly.valid = true)
-    {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
+    {profile : Nat} {item : GroundTy} {depth : Nat} {label : OracleLabel} {openings : Nat}
     {hearer decision hearing verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
-      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      (heardBack a.library.interpretation profile item depth label width)
+      (openingsAt label openings)
       profile hearer decision hearing verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
@@ -243,11 +245,12 @@ theorem treeGoal
     (programs : scheme.GeneratedVerifier v a.assembly.deployments verify
       ⟨claim, .bytes, witness⟩)
     [DecidableEq (El a.library.interpretation.carrier claim)]
-    {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
+    {profile : Nat} {item : GroundTy} {depth : Nat} {label : OracleLabel} {openings : Nat}
     {hearer decision hearing : Resolved}
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
-      (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
+      (heardBack a.library.interpretation profile item depth label width)
+      (openingsAt label openings)
       profile hearer decision hearing verify scheme.naturals claim line)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile

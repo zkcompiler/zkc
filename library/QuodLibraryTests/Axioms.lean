@@ -43,7 +43,6 @@ import QuodLibrary.Tree.Datum
 import QuodLibrary.Tree.Prover.Datum
 import QuodLibrary.Tree.Goal
 import QuodLibrary.Tree.Law
-import QuodLibrary.Tree.Serving
 import QuodLibrary.Tree.Share
 import QuodLibrary.Tree.Spec
 import QuodLibrary.Tree.Speaks
@@ -86,7 +85,7 @@ with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Tree.treeProverLaw: 1143761590,
-  stated over 2265 declarations: 15474836790533357563
+  stated over 2265 declarations: 14909859211244693616
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Tree.treeProverLaw

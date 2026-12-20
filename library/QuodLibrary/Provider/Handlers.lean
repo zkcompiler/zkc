@@ -17,9 +17,9 @@ in between.
 of fixed vectors, a node of the kind has no static value (`vectorNode_plain`): its receipt
 replies a handle of the kind's one label (`vectorReceive_reply`), its query replies an item
 (`vectorQuery_reply`), and its query asks at a handle of that label and a natural below the
-length, read as the typed request at that name (`vectorQuery_asked`). So a handle of that label
-reads at the receipt's reply type (`vectorReceive_reads`), and an item written reads at the
-query's, where the item of the kind evaluates to the type of the item (`vectorQuery_reads`).
+length, read as the typed request at that name (`vectorQuery_asked`). An item written reads at
+the query's reply type, where the item of the kind evaluates to the type of the item
+(`vectorQuery_reads`).
 
 **The handlers.** Each replies what it found read at the node's reply type, as a package of
 code does and as the theory's hearing and decision do at the same node; at a kind of fixed
@@ -30,17 +30,14 @@ bound replies the handle that the count names from the state after the receipt
 their handles (`Counted`), which a receipt keeps: a commitment is held exactly at the handles
 below the count, in every state that a run under the receipt reaches. The answers on
 typed states (`typedAnswers`) answer the kind's query by the typed lookup (`stateAnswer`) at the
-name and the position of the typed request, and reject where it finds nothing (`answered`); at a
-kind of fixed vectors that position is the natural asked (`typedAnswers_query`). Each passes every other
-operation and every end on, with the state as it was.
+name and the position of the typed request, and reject where it finds nothing (`answered`). Each
+passes every other operation and every end on, with the state as it was.
 
 **The law** (`receiptSimulates`, `answersSimulates`): each handler simulates its package
 installed, through the writing of a typed state (`Demonstrandum.Simulates`), from the law of the
 package's one body (`receiveBody_receives`, `queryBody_answers`) and the step of a package of
-code (`Demonstrandum.Simulates.ofPackage`). So a program run under the receipt's package from
-the value that the hearing starts from is the program run under the typed receipt from the
-state of no handle, written at the end (`receipt_fromStart`): every state that such a run
-reaches is a typed state that counts its handles, written.
+code (`Demonstrandum.Simulates.ofPackage`). Every state that a run under the receipt reaches
+from the state of no handle is a typed state that counts its handles, written.
 
 At a share of a commitment (`CommitmentShare.receiptSimulates`,
 `CommitmentShare.answersSimulates`) the packages are the ones that the verifier in hand is
@@ -119,19 +116,6 @@ theorem vectorQuery_asked (operation : Operation I)
   refine ⟨name, asked, ⟨index, operation.admitted_query asks⟩, below, written,
     operation.query_of_arguments asks name index encoded, ?_⟩
   rw [encoded, written, noNaturals, noTypes]
-
-/-- At the receipt of a kind of fixed vectors, a handle of the kind's one label reads at the
-node's reply type, as a value written as that handle. -/
-theorem vectorReceive_reads (operation : Operation I)
-    (receives : operation.declaration.key = .ofKind kind.key .receive) (name : Nat) :
-    ∃ handle, decode I.carrier operation.reply (.handle kind.key [] [] name) = some handle ∧
-      encode I.carrier operation.reply handle = .handle kind.key [] [] name := by
-  have reads : ∀ type : GroundTy, type = .handle kind.key [] [] →
-      ∃ handle, decode I.carrier type (.handle kind.key [] [] name) = some handle ∧
-        encode I.carrier type handle = .handle kind.key [] [] name := by
-    rintro _ rfl
-    exact ⟨⟨name⟩, decode_encode I.carrier (.handle kind.key [] []) ⟨name⟩, rfl⟩
-  exact reads _ (vectorReceive_reply shape declared operation receives)
 
 /-- At the query of a kind of fixed vectors, an item written reads at the node's reply type, as
 a value written as that item, where the item of the kind evaluates to the type of the item. -/
@@ -233,22 +217,6 @@ section Law
 variable {v : Vocabulary} {I : Interpretation v} {comG itemG : GroundTy} {more : List GroundTy}
   {handles openings : Nat}
 
-/-- **The typed answers at a query of a kind of fixed vectors**: the lookup at the name of the
-handle and the natural asked. -/
-theorem typedAnswers_query (agree : El I.carrier comG → El I.carrier comG → Bool)
-    {kind : KindDecl} {item : Ty} {length : Nat} (shape : VectorShape kind item length)
-    (declared : v.kind? kind.key = some kind) (operation : Operation I)
-    (asks : operation.declaration.key = .ofKind kind.key .query)
-    (state : El I.carrier (stateG comG itemG more handles openings)) :
-    ∃ name asked : Nat, asked < length ∧
-      encodeAll I.carrier _ operation.arguments = [.handle kind.key [] [] name, .nat asked] ∧
-      (typedAnswers agree kind.key (.inl operation)).run state =
-        answered operation state (stateAnswer agree state name asked) := by
-  obtain ⟨name, asked, position, below, written, typed, arguments⟩ :=
-    vectorQuery_asked shape declared operation asks
-  refine ⟨name, asked, below, arguments, ?_⟩
-  simp only [typedAnswers, StateT.run_mk, asks, ↓reduceIte, typed, written, askedOf]
-
 variable (environment : Environment I) (com : Ty)
   (evaluated : ∀ naturals families indices, com.eval naturals families indices = comG)
 
@@ -298,26 +266,6 @@ theorem receiptSimulates (types : List TypeDecl) (functions : List FunctionDecl)
       rw [packageStep_absent absent]
       simp only [typedReceipt, StateT.run_mk, receives, ↓reduceIte]
       rfl
-
-/-- **A run under the receipt's package from the value that the hearing starts from** is the run
-under the typed receipt from the state of no handle, with the state written at the end; the
-state at the end counts its handles. -/
-theorem receipt_fromStart (types : List TypeDecl) (functions : List FunctionDecl)
-    (operations : List OperationDecl) (kind : KindDecl) (opening : Ty)
-    {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
-    (installed : evalPackage I environment
-      (receiptPackage types functions operations handles openings kind com opening) [] [] =
-        .ok handler) {α : Type} (program : Process I α) :
-    (simulateQ (underPackage I handler) program).run
-        (.tuple [.nat 0, .sequence (List.replicate handles (.inject 0 (.tuple []))).toArray,
-          .sequence (List.replicate handles (.inject 0 (.tuple []))).toArray]) =
-      Prod.map id
-          (fun state => encode I.carrier (stateG comG itemG more handles openings) state.val) <$>
-        (simulateQ (typedReceipt (comG := comG) kind.key) program).run
-          ⟨stateStart, counted_start⟩ := by
-  rw [← encode_stateStart (I := I) (comG := comG) (itemG := itemG) (more := more)]
-  exact ((receiptSimulates environment com evaluated types functions operations kind opening
-    installed).run program ⟨stateStart, counted_start⟩).symm
 
 /-- **The answers' package is the answers on typed states**, at a kind of fixed vectors: the
 typed answers simulate the package installed, through the writing of a typed state, where the
