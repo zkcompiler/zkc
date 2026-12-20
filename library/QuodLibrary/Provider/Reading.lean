@@ -412,7 +412,7 @@ end Hearer
 section Reading
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
   {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D}
   {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
@@ -591,7 +591,7 @@ end Reading
 section Law
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
 
 /-- **The law of the provider's code at the verifier that the reader gives**, for every
 commitment. At a view of an assembly whose first service is the line's hash at the deployment's

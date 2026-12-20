@@ -173,7 +173,7 @@ theorem forM_ofFn_first {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type
 section Share
 
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
+  [DecidableEq A] [SampleableType D]
   {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
@@ -369,60 +369,35 @@ theorem CommitmentShare.stateChecks_asProcess (share : CommitmentShare a code C 
     simp only [handleChecks, none]
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- **The typed lookup of a filled state is the search of the theory's table**: among the
-handles made whose commitment reads as the commitment of a name below the count, the first
-opening at a position is the answer of the typed lookup at the name and the position, read as a
-leaf. The lookup compares commitments as they read (`CommitmentShare.agree`), reads a typed
-opening's position and item as the theory claims them (`claimed_law`), and finds nothing at a
-name from the count on. -/
+/-- **The typed lookup of a filled state is the answer of the theory's table**: at a name
+below the count, the first opening at a position among the openings made at that name is the
+answer of the typed lookup at the name and the position, read as a leaf. The lookup reads a
+typed opening's position and item as the theory claims them (`claimed_law`), and both read the
+openings of that name and of no other. -/
 theorem CommitmentShare.table_answer (share : CommitmentShare a code C label)
     {handles openings : Nat}
     (state : El a.library.interpretation.carrier
       (stateG share.comG share.itemG share.more handles openings))
     (filled : Filled state) (name : Fin (natOf (firstOf (itemsOf state)))) (asked : Nat) :
-    (((share.madeHandles state filled).zip (share.madeOpened state filled)).findSome?
-      fun entry =>
-        if entry.1 = ⟨label, share.readCom (comMade state filled name)⟩ then
-          C.leafOpened asked entry.2
-        else none) =
-      (stateAnswer share.agree state name.val asked).map share.leafOf := by
+    (((share.madeHandles state filled).zip (share.madeOpened state filled))[name.val]?.bind
+      fun entry => if entry.1.1 = label then C.leafOpened asked entry.2 else none) =
+      (stateAnswer state name.val asked).map share.leafOf := by
   have below : name.val < handles := Nat.lt_of_lt_of_le name.isLt filled.1.1
-  have root : readOption (itemAt (firstOf (restOf (itemsOf state))) ⟨name.val, below⟩) =
-      some (comMade state filled name) := (Option.some_get _).symm
+  have held : readOption (itemAt (firstOf (restOf (restOf (itemsOf state))))
+      ⟨name.val, below⟩) = some (rowMade state filled name) := (Option.some_get _).symm
   unfold CommitmentShare.madeHandles CommitmentShare.madeOpened
   rw [zip_ofFn]
-  simp only [stateAnswer, below, dite_true, nameAnswer, root]
-  rw [firstFound_ofFn, findSome_ofFn_first (natOf (firstOf (itemsOf state))) handles _
-    filled.1.1]
-  · refine findSome_ofFn_map share.leafOf _ _ _ fun handle => ?_
-    have made : readOption (itemAt (firstOf (restOf (itemsOf state)))
-        (Fin.castLE filled.1.1 handle)) = some (comMade state filled handle) :=
-      (Option.some_get _).symm
-    have held : readOption (itemAt (firstOf (restOf (restOf (itemsOf state))))
-        (Fin.castLE filled.1.1 handle)) = some (rowMade state filled handle) :=
-      (Option.some_get _).symm
-    simp only [handleAnswer, made, held, CommitmentShare.agree, decide_eq_true_eq,
-      Sigma.mk.injEq, heq_eq_eq, true_and]
-    by_cases same : share.readCom (comMade state filled handle) =
-        share.readCom (comMade state filled name)
-    · simp only [same, ite_true]
-      rw [firstFound_ofFn]
-      unfold Hashed.Checking.leafOpened
-      refine findSome_ofFn_map share.leafOf _ _ _ fun place => ?_
-      rw [share.claimed_law]
-      change (if natOf (firstOf (itemsOf (itemAt (rowMade state filled handle) place))) = asked
-        then some (share.leafOf (firstOf (restOf (itemsOf
-          (itemAt (rowMade state filled handle) place))))) else none) = _
-      simp only [openingAnswer]
-      split <;> rfl
-    · simp only [same, ite_false, Option.map_none]
-  · intro place past
-    have none : readOption (itemAt (firstOf (restOf (itemsOf state))) place) = none := by
-      cases found : readOption (itemAt (firstOf (restOf (itemsOf state))) place) with
-      | none => rfl
-      | some value =>
-        exact absurd ((filled.1.2 place).mp (by rw [found]; rfl)) (Nat.not_lt.mpr past)
-    simp only [handleAnswer, none]
+  simp only [stateAnswer, below, dite_true, heldAnswer, held, List.getElem?_ofFn, name.isLt,
+    Option.bind_some, ite_true]
+  rw [firstFound_ofFn]
+  unfold Hashed.Checking.leafOpened
+  refine findSome_ofFn_map share.leafOf _ _ _ fun place => ?_
+  rw [share.claimed_law]
+  change (if natOf (firstOf (itemsOf (itemAt (rowMade state filled name) place))) = asked
+    then some (share.leafOf (firstOf (restOf (itemsOf
+      (itemAt (rowMade state filled name) place))))) else none) = _
+  simp only [openingAnswer]
+  split <;> rfl
 
 end Share
 

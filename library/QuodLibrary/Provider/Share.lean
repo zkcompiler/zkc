@@ -172,7 +172,7 @@ end
 public section
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
 
 /-- **What a kind of fixed vectors is**, as `vectorKind?` reads it: it has no static parameter;
 its item is closed, so it has one ground type wherever it is evaluated; its answer is the item;

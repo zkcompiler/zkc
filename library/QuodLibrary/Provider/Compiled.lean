@@ -376,7 +376,7 @@ end Root
 section Route
 
 variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [DecidableEq A]
-  [DecidableEq D] [SampleableType D]
+  [SampleableType D]
 
 /-- The relation of a tagged claim: some witness is in the relation with its claim. -/
 def taggedValid (I : Interpretation v) (relation : Resolved) (naturals : List Nat)
