@@ -557,8 +557,8 @@ second in the view that it gives, the bound failing and that prover's proof refu
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
-holes](holes.md) names each one and gives the form and the check. It names two now: the law of the tree provider's code at the verifier that its reader gives,
-and the law of its code at the prover and the verifier that its reader gives.
+holes](holes.md) names each one and gives the form and the check; no other guide says which
+declarations are open.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
 a decoder of a primitive coin type, of a sequence and of a tuple from a slot, with the bias of a
