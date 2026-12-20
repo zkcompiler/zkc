@@ -16,11 +16,15 @@ after it (`Provider.replayOpened`, `Provider.replay_compile_eq_replayOpened`); t
 the handles of the values up to the end (`splitAtEnd_positioned_filter`).
 
 At the transcript and what the opening phase opened, the verdict at the state of the
-primitive says yes no more often than two verdicts together, where every label extracts
-(`Provider.verdict_le_of_extracts`): the ideal decision at the commitments, each beside the
-payload extracted from the log at which it was seen, accepts a claim that is not valid; or the
-table that the check gives breaks the provider at the commitments (`Provider.brokenVerdict`),
-which is the verdict of the provider's game at one opening (`Provider.game_verdict_one`).
+primitive says yes no more often than two verdicts together, where every label extracts and the
+tables of the check answer within the handles (`Provider.verdict_le_of_extracts`): the ideal
+decision at the commitments, each beside the payload extracted from the log at which it was
+seen, accepts a claim that is not valid; or the table that the check gives breaks the provider
+at the names of the commitments (`Provider.brokenVerdict`), which is the verdict of the
+provider's game at one opening (`Provider.game_verdict_one`). A table that answers a name
+holding no commitment of the label asked would let the compiled decision accept where the ideal
+one refuses, at no commitment that the provider's game reads: so the tables answer within the
+handles (`Provider.AnswersWithin`).
 The advantage of the provider's game at one opening is so the chance that, after one play of
 its player at a claim of one opening, the replay of the opening phase at the claim's
 commitments reaches an opening at which the table of the check breaks the provider
@@ -168,7 +172,8 @@ theorem Provider.game_verdict_one
 
 omit [∀ label, DecidableEq (Com label)] in
 /-- The compiled decision under a world of the primitive: the check against the commitments
-heard, and then, at the table that it gives, the old decision answered from the table. -/
+heard, and then, at the table that it gives, the old decision at names answered from the
+table. -/
 theorem Provider.run_simulateQ_decision
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
@@ -177,30 +182,75 @@ theorem Provider.run_simulateQ_decision
     (simulateQ world ((P.compile most names).decision claim ((view, handles), opened)).run).run
         state =
       (fun found : Option _ × σ => (found.1.bind fun table =>
-          (simulateQ (tableAnswers table)
-            (decideWith (byPosition handles) (names.decision claim view)).run).join, found.2)) <$>
+          (simulateQ (tableAnswers table) (names.decision claim view).run).join, found.2)) <$>
         (simulateQ world (P.check handles opened).run).run state := by
   simp only [Provider.compile, OptionT.run_bind, Option.elimM, simulateQ_bind, StateT.run_bind,
     map_eq_bind_pure_comp]
   refine bind_congr fun found => ?_
   rcases found with ⟨_ | table, state'⟩
   · rfl
-  · simp only [Option.elim_some, NamedInteraction.over, decideWith, OptionT.run_mk,
-      simulateQ_answerFrom]
+  · simp only [Option.elim_some, decideWith, OptionT.run_mk, simulateQ_answerFrom]
     simp
+
+omit [∀ label, DecidableEq (Com label)] in
+/-- **A table that answers each name as the payload of the commitment held there decides as the
+ideal decision.** Where a table answers a position of a name only where the name holds a
+commitment of the label asked, and then as the payload beside that commitment reads, a process
+that asks names gives with the table only what it gives with the payloads read. -/
+theorem simulateQ_tableAnswers_held
+    (read : (label : Label) → Payload label → Position label → Reply label)
+    (table : AnswerTable Label (Name Label) Position Reply)
+    (pay : (label : Label) → Com label → Payload label) (handles : Handles Label Com)
+    (held : ∀ label name position reply, table label name position = some reply →
+      ∃ commitment, handles[name]? = some ⟨label, commitment⟩ ∧
+        reply = read label (pay label commitment) position)
+    {Result : Type} (result : Result) :
+    (computation : OracleComp (Queries Label (Name Label) Position Reply) (Option Result)) →
+    (simulateQ (tableAnswers table) computation).join = some result →
+      (simulateQ (reads read)
+        (Option.join <$> (simulateQ (byPosition (handles.map fun entry =>
+          (⟨entry.1, (entry.2, pay entry.1 entry.2)⟩ : (label : Label) × Salted Com Payload label)))
+          computation).run)).run = some result := by
+  intro computation
+  induction computation using OracleComp.inductionOn with
+  | pure value =>
+    simp
+  | query_bind asked continuation same =>
+    obtain ⟨label, name, position⟩ := asked
+    simp only [simulateQ_bind, simulateQ_spec_query]
+    have answer : (tableAnswers table) ⟨label, (name, position)⟩ = table label name position := rfl
+    rw [answer]
+    rcases given : table label name position with _ | reply
+    · intro wrong
+      simp at wrong
+    · obtain ⟨commitment, found, rfl⟩ := held label name position _ given
+      have asksIdeal : (byPosition (Reply := Reply) (handles.map fun entry =>
+          (⟨entry.1, (entry.2, pay entry.1 entry.2)⟩ :
+            (label : Label) × Salted Com Payload label))) ⟨label, (name, position)⟩ =
+          OptionT.lift (liftM ((Queries Label (Salted Com Payload) Position Reply).query
+            ⟨label, ((commitment, pay label commitment), position)⟩)) := by
+        simp [byPosition, List.getElem?_map, found]
+      simp only [OptionT.run_bind, Option.elimM, simulateQ_bind, asksIdeal, OptionT.run_lift,
+        map_bind, simulateQ_spec_query]
+      have readIdeal : (reads read) ⟨label, ((commitment, pay label commitment), position)⟩ =
+          read label (pay label commitment) position := rfl
+      rw [readIdeal]
+      intro holds
+      exact same _ (by simpa using holds)
 
 open Classical in
 /-- **The case split of an accepted run.** At a transcript of the interaction with at most
 `messages` commitments and what the opening phase opened, the verdict of the committed game at
 the state of the primitive says yes no more often than the ideal decision, at the commitments
 each beside the payload extracted from its log, accepts a claim that is not valid, and the
-verdict of the provider's game at the commitments together. Every label extracts, and the
-logs of the commitments agree with those that the provider's game takes note of. -/
+verdict of the provider's game at the commitments together. Every label extracts, the tables of
+the check answer within the handles, and the logs of the commitments agree with those that the
+provider's game takes note of. -/
 theorem Provider.verdict_le_of_extracts
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (most : Label → Nat)
+    (inHandles : P.AnswersWithin) (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (messages : Nat) (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop)
     (trace : CommitmentPackage.Trace τ prim Label Com) (claim : Claim)
@@ -219,34 +269,46 @@ theorem Provider.verdict_le_of_extracts
         Pr{let outcome ← P.brokenVerdict messages world trace handles opened}[outcome = true] := by
   simp only [Provider.verdict, Provider.brokenVerdict, fewer, ↓reduceIte, StateT.run'_eq,
     StateT.run_bind, Provider.run_simulateQ_decision, StateT.run_pure, map_bind, map_pure]
+  rw [← inHandles handles opened]
+  simp only [OptionT.run_map, simulateQ_map, StateT.run_map, Functor.map_map]
   rw [← CommitmentPackage.logged_run_forget world _ trace]
   simp only [← bind_pure_comp, bind_assoc, pure_bind]
   simp only [bind_pure_comp]
   refine prEvent_map_le_pure_add_map _ _ _ _ fun found _ holds => ?_
   simp only [decide_eq_true_eq, Prod.map_fst, id] at holds ⊢
   obtain ⟨decided, invalid⟩ := holds
-  rcases tableFound : found.1 with _ | table
+  rcases tableFound : found.1 with _ | raw
   · simp [tableFound] at decided
-  · rw [tableFound, Option.bind_some] at decided
+  · simp only [tableFound, Option.map_some, Option.bind_some] at decided ⊢
     obtain ⟨output, decidedSome⟩ := Option.isSome_iff_exists.mp decided
-    by_cases faithful : ∀ entry ∈ handles, ∀ position reply,
-        table entry.1 entry.2 position = some reply →
+    by_cases faithful : ∀ name entry, handles[name]? = some entry → ∀ position reply,
+        AnswerTable.within handles raw entry.1 name position = some reply →
           reply = P.read entry.1 (extract entry.1 entry.2 (seen.logOf entry)) position
     · refine Or.inl ⟨?_, invalid⟩
-      have ideal := simulateQ_tableAnswers_byPosition P.read table
+      have ideal := simulateQ_tableAnswers_held P.read (AnswerTable.within handles raw)
         (fun label commitment => extract label commitment (seen.logOf ⟨label, commitment⟩))
-        handles faithful output (names.decision claim view).run (by simpa [decideWith] using
-          decidedSome)
+        handles (fun label name position reply answered => by
+          simp only [AnswerTable.within] at answered
+          rcases found : handles[name]? with _ | ⟨other, commitment⟩
+          · simp [found] at answered
+          · rw [found] at answered
+            by_cases same : other = label
+            · subst same
+              refine ⟨commitment, rfl, faithful name _ found position reply ?_⟩
+              simpa [AnswerTable.within, found] using answered
+            · simp [same] at answered)
+        output (names.decision claim view).run decidedSome
       simp only [NamedInteraction.ideal, AskingInteraction.answered, NamedInteraction.over,
         NamedInteraction.acceptance, decideWith_map, OptionT.run_map, simulateQ_map]
       simp only [decideWith, OptionT.run_mk]
       rw [Id.run_map, ideal]
       rfl
     · push Not at faithful
-      obtain ⟨entry, member, position, reply, answered, differs⟩ := faithful
+      obtain ⟨name, entry, found, position, reply, answered, differs⟩ := faithful
       refine Or.inr ((Provider.broken_iff_of_extracts P extract extracts handles _ _).mpr
-        ⟨table, by simp, entry, member, position, reply, answered, ?_⟩)
-      rwa [← agrees entry member]
+        ⟨AnswerTable.within handles raw, by simp, name, entry, found, position, reply, answered,
+          ?_⟩)
+      rwa [← agrees entry (List.mem_of_getElem? found)]
 
 end
 
@@ -418,13 +480,14 @@ open Classical in
 referee says yes no more often than the ideal decision, at the commitments of the transcript
 each beside the payload extracted from the log at which the play saw it, accepts a claim that
 is not valid, and the verdict of the provider's game at the commitments of the transcript and
-what the opening phase opened, together. The compiled interaction hears at most `messages`
-values and its opening phase hears before it draws a coin. -/
+what the opening phase opened, together. The tables of the check answer within the handles, the
+compiled interaction hears at most `messages` values and its opening phase hears before it draws
+a coin. -/
 theorem Provider.referee_le_of_extracts
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (most : Label → Nat)
+    (inHandles : P.AnswersWithin) (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
@@ -525,7 +588,8 @@ theorem Provider.referee_le_of_extracts
     refine (Heard.length_handles before).trans ?_
     have : before.length + rest.length = heard.length := by rw [← heardSplit, List.length_append]
     omega
-  refine P.verdict_le_of_extracts extract extracts most names messages world valid trace claim []
+  refine P.verdict_le_of_extracts extract extracts inHandles most names messages world valid trace
+    claim []
     transcript.1 transcript.2 opened fewer _ fun entry member => ?_
   refine Seen.logOf_note_of_mem _ _ ?_ member
   rw [List.take_of_length_le short, ← heardSplit, Heard.handles_append, ← handlesBefore]

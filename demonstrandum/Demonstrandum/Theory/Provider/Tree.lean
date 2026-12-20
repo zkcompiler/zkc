@@ -23,10 +23,12 @@ A label extracts: the vector under a root is read from the log of the hash, walk
 the root through the first node hashed to each digest to the first leaf hashed to the digest
 at the bottom, with a fixed leaf where the log has no preimage (`extractLeaves`). The prover
 keeps the tree of digests, and its prover of the opening phase says, at each commitment, an
-opening of each position of the queries recorded there, then of the position zero, as many as
-the bound (`treeOpenings`). Its law holds (`Provider.tree_opens`): lists of values heard in turn
-end at the lists said one after another (`hearEach_advance`, in
-`Demonstrandum.Theory.Provider.Opens`).
+opening of each position of the queries recorded at its name, then of the position zero, as many
+as the bound (`treeOpenings`). Its law holds (`Provider.tree_opens`): lists of values heard in
+turn end at the lists said one after another (`hearEach_advance`, in
+`Demonstrandum.Theory.Provider.Opens`), and the openings at a name are all of the payload at
+that name, so the table answers each query as that payload reads, whatever the commitments of
+the other payloads are.
 
 The provider's theorem (`Provider.treeTheorem`, in `Demonstrandum.Theory.Provider.TreeBound`) is
 a route from its game at one opening to no problem, with a loss in the player's budget
@@ -235,24 +237,24 @@ def leafAt [Inhabited Leaf] {depth : Nat} (leaves : Fin (2 ^ depth) → Leaf) (p
     Leaf :=
   if inside : position < 2 ^ depth then leaves ⟨position, inside⟩ else default
 
-/-- The positions that the prover opens at a commitment: those of the queries recorded at it,
-and then the position zero, as many as the bound. -/
-def openedPositions (most : Nat) (label : Label) (root : Digest)
-    (asked : List ((label : Label) × Digest × Position label)) : List Nat :=
-  ((asked.filterMap fun (query : (label : Label) × Digest × Position label) =>
-    if query.1 = label ∧ query.2.1 = root then some (layout.index query.1 query.2.2).val
+/-- The positions that the prover opens at the commitment of a name: those of the queries
+recorded at the name, and then the position zero, as many as the bound. -/
+def openedPositions (most : Nat) (label : Label) (name : Nat)
+    (asked : List ((label : Label) × Nat × Position label)) : List Nat :=
+  ((asked.filterMap fun (query : (label : Label) × Nat × Position label) =>
+    if query.1 = label ∧ query.2.1 = name then some (layout.index query.1 query.2.2).val
     else none) ++ List.replicate most 0).take most
 
-/-- The prover's openings, for what it committed to in order: at each commitment, a leaf and
-its siblings at each position that it opens there. -/
+/-- The prover's openings, for what it committed to in order: at the commitment of each name, a
+leaf and its siblings at each position that it opens there. -/
 def treeOpenings [Inhabited Leaf]
     (committed : List ((label : Label) × Digest × (Fin (2 ^ layout.depth label) → Leaf) ×
       DigestTree Digest (layout.depth label)))
-    (most : Label → Nat) (asked : List ((label : Label) × Digest × Position label)) :
+    (most : Label → Nat) (asked : List ((label : Label) × Nat × Position label)) :
     List Plain :=
-  committed.flatMap fun entry =>
-    (openedPositions layout (most entry.1) entry.1 entry.2.1 asked).map fun position =>
-      format.write ⟨position, leafAt entry.2.2.1 position, entry.2.2.2.siblings position⟩
+  (committed.mapIdx fun name entry =>
+    (openedPositions layout (most entry.1) entry.1 name asked).map fun position =>
+      format.write ⟨position, leafAt entry.2.2.1 position, entry.2.2.2.siblings position⟩).flatten
 
 /-- **The verifier's side of the binary hash tree.** A position of a label reads the position of
 the vector that the layout gives; a plain value is checked as an opening against a root at the
@@ -374,10 +376,10 @@ theorem checkOpening_passes [Inhabited Leaf] (depth : Nat) (leaves : Fin (2 ^ de
   simp only [inside, length, and_self, ite_true, leaf]
   simp [root]
 
-/-- The positions that the prover opens at a commitment are positions of its label's vector. -/
-theorem openedPositions_lt (most : Nat) (label : Label) (root : Digest)
-    (asked : List ((label : Label) × Digest × Position label)) :
-    ∀ position ∈ openedPositions layout most label root asked,
+/-- The positions that the prover opens at a name are positions of its label's vector. -/
+theorem openedPositions_lt (most : Nat) (label : Label) (name : Nat)
+    (asked : List ((label : Label) × Nat × Position label)) :
+    ∀ position ∈ openedPositions layout most label name asked,
       position < 2 ^ layout.depth label := by
   intro position member
   rcases List.mem_append.mp (List.mem_of_mem_take member) with recorded | padding
@@ -391,25 +393,24 @@ theorem openedPositions_lt (most : Nat) (label : Label) (root : Digest)
   · rw [List.eq_of_mem_replicate padding]
     exact Nat.two_pow_pos _
 
-/-- The prover opens as many positions at a commitment as the bound. -/
-theorem length_openedPositions (most : Nat) (label : Label) (root : Digest)
-    (asked : List ((label : Label) × Digest × Position label)) :
-    (openedPositions layout most label root asked).length = most := by
+/-- The prover opens as many positions at a name as the bound. -/
+theorem length_openedPositions (most : Nat) (label : Label) (name : Nat)
+    (asked : List ((label : Label) × Nat × Position label)) :
+    (openedPositions layout most label name asked).length = most := by
   simp [openedPositions]
 
-/-- Within the bound of its label, the position of a query recorded at a commitment is opened
-there. -/
-theorem mem_openedPositions (most : Nat) (asked : List ((label : Label) × Digest × Position label))
-    (query : (label : Label) × Digest × Position label) (member : query ∈ asked)
+/-- Within the bound of its label, the position of a query recorded at a name is opened there. -/
+theorem mem_openedPositions (most : Nat) (asked : List ((label : Label) × Nat × Position label))
+    (query : (label : Label) × Nat × Position label) (member : query ∈ asked)
     (within : asked.countP (fun other => decide (other.1 = query.1)) ≤ most) :
     (layout.index query.1 query.2.2).val ∈ openedPositions layout most query.1 query.2.1 asked := by
   have found : (layout.index query.1 query.2.2).val ∈ asked.filterMap
-      fun (other : (label : Label) × Digest × Position label) =>
+      fun (other : (label : Label) × Nat × Position label) =>
         if other.1 = query.1 ∧ other.2.1 = query.2.1 then
           some (layout.index other.1 other.2.2).val else none :=
     List.mem_filterMap.mpr ⟨query, member, by simp⟩
   have short : (asked.filterMap
-      fun (other : (label : Label) × Digest × Position label) =>
+      fun (other : (label : Label) × Nat × Position label) =>
         if other.1 = query.1 ∧ other.2.1 = query.2.1 then
           some (layout.index other.1 other.2.2).val else none).length ≤ most := by
     rw [List.length_filterMap_eq_countP]
@@ -448,103 +449,129 @@ theorem tree_check [Inhabited Leaf] (handles : Handles Label fun _ => Digest)
   simp only [lengths, ite_true, OptionT.run_bind, Option.elimM, simulateQ_bind]
   simp [passed]
 
-/-- **The tree provider's prover passes its check.** It says at each commitment the positions
-of the queries recorded there, within the bound of its label, each with its leaf and the
-siblings of its position; each recomputes its root, and the first opening at the position of a
-query, at a handle of its payload, has the leaf of the payload there. -/
+omit [DecidableEq Digest] [DecidableEq Label] in
+/-- A list with its items changed, each then changed at its index, is the list with each item
+changed at its index through both. -/
+theorem mapIdx_map {Item Mid Last : Type} (change : Item → Mid) (indexed : Nat → Mid → Last)
+    (items : List Item) :
+    (items.map change).mapIdx indexed =
+      items.mapIdx fun index item => indexed index (change item) := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
+  rfl
+
+omit [DecidableEq Digest] [DecidableEq Label] in
+/-- A list changed at each index, and then changed, is the list changed at each index through
+both. -/
+theorem map_mapIdx {Item Mid Last : Type} (indexed : Nat → Item → Mid) (change : Mid → Last)
+    (items : List Item) :
+    (items.mapIdx indexed).map change =
+      items.mapIdx fun index item => change (indexed index item) := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
+  rfl
+
+omit [DecidableEq Digest] [DecidableEq Label] in
+/-- A list changed at each index by a change that reads no index is the list changed. -/
+theorem mapIdx_const {Item Last : Type} (change : Item → Last) (items : List Item) :
+    items.mapIdx (fun _ item => change item) = items.map change := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map]
+
+/-- **The tree provider's prover passes its check.** It says at the commitment of each name the
+positions of the queries recorded at that name, within the bound of its label, each with the
+leaf of the payload at that name and the siblings of its position; each recomputes its root, and
+the first opening at the position of a query, at its name, has the leaf of the payload there.
+No two names share their openings, so the payloads of other names do not enter. -/
 theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
     (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Opens := by
-  intro answers payloads most asked choose distinct members within
+  intro answers payloads most asked choose members within
   let P := Provider.tree format layout (CoinType := CoinType) (Coin := Coin)
   let treeOf : (entry : (label : Label) × (Fin (2 ^ layout.depth label) → Leaf)) →
       DigestTree Digest (layout.depth entry.1) := fun entry =>
     (simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run
-  let recorded := asked.map fun query =>
-    (⟨query.1.1, (P.commitOf answers query.1).1, query.2⟩ :
-      (label : Label) × Digest × Position label)
-  let chunkOf : (label : Label) × (Fin (2 ^ layout.depth label) → Leaf) → List Plain :=
-    fun entry => (openedPositions layout (most entry.1) entry.1 (treeOf entry).digest
-      recorded).map fun position =>
+  let chunkOf : Nat → (label : Label) × (Fin (2 ^ layout.depth label) → Leaf) → List Plain :=
+    fun name entry => (openedPositions layout (most entry.1) entry.1 name asked).map
+      fun position =>
         format.write ⟨position, leafAt entry.2 position, (treeOf entry).siblings position⟩
   have commits : ∀ entry, P.commitOf answers entry = ((treeOf entry).digest, treeOf entry) :=
     tree_commitOf answers format layout
-  have speaks : P.respond (P.commitAll answers payloads) most recorded =
-      Speaking.sayAll ((payloads.map chunkOf).flatten) := by
+  have speaks : P.respond (P.commitAll answers payloads) most asked =
+      Speaking.sayAll ((payloads.mapIdx chunkOf).flatten) := by
     change Speaking.sayAll (treeOpenings format layout (P.commitAll answers payloads) most
-      recorded) = _
+      asked) = _
     congr 1
     unfold treeOpenings Provider.commitAll
-    rw [List.flatMap_map, List.flatMap_def]
+    rw [mapIdx_map]
     simp only [commits]
     rfl
   have counts : ((payloads.map (P.handleOf answers)).map fun handle => most handle.1) =
-      (payloads.map chunkOf).map List.length := by
-    simp only [List.map_map, Function.comp_def, chunkOf, List.length_map,
-      length_openedPositions, Provider.handleOf]
+      (payloads.mapIdx chunkOf).map List.length := by
+    rw [map_mapIdx, List.map_map]
+    simp only [chunkOf, List.length_map, length_openedPositions]
+    rw [mapIdx_const]
+    rfl
   change Ends (hearEach ((payloads.map (P.handleOf answers)).map fun handle => most handle.1))
     _ (Speaking.said (answering answers) _ (P.respond (P.commitAll answers payloads) most
-      recorded) [])
+      asked) [])
   rw [speaks, counts, Speaking.said_sayAll_alone]
-  refine ⟨(), _, payloads.map chunkOf, rfl, hearEach_advance _, ?_⟩
-  have zipped : (payloads.map (P.handleOf answers)).zip (payloads.map chunkOf) =
-      payloads.map fun entry => (P.handleOf answers entry, chunkOf entry) :=
-    List.zip_map'
-  refine ⟨(treeChecking format layout).table (payloads.map (P.handleOf answers)) (payloads.map chunkOf),
-    ?_, ?_⟩
-  · have passes : (simulateQ answers ((payloads.map fun entry =>
-        (P.handleOf answers entry, chunkOf entry)).forM fun entry =>
+  refine ⟨(), _, payloads.mapIdx chunkOf, rfl, hearEach_advance _, ?_⟩
+  have rowAt : ∀ name entry, payloads[name]? = some entry →
+      ((payloads.map (P.handleOf answers)).zip (payloads.mapIdx chunkOf))[name]? =
+        some (P.handleOf answers entry, chunkOf name entry) := by
+    intro name entry found
+    rw [List.getElem?_zip_eq_some]
+    simp [List.getElem?_map, List.getElem?_mapIdx, found]
+  refine ⟨(treeChecking format layout).table (payloads.map (P.handleOf answers))
+    (payloads.mapIdx chunkOf), ?_, ?_⟩
+  · have passes : (simulateQ answers (((payloads.map (P.handleOf answers)).zip
+        (payloads.mapIdx chunkOf)).forM fun entry =>
           entry.2.forM (checkOpening format (layout.depth entry.1.1) entry.1.2)).run).run =
             some ⟨⟩ := by
       refine forM_passes answers _ _ fun item member => ?_
-      obtain ⟨entry, _, rfl⟩ := List.mem_map.mp member
+      obtain ⟨name, found⟩ := List.mem_iff_getElem?.mp member
+      obtain ⟨atHandle, atChunk⟩ := List.getElem?_zip_eq_some.mp found
+      rw [List.getElem?_map] at atHandle
+      rw [List.getElem?_mapIdx] at atChunk
+      obtain ⟨entry, inPayloads, handleSame⟩ := Option.map_eq_some_iff.mp atHandle
+      rw [inPayloads] at atChunk
+      have chunkSame : chunkOf name entry = item.2 := Option.some.inj atChunk
       refine forM_passes answers _ _ fun plain inside => ?_
+      rw [← chunkSame] at inside
       obtain ⟨position, opened, rfl⟩ := List.mem_map.mp inside
-      have handle : (P.handleOf answers entry).2 = (treeOf entry).digest := by
+      have handle : item.1.2 = (treeOf entry).digest := by
+        rw [← handleSame]
         simp only [Provider.handleOf, commits]
-      rw [handle]
+      have label : item.1.1 = entry.1 := by rw [← handleSame]; rfl
+      rw [handle, label]
       exact checkOpening_passes answers format _ entry.2 position
         (openedPositions_lt layout _ _ _ _ position opened)
-    exact tree_check answers format layout _ _ (by simp) (by rw [zipped]; exact passes)
-  · intro query member
-    have recordedMember : (⟨query.1.1, (P.commitOf answers query.1).1, query.2⟩ :
-        (label : Label) × Digest × Position label) ∈ recorded :=
-      List.mem_map_of_mem member
-    have recordedWithin : recorded.countP (fun other => decide (other.1 = query.1.1)) ≤
-        most query.1.1 := by
-      simp only [recorded, List.countP_map]
-      exact within query.1.1
-    have opened := mem_openedPositions layout (most query.1.1) recorded _ recordedMember
-      recordedWithin
-    have root : (P.commitOf answers query.1).1 = (treeOf query.1).digest := by
-      rw [commits]
-    rw [root] at opened
-    have leaf : leafAt query.1.2 (layout.index query.1.1 query.2).val =
-        query.1.2 (layout.index query.1.1 query.2) := by simp [leafAt]
-    have inChunk : (treeChecking format layout).leafOpened (layout.index query.1.1 query.2).val (chunkOf query.1) =
-        some (query.1.2 (layout.index query.1.1 query.2)) := by
+    exact tree_check answers format layout _ _ (by simp) passes
+  · intro query member payload found
+    have opened := mem_openedPositions layout (most query.1) asked query member
+      (within query.1)
+    have leaf : leafAt payload (layout.index query.1 query.2.2).val =
+        payload (layout.index query.1 query.2.2) := by simp [leafAt]
+    have inChunk : (treeChecking format layout).leafOpened (layout.index query.1 query.2.2).val
+        (chunkOf query.2.1 ⟨query.1, payload⟩) =
+          some (payload (layout.index query.1 query.2.2)) := by
       unfold Hashed.Checking.leafOpened treeChecking
       rw [List.findSome?_map]
       refine findSome?_of_agree _ _ _ _ opened ?_ fun position _ => ?_
       · simp [format.read_write, leaf]
-      · by_cases same : position = (layout.index query.1.1 query.2).val
+      · by_cases same : position = (layout.index query.1 query.2.2).val
         · subst same
           right
           simp [format.read_write, leaf]
         · left
           simp [format.read_write, same]
-    simp only [Hashed.Checking.table, zipped, List.findSome?_map]
-    rw [findSome?_of_agree _ (query.1.2 (layout.index query.1.1 query.2)) query.1 payloads
-      (members query member) ?_ ?_]
-    · rfl
-    · simp only [Function.comp_def]
-      exact (ite_eq_left rfl).trans inChunk
-    · intro other inside
-      simp only [Function.comp_def]
-      by_cases same : P.handleOf answers other = ⟨query.1.1, (P.commitOf answers query.1).1⟩
-      · rw [ite_eq_left same, distinct other inside query.1 (members query member) same]
-        exact .inr inChunk
-      · rw [ite_eq_right same]
-        exact .inl rfl
+    simp only [Hashed.Checking.table, rowAt _ _ found, Option.bind_some]
+    change Option.map _ (if query.1 = query.1 then _ else none) = _
+    rw [ite_eq_left rfl, inChunk]
+    rfl
 
 end Law
 

@@ -161,9 +161,9 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain : Type}
 /-- Nothing breaks the trivial provider: it has no commitment. -/
 theorem Provider.trivial_not_broken (handles : Handles Empty Empty.elim)
     (seen : Seen prim Empty Empty.elim)
-    (accepted : List (AnswerTable Empty Empty.elim Empty.elim Empty.elim)) :
+    (accepted : List (AnswerTable Empty (Name Empty) Empty.elim Empty.elim)) :
     ¬ (Provider.trivial prim Plain CoinType Coin).Broken handles seen accepted := by
-  rintro (⟨_, _, entry, _, _⟩ | ⟨entry, _⟩)
+  rintro (⟨_, _, _, entry, _⟩ | ⟨_, entry, _⟩)
   · exact entry.1.elim
   · exact entry.1.elim
 

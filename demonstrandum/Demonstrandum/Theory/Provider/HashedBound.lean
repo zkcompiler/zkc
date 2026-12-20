@@ -177,6 +177,7 @@ def RowLogged (row : ((_ : Label) × Digest) × List Plain) (log : QueryLog (Que
     Prop :=
   ∀ plain ∈ row.2, sound.Logged row.1.1 row.1.2 plain log
 
+omit [DecidableEq Digest] in
 /-- **The check leaves every opening of every row in the log.** At lists opened of the lengths
 of the bounds, with at most `width` openings of each label and at most `height` queries of a
 check at each label that is opened at all, the check adds at most
@@ -188,7 +189,7 @@ theorem check_logged (handles : Handles Label fun _ => Digest) (opened : List (L
     (shallow : ∀ label, 0 < most label → sound.cost label ≤ height)
     (shape : opened.map List.length = handles.map fun handle => most handle.1)
     {before after : State Query Digest Label}
-    {result : Option (AnswerTable Label (fun _ => Digest) Position Reply)}
+    {result : Option (AnswerTable Label (Name Label) Position Reply)}
     (ran : Runs ((C.provider prover).check handles opened).run before result after) :
     Grows before after (handles.length * width * height) ∧
       ∀ table, result = some table → table = C.table handles opened ∧
@@ -236,55 +237,66 @@ theorem seen_logOf_note_mem (log : QueryLog (Query →ₒ Digest))
   rw [split]
   exact List.mem_append_right _ List.mem_cons_self
 
-/-- A position that the table of the openings answers is answered at an opening of its row: a
-plain value that opens the leaf at the position of the vector, and that is left in the log
-where every opening of every row is. -/
+omit [DecidableEq Digest] in
+/-- A position that the table of the openings answers at a name is answered at an opening of
+the row at that name: the name holds a commitment of the label asked, and a plain value opened at
+it opens the leaf at the position of the vector and is left in the log where every opening of
+every row is. -/
 theorem table_opened {handles : Handles Label fun _ => Digest} {opened : List (List Plain)}
-    {log : QueryLog (Query →ₒ Digest)} {label : Label} {root : Digest}
+    {log : QueryLog (Query →ₒ Digest)} {label : Label} {name : Nat}
     {position : Position label} {reply : Reply label}
-    (answered : C.table handles opened label root position = some reply)
+    (answered : C.table handles opened label name position = some reply)
     (rows : ∀ row ∈ handles.zip opened, C.RowLogged sound row log) :
-    ∃ plain leaf, sound.Logged label root plain log ∧
+    ∃ root plain leaf, handles[name]? = some ⟨label, root⟩ ∧ sound.Logged label root plain log ∧
       C.claimed plain (C.index label position) = some leaf ∧
         C.reply label position leaf = reply := by
   unfold table at answered
   obtain ⟨leaf, found, same⟩ := Option.map_eq_some_iff.mp answered
-  obtain ⟨⟨handle, plains⟩, member, hit⟩ := List.exists_of_findSome?_eq_some found
+  obtain ⟨⟨⟨handleLabel, root⟩, plains⟩, atName, hit⟩ := Option.bind_eq_some_iff.mp found
   simp only [Option.ite_none_right_eq_some] at hit
-  obtain ⟨rfl, atPosition⟩ := hit
+  obtain ⟨sameLabel, atPosition⟩ := hit
+  change handleLabel = label at sameLabel
+  subst sameLabel
+  obtain ⟨atHandle, _⟩ := List.getElem?_zip_eq_some.mp atName
   unfold leafOpened at atPosition
   obtain ⟨plain, inRow, read⟩ := List.exists_of_findSome?_eq_some atPosition
-  exact ⟨plain, leaf, rows _ member plain inRow, read, same⟩
+  exact ⟨root, plain, leaf, atHandle, rows _ (List.mem_of_getElem? atName) plain inRow, read,
+    same⟩
 
+omit [DecidableEq Digest] in
 /-- **The table answers at the payload extracted.** Under what the state keeps, a position that
-the table of the openings answers at a root noted is answered as the payload extracted at the
-root's log reads, where every opening of every row is left in the log. -/
+the table of the openings answers at the name of a root noted is answered as the payload
+extracted at the root's log reads, where every opening of every row is left in the log. -/
 theorem table_agrees {state : State Query Digest Label} (kept : Kept sound.children state)
     {handles : Handles Label fun _ => Digest} {opened : List (List Plain)} {label : Label}
-    {root : Digest} {position : Position label} {reply : Reply label}
-    {log : QueryLog (Query →ₒ Digest)} (isNoted : (⟨label, root⟩, log) ∈ state.2.2)
-    (answered : C.table handles opened label root position = some reply)
+    {name : Nat} {root : Digest} {position : Position label} {reply : Reply label}
+    {log : QueryLog (Query →ₒ Digest)} (atName : handles[name]? = some ⟨label, root⟩)
+    (isNoted : (⟨label, root⟩, log) ∈ state.2.2)
+    (answered : C.table handles opened label name position = some reply)
     (rows : ∀ row ∈ handles.zip opened, C.RowLogged sound row state.2.1) :
     reply = C.read label (C.extract label root log) position := by
-  obtain ⟨plain, leaf, logged, claimed, rfl⟩ := C.table_opened sound answered rows
+  obtain ⟨other, plain, leaf, atOther, logged, claimed, rfl⟩ := C.table_opened sound answered rows
+  rw [atName] at atOther
+  obtain rfl : root = other := by simpa using atOther
   exact sound.agrees position kept.apart (fun _ member => kept.within _ isNoted _ member)
     (kept.closed _ isNoted) (kept.rooted _ isNoted) logged claimed
 
 /-- **The table of the openings breaks no commitment noted.** Under what the state keeps, where
 each handle is noted with its log and every opening of every row is left in the log, no
-position that the table answers differs from the payload extracted. -/
+position that the table answers at the name of a handle differs from the payload extracted. -/
 theorem unbroken {state : State Query Digest Label} {handles : Handles Label fun _ => Digest}
     {opened : List (List Plain)} (kept : Kept sound.children state)
     (noted : ∀ handle ∈ handles, (handle, state.2.2.logOf handle) ∈ state.2.2)
     (rows : ∀ row ∈ handles.zip opened, C.RowLogged sound row state.2.1) :
     ¬ (C.provider prover).Broken handles state.2.2 [C.table handles opened] := by
-  rintro (⟨table, member, ⟨label, root⟩, inside, extract, holding, position, reply, answered,
-    differs⟩ | ⟨handle, _, impossible, _⟩)
+  rintro (⟨table, member, name, ⟨label, root⟩, found, extract, holding, position, reply, answered,
+    differs⟩ | ⟨_, handle, _, impossible, _⟩)
   · have same := List.mem_singleton.mp member
     subst table
     change Holding.extracts (C.extract label) = Holding.extracts extract at holding
     cases holding
-    exact differs (C.table_agrees sound kept (noted _ inside) answered rows)
+    exact differs (C.table_agrees sound kept found (noted _ (List.mem_of_getElem? found))
+      answered rows)
   · cases impossible
 
 end Checking
@@ -368,7 +380,7 @@ theorem brokenVerdict_le (messages width height : Nat) (most : Label → Nat)
         rw [← grows.seen] at broke
         cases result with
         | none =>
-          rcases broke with ⟨_, member, _⟩ | ⟨_, _, _, ⟨_, member, _⟩, _⟩ <;> cases member
+          rcases broke with ⟨_, member, _⟩ | ⟨_, _, _, _, ⟨_, member, _⟩, _⟩ <;> cases member
         | some table =>
           obtain ⟨rfl, rows⟩ := logged table rfl
           exact C.unbroken sound prover keptAfter

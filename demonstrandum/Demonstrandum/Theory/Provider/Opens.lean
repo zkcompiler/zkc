@@ -18,10 +18,12 @@ Two providers over one primitive that keep the law keep it as their sum (`Provid
 A check that verifies each item of an opening passes where each item does (`forM_passes`), and
 an opening phase that hears lists of values in turn ends at the lists said one after another
 (`hearList_advance`, `hearEach_advance`).
-The payloads and the queries of the left labels are those of the left provider
-(`leftEntries`, `leftQueries`), and likewise on the right; the prover of the opening phase is
-the left prover and then the right one, which says from the path of the left phase, with the
-coins chosen after that path (`Speaking.said_bind`, `Speaking.said_shift`).
+The payloads of the left labels are those of the left provider (`leftEntries`), and a query at a
+name of a left label is a query of the left provider at the name's position among the left
+entries (`leftNamed`, `leftEntries_getElem?`), and likewise on the right; the joined table
+answers it from the left table there. The prover of the opening phase is the left prover and
+then the right one, which says from the path of the left phase, with the coins chosen after
+that path (`Speaking.said_bind`, `Speaking.said_shift`).
 
 SKELETON: real.
 -/
@@ -113,13 +115,25 @@ theorem Provider.lift_commitOf (logOf : QueryLog larger → QueryLog prim)
   funext entry
   simp only [Provider.commitOf, Provider.lift, simulateQ_liftComp_restrict]
 
+/-- **A provider whose tables answer within the handles answers within them lifted.** -/
+theorem Provider.lift_answersWithin [DecidableEq Label] (logOf : QueryLog larger → QueryLog prim)
+    {P : Provider prim Plain Label CoinType Coin Position Reply Com Payload}
+    (within : P.AnswersWithin) :
+    (P.lift larger logOf).AnswersWithin := by
+  intro handles opened
+  change AnswerTable.within handles <$> OptionT.mk (liftComp (P.check handles opened).run _) =
+    OptionT.mk (liftComp (P.check handles opened).run _)
+  conv_rhs => rw [← within handles opened]
+  apply OptionT.ext
+  simp only [OptionT.run_map, OptionT.run_mk, liftComp_map]
+
 /-- **The law of the prover's side, lifted.** A provider that keeps the law keeps it lifted to a
 larger primitive that holds its own. -/
 theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
     (logOf : QueryLog larger → QueryLog prim)
     {P : Provider prim Plain Label CoinType Coin Position Reply Com Payload} (opens : P.Opens) :
     (P.lift larger logOf).Opens := by
-  intro answers payloads most asked choose distinct members within
+  intro answers payloads most asked choose members within
   have commits := P.lift_commitOf logOf answers
   have handles : (P.lift larger logOf).handleOf answers =
       P.handleOf (restrictAnswers answers) := by
@@ -132,10 +146,7 @@ theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
     rw [commits]
     rfl
   obtain ⟨⟨⟩, path, opened, found, reached, table, checked, answered⟩ :=
-    (opens (restrictAnswers answers) payloads most asked choose
-      (fun first inFirst second inSecond same =>
-        distinct first inFirst second inSecond (by rw [handles]; exact same)) members
-      within)
+    (opens (restrictAnswers answers) payloads most asked choose members within)
   have restricted : (⟨fun asked => simulateQ (answering answers)
       (liftM (prim.query asked) : OracleComp larger _)⟩ : QueryImpl prim Option) =
       answering (restrictAnswers answers) := by
@@ -143,8 +154,7 @@ theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
   have run := Speaking.said_through (fun plain : Plain => plain)
     (⟨fun asked => liftM (prim.query asked)⟩ : QueryImpl prim (OracleComp larger))
     (answering answers) (fun path type => some (choose path type))
-    (P.respond (P.commitAll (restrictAnswers answers) payloads) most (asked.map fun query =>
-      ⟨query.1.1, (P.commitOf (restrictAnswers answers) query.1).1, query.2⟩)) []
+    (P.respond (P.commitAll (restrictAnswers answers) payloads) most asked) []
   have unchanged : (fun out : Unit × Path Plain CoinType Coin => (out.1, out.2)) = id := rfl
   rw [restricted] at run
   simp only [Path.mapHeard_id] at run
@@ -152,7 +162,7 @@ theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
   change Ends (P.opening (payloads.map ((P.lift larger logOf).handleOf answers)) most) _
     (Speaking.said (answering answers) _ (simulateQ (Speaking.through _ _)
       (P.respond ((P.lift larger logOf).commitAll answers payloads) most _)) [])
-  rw [handles, committed, commits, run, found]
+  rw [handles, committed, run, found]
   refine Ends.some_iff.mpr ⟨opened, reached, table, ?_, answered⟩
   change (simulateQ answers (liftComp (P.check _ opened).run larger)).run = some table
   rw [simulateQ_liftComp_restrict]
@@ -163,23 +173,6 @@ end Lift
 section Sum
 
 variable {L₁ L₂ : Type}
-
-/-- The queries of payloads of the left labels, in order. -/
-def leftQueries {Payload Position : L₁ ⊕ L₂ → Type} :
-    List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) →
-      List ((entry : (label : L₁) × Payload (.inl label)) × Position (.inl entry.1))
-  | [] => []
-  | ⟨⟨.inl label, payload⟩, position⟩ :: rest => ⟨⟨label, payload⟩, position⟩ :: leftQueries rest
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest => leftQueries rest
-
-/-- The queries of payloads of the right labels, in order. -/
-def rightQueries {Payload Position : L₁ ⊕ L₂ → Type} :
-    List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) →
-      List ((entry : (label : L₂) × Payload (.inr label)) × Position (.inr entry.1))
-  | [] => []
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest => rightQueries rest
-  | ⟨⟨.inr label, payload⟩, position⟩ :: rest =>
-    ⟨⟨label, payload⟩, position⟩ :: rightQueries rest
 
 theorem mem_leftEntries {Family : L₁ ⊕ L₂ → Type} :
     (entries : List ((label : L₁ ⊕ L₂) × Family label)) →
@@ -245,103 +238,143 @@ theorem rightEntries_mem {Family : L₁ ⊕ L₂ → Type} {label : L₂} {value
       exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (rightEntries_mem rest member)
 
-variable {Payload Position : L₁ ⊕ L₂ → Type}
+/-- **A name of a left label is a name among the left entries.** Where an entry of a left label
+is at a name, it is at the name's position among the left entries: the number of left labels
+before it. -/
+theorem leftEntries_getElem? {Family : L₁ ⊕ L₂ → Type} {label : L₁} {value : Family (.inl label)} :
+    (entries : List ((label : L₁ ⊕ L₂) × Family label)) → (name : Nat) →
+      entries[name]? = some ⟨.inl label, value⟩ →
+        (leftEntries entries)[leftIndex (entries.map Sigma.fst) name]? = some ⟨label, value⟩
+  | [], _, found => by simp at found
+  | ⟨.inl _, _⟩ :: _, 0, found => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq, Sigma.mk.injEq, Sum.inl.injEq] at found
+    obtain ⟨rfl, same⟩ := found
+    obtain rfl := eq_of_heq same
+    simp [leftEntries, leftIndex]
+  | ⟨.inr _, _⟩ :: _, 0, found => by simp at found
+  | ⟨.inl _, _⟩ :: rest, name + 1, found => by
+    have inner := leftEntries_getElem? rest name (by simpa using found)
+    simpa [leftEntries, leftIndex, List.take_succ_cons, List.countP_cons] using inner
+  | ⟨.inr _, _⟩ :: rest, name + 1, found => by
+    have inner := leftEntries_getElem? rest name (by simpa using found)
+    simpa [leftEntries, leftIndex, List.take_succ_cons, List.countP_cons] using inner
 
-theorem mem_leftQueries :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (query : (entry : (label : L₁) × Payload (.inl label)) × Position (.inl entry.1)) →
-      query ∈ leftQueries asked → (⟨⟨.inl query.1.1, query.1.2⟩, query.2⟩ :
-        (entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) ∈ asked
-  | [], _, member => by simp [leftQueries] at member
-  | ⟨⟨.inl label, value⟩, position⟩ :: rest, query, member => by
-    simp only [leftQueries, List.mem_cons] at member
+/-- **A name of a right label is a name among the right entries.** -/
+theorem rightEntries_getElem? {Family : L₁ ⊕ L₂ → Type} {label : L₂} {value : Family (.inr label)} :
+    (entries : List ((label : L₁ ⊕ L₂) × Family label)) → (name : Nat) →
+      entries[name]? = some ⟨.inr label, value⟩ →
+        (rightEntries entries)[rightIndex (entries.map Sigma.fst) name]? = some ⟨label, value⟩
+  | [], _, found => by simp at found
+  | ⟨.inr _, _⟩ :: _, 0, found => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq, Sigma.mk.injEq, Sum.inr.injEq] at found
+    obtain ⟨rfl, same⟩ := found
+    obtain rfl := eq_of_heq same
+    simp [rightEntries, rightIndex]
+  | ⟨.inl _, _⟩ :: _, 0, found => by simp at found
+  | ⟨.inl _, _⟩ :: rest, name + 1, found => by
+    have inner := rightEntries_getElem? rest name (by simpa using found)
+    simpa [rightEntries, rightIndex, List.take_succ_cons, List.countP_cons] using inner
+  | ⟨.inr _, _⟩ :: rest, name + 1, found => by
+    have inner := rightEntries_getElem? rest name (by simpa using found)
+    simpa [rightEntries, rightIndex, List.take_succ_cons, List.countP_cons] using inner
+
+variable {Position : L₁ ⊕ L₂ → Type}
+
+theorem mem_leftNamed (labels : List (L₁ ⊕ L₂)) :
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (query : (label : L₁) × Nat × Position (.inl label)) → query ∈ leftNamed labels asked →
+        ∃ name, (⟨.inl query.1, name, query.2.2⟩ : (label : L₁ ⊕ L₂) × Nat × Position label) ∈
+          asked ∧ query.2.1 = leftIndex labels name
+  | [], _, member => by simp [leftNamed] at member
+  | ⟨.inl label, name, position⟩ :: rest, query, member => by
+    simp only [leftNamed, List.mem_cons] at member
     rcases member with rfl | member
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (mem_leftQueries rest query member)
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest, query, member =>
-    List.mem_cons_of_mem _ (mem_leftQueries rest query member)
+    · exact ⟨name, List.mem_cons_self, rfl⟩
+    · obtain ⟨other, inside, same⟩ := mem_leftNamed labels rest query member
+      exact ⟨other, List.mem_cons_of_mem _ inside, same⟩
+  | ⟨.inr _, _, _⟩ :: rest, query, member => by
+    obtain ⟨other, inside, same⟩ := mem_leftNamed labels rest query member
+    exact ⟨other, List.mem_cons_of_mem _ inside, same⟩
 
-theorem mem_rightQueries :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (query : (entry : (label : L₂) × Payload (.inr label)) × Position (.inr entry.1)) →
-      query ∈ rightQueries asked → (⟨⟨.inr query.1.1, query.1.2⟩, query.2⟩ :
-        (entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) ∈ asked
-  | [], _, member => by simp [rightQueries] at member
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest, query, member =>
-    List.mem_cons_of_mem _ (mem_rightQueries rest query member)
-  | ⟨⟨.inr label, value⟩, position⟩ :: rest, query, member => by
-    simp only [rightQueries, List.mem_cons] at member
+theorem mem_rightNamed (labels : List (L₁ ⊕ L₂)) :
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (query : (label : L₂) × Nat × Position (.inr label)) → query ∈ rightNamed labels asked →
+        ∃ name, (⟨.inr query.1, name, query.2.2⟩ : (label : L₁ ⊕ L₂) × Nat × Position label) ∈
+          asked ∧ query.2.1 = rightIndex labels name
+  | [], _, member => by simp [rightNamed] at member
+  | ⟨.inl _, _, _⟩ :: rest, query, member => by
+    obtain ⟨other, inside, same⟩ := mem_rightNamed labels rest query member
+    exact ⟨other, List.mem_cons_of_mem _ inside, same⟩
+  | ⟨.inr label, name, position⟩ :: rest, query, member => by
+    simp only [rightNamed, List.mem_cons] at member
     rcases member with rfl | member
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (mem_rightQueries rest query member)
+    · exact ⟨name, List.mem_cons_self, rfl⟩
+    · obtain ⟨other, inside, same⟩ := mem_rightNamed labels rest query member
+      exact ⟨other, List.mem_cons_of_mem _ inside, same⟩
 
-theorem leftQueries_mem {label : L₁} {payload : Payload (.inl label)}
+theorem leftNamed_mem (labels : List (L₁ ⊕ L₂)) {label : L₁} {name : Nat}
     {position : Position (.inl label)} :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (⟨⟨.inl label, payload⟩, position⟩ :
-        (entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) ∈ asked →
-      (⟨⟨label, payload⟩, position⟩ :
-        (entry : (label : L₁) × Payload (.inl label)) × Position (.inl entry.1)) ∈
-          leftQueries asked
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (⟨.inl label, name, position⟩ : (label : L₁ ⊕ L₂) × Nat × Position label) ∈ asked →
+      (⟨label, leftIndex labels name, position⟩ : (label : L₁) × Nat × Position (.inl label)) ∈
+        leftNamed labels asked
   | [], member => by simp at member
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest, member => by
+  | ⟨.inl _, _, _⟩ :: rest, member => by
     simp only [List.mem_cons] at member
     rcases member with same | member
     · simp only [Sigma.mk.injEq, Sum.inl.injEq] at same
-      obtain ⟨⟨rfl, same⟩, positions⟩ := same
-      obtain rfl := eq_of_heq same
-      obtain rfl := eq_of_heq positions
+      obtain ⟨rfl, same⟩ := same
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (eq_of_heq same)
       exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (leftQueries_mem rest member)
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest, member => by
+    · exact List.mem_cons_of_mem _ (leftNamed_mem labels rest member)
+  | ⟨.inr _, _, _⟩ :: rest, member => by
     simp only [List.mem_cons] at member
     rcases member with same | member
     · simp at same
-    · exact leftQueries_mem rest member
+    · exact leftNamed_mem labels rest member
 
-theorem rightQueries_mem {label : L₂} {payload : Payload (.inr label)}
+theorem rightNamed_mem (labels : List (L₁ ⊕ L₂)) {label : L₂} {name : Nat}
     {position : Position (.inr label)} :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (⟨⟨.inr label, payload⟩, position⟩ :
-        (entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1) ∈ asked →
-      (⟨⟨label, payload⟩, position⟩ :
-        (entry : (label : L₂) × Payload (.inr label)) × Position (.inr entry.1)) ∈
-          rightQueries asked
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (⟨.inr label, name, position⟩ : (label : L₁ ⊕ L₂) × Nat × Position label) ∈ asked →
+      (⟨label, rightIndex labels name, position⟩ : (label : L₂) × Nat × Position (.inr label)) ∈
+        rightNamed labels asked
   | [], member => by simp at member
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest, member => by
+  | ⟨.inl _, _, _⟩ :: rest, member => by
     simp only [List.mem_cons] at member
     rcases member with same | member
     · simp at same
-    · exact rightQueries_mem rest member
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest, member => by
+    · exact rightNamed_mem labels rest member
+  | ⟨.inr _, _, _⟩ :: rest, member => by
     simp only [List.mem_cons] at member
     rcases member with same | member
     · simp only [Sigma.mk.injEq, Sum.inr.injEq] at same
-      obtain ⟨⟨rfl, same⟩, positions⟩ := same
-      obtain rfl := eq_of_heq same
-      obtain rfl := eq_of_heq positions
+      obtain ⟨rfl, same⟩ := same
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (eq_of_heq same)
       exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (rightQueries_mem rest member)
+    · exact List.mem_cons_of_mem _ (rightNamed_mem labels rest member)
 
-theorem countP_leftQueries [DecidableEq L₁] [DecidableEq L₂] (label : L₁) :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (leftQueries asked).countP (fun query => decide (query.1.1 = label)) =
-        asked.countP fun query => decide (query.1.1 = .inl label)
+theorem countP_leftNamed [DecidableEq L₁] [DecidableEq L₂] (label : L₁)
+    (labels : List (L₁ ⊕ L₂)) :
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (leftNamed labels asked).countP (fun query => decide (query.1 = label)) =
+        asked.countP fun query => decide (query.1 = .inl label)
   | [] => rfl
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest => by
-    simp [leftQueries, List.countP_cons, countP_leftQueries label rest]
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest => by
-    simp [leftQueries, countP_leftQueries label rest]
+  | ⟨.inl _, _, _⟩ :: rest => by
+    simp [leftNamed, List.countP_cons, countP_leftNamed label labels rest]
+  | ⟨.inr _, _, _⟩ :: rest => by
+    simp [leftNamed, countP_leftNamed label labels rest]
 
-theorem countP_rightQueries [DecidableEq L₁] [DecidableEq L₂] (label : L₂) :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Payload label) × Position entry.1)) →
-      (rightQueries asked).countP (fun query => decide (query.1.1 = label)) =
-        asked.countP fun query => decide (query.1.1 = .inr label)
+theorem countP_rightNamed [DecidableEq L₁] [DecidableEq L₂] (label : L₂)
+    (labels : List (L₁ ⊕ L₂)) :
+    (asked : List ((label : L₁ ⊕ L₂) × Nat × Position label)) →
+      (rightNamed labels asked).countP (fun query => decide (query.1 = label)) =
+        asked.countP fun query => decide (query.1 = .inr label)
   | [] => rfl
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest => by
-    simp [rightQueries, countP_rightQueries label rest]
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest => by
-    simp [rightQueries, List.countP_cons, countP_rightQueries label rest]
+  | ⟨.inl _, _, _⟩ :: rest => by
+    simp [rightNamed, countP_rightNamed label labels rest]
+  | ⟨.inr _, _, _⟩ :: rest => by
+    simp [rightNamed, List.countP_cons, countP_rightNamed label labels rest]
 
 section SumProvider
 
@@ -400,39 +433,17 @@ theorem rightEntries_sum_commitAll :
     simp only [Provider.commitAll, List.map_cons, rightEntries]
     exact congrArg _ (rightEntries_sum_commitAll rest)
 
-theorem leftEntries_sum_recorded :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Sum.elim Payload₁ Payload₂ label) ×
-      Sum.elim Position₁ Position₂ entry.1)) →
-      leftEntries (asked.map fun query =>
-          (⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩ :
-            (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label × Sum.elim Position₁ Position₂ label)) =
-        (leftQueries asked).map fun query =>
-          (⟨query.1.1, (left.commitOf answers query.1).1, query.2⟩ :
-            (label : L₁) × Com₁ label × Position₁ label)
-  | [] => rfl
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest => by
-    simp only [List.map_cons, leftEntries, leftQueries]
-    exact congrArg _ (leftEntries_sum_recorded rest)
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest => by
-    simp only [List.map_cons, leftEntries, leftQueries]
-    exact leftEntries_sum_recorded rest
+/-- What a sum committed to has the labels of the payloads. -/
+theorem sum_commitAll_labels
+    (payloads : List ((label : L₁ ⊕ L₂) × Sum.elim Payload₁ Payload₂ label)) :
+    ((left.sum right).commitAll answers payloads).map Sigma.fst = payloads.map Sigma.fst := by
+  simp [Provider.commitAll, Function.comp_def]
 
-theorem rightEntries_sum_recorded :
-    (asked : List ((entry : (label : L₁ ⊕ L₂) × Sum.elim Payload₁ Payload₂ label) ×
-      Sum.elim Position₁ Position₂ entry.1)) →
-      rightEntries (asked.map fun query =>
-          (⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩ :
-            (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label × Sum.elim Position₁ Position₂ label)) =
-        (rightQueries asked).map fun query =>
-          (⟨query.1.1, (right.commitOf answers query.1).1, query.2⟩ :
-            (label : L₂) × Com₂ label × Position₂ label)
-  | [] => rfl
-  | ⟨⟨.inl _, _⟩, _⟩ :: rest => by
-    simp only [List.map_cons, rightEntries, rightQueries]
-    exact rightEntries_sum_recorded rest
-  | ⟨⟨.inr _, _⟩, _⟩ :: rest => by
-    simp only [List.map_cons, rightEntries, rightQueries]
-    exact congrArg _ (rightEntries_sum_recorded rest)
+/-- The handles of payloads have the labels of the payloads. -/
+theorem sum_handles_labels
+    (payloads : List ((label : L₁ ⊕ L₂) × Sum.elim Payload₁ Payload₂ label)) :
+    (payloads.map ((left.sum right).handleOf answers)).map Sigma.fst = payloads.map Sigma.fst := by
+  simp [Provider.handleOf, Function.comp_def]
 
 theorem sum_commitAll_handles
     (payloads : List ((label : L₁ ⊕ L₂) × Sum.elim Payload₁ Payload₂ label)) :
@@ -443,72 +454,46 @@ theorem sum_commitAll_handles
 
 variable {left right} in
 /-- **The law of the prover's side, of a sum.** Two providers over one primitive that keep the
-law keep it as one: the left prover opens the payloads of the left labels at their queries,
-and then the right prover the others, with the coins after the left opening phase. -/
+law keep it as one: the left prover opens the payloads of the left labels at their queries, each
+at its name among the left entries, and then the right prover the others, with the coins after
+the left opening phase; the joined table answers a name of a left label from the left table at
+the name's position among the left entries. -/
 theorem Provider.Opens.sum [DecidableEq L₁] [DecidableEq L₂] (leftOpens : left.Opens)
     (rightOpens : right.Opens) : (left.sum right).Opens := by
-  intro answers payloads most asked choose distinct members within
-  have leftDistinct : ∀ first ∈ leftEntries payloads, ∀ second ∈ leftEntries payloads,
-      left.handleOf answers first = left.handleOf answers second → first = second := by
-    rintro ⟨one, value⟩ inOne ⟨other, otherValue⟩ inOther same
-    obtain ⟨rfl, commitments⟩ := Sigma.mk.inj same
-    have whole := distinct _ (mem_leftEntries payloads _ inOne) _
-      (mem_leftEntries payloads _ inOther) (by
-        change (⟨.inl one, (left.commitOf answers ⟨one, value⟩).1⟩ :
-            (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label) =
-          ⟨.inl one, (left.commitOf answers ⟨one, otherValue⟩).1⟩
-        exact congrArg (fun commitment =>
-          (⟨.inl one, commitment⟩ : (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label))
-          (eq_of_heq commitments))
-    obtain ⟨_, values⟩ := Sigma.mk.inj whole
-    obtain rfl := eq_of_heq values
-    rfl
-  have rightDistinct : ∀ first ∈ rightEntries payloads, ∀ second ∈ rightEntries payloads,
-      right.handleOf answers first = right.handleOf answers second → first = second := by
-    rintro ⟨one, value⟩ inOne ⟨other, otherValue⟩ inOther same
-    obtain ⟨rfl, commitments⟩ := Sigma.mk.inj same
-    have whole := distinct _ (mem_rightEntries payloads _ inOne) _
-      (mem_rightEntries payloads _ inOther) (by
-        change (⟨.inr one, (right.commitOf answers ⟨one, value⟩).1⟩ :
-            (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label) =
-          ⟨.inr one, (right.commitOf answers ⟨one, otherValue⟩).1⟩
-        exact congrArg (fun commitment =>
-          (⟨.inr one, commitment⟩ : (label : L₁ ⊕ L₂) × Sum.elim Com₁ Com₂ label))
-          (eq_of_heq commitments))
-    obtain ⟨_, values⟩ := Sigma.mk.inj whole
-    obtain rfl := eq_of_heq values
-    rfl
+  intro answers payloads most asked choose members within
+  let labels := payloads.map Sigma.fst
   obtain ⟨⟨⟩, own, opened, leftRun, reachedLeft, firstTable, firstChecked, firstAnswered⟩ :=
     (leftOpens answers (leftEntries payloads) (fun label => most (.inl label))
-      (leftQueries asked) choose leftDistinct
-      (fun query member => leftEntries_mem payloads
-        (members _ (mem_leftQueries asked query member)))
-      (fun label => (countP_leftQueries label asked).trans_le (within (.inl label))))
+      (leftNamed labels asked) choose
+      (fun query member => by
+        obtain ⟨name, inside, same⟩ := mem_leftNamed labels asked query member
+        obtain ⟨payload, found⟩ := members _ inside
+        exact ⟨payload, same ▸ leftEntries_getElem? payloads name found⟩)
+      (fun label => (countP_leftNamed label labels asked).trans_le (within (.inl label))))
   obtain ⟨⟨⟩, later, second, rightRun, reachedRight, secondTable, secondChecked,
       secondAnswered⟩ :=
     (rightOpens answers (rightEntries payloads) (fun label => most (.inr label))
-      (rightQueries asked) (fun later => choose (own ++ later)) rightDistinct
-      (fun query member => rightEntries_mem payloads
-        (members _ (mem_rightQueries asked query member)))
-      (fun label => (countP_rightQueries label asked).trans_le (within (.inr label))))
+      (rightNamed labels asked) (fun later => choose (own ++ later))
+      (fun query member => by
+        obtain ⟨name, inside, same⟩ := mem_rightNamed labels asked query member
+        obtain ⟨payload, found⟩ := members _ inside
+        exact ⟨payload, same ▸ rightEntries_getElem? payloads name found⟩)
+      (fun label => (countP_rightNamed label labels asked).trans_le (within (.inr label))))
   have speaks : (left.sum right).respond ((left.sum right).commitAll answers payloads) most
-      (asked.map fun query =>
-        ⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩) =
+      asked =
       (left.respond (left.commitAll answers (leftEntries payloads))
-        (fun label => most (.inl label)) ((leftQueries asked).map fun query =>
-          ⟨query.1.1, (left.commitOf answers query.1).1, query.2⟩) >>= fun _ =>
+        (fun label => most (.inl label)) (leftNamed labels asked) >>= fun _ =>
         right.respond (right.commitAll answers (rightEntries payloads))
-          (fun label => most (.inr label)) ((rightQueries asked).map fun query =>
-            ⟨query.1.1, (right.commitOf answers query.1).1, query.2⟩)) := by
+          (fun label => most (.inr label)) (rightNamed labels asked)) := by
     rw [← leftEntries_sum_commitAll left right answers payloads,
-      ← rightEntries_sum_commitAll left right answers payloads,
-      ← leftEntries_sum_recorded left right answers asked,
-      ← rightEntries_sum_recorded left right answers asked]
+      ← rightEntries_sum_commitAll left right answers payloads]
+    change left.respond _ _ (leftNamed (((left.sum right).commitAll answers payloads).map
+        Sigma.fst) asked) >>= (fun _ => right.respond _ _ (rightNamed
+          (((left.sum right).commitAll answers payloads).map Sigma.fst) asked)) = _
+    rw [sum_commitAll_labels]
     rfl
   have whole : Speaking.said (answering answers) (fun path type => some (choose path type))
-      ((left.sum right).respond ((left.sum right).commitAll answers payloads) most
-        (asked.map fun query =>
-          ⟨query.1.1, ((left.sum right).commitOf answers query.1).1, query.2⟩)) [] =
+      ((left.sum right).respond ((left.sum right).commitAll answers payloads) most asked) [] =
       some ((), own ++ later) := by
     rw [speaks, Speaking.said_bind]
     refine (congrArg (· >>= _) leftRun).trans ?_
@@ -519,7 +504,7 @@ theorem Provider.Opens.sum [DecidableEq L₁] [DecidableEq L₂] (leftOpens : le
     rw [List.append_nil] at moved
     exact moved
   rw [whole]
-  refine Ends.some_iff.mpr ⟨(opened, second), ?_, joinTables firstTable secondTable, ?_, ?_⟩
+  refine Ends.some_iff.mpr ⟨(opened, second), ?_, joinNamed labels firstTable secondTable, ?_, ?_⟩
   · change ((left.opening (leftEntries (payloads.map ((left.sum right).handleOf answers)))
         fun label => most (.inl label)).bind fun first =>
           (right.opening (rightEntries (payloads.map ((left.sum right).handleOf answers)))
@@ -534,12 +519,76 @@ theorem Provider.Opens.sum [DecidableEq L₁] [DecidableEq L₂] (leftOpens : le
         (left.sum right).check handles opened = (do
           let first ← left.check (leftEntries handles) opened.1
           let second ← right.check (rightEntries handles) opened.2
-          pure (joinTables first second)) := fun _ _ => rfl
-    rw [checks, leftEntries_sum_handles, rightEntries_sum_handles]
-    simp [OptionT.run_bind, Option.elimM, simulateQ_bind, firstChecked, secondChecked]
-  · rintro ⟨⟨label | label, payload⟩, position⟩ member
-    · exact firstAnswered _ (leftQueries_mem asked member)
-    · exact secondAnswered _ (rightQueries_mem asked member)
+          pure (joinNamed (handles.map Sigma.fst) first second)) := fun _ _ => rfl
+    rw [checks, leftEntries_sum_handles, rightEntries_sum_handles, sum_handles_labels]
+    simp [OptionT.run_bind, Option.elimM, simulateQ_bind, firstChecked, secondChecked, labels]
+  · rintro ⟨label | label, name, position⟩ member payload found
+    · have labelAt : labels[name]? = some (.inl label) := by
+        simp [labels, List.getElem?_map, found]
+      change (match labels[name]? with
+        | some (.inl _) => firstTable label (leftIndex labels name) position
+        | _ => none) = some (left.read label payload position)
+      rw [labelAt]
+      exact firstAnswered _ (leftNamed_mem labels asked member) payload
+        (leftEntries_getElem? payloads name found)
+    · have labelAt : labels[name]? = some (.inr label) := by
+        simp [labels, List.getElem?_map, found]
+      change (match labels[name]? with
+        | some (.inr _) => secondTable label (rightIndex labels name) position
+        | _ => none) = some (right.read label payload position)
+      rw [labelAt]
+      exact secondAnswered _ (rightNamed_mem labels asked member) payload
+        (rightEntries_getElem? payloads name found)
+
+/-- The joined table of two tables that answer within the left and the right entries answers
+within the handles: a left label is answered at a name only where the name holds a left label,
+and then at its name among the left entries, which holds the same label. -/
+theorem within_joinNamed [DecidableEq L₁] [DecidableEq L₂] {Com : L₁ ⊕ L₂ → Type}
+    (handles : Handles (L₁ ⊕ L₂) Com)
+    (first : AnswerTable L₁ (Name L₁) Position₁ Reply₁)
+    (second : AnswerTable L₂ (Name L₂) Position₂ Reply₂) :
+    AnswerTable.within handles (joinNamed (handles.map Sigma.fst)
+        (AnswerTable.within (leftEntries handles) first)
+        (AnswerTable.within (rightEntries handles) second)) =
+      joinNamed (handles.map Sigma.fst) (AnswerTable.within (leftEntries handles) first)
+        (AnswerTable.within (rightEntries handles) second) := by
+  funext label name position
+  have labelAt : (handles.map Sigma.fst)[name]? = handles[name]?.map Sigma.fst :=
+    List.getElem?_map
+  rcases found : handles[name]? with _ | ⟨other, value⟩
+  · cases label <;>
+      simp [AnswerTable.within, joinNamed, labelAt, found]
+  · rcases label with label | label <;> rcases other with other | other
+    · have inner := leftEntries_getElem? handles name found
+      by_cases same : other = label
+      · subst same
+        simp [AnswerTable.within, joinNamed, labelAt, found, inner]
+      · simp [AnswerTable.within, joinNamed, labelAt, found, same, inner]
+    · simp [AnswerTable.within, joinNamed, labelAt, found]
+    · simp [AnswerTable.within, joinNamed, labelAt, found]
+    · have inner := rightEntries_getElem? handles name found
+      by_cases same : other = label
+      · subst same
+        simp [AnswerTable.within, joinNamed, labelAt, found, inner]
+      · simp [AnswerTable.within, joinNamed, labelAt, found, same, inner]
+
+/-- **The sum of two providers whose tables answer within the handles answers within them.** -/
+theorem Provider.sum_answersWithin [DecidableEq L₁] [DecidableEq L₂]
+    (leftWithin : left.AnswersWithin) (rightWithin : right.AnswersWithin) :
+    (left.sum right).AnswersWithin := by
+  intro handles opened
+  change AnswerTable.within handles <$> (do
+      let first ← left.check (leftEntries handles) opened.1
+      let second ← right.check (rightEntries handles) opened.2
+      pure (joinNamed (handles.map Sigma.fst) first second)) =
+    (do
+      let first ← left.check (leftEntries handles) opened.1
+      let second ← right.check (rightEntries handles) opened.2
+      pure (joinNamed (handles.map Sigma.fst) first second))
+  rw [← leftWithin (leftEntries handles) opened.1, ← rightWithin (rightEntries handles) opened.2]
+  simp only [bind_map_left, map_bind, map_pure]
+  refine bind_congr fun first => bind_congr fun second => ?_
+  exact congrArg pure (within_joinNamed handles first second)
 
 end SumProvider
 
