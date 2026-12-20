@@ -424,8 +424,9 @@ committed may have one root. The theory's table and the answers of the verifier 
 a query at the name of its handle. The record of the code keeps, at each handle, the positions
 asked at a handle of its root, so where two handles have one root it opens at each the
 positions asked at either, which hold those asked at its name while the queries at the label
-are within its openings; the tests carry two commitments of one payload, each asked at a
-position of its own, evaluated.
+are within its openings. The tests carry both cases, evaluated: two payloads of one root, the
+second asked where they differ, and one payload said twice, each handle asked at a position of
+its own.
 
 HOLE(tree.prover): three parts, at a function of the tree's hash and a table of seeds that agree
 with the later caches.

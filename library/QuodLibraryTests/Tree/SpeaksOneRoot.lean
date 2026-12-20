@@ -2,25 +2,101 @@ module
 
 public import QuodLibraryTests.Tree.Speaks
 
-/-! The code's runs at two commitments of one payload, each asked at a position of its own.
+/-! The code's runs at two commitments of one root, against the compiled side of
+`QuodLibraryTests.Tree.Speaks`. The answers of the provider and the theory's table are read at
+the name of a handle, so two commitments of one root are answered each from its own openings.
 
-The stage hears a handle and draws a position, twice, and its decision asks the first handle at
-the first position and the second handle at the second. The speaking group says the same
-vector at both, so the two commitments are one root. The provider's answers are read at the
-name of a handle, so the verifier needs the first position opened at the first name and the
-second at the second; the prover's record keeps, at each handle, the positions asked at a
-handle of the same root, so it opens both positions at both, and the verifier accepts. The
-compiled side passes, and the program gives the transcript of the hearing.
+**Two payloads of one root.** Under the fixed functions the vectors 5, 9, 4 and 4, 12, 4 have
+one root. The speaking group says the first and then the second, the hearer gives the second
+handle, and the decision asks it at the position drawn, twice. The prover opens the position
+at each handle from the vector said there, so the openings at the second name hold the leaf of
+the second vector, where the two vectors differ, and the verifier accepts; the compiled side
+passes and the program gives the transcript of the hearing.
+
+**One payload said twice, each handle asked at a position of its own.** The stage hears a
+handle and draws a position, twice, and its decision asks the first handle at the first
+position and the second handle at the second. The verifier needs the first position opened at
+the first name and the second at the second; the prover's record keeps, at each handle, the
+positions asked at a handle of the same root, so it opens both positions at both, and the
+verifier accepts. The compiled side passes, and the program gives the transcript of the
+hearing.
 
 The control of the openings: at one opening a handle the prover opens the first position at
 both handles, the second handle's query finds no opening at its name, and the verifier
-rejects; the decision then asks more at the label than the openings of the label, which the
-condition that a transcript compiles excludes. -/
+rejects; the decision asks two queries at the label, more than the one opening of the label,
+which the condition that a transcript compiles excludes. -/
 
-namespace QuodLibraryTests.Tree.SpeaksOnePayload
+namespace QuodLibraryTests.Tree.SpeaksOneRoot
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibraryTests.Tree.Prover QuodLibraryTests.Tree.Speaks
+
+/-! ## Two payloads of one root -/
+
+/-- A hearer that hears two handles and draws a position, and gives the second handle. -/
+def hearerSecond : Resolved :=
+  .mk { vocabulary := jointAt 3
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit], transcriptAt 3,
+          ⟨[Core.coin.key, .ofKind vectorKey .receive], []⟩⟩
+        body := .mk [
+          .op vectorHandle (.ofKind vectorKey .receive) ⟨[], []⟩ [],
+          .op vectorHandle (.ofKind vectorKey .receive) ⟨[], []⟩ [],
+          .op (.bounded (.literal 3)) Core.coin.key ⟨[], [.bounded (.literal 3)]⟩ [],
+          .compute (transcriptAt 3) (.tuple [1, 0])] 0 } 0 [] [] [] []
+
+/-- A speaking group that says the witness and then the vector of 4, 12 and 4, hears the coin,
+and gives the transcript of the second handle. -/
+def speakerCollide : Resolved :=
+  .mk { vocabulary := jointAt 3
+        families := []
+        interfaces := []
+        slots := []
+        packages := []
+        signature := ⟨0, [Core.unit, vectorAt 3], spokenAt 3,
+          ⟨[.ofKind vectorKey .send, Core.getCoin.key], []⟩⟩
+        body := .mk [
+          .op vectorHandle (.ofKind vectorKey .send) ⟨[], []⟩ [0],
+          .compute .nat (.natural (.literal 4)),
+          .compute .nat (.natural (.literal 12)),
+          .compute (vectorAt 3) (.sequence [1, 0, 1]),
+          .op vectorHandle (.ofKind vectorKey .send) ⟨[], []⟩ [0],
+          .op (.bounded (.literal 3)) Core.getCoin.key ⟨[], [.bounded (.literal 3)]⟩ [],
+          .compute (transcriptAt 3) (.tuple [1, 0]),
+          .compute Core.unit (.tuple []),
+          .compute (.tuple []) (.tuple []),
+          .compute (spokenAt 3) (.tuple [2, 1, 0])] 0 } 0 [] [] [] []
+
+-- At the witness 5, 9, 4 the two roots said are the one digest 139. At the offset 1 the
+-- position drawn is 0: the openings at the first handle hold the leaf 5 and those at the
+-- second the leaf 4, of the second vector, and the verifier accepts. At the offset 2 the
+-- position is 1, with the leaves 9 and 12. **The control of the root**: at the witness 5, 9,
+-- 5 the roots are two, and the prover opens the position zero at the first handle, which no
+-- query of its root asked.
+example : codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 1 [5, 9, 4] =
+      (some [2, 139, 1, 2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27, 4, 0, 4, 13, 27,
+        4, 0, 4, 13, 27], some true) ∧
+    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 2 [5, 9, 4] =
+      (some [2, 139, 1, 2, 139, 1, 4, 1, 9, 6, 27, 4, 1, 9, 6, 27, 4, 1, 12, 5, 27,
+        4, 1, 12, 5, 27], some true) ∧
+    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 1 [5, 9, 5] =
+      (some [2, 143, 1, 2, 139, 1, 4, 0, 5, 10, 31, 4, 0, 5, 10, 31, 4, 1, 12, 5, 27,
+        4, 1, 12, 5, 27], some true) := by
+  decide +kernel
+
+-- The compiled side passes at the positions where the two vectors differ, and the program
+-- gives the transcript of the hearing.
+example : compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true ∧
+    compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 1 = true := by
+  decide +kernel
+example : givesAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true ∧
+    endsAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true := by
+  decide +kernel
+
+/-! ## One payload said twice -/
 
 /-- The transcript of the stage: two handles, and the position drawn after each. -/
 def transcriptBoth : Ty :=
@@ -128,4 +204,12 @@ example : givesAt hearerBoth decisionBoth speakerBoth [5, 9, 4] 1 shapeBoth = tr
     endsAt hearerBoth decisionBoth speakerBoth [5, 9, 4] 1 = true := by
   decide +kernel
 
-end QuodLibraryTests.Tree.SpeaksOnePayload
+-- The decision asks two queries at the label, at the transcript of the two commitments: more
+-- than one opening of the label, within two.
+example : ((P.askedAt (namesAt hearerBoth decisionBoth) ()
+    (.tuple [.handle vectorKey [] [] 0, .handle vectorKey [] [] 1, .nat 2, .nat 0],
+      [⟨vectorLabel, ((), leavesOf [5, 9, 4])⟩, ⟨vectorLabel, ((), leavesOf [5, 9, 4])⟩])).countP
+    fun query => decide (query.1 = vectorLabel)) = 2 := by
+  decide +kernel
+
+end QuodLibraryTests.Tree.SpeaksOneRoot
