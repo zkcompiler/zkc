@@ -63,11 +63,13 @@ the theory says.
 |---|---|---|---|---|
 | the programs generated from a description | the description itself | `Source` | generated, not written | yes, for every description |
 | the line: messages as bytes, coins from a hash | `Theory/Line`, `Theory/Transport` | `Bridge/Table`, `Bridge/Line` | [`QuodLibrary/Transport`](../library/QuodLibrary/Transport) | yes |
-| a provider: a vector heard as a commitment and read by openings | `Theory/Provider` | `Bridge/Provider` | [`QuodLibrary/Provider`](../library/QuodLibrary/Provider), and a commitment such as [`QuodLibrary/Tree`](../library/QuodLibrary/Tree) | the theory's bound, yes; the two laws of the code are the open [holes](holes.md) |
+| a provider: a vector heard as a commitment and read by openings | `Theory/Provider` | `Bridge/Provider` | [`QuodLibrary/Provider`](../library/QuodLibrary/Provider), and a commitment such as [`QuodLibrary/Tree`](../library/QuodLibrary/Tree) | the theory's bound and the law of the code at the verifier, yes; the law of the code at the prover is stated, and the [list of holes](holes.md) says whether it is open |
 
-So a scheme with no oracle message rests on no hole, and a scheme whose stage sends one rests
-on the two laws of the provider's code: one at the verifier, stated once for every commitment,
-and one at the prover.
+A scheme whose stage sends an oracle message rests on two laws of the provider's code: one at
+the verifier, stated once for every commitment, which its soundness takes, and one at the
+prover, which its completeness takes. A scheme with no oracle message takes neither. Which
+declarations are open, and which goals rest on them, is said in one place, the
+[list of holes](holes.md).
 
 A provider is written once over a commitment's code. A commitment supplies its code, its share
 (what its code is against the theory: its types and readers, its comparison, its check) and its
