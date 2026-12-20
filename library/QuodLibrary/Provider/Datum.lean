@@ -9,9 +9,9 @@ public import Quod.Datum.Selection
 
 The code that provides a kind of oracle message from commitments and openings heard over a
 proof, written once for every commitment. What it reads of a commitment is its code
-(`CommitmentCode`): the written type of a commitment and of an opening heard, the function that
-compares two commitments, the check of an opening against a commitment with the static sizes of
-its call, and the vocabulary of the commitment's unit. The binary hash tree is one such
+(`CommitmentCode`): the written type of a commitment and of an opening heard, the check of an
+opening against a commitment with the static sizes of its call, and the vocabulary of the
+commitment's unit. The binary hash tree is one such
 (`QuodLibrary.Tree.treeCode`).
 
 **The kinds served.** The provider serves a kind of fixed vectors (`vectorKind?`): a kind with
@@ -29,11 +29,11 @@ made, the commitment of each of at most `handles` handles, and the openings of e
 (`providerState`). The receipt hears a commitment through the line's `receive` and replies the
 handle that the count names; past `handles` handles it hears the commitment and then rejects, so
 that it hears at every count. It is the one package that makes handles. The answers read the
-name of the handle that a query is asked through and the commitment at that name, and answer
-the item of the first opening at the position asked among the openings of the first handle with
-that commitment that holds one, as the theory's table does
-(`Demonstrandum.Hashed.Checking.table`); where none does, or the name holds no commitment, they
-reject. Whether a position opened is the position asked is the core's comparison of a natural
+name of the handle that a query is asked through, and answer the item of the first opening at
+the position asked among the openings heard at that name, as the theory's table does
+(`Demonstrandum.Hashed.Checking.table`); where none does, or the name holds no openings, they
+reject. They compare no commitments: two handles of one commitment are answered each from its
+own openings. Whether a position opened is the position asked is the core's comparison of a natural
 with a position (`Core.boundedIs`). They ask nothing outward and make no handle. The receipt
 fills the package of a hearing, which may hear, and the answers that of a decision, which may
 only ask queries.
@@ -75,8 +75,6 @@ structure CommitmentCode where
   /-- The written type of an opening heard: a tuple of the position opened, the item there, and
   what the commitment adds. -/
   opening : Ty
-  /-- The key of the function that compares two commitments. -/
-  same : Key
   /-- The static sizes of the call of the check. -/
   statics : List Size
   /-- The vocabulary of the commitment's unit. -/
@@ -185,8 +183,7 @@ def receiveBody (com opening : Ty) (handles openings : Nat) (kind : KindDecl) : 
 
 /-! ## The query -/
 
-/-- The result of a round of the search of the openings and of the handles: go on, or the item
-found. -/
+/-- The result of a round of the search of the openings: go on, or the item found. -/
 def found (item : Ty) : Ty := .variant [Core.unit, item]
 
 /-- A round of the search of a handle's openings, over the index asked, the carried unit and the
@@ -201,65 +198,37 @@ def openingRound (item : Ty) (length : Nat) {V : Type} (index carried opening : 
     (.compute item (.project opening 1) fun value => .compute (found item) (.inject 1 value) .ret)
     .ret
 
-/-- A round of the search of the handles, over the commitment and the index asked, the carried
-unit, the openings of the handle and its commitment: where the handle's commitment is the
-commitment asked and it holds openings, the search of its openings. -/
-def handleRound (same : Key) (item : Ty) (length openings : Nat) {V : Type}
-    (root index carried held commitment : V) : Binders.Code V :=
-  .cases (found item) commitment [
-    fun _ => .compute (found item) (.inject 0 carried) .ret,
-    fun made =>
-      .compute .bool (.function same ⟨[], []⟩ [made, root]) fun equal =>
-      .branch (found item) equal
-        (.compute (found item) (.inject 0 carried) .ret)
-        (.cases (found item) held [
-          fun _ => .compute (found item) (.inject 0 carried) .ret,
-          fun opened =>
-            .search (.variant [Core.unit, item]) (.literal openings) Core.unit carried [opened]
-              item
-              (fun going => .item fun opening =>
-                .code (openingRound item length index going opening)) fun result =>
-            .cases (found item) result [
-              fun _ => .compute (found item) (.inject 0 carried) .ret,
-              fun answer => .compute (found item) (.inject 1 answer) .ret] .ret] .ret)
-        .ret] .ret
-
-/-- The answer at the name of a handle below the bound, over the table, the commitments and the
-index asked: the commitment at the name, and the search of the handles for the first with that
-commitment whose openings hold the position asked. -/
-def queryArm (com : Ty) (same : Key) (item : Ty) (length handles openings name : Nat) {V : Type}
-    (table commitments index : V) : Binders.Code V :=
-  .compute (commitmentSlot com) (.function Core.sequenceGet.key
-    ⟨[.literal name, .literal (handles - 1 - name)], [commitmentSlot com]⟩ [commitments])
+/-- The answer at the name of a handle below the bound, over the table and the index asked: the
+openings heard at the name, and the item of the first of them that opens the position asked. -/
+def queryArm (opening item : Ty) (length handles openings name : Nat) {V : Type}
+    (table index : V) : Binders.Code V :=
+  .compute (openingsSlot opening openings) (.function Core.sequenceGet.key
+    ⟨[.literal name, .literal (handles - 1 - name)], [openingsSlot opening openings]⟩ [table])
     fun slot =>
   .cases item slot [
     fun _ => rejected item,
-    fun root =>
+    fun opened =>
       .compute Core.unit (.tuple []) fun nothing =>
-      .search (.variant [Core.unit, item]) (.literal handles) Core.unit nothing
-        [commitments, table] item
-        (fun carried => .item fun commitment => .item fun held =>
-          .code (handleRound same item length openings root index carried held commitment))
+      .search (.variant [Core.unit, item]) (.literal openings) Core.unit nothing [opened] item
+        (fun going => .item fun said => .code (openingRound item length index going said))
         fun result =>
       .cases item result [fun _ => rejected item, fun answer => .ret answer] .ret] .ret
 
 /-- The code of the query, over the state, the handle and the index: the name of the handle, the
 arm of the name, and the state with the answer. -/
-def queryCode (com opening : Ty) (same : Key) (item : Ty) (length handles openings : Nat)
+def queryCode (opening item : Ty) (length handles openings : Nat)
     (state : Ty) {V : Type} (held handle index : V) : Binders.Code V :=
   .compute .nat (.handleName handle) fun name =>
-  .compute (commitmentsType com handles) (.project held 1) fun commitments =>
   .compute (tableType opening handles openings) (.project held 2) fun table =>
   .natural item name
     ((List.range handles).map (fun position =>
-        queryArm com same item length handles openings position table commitments index) ++
+        queryArm opening item length handles openings position table index) ++
       [rejected item]) fun answer =>
   .compute (.tuple [state, item]) (.tuple [held, answer]) .ret
 
 /-- The body of the query: in scope are the index, the handle and the state. -/
-def queryBody (com opening : Ty) (same : Key) (item : Ty) (length handles openings : Nat)
-    (state : Ty) : Body :=
-  (queryCode com opening same item length handles openings state (V := Nat) 0 1 2).body 3
+def queryBody (opening item : Ty) (length handles openings : Nat) (state : Ty) : Body :=
+  (queryCode opening item length handles openings state (V := Nat) 0 1 2).body 3
 
 /-! ## The package -/
 
@@ -290,7 +259,7 @@ def receiptPackage (types : List TypeDecl) (functions : List FunctionDecl)
 the query answers from the openings heard. It asks nothing outward and makes no handle. -/
 def answerPackage (types : List TypeDecl) (functions : List FunctionDecl)
     (operations : List OperationDecl) (handles openings : Nat) (kind : KindDecl)
-    (com opening : Ty) (same : Key) (item : Ty) (length : Nat) : Package where
+    (com opening : Ty) (item : Ty) (length : Nat) : Package where
   vocabulary := providerVocabulary types functions operations kind
   families := []
   interfaces := []
@@ -301,7 +270,7 @@ def answerPackage (types : List TypeDecl) (functions : List FunctionDecl)
   state := providerState com opening handles openings
   uses := ⟨[], []⟩
   operations := [(.ofKind kind.key .query,
-    queryBody com opening same item length handles openings
+    queryBody opening item length handles openings
       (providerState com opening handles openings))]
 
 /-! ## The hearing and the decision -/

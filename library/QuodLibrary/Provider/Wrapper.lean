@@ -48,7 +48,7 @@ def receiptOf (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDec
 def answersOf (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl) (item : Ty)
     (length : Nat) : ResolvedPackage :=
   .mk (answerPackage vocabulary.types code.vocabulary.functions code.vocabulary.operations
-    handles openings kind code.com code.opening code.same item length) 0 [] [] [] []
+    handles openings kind code.com code.opening item length) 0 [] [] [] []
 
 /-- The hearing under a receipt: the stage's hearer run under it, and the openings heard. -/
 def hearingUnder (vocabulary : Vocabulary) (signature : DescriptionSignature) (hearer : Resolved)

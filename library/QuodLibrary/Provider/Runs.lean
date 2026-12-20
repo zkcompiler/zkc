@@ -77,12 +77,12 @@ theorem receiveCode_related {α : Type} (com opening : Ty) (handles openings : N
     .natural rfl (Code.RelatedArms.generated _ _ (receivePast_related _ _ _) _ fun position =>
       receiveArm_related com handles position kind _ _ _ _ _) fun _ => .ret rfl
 
-theorem queryCode_related {α : Type} (com opening : Ty) (same : Key) (item : Ty)
+theorem queryCode_related {α : Type} (opening item : Ty)
     (length handles openings : Nat) (state : Ty) (held handle index : α) :
     Code.Related [index, handle, held]
-      (queryCode com opening same item length handles openings state 0 1 2)
-      (queryCode com opening same item length handles openings state held handle index) := by
-  refine .compute (.handleName rfl) fun name => .compute (.project rfl) fun commitments =>
+      (queryCode opening item length handles openings state 0 1 2)
+      (queryCode opening item length handles openings state held handle index) := by
+  refine .compute (.handleName rfl) fun name =>
     .compute (.project rfl) fun table =>
     .natural rfl (Code.RelatedArms.generated _ _ (rejected_related _ _) _ fun position => ?_)
       fun _ => .compute (.tuple (.cons rfl (.cons rfl .nil))) fun _ => .ret rfl
@@ -152,15 +152,15 @@ theorem receiveBody_run (com opening : Ty) (handles openings : Nat) (kind : Kind
 
 /-- The interpreter at the query's body, at a state, a handle and an index, is the run of the
 query's code. -/
-theorem queryBody_run (com opening : Ty) (same : Key) (item : Ty)
+theorem queryBody_run (opening item : Ty)
     (length handles openings : Nat) (state : Ty) (held handle index : Val I.carrier) :
     evalBody I environment naturals
-        (queryBody com opening same item length handles openings state) indices
+        (queryBody opening item length handles openings state) indices
         [index, handle, held] =
-      (queryCode com opening same item length handles openings state held handle index).run I
+      (queryCode opening item length handles openings state held handle index).run I
         environment naturals indices :=
   Code.adequate_body I environment naturals
-    (queryCode_related com opening same item length handles openings state held handle index)
+    (queryCode_related opening item length handles openings state held handle index)
     indices
 
 /-- The interpreter at the body of the hearing under the provider, at a claim, is the run of

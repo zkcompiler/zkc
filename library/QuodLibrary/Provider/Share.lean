@@ -17,7 +17,7 @@ commitment's readers.
 **The share of a commitment** (`CommitmentShare`) is what ties a commitment's code to its
 theory, and all that the one law reads of a commitment: the ground types of a commitment and of
 an opening; the readers of the two, from typed values and from universal values alike, each
-one to one; the law of the function that compares two commitments; the operations
+one to one; the operations
 that ask the theory's hash, through the table's port; the law of the check, that the check of
 code is the theory's check asked through those operations; and the leaf, the reply and the
 index of an answer. It holds no statement about the provider's wrapper, the line or the world:
@@ -36,7 +36,7 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp QuodLibrary.Transport
 section Share
 
 variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
+  [DecidableEq A] [SampleableType D]
 
 /-- **What a commitment supplies for the law of the provider's code**, at a table whose second
 service is the commitment's hash, at the commitment's code, at its verifier's side in the
@@ -47,7 +47,6 @@ theory, and at a label.
 * the readers: what a commitment and an opening of code are in the theory, each one to one;
   the readers from universal values are those after the decoding at the ground types
   (`CommitmentShare.comBack`, `CommitmentShare.openedBack`);
-* the function that compares two commitments decides the equality of what they read as;
 * the hash: each query of the theory's hash is an operation of the unit that the table's port
   reads as that query;
 * the check: the check of code at a commitment and an opening is the theory's check of what
@@ -83,13 +82,6 @@ structure CommitmentShare (a : ProviderTable v X Seed A D) (code : CommitmentCod
   com_injective : Function.Injective readCom
   /-- Two openings of code with one plain value are the same opening. -/
   opened_injective : Function.Injective readOpened
-  /-- The function that compares two commitments decides the equality of what they read
-  as. -/
-  same_law : ∀ left right : El a.library.interpretation.carrier comG,
-    a.library.interpretation.apply code.same ⟨[], []⟩
-        [encode a.library.interpretation.carrier comG left,
-          encode a.library.interpretation.carrier comG right] =
-      .ok (.bool (decide (readCom left = readCom right)))
   /-- The operation of the unit that asks a query of the theory's hash. -/
   asks : A → Operation a.library.interpretation
   /-- That operation is one of the ports of the table's second service. -/
