@@ -24,6 +24,7 @@ import QuodLibrary.Provider.Reader
 import QuodLibrary.Provider.Reading
 import QuodLibrary.Provider.Receipt
 import QuodLibrary.Provider.Runs
+import QuodLibrary.Provider.Store
 import QuodLibrary.Provider.Share
 import QuodLibrary.Provider.StateAsTheory
 import QuodLibrary.Provider.Deciding

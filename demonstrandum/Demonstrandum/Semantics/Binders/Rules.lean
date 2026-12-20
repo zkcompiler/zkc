@@ -5,6 +5,7 @@ public import Demonstrandum.Semantics.Value
 public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Format
 public import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # Rules of the run of code with binders
@@ -27,7 +28,10 @@ one kind of value and is proved once:
 * a typed value is read through named readers (`natOf`, `itemsOf`, `firstOf`, `restOf`,
   `itemAt`), so that a law is typed without unfolding the type of typed values;
 * the core's read of a typed sequence of one type of item at a static position is its item
-  (`apply_sequenceGet`);
+  (`apply_sequenceGet`), and so is its read at a position below the length that is a value of
+  the run (`apply_sequenceItem_typed`);
+* a branch on a variant at its first or its second case is that arm at the payload
+  (`Code.run_cases_first`, `Code.run_cases_second`);
 * an operation whose node is read off the values is that node, performed
   (`performAt_known`), and the operation that hears a value of a type is the hearing at the
   ground type: the node performed where it is admitted there, and a fault where it is not
@@ -234,6 +238,48 @@ theorem apply_sequenceGet (type : GroundTy) {length : Nat} (position : Fin lengt
   subst split
   exact apply_sequenceGet_split I type position rest value
 
+/-- **The core's item of a typed sequence of one type at a position below its length**, the
+position written as a natural. The type of the item is a static argument (a family of arity
+zero), so the read is stated at the family that gives the ground type. -/
+theorem apply_sequenceItem_typed (type : GroundTy)
+    (count : Nat) (value : El I.carrier (.sequence count fun _ => type)) (position : Fin count) :
+    I.apply Core.sequenceItem.key ⟨[count], [fun _ => type]⟩
+        [encode I.carrier (.sequence count fun _ => type) value, .nat position.val] =
+      .ok (encode I.carrier type (itemAt value position)) := by
+  have length : (Size.parameter 0).eval [count] [] = count := by
+    rw [Size.eval_parameter]; rfl
+  have typed : I.typed? Core.sequenceItem.key =
+      some ⟨Core.sequenceItem, sequenceItem I.carrier⟩ := rfl
+  have below : position.val < (Size.parameter 0).eval [count] [] := by
+    rw [length]; exact position.isLt
+  let recast : El I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) :=
+    fun place => value (Fin.cast length place)
+  have written : encode I.carrier (.sequence count fun _ => type) value =
+      encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) recast := by
+    show Val.sequence _ = Val.sequence _
+    congr 1
+    apply Array.ext
+    · simp [length]
+    · intro place _ _
+      simp [recast]
+  rw [written]
+  unfold Interpretation.apply
+  rw [typed]
+  dsimp only
+  unfold FunctionMeaning.call
+  split
+  · have decoded : decodeAll I.carrier
+        (Ty.evalAll [count] [fun _ => type] [] Core.sequenceItem.parameters)
+        [encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) recast,
+          .nat position.val] = some (recast, ⟨position.val, below⟩, ()) :=
+      decodeAll_encodeAll I.carrier [.sequence ((Size.parameter 0).eval [count] []) fun _ => type,
+        .bounded ((Size.parameter 0).eval [count] [])] (recast, ⟨position.val, below⟩, ())
+    dsimp only
+    erw [decoded]
+    rfl
+  · rename_i apart
+    exact absurd rfl apart
+
 end Get
 
 /-! ## The rounds of a step over the items of a list -/
@@ -402,6 +448,26 @@ theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carri
         else no.run I environment naturals indices) >>= fun bound =>
         (rest bound).run I environment naturals indices := by
   cases subject <;> rfl
+
+/-- The run of a branch on a variant at its first case is the first arm at the payload. -/
+theorem Code.run_cases_first (type : Ty) (payload : Val I.carrier)
+    (first : Val I.carrier → Code (Val I.carrier))
+    (others : List (Val I.carrier → Code (Val I.carrier)))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.cases type (.inject 0 payload) (first :: others) rest).run I environment naturals
+        indices =
+      (first payload).run I environment naturals indices >>= fun bound =>
+        (rest bound).run I environment naturals indices := rfl
+
+/-- The run of a branch on a variant at its second case is the second arm at the payload. -/
+theorem Code.run_cases_second (type : Ty) (payload : Val I.carrier)
+    (first second : Val I.carrier → Code (Val I.carrier))
+    (others : List (Val I.carrier → Code (Val I.carrier)))
+    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
+    (Code.cases type (.inject 1 payload) (first :: second :: others) rest).run I environment
+        naturals indices =
+      (second payload).run I environment naturals indices >>= fun bound =>
+        (rest bound).run I environment naturals indices := rfl
 
 theorem Round.run_item (next : Val I.carrier → Round (Val I.carrier)) (first : Val I.carrier)
     (others : List (Val I.carrier)) (indices : List Nat) :
