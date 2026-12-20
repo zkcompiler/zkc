@@ -29,8 +29,8 @@ The advantage of the provider's game at one opening is so the chance that, after
 its player at a claim of one opening, the replay of the opening phase at the claim's
 commitments reaches an opening at which the table of the check breaks the provider
 (`Provider.game_advantage_one`).
-Where the table answers every position of every commitment as the payload extracted for it is read, the compiled decision
-is the ideal one; where it does not, the provider is broken. At one noted play, the committed
+Where the table answers every position of every commitment as the payload extracted for it is
+read, the compiled decision is the ideal one; where it does not, the provider is broken. At one noted play, the committed
 referee is bounded so by the two referees after the walk and the replay of the opening phase
 (`Provider.referee_le_of_extracts`), since the transcript of the interaction has at most as many
 commitments as there are heard values.

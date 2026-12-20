@@ -21,8 +21,8 @@ refuse a position that no opening at the name holds and a name past the bound.
 
 The controls: the typed receipt passes the pair's query on with the state as it was; and of two
 handles of one root the typed answers refuse through the first a position that only the
-second's openings hold. The laws at a share of a commitment are instantiated at the tree's share, at the
-packages that the tree's verifier in hand is built over, which are installed in the library.
+second's openings hold. The laws at a share of a commitment are instantiated at the tree's
+share, at the packages that the tree's verifier in hand is built over, which are installed in the library.
 -/
 
 namespace QuodLibraryTests.Provider.Handlers

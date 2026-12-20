@@ -23,12 +23,11 @@ decision of the interaction at names with each query sent to the handle at its n
 answered from the table of the openings.
 
 **The decision** (`CommitmentShare.decision_table`): where the stage's decision with its
-queries answered from a filled state returns a value, the decision of the theory, answered by
-position from the handles made and then from the table of the openings made, returns the same
-value. A query at the kind asks at a name and a position that is a natural below the length;
-the typed lookup answers it only at a name below the state's count
-(`stateAnswer_lt`), where the handle at the name is the one made, and the table's answer at
-that handle's commitment is the lookup's (`CommitmentShare.table_answer`). Any other operation,
+queries answered from a filled state returns a value, the decision of the theory, answered
+from the table of the openings made at the names of the handles made, returns the same value.
+A query at the kind asks at a name and a position that is a natural below the length; the
+typed lookup answers it only at a name below the state's count (`stateAnswer_lt`), where the
+table's answer at the name is the lookup's (`CommitmentShare.table_answer`). Any other operation,
 and any end, returns no value on the code's side.
 
 **At one value**: the decision under the answers asks nothing outward, so it is a value or an

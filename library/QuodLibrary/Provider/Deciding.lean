@@ -160,9 +160,8 @@ variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Se
 
 omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 /-- **The decision under the answers, at what the hearing gave**, a transcript with a typed
-state written: the stage's decision with its queries answered from the state, where two
-commitments agree as they read as one commitment of the theory, and the state written beside
-its output. -/
+state written: the stage's decision with its queries answered from the state, each at the name
+of its handle, and the state written beside its output. -/
 theorem CommitmentShare.deciding_meaning {kind : KindDecl}
     (share : CommitmentShare a code C label) (vocabulary : Vocabulary)
     (signature : DescriptionSignature) (decision : Resolved) (handles openings : Nat)

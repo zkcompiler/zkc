@@ -193,8 +193,8 @@ variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Se
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
 
-/-- The slot of the commitment's check, as the verifier in hand fills it: the second of two slots, with no leading natural, holds the meaning of the
-check. -/
+/-- The slot of the commitment's check, as the verifier in hand fills it: the second of two
+slots, with no leading natural, holds the meaning of the check. -/
 theorem checkSlot {v : Vocabulary} (I : Interpretation v) (own : List Nat)
     (first : Resolved × List Size) (check : Resolved) :
     (meanings I own [first, (check, [])])[1]? = some (meaning I check) := rfl

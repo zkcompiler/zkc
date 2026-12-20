@@ -11,8 +11,8 @@ parameters (`QuodLibrary.Provider.Datum`). Here the two readings of each piece o
 related, at every count of handles and of openings, and so the interpreter at a body is the run
 of its code at the values of its parameters, by adequacy: the receipt (`receiveBody_run`), the
 answers (`queryBody_run`), the hearing (`providerHearing_run`), the decision
-(`providerDecision_run`) and the wrapper (`providerVerifier_run`). A law of the provider's code starts from these: it is proved of the run
-of the code, by the rules of the constructs, and reads no position. The run of the code that
+(`providerDecision_run`) and the wrapper (`providerVerifier_run`). A law of the provider's
+code starts from these: it is proved of the run of the code, by the rules of the constructs, and reads no position. The run of the code that
 rejects is the rejection (`rejected_run`).
 
 The receipt's arm and the hearing's arm of the openings have a statement for each item of a

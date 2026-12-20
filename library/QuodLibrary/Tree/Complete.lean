@@ -14,8 +14,8 @@ of an assembly of two services, the line's hash and the tree's hash, the law of 
 (`namesSpeaking`) against the hearing at leaf payloads say what an outcome of the honest run
 leaves (`tree_outcome`). The bound's condition (`TreeCompiles`) is that the program gives first
 the transcript at which the hearing ends, which is the law's condition, and that the transcript
-compiles: the ideal decision accepts it and its queries are within the openings of each label. A bound with no error passes at
-every chooser of coins (`FailsAtMost.chosen`), so the caches that the outcome leaves complete to
+compiles: the ideal decision accepts it and its queries are within the openings of each label.
+A bound with no error passes at every chooser of coins (`FailsAtMost.chosen`), so the caches that the outcome leaves complete to
 a table of seeds and a function of the tree's hash at which the compiled prover returns with a
 path along which the compiled interaction ends at a transcript that it accepts
 (`Provider.speaking_ends`, at the tree provider's law of the prover's side,
@@ -254,7 +254,8 @@ theorem tree_never
       ∀ before type value rest, path = before ++ .coin type value :: rest →
         ∀ seed, (slotsDraw a (Path.coinsSince before) type seed).isSome)
     (player : (a.model.complete verify prove relation naturals claim .bytes witness).Player) :
-    (a.model.complete verify prove relation naturals claim .bytes witness).advantage player = 0 := by
+    (a.model.complete verify prove relation naturals claim .bytes witness).advantage player =
+      0 := by
   classical
   refine a.search_never valid _ ?_ player
   intro submitted lineCache hashCache won member
@@ -264,8 +265,8 @@ theorem tree_never
   by_cases related : relates a.library.interpretation relation naturals
     [encode a.library.interpretation.carrier claim submitted.2.1,
       encode a.library.interpretation.carrier witness submitted.2.2.1]
-  · obtain ⟨lastLine, -, -, path, transcript, reached, -, accepting⟩ := tree_outcome a root profile label
-      length openings roles hearer decision speaker verify prove relation naturals claim witness law
+  · obtain ⟨lastLine, -, -, path, transcript, reached, -, accepting⟩ := tree_outcome a root
+      profile label length openings roles hearer decision speaker verify prove relation naturals claim witness law
       passes submitted related lineCache hashCache _ inside (fun _ _ => 0)
     have yes : accepted = true := accepting fun before type value rest split =>
       drawn _ path transcript reached before type value rest split _

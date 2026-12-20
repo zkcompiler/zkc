@@ -15,8 +15,8 @@ in the order of the commitments, and draws no coin. A plain value is read as an 
 (`TreeOpening`): a position, a leaf and the digests of the siblings along the path from the
 root, by a format of the provider (`OpeningFormat`). The check verifies each opening against
 its commitment, recomputing the root from the leaf and the siblings (`pathRoot`), and gives
-the table that answers exactly the positions it verified (`Hashed.Checking.table`). How a position of a
-label is a position of the vector, and how a leaf is a reply there, is a layout
+the table that answers exactly the positions it verified (`Hashed.Checking.table`). How a
+position of a label is a position of the vector, and how a leaf is a reply there, is a layout
 (`TreeLayout`).
 
 A label extracts: the vector under a root is read from the log of the hash, walking down from
