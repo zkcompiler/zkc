@@ -248,8 +248,7 @@ verifier in hand, from every pair of caches of the line's hash and the tree's, l
 of a later pair of caches; and at every table of seeds and function of the tree's hash that
 agree with them, where the program at leaf payloads, against the line's chooser (`treeChoose`)
 through the commitments at that function, ends the interaction at payloads at a transcript that
-compiles at that function (`Provider.Compiles`: among its conditions, the payloads committed
-have distinct handles there), and the compiled prover of the program (`Provider.speaking`),
+compiles (`Provider.Compiles`), and the compiled prover of the program (`Provider.speaking`),
 against the line's chooser at the cells of the line at the root, returns with a path along
 which the compiled interaction ends, every cell of the line that the later cache holds and the
 first did not is the cell of the chunks before a coin of that path that starts a block, and the
@@ -288,7 +287,7 @@ structure TreeProverLaw [∀ type, SampleableType (CoinOf a.library.interpretati
           Ends ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
               (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing
                 (submitted.1.data.toList, submitted.2.1))
-            ((treeProvider a.library.interpretation profile width).Compiles answers
+            ((treeProvider a.library.interpretation profile width).Compiles
               (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
               (submitted.1.data.toList, submitted.2.1))
             (Speaking.said (m := Option) ⟨fun _ => none⟩
