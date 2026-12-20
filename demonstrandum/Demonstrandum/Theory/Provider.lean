@@ -14,9 +14,10 @@ plain values and coins (`Provider.opening`); its size is given by a bound on the
 queries of each label, and nothing else of the decision. The check (`Provider.check`) turns the
 commitments heard and what the opening phase heard into the table of answers that it verified,
 asking the provider's primitive. The table is keyed by the name of a commitment, its position
-among the commitments heard, and answers a name only where that name holds a commitment of the
-label asked (`Provider.AnswersWithin`). The decision's queries, at names, are answered from that
-table, and a query outside it is a refusal: the verifier has no plan of queries. The provider
+among the commitments heard. The decision's queries, at names, are answered from that table read
+within the handles heard (`AnswerTable.within`): a name is answered only where it holds a
+commitment of the label asked, whatever the table says elsewhere, and a query outside it is a
+refusal: the verifier has no plan of queries. The provider
 gives how a position of a payload is read (`Provider.read`), and how a commitment holds its
 payload (`Holding`): its payload is extracted from what was asked of the primitive, or the
 commitment binds only.
@@ -233,14 +234,7 @@ def compile [DecidableEq Label]
     (((P.opening transcript.2 most).reading plainOnly).map fun opened => (transcript, opened))
   decision := fun claim transcript => do
     let table ← P.check transcript.1.2 transcript.2
-    decideWith (answerFrom table) (names.decision claim transcript.1.1)
-
-/-- **The tables of a provider answer within the handles.** A table that the check gives
-answers a name only where that name holds a commitment of the label asked: the check is the
-check with each table read within the handles. -/
-def AnswersWithin [DecidableEq Label]
-    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload) : Prop :=
-  ∀ handles opened, AnswerTable.within handles <$> P.check handles opened = P.check handles opened
+    decideWith (answerFrom (table.within transcript.1.2)) (names.decision claim transcript.1.1)
 
 /-- The opening phase heard a number of times for the same commitments. -/
 def openings (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)

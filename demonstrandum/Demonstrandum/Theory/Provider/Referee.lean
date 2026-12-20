@@ -23,8 +23,8 @@ seen, accepts a claim that is not valid; or the table that the check gives break
 at the names of the commitments (`Provider.brokenVerdict`), which is the verdict of the
 provider's game at one opening (`Provider.game_verdict_one`). A table that answers a name
 holding no commitment of the label asked would let the compiled decision accept where the ideal
-one refuses, at no commitment that the provider's game reads: so the tables answer within the
-handles (`Provider.AnswersWithin`).
+one refuses, at no commitment that the provider's game reads: so the compiled decision reads the
+table within the handles (`AnswerTable.within`).
 The advantage of the provider's game at one opening is so the chance that, after one play of
 its player at a claim of one opening, the replay of the opening phase at the claim's
 commitments reaches an opening at which the table of the check breaks the provider
@@ -182,7 +182,8 @@ theorem Provider.run_simulateQ_decision
     (simulateQ world ((P.compile most names).decision claim ((view, handles), opened)).run).run
         state =
       (fun found : Option _ × σ => (found.1.bind fun table =>
-          (simulateQ (tableAnswers table) (names.decision claim view).run).join, found.2)) <$>
+          (simulateQ (tableAnswers (table.within handles)) (names.decision claim view).run).join,
+        found.2)) <$>
         (simulateQ world (P.check handles opened).run).run state := by
   simp only [Provider.compile, OptionT.run_bind, Option.elimM, simulateQ_bind, StateT.run_bind,
     map_eq_bind_pure_comp]
@@ -250,7 +251,7 @@ theorem Provider.verdict_le_of_extracts
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (inHandles : P.AnswersWithin) (most : Label → Nat)
+    (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (messages : Nat) (world : QueryImpl prim (StateT τ ProbComp)) (valid : Claim → Prop)
     (trace : CommitmentPackage.Trace τ prim Label Com) (claim : Claim)
@@ -269,8 +270,6 @@ theorem Provider.verdict_le_of_extracts
         Pr{let outcome ← P.brokenVerdict messages world trace handles opened}[outcome = true] := by
   simp only [Provider.verdict, Provider.brokenVerdict, fewer, ↓reduceIte, StateT.run'_eq,
     StateT.run_bind, Provider.run_simulateQ_decision, StateT.run_pure, map_bind, map_pure]
-  rw [← inHandles handles opened]
-  simp only [OptionT.run_map, simulateQ_map, StateT.run_map, Functor.map_map]
   rw [← CommitmentPackage.logged_run_forget world _ trace]
   simp only [← bind_pure_comp, bind_assoc, pure_bind]
   simp only [bind_pure_comp]
@@ -279,7 +278,7 @@ theorem Provider.verdict_le_of_extracts
   obtain ⟨decided, invalid⟩ := holds
   rcases tableFound : found.1 with _ | raw
   · simp [tableFound] at decided
-  · simp only [tableFound, Option.map_some, Option.bind_some] at decided ⊢
+  · simp only [tableFound, Option.bind_some] at decided ⊢
     obtain ⟨output, decidedSome⟩ := Option.isSome_iff_exists.mp decided
     by_cases faithful : ∀ name entry, handles[name]? = some entry → ∀ position reply,
         AnswerTable.within handles raw entry.1 name position = some reply →
@@ -306,8 +305,8 @@ theorem Provider.verdict_le_of_extracts
     · push Not at faithful
       obtain ⟨name, entry, found, position, reply, answered, differs⟩ := faithful
       refine Or.inr ((Provider.broken_iff_of_extracts P extract extracts handles _ _).mpr
-        ⟨AnswerTable.within handles raw, by simp, name, entry, found, position, reply, answered,
-          ?_⟩)
+        ⟨raw, by simp, name, entry, found, position, reply,
+          by simpa [AnswerTable.within, found] using answered, ?_⟩)
       rwa [← agrees entry (List.mem_of_getElem? found)]
 
 end
@@ -487,7 +486,7 @@ theorem Provider.referee_le_of_extracts
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (inHandles : P.AnswersWithin) (most : Label → Nat)
+    (most : Label → Nat)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
@@ -588,7 +587,7 @@ theorem Provider.referee_le_of_extracts
     refine (Heard.length_handles before).trans ?_
     have : before.length + rest.length = heard.length := by rw [← heardSplit, List.length_append]
     omega
-  refine P.verdict_le_of_extracts extract extracts inHandles most names messages world valid trace
+  refine P.verdict_le_of_extracts extract extracts most names messages world valid trace
     claim []
     transcript.1 transcript.2 opened fewer _ fun entry member => ?_
   refine Seen.logOf_note_of_mem _ _ ?_ member

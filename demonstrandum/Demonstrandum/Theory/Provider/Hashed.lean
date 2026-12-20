@@ -151,24 +151,6 @@ abbrev provider {CoinType : Type} {Coin : CoinType → Type}
   commit := prover.commit
   respond := prover.respond
 
-omit [DecidableEq Digest] in
-/-- **The tables of a provider of a commitment over a hash answer within the handles.** -/
-theorem provider_answersWithin {CoinType : Type} {Coin : CoinType → Type}
-    (prover : Prover Query Digest Plain Label Position Payload Coin) :
-    (C.provider prover (CoinType := CoinType) (Coin := Coin)).AnswersWithin := by
-  intro handles opened
-  change AnswerTable.within handles <$> (if opened.length = handles.length then do
-      (handles.zip opened).forM fun entry => entry.2.forM (C.verify entry.1.1 entry.1.2)
-      pure (C.table handles opened)
-    else failure) = (if opened.length = handles.length then do
-      (handles.zip opened).forM fun entry => entry.2.forM (C.verify entry.1.1 entry.1.2)
-      pure (C.table handles opened)
-    else failure)
-  split
-  · simp only [map_bind, map_pure, table_within]
-  · apply OptionT.ext
-    simp
-
 end Checking
 
 /-! ## Parts of the log of the hash -/

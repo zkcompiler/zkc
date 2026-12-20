@@ -13,10 +13,7 @@ from its committed game to its ideal game and its game at one opening
 values heard before the end of the interaction, and the two players are the ones built for it
 (`Provider.extractingIdeal`, `Provider.extractingGame`).
 
-The transfer needs four things. Every label extracts. The tables of the check answer a name
-only where it holds a commitment of the label asked (`Provider.AnswersWithin`): the compiled
-decision asks the table at names, and a table that answered elsewhere would let it accept where
-the ideal decision refuses, at no commitment that the provider's game reads. The compiled
+The transfer needs three things. Every label extracts. The compiled
 interaction hears at most `messages` values. The opening phase hears before it draws a coin
 (`Hearing.HearsFirst`): the coins of one block share the seed of one cell, so coins drawn at the
 start of the opening phase share the seed of the last coins of the interaction, and the
@@ -113,7 +110,6 @@ theorem Provider.extracting_committed_le
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (inHandles : P.AnswersWithin)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
@@ -131,7 +127,7 @@ theorem Provider.extracting_committed_le
   refine le_trans ?_ (P.extracting_referees_le extract names most messages atMost hearsFirst
     drawing world start classes valid player)
   refine prEvent_bind_le_add_of_forall_le_of_support _ _ _ _ _ _ _ fun played _ => ?_
-  exact P.referee_le_of_extracts extract extracts inHandles most names messages atMost hearsFirst
+  exact P.referee_le_of_extracts extract extracts most names messages atMost hearsFirst
     drawing world valid played.1.1 played.1.2.1 played.2.1 played.2.2
 
 /-- **The route of a provider all of whose labels extract**, and whose tables answer within the
@@ -142,7 +138,6 @@ noncomputable def Provider.extractingRoute
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (inHandles : P.AnswersWithin)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
@@ -166,7 +161,7 @@ noncomputable def Provider.extractingRoute
   error := fun _ advantages => advantages.sum
   monotone := fun _ _ _ related => List.Forall₂.sum_le_sum related
   bound := fun _ player _ => by
-    refine (Provider.extracting_committed_le P extract extracts inHandles names most messages atMost
+    refine (Provider.extracting_committed_le P extract extracts names most messages atMost
       hearsFirst drawing world start classes valid player).trans_eq ?_
     simp only [Constructions.advantages, List.sum_cons, List.sum_nil, add_zero]
 
@@ -178,7 +173,6 @@ noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (extract : (label : Label) → Com label → QueryLog prim → Payload label)
     (extracts : ∀ label, P.holding label = .extracts (extract label))
-    (inHandles : P.AnswersWithin)
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (most : Label → Nat) (messages : Nat)
     (atMost : ∀ claim, ((P.compile most names).hearing claim).heardAtMost messages)
@@ -191,7 +185,7 @@ noncomputable def Provider.extractingTransfer {Bytes : Type} [DecidableEq Bytes]
         P.game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
           classes] :=
   (P.lineRoute most names line drawing world start classes valid).substitute
-    (P.extractingRoute extract extracts inHandles names most messages atMost hearsFirst drawing
+    (P.extractingRoute extract extracts names most messages atMost hearsFirst drawing
       world start classes valid)
 
 end Route
@@ -228,8 +222,7 @@ noncomputable def Provider.packageRoute
         (Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
           opens).game (Claim × List (Heard Plain Label Com)) most messages 1 drawing world start
           classes] :=
-  Provider.extractingRoute _ package.extract (fun _ => rfl)
-    (Provider.ofPackage_answersWithin package read Kept commit opens) names most messages atMost
+  Provider.extractingRoute _ package.extract (fun _ => rfl) names most messages atMost
     (fun _ => True.intro) drawing world start classes valid
 
 /-- **The transfer of the provider of a package.** From its non-interactive game to its ideal

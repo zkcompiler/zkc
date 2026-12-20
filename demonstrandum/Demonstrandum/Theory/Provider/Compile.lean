@@ -220,42 +220,8 @@ theorem Provider.ofPackage_decision
   | some opening =>
     simp only [bind_map_left]
     refine bind_congr fun table => ?_
+    rw [AnswerTable.within_named]
     exact decideWith_answerFrom_named transcript.1.2 table _
-
-/-- The table of the trivial provider answers no label, so it answers within the handles. -/
-theorem Provider.trivial_answersWithin :
-    (Provider.trivial prim Plain CoinType Coin).AnswersWithin := by
-  intro handles opened
-  change AnswerTable.within handles <$> (pure fun label => label.elim) =
-    (pure fun label => label.elim : OptionT (OracleComp prim) _)
-  rw [map_pure]
-  congr 1
-  funext label
-  exact label.elim
-
-/-- **The tables of the provider of a commitment package answer within the handles**: each is
-the package's table read through the handles. -/
-theorem Provider.ofPackage_answersWithin
-    (package : CommitmentPackage prim Plain Label Position Reply Com Payload Opening)
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (Kept : Label → Type)
-    (commit : (label : Label) → Payload label → OracleComp prim (Com label × Kept label))
-    (opens : List ((label : Label) × Com label × Payload label × Kept label) →
-      List ((label : Label) × Nat × Position label) → Plain) :
-    (Provider.ofPackage (CoinType := CoinType) (Coin := Coin) package read Kept commit
-      opens).AnswersWithin := by
-  intro handles opened
-  change AnswerTable.within handles <$> (match package.opening opened with
-    | none => failure
-    | some opening => AnswerTable.named handles <$> package.check handles opening) =
-    (match package.opening opened with
-    | none => failure
-    | some opening => AnswerTable.named handles <$> package.check handles opening)
-  split
-  · apply OptionT.ext
-    simp
-  · rw [Functor.map_map]
-    simp only [AnswerTable.within_named]
 
 end Package
 

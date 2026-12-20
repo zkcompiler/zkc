@@ -115,18 +115,6 @@ theorem Provider.lift_commitOf (logOf : QueryLog larger → QueryLog prim)
   funext entry
   simp only [Provider.commitOf, Provider.lift, simulateQ_liftComp_restrict]
 
-/-- **A provider whose tables answer within the handles answers within them lifted.** -/
-theorem Provider.lift_answersWithin [DecidableEq Label] (logOf : QueryLog larger → QueryLog prim)
-    {P : Provider prim Plain Label CoinType Coin Position Reply Com Payload}
-    (within : P.AnswersWithin) :
-    (P.lift larger logOf).AnswersWithin := by
-  intro handles opened
-  change AnswerTable.within handles <$> OptionT.mk (liftComp (P.check handles opened).run _) =
-    OptionT.mk (liftComp (P.check handles opened).run _)
-  conv_rhs => rw [← within handles opened]
-  apply OptionT.ext
-  simp only [OptionT.run_map, OptionT.run_mk, liftComp_map]
-
 /-- **The law of the prover's side, lifted.** A provider that keeps the law keeps it lifted to a
 larger primitive that holds its own. -/
 theorem Provider.Opens.lift [DecidableEq Label] [DecidableEq CoinType]
@@ -539,56 +527,6 @@ theorem Provider.Opens.sum [DecidableEq L₁] [DecidableEq L₂] (leftOpens : le
       rw [labelAt]
       exact secondAnswered _ (rightNamed_mem labels asked member) payload
         (rightEntries_getElem? payloads name found)
-
-/-- The joined table of two tables that answer within the left and the right entries answers
-within the handles: a left label is answered at a name only where the name holds a left label,
-and then at its name among the left entries, which holds the same label. -/
-theorem within_joinNamed [DecidableEq L₁] [DecidableEq L₂] {Com : L₁ ⊕ L₂ → Type}
-    (handles : Handles (L₁ ⊕ L₂) Com)
-    (first : AnswerTable L₁ (Name L₁) Position₁ Reply₁)
-    (second : AnswerTable L₂ (Name L₂) Position₂ Reply₂) :
-    AnswerTable.within handles (joinNamed (handles.map Sigma.fst)
-        (AnswerTable.within (leftEntries handles) first)
-        (AnswerTable.within (rightEntries handles) second)) =
-      joinNamed (handles.map Sigma.fst) (AnswerTable.within (leftEntries handles) first)
-        (AnswerTable.within (rightEntries handles) second) := by
-  funext label name position
-  have labelAt : (handles.map Sigma.fst)[name]? = handles[name]?.map Sigma.fst :=
-    List.getElem?_map
-  rcases found : handles[name]? with _ | ⟨other, value⟩
-  · cases label <;>
-      simp [AnswerTable.within, joinNamed, labelAt, found]
-  · rcases label with label | label <;> rcases other with other | other
-    · have inner := leftEntries_getElem? handles name found
-      by_cases same : other = label
-      · subst same
-        simp [AnswerTable.within, joinNamed, labelAt, found, inner]
-      · simp [AnswerTable.within, joinNamed, labelAt, found, same, inner]
-    · simp [AnswerTable.within, joinNamed, labelAt, found]
-    · simp [AnswerTable.within, joinNamed, labelAt, found]
-    · have inner := rightEntries_getElem? handles name found
-      by_cases same : other = label
-      · subst same
-        simp [AnswerTable.within, joinNamed, labelAt, found, inner]
-      · simp [AnswerTable.within, joinNamed, labelAt, found, same, inner]
-
-/-- **The sum of two providers whose tables answer within the handles answers within them.** -/
-theorem Provider.sum_answersWithin [DecidableEq L₁] [DecidableEq L₂]
-    (leftWithin : left.AnswersWithin) (rightWithin : right.AnswersWithin) :
-    (left.sum right).AnswersWithin := by
-  intro handles opened
-  change AnswerTable.within handles <$> (do
-      let first ← left.check (leftEntries handles) opened.1
-      let second ← right.check (rightEntries handles) opened.2
-      pure (joinNamed (handles.map Sigma.fst) first second)) =
-    (do
-      let first ← left.check (leftEntries handles) opened.1
-      let second ← right.check (rightEntries handles) opened.2
-      pure (joinNamed (handles.map Sigma.fst) first second))
-  rw [← leftWithin (leftEntries handles) opened.1, ← rightWithin (rightEntries handles) opened.2]
-  simp only [bind_map_left, map_bind, map_pure]
-  refine bind_congr fun first => bind_congr fun second => ?_
-  exact congrArg pure (within_joinNamed handles first second)
 
 end SumProvider
 

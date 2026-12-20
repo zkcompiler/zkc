@@ -668,13 +668,28 @@ theorem speaking_ends (opens : P.Opens) (answers : QueryImpl prim Id) (most : La
           QueryImpl (Queries Label (fun label => Nat × Unsalted Payload label) Position Reply) Id)
           (simulateQ (byPosition (Handles.indexed transcriptS.2))
             (names.decision claim transcriptS.1).run).run,
-        table asked.1 asked.2.1.1 asked.2.2 = some (P.read asked.1 asked.2.1.2.2 asked.2.2) :=
-      fun asked asking => answersTable ⟨asked.1, asked.2.1.1, asked.2.2⟩
-        (List.mem_map_of_mem asking) asked.2.1.2.2 (atName asked asking)
+        AnswerTable.within transcriptC.2 table asked.1 asked.2.1.1 asked.2.2 =
+          some (P.read asked.1 asked.2.1.2.2 asked.2.2) :=
+      fun asked asking => by
+        have inHandles : ∃ commitment,
+            transcriptC.2[asked.2.1.1]? = some ⟨asked.1, commitment⟩ := by
+          have found := atName asked asking
+          simp only [payloadsOf, List.getElem?_map, Option.map_eq_some_iff] at found
+          obtain ⟨entry, held, same⟩ := found
+          obtain ⟨label, payload⟩ := entry
+          have labelled : label = asked.1 := congrArg Sigma.fst same
+          subst labelled
+          exact ⟨change _ payload, by
+            simp [transcriptC, Handles.mapHandle, List.getElem?_map, held]⟩
+        obtain ⟨commitment, held⟩ := inHandles
+        simp only [AnswerTable.within, held, ↓reduceIte]
+        exact answersTable ⟨asked.1, asked.2.1.1, asked.2.2⟩
+          (List.mem_map_of_mem asking) asked.2.1.2.2 (atName asked asking)
     change (simulateQ (reads P.read) (Option.join <$>
       (simulateQ (byPosition transcriptS.2) (names.decision claim transcriptS.1).run).run)).run =
         some output at accepted
-    have same := tableAnswers_of_answered P.read table transcriptS.2 output
+    have same := tableAnswers_of_answered P.read (AnswerTable.within transcriptC.2 table)
+      transcriptS.2 output
       (names.decision claim transcriptS.1).run answered accepted
     change (simulateQ answers
         ((P.compile most names).decision claim (transcriptC, openedO)).run).run = some output
