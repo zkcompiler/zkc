@@ -604,7 +604,7 @@ a line that writes a tagged claim and chunks as the tagged line at the root of t
 where what the stage's interaction at names hears at a place is fixed by the values heard
 before it, so that a reader by position can read each chunk; where it hears at most as many
 commitments as the receipt keeps handles; and where the formats at the profile accept nothing
-but what they write: the hearing under the receipt, the verdict after it and the verifier obey
+but what they write: the hearing under the receipt and the verifier in hand obey
 the law of the provider's code, over the commitment's provider at any prover's side, the kind's
 label and the openings of each handle, at acceptance. Nothing is asked of whether the
 verifier's code can stop: a stop is no acceptance.

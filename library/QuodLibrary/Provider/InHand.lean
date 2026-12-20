@@ -3,7 +3,7 @@ module
 public import QuodLibrary.Provider.Compiled
 public import QuodLibrary.Provider.Hearing
 public import QuodLibrary.Provider.Line
-public import QuodLibrary.Provider.Verdict
+public import QuodLibrary.Provider.Deciding
 
 /-!
 # The verifier in hand as the line's process and then the checks
@@ -315,8 +315,7 @@ omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 state written: the decision under the answers and then the code that follows it, in an
 environment whose second slot is the commitment's check, are the stage's decision with its
 queries answered from the state, and then the theory's check of each opening of each handle
-made, with the decision's output. It is what the verdict after the hearing is there
-(`CommitmentShare.verdict_meaning`). -/
+made, with the decision's output. -/
 theorem CommitmentShare.decided_checked {kind : KindDecl}
     (share : CommitmentShare a code C label) (vocabulary : Vocabulary)
     (signature : DescriptionSignature) (decision : Resolved) (handles openings : Nat)

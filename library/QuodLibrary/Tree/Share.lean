@@ -429,10 +429,9 @@ variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 /-- **The law of the provider's code at the tree**, from the one law of the provider's code at
 the tree's code and the tree's share. At a view of an assembly whose first service is the
 line's hash at the deployment's sizes, supplied by the line's unit, and whose second is the
-tree's hash, installed; at a kind of fixed vectors of an item and a length that the vocabulary
-declares; with the premises of the one law at the verifier that the tree's reader gives; and
+tree's hash, installed; at a kind of fixed vectors of an item and a length; with the premises of the one law at the verifier that the tree's reader gives; and
 where the format of an item at the profile reads back what it writes, so that a leaf answers
-the item it holds: the hearing under the receipt, the verdict after it and the verifier obey the
+the item it holds: the hearing under the receipt and the verifier in hand obey the
 law of the provider's code, over the tree provider at chunks, the tree's read-back, the kind's
 label and the openings of each handle. -/
 noncomputable def treeCodeLaw

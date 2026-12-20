@@ -2,7 +2,7 @@ module
 
 public import QuodLibraryTests.Provider.Handlers
 public import QuodLibraryTests.Provider.Line
-public import QuodLibraryTests.Provider.Verdict
+public import QuodLibraryTests.Provider.Deciding
 public import QuodLibrary.Provider.Hearing
 
 /-!
@@ -215,7 +215,7 @@ example (claim : Val L.carrier) :
         (meaning L hearer [] [claim]) := by
   obtain ⟨handler, installed⟩ := receiptOf_installed L pairCode joint 1 2 pair
     (by decide +kernel)
-  exact pairShare.hearing_meaning joint stage hearer 1 2 Verdict.held [] rfl installed claim
+  exact pairShare.hearing_meaning joint stage hearer 1 2 Deciding.held [] rfl installed claim
 
 -- Control of the count of naturals: at one natural, where the stage has none, the hearing
 -- under the receipt is a fault.

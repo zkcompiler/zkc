@@ -12,11 +12,11 @@ public import Demonstrandum.Theory.Compose.Seq
 public import Quod.Datum.Check.Total
 
 /-!
-# The law of a provider's code, and the route over it
+# The law of a provider's code, and the entry over it
 
 The verifier that a provider's reader gives runs the stage's hearer under the receipt, over the
-chunks of the line, and then the decision under the answers and the check of each opening
-(`verdictUnder`). In the theory, that is the interaction at names of the stage, compiled by a
+chunks of the line, and then the decision under the answers and the check of each opening.
+In the theory, that is the interaction at names of the stage, compiled by a
 provider over a hash: its hearing hears each oracle message as a commitment and then the
 openings of each handle, and its decision checks each opening against its commitment and
 answers the decision's queries from the openings checked.
@@ -50,16 +50,16 @@ two services takes (`ProviderTable.provider_entry_le`), at the drawing of the li
 (`lineSlots`). The comparison observes acceptance: a run that stops or faults is no acceptance,
 so nothing is asked of whether the code can stop.
 
-**The route** (`providerRoute`). From the game of soundness of the verifier in hand at a view
+**The entry** (`providerEntry`). From the game of soundness of the verifier in hand at a view
 of an installed assembly of the line's hash and the provider's, the entry at the two services
-(`providerEntry`) and then the route of the law's reading give a route to the committed game of
-the provider, at tagged claims, with the relation of a tagged claim the relation of its claim
-(`taggedValid`). It takes the law and nothing else of the code; the built player keeps to the
-line's cells at the line's charge and the provider's queries at the provider's charge, a class
-apart from the cells.
+gives a route to the non-interactive game over the hearing of wire messages, at tagged claims,
+with the relation of a tagged claim the relation of its claim (`taggedValid`). It takes the law
+and nothing else of the code. The route of the law's reading (`Provider.wireRoute`) carries that
+game onto the committed game of the provider, as the transfer of a commitment's provider does
+(`QuodLibrary.Tree.treeTransfer`).
 
-SKELETON: real. The law at the verifier that the reader gives is stated, for every commitment,
-in `QuodLibrary.Provider.Share`.
+SKELETON: real. The law at the verifier that the reader gives is proved, for every commitment
+that supplies its share, in `QuodLibrary.Provider.Reading` (`providerCodeLaw`).
 -/
 
 namespace QuodLibrary.Provider
@@ -285,8 +285,8 @@ noncomputable def lineSlots [∀ type, SampleableType (CoinOf a.library.interpre
   within := within
 
 /-- **The law of a provider's code.** What the two steps from the verifier that a provider's
-reader gives to the committed game take, at a stage's hearer and decision, the hearing and the
-verdict of code that the reader builds of them, the verifier in hand around them, over a
+reader gives to the committed game take, at a stage's hearer and decision, the hearing of code
+that the reader builds of the hearer, the verifier in hand around them, over a
 provider at chunks and the openings of each label, at a view of an assembly whose first service
 is the line's hash and whose second is the provider's, at a reader of what the hearing gives,
 and at a line of tagged claims and chunks.

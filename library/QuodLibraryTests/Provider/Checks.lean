@@ -19,9 +19,8 @@ where every check fails, and at the state of one handle the slot not made is pas
 the state after a receipt, a handle made with no openings, the run rejects even where every
 check passes.
 
-The law at a share of a commitment is instantiated at the tree's share, in the environment that
-the verdict after the hearing builds of the decision under the provider and the commitment's
-check, at every typed state.
+The law at a share of a commitment is instantiated at the tree's share, in an environment whose
+slots are a decision under the provider and the commitment's check, at every typed state.
 -/
 
 namespace QuodLibraryTests.Provider.Checks
@@ -101,8 +100,8 @@ example : (after (.tuple [.nat 5, encode L.carrier _ afterOne])).run L (constant
   show (exit Ending.reject >>= _) >>= _ = _
   rw [exit_bind, exit_bind]
 
--- The law at the tree's share, in the environment that the verdict after the hearing builds of
--- a decision under the provider and the commitment's check: neither has a leading natural, so
+-- The law at the tree's share, in an environment whose slots are a decision under the provider
+-- and the commitment's check: neither has a leading natural, so
 -- its slots are their meanings at no natural, at every list of naturals of the run.
 example (deciding : Resolved) (naturals : List Nat) (result : Val L.carrier)
     (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :

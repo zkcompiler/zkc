@@ -281,9 +281,11 @@ as a compiled interaction replayed on the line of wire messages is accepted, at 
 line's hash and a commitment's hash, is proved, and so is the law of the provider's code
 (`QuodLibrary.Provider.providerCodeLaw`), which gives the reading of its hearing of wire
 messages and the comparison of its verifier that the entry takes, once for every commitment
-that supplies its share; the binary hash tree's share is proved. Over that law alone, the game of soundness of the verifier that the tree's reader gives
-routes to the committed game of the tree provider at chunks
-(`QuodLibrary.Provider.providerRoute`), and the goal of
+that supplies its share; the binary hash tree's share is proved. Over that law alone, the game
+of soundness of the verifier that the tree's reader gives enters the non-interactive game over
+the hearing of wire messages (`QuodLibrary.Provider.providerEntry`), which the transfer of the
+tree provider at chunks carries through the committed game to its ideal game and its own game
+(`QuodLibrary.Tree.treeTransfer`), and the goal of
 soundness of a scheme whose generated verifier that reader gives is stated from the law, the
 author's evidence at the ideal game of the tree provider at tagged claims and the value of the
 goal's error over the deployed route (`QuodLibrary.Tree.treeGoal`), whose error at a budget is

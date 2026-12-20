@@ -5,13 +5,14 @@ public import QuodLibrary.Provider.Handlers
 public import QuodLibrary.Provider.Wrapper
 
 /-!
-# The decision under the answers and the verdict after the hearing, on typed states
+# The decision under the answers, on typed states
 
 After the hearing, the verifier in hand runs the stage's decision under the provider's answers,
 from the state that the hearing gave, and then checks what was opened. This module says what
-those two definitions of code mean at what the hearing gives with a typed state written: the
-stage's decision with its queries answered from the state, and then the walk of the checks of
-the same state.
+the decision's code means at what the hearing gives with a typed state written: the stage's
+decision with its queries answered from the state. The walk of the checks of the same state is
+in `QuodLibrary.Provider.Checks`, and the two are joined at the verifier in hand
+(`QuodLibrary.Provider.CommitmentShare.decided_checked`).
 
 **The answers at a state** (`answersAt`) are the typed answers as a handler without a state: at
 the kind's query, the typed lookup of the state at the name and the position of the typed
@@ -21,20 +22,16 @@ other operation and every end passed on. The typed answers keep the state at eve
 program under the answers at that state (`typedAnswers_run`). That is what lets the checks
 walk the state that the hearing gave.
 
-**The law of the code** (`providerDecisionCode_run`, `providerVerdictCode_run`): in an
-environment whose first slot is the stage's decision and whose first package is installed as a
-handler that the typed answers simulate, the run of the decision's code at what the hearing
-gave, a transcript with a typed state written, is the stage's decision under the answers at the
-state, with the state written beside its output. In an environment whose first slot gives that
-and whose second is the typed check, the run of the verdict's code is that decision and then
-the checks of the state, with the decision's output.
+**The law of the code** (`providerDecisionCode_run`): in an environment whose first slot is the
+stage's decision and whose first package is installed as a handler that the typed answers
+simulate, the run of the decision's code at what the hearing gave, a transcript with a typed
+state written, is the stage's decision under the answers at the state, with the state written
+beside its output.
 
-**At a share of a commitment** (`CommitmentShare.deciding_meaning`,
-`CommitmentShare.verdict_meaning`) the two are the meanings of the decision under the answers
-(`decidingUnder`), which the verifier in hand gives the line's reader as its decision, and of
-the verdict after the hearing (`verdictUnder`), which the law of a provider's code is stated
-at: where the interpretation's vocabulary holds the description's, the naturals are as many as
-the description's, and the answers are installed.
+**At a share of a commitment** (`CommitmentShare.deciding_meaning`) that is the meaning of the
+decision under the answers (`decidingUnder`), which the verifier in hand gives the line's
+reader as its decision: where the interpretation's vocabulary holds the description's, the
+naturals are as many as the description's, and the answers are installed.
 
 SKELETON: real. That what the hearing under the provider gives is a transcript with a typed
 state written is `QuodLibrary.Provider.CommitmentShare.hearing_meaning`. What the answers at

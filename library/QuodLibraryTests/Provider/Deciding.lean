@@ -1,7 +1,7 @@
 module
 
 public import QuodLibraryTests.Provider.Handlers
-public import QuodLibrary.Provider.Verdict
+public import QuodLibrary.Provider.Deciding
 
 /-!
 # The decision under the answers at the tree's library
@@ -26,7 +26,7 @@ premises on the vocabulary, the kind's shape and the installation have instances
 control.
 -/
 
-namespace QuodLibraryTests.Provider.Verdict
+namespace QuodLibraryTests.Provider.Deciding
 
 open Quod.Datum Quod.Datum.Binders Demonstrandum QuodLibrary.Tree QuodLibrary.Provider
 open QuodLibraryTests.Tree.Provider QuodLibraryTests.Provider.Answers
@@ -93,4 +93,4 @@ example (values : List (Val L.carrier)) : meaning L deciding [3] values = exit .
 
 end
 
-end QuodLibraryTests.Provider.Verdict
+end QuodLibraryTests.Provider.Deciding

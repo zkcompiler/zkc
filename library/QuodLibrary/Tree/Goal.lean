@@ -25,9 +25,8 @@ drawn from the line's slots, within the ratio of a slot to the power of the capa
 (`lineSlots`, `slotsWithin`).
 
 A scheme's verifier generated at a registry whose first reader of its deployment is the tree's
-is the verifier in hand (`generated_providerInHand`), and the deployments of a table's assembly
-are such a registry (`table_generated`); the prover that such a registry generates is the prover in
-hand alike (`generated_proverInHand`, `table_proved`). The error of the deployed route at a budget
+is the verifier in hand (`generated_providerInHand`); the prover that such a registry generates
+is the prover in hand alike (`generated_proverInHand`). The error of the deployed route at a budget
 is computed (`treeDeployed_error`): the evidence's error at the counts of the player that the
 extracting route builds, and the tree provider's loss at the counts of its game.
 
