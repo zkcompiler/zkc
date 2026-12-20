@@ -57,8 +57,8 @@ The law of the provider's code is stated at the verifier that the reader gives, 
 line's hash and the tree's hash, where what the hearer hears at a place is fixed by the values
 heard before it (the commitment of the kind, then nothing more), the hearer hears at most one
 commitment, as many as the receipt keeps handles, the formats accept nothing but what they write
-and the format of a natural reads back what it writes; and where the stage's hearer is checked
-and makes no handle itself, whose control is in `QuodLibraryTests.Tree.Origin`. On a
+and the format of a natural reads back what it writes; and where the stage's hearer makes no
+handle itself, whose control is in `QuodLibraryTests.Tree.Origin`. On a
 root, a position drawn and two openings, the hearing of wire messages ends with a transcript of
 the compiled interaction, and
 the compiled hearing ends on the commitment of the root, the position and the chunks of the two
@@ -71,9 +71,12 @@ the hearing of wire messages at tagged claims (`providerEntry`);
 with the transfer of the tree provider and the bound of its game, the law at the stage and
 the author's evidence at the ideal game give the deployed route. The law compares acceptance, so
 it asks nothing of whether the verifier can stop, a stop being no acceptance; a hearer that
-stops is in `QuodLibraryTests.Tree.Stops`. A run of the verifier in hand, evaluated, rejects a proof that reads as no chunks
-before it asks anything. A hearer that draws its position before it hears is a control, in
-`QuodLibraryTests.Tree.DrawsFirst`. -/
+stops is in `QuodLibraryTests.Tree.Stops`. A run of the verifier in hand, evaluated, rejects a
+proof that reads as no chunks before it asks anything. At a hearer that draws its position
+before it hears, the law holds with the verifier that the reader gives for that hearer, and does
+not hold of the verifier given for the stage's hearer, in `QuodLibraryTests.Tree.CoinFirst`. The
+law at a format that reads real bytes is in `QuodLibraryTests.Tree.RealFormat`, and at a hearer
+of a plain value and two commitments, at two handles, in `QuodLibraryTests.Tree.TwoHandles`. -/
 
 namespace QuodLibraryTests.Tree.Provider
 
