@@ -278,10 +278,10 @@ provider (`Provider.goal_of_deployed`) enters at the non-interactive game over a
 messages that reads the compiled hearing by position and one to one, which routes to the
 committed game with no loss. The entry of a verifier whose run accepts at most as often
 as a compiled interaction replayed on the line of wire messages is accepted, at a table of the
-line's hash and a commitment's hash, is proved; the law of the provider's code, which gives the
-reading of its hearing of wire messages and the comparison of its verifier that the entry takes,
-is a [hole](holes.md), stated once for every commitment; the binary hash tree's share of it is
-proved. Over that law alone, the game of soundness of the verifier that the tree's reader gives
+line's hash and a commitment's hash, is proved, and so is the law of the provider's code
+(`QuodLibrary.Provider.providerCodeLaw`), which gives the reading of its hearing of wire
+messages and the comparison of its verifier that the entry takes, once for every commitment
+that supplies its share; the binary hash tree's share is proved. Over that law alone, the game of soundness of the verifier that the tree's reader gives
 routes to the committed game of the tree provider at chunks
 (`QuodLibrary.Provider.providerRoute`), and the goal of
 soundness of a scheme whose generated verifier that reader gives is stated from the law, the
@@ -308,9 +308,9 @@ and the tree provider's loss) takes the author's
 evidence from the record of the ideal interaction at one block, with the error one in the size
 whatever the positions drawn, under the laws of the check (the tree unit's test of zero and the
 position unit's sum); the goal's error is the error of the deployed route at
-every budget, and coverage passes on the same expression. It rests on the [hole](holes.md) of
-the law of the provider's code, and on no other; the bound of the tree provider's game, and the
-hearing and the decision that projection gives, are proved. The stated error is below one only
+every budget, and coverage passes on the same expression. It rests on no [hole](holes.md): the
+law of the provider's code, the bound of the tree provider's game, and the hearing and the
+decision that projection gives, are proved. The stated error is below one only
 at small budgets (`error_range`): no query of the tree's hash and at most nine lines, one query
 and at most five lines, or two queries and at most two lines. At every other budget it is above
 one, so at three queries of the tree's hash the goal bounds nothing: the digest is one byte, and
