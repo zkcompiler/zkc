@@ -80,8 +80,6 @@ def decision : Resolved := decisionCode.restrict
 /-- The program of the scheme's speaking group, restricted alike. -/
 def speaker : Resolved := speakerCode.restrict
 
-theorem hearer_checked : hearer.checked vocabulary false = true := by decide +kernel
-
 theorem speaker_checked : speaker.checked vocabulary false = true := by decide +kernel
 
 theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel

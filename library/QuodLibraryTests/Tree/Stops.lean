@@ -61,7 +61,7 @@ example : ((providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage stoppingHear
 -- both sides, and the first reads the second there.
 example : rootNode (wireHearing lawTable lawProvider lawBack 0
     (hearingUnder pairCode joint stage stoppingHearer (receiptOf pairCode joint 1 2 pair) 1 2)
-    lawVerdict [] (stage.claim.eval [] [] []) ()) = 1 := by
+    [] (stage.claim.eval [] [] []) ()) = 1 := by
   decide +kernel
 example : rootNode (compiledHearing lawTable lawProvider lawMost 0 stoppingHearer decision []
     (stage.claim.eval [] [] []) ()) = 1 := by

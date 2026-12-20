@@ -71,12 +71,6 @@ theorem bytesOf_iff (first second : El I.carrier (digestType width)) :
   · rintro rfl
     rfl
 
-/-- A value cast to a type and back is itself. -/
-theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : α) :
-    cast back (cast there value) = value := by
-  subst there
-  rfl
-
 /-- Digests read back from their universal forms. -/
 theorem readDigests_map (values : List (El I.carrier (digestType width))) :
     readDigests I width (values.map (encode I.carrier _)) =
@@ -245,7 +239,7 @@ theorem treePort_asks (installed : TreeInstallation a.library.interpretation wid
     rw [dite_eq_right_of_eq_false (eq_false second)]
     show Sum.inr (cast _ (digestValue a.library.interpretation width left),
       cast _ (digestValue a.library.interpretation width right)) = _
-    exact congrArg Sum.inr (Prod.ext (cast_back _ _ _) (cast_back _ _ _))
+    exact congrArg Sum.inr (Prod.ext ((cast_cast _ _ _).trans (cast_eq _ _)) ((cast_cast _ _ _).trans (cast_eq _ _)))
 
 /-- At the tree's service, the table's hash is the tree's two ports. -/
 theorem treeService_ports
@@ -380,7 +374,6 @@ noncomputable def treeShare (installed : TreeInstallation a.library.interpretati
     CommitmentShare a (treeCode profile width item length)
       (treeChecking (chunkOpenings width) (treeLayout a.library.interpretation profile))
       ⟨kind.key, [], []⟩ where
-  holds := installed.holds
   comG := digestType width
   itemG := item.eval [] [] []
   more := [.sequence (depthOf length) fun _ => digestType width]
@@ -460,14 +453,13 @@ noncomputable def treeCodeLaw
     (purpose : List UInt8) (profile handles openings : Nat)
     (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl)
     (item : Ty) (length : Nat) (shaped : vectorKind? kind = some (item, length))
-    (declared : v.kind? kind.key = some kind)
     (verify : Resolved)
     (inHand : providerInHand (treeCode profile width item length) purpose profile lineWidth
       lineCapacity handles openings signature hearer decision kind item length = some verify)
     (checked : verify.checked v = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
-    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
+    (claimData : claim.isData = true)
     (hearerPlain : hearer.makesNoHandle = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
@@ -490,21 +482,16 @@ noncomputable def treeCodeLaw
         signature hearer
         (receiptOf (treeCode profile width item length) (Deployment.codeVocabulary decision)
           handles openings kind) handles openings)
-      (verdictUnder (treeCode profile width item length) (Deployment.codeVocabulary decision)
-        signature
-        (decidingUnder (treeCode profile width item length) (Deployment.codeVocabulary decision)
-          signature decision
-          (answersOf (treeCode profile width item length) (Deployment.codeVocabulary decision)
-            handles openings kind item length) handles openings)
-        handles openings)
       verify naturals claim line :=
   providerCodeLaw a valid lineFound lineServed lineSupplied (treeCode profile width item length)
     (treeChecking (chunkOpenings width) (treeLayout a.library.interpretation profile))
     (treeProver (chunkOpenings width) (treeLayout a.library.interpretation profile))
     purpose profile handles openings signature hearer decision kind item length shaped
-    (treeShare a installed leafFound nodeFound served profile kind item length shaped declared
+    (treeShare a installed leafFound nodeFound served profile kind item length shaped
+      (providerInHand_declared (treeCode profile width item length) purpose profile handles
+        openings signature hearer decision kind item length verify inHand checked)
       readsItems)
-    verify inHand checked naturals counted claim typed claimData hearerChecked hearerPlain line
+    verify inHand checked naturals counted claim typed claimData hearerPlain line
     writes kindAt kinds bounded canonical
 
 end TreeLaw

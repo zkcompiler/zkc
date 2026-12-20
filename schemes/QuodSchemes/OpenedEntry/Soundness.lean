@@ -71,40 +71,10 @@ theorem library_valid : Ownership.valid vocabulary library.declarations = true :
 
 /-- **The installation of the tree unit** at the library, which holds it with the reader of the
 tree provider. -/
-theorem installed : TreeInstallation L 1 where
-  holds := by decide +kernel
-  leafAdmitted := by decide +kernel
-  nodeAdmitted := by decide +kernel
-  inside position depth :=
-    (library.apply_of_valid library_valid treeUnit_supplied (key := QuodLibrary.Tree.inside.key)
-      (found := ⟨QuodLibrary.Tree.inside, treeUnit.functions.2.2.1⟩) rfl (by decide) _ _).trans
-      rfl
-  bit position level :=
-    (library.apply_of_valid library_valid treeUnit_supplied (key := QuodLibrary.Tree.bit.key)
-      (found := ⟨QuodLibrary.Tree.bit, treeUnit.functions.1⟩) rfl (by decide) _ _).trans rfl
-  same left right := by
-    refine (library.apply_of_valid library_valid treeUnit_supplied
-      (key := (QuodLibrary.Tree.same 1).key)
-      (found := ⟨QuodLibrary.Tree.same 1, treeUnit.functions.2.1⟩) rfl
-      (by exact (by decide : (QuodLibrary.Tree.same 0).key ∉ typedCore.map (·.key))) _ _).trans
-      ?_
-    unfold FunctionMeaning.call
-    split
-    · rename_i fits
-      have decoded : decodeAll library.carrier
-          (Ty.evalAll ((Statics.declared ⟨[], []⟩ (QuodLibrary.Tree.same 1).statics
-              fits).values.naturals)
-            ((Statics.declared ⟨[], []⟩ (QuodLibrary.Tree.same 1).statics
-              fits).values.families) []
-            (QuodLibrary.Tree.same 1).parameters)
-          [encode library.carrier _ left, encode library.carrier _ right] =
-            some (left, right, ()) :=
-        decodeAll_encodeAll library.carrier [digestType 1, digestType 1] (left, right, ())
-      dsimp only
-      erw [decoded]
-      rfl
-    · rename_i apart
-      exact absurd rfl apart
+theorem installed : TreeInstallation L 1 :=
+  TreeInstallation.ofLibrary library library_valid treeUnit_supplied (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
+
 /-- The position unit, as the library holds it. -/
 theorem positionUnit_supplied : QuodLibrary.Position.entry library.carrier ∈ library.units :=
   List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
@@ -171,8 +141,8 @@ handle itself (`hearer_makesNoHandle`, from projection). -/
 noncomputable def law :=
   treeCodeLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl purpose 0 1 1 opening.signature hearer decision entries .nat length (by decide)
-    (by decide) verifierCode verifierCode_inHand (by decide +kernel) [] rfl .bool rfl
-    rfl hearer_checked hearer_makesNoHandle
+    verifierCode verifierCode_inHand (by decide +kernel) [] rfl .bool rfl
+    rfl hearer_makesNoHandle
     line rfl kindAt (kinds 0) (handlesAtMost 0) canonical nat_readsBack
 
 /-! ## The goal -/

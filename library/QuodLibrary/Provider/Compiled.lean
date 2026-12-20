@@ -225,12 +225,13 @@ variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [Decidable
 /-- **The hearing of wire messages** of a hearing of code: its hearing over chunks, with what it
 gives read back as a transcript of the compiled interaction, and a rejection where it reads back
 as nothing. -/
-noncomputable def wireHearing (profile : Nat) (hearing verdict : Resolved) (naturals : List Nat)
+noncomputable def wireHearing (profile : Nat) (hearing : Resolved) (naturals : List Nat)
     (claim : GroundTy) (stated : El a.library.interpretation.carrier claim) :
     Hearing (List UInt8) (CoinTypeOf v) (CoinOf a.library.interpretation)
       ((Val a.library.interpretation.carrier × Handles OracleLabel Com) × P.Opened) :=
-  ((chunkInteraction a.library.interpretation profile hearing verdict naturals claim).hearing
-    stated).bind fun transcript =>
+  (hearingOfBy a.library.interpretation (chunkReader a.library.interpretation profile)
+    (meaning a.library.interpretation hearing naturals
+      [encode a.library.interpretation.carrier claim stated])).bind fun transcript =>
       match back transcript with
       | some compiled => .done compiled
       | none => .reject
@@ -249,9 +250,9 @@ noncomputable def taggedNames (profile : Nat) (hearer decision : Resolved) (natu
     (Prod.snd : List UInt8 × El a.library.interpretation.carrier claim → _)
 
 /-- The hearing of wire messages at tagged claims. -/
-noncomputable def taggedWire (profile : Nat) (hearing verdict : Resolved) (naturals : List Nat)
+noncomputable def taggedWire (profile : Nat) (hearing : Resolved) (naturals : List Nat)
     (claim : GroundTy) (tagged : List UInt8 × El a.library.interpretation.carrier claim) :=
-  wireHearing a P back profile hearing verdict naturals claim tagged.2
+  wireHearing a P back profile hearing naturals claim tagged.2
 
 /-- What a bound of the bias of the coins of a block drawn from the line's slots says: at every
 hearing that draws, the draw of each block is within the ratio. -/
@@ -300,11 +301,11 @@ and at a line of tagged claims and chunks.
   and the claim with the chunks that the proof reads as (`taggedRead`). -/
 structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     (most : OracleLabel → Nat) (profile : Nat)
-    (hearer decision hearing verdict verify : Resolved) (naturals : List Nat) (claim : GroundTy)
+    (hearer decision hearing verify : Resolved) (naturals : List Nat) (claim : GroundTy)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8)
       ByteArray) :
     Type where
-  reading : PositionalReading (wireHearing a P back profile hearing verdict naturals claim)
+  reading : PositionalReading (wireHearing a P back profile hearing naturals claim)
     (compiledHearing a P most profile hearer decision naturals claim)
   reads : ∀ (ratio : ENNReal) (within : SlotsWithin a ratio)
       (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
@@ -315,7 +316,7 @@ structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpreta
         (a.state lineCache hashCache))}[accepted = true] ≤
     Pr{let accepted ← (P.wireAccepts most
       (taggedNames a profile hearer decision naturals claim)
-      (taggedWire a P back profile hearing verdict naturals claim) line
+      (taggedWire a P back profile hearing naturals claim) line
       (lineSlots a ratio within) (A →ₒ D).randomOracle
       (taggedRead a.library.interpretation claim submitted) lineCache hashCache)}[accepted = true]
 
@@ -403,56 +404,23 @@ noncomputable def providerEntry
     {back : Val a.library.interpretation.carrier →
       Option ((Val a.library.interpretation.carrier × Handles OracleLabel Com) × P.Opened)}
     {most : OracleLabel → Nat} {profile : Nat}
-    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
+    {hearer decision hearing verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
-    (law : ProviderCodeLaw a P back most profile hearer decision hearing verdict verify naturals
+    (law : ProviderCodeLaw a P back most profile hearer decision hearing verify naturals
       claim line)
     (hashed : Key) (apart : hashed ≠ cells)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy) :
     Route (a.model.sound verify relation naturals claim .bytes witness)
       [P.nonInteractiveOver most (taggedNames a profile hearer decision naturals claim)
-        (taggedWire a P back profile hearing verdict naturals claim) line
+        (taggedWire a P back profile hearing naturals claim) line
         (lineSlots a ratio within) (A →ₒ D).randomOracle ∅ [(hashed, fun _ => true)]
         (taggedValid a.library.interpretation relation naturals claim witness)] :=
   a.providerEntry (lineSlots a ratio within) hashed apart installed verify relation
     naturals claim .bytes witness P most (taggedNames a profile hearer decision naturals claim)
-    (taggedWire a P back profile hearing verdict naturals claim) line
+    (taggedWire a P back profile hearing naturals claim) line
     (taggedValid a.library.interpretation relation naturals claim witness)
     (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl) (law.reads ratio within)
-
-/-- **From a provider's verifier to the committed game of the provider**, over the law alone:
-the entry (`providerEntry`), and from the non-interactive game over the hearing of wire messages
-the route of the law's reading (`Provider.wireRoute`) onto the committed game of the provider at
-chunks. -/
-noncomputable def providerRoute
-    {a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) A D}
-    [∀ type, SampleableType (CoinOf a.library.interpretation type)]
-    (installed : a.assembly.valid = true)
-    {Com Payload : OracleLabel → Type} [∀ label, DecidableEq (Com label)]
-    {P : Demonstrandum.Provider (A →ₒ D) (List UInt8) OracleLabel (CoinTypeOf v)
-      (CoinOf a.library.interpretation) (QueryPosition a.library.interpretation)
-      (AnswerOf a.library.interpretation) Com Payload}
-    {back : Val a.library.interpretation.carrier →
-      Option ((Val a.library.interpretation.carrier × Handles OracleLabel Com) × P.Opened)}
-    {most : OracleLabel → Nat} {profile : Nat}
-    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
-    [DecidableEq (El a.library.interpretation.carrier claim)]
-    {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
-    (law : ProviderCodeLaw a P back most profile hearer decision hearing verdict verify naturals
-      claim line)
-    (hashed : Key) (apart : hashed ≠ cells)
-    (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy) :
-    Route (a.model.sound verify relation naturals claim .bytes witness)
-      [P.committed most (taggedNames a profile hearer decision naturals claim)
-        (lineSlots a ratio within) (A →ₒ D).randomOracle ∅ [(hashed, fun _ => true)]
-        (taggedValid a.library.interpretation relation naturals claim witness)] :=
-  (providerEntry installed law hashed apart ratio within relation witness).substitute
-    (P.wireRoute most (taggedNames a profile hearer decision naturals claim)
-      (taggedWire a P back profile hearing verdict naturals claim)
-      (law.reading.comap Prod.snd) line (lineSlots a ratio within)
-      (A →ₒ D).randomOracle ∅ [(hashed, fun _ => true)]
-      (taggedValid a.library.interpretation relation naturals claim witness))
 
 end Route
 

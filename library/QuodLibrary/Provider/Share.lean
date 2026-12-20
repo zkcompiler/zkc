@@ -57,8 +57,6 @@ structure CommitmentShare (a : ProviderTable v X Seed A D) (code : CommitmentCod
     {Payload : OracleLabel → Type}
     (C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
       (AnswerOf a.library.interpretation) Payload) (label : OracleLabel) where
-  /-- The vocabulary holds the commitment's unit. -/
-  holds : v.holds code.vocabulary = true
   /-- The ground type of a commitment. -/
   comG : GroundTy
   /-- The ground type of an item. -/

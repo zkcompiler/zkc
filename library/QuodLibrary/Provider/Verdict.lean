@@ -149,33 +149,6 @@ theorem providerDecisionCode_run (decide : Meaning I)
     ← law.run, typedAnswers_run, Functor.map_map, Functor.map_map]
   rfl
 
-/-- **The run of the verdict's code** is the decision under the provider and then the checks of
-the state, with the decision's output: in an environment whose first slot, at the claim and
-what the hearing gave, gives a process's output with a typed state written, and whose second
-slot is the typed check. -/
-theorem providerVerdictCode_run
-    (checks : El I.carrier comG → El I.carrier (openedG itemG more) → Process I Bool)
-    (deciding : Meaning I) (first : environment.slots[0]? = some deciding)
-    (statics : List Size) (sizes : List Nat) (callee : Meaning I)
-    (found : environment.slots[1]? = some callee)
-    (counted : ∀ indices, statics.mapM (sized naturals indices) = .ok sizes)
-    (called : ∀ root opening,
-      callee sizes [encode I.carrier comG root, encode I.carrier _ opening] =
-        Val.bool <$> checks root opening)
-    (output com opening : Ty) (claim heard : Val I.carrier)
-    (state : El I.carrier (stateG comG itemG more handles openings))
-    (decided : Process I (Val I.carrier))
-    (gives : deciding naturals [claim, heard] =
-      (fun out => Val.tuple [out, encode I.carrier _ state]) <$> decided) :
-    (providerVerdictCode naturals.length output com opening statics handles openings claim
-        heard).run I environment naturals [] =
-      decided >>= fun out => stateChecks checks state >>= fun _ => pure out := by
-  unfold providerVerdictCode
-  rw [Code.run_call, callAt_known environment naturals [] 0 _ _ deciding naturals first
-    (sized_parameters naturals), gives, bind_map_left]
-  exact bind_congr fun out => checkedAfter_run checks environment naturals statics sizes callee
-    found counted called [] output com opening out state
-
 end Law
 
 /-! ## At a share of a commitment -/
@@ -227,54 +200,6 @@ theorem CommitmentShare.deciding_meaning {kind : KindDecl}
     (meaning a.library.interpretation decision) rfl _ rfl handler installed
     (share.answersSimulates vocabulary handles openings kind item length shaped installed)
     _ _ _ claim said state
-
-omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- **The verdict after the hearing, at what the hearing gave**, a transcript with a typed
-state written: the stage's decision with its queries answered from the state, and then the
-theory's check of each opening of each handle made against the handle's commitment, with the
-decision's output. -/
-theorem CommitmentShare.verdict_meaning {kind : KindDecl}
-    (share : CommitmentShare a code C label) (vocabulary : Vocabulary)
-    (signature : DescriptionSignature) (decision : Resolved) (handles openings : Nat)
-    (item : Ty) (length : Nat) (shaped : vectorKind? kind = some (item, length))
-    (held : v.holds vocabulary = true) (naturals : List Nat)
-    (counted : naturals.length = signature.naturals)
-    {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
-      (Demonstrandum.operations a.library.interpretation)
-      (Val a.library.interpretation.carrier)}
-    (installed : packageMeaning a.library.interpretation
-      (answersOf code vocabulary handles openings kind item length) [] [] = .ok handler)
-    (claim said : Val a.library.interpretation.carrier)
-    (state : El a.library.interpretation.carrier
-      (stateG share.comG share.itemG share.more handles openings)) :
-    meaning a.library.interpretation
-        (verdictUnder code vocabulary signature
-          (decidingUnder code vocabulary signature decision
-            (answersOf code vocabulary handles openings kind item length) handles openings)
-          handles openings)
-        naturals [claim, .tuple [said, encode a.library.interpretation.carrier _ state]] =
-      simulateQ (answersAt share.agree kind.key state)
-          (meaning a.library.interpretation decision naturals [claim, said]) >>= fun out =>
-        stateChecks share.checks state >>= fun _ => pure out := by
-  rw [verdictUnder, meaning_mk]
-  simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, List.map_nil, eval,
-    providerVerdict, held, counted, List.length_cons, List.length_nil, beq_self_eq_true,
-    Bool.and_self, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append]
-  refine (providerVerdict_run a.library.interpretation _ naturals [] vocabulary
-    signature.naturals signature.claim signature.transcript signature.output
-    (decidingUnder code vocabulary signature decision
-      (answersOf code vocabulary handles openings kind item length) handles openings).signature
-    code.check.signature code.com code.opening code.statics handles openings claim _).trans ?_
-  rw [← counted]
-  exact providerVerdictCode_run _ naturals share.checks
-    (meaning a.library.interpretation (decidingUnder code vocabulary signature decision
-      (answersOf code vocabulary handles openings kind item length) handles openings)) rfl
-    code.statics share.sizes (meaning a.library.interpretation code.check) rfl
-    (share.sized naturals)
-    (fun root opening => (share.check_law root opening).trans (Functor.map_map _ _ _).symm)
-    _ _ _ claim _ state _
-    (share.deciding_meaning vocabulary signature decision handles openings item length shaped
-      held naturals counted installed claim said state)
 
 end Share
 

@@ -135,13 +135,6 @@ theorem providerVerifierCode_related {α : Type} (naturals : Nat) (output com op
         proof) := by
   repeat (first | intro _ | exact rfl | constructor)
 
-theorem providerVerdictCode_related {α : Type} (naturals : Nat) (output com opening : Ty)
-    (statics : List Size) (handles openings : Nat) (claim heard : α) :
-    Code.Related [heard, claim]
-      (providerVerdictCode naturals output com opening statics handles openings 0 1)
-      (providerVerdictCode naturals output com opening statics handles openings claim heard) := by
-  repeat (first | intro _ | exact rfl | constructor)
-
 /-! ## The interpreter at each body is the run of its code -/
 
 section Runs
@@ -210,20 +203,6 @@ theorem providerVerifier_run (vocabulary : Vocabulary) (count : Nat) (claim outp
   Code.adequate_body I environment naturals
     (providerVerifierCode_related count output com opening statics handles openings tag stated
       proof) indices
-
-/-- The interpreter at the body of the verdict after the hearing, at a claim and what the
-hearing gave, is the run of its code. -/
-theorem providerVerdict_run (vocabulary : Vocabulary) (count : Nat)
-    (claim transcript output : Ty) (deciding check : Signature) (com opening : Ty)
-    (statics : List Size) (handles openings : Nat) (stated heard : Val I.carrier) :
-    evalBody I environment naturals
-        (providerVerdict vocabulary count claim transcript output deciding check com opening
-          statics handles openings).body indices [heard, stated] =
-      (providerVerdictCode count output com opening statics handles openings stated heard).run I
-        environment naturals indices :=
-  Code.adequate_body I environment naturals
-    (providerVerdictCode_related count output com opening statics handles openings stated heard)
-    indices
 
 /-- The run of the code that rejects is the rejection. -/
 theorem rejected_run (type : Ty) :

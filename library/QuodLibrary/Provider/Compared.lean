@@ -398,7 +398,7 @@ theorem CommitmentShare.reads {kind : KindDecl}
     (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (checked : verify.checked v = true)
     (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : claim = signature.claim.eval naturals [] [])
@@ -422,11 +422,7 @@ theorem CommitmentShare.reads {kind : KindDecl}
           (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
             (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
             openings)
-          (verdictUnder code (Deployment.codeVocabulary decision) signature
-            (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-              (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-                length) handles openings)
-            handles openings) naturals claim) line
+          naturals claim) line
         (lineSlots a ratio within) (A →ₒ D).randomOracle
         (taggedRead a.library.interpretation claim submitted) lineCache hashCache)}[
           accepted = true] := by
@@ -443,7 +439,7 @@ theorem CommitmentShare.reads {kind : KindDecl}
     handles openings signature hearer decision item length shaped verify built checked naturals
     counted claim typed line writes most ratio within submitted
     (share.inHand_named purpose profile handles openings signature hearer decision item length
-      verify built checked hearerChecked hearerPlain naturals counted claim claimData
+      verify built checked hearerPlain naturals counted claim claimData
       submitted.2.1) lineCache hashCache fun read lineAfter => ?_
   refine share.compared prover valid shape declared
     ((shape.types declared).1.symm.trans share.answerIs) most profile hearer decision naturals
@@ -483,7 +479,7 @@ noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
     (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (checked : verify.checked v = true)
     (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
@@ -499,11 +495,7 @@ noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
         (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
           (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
           openings)
-        (verdictUnder code (Deployment.codeVocabulary decision) signature
-          (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-            (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-              length) handles openings)
-          handles openings) naturals claim)
+        naturals claim)
       (compiledHearing a (C.provider prover) (openingsAt ⟨kind.key, [], []⟩ openings) profile
         hearer decision naturals claim)) :
     ProviderCodeLaw a (C.provider prover)
@@ -512,15 +504,11 @@ noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
       (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
         (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
         openings)
-      (verdictUnder code (Deployment.codeVocabulary decision) signature
-        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-            length) handles openings)
-        handles openings) verify naturals claim line where
+      verify naturals claim line where
   reading := reading
   reads := fun ratio within submitted lineCache hashCache =>
     share.reads prover valid lineFound lineServed lineSupplied purpose profile handles openings
-      signature hearer decision item length shaped verify built checked hearerChecked
+      signature hearer decision item length shaped verify built checked
       hearerPlain naturals counted claim typed.symm claimData line writes
       (openingsAt ⟨kind.key, [], []⟩ openings) ratio within submitted lineCache hashCache
 

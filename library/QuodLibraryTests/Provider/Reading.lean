@@ -51,20 +51,13 @@ noncomputable example
             QuodLibraryTests.Tree.Provider.decision) stage hearer
           (receiptOf pairCode (Deployment.codeVocabulary
             QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
-        (verdictUnder pairCode (Deployment.codeVocabulary
-            QuodLibraryTests.Tree.Provider.decision) stage
-          (decidingUnder pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) stage
-            QuodLibraryTests.Tree.Provider.decision
-            (answersOf pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
-          1 2) [] stated)
+        [] stated)
       (compiledHearing lawTable
         ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
         (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer QuodLibraryTests.Tree.Provider.decision []
         stated) :=
   pairShare.reading prover [] 0 1 2 stage hearer QuodLibraryTests.Tree.Provider.decision .nat 2
-    pairShaped inHand inHand_some inHand_checked hearer_checked hearer_plain [] rfl stated rfl
+    pairShaped inHand inHand_some inHand_checked hearer_plain [] rfl stated rfl
     rfl hearerKinds hearer_kinds hearer_handlesAtMost unwritten_canonical
 
 -- The equation under it, at every claim: the hearing of wire messages is the compiled hearing
@@ -82,14 +75,7 @@ example
             QuodLibraryTests.Tree.Provider.decision) stage hearer
           (receiptOf pairCode (Deployment.codeVocabulary
             QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
-        (verdictUnder pairCode (Deployment.codeVocabulary
-            QuodLibraryTests.Tree.Provider.decision) stage
-          (decidingUnder pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) stage
-            QuodLibraryTests.Tree.Provider.decision
-            (answersOf pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
-          1 2) [] stated claim =
+        [] stated claim =
       Hearing.through
         (readerAt L 0 pairShare.readCom pairShare.readOpened ⟨pair.key, [], []⟩
           (hearerKinds claim)) []
@@ -98,7 +84,7 @@ example
           (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer QuodLibraryTests.Tree.Provider.decision []
           stated claim) :=
   pairShare.wire_through prover [] 0 1 2 stage hearer QuodLibraryTests.Tree.Provider.decision
-    .nat 2 pairShaped inHand inHand_some inHand_checked hearer_checked hearer_plain [] rfl
+    .nat 2 pairShaped inHand inHand_some inHand_checked hearer_plain [] rfl
     stated rfl rfl hearerKinds hearer_kinds hearer_handlesAtMost claim
 
 /-! ## The reader of each place -/
