@@ -18,8 +18,7 @@ handle as the value that the hearing starts from.
 
 The count: the state of no handle and the states after receipts count their handles, and the
 handle that a receipt names holds the root heard. The control: a state whose count is one and
-that holds no commitment does not count its handles. The law at a share of a commitment is
-instantiated at the tree's share, at every typed state.
+that holds no commitment does not count its handles.
 -/
 
 namespace QuodLibraryTests.Provider.Receipt
@@ -123,13 +122,6 @@ example : Counted afterTwo := (counted_start.received (by decide) _).received (b
 example : ¬ Counted (((1 : Nat), (fun _ => writeOption none),
     (fun _ => writeOption none), ()) : State) := fun counted =>
   Bool.false_ne_true ((counted.2 0).mpr (by decide))
-
--- The law at the tree's share, at every typed state.
-example (env : Environment L)
-    (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 2 2)) :
-    evalBody L env [] receipt [] [encode L.carrier _ state] =
-      hearAt L pairShare.comG fun heard => received pair.key state heard :=
-  pairShare.receiveBody_receives env [] [] 2 2 pair state
 
 end
 

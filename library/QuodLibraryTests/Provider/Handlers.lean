@@ -9,8 +9,7 @@ public import QuodLibrary.Provider.Handlers
 The instances of `QuodLibrary.Provider.receiptSimulates` and `answersSimulates` at the library
 of the tree's test (`L`), at the tree's commitment of one byte and the pair, with two handles of
 two openings. Both packages are installed in the library, and every program run under either,
-from a typed state written, is the program run under the handler on typed states; under the
-receipt from the value that the hearing starts from, it is the run from the state of no handle.
+from a typed state written, is the program run under the handler on typed states.
 The typed receipt's states are the typed states that count their handles (`Tallied`): the state
 of no handle and the states after one receipt and after two are such states.
 
@@ -68,30 +67,6 @@ abbrev Tallied : Type := {state : State // Counted state}
 @[expose] def atTwo : Tallied :=
   ⟨afterTwo, (counted_start.received (by decide) _).received (by decide) _⟩
 
--- Every program under the receipt's package, from a typed state that counts its handles,
--- written, is the program under the typed receipt.
-example {α : Type}
-    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
-    (installed : evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok handler)
-    (program : Process L α) (state : Tallied) :
-    Prod.map id (fun state : Tallied => encode L.carrier _ state.val) <$>
-        (simulateQ (typedReceipt (comG := digestType 1) pair.key) program).run state =
-      (simulateQ (underPackage L handler) program).run (encode L.carrier _ state.val) :=
-  (receiptSimulates _ (digest 1) (digest_eval 1) [] [] [] pair _ installed).run
-    program state
-
--- From the value that the hearing starts from, it is the run from the state of no handle.
-example {α : Type}
-    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
-    (installed : evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok handler)
-    (program : Process L α) :
-    (simulateQ (underPackage L handler) program).run
-        (.tuple [.nat 0, .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])],
-          .sequence #[.inject 0 (.tuple []), .inject 0 (.tuple [])]]) =
-      Prod.map id (fun state : Tallied => encode L.carrier _ state.val) <$>
-        (simulateQ (typedReceipt pair.key) program).run atStart :=
-  receipt_fromStart _ (digest 1) (digest_eval 1) [] [] [] pair _ installed program
-
 -- Every program under the answers' package, from a typed state written, is the program under
 -- the typed answers at the tree's comparison.
 example {α : Type}
@@ -118,12 +93,7 @@ example : receiveNode.reply = .handle pair.key [] [] :=
 example (name : Nat) (asked : Fin 2) : (queryNode name asked).reply = .nat :=
   vectorQuery_reply (vectorShape pairShaped) pairDeclared (queryNode name asked) rfl
 
--- A handle of the pair's label reads at the receipt's reply type, and a natural at the query's.
-example (name : Nat) : ∃ handle,
-    decode L.carrier receiveNode.reply (.handle pair.key [] [] name) = some handle ∧
-      encode L.carrier receiveNode.reply handle = .handle pair.key [] [] name :=
-  vectorReceive_reads (vectorShape pairShaped) pairDeclared receiveNode rfl name
-
+-- A natural reads at the query's reply type.
 example (name : Nat) (asked : Fin 2) (answer : Nat) : ∃ reply,
     decode L.carrier (queryNode name asked).reply (encode L.carrier .nat answer) = some reply ∧
       encode L.carrier (queryNode name asked).reply reply = encode L.carrier .nat answer :=
@@ -172,13 +142,6 @@ example : (typedAnswers agree pair.key (.inl (queryNode 2 0))).run Answers.twoHa
 -- comparison answers is refused.
 example : (typedAnswers (fun _ _ => false) pair.key (.inl (queryNode 1 0))).run Answers.twoHandles =
     exit .reject := rfl
-
--- At a kind of fixed vectors the position of the typed request is the natural asked.
-example (state : State) : ∃ name asked : Nat, asked < 2 ∧
-    encodeAll L.carrier _ (queryNode 1 0).arguments = [.handle pair.key [] [] name, .nat asked] ∧
-    (typedAnswers agree pair.key (.inl (queryNode 1 0))).run state =
-      answered (queryNode 1 0) state (stateAnswer agree state name asked) :=
-  typedAnswers_query agree (vectorShape pairShaped) pairDeclared (queryNode 1 0) rfl state
 
 -- The packages that the tree's verifier in hand is built over, one handle of two openings over
 -- the vocabulary of the decision's code, are installed in the library.

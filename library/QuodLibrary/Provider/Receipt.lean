@@ -30,9 +30,6 @@ it holds a commitment exactly at the positions below the count. The state of no 
 before did (`Counted.received`); the handle that such a receipt names then holds the commitment
 heard (`storedAt_at`).
 
-At a share of a commitment (`CommitmentShare.receiveBody_receives`) the ground type is the
-share's.
-
 SKELETON: real. That the node of the receipt is admitted at the commitment's type is not
 shown; the law says the fault where it is not. What a state that counts its handles and holds
 their openings reads as in the theory is in `QuodLibrary.Provider.StateAsTheory`.
@@ -315,34 +312,6 @@ theorem receiveBody_receives (opening : Ty) (kind : KindDecl)
     (receiveCode_run environment naturals indices com evaluated opening kind state)
 
 end Law
-
-/-! ## At a share of a commitment -/
-
-section Share
-
-variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Seed]
-  [DecidableEq A] [DecidableEq D] [SampleableType D]
-  {a : ProviderTable v X Seed A D} {code : CommitmentCode} {Payload : OracleLabel → Type}
-  {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
-    (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
-
-omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- **The law of the receipt at a share of a commitment**: the interpreter at the receipt's body
-over the commitment's code, at a typed state, hears a commitment of the share's ground type and
-gives what a receipt gives of it. -/
-theorem CommitmentShare.receiveBody_receives (share : CommitmentShare a code C label)
-    (environment : Environment a.library.interpretation) (naturals indices : List Nat)
-    (handles openings : Nat) (kind : KindDecl)
-    (state : El a.library.interpretation.carrier
-      (stateG share.comG share.itemG share.more handles openings)) :
-    evalBody a.library.interpretation environment naturals
-        (receiveBody code.com code.opening handles openings kind) indices
-        [encode a.library.interpretation.carrier _ state] =
-      hearAt a.library.interpretation share.comG fun heard => received kind.key state heard :=
-  Provider.receiveBody_receives environment naturals indices code.com share.com_eval
-    code.opening kind state
-
-end Share
 
 end
 

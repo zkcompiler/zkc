@@ -26,15 +26,16 @@ code at the tree (`QuodLibrary.Provider.Compiled`, `QuodLibrary.Tree.Share`).
 the bytes that the code hashes, the format of an item at the deployment's profile; a commitment
 is a digest. An opening is the chunk of the theory's opening, written one to one
 (`openingChunk`), and read back (`chunkOpenings`); the code's value of an opening, the position,
-the item and the siblings from the leaf up, reads as the theory's opening of the item's bytes
-with the siblings from the root down (`readOpening`). A label's tree is at the depth of its
-sequence, a position is the natural it is, and a leaf is answered by the item that its bytes
+the item and the siblings from the leaf up, reads as the chunk of the theory's opening of the
+item's bytes with the siblings from the root down (`treeOpened`). A label's tree is at the
+depth of its sequence, a position is the natural it is, and a leaf is answered by the item that its bytes
 are the format of (`treeLayout`). The tree provider at chunks (`treeProvider`) is the provider
 of a commitment over a hash at the tree's two sides.
 
 **What the hearing gives, read back** (`heardBack`): the provider's read-back
-(`QuodLibrary.Provider.heardBack`) at the tree's readers, a commitment decoded as a digest and
-an opening read as the chunk of the theory's opening.
+(`QuodLibrary.Provider.heardBack`) at the tree's readers after the decoding, a commitment
+decoded as a digest and an opening decoded at the depth of the tree and read as the chunk of
+the theory's opening.
 -/
 
 namespace QuodLibrary.Tree
@@ -57,23 +58,9 @@ def digestValue (width : Nat) (digest : Digest width) : El I.carrier (digestType
 def digestOfValue (width : Nat) (value : El I.carrier (digestType width)) : Digest width :=
   cast (digest_values I.carrier width [] []).symm value
 
-/-- Digests from their universal values; none where one is not a digest. -/
-def readDigests (width : Nat) (values : List (Val I.carrier)) : Option (List (Digest width)) :=
-  values.mapM fun value => (decode I.carrier (digestType width) value).map (digestOfValue I width)
-
 /-- The bytes of an item: its format at the profile. -/
 def itemBytes (profile : Nat) (item : GroundTy) (value : El I.carrier item) : ByteArray :=
   ⟨(writeValue I.formats profile item value).toArray⟩
-
-/-- An opening read from the code's value of an opening, the position, the item and the
-siblings from the leaf up: the bytes of the item and the siblings from the root down. -/
-def readOpening (profile width : Nat) (item : GroundTy) :
-    Val I.carrier → Option (TreeOpening ByteArray (Digest width))
-  | .tuple [.nat position, leaf, .sequence siblings] => do
-    let value ← decode I.carrier item leaf
-    let siblings ← readDigests I width siblings.toList
-    pure ⟨position, itemBytes I profile item value, siblings.reverse⟩
-  | _ => none
 
 end Values
 
@@ -167,15 +154,26 @@ section Back
 
 variable {v : Vocabulary} (I : Interpretation v)
 
+/-- The tree's reading of an opening of code: the chunk of the theory's opening of the item's
+bytes at the position, with the siblings from the root down. -/
+def treeOpened {width : Nat} (profile : Nat) (item : GroundTy) (depth : Nat)
+    (opening : El I.carrier (.tuple [.nat, item, .sequence depth fun _ => digestType width])) :
+    List UInt8 :=
+  openingChunk ⟨(show Nat from opening.1), itemBytes I profile item opening.2.1,
+    (List.ofFn fun level : Fin depth => digestOfValue I width (opening.2.2.1 level)).reverse⟩
+
 /-- **What the hearing under the receipt gives, read back** at the tree's readers: the
-provider's read-back, with a commitment decoded as a digest and an opening read as the chunk of
-the theory's opening. -/
-def heardBack (profile : Nat) (item : GroundTy) (label : OracleLabel) (width : Nat) :
+provider's read-back, with a commitment decoded as a digest and an opening decoded at the depth
+of the tree and read as the chunk of the theory's opening. -/
+def heardBack (profile : Nat) (item : GroundTy) (depth : Nat) (label : OracleLabel)
+    (width : Nat) :
     Val I.carrier → Option ((Val I.carrier × Handles OracleLabel fun _ => Digest width) ×
       List (List (List UInt8))) :=
   Provider.heardBack I
     (fun value => (decode I.carrier (digestType width) value).map (digestOfValue I width))
-    (fun value => (readOpening I profile width item value).map openingChunk) label
+    (fun value => (decode I.carrier
+      (.tuple [.nat, item, .sequence depth fun _ => digestType width]) value).map
+        (treeOpened I profile item depth)) label
 
 end Back
 

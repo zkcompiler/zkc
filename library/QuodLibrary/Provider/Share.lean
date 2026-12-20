@@ -44,8 +44,9 @@ theory, and at a label.
 
 * the ground types: of a commitment, and of an opening, which is a position, an item and what
   the commitment adds;
-* the readers: what a commitment and an opening of code are in the theory, from typed values
-  and from universal values alike, each one to one;
+* the readers: what a commitment and an opening of code are in the theory, each one to one;
+  the readers from universal values are those after the decoding at the ground types
+  (`CommitmentShare.comBack`, `CommitmentShare.openedBack`);
 * the function that compares two commitments decides the equality of what they read as;
 * the hash: each query of the theory's hash is an operation of the unit that the table's port
   reads as that query;
@@ -77,16 +78,6 @@ structure CommitmentShare (a : ProviderTable v X Seed A D) (code : CommitmentCod
   readCom : El a.library.interpretation.carrier comG → D
   /-- What an opening of code is in the theory: its plain value. -/
   readOpened : El a.library.interpretation.carrier (.tuple (.nat :: itemG :: more)) → List UInt8
-  /-- The reader of a commitment from a universal value. -/
-  comBack : Val a.library.interpretation.carrier → Option D
-  /-- The reader of an opening from a universal value. -/
-  openedBack : Val a.library.interpretation.carrier → Option (List UInt8)
-  /-- The reader of a commitment reads what a typed commitment encodes to. -/
-  comBack_encode : ∀ com, comBack (encode a.library.interpretation.carrier comG com) =
-    some (readCom com)
-  /-- The reader of an opening reads what a typed opening encodes to. -/
-  openedBack_encode : ∀ opening,
-    openedBack (encode a.library.interpretation.carrier _ opening) = some (readOpened opening)
   /-- Two commitments of code that are one commitment in the theory are the same
   commitment. -/
   com_injective : Function.Injective readCom
@@ -136,6 +127,51 @@ structure CommitmentShare (a : ProviderTable v X Seed A D) (code : CommitmentCod
   /-- The position of the vector that a position of the label reads is its index. -/
   index_law : ∀ position : QueryPosition a.library.interpretation label,
     C.index label position = (vectorIndex a.library.interpretation label position).val
+
+/-- **The reader of a commitment from a universal value**: the value decoded at the
+commitment's ground type, read. -/
+def CommitmentShare.comBack {a : ProviderTable v X Seed A D} {code : CommitmentCode}
+    {Payload : OracleLabel → Type}
+    {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
+      (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
+    (share : CommitmentShare a code C label) (value : Val a.library.interpretation.carrier) :
+    Option D :=
+  (decode a.library.interpretation.carrier share.comG value).map share.readCom
+
+/-- **The reader of an opening from a universal value**: the value decoded at the opening's
+ground type, read. -/
+def CommitmentShare.openedBack {a : ProviderTable v X Seed A D} {code : CommitmentCode}
+    {Payload : OracleLabel → Type}
+    {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
+      (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
+    (share : CommitmentShare a code C label) (value : Val a.library.interpretation.carrier) :
+    Option (List UInt8) :=
+  (decode a.library.interpretation.carrier (.tuple (.nat :: share.itemG :: share.more))
+    value).map share.readOpened
+
+omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
+/-- The reader of a commitment reads what a typed commitment encodes to. -/
+theorem CommitmentShare.comBack_encode {a : ProviderTable v X Seed A D} {code : CommitmentCode}
+    {Payload : OracleLabel → Type}
+    {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
+      (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
+    (share : CommitmentShare a code C label)
+    (com : El a.library.interpretation.carrier share.comG) :
+    share.comBack (encode a.library.interpretation.carrier share.comG com) =
+      some (share.readCom com) := by
+  simp only [CommitmentShare.comBack, decode_encode, Option.map_some]
+
+omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
+/-- The reader of an opening reads what a typed opening encodes to. -/
+theorem CommitmentShare.openedBack_encode {a : ProviderTable v X Seed A D}
+    {code : CommitmentCode} {Payload : OracleLabel → Type}
+    {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
+      (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
+    (share : CommitmentShare a code C label)
+    (opening : El a.library.interpretation.carrier (.tuple (.nat :: share.itemG :: share.more))) :
+    share.openedBack (encode a.library.interpretation.carrier _ opening) =
+      some (share.readOpened opening) := by
+  simp only [CommitmentShare.openedBack, decode_encode, Option.map_some]
 
 end Share
 

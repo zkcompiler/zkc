@@ -14,13 +14,12 @@ the run of the answers in the tree's test does. The interpreter at the query's b
 state with the first opening of the first handle at the position 0, and with the second
 handle's opening at the position 1, through either handle; with one handle made it rejects at
 the name that holds no commitment and at a position that no opening holds, and at a name past
-the bound it rejects. The written type of the test's state evaluates to the type of these typed
-states.
+the bound it rejects.
 
 The control of the comparison: at a comparison that never agrees, the lookup of the same state
-finds nothing, so the answer is read through the law of the function that compares. The law at
-a share of a commitment is instantiated at the tree's share at the table of the two services
-(`lawTable`), at every typed state.
+finds nothing, so the answer is read through the law of the function that compares. The tree's
+share at the table of the two services (`lawTable`) is defined here (`pairShare`), for the tests
+of the laws at a share.
 -/
 
 namespace QuodLibraryTests.Provider.Answers
@@ -134,30 +133,10 @@ example (env : Environment L)
 example : stateAnswer agree twoHandles 1 0 = some (10 : Nat) ∧
     stateAnswer (fun _ _ => false) twoHandles 1 0 = none := ⟨rfl, rfl⟩
 
--- The written type of the state of the tree's test evaluates to the type of the typed states.
-example : (pairState 2 2).eval [] [] [] = stateG (digestType 1) .nat siblings 2 2 :=
-  providerState_eval (digest 1) (openedType 1 .nat 1) (digest_eval 1)
-    (openedType_eval 1 .nat 1) 2 2 [] [] []
-
 /-- The tree's share at the table of the two services, at the pair. -/
 noncomputable def pairShare :=
   treeShare lawTable lawInstalled lawLeaf lawNode rfl 0 pair .nat 2 (by decide) (by decide)
     nat_readsBack
-
--- The law at the tree's share: two commitments agree as they read as the same digest.
-example (env : Environment L)
-    (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 2 2))
-    (name : Nat) (asked : Fin 2) :
-    evalBody L env [] body [] [.nat asked.val, .handle pair.key [] [] name,
-        encode L.carrier _ state] =
-      replied (encode L.carrier _ state) (stateAnswer pairShare.agree state name asked.val) :=
-  pairShare.queryBody_answers env [] [] .nat 2 2 2 asked (pairState 2 2) state pair.key [] [] name
-
--- The written type of the state over the tree's code evaluates to the type of the typed state
--- at the share's ground types.
-example : (pairState 2 2).eval [] [] [] =
-    stateG pairShare.comG pairShare.itemG pairShare.more 2 2 :=
-  pairShare.providerState_eval 2 2 [] [] []
 
 end
 

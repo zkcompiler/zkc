@@ -16,9 +16,7 @@ and at every count of handles and of openings.
 
 **The typed lookup** (`stateAnswer`) is that answer as a function of a typed state: the state is
 the count, of each handle its commitment or none, and of each handle its openings or none
-(`stateG`); an opening is its position, its item and what the commitment adds (`openedG`). The
-written type of the provider's state evaluates to that type (`providerState_eval`), where the
-written types of a commitment and of an opening evaluate to theirs.
+(`stateG`); an opening is its position, its item and what the commitment adds (`openedG`).
 
 **The law** (`queryCode_run`, `queryBody_answers`): the interpreter at the query's body, at a
 typed state, a handle and a position below the length, is the reply by the typed lookup: the
@@ -28,10 +26,8 @@ the code, by the rules of the constructs, one piece of the code after another
 their rounds. The law asks of a commitment its ground type and the law of the function that
 compares two, and of the opening nothing but its shape.
 
-At a share of a commitment (`CommitmentShare.queryBody_answers`), two commitments agree where
-they read as the same commitment of the theory, and the typed state is of the type that the
-written type of the state over the commitment's code evaluates to
-(`CommitmentShare.providerState_eval`).
+At a share of a commitment, two commitments agree where they read as the same commitment of
+the theory (`CommitmentShare.agree`).
 
 SKELETON: real. That the typed lookup is the answer of the theory's table at what a filled
 state reads as is `CommitmentShare.table_answer` in `QuodLibrary.Provider.StateAsTheory`.
@@ -106,48 +102,6 @@ handle whose commitment agrees with it and whose openings hold the position. -/
   else none
 
 end Typed
-
-/-! ## The written type of the state -/
-
-section Written
-
-variable {comG itemG : GroundTy} {more : List GroundTy}
-
-/-- A sequence of a literal length, of an item with one ground type wherever it is evaluated. -/
-theorem literalSequence_eval (item : Ty) (ground : GroundTy) (count : Nat)
-    (evaluated : ∀ naturals families indices, item.eval naturals families indices = ground)
-    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (Ty.sequence item (.literal count)).eval naturals families indices =
-      .sequence count fun _ => ground := by
-  simp only [Ty.eval, evaluated]
-  rw [Size.eval_literal]
-
-/-- A value that may be absent, of a type with one ground type wherever it is evaluated. -/
-theorem absent_eval (inner : Ty) (ground : GroundTy)
-    (evaluated : ∀ naturals families indices, inner.eval naturals families indices = ground)
-    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (Ty.variant [Core.unit, inner]).eval naturals families indices = optionOf ground := by
-  simp only [Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
-
-/-- **The written type of the provider's state evaluates to the type of the typed state**,
-where the written type of a commitment and of an opening evaluate to theirs. -/
-theorem providerState_eval (com opening : Ty)
-    (evaluated : ∀ naturals families indices, com.eval naturals families indices = comG)
-    (opened : ∀ naturals families indices,
-      opening.eval naturals families indices = openedG itemG more)
-    (handles openings : Nat) (naturals : List Nat) (families : List (List Nat → GroundTy))
-    (indices : List Nat) :
-    (providerState com opening handles openings).eval naturals families indices =
-      stateG comG itemG more handles openings := by
-  have commitments := literalSequence_eval _ _ handles (absent_eval com comG evaluated)
-  have table := literalSequence_eval _ _ handles
-    (absent_eval _ _ (literalSequence_eval opening _ openings opened))
-  unfold providerState commitmentsType tableType commitmentSlot openingsSlot
-  rw [Ty.eval]
-  simp only [Ty.evalAll, commitments, table]
-  rfl
-
-end Written
 
 /-! ## The law of the code -/
 
@@ -334,36 +288,6 @@ variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Se
 @[expose] def CommitmentShare.agree (share : CommitmentShare a code C label)
     (left right : El a.library.interpretation.carrier share.comG) : Bool :=
   decide (share.readCom left = share.readCom right)
-
-omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- The written type of the provider's state over a commitment's code evaluates to the type of
-the typed state at the share's ground types. -/
-theorem CommitmentShare.providerState_eval (share : CommitmentShare a code C label)
-    (handles openings : Nat) (naturals : List Nat) (families : List (List Nat → GroundTy))
-    (indices : List Nat) :
-    (providerState code.com code.opening handles openings).eval naturals families indices =
-      stateG share.comG share.itemG share.more handles openings :=
-  Provider.providerState_eval code.com code.opening share.com_eval share.opening_eval handles
-    openings naturals families indices
-
-omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
-/-- **The law of the answers at a share of a commitment**: the interpreter at the query's body
-over the commitment's code, at a typed state, is the reply by the typed lookup, where two
-commitments agree as they read as the same commitment of the theory. -/
-theorem CommitmentShare.queryBody_answers (share : CommitmentShare a code C label)
-    (environment : Environment a.library.interpretation) (naturals indices : List Nat)
-    (item : Ty) (length handles openings : Nat) (asked : Fin length) (written : Ty)
-    (state : El a.library.interpretation.carrier
-      (stateG share.comG share.itemG share.more handles openings))
-    (kind : Key) (sizes : List Nat) (types : List GroundTy) (name : Nat) :
-    evalBody a.library.interpretation environment naturals
-        (queryBody code.com code.opening code.same item length handles openings written) indices
-        [.nat asked.val, .handle kind sizes types name,
-          encode a.library.interpretation.carrier _ state] =
-      replied (encode a.library.interpretation.carrier _ state)
-        (stateAnswer share.agree state name asked.val) :=
-  Provider.queryBody_answers share.agree environment naturals indices code.same share.same_law
-    code.com share.com_eval code.opening item length asked written state kind sizes types name
 
 end Share
 

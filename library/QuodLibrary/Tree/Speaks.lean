@@ -446,7 +446,7 @@ from the vector kept, as the compiled prover's queries (`Provider.recorded`) rea
 positions recorded at a root are the first `openings` positions asked of it, and the openings said
 are those of the theory's prover (`Provider.respond`, `openedPositions`) written as the code
 writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
-code (`readOpening`), the chunk of an opening reading back what it writes.
+code (`treeOpened`), the chunk of an opening reading back what it writes.
 
 The verifier's run: the hearing under the receipt hears what the prover said, draws the same
 coins at the same cells of the line, so it asks no cell that the prover did not, and its verdict

@@ -3,7 +3,6 @@ module
 public import QuodLibrary.Tree.Wrapper
 public import QuodLibrary.Provider.Runs
 public import QuodLibrary.Tree.Spec
-public import QuodLibrary.Tree.Serving
 public import QuodLibrary.Tree.Compiled
 public import QuodLibrary.Tree.Share
 public import QuodLibrary.Tree.Goal
@@ -267,16 +266,9 @@ Every label of the kind that the vocabulary admits is a label of the serving of 
 vectors, at the depth of the kind's length, which is the least depth whose tree holds it; a
 label of the kind at a static natural is not admitted, and not served. -/
 
-example : servesItems joint pair.key ⟨pair.key, [], []⟩ = true :=
-  providerReader_servesItems (by decide : reader.serves deployment pair = true) (by decide)
-    rfl (by decide +kernel)
-example : servesItems joint pair.key ⟨pair.key, [], []⟩ = true :=
-  servesItems_of_serves (deployments := registry) (vocabulary := joint)
-    (deployment := deployment) (lineWidth := 1) (lineCapacity := 1) (width := 1) (handles := 1)
-    (openings := 2) (choice := ⟨pair.key, providerKey, hashKey⟩)
-    (label := ⟨pair.key, [], []⟩) (by decide +kernel) rfl (by decide) rfl (by decide +kernel)
+example : servesItems joint pair.key ⟨pair.key, [], []⟩ = true := by decide +kernel
 example : vectorDepth joint ⟨pair.key, [], []⟩ = depthOf 2 :=
-  (servesItems_of_vectorKind (item := .nat) (by decide) (by decide) rfl (by decide +kernel)).2
+  vectorDepth_of_vectorKind (item := .nat) (by decide) (by decide +kernel)
 example : depthOf 5 = Nat.clog 2 5 := depthOf_eq_clog 5
 -- Refused: a label of the kind at a static natural.
 example : servesItems joint pair.key ⟨pair.key, [3], []⟩ = false := by decide +kernel
@@ -604,7 +596,7 @@ noncomputable abbrev lawProvider := treeProvider lawTable.library.interpretation
 
 /-- The tree's read-back at the label of the pair. -/
 noncomputable abbrev lawBack := heardBack lawTable.library.interpretation 0 (Ty.eval [] [] [] .nat)
-    pairLabel 1
+    1 pairLabel 1
 
 /-- What the hearer hears at a place: the commitment of the kind first, and then nothing more. -/
 def hearerKinds (_ : El L.carrier (stage.claim.eval [] [] []))
@@ -786,7 +778,8 @@ example :
 
 /-- The chunk of the opening that the code's value of an opening reads as. -/
 def openingOf (value : Val L.carrier) : List UInt8 :=
-  ((readOpening L 0 1 (Ty.eval [] [] [] .nat) value).map openingChunk).getD []
+  ((decode L.carrier (.tuple [.nat, Ty.eval [] [] [] .nat, .sequence 1 fun _ => digestType 1])
+    value).map (treeOpened L 0 (Ty.eval [] [] [] .nat) 1)).getD []
 
 /-- What the compiled hearing hears where the hearing of wire messages hears `rootCoinOpenings`:
 the commitment of the root at the kind's label, the position drawn, and the chunks of the two
