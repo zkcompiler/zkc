@@ -4,9 +4,9 @@ import QuodLibraryTests.Tree.Provider
 
 /-! The origin of the handles of a stage's transcript at the tree provider.
 
-The law of the provider's code is proved where the stage's hearer is checked and makes no handle
-itself. A hearer that makes its handle through a package of its own passes the ordinary check,
-and the reader gives a checked verifier of it that cannot stop and that accepts the empty proof;
+The law of the provider's code is proved where the stage's hearer makes no handle itself. A
+hearer that makes its handle through a package of its own passes the ordinary check, and the
+reader gives a checked verifier of it that cannot stop and that accepts the empty proof;
 its compiled hearing ends with a handle that no commitment gave and the hearing of wire messages
 rejects, so no law holds at it, and the law's condition on the hearer excludes it.
 
