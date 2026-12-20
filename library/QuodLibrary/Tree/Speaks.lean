@@ -419,9 +419,13 @@ prover that is checked code, so the condition holds wherever such a goal is stat
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
 its handle itself, and at a decision that makes a handle or provides the kind's query itself,
 the code and the compiled interaction agree: the tests carry each case, evaluated. It is owed
-only at a function of the tree's hash at which the transcript at payloads compiles, so at which
-two payloads committed have two handles: the record of the code answers a query by the handle
-that it names, and the theory's table by the label and the root.
+where the transcript at payloads compiles, which asks nothing of the commitments: two payloads
+committed may have one root. The theory's table and the answers of the verifier in hand answer
+a query at the name of its handle. The record of the code keeps, at each handle, the positions
+asked at a handle of its root, so where two handles have one root it opens at each the
+positions asked at either, which hold those asked at its name while the queries at the label
+are within its openings; the tests carry two commitments of one payload, each asked at a
+position of its own, evaluated.
 
 HOLE(tree.prover): three parts, at a function of the tree's hash and a table of seeds that agree
 with the later caches.
@@ -442,8 +446,9 @@ cell of the chunks said before it, and ends at the first coin that the slots do 
 The decision's run under the record: on that transcript, the decision under the record
 (`recordPackage`) asks the kind's query at the handles that the transcript names and answers each
 from the vector kept, as the compiled prover's queries (`Provider.recorded`) read the payload; the
-positions recorded at a root are the first `openings` positions asked of it, and the openings said
-are those of the theory's prover (`Provider.respond`, `openedPositions`) written as the code
+positions recorded at a root are the first `openings` positions asked of it, so the openings said
+at a handle hold those of the theory's prover at its name (`Provider.respond`,
+`openedPositions`), and are those where no other handle has its root, written as the code
 writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
 code (`treeOpened`), the chunk of an opening reading back what it writes.
 

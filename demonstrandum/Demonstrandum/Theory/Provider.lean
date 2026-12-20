@@ -222,8 +222,8 @@ end Prover
 
 /-- The compiled interaction: the interaction at names with commitments for handles, then the
 opening phase at the bound of each label; the decision answers the queries of the interaction's
-decision, at names, from the checked table, and a query that the table does not answer is a
-refusal. -/
+decision, at names, from the checked table read within the handles heard
+(`AnswerTable.within`), and a query that it does not answer is a refusal. -/
 def compile [DecidableEq Label]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)

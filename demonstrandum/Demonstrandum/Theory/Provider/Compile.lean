@@ -165,8 +165,7 @@ theorem simulateQ_tableAnswers_named (handles : Handles Label Com)
 /-- **A table at commitments, read at names through the handles, decides as the table at the
 commitments.** A decision at names answered from the table read through the handles is the
 decision asked of the handles by position, answered from the table: the compiled decision of a
-provider that reads a table at commitments so is the decision that the table at commitments
-gave before tables were keyed by names. -/
+provider that reads a table at commitments so is the decision asked of the commitments. -/
 theorem decideWith_answerFrom_named (handles : Handles Label Com)
     (table : AnswerTable Label Com Position Reply) {Result : Type}
     (decision : OptionT (OracleComp (Queries Label (Name Label) Position Reply)) Result) :
