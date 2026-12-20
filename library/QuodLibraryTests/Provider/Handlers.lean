@@ -16,12 +16,12 @@ of no handle and the states after one receipt and after two are such states.
 The nodes of the pair: its receipt replies a handle of the pair's label and its query a natural.
 At the receipt's node the typed receipt hears a root and gives the handle 0 from the state of no
 handle and the handle 1 after one receipt, and rejects after two. At the query's node the typed
-answers give the item of the first opening of the root at the position, through either handle,
-and refuse a position that no opening of the root holds and a name past the bound.
+answers give the item of the first opening at the handle's name that holds the position, and
+refuse a position that no opening at the name holds and a name past the bound.
 
-The controls: the typed receipt passes the pair's query on with the state as it was; and at a
-comparison that never agrees the typed answers refuse the query that the tree's comparison
-answers. The laws at a share of a commitment are instantiated at the tree's share, at the
+The controls: the typed receipt passes the pair's query on with the state as it was; and of two
+handles of one root the typed answers refuse through the first a position that only the
+second's openings hold. The laws at a share of a commitment are instantiated at the tree's share, at the
 packages that the tree's verifier in hand is built over, which are installed in the library.
 -/
 
@@ -45,7 +45,7 @@ abbrev receiptAt : Package :=
 
 /-- The answers' package at the tree's commitment and the pair. -/
 abbrev answersAt : Package :=
-  answerPackage [] [] [] 2 2 pair (digest 1) (openedType 1 .nat 1) (same 1).key .nat 2
+  answerPackage [] [] [] 2 2 pair (digest 1) (openedType 1 .nat 1) .nat 2
 
 -- Both packages are installed in the library.
 example : ∃ handler, evalPackage L ⟨[], [], []⟩ receiptAt [] [] = .ok handler :=
@@ -68,16 +68,16 @@ abbrev Tallied : Type := {state : State // Counted state}
   ⟨afterTwo, (counted_start.received (by decide) _).received (by decide) _⟩
 
 -- Every program under the answers' package, from a typed state written, is the program under
--- the typed answers at the tree's comparison.
+-- the typed answers.
 example {α : Type}
     {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
     (installed : evalPackage L ⟨[], [], []⟩ answersAt [] [] = .ok handler)
     (program : Process L α) (state : State) :
     Prod.map id (encode L.carrier _) <$>
-        (simulateQ (typedAnswers agree pair.key) program).run state =
+        (simulateQ (typedAnswers pair.key) program).run state =
       (simulateQ (underPackage L handler) program).run (encode L.carrier _ state) :=
-  (answersSimulates _ (digest 1) (digest_eval 1) agree (same 1).key lawInstalled.same [] [] []
-    pair _ .nat 2 pairShaped installed).run program state
+  (answersSimulates _ (digest 1) [] [] [] pair (openedType 1 .nat 1) .nat 2 (fun _ _ _ => rfl)
+    pairShaped installed).run program state
 
 /-- The node of the pair's receipt. -/
 @[expose] def receiveNode : Operation L := ⟨pair.operation .receive, [], [], by decide +kernel, ()⟩
@@ -121,26 +121,29 @@ example (state : Tallied) :
     (typedReceipt (comG := digestType 1) pair.key (.inl (queryNode 0 0))).run state =
       (·, state) <$> perform (queryNode 0 0) := rfl
 
--- The typed answers at the query's node: through the second handle at the position 0, the
--- first opening of the root there.
-example : (typedAnswers agree pair.key (.inl (queryNode 1 0))).run Answers.twoHandles =
+-- The typed answers at the query's node: through the second handle at the position 0, its own
+-- opening there, and through the first handle the first of its openings there.
+example : (typedAnswers pair.key (.inl (queryNode 1 0))).run Answers.twoHandles =
+    pure ((20 : Nat), Answers.twoHandles) := rfl
+
+example : (typedAnswers pair.key (.inl (queryNode 0 0))).run Answers.twoHandles =
     pure ((10 : Nat), Answers.twoHandles) := rfl
 
--- At the position 1, only the second handle's openings hold it, through the first handle too.
-example : (typedAnswers agree pair.key (.inl (queryNode 0 1))).run Answers.twoHandles =
+-- At the position 1, the second handle's openings hold it.
+example : (typedAnswers pair.key (.inl (queryNode 1 1))).run Answers.twoHandles =
     pure ((21 : Nat), Answers.twoHandles) := rfl
 
--- Refused: no opening of the root holds the position 1.
-example : (typedAnswers agree pair.key (.inl (queryNode 0 1))).run Answers.oneHandle =
+-- Refused: no opening at the name holds the position 1.
+example : (typedAnswers pair.key (.inl (queryNode 0 1))).run Answers.oneHandle =
     exit .reject := rfl
 
 -- Refused: a name past the bound.
-example : (typedAnswers agree pair.key (.inl (queryNode 2 0))).run Answers.twoHandles =
+example : (typedAnswers pair.key (.inl (queryNode 2 0))).run Answers.twoHandles =
     exit .reject := rfl
 
--- The control of the comparison: at one that never agrees, the query that the tree's
--- comparison answers is refused.
-example : (typedAnswers (fun _ _ => false) pair.key (.inl (queryNode 1 0))).run Answers.twoHandles =
+-- The control of the name: through the first handle, a position that only the openings of the
+-- second hold is refused, though the two hold one root.
+example : (typedAnswers pair.key (.inl (queryNode 0 1))).run Answers.twoHandles =
     exit .reject := rfl
 
 -- The packages that the tree's verifier in hand is built over, one handle of two openings over
@@ -170,7 +173,7 @@ example
       (answersOf pairCode (Deployment.codeVocabulary decision) 1 2 pair .nat 2) [] [] =
         .ok handler) :
     Simulates (underPackage L handler)
-      (typedAnswers (itemG := pairShare.itemG) pairShare.agree pair.key)
+      (typedAnswers (itemG := pairShare.itemG) pair.key)
       (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
   pairShare.answersSimulates _ 1 2 pair .nat 2 pairShaped installed
 

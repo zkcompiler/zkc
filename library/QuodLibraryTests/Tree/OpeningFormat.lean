@@ -300,20 +300,15 @@ theorem speaker_wire (tagged : Tagged) (known : El L.carrier witnessType) :
       [encode L.carrier stated tagged.2, encode L.carrier witnessType known]) = wire known := by
   kernel_rfl
 
-/-- The transcript at payloads of the one vector said compiles, at every function of the tree's
-hash: one payload is committed. -/
-theorem compiles (tagged : Tagged) (known : El L.carrier witnessType)
-    (answers : QueryImpl Hash Id) :
-    (treeProvider L 0 1).Compiles answers (openingsAt label 1)
+/-- The transcript at payloads of the one vector said compiles: the ideal decision accepts it
+and asks nothing. -/
+theorem compiles (tagged : Tagged) (known : El L.carrier witnessType) :
+    (treeProvider L 0 1).Compiles (openingsAt label 1)
       (taggedNames table 0 hearer decision [] stated) tagged
       (view, [⟨label, ((), leaves known)⟩]) view := by
-  refine ⟨rfl, ⟨.tuple [], rfl⟩, ?_, ?_⟩
-  · intro one first other second _
-    simp only [Provider.payloadsOf, List.map_cons, List.map_nil, List.mem_singleton]
-      at first second
-    rw [first, second]
-  · intro other
-    exact Nat.zero_le _
+  refine ⟨rfl, ⟨.tuple [], rfl⟩, ?_⟩
+  intro other
+  exact Nat.zero_le _
 
 /-- **The compiled interaction is complete with no error**: the program says one vector and
 gives the view at which the hearing ends. -/
@@ -325,7 +320,7 @@ theorem complete (tagged : Tagged) (known : El L.carrier witnessType) :
       (TreeCompiles table 0 label 1 hearer decision [] stated tagged) 0 := by
   rw [speaker_wire]
   exact FailsAtMost.say (FailsAtMost.pure
-    ⟨⟨[], rfl⟩, fun answers => compiles tagged known answers⟩)
+    ⟨⟨[], rfl⟩, compiles tagged known⟩)
 
 /-! ## The honest run -/
 

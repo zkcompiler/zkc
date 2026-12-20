@@ -20,10 +20,10 @@ The law of the tree's provider at that verifier, from its positional reading alo
 (`QuodLibrary.Provider.CommitmentShare.lawOfReading`): given the reading, the law's two parts
 are it and the comparison.
 
-The typed lookup answers only below the count of a state that counts its handles
+The typed lookup answers only below the count of a filled state
 (`QuodLibrary.Provider.stateAnswer_lt`), at the state of one handle with two openings; the
-control is a state whose count is none and that holds a commitment with openings, where the
-lookup answers at a name that is not below the count.
+control is a state whose count is none and that holds openings, where the lookup answers at a
+name that is not below the count.
 
 The lists of a function over positions: the first result and the loop of a list that holds
 nothing from a count on are those of the positions below the count; the controls are lists that
@@ -116,9 +116,9 @@ noncomputable example
 
 -- The typed lookup at the state of one handle with two openings answers only below its count.
 example {name asked : Nat} {answer : El L.carrier .nat}
-    (looked : stateAnswer agree (stateFilled oneMade twoOpenings) name asked = some answer) :
+    (looked : stateAnswer (stateFilled oneMade twoOpenings) name asked = some answer) :
     name < natOf (firstOf (itemsOf (stateFilled oneMade twoOpenings))) :=
-  stateAnswer_lt agree _ (oneMade_counted.filled twoOpenings).1 looked
+  stateAnswer_lt _ (oneMade_counted.filled twoOpenings) looked
 
 /-- A state whose count is none and that holds a commitment with openings at each name. -/
 @[expose] def uncounted : State :=
@@ -129,7 +129,7 @@ example {name asked : Nat} {answer : El L.carrier .nat}
 -- that is not below its count.
 example : ¬ Counted uncounted := fun counted =>
   Nat.not_lt_zero 0 ((counted.2 0).mp (by decide))
-example : stateAnswer agree uncounted 0 0 = some (10 : Nat) := rfl
+example : stateAnswer uncounted 0 0 = some (10 : Nat) := rfl
 example : ¬ 0 < natOf (firstOf (itemsOf uncounted)) := by decide
 
 /-- Three positions that hold a result at the first only. -/
