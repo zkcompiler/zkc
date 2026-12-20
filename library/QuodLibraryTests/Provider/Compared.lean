@@ -70,19 +70,12 @@ noncomputable example
               QuodLibraryTests.Tree.Provider.decision) stage hearer
             (receiptOf pairCode (Deployment.codeVocabulary
               QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
-          (verdictUnder pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) stage
-            (decidingUnder pairCode (Deployment.codeVocabulary
-                QuodLibraryTests.Tree.Provider.decision) stage
-              QuodLibraryTests.Tree.Provider.decision
-              (answersOf pairCode (Deployment.codeVocabulary
-                QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
-            1 2) [] stated) line
+          [] stated) line
         (lineSlots lawTable ratio within) (Asked 1 →ₒ Digest 1).randomOracle
         (taggedRead L stated submitted) lineCache hashCache)}[accepted = true] :=
   pairShare.reads prover lawTableValid lawHash rfl (List.Mem.head _) [] 0 1 2 stage hearer
     QuodLibraryTests.Tree.Provider.decision .nat 2 pairShaped inHand inHand_some inHand_checked
-    hearer_checked hearer_plain [] rfl stated rfl rfl line writes most ratio within submitted
+    hearer_plain [] rfl stated rfl rfl line writes most ratio within submitted
     lineCache hashCache
 
 -- The law of the tree's provider at the verifier in hand of the tree's test, from its positional
@@ -103,14 +96,7 @@ noncomputable example
             QuodLibraryTests.Tree.Provider.decision) stage hearer
           (receiptOf pairCode (Deployment.codeVocabulary
             QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
-        (verdictUnder pairCode (Deployment.codeVocabulary
-            QuodLibraryTests.Tree.Provider.decision) stage
-          (decidingUnder pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) stage
-            QuodLibraryTests.Tree.Provider.decision
-            (answersOf pairCode (Deployment.codeVocabulary
-              QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
-          1 2) [] stated)
+        [] stated)
       (compiledHearing lawTable
         ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
         (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer QuodLibraryTests.Tree.Provider.decision []
@@ -123,17 +109,10 @@ noncomputable example
           QuodLibraryTests.Tree.Provider.decision) stage hearer
         (receiptOf pairCode (Deployment.codeVocabulary
           QuodLibraryTests.Tree.Provider.decision) 1 2 pair) 1 2)
-      (verdictUnder pairCode (Deployment.codeVocabulary
-          QuodLibraryTests.Tree.Provider.decision) stage
-        (decidingUnder pairCode (Deployment.codeVocabulary
-            QuodLibraryTests.Tree.Provider.decision) stage
-          QuodLibraryTests.Tree.Provider.decision
-          (answersOf pairCode (Deployment.codeVocabulary
-            QuodLibraryTests.Tree.Provider.decision) 1 2 pair .nat 2) 1 2)
-        1 2) inHand [] stated line :=
+      inHand [] stated line :=
   pairShare.lawOfReading prover lawTableValid lawHash rfl (List.Mem.head _) [] 0 1 2 stage
     hearer QuodLibraryTests.Tree.Provider.decision .nat 2 pairShaped inHand inHand_some
-    inHand_checked hearer_checked hearer_plain [] rfl stated rfl rfl line writes reading
+    inHand_checked hearer_plain [] rfl stated rfl rfl line writes reading
 
 -- The typed lookup at the state of one handle with two openings answers only below its count.
 example {name asked : Nat} {answer : El L.carrier .nat}

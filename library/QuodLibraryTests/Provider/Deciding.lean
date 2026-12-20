@@ -1,10 +1,10 @@
 module
 
 public import QuodLibraryTests.Provider.Handlers
-public import QuodLibrary.Provider.Verdict
+public import QuodLibrary.Provider.Deciding
 
 /-!
-# The decision under the answers and the verdict after the hearing at the tree's library
+# The decision under the answers at the tree's library
 
 The instances of `QuodLibrary.Provider.answersAt` and of the laws over it at the library of the
 tree's test (`L`), at the tree's commitment of one byte and the pair, with two handles of two
@@ -16,18 +16,17 @@ at that state, with the state beside its value.
 The controls: the answers at a state pass the pair's receipt on; at a comparison that never
 agrees they refuse the query that the tree's comparison answers.
 
-The laws at a share of a commitment are instantiated at the tree's share and at the verdict of
-code of the tree's test (`QuodLibraryTests.Tree.Provider.lawVerdict`), which is the verdict that
-the law of a provider's code is stated at: the tree's stage, one handle of two openings, over
-the library's vocabulary, where the answers are installed. At a claim and a transcript with a
-typed state written, the decision under the answers is the stage's decision under the answers
-at the state, and the verdict is that and then the checks of the state. The control of the
-count of naturals: at one natural, where the stage has none, the verdict is a fault. The
+The law at a share of a commitment is instantiated at the tree's share and at the decision
+under the answers of the tree's test: the tree's stage, one handle of two openings, over the
+library's vocabulary, where the answers are installed. At a claim and a transcript with a typed
+state written, the decision under the answers is the stage's decision under the answers at the
+state. The control of the count of naturals: at one natural, where the stage has none, that
+decision is a fault. The
 premises on the vocabulary, the kind's shape and the installation have instances here and no
 control.
 -/
 
-namespace QuodLibraryTests.Provider.Verdict
+namespace QuodLibraryTests.Provider.Deciding
 
 open Quod.Datum Quod.Datum.Binders Demonstrandum QuodLibrary.Tree QuodLibrary.Provider
 open QuodLibraryTests.Tree.Provider QuodLibraryTests.Provider.Answers
@@ -70,11 +69,8 @@ abbrev deciding : Resolved :=
   decidingUnder pairCode joint stage QuodLibraryTests.Tree.Provider.decision
     (answersOf pairCode joint 1 2 pair .nat 2) 1 2
 
--- The verdict of the tree's test is the verdict after the hearing over that decision, and the
--- vocabulary of the decision's code, which the verifier in hand is built over, is the
+-- The vocabulary of the decision's code, which the verifier in hand is built over, is the
 -- library's.
-example : lawVerdict = verdictUnder pairCode joint stage deciding 1 2 := rfl
-
 example : Deployment.codeVocabulary QuodLibraryTests.Tree.Provider.decision = joint := rfl
 
 -- The decision under the answers, at a claim and a transcript with a typed state written: the
@@ -90,24 +86,11 @@ example (claim said : Val L.carrier)
   exact pairShare.deciding_meaning joint stage _ 1 2 .nat 2 pairShaped held [] rfl installed
     claim said state
 
--- The verdict of the tree's test, at the same: that decision, and then the checks of the
--- state.
-example (claim said : Val L.carrier)
-    (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :
-    meaning L lawVerdict [] [claim, .tuple [said, encode L.carrier _ state]] =
-      simulateQ (answersAt pairShare.agree pair.key state)
-          (meaning L QuodLibraryTests.Tree.Provider.decision [] [claim, said]) >>= fun out =>
-        stateChecks pairShare.checks state >>= fun _ => pure out := by
-  obtain ⟨handler, installed⟩ := answersOf_installed L pairCode joint 1 2 pair .nat 2
-    (by decide +kernel)
-  exact pairShare.verdict_meaning joint stage _ 1 2 .nat 2 pairShaped held [] rfl installed
-    claim said state
-
--- Control of the count of naturals: at one natural, where the stage has none, the verdict is
--- a fault.
-example (values : List (Val L.carrier)) : meaning L lawVerdict [3] values = exit .fault :=
+-- Control of the count of naturals: at one natural, where the stage has none, the decision
+-- under the answers is a fault.
+example (values : List (Val L.carrier)) : meaning L deciding [3] values = exit .fault :=
   meaning_miscounted L values _ (by decide)
 
 end
 
-end QuodLibraryTests.Provider.Verdict
+end QuodLibraryTests.Provider.Deciding

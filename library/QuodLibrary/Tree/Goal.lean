@@ -25,9 +25,8 @@ drawn from the line's slots, within the ratio of a slot to the power of the capa
 (`lineSlots`, `slotsWithin`).
 
 A scheme's verifier generated at a registry whose first reader of its deployment is the tree's
-is the verifier in hand (`generated_providerInHand`), and the deployments of a table's assembly
-are such a registry (`table_generated`); the prover that such a registry generates is the prover in
-hand alike (`generated_proverInHand`, `table_proved`). The error of the deployed route at a budget
+is the verifier in hand (`generated_providerInHand`); the prover that such a registry generates
+is the prover in hand alike (`generated_proverInHand`). The error of the deployed route at a budget
 is computed (`treeDeployed_error`): the evidence's error at the counts of the player that the
 extracting route builds, and the tree provider's loss at the counts of its game.
 
@@ -79,30 +78,6 @@ theorem generated_providerInHand {v : Vocabulary} (scheme : CheckedScheme)
   rw [deployed]
   simp [providerDeployment, providerReader, providerReads, declared, shaped]
 
-/-- **The verifier generated at a table's registry**: the registry of a table's assembly is the
-registry of its library's readers, so where the first of them that reads the scheme's deployment
-is the tree's reader, the scheme's verifier generated there is the verifier in hand. -/
-theorem table_generated {v : Vocabulary} {X Seed A D : Type} [DecidableEq X]
-    [SampleableType Seed] [DecidableEq A] [SampleableType D] (a : ProviderTable v X Seed A D)
-    (scheme : CheckedScheme) {purpose : List UInt8} {profile handles openings : Nat}
-    {kindKey : Key}
-    (deployed :
-      scheme.deployment = providerDeployment purpose profile lineWidth lineCapacity kindKey)
-    (found : a.library.deploymentReaders.find? (·.reads scheme.deployment) =
-      some (providerReader lineWidth lineCapacity width handles openings))
-    (bare : scheme.setupStage = none)
-    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
-    {hearer decision : Resolved} (heard : scheme.hearer v = some hearer)
-    (decided : scheme.decision v = some decision)
-    {kind : KindDecl} {item : Ty} {length : Nat}
-    (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
-    (shaped : vectorKind? kind = some (item, length)) :
-    scheme.verifier v a.assembly.deployments =
-      providerInHand (treeCode profile width item length) purpose profile lineWidth lineCapacity
-        handles openings stage.source.signature hearer decision kind item length :=
-  generated_providerInHand scheme a.library.deploymentReaders deployed found bare last heard
-    decided declared shaped
-
 /-- **The prover that a registry generates at the tree provider is the prover in hand.** Where a
 scheme's deployment is over the line with the tree provider chosen for one kind, the first of the
 registry's readers past the statement layer's that reads it is the tree's reader at the line's
@@ -138,30 +113,6 @@ theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
   rw [deployed]
   simp [providerDeployment, providerReader, declared, shaped]
 
-/-- **The prover generated at a table's registry**: where the first of its library's readers that
-reads the scheme's deployment is the tree's reader, the scheme's prover generated there is the
-prover in hand. -/
-theorem table_proved {v : Vocabulary} {X Seed A D : Type} [DecidableEq X]
-    [SampleableType Seed] [DecidableEq A] [SampleableType D] (a : ProviderTable v X Seed A D)
-    (scheme : CheckedScheme) {purpose : List UInt8} {profile handles openings : Nat}
-    {kindKey : Key}
-    (deployed :
-      scheme.deployment = providerDeployment purpose profile lineWidth lineCapacity kindKey)
-    (found : a.library.deploymentReaders.find? (·.reads scheme.deployment) =
-      some (providerReader lineWidth lineCapacity width handles openings))
-    (bare : scheme.setupStage = none)
-    {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
-    {hearer decision speaker : Resolved} (heard : scheme.hearer v = some hearer)
-    (decided : scheme.decision v = some decision) (spoke : scheme.speaker v = some speaker)
-    {kind : KindDecl} {item : Ty} {length : Nat}
-    (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
-    (shaped : vectorKind? kind = some (item, length)) :
-    scheme.prover v a.assembly.deployments =
-      proverInHand purpose profile lineWidth lineCapacity width handles openings
-        stage.source.signature hearer decision speaker kind item length :=
-  generated_proverInHand scheme a.library.deploymentReaders deployed found bare last heard
-    decided spoke declared shaped
-
 /-- The context of the game of the tree provider at one opening: a tagged claim and the values
 heard. -/
 abbrev TreeContext (I : Interpretation v) (width : Nat) (claim : GroundTy) : Type :=
@@ -178,12 +129,12 @@ noncomputable def treeTransfer
       (Asked width) (Digest width)}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
-    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
+    {hearer decision hearing verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
       (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
-      profile hearer decision hearing verdict verify naturals claim line)
+      profile hearer decision hearing verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
@@ -192,7 +143,7 @@ noncomputable def treeTransfer
     Route ((treeProvider a.library.interpretation profile width).nonInteractiveOver
         (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
         (taggedWire a (treeProvider a.library.interpretation profile width)
-        (heardBack a.library.interpretation profile item label width) profile hearing verdict
+        (heardBack a.library.interpretation profile item label width) profile hearing
         naturals claim) line
         (lineSlots a ratio within) (TreeHash ByteArray (Digest width)).randomOracle ∅
         (treeClasses ByteArray (Digest width))
@@ -207,7 +158,7 @@ noncomputable def treeTransfer
   ((treeProvider a.library.interpretation profile width).wireRoute (openingsAt label openings)
       (taggedNames a profile hearer decision naturals claim)
       (taggedWire a (treeProvider a.library.interpretation profile width)
-        (heardBack a.library.interpretation profile item label width) profile hearing verdict
+        (heardBack a.library.interpretation profile item label width) profile hearing
         naturals claim)
       (law.reading.comap Prod.snd) line (lineSlots a ratio within)
       (TreeHash ByteArray (Digest width)).randomOracle ∅ (treeClasses ByteArray (Digest width))
@@ -230,12 +181,12 @@ theorem treeDeployed_error
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     (installed : a.assembly.valid = true)
     {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
-    {hearer decision hearing verdict verify : Resolved} {naturals : List Nat} {claim : GroundTy}
+    {hearer decision hearing verify : Resolved} {naturals : List Nat} {claim : GroundTy}
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
       (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
-      profile hearer decision hearing verdict verify naturals claim line)
+      profile hearer decision hearing verify naturals claim line)
     (ratio : ENNReal) (within : SlotsWithin a ratio) (relation : Resolved) (witness : GroundTy)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
@@ -293,11 +244,11 @@ theorem treeGoal
       ⟨claim, .bytes, witness⟩)
     [DecidableEq (El a.library.interpretation.carrier claim)]
     {profile : Nat} {item : GroundTy} {label : OracleLabel} {openings : Nat}
-    {hearer decision hearing verdict : Resolved}
+    {hearer decision hearing : Resolved}
     {line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray}
     (law : ProviderCodeLaw a (treeProvider a.library.interpretation profile width)
       (heardBack a.library.interpretation profile item label width) (openingsAt label openings)
-      profile hearer decision hearing verdict verify scheme.naturals claim line)
+      profile hearer decision hearing verify scheme.naturals claim line)
     (messages : Nat)
     (atMost : ∀ tagged, (((treeProvider a.library.interpretation profile width).compile
       (openingsAt label openings) (taggedNames a profile hearer decision scheme.naturals

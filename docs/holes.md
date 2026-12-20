@@ -99,8 +99,9 @@ share (the binary hash tree's share is proved): its hearing of wire messages rea
 of the interaction compiled by the commitment's provider by position and one to one, and the
 verifier's run accepts at most as often as the compiled interaction is accepted over the
 hearing of wire messages and the line at its root, the comparison that the entry at two
-services takes; the route from that verifier to the committed game of the provider takes the
-law as a hypothesis and rests on no hole. That the program of the speaking group of the repeated
+services takes; the entry of that verifier (`providerEntry`) and the tree's transfer from it
+to the committed game of the provider (`treeTransfer`) take the law as a hypothesis and rest on
+no hole. That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is
 proved (`speaker_passes`), from the bound of its prover against
 the rounds heard in turn, and rests on no hole. That a block of slots is within the bias of a slot to the

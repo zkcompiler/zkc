@@ -470,32 +470,6 @@ def providerVerifier (vocabulary : Vocabulary) (naturals : Nat) (claim output : 
   body := (providerVerifierCode naturals output com opening statics handles openings (V := Nat)
     0 1 2).body 3
 
-/-- The code of the verdict after the hearing, over the claim and what the hearing gave: the
-decision under the provider (the first slot), and then the checks. -/
-def providerVerdictCode (naturals : Nat) (output com opening : Ty) (statics : List Size)
-    (handles openings : Nat) {V : Type} (claim heard : V) : Binders.Code V :=
-  .call (decidedType output (providerState com opening handles openings)) 0
-    ((List.range naturals).map Size.parameter) [claim, heard]
-    (checkedAfter output com opening statics handles openings)
-
-/-- **The verdict after the hearing**: of the claim and what the hearing under the provider gave,
-the decision under the provider (its first slot), and then the check of each opening of each handle
-made against the handle's commitment (its second slot), as the wrapper of the provider has them
-after the line. -/
-def providerVerdict (vocabulary : Vocabulary) (naturals : Nat) (claim transcript output : Ty)
-    (deciding check : Signature) (com opening : Ty) (statics : List Size)
-    (handles openings : Nat) : Def where
-  vocabulary := vocabulary
-  families := []
-  interfaces := []
-  slots := [deciding, check]
-  packages := []
-  signature := ⟨naturals,
-    [claim, heardType transcript (providerState com opening handles openings)], output,
-    deciding.interface.union check.interface⟩
-  body := (providerVerdictCode naturals output com opening statics handles openings (V := Nat)
-    0 1).body 2
-
 end
 
 end QuodLibrary.Provider

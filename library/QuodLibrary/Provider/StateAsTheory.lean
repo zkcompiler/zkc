@@ -168,12 +168,6 @@ theorem forM_ofFn_first {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type
     simp only [List.forM_eq_forM] at tail
     exact tail
 
-/-- A value through an equation of types and back is the value. -/
-theorem cast_symm_cast {α β : Type} (same : α = β) (value : α) :
-    cast same.symm (cast same value) = value := by
-  subst same
-  rfl
-
 /-! ## At a share of a commitment -/
 
 section Share
@@ -235,7 +229,7 @@ theorem CommitmentShare.run_asking (share : CommitmentShare a code C label)
       refine bind_congr fun answer => ?_
       exact congrArg (fun reply => (Execution.run a.model.services
         (simulateQ share.asking (next reply) >>= rest)).run (a.state lineCache answer.2))
-        (cast_symm_cast _ answer.1)
+        ((cast_cast _ _ _).trans (cast_eq _ _))
     refine (step _ ?_).trans ?_
     · simp only [simulateQ_bind, simulateQ_query, bind_assoc, CommitmentShare.asking,
         map_eq_bind_pure_comp, Function.comp_def, pure_bind]

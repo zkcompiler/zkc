@@ -64,15 +64,6 @@ def decidingUnder (vocabulary : Vocabulary) (signature : DescriptionSignature)
     signature.output decision.signature answers.signature (stateOf code handles openings)) 0 []
     [] [(decision, [])] [(answers, [])]
 
-/-- The verdict after the hearing under the provider: the decision under the answers, and then
-the check of each opening of each handle made, as the verifier in hand has them after the
-line. -/
-def verdictUnder (vocabulary : Vocabulary) (signature : DescriptionSignature)
-    (deciding : Resolved) (handles openings : Nat) : Resolved :=
-  .mk (providerVerdict vocabulary signature.naturals signature.claim signature.transcript
-    signature.output deciding.signature code.check.signature code.com code.opening code.statics
-    handles openings) 0 [] [] [(deciding, []), (code.check, [])] []
-
 /-- **The verifier in hand at a kind of fixed vectors**: the wrapper of the provider around the
 verifier that the line's reader gives of the hearing and the decision under the package, and
 around the commitment's check. None where the line's reader gives none. -/

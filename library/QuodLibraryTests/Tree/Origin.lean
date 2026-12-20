@@ -72,12 +72,6 @@ def forgingStage : DescriptionSignature :=
 def forgingHearing : Resolved :=
   hearingUnder pairCode joint forgingStage forgingHearer (receiptOf pairCode joint 1 2 pair) 1 2
 
-/-- The verdict of code after it. -/
-def forgingVerdict : Resolved :=
-  verdictUnder pairCode joint forgingStage
-    (decidingUnder pairCode joint forgingStage ignoringDecision (answersOf pairCode joint 1 2 pair
-        .nat 2) 1 2) 1 2
-
 -- The hearer passes the ordinary check, and it makes a handle; the stage's own hearer makes
 -- none. The reader gives a verifier of the forging stage that is checked and cannot stop, so
 -- nothing but the hearer's condition keeps the law from it.
@@ -96,7 +90,7 @@ example : rootNode (compiledHearing lawTable lawProvider lawMost 0 forgingHearer
     (stage.claim.eval [] [] []) ()) = 0 := by
   decide +kernel
 example : rootNode (wireHearing lawTable lawProvider lawBack 0 forgingHearing
-    forgingVerdict [] (stage.claim.eval [] [] []) ()) = 1 := by
+    [] (stage.claim.eval [] [] []) ()) = 1 := by
   decide +kernel
 
 -- The verifier in hand of the forging stage, run on the empty tag, the claim and the empty
@@ -115,7 +109,7 @@ hearing ends. The law is proved at a hearer that makes no handle, so it says not
 stage. -/
 theorem forging_fails
     (law : ProviderCodeLaw lawTable lawProvider lawBack lawMost 0 forgingHearer
-      ignoringDecision forgingHearing forgingVerdict inHand [] stated lawLine) : False := by
+      ignoringDecision forgingHearing inHand [] stated lawLine) : False := by
   have same := rootNode_reads (law.reading.reads ())
   exact absurd same (by decide +kernel)
 

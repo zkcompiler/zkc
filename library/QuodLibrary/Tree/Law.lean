@@ -194,11 +194,14 @@ structure TreeInstallation {v : Vocabulary} (I : Interpretation v) (width : Nat)
     I.apply (same width).key ⟨[], []⟩ [encode I.carrier _ left, encode I.carrier _ right] =
       .ok (.bool (decide (bytesOf left = bytesOf right)))
 
-/-- **The installation at a library that holds the unit**: a valid library whose vocabulary
-holds the unit's and admits its two operations. -/
+/-- **The installation at a library that holds the unit**, with whatever readers of deployments
+the library ships it with (none, as `entry`, or the provider's, as `entryWithReader`): a valid
+library whose vocabulary holds the unit's and admits its two operations. -/
 theorem TreeInstallation.ofLibrary {v : Vocabulary} {width : Nat} (library : Library v)
+    {readers : List DeploymentReader}
     (valid : Ownership.valid v library.declarations = true)
-    (supplied : entry library.carrier width ∈ library.units)
+    (supplied : { entry library.carrier width with deploymentReaders := readers } ∈
+      library.units)
     (holds : v.holds (vocabulary width) = true)
     (leafAdmitted : admits v (leafHash width) [] [] = true)
     (nodeAdmitted : admits v (nodeHash width) [] [] = true) :

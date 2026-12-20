@@ -3,7 +3,7 @@ module
 public import QuodLibrary.Provider.Compiled
 public import QuodLibrary.Provider.Hearing
 public import QuodLibrary.Provider.Line
-public import QuodLibrary.Provider.Verdict
+public import QuodLibrary.Provider.Deciding
 
 /-!
 # The verifier in hand as the line's process and then the checks
@@ -237,6 +237,15 @@ theorem providerInHand_checked (purpose : List UInt8) (profile handles openings 
   obtain ⟨⟨⟨⟨held, -⟩, -⟩, ⟨⟨-, ⟨hearing, deciding, -⟩⟩, -⟩, -⟩, -⟩ := checked
   exact ⟨held, hearing, deciding⟩
 
+/-- The check of the hearing under a receipt checks the stage's hearer, which fills its slot. -/
+theorem hearingUnder_hearer (vocabulary : Vocabulary) (signature : DescriptionSignature)
+    (hearer : Resolved) (receipt : ResolvedPackage) (handles openings : Nat)
+    (checked : (hearingUnder code vocabulary signature hearer receipt handles
+      openings).checked v = true) :
+    hearer.checked v = true := by
+  simp only [hearingUnder, Resolved.checked, checkedAll, Bool.and_eq_true] at checked
+  exact checked.1.2.1
+
 variable {I : Interpretation v}
 
 /-- The hearing under a receipt, checked, asks only to draw and to hear, as its interface
@@ -261,6 +270,20 @@ theorem receiptOf_held (vocabulary : Vocabulary) (signature : DescriptionSignatu
   simp only [hearingUnder, receiptOf, Resolved.checked, ResolvedPackage.checked,
     checkedPackages, Bool.and_eq_true] at checked
   exact checked.2.1.1.1.1.1
+
+/-- **The kind that a checked verifier in hand serves is declared**: the interpretation's
+vocabulary holds the provider's, which declares it. -/
+theorem providerInHand_declared (purpose : List UInt8) (profile handles openings : Nat)
+    (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl)
+    (item : Ty) (length : Nat) (verify : Resolved)
+    (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
+      signature hearer decision kind item length = some verify)
+    (checked : verify.checked v = true) : v.kind? kind.key = some kind := by
+  obtain ⟨-, hearing, -⟩ := providerInHand_checked code purpose profile handles openings
+    signature hearer decision kind item length verify built checked
+  exact Vocabulary.kind?_of_holds
+    (receiptOf_held code _ signature hearer handles openings kind hearing)
+    (by simp [providerVocabulary])
 
 /-- Where the decision under the provider's answers is checked, the interpretation's
 vocabulary holds the provider's, so that the answers are installed (`answersOf_installed`). -/
@@ -292,8 +315,7 @@ omit [DecidableEq X] [SampleableType Seed] [DecidableEq A] [SampleableType D] in
 state written: the decision under the answers and then the code that follows it, in an
 environment whose second slot is the commitment's check, are the stage's decision with its
 queries answered from the state, and then the theory's check of each opening of each handle
-made, with the decision's output. It is what the verdict after the hearing is there
-(`CommitmentShare.verdict_meaning`). -/
+made, with the decision's output. -/
 theorem CommitmentShare.decided_checked {kind : KindDecl}
     (share : CommitmentShare a code C label) (vocabulary : Vocabulary)
     (signature : DescriptionSignature) (decision : Resolved) (handles openings : Nat)
@@ -439,7 +461,7 @@ theorem CommitmentShare.inHand_named {kind : KindDecl}
     (hearer decision : Resolved) (item : Ty) (length : Nat) (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (checked : verify.checked v = true)
     (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (claimData : claim.isData = true) (stated : El a.model.interpretation.carrier claim) :
@@ -459,7 +481,8 @@ theorem CommitmentShare.inHand_named {kind : KindDecl}
   rw [share.hearing_meaning (Deployment.codeVocabulary decision) signature hearer handles
     openings held naturals counted received _] at only
   exact typedHearing_named kind.key _
-    (fun bound => Provenance.of_checked a.library.interpretation false hearer hearerChecked
+    (fun bound => Provenance.of_checked a.library.interpretation false hearer
+      (hearingUnder_hearer code _ signature hearer _ handles openings hearing)
       hearerPlain naturals _ ⟨Provenance.data _ claimData stated, True.intro⟩)
     only.of_map
 
@@ -581,7 +604,7 @@ theorem CommitmentShare.inHand_wire {kind : KindDecl}
     (share : CommitmentShare a code C label)
     (prover : Hashed.Prover A D (List UInt8) OracleLabel
       (QueryPosition a.library.interpretation) Payload (CoinOf a.library.interpretation))
-    (vocabulary : Vocabulary) (signature : DescriptionSignature) (hearer verdict : Resolved)
+    (vocabulary : Vocabulary) (signature : DescriptionSignature) (hearer : Resolved)
     (profile handles openings : Nat) (held : v.holds vocabulary = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals)
     {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
@@ -598,17 +621,12 @@ theorem CommitmentShare.inHand_wire {kind : KindDecl}
         (heardBack a.library.interpretation share.comBack share.openedBack label) profile
         (hearingUnder code vocabulary signature hearer
           (receiptOf code vocabulary handles openings kind) handles openings)
-        verdict naturals claim stated =
+        naturals claim stated =
       (hearingOfBy a.library.interpretation (chunkReader a.library.interpretation profile)
         (namedHearing kind.key (meaning a.library.interpretation hearer naturals
           [encode a.library.interpretation.carrier claim stated]) named)).map
         fun heard => readBack share.readCom share.readOpened label heard.val := by
   unfold wireHearing
-  change ((hearingOfBy a.library.interpretation (chunkReader a.library.interpretation profile)
-    (meaning a.library.interpretation
-      (hearingUnder code vocabulary signature hearer
-        (receiptOf code vocabulary handles openings kind) handles openings) naturals
-      [encode a.library.interpretation.carrier claim stated])).bind _) = _
   rw [share.hearing_meaning vocabulary signature hearer handles openings held naturals counted
       installed _, ← namedHearing_val kind.key _ named, Functor.map_map, hearingOfBy_map,
     Hearing.bind_map, Hearing.map_eq_bind]
@@ -694,11 +712,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
           (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
             (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
             openings)
-          (verdictUnder code (Deployment.codeVocabulary decision) signature
-            (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-              (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-                length) handles openings)
-            handles openings) naturals claim) line
+          naturals claim) line
         (lineSlots a ratio within) (A →ₒ D).randomOracle
         (taggedRead a.library.interpretation claim submitted) lineCache hashCache)}[
           accepted = true] := by
@@ -717,11 +731,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
   | some heard =>
     dsimp only
     have wire := share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer
-      (verdictUnder code (Deployment.codeVocabulary decision) signature
-        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-            length) handles openings)
-        handles openings) profile handles openings held naturals
+      profile handles openings held naturals
       (counted.trans rfl) received claim submitted.2.1 named
     simp only [taggedWire, wire, replay_map]
     rw [writes]

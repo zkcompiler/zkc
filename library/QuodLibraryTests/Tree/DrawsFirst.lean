@@ -35,7 +35,7 @@ def coinFirst : Resolved :=
 -- the hearer that draws first draws first.
 example : rootNode (wireHearing lawTable lawProvider lawBack 0
     (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-    lawVerdict [] (stage.claim.eval [] [] []) ()) = 2 := by
+    [] (stage.claim.eval [] [] []) ()) = 2 := by
   decide +kernel
 example : rootNode (compiledHearing lawTable lawProvider lawMost 0 coinFirst decision []
     (stage.claim.eval [] [] []) ()) = 3 := by
@@ -46,7 +46,7 @@ since its hearing of wire messages reads as no hearing that draws first. -/
 theorem coinFirst_fails
     (law : ProviderCodeLaw lawTable lawProvider lawBack lawMost 0 coinFirst decision
       (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-      lawVerdict inHand [] stated lawLine) : False := by
+      inHand [] stated lawLine) : False := by
   have same := rootNode_reads (law.reading.reads ())
   exact absurd same (by decide +kernel)
 

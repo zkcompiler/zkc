@@ -26,7 +26,7 @@ import QuodLibrary.Provider.Receipt
 import QuodLibrary.Provider.Runs
 import QuodLibrary.Provider.Share
 import QuodLibrary.Provider.StateAsTheory
-import QuodLibrary.Provider.Verdict
+import QuodLibrary.Provider.Deciding
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
@@ -60,16 +60,14 @@ law at the tree (`treeCodeLaw`). The goal of completeness at the tree provider w
 error, at the game (`tree_never`) and at a scheme (`treeComplete`), takes a law of the prover's
 code as a hypothesis and rests on no hole, nor does what an outcome of the honest run leaves
 (`tree_outcome`). No goal reads what the law says of the new cells of the line. The
-entry of the provider's verifier (`providerEntry`), the route from it to the
-committed game of the provider (`providerRoute`) and the goal of a scheme deployed at the tree
+entry of the provider's verifier (`providerEntry`) and the goal of a scheme deployed at the tree
 provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole: the bound of
 the tree provider's game, which the goal reads, is proved; the transfer of the tree provider
 (`treeTransfer`) rests on no hole. The error of the deployed route of the tree provider
 (`treeDeployed_error`) names the entry and the provider's theorem, and rests on none; that a
 scheme's generated verifier at the tree provider is the verifier in hand
-(`generated_providerInHand`,
-`table_generated`) rests on none, nor that its generated prover is the prover in hand
-(`generated_proverInHand`, `table_proved`), nor that the compiled interaction draws the coins of
+(`generated_providerInHand`) rests on none, nor that its generated prover is the prover in hand
+(`generated_proverInHand`), nor that the compiled interaction draws the coins of
 the hearing at leaf payloads, every one at every seed where the line's slots permit the hearing
 (`treeCompiled_permits`, `treeCompiled_drawn`). The goal of a
 scheme deployed over the line (`goal_of_line`)

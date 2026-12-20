@@ -471,7 +471,7 @@ theorem CommitmentShare.wire_through {kind : KindDecl}
     (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (checked : verify.checked v = true)
     (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
@@ -489,11 +489,7 @@ theorem CommitmentShare.wire_through {kind : KindDecl}
         (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
           (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
           openings)
-        (verdictUnder code (Deployment.codeVocabulary decision) signature
-          (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-            (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-              length) handles openings)
-          handles openings) naturals claim stated =
+        naturals claim stated =
       Hearing.through (readerAt a.library.interpretation profile share.readCom share.readOpened
           ⟨kind.key, [], []⟩ (kindAt stated)) []
         (compiledHearing a (C.provider prover) (openingsAt ⟨kind.key, [], []⟩ openings) profile
@@ -511,7 +507,7 @@ theorem CommitmentShare.wire_through {kind : KindDecl}
       (meaning a.library.interpretation hearer naturals
         [encode a.library.interpretation.carrier claim stated])), Named heard :=
     share.inHand_named purpose profile handles openings signature hearer decision
-      item length verify built checked hearerChecked hearerPlain naturals counted claim claimData
+      item length verify built checked hearerPlain naturals counted claim claimData
       stated
   have safe := hearingUnder_safe (I := a.library.interpretation) code
     (Deployment.codeVocabulary decision) signature hearer
@@ -520,7 +516,7 @@ theorem CommitmentShare.wire_through {kind : KindDecl}
   rw [share.hearing_meaning (Deployment.codeVocabulary decision) signature hearer handles
     openings held naturals counted received _] at safe
   have plain := safe_of_map safe
-  rw [share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer _ profile
+  rw [share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer profile
     handles openings held naturals counted received claim stated named]
   have values : (hearingOfBy a.library.interpretation
       (chunkReader a.library.interpretation profile)
@@ -555,7 +551,7 @@ noncomputable def CommitmentShare.reading {kind : KindDecl}
     (shaped : vectorKind? kind = some (item, length)) (verify : Resolved)
     (built : providerInHand code purpose profile lineWidth lineCapacity handles openings
       signature hearer decision kind item length = some verify)
-    (checked : verify.checked v = true) (hearerChecked : hearer.checked v = true)
+    (checked : verify.checked v = true)
     (hearerPlain : hearer.makesNoHandle = true) (naturals : List Nat)
     (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
@@ -574,11 +570,7 @@ noncomputable def CommitmentShare.reading {kind : KindDecl}
         (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
           (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
           openings)
-        (verdictUnder code (Deployment.codeVocabulary decision) signature
-          (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-            (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-              length) handles openings)
-          handles openings) naturals claim)
+        naturals claim)
       (compiledHearing a (C.provider prover) (openingsAt ⟨kind.key, [], []⟩ openings) profile
         hearer decision naturals claim) :=
   PositionalReading.ofEquation _ _
@@ -589,7 +581,7 @@ noncomputable def CommitmentShare.reading {kind : KindDecl}
         ⟨kind.key, [], []⟩ (kindAt stated) canonical share.com_injective share.opened_injective
         place said said' message found found')
     (share.wire_through prover purpose profile handles openings signature hearer decision item
-      length shaped verify built checked hearerChecked hearerPlain naturals counted claim typed
+      length shaped verify built checked hearerPlain naturals counted claim typed
       claimData kindAt kinds bounded)
 
 end Reading
@@ -612,7 +604,7 @@ a line that writes a tagged claim and chunks as the tagged line at the root of t
 where what the stage's interaction at names hears at a place is fixed by the values heard
 before it, so that a reader by position can read each chunk; where it hears at most as many
 commitments as the receipt keeps handles; and where the formats at the profile accept nothing
-but what they write: the hearing under the receipt, the verdict after it and the verifier obey
+but what they write: the hearing under the receipt and the verifier in hand obey
 the law of the provider's code, over the commitment's provider at any prover's side, the kind's
 label and the openings of each handle, at acceptance. Nothing is asked of whether the
 verifier's code can stop: a stop is no acceptance.
@@ -642,7 +634,7 @@ noncomputable def providerCodeLaw
     (checked : verify.checked v = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
-    (claimData : claim.isData = true) (hearerChecked : hearer.checked v = true)
+    (claimData : claim.isData = true)
     (hearerPlain : hearer.makesNoHandle = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
@@ -661,17 +653,12 @@ noncomputable def providerCodeLaw
       (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
         (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
         openings)
-      (verdictUnder code (Deployment.codeVocabulary decision) signature
-        (decidingUnder code (Deployment.codeVocabulary decision) signature decision
-          (answersOf code (Deployment.codeVocabulary decision) handles openings kind item
-            length) handles openings)
-        handles openings)
       verify naturals claim line :=
   share.lawOfReading prover valid lineFound lineServed lineSupplied purpose profile handles
-    openings signature hearer decision item length shaped verify inHand checked hearerChecked
+    openings signature hearer decision item length shaped verify inHand checked
     hearerPlain naturals counted claim typed claimData line writes
     (share.reading prover purpose profile handles openings signature hearer decision item length
-      shaped verify inHand checked hearerChecked hearerPlain naturals counted claim typed
+      shaped verify inHand checked hearerPlain naturals counted claim typed
       claimData kindAt kinds bounded canonical)
 
 end Law

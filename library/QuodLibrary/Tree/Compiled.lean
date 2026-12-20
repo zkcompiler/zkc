@@ -61,19 +61,6 @@ def digestOfValue (width : Nat) (value : El I.carrier (digestType width)) : Dige
 def readDigests (width : Nat) (values : List (Val I.carrier)) : Option (List (Digest width)) :=
   values.mapM fun value => (decode I.carrier (digestType width) value).map (digestOfValue I width)
 
-/-- Digests in their universal form. -/
-def writeDigests (width : Nat) (digests : List (Digest width)) : List (Val I.carrier) :=
-  digests.map fun digest => encode I.carrier _ (digestValue I width digest)
-
-theorem readDigests_writeDigests (width : Nat) (digests : List (Digest width)) :
-    readDigests I width (writeDigests I width digests) = some digests := by
-  induction digests with
-  | nil => rfl
-  | cons digest rest held =>
-    simp only [readDigests, writeDigests, List.map_cons, List.mapM_cons] at held ⊢
-    rw [held]
-    simp [digestOfValue, digestValue]
-
 /-- The bytes of an item: its format at the profile. -/
 def itemBytes (profile : Nat) (item : GroundTy) (value : El I.carrier item) : ByteArray :=
   ⟨(writeValue I.formats profile item value).toArray⟩

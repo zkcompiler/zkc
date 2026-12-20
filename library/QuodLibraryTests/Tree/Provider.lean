@@ -66,10 +66,10 @@ the compiled hearing ends on the commitment of the root, the position and the ch
 openings with the same handles and openings; at a receipt that names a handle by the count after
 the handles made, the hearing of wire messages rejects there, since what the hearing gives names
 a handle that was not made, and a rejection asks nothing of the compiled hearing. From a law
-alone, which gives the comparison that the entry takes, the entry at the view and the route of
-the law's reading chain the game of soundness of the verifier in hand to the committed game of
-the tree provider at chunks and tagged claims (`providerRoute`); so does the law at the stage,
-and with the transfer of the tree provider and the bound of its game, the law at the stage and
+that the reader's verifier obeys, which gives the comparison that the entry takes, the entry at
+the view carries the game of soundness of the verifier in hand to the non-interactive game over
+the hearing of wire messages at tagged claims (`providerEntry`);
+with the transfer of the tree provider and the bound of its game, the law at the stage and
 the author's evidence at the ideal game give the deployed route. The law compares acceptance, so
 it asks nothing of whether the verifier can stop, a stop being no acceptance; a hearer that
 stops is in `QuodLibraryTests.Tree.Stops`. A run of the verifier in hand, evaluated, rejects a proof that reads as no chunks
@@ -730,50 +730,31 @@ noncomputable def lawLine : Line (List UInt8 × El L.carrier stated) (List UInt8
       decision pair .nat 2)
     0 [] stated) (taggedLine_injective L _ 0 [] stated stated_written)
 
-/-- The verdict of code after the hearing under the reader's receipt. -/
-def lawVerdict : Resolved :=
-  verdictUnder pairCode joint stage
-    (decidingUnder pairCode joint stage decision (answersOf pairCode joint 1 2 pair .nat 2) 1 2) 1 2
-
 /-- **The law at the verifier that the reader gives.** -/
 noncomputable def lawInstance : ProviderCodeLaw lawTable lawProvider lawBack lawMost 0
     hearer decision
     (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-    lawVerdict inHand [] stated lawLine :=
+    inHand [] stated lawLine :=
   treeCodeLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode
-    rfl [] 0 1 2 stage hearer decision pair .nat 2 (by decide) (by decide) inHand inHand_some
+    rfl [] 0 1 2 stage hearer decision pair .nat 2 (by decide) inHand inHand_some
     (by decide +kernel) [] rfl _ rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
     lawLine rfl hearerKinds hearer_kinds hearer_handlesAtMost unwritten_canonical nat_readsBack
 
--- The chain at the tree, from the law alone: the entry at the view of the two services into the
--- non-interactive game over the hearing of wire messages at tagged claims, and the route of the
--- law's reading from it to the committed game of the tree provider at chunks.
+-- The entry at the tree, from the law that the reader's verifier obeys: the game of soundness
+-- of the verifier in hand routes to the non-interactive game over the hearing of wire messages
+-- at tagged claims, at the view of the two services.
 noncomputable example (ratio : ENNReal) (within : SlotsWithin lawTable ratio)
-    (relation : Resolved)
-    (witness : GroundTy)
-    (law : ProviderCodeLaw lawTable lawProvider lawBack lawMost 0 hearer decision
-      (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-      lawVerdict inHand [] stated lawLine) :
+    (relation : Resolved) (witness : GroundTy) :
     Route (lawTable.model.sound inHand relation [] stated .bytes witness)
-      [(treeProvider lawTable.library.interpretation 0 1).committed lawMost
-        (taggedNames lawTable 0 hearer decision [] stated) (lineSlots lawTable ratio within)
-        (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)]
+      [lawProvider.nonInteractiveOver lawMost (taggedNames lawTable 0 hearer decision [] stated)
+        (taggedWire lawTable lawProvider lawBack 0
+          (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2) []
+          stated) lawLine
+        (lineSlots lawTable ratio within) (Asked 1 →ₒ Digest 1).randomOracle ∅
+        [(treeHashed, fun _ => true)]
         (taggedValid lawTable.library.interpretation relation [] stated witness)] :=
-  providerRoute lawTableValid law treeHashed (by decide) ratio within relation
-    witness
-
--- The same chain at the law that the reader's verifier obeys.
-noncomputable example (ratio : ENNReal) (within : SlotsWithin lawTable ratio)
-    (relation : Resolved)
-    (witness : GroundTy) :
-    Route (lawTable.model.sound inHand relation [] stated .bytes witness)
-      [(treeProvider lawTable.library.interpretation 0 1).committed lawMost
-        (taggedNames lawTable 0 hearer decision [] stated) (lineSlots lawTable ratio within)
-        (Asked 1 →ₒ Digest 1).randomOracle ∅ [(treeHashed, fun _ => true)]
-        (taggedValid lawTable.library.interpretation relation [] stated witness)] :=
-  providerRoute lawTableValid lawInstance treeHashed (by decide) ratio within relation
-    witness
+  providerEntry lawTableValid lawInstance treeHashed (by decide) ratio within relation witness
 
 /-- A chunk of a value at a type, where the value reads at it. -/
 def chunkOf (type : GroundTy) (value : Val L.carrier) : List UInt8 :=
@@ -798,7 +779,7 @@ def rootCoinOpenings : Path (List UInt8) (CoinTypeOf joint) (CoinOf L) :=
 example :
     (match (wireHearing lawTable lawProvider lawBack 0
         (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-        lawVerdict [] (stage.claim.eval [] [] []) ()).advance rootCoinOpenings with
+        [] (stage.claim.eval [] [] []) ()).advance rootCoinOpenings with
       | some (.done _) => true
       | _ => false) = true := by
   decide +kernel
@@ -827,7 +808,7 @@ def handleBytes (handle : (_ : OracleLabel) × Digest 1) : OracleLabel × List N
 example :
     (match (wireHearing lawTable lawProvider lawBack 0
         (hearingUnder pairCode joint stage hearer (receiptOf pairCode joint 1 2 pair) 1 2)
-        lawVerdict [] stated ()).advance rootCoinOpenings,
+        [] stated ()).advance rootCoinOpenings,
       (compiledHearing lawTable lawProvider lawMost 0 hearer decision [] stated ()).advance
         compiledPath with
       | some (.done wired), some (.done compiled) =>
@@ -872,7 +853,7 @@ def nextReceipt : ResolvedPackage :=
 -- of the compiled hearing.
 example :
     (match (wireHearing lawTable lawProvider lawBack 0
-        (hearingUnder pairCode joint stage hearer nextReceipt 1 2) lawVerdict []
+        (hearingUnder pairCode joint stage hearer nextReceipt 1 2) []
         (stage.claim.eval [] [] []) ()).advance rootCoinOpenings with
       | some .reject => true
       | _ => false) = true := by

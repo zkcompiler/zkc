@@ -2,7 +2,7 @@ module
 
 public import QuodLibraryTests.Provider.Hearing
 public import QuodLibraryTests.Provider.Line
-public import QuodLibraryTests.Provider.Verdict
+public import QuodLibraryTests.Provider.Deciding
 public import QuodLibrary.Provider.InHand
 
 /-!
@@ -80,7 +80,7 @@ theorem inHand_accepts (submitted : ElAll L.carrier [.bytes, stated, .bytes])
             | none => pure false
             | some read =>
               (accepts <$> Execution.run lawTable.model.services
-                (meaning L Verdict.deciding [] [encode L.carrier stated submitted.2.1, read.2] >>=
+                (meaning L Deciding.deciding [] [encode L.carrier stated submitted.2.1, read.2] >>=
                   fun decided =>
                     (checkedAfter stage.output pairCode.com pairCode.opening pairCode.statics 1
                       2 decided).run L
@@ -103,9 +103,6 @@ theorem inHand_accepts (submitted : ElAll L.carrier [.bytes, stated, .bytes])
     · dsimp only
       congr 4
 
-/-- The test's hearer is checked. -/
-theorem hearer_checked : hearer.checked joint = true := by decide +kernel
-
 /-- The test's hearer makes no handle itself. -/
 theorem hearer_plain : hearer.makesNoHandle = true := by decide +kernel
 
@@ -116,7 +113,7 @@ theorem heard_named (claim : El L.carrier stated) :
       (more := pairShare.more) (handles := 1) (openings := 2) pair.key
       (meaning L hearer [] [encode L.carrier stated claim])), Named heard :=
   pairShare.inHand_named [] 0 1 2 stage hearer QuodLibraryTests.Tree.Provider.decision .nat 2
-    inHand inHand_some inHand_checked hearer_checked hearer_plain [] rfl stated rfl claim
+    inHand inHand_some inHand_checked hearer_plain [] rfl stated rfl claim
 
 /-- **The acceptance of the tree test's verifier in hand, on typed states**, at every tag,
 claim and proof and every pair of caches. -/
@@ -163,15 +160,15 @@ theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
     · rfl
 
 -- The hearing of wire messages of the test's hearing under the receipt, at the tree's provider
--- at any prover's side and any verdict, is the named hearing of the test's hearer over chunks,
+-- at any prover's side, is the named hearing of the test's hearer over chunks,
 -- read back at the share's readers: at every claim.
 example (prover : Hashed.Prover (Asked 1) (Digest 1) (List UInt8) OracleLabel (QueryPosition L)
       _ (CoinOf L))
-    (verdict : Resolved) (claim : El L.carrier stated) :
+    (claim : El L.carrier stated) :
     wireHearing lawTable
         ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)
         (QuodLibrary.Provider.heardBack L pairShare.comBack pairShare.openedBack
-          ⟨pair.key, [], []⟩) 0 under verdict [] stated claim =
+          ⟨pair.key, [], []⟩) 0 under [] stated claim =
       (hearingOfBy L (chunkReader L 0)
         (namedHearing pair.key (meaning L hearer [] [encode L.carrier stated claim])
           (heard_named claim))).map
@@ -179,7 +176,7 @@ example (prover : Hashed.Prover (Asked 1) (Digest 1) (List UInt8) OracleLabel (Q
           heard.val := by
   obtain ⟨handler, installed⟩ := receiptOf_installed L pairCode joint 1 2 pair
     (by decide +kernel)
-  exact pairShare.inHand_wire prover joint stage hearer verdict 0 1 2 Verdict.held [] rfl
+  exact pairShare.inHand_wire prover joint stage hearer 0 1 2 Deciding.held [] rfl
     installed stated claim (heard_named claim)
 
 -- Control: bytes that are no chunks are no acceptance, at every tag, claim and pair of caches.
@@ -210,7 +207,7 @@ example (values : List (Val L.carrier)) : meaning L inHand [3] values = exit .fa
 -- stage's decision under the answers at the state, and then the checks of the state.
 example (claim said : Val L.carrier)
     (state : El L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :
-    (meaning L Verdict.deciding [] [claim, .tuple [said, encode L.carrier _ state]] >>=
+    (meaning L Deciding.deciding [] [claim, .tuple [said, encode L.carrier _ state]] >>=
       fun decided =>
         (checkedAfter stage.output pairCode.com pairCode.opening pairCode.statics 1 2
           decided).run L
@@ -221,7 +218,7 @@ example (claim said : Val L.carrier)
         stateChecks pairShare.checks state >>= fun _ => pure out := by
   obtain ⟨handler, installed⟩ := answersOf_installed L pairCode joint 1 2 pair .nat 2
     (by decide +kernel)
-  exact pairShare.decided_checked joint stage _ 1 2 .nat 2 pairShaped Verdict.held [] rfl
+  exact pairShare.decided_checked joint stage _ 1 2 .nat 2 pairShaped Deciding.held [] rfl
     installed _ claim said state
 
 end

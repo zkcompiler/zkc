@@ -27,8 +27,7 @@ constructs: each loop is the rounds of its step over the list of its items
 At a share of a commitment (`CommitmentShare.checks`, `CommitmentShare.checkedAfter_run`) the
 typed check is the theory's check of what the commitment and the opening read as, each of its
 queries asked as the unit's operation, and the second slot is the meaning of the commitment's
-check, which is what the verifier in hand and the verdict after the hearing fill it with
-(`checkSlot`).
+check, which is what the verifier in hand fills it with (`checkSlot`).
 
 SKELETON: real. What the walk reads as in the theory is stated at a filled state
 (`CommitmentShare.stateChecks_asProcess` in `QuodLibrary.Provider.StateAsTheory`). The theory's
@@ -194,8 +193,7 @@ variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Se
   {C : Hashed.Checking A D (List UInt8) OracleLabel (QueryPosition a.library.interpretation)
     (AnswerOf a.library.interpretation) Payload} {label : OracleLabel}
 
-/-- The slot of the commitment's check, as the verifier in hand and the verdict after the
-hearing fill it: the second of two slots, with no leading natural, holds the meaning of the
+/-- The slot of the commitment's check, as the verifier in hand fills it: the second of two slots, with no leading natural, holds the meaning of the
 check. -/
 theorem checkSlot {v : Vocabulary} (I : Interpretation v) (own : List Nat)
     (first : Resolved × List Size) (check : Resolved) :
