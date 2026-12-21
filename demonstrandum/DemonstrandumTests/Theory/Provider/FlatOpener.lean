@@ -14,9 +14,12 @@ nothing, and at a commitment it says the vector as many times as the bound, what
 were asked. Its law holds (`flatOpener_opens`), and with it the law of the provider's prover
 (`flat_opens`), at two commitments of one label with queries at both names.
 
-Two controls of the opener's law. An opener that says the vector once, whatever the bound, does
-not say as many values as the bound (`once_fails`). An opener that says another vector says a
-value that does not pass the check (`other_fails`).
+Three controls of the opener's law, one of each field. An opener that says the vector once,
+whatever the bound, does not say as many values as the bound (`once_fails`). An opener that says
+another vector says a value that does not pass the check (`other_fails`). Where an opening names
+one position, an opener that opens the first position whatever was asked says as many values as
+the bound, each of which passes the check, and does not answer a query at the second position
+(`first_fails`).
 -/
 
 namespace DemonstrandumTests.Theory.Provider.FlatOpener
@@ -162,6 +165,47 @@ theorem other_fails : ¬otherOpener.Opens (flatChecking pairLayout) := fun opens
   have different : ¬(Id.run [false, false] = Id.run [true, false]) := by decide
   revert passed
   simp [flatVerify, pairLayout, itself, different]
+
+/-- A checking whose opening names one position: the position and the whole vector. The check
+is the flat one, of the vector; the opening claims the leaf at its own position and no other. -/
+abbrev placedChecking :
+    Checking (List Bool) (List Bool) (Nat × List Bool) Unit (fun _ => Fin 2) (fun _ => Bool)
+      (fun _ => Fin 2 → Bool) where
+  Leaf := Bool
+  index := fun _ position => position.val
+  reply := fun _ _ bit => bit
+  verify := fun label root plain => flatVerify pairLayout label root plain.2
+  claimed := fun plain position => if plain.1 = position then plain.2[position]? else none
+  read := fun _ leaves position => leaves position
+  extract := fun _ _ _ _ => false
+
+/-- An opener that opens the first position as many times as the bound, whatever was asked. -/
+abbrev firstOpener :
+    Opener (List Bool) (List Bool) (Nat × List Bool) Unit (fun _ => Fin 2 → Bool) where
+  Kept := fun _ => Unit
+  commit := (flatOpener pairLayout).commit
+  said := fun _ leaves _ most _ => List.replicate most (0, List.ofFn leaves)
+
+/-- It says as many values as the bound. -/
+example (leaves : Fin 2 → Bool) (most : Nat) (positions : List Nat) :
+    (firstOpener.said () leaves () most positions).length = most := List.length_replicate
+
+/-- Each value that it says passes the check, at every function of the hash. -/
+example (answers : QueryImpl (List Bool →ₒ List Bool) Id) (leaves : Fin 2 → Bool) (most : Nat)
+    (positions : List Nat) (plain : Nat × List Bool)
+    (member : plain ∈ firstOpener.said () leaves
+      (simulateQ answers (firstOpener.commit () leaves)).run.2 most positions) :
+    (simulateQ answers (placedChecking.verify ()
+      (simulateQ answers (firstOpener.commit () leaves)).run.1 plain).run).run = some ⟨⟩ := by
+  rw [List.eq_of_mem_replicate member]
+  simp [flatVerify, pairLayout]
+
+/-- It does not answer a query at the second position. -/
+theorem first_fails : ¬firstOpener.Opens placedChecking := fun opens => by
+  have answered := opens.answers itself () ![true, false] 1 [1] (1 : Fin 2)
+    (List.mem_singleton.mpr rfl) (Nat.le_refl 1)
+  revert answered
+  simp [Checking.leafOpened]
 
 end
 
