@@ -48,6 +48,7 @@ import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
 import Demonstrandum.Theory.Provider.TreeBound
 import Demonstrandum.Theory.Provider.Hashed
+import Demonstrandum.Theory.Provider.Opener
 import Demonstrandum.Theory.Provider.HashedBound
 import Demonstrandum.Theory.Provider.HashedKept
 import Demonstrandum.Theory.Provider.TreePaths
