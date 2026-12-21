@@ -11,8 +11,8 @@ The law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`) compares t
 hand, run at a table of two services, with the compiled interaction of the theory's provider
 over the hearing of wire messages. This module proves that comparison, at a share of a
 commitment at a kind of fixed vectors and the commitment's provider at any prover's side
-(`CommitmentShare.reads`): the verifier accepts at most as often as the compiled interaction is
-accepted. Its premises are among those of the law.
+(`CommitmentShare.reads`): the verifier accepts exactly as often as the compiled interaction
+is accepted. Its premises are among those of the law.
 
 Both sides replay one hearing, the named hearing of the stage's hearer
 (`CommitmentShare.inHand_reads`), so the comparison is at one value of it, a transcript with a
@@ -28,14 +28,20 @@ from the table of the openings made at the names of the handles made, returns th
 A query at the kind asks at a name and a position that is a natural below the length; the
 typed lookup answers it only at a name below the state's count (`stateAnswer_lt`), where the
 table's answer at the name is the lookup's (`CommitmentShare.table_answer`). Any other operation,
-and any end, returns no value on the code's side.
+and any end, returns no value on the code's side. And where that decision ends, the decision
+of the theory fails (`CommitmentShare.decision_table_ends`): an end of the process is a failure
+of the decision read, and where the typed lookup finds nothing the table has nothing either,
+at a name that the state counts by the same law and at any other because the table holds no
+row there. So the two decisions return one value or neither returns.
 
 **At one value**: the decision under the answers asks nothing outward, so it is a value or an
-end. Where it ends, the code accepts nowhere. Where it returns, both sides are the theory's
-loop of verifications at the hash's random function from one cache, accepted where the loop
-passes: the code by the walk as the theory's loop (`CommitmentShare.stateChecks_asProcess`) and
-the hash's port (`CommitmentShare.run_asking`), the theory by the decision's value. The two are
-then equal.
+end. Where it ends, the code accepts nowhere, and the theory's verdict, which runs its loop of
+verifications and then the decision that fails, accepts nowhere either. Where it returns, both
+sides are the theory's loop of verifications at the hash's random function from one cache,
+accepted where the loop passes: the code by the walk as the theory's loop
+(`CommitmentShare.stateChecks_asProcess`) and the hash's port (`CommitmentShare.run_asking`),
+the theory by the decision's value. The code decides and then checks, the theory checks and
+then decides; acceptance is the same event.
 
 **The law from its reading** (`CommitmentShare.lawOfReading`): with the comparison in hand, the
 law of a provider's code at a share is its positional reading and nothing more.
@@ -83,6 +89,14 @@ theorem decideWith_query_bind {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
   simp only [Option.elimM, map_bind]
   refine bind_congr fun outcome => ?_
   cases outcome <;> simp
+
+/-- A failure, decided with any handler, is a failure. -/
+theorem decideWith_failure {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
+    {into : OracleSpec.{0, 0} κ} {α : Type}
+    (handler : QueryImpl asks (OptionT (OracleComp into))) :
+    decideWith handler (failure : OptionT (OracleComp asks) α) = failure := by
+  apply OptionT.ext
+  simp [decideWith]
 
 /-- The typed lookup answers only at a name below the count of a filled state, which holds
 openings at no other name. -/
@@ -219,6 +233,128 @@ theorem CommitmentShare.decision_table {kind : KindDecl} {item : Ty} {length : N
         rw [passed] at answered
         exact absurd answered (OracleComp.liftM_ne_pure _ _)
 
+/-- **Where the stage's decision with its queries answered from a filled state ends, the
+theory's decision fails**: the decision read as one that asks at names (`decidingOf`), with
+each query answered from the theory's table of the openings made, at the names of the handles
+made (`answerFrom`). An end of the process is a failure of the decision read; at a query of the
+kind where the lookup finds nothing, the table has nothing at that name and position, whether
+the state counts the name or not; and the decision under the answers asks nothing outward where
+it ends. With `CommitmentShare.decision_table`, the two decisions end or return together. -/
+theorem CommitmentShare.decision_table_ends {kind : KindDecl} {item : Ty} {length : Nat}
+    (share : CommitmentShare a code C ⟨kind.key, [], []⟩)
+    (shape : VectorShape kind item length) (declared : v.kind? kind.key = some kind)
+    (itemIs : item.eval [] [] [] = share.itemG) {handles openings : Nat}
+    (state : El a.library.interpretation.carrier
+      (stateG share.comG share.itemG share.more handles openings))
+    (filled : Filled state) {α : Type} (process : Process a.library.interpretation α) :
+    ∀ which : Ending, simulateQ (answersAt kind.key state) process = exit which →
+      decideWith (answerFrom (hash := A →ₒ D)
+          (C.table (share.madeHandles state filled) (share.madeOpened state filled)))
+        (decidingOf a.library.interpretation process) = failure := by
+  induction process using OracleComp.inductionOn with
+  | pure value =>
+    intro which ended
+    rw [simulateQ_pure] at ended
+    exact absurd ended.symm (exit_ne_pure _ _)
+  | query_bind node next ih =>
+    intro which ended
+    have stepped : answersAt kind.key state node >>= (fun reply =>
+        simulateQ (answersAt kind.key state) (next reply)) = exit which := by
+      rw [simulateQ_query_bind] at ended
+      exact ended
+    cases node with
+    | inr other =>
+      have node : decidingOf a.library.interpretation
+          (liftM ((signature a.library.interpretation).query (.inr other)) >>= next) =
+          failure := rfl
+      rw [node, decideWith_failure]
+    | inl operation =>
+      by_cases asks : operation.declaration.key = .ofKind kind.key .query
+      · obtain ⟨name, asked, position, below, written, found, -⟩ :=
+          vectorQuery_asked shape declared operation asks
+        obtain ⟨noNaturals, noTypes⟩ := vectorNode_plain shape declared operation asks
+        have plain : operation.label kind.key = ⟨kind.key, [], []⟩ := by
+          rw [Operation.label, noNaturals, noTypes]
+        have node : decidingOf a.library.interpretation
+            (liftM ((signature a.library.interpretation).query (.inl operation)) >>= next) =
+            decidingAt a.library.interpretation operation fun reply =>
+              decidingOf a.library.interpretation (next reply) := rfl
+        obtain ⟨request, same, asksFor, decided⟩ := decidingAt_query a.library.interpretation
+          operation (fun reply => decidingOf a.library.interpretation (next reply)) asks
+        obtain rfl : request = ⟨operation.label kind.key, name, position⟩ :=
+          Option.some.inj (asksFor.symm.trans found)
+        rw [node, decided]
+        have shown : answersAt kind.key state (.inl operation) =
+            match stateAnswer state name asked with
+            | none => exit .reject
+            | some answer => orEnd (inScope (decode a.library.interpretation.carrier
+                operation.reply (encode a.library.interpretation.carrier share.itemG answer))) := by
+          simp only [answersAt, asks, ↓reduceIte, found, written, askedOf]
+          cases stateAnswer state name asked <;> rfl
+        rw [shown] at stepped
+        clear shown node decided asksFor found
+        generalize operation.label kind.key = asking at position written same plain ⊢
+        subst plain
+        cases looked : stateAnswer state name asked with
+        | none =>
+          have tabled : C.table (share.madeHandles state filled)
+              (share.madeOpened state filled) ⟨kind.key, [], []⟩ name position = none := by
+            unfold Hashed.Checking.table
+            by_cases counts : name < natOf (firstOf (itemsOf state))
+            · rw [share.index_law, vectorIndex_of_nat position written
+                (by rw [(shape.types declared).2]; exact below)]
+              rw [share.table_answer state filled ⟨name, counts⟩ asked, looked, Option.map_none,
+                Option.map_none]
+            · have unmade : ((share.madeHandles state filled).zip
+                  (share.madeOpened state filled))[name]? = none := by
+                apply List.getElem?_eq_none
+                simp only [CommitmentShare.madeHandles, CommitmentShare.madeOpened,
+                  List.length_zip, List.length_ofFn, Nat.min_self]
+                omega
+              rw [unmade, Option.bind_none, Option.map_none]
+          rw [decideWith_query_bind]
+          simp only [answerFrom, tabled]
+          apply OptionT.ext
+          simp
+        | some answer =>
+          rw [looked] at stepped
+          dsimp only at stepped
+          obtain ⟨typed, reads, -⟩ := vectorQuery_reads shape declared itemIs operation asks answer
+          rw [reads] at stepped
+          replace stepped : simulateQ (answersAt kind.key state) (next typed) = exit which :=
+            (pure_bind typed _).symm.trans stepped
+          have counts := stateAnswer_lt state filled looked
+          have tabled : C.table (share.madeHandles state filled)
+              (share.madeOpened state filled) ⟨kind.key, [], []⟩ name position =
+              some (cast (congrArg (El a.library.interpretation.carrier) share.answerIs.symm)
+                answer) := by
+            unfold Hashed.Checking.table
+            rw [share.index_law, vectorIndex_of_nat position written
+              (by rw [(shape.types declared).2]; exact below)]
+            rw [share.table_answer state filled ⟨name, counts⟩ asked, looked, Option.map_some,
+              Option.map_some, share.reply_law]
+          rw [decideWith_query_bind]
+          simp only [answerFrom, tabled, pure_bind, cast_cast]
+          have back : ∀ (type : GroundTy) (toType : share.itemG = type)
+              (read : El a.library.interpretation.carrier type),
+              decode a.library.interpretation.carrier type
+                (encode a.library.interpretation.carrier share.itemG answer) = some read →
+              cast (congrArg (El a.library.interpretation.carrier) toType) answer = read := by
+            rintro _ rfl read reads
+            exact Option.some.inj ((decode_encode _ _ answer).symm.trans reads)
+          have typedIs := back operation.reply (share.answerIs.symm.trans same.symm) typed reads
+          subst typedIs
+          exact ih _ which stepped
+      · have passed : answersAt kind.key state (.inl operation) =
+            perform operation := by
+          simp only [answersAt, asks, ↓reduceIte]
+          rfl
+        rw [passed] at stepped
+        have bounded : Effects.Only [] (perform operation >>= fun reply =>
+            simulateQ (answersAt kind.key state) (next reply)) :=
+          stepped ▸ Effects.Only.exit
+        exact absurd bounded.1 List.not_mem_nil
+
 end Decision
 
 /-! ## The comparison -/
@@ -234,10 +370,10 @@ variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [Decidable
 
 /-- **The comparison at one value of the named hearing**: at a transcript with a filled state
 and any caches, the stage's decision with its queries answered from the state and then the walk
-of the state's checks, run at the table's services, accept at most as often as the compiled
+of the state's checks, run at the table's services, accept exactly as often as the compiled
 verdict of the theory's provider at the value read back, run at the hash from the same cache.
 It takes that the decision with its queries answered asks nothing outward. Where that decision
-ends, the code accepts nowhere; where it returns, both sides are the theory's loop of
+ends, neither side accepts anywhere; where it returns, both sides are the theory's loop of
 verifications at the hash's random function, accepted where the loop passes. -/
 theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
@@ -263,19 +399,22 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
             (meaning a.model.interpretation decision naturals
               [encode a.model.interpretation.carrier claim stated, heard.1]) >>=
           fun out => stateChecks share.checks heard.2.val >>= fun _ => pure out)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
       Pr{let accepted ← (((C.provider prover).verdict most
         (taggedNames a profile hearer decision naturals claim) (A →ₒ D).randomOracle
         (fun _ => False) hashCache (tag, stated) []
         (readBack share.readCom share.readOpened ⟨kind.key, [], []⟩ heard) ()).run'
         hashCache)}[accepted = true] := by
   obtain ⟨outcome, decidedAs⟩ := Effects.orEnd_of_only quiet
+  have lengths : (share.madeOpened heard.2.val heard.2.property).length =
+      (share.madeHandles heard.2.val heard.2.property).length := by
+    simp only [CommitmentShare.madeHandles, CommitmentShare.madeOpened, List.length_ofFn]
   change Pr{let accepted ← ((accepts <$> Execution.run a.model.services
         (simulateQ (answersAt kind.key heard.2.val)
             (meaning a.library.interpretation decision naturals
               [encode a.library.interpretation.carrier claim stated, heard.1]) >>=
           fun out => stateChecks share.checks heard.2.val >>= fun _ => pure out)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤ _
+        (a.state lineCache hashCache))}[accepted = true] = _
   rw [decidedAs]
   cases outcome with
   | error which =>
@@ -291,8 +430,36 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
             (pure out : Process a.model.interpretation _)) = exit which := exit_bind _ _
       rw [left, Execution.run_exit]
       cases which <;> rfl
-    refine le_of_eq_of_le (congrArg (fun run : ProbComp Bool =>
-      Pr{let accepted ← run}[accepted = true]) ended) ?_
+    have failed := share.decision_table_ends shape declared itemIs heard.2.val heard.2.property _
+      which decidedAs
+    have theory : ((C.provider prover).compile most
+          (taggedNames a profile hearer decision naturals claim)).decision (tag, stated)
+          (readBack share.readCom share.readOpened ⟨kind.key, [], []⟩ heard) =
+        ((share.madeHandles heard.2.val heard.2.property).zip
+            (share.madeOpened heard.2.val heard.2.property)).forM
+          (fun entry => entry.2.forM (C.verify entry.1.1 entry.1.2)) >>= fun _ => failure := by
+      simp only [Provider.compile, Hashed.Checking.provider, share.readBack_made, lengths,
+        ↓reduceIte, bind_assoc, pure_bind]
+      refine bind_congr fun _ => ?_
+      rw [Hashed.Checking.table_within]
+      exact failed
+    generalize ((share.madeHandles heard.2.val heard.2.property).zip
+        (share.madeOpened heard.2.val heard.2.property)).forM
+      (fun entry => entry.2.forM (C.verify entry.1.1 entry.1.2)) = loop at theory
+    have right : ((C.provider prover).verdict most
+          (taggedNames a profile hearer decision naturals claim) (A →ₒ D).randomOracle
+          (fun _ => False) hashCache (tag, stated) []
+          (readBack share.readCom share.readOpened ⟨kind.key, [], []⟩ heard) ()).run'
+          hashCache =
+        (fun _ => false) <$> (simulateQ (A →ₒ D).randomOracle loop.run).run hashCache := by
+      simp only [Provider.verdict, theory, OptionT.run_bind, Option.elimM, simulateQ_bind,
+        StateT.run'_eq, StateT.run_bind, bind_assoc, map_eq_bind_pure_comp, Function.comp_def]
+      refine bind_congr fun answer => ?_
+      rcases answer with ⟨_ | _, _⟩ <;> simp
+    refine (congrArg (fun run : ProbComp Bool => Pr{let accepted ← run}[accepted = true])
+      ended).trans ?_
+    refine Eq.trans ?_ (congrArg (fun run : ProbComp Bool =>
+      Pr{let accepted ← run}[accepted = true]) right).symm
     simp
   | ok out =>
     have decided := share.decision_table shape declared itemIs heard.2.val heard.2.property _
@@ -303,9 +470,6 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
         ((share.madeHandles heard.2.val heard.2.property).zip
             (share.madeOpened heard.2.val heard.2.property)).forM
           (fun entry => entry.2.forM (C.verify entry.1.1 entry.1.2)) >>= fun _ => pure out := by
-      have lengths : (share.madeOpened heard.2.val heard.2.property).length =
-          (share.madeHandles heard.2.val heard.2.property).length := by
-        simp only [CommitmentShare.madeHandles, CommitmentShare.madeOpened, List.length_ofFn]
       simp only [Provider.compile, Hashed.Checking.provider, share.readBack_made, lengths,
         ↓reduceIte, bind_assoc, pure_bind]
       refine bind_congr fun _ => ?_
@@ -361,13 +525,13 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
         rfl
       · rw [pure_bind]
         rfl
-    exact le_of_eq ((congrArg (fun run : ProbComp Bool =>
+    exact (congrArg (fun run : ProbComp Bool =>
       Pr{let accepted ← run}[accepted = true]) left).trans (congrArg (fun run : ProbComp Bool =>
-      Pr{let accepted ← run}[accepted = true]) right.symm))
+      Pr{let accepted ← run}[accepted = true]) right.symm)
 
 /-- **The comparison of the law of a provider's code**, at a share of a commitment at a kind of
 fixed vectors and the commitment's provider at any prover's side: at every proof and every pair
-of caches, the verifier in hand, run at the table's services, accepts at most as often as the
+of caches, the verifier in hand, run at the table's services, accepts exactly as often as the
 compiled interaction over the hearing of wire messages is accepted, at any count of openings
 for a label. Both sides replay the named hearing (`CommitmentShare.inHand_reads`), which names
 only handles that its state counts (`CommitmentShare.inHand_named`), and at each value of it the
@@ -406,7 +570,7 @@ theorem CommitmentShare.reads {kind : KindDecl}
     (hashCache : (A →ₒ D).QueryCache) :
     Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
       Pr{let accepted ← ((C.provider prover).wireAccepts most
         (taggedNames a profile hearer decision naturals claim)
         (taggedWire a (C.provider prover)

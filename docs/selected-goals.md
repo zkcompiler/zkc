@@ -280,8 +280,8 @@ committed game with no loss. The entry of a verifier whose run accepts at most a
 as a compiled interaction replayed on the line of wire messages is accepted, at a table of the
 line's hash and a commitment's hash, is proved, and so is the law of the provider's code
 (`QuodLibrary.Provider.providerCodeLaw`), which gives the reading of its hearing of wire
-messages and the comparison of its verifier that the entry takes, once for every commitment
-that supplies its share; the binary hash tree's share is proved. Over that law alone, the game
+messages and the equation of its verifier's acceptance with the compiled interaction's, one
+direction of which the entry takes, once for every commitment that supplies its share; the binary hash tree's share is proved. Over that law alone, the game
 of soundness of the verifier that the tree's reader gives enters the non-interactive game over
 the hearing of wire messages (`QuodLibrary.Provider.providerEntry`), which the transfer of the
 tree provider at chunks carries through the committed game to its ideal game and its own game

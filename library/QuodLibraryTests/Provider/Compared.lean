@@ -10,7 +10,7 @@ The instance of `QuodLibrary.Provider.CommitmentShare.reads` at the table of the
 the tree's hash (`lawTable`), at the tree's share at the pair and at the verifier in hand of the
 tree's test: at every proof, every pair of caches, every line that writes the tagged cell at the
 root of the verifier in hand, any count of openings for a label and any prover's side, the
-verifier in hand accepts at most as often as the compiled interaction of the tree's provider
+verifier in hand accepts exactly as often as the compiled interaction of the tree's provider
 over the hearing of wire messages is accepted. Its premises are met there by what the tests
 before it give: the table is valid and supplies the line's unit, the pair is a kind of fixed
 vectors, the verifier in hand and the test's hearer are checked, the hearer makes no handle,
@@ -44,7 +44,7 @@ public section
 attribute [local instance] lawCoins
 
 -- The comparison at the tree's share and the verifier in hand of the tree's test: the verifier
--- accepts at most as often as the compiled interaction of the tree's provider, at any prover's
+-- accepts exactly as often as the compiled interaction of the tree's provider, at any prover's
 -- side, over the hearing of wire messages.
 noncomputable example
     (prover : Hashed.Prover (Asked 1) (Digest 1) (List UInt8) OracleLabel
@@ -59,7 +59,7 @@ noncomputable example
     (hashCache : (Asked 1 →ₒ Digest 1).QueryCache) :
     Pr{let accepted ← ((accepts <$> lawTable.model.runs inHand []
         (encodeAll L.carrier _ submitted)).run' (lawTable.state lineCache hashCache))}[
-          accepted = true] ≤
+          accepted = true] =
       Pr{let accepted ← (((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider
           prover).wireAccepts most
         (taggedNames lawTable 0 hearer QuodLibraryTests.Tree.Provider.decision [] stated)

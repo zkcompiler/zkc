@@ -70,10 +70,10 @@ therefore replay one hearing, the named one, and differ in what follows a value 
 
 **The comparison from the comparison at each value** (`CommitmentShare.inHand_reads`): both
 sides of the law's comparison parse the proof's bytes as the same chunks and replay the named
-hearing at the same cells of the line, so the verifier accepts at most as often as the compiled
+hearing at the same cells of the line, so the verifier accepts exactly as often as the compiled
 interaction is accepted where, at every value of the named hearing and every cache of the line
 that the replay may leave, the stage's decision with its queries answered from the state and
-then the walk of the state's checks accept at most as often as the compiled verdict at the
+then the walk of the state's checks accept exactly as often as the compiled verdict at the
 value read back. That comparison at a value is `CommitmentShare.compared` in
 `QuodLibrary.Provider.Compared`.
 
@@ -649,10 +649,10 @@ prover's side. Both sides parse the proof's bytes as the same chunks and replay 
 named hearing of the stage's hearer over chunks, at the same cells of the line with the same
 draw: the verifier by its acceptance on typed states (`CommitmentShare.inHand_accepts`), the
 compiled interaction over the hearing of wire messages by that hearing as the named one read
-back (`CommitmentShare.inHand_wire`). So the verifier accepts at most as often as the compiled
+back (`CommitmentShare.inHand_wire`). So the verifier accepts exactly as often as the compiled
 interaction is accepted where, at every value of the named hearing and every cache of the line
 that the replay may leave, the stage's decision with its queries answered from the state and
-then the walk of the state's checks, run at the table's services, accept at most as often as
+then the walk of the state's checks, run at the table's services, accept exactly as often as
 the compiled verdict at the value read back, run at the hash from the same cache. -/
 theorem CommitmentShare.inHand_reads {kind : KindDecl}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
@@ -696,7 +696,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
               (meaning a.model.interpretation decision naturals
                 [encode a.model.interpretation.carrier claim submitted.2.1, read.val.1]) >>=
             fun out => stateChecks share.checks read.val.2.val >>= fun _ => pure out)).run'
-          (a.state lineAfter hashCache))}[accepted = true] ≤
+          (a.state lineAfter hashCache))}[accepted = true] =
         Pr{let accepted ← (((C.provider prover).verdict most
           (taggedNames a profile hearer decision naturals claim) (A →ₒ D).randomOracle
           (fun _ => False) hashCache (submitted.1.data.toList, submitted.2.1) []
@@ -704,7 +704,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
           hashCache)}[accepted = true]) :
     Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
       Pr{let accepted ← ((C.provider prover).wireAccepts most
         (taggedNames a profile hearer decision naturals claim)
         (taggedWire a (C.provider prover)
@@ -727,7 +727,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
   unfold Provider.wireAccepts taggedRead
   dsimp only
   cases chunkFrames.parse submitted.2.2.1.data.toList with
-  | none => exact le_refl _
+  | none => rfl
   | some heard =>
     dsimp only
     have wire := share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer
@@ -735,13 +735,18 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
       (counted.trans rfl) received claim submitted.2.1 named
     simp only [taggedWire, wire, replay_map]
     rw [writes]
-    refine le_of_le_of_eq ?_ (congrArg
+    refine Eq.trans ?_ (congrArg
       (fun run : ProbComp Bool => Pr{let accepted ← run}[accepted = true])
       (run'_map_bind _ _ _ _).symm)
-    refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_
-    rcases answer with ⟨_ | read, after⟩
-    · exact le_refl _
-    · exact pointwise read.2 after
+    refine le_antisymm
+      (prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_)
+      (prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_)
+    · rcases answer with ⟨_ | read, after⟩
+      · exact le_refl _
+      · exact (pointwise read.2 after).le
+    · rcases answer with ⟨_ | read, after⟩
+      · exact le_refl _
+      · exact (pointwise read.2 after).ge
 
 end Typed
 

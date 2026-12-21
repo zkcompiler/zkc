@@ -43,12 +43,14 @@ every claim, the hearing of wire messages reads the compiled hearing by position
 (`PositionalReading`). So the route of the reading carries the non-interactive game over the
 hearing of wire messages onto the committed game (`Provider.wireRoute`). And the run of the
 verifier in hand, on every tag, claim and proof and from every pair of caches of the line's
-hash and the provider's, accepts at most as often as the compiled interaction is accepted over
+hash and the provider's, accepts exactly as often as the compiled interaction is accepted over
 the hearing of wire messages at tagged claims, replayed on the line at the root of that
-verifier at what the proof reads as (`Provider.wireAccepts`): the comparison that the entry at
-two services takes (`ProviderTable.provider_entry_le`), at the drawing of the line's slots
-(`lineSlots`). The comparison observes acceptance: a run that stops or faults is no acceptance,
-so nothing is asked of whether the code can stop.
+verifier at what the proof reads as (`Provider.wireAccepts`), at the drawing of the line's
+slots (`lineSlots`). The entry at two services takes one direction of that equation
+(`ProviderTable.provider_entry_le`): the verifier accepts no more often. The other direction,
+that the verifier accepts whatever the compiled interaction accepts, is what a prover's side
+reads. The equation observes acceptance: a run that stops or faults is no acceptance, and the
+compiled interaction accepts nowhere such a run ends.
 
 **The entry** (`providerEntry`). From the game of soundness of the verifier in hand at a view
 of an installed assembly of the line's hash and the provider's, the entry at the two services
@@ -294,11 +296,11 @@ and at a line of tagged claims and chunks.
 * `reading`: the hearing of wire messages reads the compiled hearing by position and one to
   one, so that the route of the reading carries its non-interactive game onto the committed
   game (`Provider.wireRoute`);
-* `reads`: the comparison that the entry at two services takes
-  (`ProviderTable.provider_entry_le`), at the drawing of the line's slots: for every tag, claim
-  and proof and every pair of caches, the run of the verifier accepts at most as often as the
+* `reads`: the equation of acceptance, at the drawing of the line's slots: for every tag, claim
+  and proof and every pair of caches, the run of the verifier accepts exactly as often as the
   compiled interaction is accepted over the hearing of wire messages and the line, at the tag
-  and the claim with the chunks that the proof reads as (`taggedRead`). -/
+  and the claim with the chunks that the proof reads as (`taggedRead`). One direction is the
+  comparison that the entry at two services takes (`ProviderTable.provider_entry_le`). -/
 structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpretation type)]
     (most : OracleLabel → Nat) (profile : Nat)
     (hearer decision hearing verify : Resolved) (naturals : List Nat) (claim : GroundTy)
@@ -313,7 +315,7 @@ structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpreta
       (hashCache : (A →ₒ D).QueryCache),
     Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
       (encodeAll a.model.interpretation.carrier _ submitted)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
     Pr{let accepted ← (P.wireAccepts most
       (taggedNames a profile hearer decision naturals claim)
       (taggedWire a P back profile hearing naturals claim) line
@@ -420,7 +422,8 @@ noncomputable def providerEntry
     naturals claim .bytes witness P most (taggedNames a profile hearer decision naturals claim)
     (taggedWire a P back profile hearing naturals claim) line
     (taggedValid a.library.interpretation relation naturals claim witness)
-    (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl) (law.reads ratio within)
+    (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl)
+    fun submitted lineCache hashCache => (law.reads ratio within submitted lineCache hashCache).le
 
 end Route
 

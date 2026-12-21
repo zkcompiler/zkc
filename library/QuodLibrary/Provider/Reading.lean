@@ -9,7 +9,7 @@ import Demonstrandum.Semantics.Types.Instantiate
 # The positional reading of a provider's code, and its law
 
 The law of a provider's code (`ProviderCodeLaw`) has two parts: the hearing of wire messages
-reads the compiled hearing by position, and the verifier in hand accepts at most as often as
+reads the compiled hearing by position, and the verifier in hand accepts exactly as often as
 the compiled interaction (`CommitmentShare.reads`). This module proves the first and so the
 law (`providerCodeLaw`), for every commitment.
 
