@@ -28,6 +28,8 @@ import QuodLibrary.Provider.Store
 import QuodLibrary.Provider.Share
 import QuodLibrary.Provider.StateAsTheory
 import QuodLibrary.Provider.Deciding
+import QuodLibrary.Provider.Prover.Complete
+import QuodLibrary.Provider.Prover.Speaks
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry
@@ -39,7 +41,6 @@ import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Wrapper
 import QuodLibrary.Tree.Compiled
-import QuodLibrary.Tree.Complete
 import QuodLibrary.Tree.Datum
 import QuodLibrary.Tree.Prover.Datum
 import QuodLibrary.Tree.Goal
@@ -52,14 +53,15 @@ import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-One hole is open in the units: the law of the prover's code at the prover and the verifier that
-the tree's reader gives (`treeProverLaw`). The law of the provider's code at the verifier that
+One hole is open in the units: the law of acceptance of the prover's code at the prover and the
+verifier that the tree's reader gives (`treeProverLaw`), an instance of the law stated once for
+every commitment (`ProverAccepts`). The law of the provider's code at the verifier that
 the reader gives over a commitment's code is proved once for every commitment
 (`providerCodeLaw`), and rests on no hole; neither do the tree's share (`treeShare`) and the
-law at the tree (`treeCodeLaw`). The goal of completeness at the tree provider with no
-error, at the game (`tree_never`) and at a scheme (`treeComplete`), takes a law of the prover's
-code as a hypothesis and rests on no hole, nor does what an outcome of the honest run leaves
-(`tree_outcome`). No goal reads what the law says of the new cells of the line. The
+law at the tree (`treeCodeLaw`). The goal of completeness at the provider of a commitment over
+a hash with no error, at the game (`proverNever`) and at a scheme (`hashedComplete`), takes a
+law of acceptance as a hypothesis and rests on no hole, nor does what an outcome of the honest
+run gives (`proverOutcome`). The
 entry of the provider's verifier (`providerEntry`) and the goal of a scheme deployed at the tree
 provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole: the bound of
 the tree provider's game, which the goal reads, is proved; the transfer of the tree provider
@@ -68,8 +70,8 @@ the tree provider's game, which the goal reads, is proved; the transfer of the t
 scheme's generated verifier at the tree provider is the verifier in hand
 (`generated_providerInHand`) rests on none, nor that its generated prover is the prover in hand
 (`generated_proverInHand`), nor that the compiled interaction draws the coins of
-the hearing at leaf payloads, every one at every seed where the line's slots permit the hearing
-(`treeCompiled_permits`, `treeCompiled_drawn`). The goal of a
+the hearing at payloads, every one at every seed where the line's slots permit the hearing
+(`hashedCompiled_permits`, `hashedCompiled_drawn`). The goal of a
 scheme deployed over the line (`goal_of_line`)
 is the deployed route at the trivial provider, and rests on no hole, and neither does the goal of
 completeness of a scheme deployed over the line
@@ -85,8 +87,8 @@ info: [QuodLibrary.Tree.treeProverLaw]
 with every declaration of the libraries that it is stated over. -/
 
 /--
-info: QuodLibrary.Tree.treeProverLaw: 1143761590,
-  stated over 2271 declarations: 13064320757280560174
+info: QuodLibrary.Tree.treeProverLaw: 2334608132,
+  stated over 2272 declarations: 9692289287090767672
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Tree.treeProverLaw

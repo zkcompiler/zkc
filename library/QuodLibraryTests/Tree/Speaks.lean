@@ -80,8 +80,8 @@ def unanswered : QueryImpl (signature I) Option := ⟨fun _ => none⟩
 
 /-- The program of a speaking group at the wire at names, at a vector for its witness. -/
 noncomputable def programOf (speaker : Resolved) (vector : List Nat) :
-    LeafSpeaking I 0 (Val I.carrier) :=
-  namesSpeaking I 0 3 vectorLabel
+    PayloadSpeaking I (TreePayload I 0) (Val I.carrier) :=
+  namesSpeaking I 0 vectorLabel (vectorLeaves I 0 3 vectorLabel)
     (meaning I speaker [] [.tuple [], .sequence (vector.map Val.nat).toArray])
 
 /-- Whether the compiled prover of a speaking group's program, with the primitive answering as
@@ -367,7 +367,7 @@ def stageRoot : ByteArray :=
 the line at the root of the verifier in hand, the empty tag and the claim, under the fixed
 functions at an offset. -/
 noncomputable def lawCoin (offset : Nat) : Nat :=
-  (treeChoose I 0 1 (slotDraw (Fin 1 → Fin 256) 1 (slotCoin I 1))
+  (lineChoose I (digestChunk I 0 1) (slotDraw (Fin 1 → Fin 256) 1 (slotCoin I 1))
     (fun chunks => fixedSeed offset (taggedLine I stageRoot 0 [] claimAt (([], ()), chunks)))
     (fun _ => chooseAt 0 (Message := Heard (List UInt8) OracleLabel fun _ => Digest 1) [])
     [.heard (.oracle vectorLabel (digestOf 139))] positionCoin : Fin 3).val

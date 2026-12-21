@@ -10,9 +10,9 @@ A coin below three is the residue of the slot's byte, so no seed misses it. At o
 run at the offset 3 accepts; the prover asks the one cell of the line, and the verifier asks no
 cell that the prover did not. From a cache that holds that cell already, the same run asks no
 new cell: its seed is the earlier one. The runs at two blocks are in
-`QuodLibraryTests.Tree.CellsBlocks`. These are what the law of the prover's code says of the
-cells that an honest run leaves (`QuodLibrary.Tree.TreeProverLaw`): its new cells are at most
-one a block, each asked by the prover. -/
+`QuodLibraryTests.Tree.CellsBlocks`. The new cells of an honest run are at most one a block,
+each asked by the prover. No law of the library states where a run draws each seed; these runs
+show it. -/
 
 namespace QuodLibraryTests.Tree.Cells
 

@@ -2,7 +2,7 @@ module
 
 public import QuodLibraryTests.Tree.Provider
 public import QuodLibraryTests.Tree.Prover
-public import QuodLibrary.Tree.Complete
+public import QuodLibrary.Tree.Speaks
 
 /-! The law of the prover's code at the stage of the pair.
 
@@ -77,10 +77,11 @@ abbrev witnessType : GroundTy := pairWitness.eval [] [] []
 
 /-- **The law of the prover's code at the stage of the pair**, from the hole. -/
 theorem pairProverLaw :
-    TreeProverLaw lawTable (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer decision
-        pair .nat 2) 0
-      ⟨pair.key, [], []⟩ 2 2 0 hearer decision pairSpeaker inHand proveInHand [] stated
-      witnessType :=
+    ProverAccepts lawTable (chunkChecking L 0 1) (chunkOpener L 0 1) ⟨pair.key, [], []⟩
+      (vectorLeaves L 0 2 ⟨pair.key, [], []⟩) (digestChunk L 0 1)
+      (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer decision pair .nat 2) 0
+      (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer decision pairSpeaker inHand proveInHand []
+      stated witnessType :=
   treeProverLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode
     rfl [] 0 1 2 stage hearer decision pairSpeaker pair .nat 2 (by decide) inHand proveInHand
     inHand_some proveInHand_some (by decide +kernel) (by decide +kernel) [] rfl _ rfl rfl _ rfl

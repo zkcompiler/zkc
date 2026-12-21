@@ -1,6 +1,7 @@
 module
 
-public import QuodLibrary.Tree.Complete
+public import QuodLibrary.Provider.Prover.Complete
+public import QuodLibrary.Tree.Speaks
 public import Demonstrandum.Bridge.World.Coins
 public import Demonstrandum.Semantics.Signature
 public import Demonstrandum.Semantics.Steps
@@ -277,7 +278,7 @@ abbrev Tagged := List UInt8 × El L.carrier stated
 
 /-- The hearing at leaf payloads draws no coin, so the slots permit it. -/
 theorem permitted (tagged : Tagged) :
-    (leafHearing table 0 hearer decision [] stated tagged).permits
+    (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] stated tagged).permits
       (fun type => slotSupports 1 type = true) 1 := by
   change ((namesOf L 0 hearer decision [] stated).hearing tagged.2).positioned
     (Handle := Provider.Unsalted (TreePayload L 0)) [] |>.permits _ 1
@@ -292,11 +293,11 @@ def leaves (known : El L.carrier witnessType) : TreePayload L 0 label :=
   vectorLeaves L 0 2 label (encode L.carrier witnessType known)
 
 /-- The speaking group at names: it says the leaves and gives the handle. -/
-def wire (known : El L.carrier witnessType) : LeafSpeaking L 0 (Val L.carrier) :=
+def wire (known : El L.carrier witnessType) : PayloadSpeaking L (TreePayload L 0) (Val L.carrier) :=
   Speaking.say (.oracle label ((), leaves known)) >>= fun _ => pure (.tuple [view])
 
 theorem speaker_wire (tagged : Tagged) (known : El L.carrier witnessType) :
-    namesSpeaking L 0 2 label (meaning L speaker ([] ++ List.range 0)
+    namesSpeaking L 0 label (vectorLeaves L 0 2 label) (meaning L speaker ([] ++ List.range 0)
       [encode L.carrier stated tagged.2, encode L.carrier witnessType known]) = wire known := by
   kernel_rfl
 
@@ -314,10 +315,11 @@ theorem compiles (tagged : Tagged) (known : El L.carrier witnessType) :
 gives the view at which the hearing ends. -/
 theorem complete (tagged : Tagged) (known : El L.carrier witnessType) :
     FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
-      (leafHearing table 0 hearer decision [] stated tagged)
-      (namesSpeaking L 0 2 label (meaning L speaker ([] ++ List.range 0)
+      (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] stated tagged)
+      (namesSpeaking L 0 label (vectorLeaves L 0 2 label) (meaning L speaker ([] ++ List.range 0)
         [encode L.carrier stated tagged.2, encode L.carrier witnessType known]))
-      (TreeCompiles table 0 label 1 hearer decision [] stated tagged) 0 := by
+      (HashedCompiles table (chunkChecking L 0 1) (chunkOpener L 0 1) 0
+        (openingsAt label 1) hearer decision [] stated tagged) 0 := by
   rw [speaker_wire]
   exact FailsAtMost.say (FailsAtMost.pure
     ⟨⟨[], rfl⟩, compiles tagged known⟩)
@@ -357,8 +359,9 @@ example
       ((openedType 1 item (depthOf 2)).eval [] [] [])
       (writeValue L.formats 0 ((openedType 1 item (depthOf 2)).eval [] [] []) opening) =
         some (opening, [])) :
-    TreeProverLaw table root 0 label 2 1 0 hearer decision speaker inHand proveInHand [] stated
-      witnessType :=
+    ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) label
+      (vectorLeaves L 0 2 label) (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision
+      speaker inHand proveInHand [] stated witnessType :=
   treeProverLaw table valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl [] 0 1 1 stage hearer decision speaker pair item 2 (by decide) inHand proveInHand
     (Option.some_get _).symm (Option.some_get _).symm inHand_checked inHand_stopFree [] rfl stated
@@ -369,17 +372,21 @@ example
 follows: the law gives that every outcome of the honest run accepts where the compiled
 interaction accepts its end, and the run refuses. Every condition of `treeProverLaw` but the one
 on the chunk of an opening holds here, as the example above checks. -/
-theorem law_fails : ¬TreeProverLaw table root 0 label 2 1 0 hearer decision speaker inHand
-    proveInHand [] stated witnessType := by
+theorem law_fails : ¬ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) label
+    (vectorLeaves L 0 2 label) (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision
+    speaker inHand proveInHand [] stated witnessType := by
   intro law
   have member : (false, initial false) ∈ support (honest false) := by
     rw [honest_refuses]
     simp
-  obtain ⟨lastLine, -, -, path, transcript, reached, -, accepts⟩ :=
-    tree_outcome table root 0 label 2 1 0 hearer decision speaker inHand proveInHand relation []
-      stated witnessType law (fun tagged known _ => complete tagged known) input rfl lineCache
-      hashCache (false, initial false) member (fun _ _ => 0)
-  have drawn := treeCompiled_drawn table 0 label 1 hearer decision [] stated permitted
+  obtain ⟨seeds, path, transcript, reached, accepts⟩ :=
+    proverOutcome table (chunkChecking L 0 1) (chunkOpener L 0 1)
+      (Hashed.Checking.provider_opens _ _ (treeOpener_opens _ _)) label (vectorLeaves L 0 2 label)
+      (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision speaker inHand proveInHand
+      relation [] stated witnessType law (fun tagged known _ => complete tagged known) input rfl
+      lineCache hashCache (false, initial false) member
+  have drawn := hashedCompiled_drawn table (chunkChecking L 0 1) (chunkOpener L 0 1)
+    0 (openingsAt label 1) hearer decision [] stated permitted
     (input.1.data.toList, input.2.1) path transcript reached
   exact Bool.false_ne_true (accepts fun before type value rest cut =>
     drawn before type value rest cut _)

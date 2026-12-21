@@ -1,7 +1,8 @@
 module
 
 public import QuodSchemes.OpenedEntry.Completeness
-public import QuodLibrary.Tree.Complete
+public import QuodLibrary.Provider.Prover.Complete
+public import QuodLibrary.Tree.Speaks
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Equality
 import Quod.Bytes.Natural.Laws
@@ -9,7 +10,7 @@ import Quod.Bytes.Natural.Laws
 /-!
 # An entry opened: completeness through the tree provider
 
-The scheme's goal of completeness follows from `QuodLibrary.Tree.treeComplete`, the form with no
+The scheme's goal of completeness follows from `QuodLibrary.Provider.hashedComplete`, the form with no
 error, at the table of the assembly's two services (`QuodSchemes.OpenedEntry.table`). Its
 hypotheses are taken at the instance:
 
@@ -25,7 +26,7 @@ hypotheses are taken at the instance:
   that projection gives is written out and named by an equation that the kernel decides
   (`speaker_written`); its meaning is computed by the steps of the interpreter
   (`speaker_meaning`), and its wire at names by the steps of the wire (`speaker_wire`,
-  `QuodLibrary.Tree.classifyNames`): it says
+  `QuodLibrary.Provider.classifyNames`): it says
   the leaves of the witness's vector as the kind's oracle message, awaits the three coins, and
   gives the transcript of the handle named zero and the three coins. The hearing at leaf
   payloads is read through its closed form (`QuodSchemes.OpenedEntry.Evidence`), and the bound
@@ -39,7 +40,7 @@ hypotheses are taken at the instance:
 - **The line's slots permit the hearing** (`permitted`): the hearing at leaf payloads draws one
   block of a position below four, another and a natural below the size (`permits`), and a slot
   of one byte reduces to each of those sizes, which divide 256, so every coin of every end of the
-  compiled interaction is drawn at every seed (`QuodLibrary.Tree.treeCompiled_drawn`).
+  compiled interaction is drawn at every seed (`QuodLibrary.Provider.hashedCompiled_drawn`).
 - **The value of the error**, zero at every budget (`errorAt_complete`).
 
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
@@ -188,7 +189,7 @@ theorem speaker_meaning (claim : Bool) (known : El I.carrier witnessType) :
 witness, awaits the three coins, and gives the transcript of the handle named zero and the
 three coins. -/
 theorem speaker_wire (claim : Bool) (known : El I.carrier witnessType) :
-    namesSpeaking I 0 length entriesLabel
+    namesSpeaking I 0 entriesLabel (vectorLeaves I 0 length entriesLabel)
       (meaning I speakerWritten [0, 1] [.bool claim, encode I.carrier witnessType known]) =
     (Speaking.say (.oracle entriesLabel ((),
         vectorLeaves I 0 length entriesLabel (encode I.carrier witnessType known))) >>= fun _ =>
@@ -196,7 +197,7 @@ theorem speaker_wire (claim : Bool) (known : El I.carrier witnessType) :
       Speaking.await positionCoin >>= fun second =>
       Speaking.await targetCoin >>= fun drawn =>
       pure (.tuple [.tuple [.handle entries.key [] [] 0, .nat first.val, .nat second.val,
-        .nat drawn.val], .tuple [], .tuple [.tuple []]]) : LeafSpeaking I 0 _) := by
+        .nat drawn.val], .tuple [], .tuple [.tuple []]]) : PayloadSpeaking I (TreePayload I 0) _) := by
   rw [namesSpeaking, speaker_meaning]
   simp only [simulateQ_bind, simulateQ_pure, simulateQ_perform, bind_map_left]
   rfl
@@ -215,7 +216,7 @@ theorem leaves_eq (known : El L.carrier witnessType) :
 
 /-- The hearing at leaf payloads of the scheme at a tagged claim is the closed form. -/
 theorem leaf_hearing (tagged : List UInt8 × El L.carrier .bool) :
-    leafHearing table 0 hearer decision [] .bool tagged = idealHearing :=
+    payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool tagged = idealHearing :=
   idealNames_hearing (treeProvider L 0 1).read (fun _ => Unit) 0 tagged
 
 /-- The queries that the decision asks at an end of the hearing at payloads: the vector once, at
@@ -268,14 +269,15 @@ theorem speaker_passes (tagged : List UInt8 × El L.carrier .bool)
     (related : relates L scheme.relation scheme.naturals
       [encode L.carrier .bool tagged.2, encode L.carrier witnessType known]) :
     FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
-      (leafHearing table 0 hearer decision scheme.naturals .bool tagged)
-      (namesSpeaking L 0 length entriesLabel
+      (payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals .bool tagged)
+      (namesSpeaking L 0 entriesLabel (vectorLeaves L 0 length entriesLabel)
         (meaning L speaker (scheme.naturals ++ List.range 2)
           [encode L.carrier .bool tagged.2, encode L.carrier witnessType known]))
-      (TreeCompiles table 0 entriesLabel 1 hearer decision scheme.naturals .bool tagged) 0 := by
+      (HashedCompiles table (chunkChecking L 0 1) (chunkOpener L 0 1) 0
+        (openingsAt entriesLabel 1) hearer decision scheme.naturals .bool tagged) 0 := by
   have wire := speaker_wire (I := L) tagged.2 known
   rw [leaves_eq] at wire
-  have hearing : leafHearing table 0 hearer decision scheme.naturals .bool tagged =
+  have hearing : payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals .bool tagged =
       idealHearing := leaf_hearing tagged
   rw [hearing, speaker_written]
   refine wire ▸ ?_
@@ -295,7 +297,7 @@ def schemeCoin (type : CoinTypeOf vocabulary) : Prop := type = positionCoin ∨ 
 /-- **The hearing at leaf payloads draws one block of three coins**, each a position or a natural
 below the size. -/
 theorem permits (tagged : List UInt8 × El L.carrier .bool) :
-    (leafHearing table 0 hearer decision [] .bool tagged).permitsWithin schemeCoin 3 3 := by
+    (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool tagged).permitsWithin schemeCoin 3 3 := by
   rw [leaf_hearing]
   intro message
   cases message with
@@ -309,7 +311,7 @@ theorem permits (tagged : List UInt8 × El L.carrier .bool) :
 /-- **The line's slots permit the hearing at leaf payloads**: a slot of one byte reduces to a
 position below four and to a natural below the size, whose sizes divide 256. -/
 theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
-    (leafHearing table 0 hearer decision [] .bool tagged).permits
+    (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool tagged).permits
       (fun type => slotSupports 1 type = true) 3 :=
   Hearing.permitsWithin_mono
     (fun _ drawn => by rcases drawn with rfl | rfl <;> decide +kernel) _ (permits tagged)
@@ -321,7 +323,8 @@ theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
 the assembly: at a claim of data, the Boolean, and a witness of the vector, with the speaking
 group's program that projection gives, at the sizes of the law of the verifier's code. -/
 theorem proverLaw :
-    TreeProverLaw table root 0 entriesLabel length 1 2 hearer decision speaker verifierCode
+    ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) entriesLabel
+      (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0 (openingsAt entriesLabel 1) 2 hearer decision speaker verifierCode
       proverCode [] .bool witnessType :=
   treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat length (by decide)
@@ -339,8 +342,10 @@ theorem errorAt_complete (budget : Budget) :
 /-- **The goal of completeness of the opened entry** at the registry of the assembly's
 deployments: the honest prover's proof of a related claim is always accepted. -/
 theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
-  treeComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl (programs found) root 0
-    entriesLabel length 1 2 hearer decision speaker proverLaw speaker_passes permitted
+  hashedComplete table assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl (programs found)
+    (chunkChecking L 0 1) (chunkOpener L 0 1) (treeOpener_opens _ _) entriesLabel
+    (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0 (openingsAt entriesLabel 1)
+    2 hearer decision speaker proverLaw speaker_passes permitted
     (fun budget => ⟨0, errorAt_complete budget⟩)
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's

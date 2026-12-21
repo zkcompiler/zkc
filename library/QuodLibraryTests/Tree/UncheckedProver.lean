@@ -12,14 +12,18 @@ public import DemonstrandumTests.Support.KernelRfl
 /-! A prover in hand that is not checked code.
 
 The law of the prover's code (`treeProverLaw`) asks that the prover in hand, the wrapper around
-the speaking group's program, is checked code. This is the control of that condition. The
+the speaking group's program, is checked code. This is the case that the condition names. The
 vocabulary holds the kind of vectors that the tree provider serves and a second kind. The
 speaking group says nothing of the first kind and sends one payload of the second, an operation
 that the wrapper answers with no package. The speaking group alone is checked code, the verifier
 in hand is checked and cannot stop, and every other condition of the law holds; the prover in
 hand is not checked code. Its honest run with the verifier in hand accepts and leaves the payload
-among the stored messages, a state that no pair of caches gives, so the law does not hold there
-(`law_fails`). No goal of completeness that a model covers has that prover (`uncovered`). -/
+among the stored messages, a state that no pair of caches gives (`honest_run`, `ending_ne`).
+The law of acceptance says nothing of the state that a run leaves, and it holds there
+(`law_holds`): the program returns at no chooser at the wire at names, where the `send` of the
+second kind is the speaker's own operation, so the law's condition on the compiled prover holds
+at no input. So this case does not separate the condition, and the condition has no control. No
+goal of completeness that a model covers has that prover (`uncovered`). -/
 
 namespace QuodLibraryTests.Tree.UncheckedProver
 
@@ -241,15 +245,24 @@ theorem ending_ne (line : (ByteArray →ₒ Seeds).QueryCache) (hash : Hash.Quer
 
 /-- The speaking group's program at the wire at names, against a chooser of coins: the `send` of
 the second kind is the speaker's own operation there, so the program never returns. -/
-def said (choose : LeafPath L 0 → (type : CoinTypeOf joint) → CoinOf L type) :=
+def said (choose : PayloadPath L (TreePayload L 0) → (type : CoinTypeOf joint) → CoinOf L type) :=
   Speaking.said (m := Option) ⟨fun _ => none⟩ (fun before type => some (choose before type))
-    (namesSpeaking L 0 1 label (meaning L speaker ([] ++ List.range 0)
+    (namesSpeaking L 0 label (vectorLeaves L 0 1 label) (meaning L speaker ([] ++ List.range 0)
       [encode L.carrier stated input.2.1, encode L.carrier witnessType input.2.2.1])) []
 
 theorem said_none (choose) : said choose = none := by kernel_rfl
 
+/-- At every claim and witness, the program with its view given returns at no draw of coins. -/
+theorem viewed_none (claimValue : El L.carrier stated) (known : El L.carrier witnessType)
+    (draw : PayloadPath L (TreePayload L 0) → (type : CoinTypeOf joint) → Option (CoinOf L type)) :
+    Speaking.said (m := Option) ⟨fun _ => none⟩ draw
+      (givenView L <$> namesSpeaking L 0 label (vectorLeaves L 0 1 label)
+        (meaning L speaker ([] ++ List.range 0)
+          [encode L.carrier stated claimValue, encode L.carrier witnessType known])) [] = none := by
+  kernel_rfl
+
 /-- The program returns at no chooser of coins. -/
-theorem never_returns (choose) (result : Val L.carrier) (path : LeafPath L 0)
+theorem never_returns (choose) (result : Val L.carrier) (path : PayloadPath L (TreePayload L 0))
     (returned : said choose = some (result, path)) : False := by
   rw [said_none] at returned
   cases returned
@@ -291,29 +304,26 @@ theorem readsItems (value : El L.carrier (item.eval [] [] [])) :
 -- Every condition of `treeProverLaw` but the check of the prover in hand holds: with that
 -- condition alone as a hypothesis, the law is stated there.
 example (checkedProver : proveInHand.checked joint = true) :
-    TreeProverLaw table root 0 label 1 1 0 hearer decision speaker inHand proveInHand [] stated
-      witnessType :=
+    ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) label
+      (vectorLeaves L 0 1 label) (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision
+      speaker inHand proveInHand [] stated witnessType :=
   treeProverLaw table valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl [] 0 1 1 stage hearer decision speaker single item 1 (by decide) inHand proveInHand
     (Option.some_get _).symm (Option.some_get _).symm inHand_checked inHand_stopFree [] rfl stated
     rfl rfl witnessType rfl handlesAtMost canonical readsItems
     (opened_readsBack L.formats 0 1 item (depthOf 1) readsBefore) checkedProver
 
-/-- **The law of the prover's code does not hold** at the prover in hand that is not checked
-code: the law gives that every outcome of the honest run leaves the state of a pair of caches,
-and the run leaves a stored message. The law's condition on what the speaking group's program
-gives holds because the program never returns at the wire at names. Every condition of
-`treeProverLaw` but the check of the prover in hand holds here, as the example above checks. -/
-theorem law_fails : ¬TreeProverLaw table root 0 label 1 1 0 hearer decision speaker inHand
-    proveInHand [] stated witnessType := by
-  intro law
-  have member : (true, ending) ∈ support honest := by
-    rw [honest_run]
-    simp
-  obtain ⟨line, hash, same, -⟩ := law.runs input
-    (fun choose result path _ returned _ => (never_returns choose result path returned).elim)
-    lineCache hashCache (true, ending) member
-  exact ending_ne line hash same
+/-- **The law of acceptance holds** at the prover in hand that is not checked code, with no
+check of it: the law's condition, that the program at names against the line's chooser ends the
+interaction at payloads, holds at no input, since the program returns at no chooser. -/
+theorem law_holds : ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) label
+    (vectorLeaves L 0 1 label) (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision
+    speaker inHand proveInHand [] stated witnessType := by
+  refine ⟨fun submitted _ lineCache hashCache ended _ =>
+    ⟨fun _ => Classical.ofNonempty, ⟨fun _ => fun _ => 0⟩, fun _ _ => Classical.ofNonempty,
+      fun viewed => absurd viewed ?_⟩⟩
+  rintro ⟨result, path, transcript, same, -⟩
+  cases (viewed_none submitted.2.1 submitted.2.2.1 _).symm.trans same
 
 /-- **No goal of completeness that a model covers has that prover**: the generated prover of a
 covered goal of completeness is checked code. -/

@@ -1,61 +1,33 @@
 module
 
 public import QuodLibrary.Tree.Compiled
-public import Demonstrandum.Bridge.Line.Speaker
-public import Demonstrandum.Theory.Provider.Complete
+public import QuodLibrary.Provider.Prover.Speaks
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Types.Size
 import Quod.Bytes.Natural.Laws
 
 /-!
-# The law of the prover's code at the tree provider
+# The law of acceptance of the prover's code at the tree provider
 
 The prover that the tree's reader gives runs the speaking group's program under a commitment
 that hashes each vector said and says its root through the line, then the stage's decision on the
 transcript that the program gives under a record of the positions asked, then the openings of
-each handle made (`proverSpeaking`). In the theory, the prover of the interaction compiled by the
-tree provider at chunks (`Provider.speaking`) is a prover at leaf payloads, a program at the
-wire that returns the view, under the handler that commits each payload said, and then the
-theory's prover of the opening phase at the queries that the decision asks at the view returned
-(`Provider.speaking_ends`).
+each handle made (`proverSpeaking`). The law that ties it to the prover of the interaction
+compiled by a provider over a hash is stated once, for every commitment
+(`QuodLibrary.Provider.ProverAccepts`): every outcome of the honest run of the prover and the
+verifier in hand accepts, where the line's slots draw every coin of the path that the compiled
+prover says and the compiled interaction accepts its end. This module is the tree's instance of
+it.
 
-**The speaking group at names** (`namesSpeaking`). The program is read at the wire of the
-interaction at names with leaf payloads (`classifyNames`): a `send` says the chunk of its value;
-a `getCoin` awaits the coin of its type; the kind's `send` at the label says the leaves that the
-commitment hashes (`vectorLeaves`: the item's bytes at each position, the last item past the
-length) as the oracle message of the label, and replies the handle that the count of the oracle
-messages said before names, as the commitment and the hearing at names name it; every other
-operation and every end is the speaker's own. The program gives a result whose first item is
-the transcript, so the prover of the theory is the program at the wire with the first item of
-its result returned (`givenView`). No reading of paths sees the transcript that a program gives,
-and the code runs the decision on it: the tests show a program that says the same path as
-another and gives another handle, which the code's verifier rejects. So the law takes a
-condition on what the program gives (below), and the compiled prover opens the queries of the
-view returned, as the code does.
+**What the tree gives the law.** The payload of a vector is the leaves that the commitment
+hashes (`vectorLeaves`: the item's bytes at each position, the last item past the length). The
+chunk of a commitment is the format of its digest (`digestChunk`). The verifier's side and the
+opener are the theory's, at chunks (`chunkChecking`, `chunkOpener`).
 
-**The line's chooser** (`treeChoose`). At a path of the compiled interaction, the coin is the
-draw of the seed of the cell of the chunks said along it, a commitment's chunk being the format
-of its digest, at the index of the coin in its block. The opening phase draws no coin, so the
-chunks of openings are never read by a draw.
-
-**The law** (`TreeProverLaw`). At a tagged claim and witness, where the speaking group's
-program at the wire gives first the transcript at which the hearing at leaf payloads ends,
-whenever it returns against a chooser of coins with a path along which that hearing ends, every
-outcome of the honest run of the prover and the verifier in hand from every pair of caches
-leaves a later pair of caches. At every table of seeds and function of the tree's hash agreeing
-with them, where the compiled prover of the program returns against the line's chooser with a
-path along which the compiled interaction ends, the cells of the line that the later cache holds
-and the first did not are cells of the chunks before a coin of that path that starts a block,
-and the outcome accepts where the line's slots draw every coin of that path and the compiled
-interaction accepts its end. The goals of completeness take that much: with no error, where
-every slot draws every coin (`tree_never`), the compiled prover being accepted wherever the
-program at the wire passes the hearing at leaf payloads at a transcript that compiles
-(`Provider.speaking_ends`). What the law says of the cells of the line is read by no goal: it
-says where a run draws each seed, one cell of the line for each block, which is what a
-simulator that programs the hash and a player that is run again from one cell are stated with.
-The tests run the prover and the verifier with the line's cache kept: a run of one block leaves
-the one cell and a run of two blocks the two; the verifier of an accepted run adds no cell; and
-from a cache that holds the cell already the run adds none.
+No reading of paths sees the transcript that a program gives, and the code runs the decision on
+it: the tests show a program that says the same path as another and gives another handle, which
+the code's verifier rejects. So the law takes a condition on what the program gives, and the
+compiled prover opens the queries of the view returned, as the code does.
 
 The attacks that the tests run on it, each evaluated at fixed functions on the code's side and
 on the compiled side: a speaking group that makes its handle through a package of its own has no
@@ -73,20 +45,19 @@ SKELETON: the law at the prover and the verifier that the reader gives is a hole
 It is stated where the two services are as in the law of the verifier's code, the verifier is
 checked and cannot stop, the speaking group takes the claim and one witness, the stage's
 interaction at names hears at most as many commitments as the code keeps handles, the formats at
-the profile accept nothing but what they write, the format of an item reads back what it writes, the
-chunk of an opening, as the prover's code writes it, reads back what it writes, and the prover in
-hand is checked code. The condition on the chunk is one of its own: in the chunk the item stands
-before the digests of the siblings, and a format of the item that reads back only where nothing
-follows meets every other condition while the honest run refuses (the tests carry it); a format
-of the item that reads back before any bytes gives it (`opened_readsBack`). So is the check of
-the prover in hand: a checked speaking group that sends a payload of another kind meets every
-other condition, the wrapper around it is not checked code, and the honest run leaves a stored
-message that no pair of caches holds (the tests carry it); the generated prover of a goal of
-completeness that a model covers is checked code (`Model.prover_checked_of_covered`). The
-conditions exclude those failures; that they suffice is what the hole owes. What the
-hole owes is in its marker: the speaking group's run under the commitment with the cells of the
-line that it asks, the decision's run under the record with the openings said, and the verifier's
-run.
+the profile accept nothing but what they write, the format of an item reads back what it writes,
+the chunk of an opening, as the prover's code writes it, reads back what it writes, and the
+prover in hand is checked code. The condition on the chunk is one of its own: in the chunk the
+item stands before the digests of the siblings, and a format of the item that reads back only
+where nothing follows meets every other condition while the honest run refuses (the tests carry
+it); a format of the item that reads back before any bytes gives it (`opened_readsBack`). The
+check of the prover in hand is asked because the wrapper around a checked speaking group is not
+always checked code: a speaking group may send a payload of another kind, which the wrapper
+answers with no package; the generated prover of a goal of completeness that a model covers is
+checked code (`Model.prover_checked_of_covered`). The conditions exclude those failures; that
+they suffice is what the hole owes. What the hole owes is in its marker: the speaking group's
+run under the commitment, the decision's run under the record with the openings said, and the
+verifier's run.
 -/
 
 namespace QuodLibrary.Tree
@@ -96,7 +67,7 @@ open QuodLibrary.Provider
 
 @[expose] public section
 
-/-! ## The speaking group at names -/
+/-! ## What the tree gives the law -/
 
 section Speaker
 
@@ -105,11 +76,6 @@ variable {v : Vocabulary} (I : Interpretation v)
 /-- The payload of a label at the tree provider at chunks: the leaves of its tree. -/
 abbrev TreePayload (profile : Nat) : OracleLabel → Type :=
   fun label => Fin (2 ^ (treeLayout I profile).depth label) → ByteArray
-
-/-- A path of the interaction at names with the leaves of each oracle message for its handle. -/
-abbrev LeafPath (profile : Nat) :=
-  Path (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I profile)))
-    (CoinTypeOf v) (CoinOf I)
 
 /-- The item of a vector at a position, in its universal form. -/
 def itemOf (vector : Val I.carrier) (position : Nat) : Val I.carrier :=
@@ -124,219 +90,19 @@ def vectorLeaves (profile length : Nat) (label : OracleLabel) (vector : Val I.ca
   fun position =>
     ⟨(writeUniversal I.formats profile (itemOf I vector (min position.val (length - 1)))).toArray⟩
 
-/-- A speaker at names with the leaves of each oracle message for its handle: its own operations
-are the operations and the ends of the vocabulary. -/
-abbrev LeafSpeaking (profile : Nat) (α : Type) : Type :=
-  Speaking (signature I)
-    (Heard (List UInt8) OracleLabel (Provider.Unsalted (TreePayload I profile))) (CoinOf I) α
+/-- **The chunk of a commitment of the tree**: the format of its digest at the profile. -/
+def digestChunk (profile width : Nat) (digest : Digest width) : List UInt8 :=
+  writeValue I.formats profile (digestType width) (digestValue I width digest)
 
-/-- **The wire at names read off a program of the speaking group**, a handler of its operations
-whose state is the count of the oracle messages said: `send` says the chunk of the value said;
-`getCoin` awaits the coin of its type; the kind's `send` at a label says the leaves of the
-vector said as the oracle message of the label, and replies the handle of the label that the
-count names, as the commitment of the provider names it; every other operation and every end is
-the speaker's own. -/
-def classifyNames (profile length : Nat) (label : OracleLabel) :
-    QueryImpl (signature I) (StateT Nat (LeafSpeaking I profile)) :=
-  ⟨fun
-    | .inl operation => StateT.mk fun count =>
-      if operation.declaration.key = Core.send.key then
-        match sentValue I operation, decode I.carrier operation.reply (.tuple []) with
-        | some value, some reply =>
-          Speaking.say (.plain (writeUniversal I.formats profile value)) >>= fun _ =>
-            pure (reply, count)
-        | _, _ => leave I .fault
-      else if operation.declaration.key = Core.getCoin.key then
-        if coin : GroundTy.isCoin v.coinType operation.reply = true then
-          Speaking.await (⟨operation.reply, coin⟩ : CoinTypeOf v) >>= fun value =>
-            pure (value, count)
-        else leave I .reject
-      else if operation.declaration.key = .ofKind label.kind .send then
-        match sentValue I operation, decode I.carrier operation.reply
-            (.handle label.kind label.naturals label.types count) with
-        | some value, some reply =>
-          Speaking.say (.oracle label ((), vectorLeaves I profile length label value)) >>=
-            fun _ => pure (reply, count + 1)
-        | _, _ => leave I .fault
-      else (liftM ((wireSpec (Heard (List UInt8) OracleLabel
-          (Provider.Unsalted (TreePayload I profile))) (CoinOf I) + signature I).query
-            (.inr (.inl operation))) : LeafSpeaking I profile _) >>= fun value =>
-        pure (value, count)
-    | .inr which => StateT.mk fun _ => leave I which⟩
+/-- The verifier's side of the tree in the theory, at chunks. -/
+noncomputable abbrev chunkChecking (profile width : Nat) :=
+  treeChecking (chunkOpenings width) (treeLayout I profile)
 
-/-- **The speaking group at names**: its program read at the wire, from no oracle message
-said. -/
-def namesSpeaking (profile length : Nat) (label : OracleLabel)
-    (speaking : Process I (Val I.carrier)) : LeafSpeaking I profile (Val I.carrier) :=
-  (fun out => out.1) <$> (simulateQ (classifyNames I profile length label) speaking).run 0
-
-/-- The view that a result of the speaking group gives: its first item. -/
-def givenView : Val I.carrier → Val I.carrier
-  | .tuple (first :: _) => first
-  | other => other
+/-- The opener of the tree in the theory, at chunks. -/
+noncomputable abbrev chunkOpener (profile width : Nat) :=
+  treeOpener (chunkOpenings width) (treeLayout I profile)
 
 end Speaker
-
-/-! ## The line's chooser on the compiled interaction -/
-
-section Chooser
-
-variable {v : Vocabulary} (I : Interpretation v)
-
-/-- A path of the compiled interaction of the tree provider at chunks. -/
-abbrev CompiledPath (width : Nat) :=
-  Path (Heard (List UInt8) OracleLabel fun _ => Digest width) (CoinTypeOf v) (CoinOf I)
-
-/-- The chunk that the code says for a message of the compiled interaction: a plain chunk as
-itself, and a commitment as the format of its digest at the profile, as the commitment says its
-root through the line. -/
-def compiledChunk (profile width : Nat) :
-    Heard (List UInt8) OracleLabel (fun _ => Digest width) → List UInt8
-  | .plain chunk => chunk
-  | .oracle _ digest => writeValue I.formats profile (digestType width) (digestValue I width digest)
-
-/-- The chunks of the messages along a path of the compiled interaction. -/
-def compiledChunks (profile width : Nat) (path : CompiledPath I width) : List (List UInt8) :=
-  (Path.messages path).map (compiledChunk I profile width)
-
-/-- **The line's chooser on paths of the compiled interaction**: at a path, the draw of the seed
-of the cell of the chunks said along it, at the index of the coin in its block, or the other
-chooser's coin where the draw misses. The opening phase draws no coin, so only the chunks of
-the stage's part are ever read. -/
-def treeChoose {Seed : Type} (profile width : Nat)
-    (draw : Nat → (type : CoinTypeOf v) → Seed → Option (CoinOf I type))
-    (seeds : List (List UInt8) → Seed)
-    (otherwise : CompiledPath I width → (type : CoinTypeOf v) → CoinOf I type) :
-    CompiledPath I width → (type : CoinTypeOf v) → CoinOf I type :=
-  fun before type =>
-    (draw (Path.coinsSince before) type (seeds (compiledChunks I profile width before))).getD
-      (otherwise before type)
-
-end Chooser
-
-/-! ## The law of the prover's code -/
-
-section Law
-
-variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
-  (a : ProviderTable v ByteArray (QuodLibrary.Transport.Seed lineWidth lineCapacity) (Asked width)
-    (Digest width))
-
-/-- The hearing at leaf payloads of the stage at a tagged claim: the ideal interaction's, against
-which the bound of the speaking group's program is stated. -/
-noncomputable abbrev leafHearing (profile : Nat) (hearer decision : Resolved)
-    (naturals : List Nat) (claim : GroundTy)
-    (tagged : List UInt8 × El a.library.interpretation.carrier claim) :=
-  (NamedInteraction.ideal (taggedNames a profile hearer decision naturals claim) (fun _ => Unit)
-    (treeProvider a.library.interpretation profile width).read).hearing tagged
-
-/-- The draw of the line's slots at a seed. -/
-abbrev slotsDraw :=
-  slotDraw (Fin lineWidth → Fin 256) lineCapacity (slotCoin a.library.interpretation lineWidth)
-
-/-- The interaction compiled by the tree provider at the stage at tagged claims. -/
-noncomputable abbrev treeCompiled (profile : Nat) (label : OracleLabel) (openings : Nat)
-    (hearer decision : Resolved) (naturals : List Nat) (claim : GroundTy) :=
-  (treeProvider a.library.interpretation profile width).compile (openingsAt label openings)
-    (taggedNames a profile hearer decision naturals claim)
-
-/-- **The law of the prover's code at the tree provider**: at a tagged claim and witness, where
-the speaking group's program at the wire (`namesSpeaking`), whenever it returns against a
-chooser of coins with a path along which the hearing at leaf payloads ends, gives first the
-transcript at which it ends, every outcome of the honest run of the prover in hand and then the
-verifier in hand, from every pair of caches of the line's hash and the tree's, leaves the state
-of a later pair of caches; and at every table of seeds and function of the tree's hash that
-agree with them, where the program at leaf payloads, against the line's chooser (`treeChoose`)
-through the commitments at that function, ends the interaction at payloads at a transcript that
-compiles (`Provider.Compiles`), and the compiled prover of the program (`Provider.speaking`),
-against the line's chooser at the cells of the line at the root, returns with a path along
-which the compiled interaction ends, every cell of the line that the later cache holds and the
-first did not is the cell of the chunks before a coin of that path that starts a block, and the
-outcome accepts where the line's slots draw every coin of that path and the compiled interaction
-accepts its end. -/
-structure TreeProverLaw [∀ type, SampleableType (CoinOf a.library.interpretation type)]
-    (root : ByteArray) (profile : Nat) (label : OracleLabel) (length openings roles : Nat)
-    (hearer decision speaker verify prove : Resolved) (naturals : List Nat)
-    (claim witness : GroundTy) : Prop where
-  runs : ∀ (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, witness]),
-    (∀ (choose : LeafPath a.library.interpretation profile → (type : CoinTypeOf v) →
-        CoinOf a.library.interpretation type) result path transcript,
-      Speaking.said (m := Option) ⟨fun _ => none⟩ (fun before type => some (choose before type))
-        (namesSpeaking a.library.interpretation profile length label
-          (meaning a.library.interpretation speaker (naturals ++ List.range roles)
-            [encode a.library.interpretation.carrier claim submitted.2.1,
-              encode a.library.interpretation.carrier witness submitted.2.2.1])) [] =
-        some (result, path) →
-      (leafHearing a profile hearer decision naturals claim
-        (submitted.1.data.toList, submitted.2.1)).advance path = some (.done transcript) →
-      ∃ rest, result = .tuple (transcript.1 :: rest)) →
-    ∀ (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
-      (hashCache : (Asked width →ₒ Digest width).QueryCache),
-    ∀ ended ∈ support ((a.model.honest verify prove naturals .bytes
-        [encode a.model.interpretation.carrier .bytes submitted.1,
-          encode a.model.interpretation.carrier claim submitted.2.1]
-        (encode a.model.interpretation.carrier witness submitted.2.2.1)).run
-          (a.state lineCache hashCache)),
-      ∃ lastLine lastHash, ended.2 = a.state lastLine lastHash ∧
-        ∀ (seeds : ByteArray → QuodLibrary.Transport.Seed lineWidth lineCapacity)
-          (answers : QueryImpl (TreeHash ByteArray (Digest width)) Id)
-          (otherwise : CompiledPath a.library.interpretation width → (type : CoinTypeOf v) →
-            CoinOf a.library.interpretation type),
-          (∀ cell seed, lastLine cell = some seed → seeds cell = seed) →
-          (∀ asked digest, lastHash asked = some digest → answers asked = digest) →
-          Ends ((NamedInteraction.over (taggedNames a profile hearer decision naturals claim)
-              (Provider.Unsalted (TreePayload a.library.interpretation profile))).hearing
-                (submitted.1.data.toList, submitted.2.1))
-            ((treeProvider a.library.interpretation profile width).Compiles
-              (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
-              (submitted.1.data.toList, submitted.2.1))
-            (Speaking.said (m := Option) ⟨fun _ => none⟩
-              (fun path type => some (treeChoose a.library.interpretation profile width
-                (slotsDraw a) (fun chunks => seeds (taggedLine a.library.interpretation root
-                  profile naturals claim ((submitted.1.data.toList, submitted.2.1), chunks)))
-                otherwise (Path.mapHeard (Heard.mapHandle
-                  ((treeProvider a.library.interpretation profile width).commitHandle answers))
-                  path) type))
-              (givenView a.library.interpretation <$>
-                namesSpeaking a.library.interpretation profile length label
-                  (meaning a.library.interpretation speaker (naturals ++ List.range roles)
-                    [encode a.library.interpretation.carrier claim submitted.2.1,
-                      encode a.library.interpretation.carrier witness submitted.2.2.1])) []) →
-          ∀ path transcript,
-            Speaking.said (m := Option)
-                ((⟨fun _ => none⟩ : QueryImpl (signature a.library.interpretation) Option) +
-                  answering answers)
-              (fun before type => some (treeChoose a.library.interpretation profile width
-                (slotsDraw a) (fun chunks => seeds (taggedLine a.library.interpretation root
-                  profile naturals claim ((submitted.1.data.toList, submitted.2.1), chunks)))
-                otherwise before type))
-              ((treeProvider a.library.interpretation profile width).speaking
-                (openingsAt label openings) (taggedNames a profile hearer decision naturals claim)
-                (givenView a.library.interpretation <$>
-                  namesSpeaking a.library.interpretation profile length label
-                    (meaning a.library.interpretation speaker (naturals ++ List.range roles)
-                      [encode a.library.interpretation.carrier claim submitted.2.1,
-                        encode a.library.interpretation.carrier witness submitted.2.2.1]))
-                (submitted.1.data.toList, submitted.2.1)) [] = some ((), path) →
-            ((treeCompiled a profile label openings hearer decision naturals claim).hearing
-                (submitted.1.data.toList, submitted.2.1)).advance path = some (.done transcript) →
-            (∀ cell, lastLine cell ≠ none → lineCache cell = none →
-              ∃ before type value rest, path = before ++ .coin type value :: rest ∧
-                Path.coinsSince before = 0 ∧
-                cell = taggedLine a.library.interpretation root profile naturals claim
-                  ((submitted.1.data.toList, submitted.2.1),
-                    compiledChunks a.library.interpretation profile width before)) ∧
-            ((∀ before type value rest, path = before ++ .coin type value :: rest →
-                (slotsDraw a (Path.coinsSince before) type
-                  (seeds (taggedLine a.library.interpretation root profile naturals claim
-                    ((submitted.1.data.toList, submitted.2.1),
-                      compiledChunks a.library.interpretation profile width before)))).isSome) →
-              (∃ output, ((treeCompiled a profile label openings hearer decision naturals
-                claim).answered answers).accepts (submitted.1.data.toList, submitted.2.1)
-                  transcript output) →
-              ended.1 = true)
-
-end Law
 
 end
 
@@ -406,14 +172,14 @@ the stage's interaction at names hears at most as many commitments as the commit
 receipt keep handles; where the formats at the profile accept nothing but what they write; where
 the format of an item at the profile reads back what it writes; where the chunk of an opening
 at the kind's depth, as the prover's code writes it, reads back what it writes; and where the
-prover in hand is checked code: the prover and the verifier in hand obey the law of the prover's
-code, at the root of the verifier's line, the kind's label, its length and openings, and the
-stage's roles.
+prover in hand is checked code: the prover and the verifier in hand obey the law of acceptance
+(`QuodLibrary.Provider.ProverAccepts`), at the tree's verifier's side and opener at chunks, the
+leaves of a vector, the chunk of a digest, the root of the verifier's line, the kind's label
+and openings, and the stage's roles.
 
 The prover in hand is the wrapper around the speaking group's program, and the check of the
 speaking group alone does not check it: a speaking group may perform an operation that the
-wrapper answers with no package, the `send` of another kind, and the honest run then leaves a
-stored message that no pair of caches holds. A goal of completeness that a model covers runs a
+wrapper answers with no package, the `send` of another kind. A goal of completeness that a model covers runs a
 prover that is checked code, so the condition holds wherever such a goal is stated.
 
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
@@ -429,7 +195,7 @@ second asked where they differ, and one payload said twice, each handle asked at
 its own.
 
 HOLE(tree.prover): three parts, at a function of the tree's hash and a table of seeds that agree
-with the later caches.
+with the caches that the run leaves.
 
 The speaking group's run: the run of the prover in hand (`proverSpeaking` under the line's
 sender) at a tagged claim and witness, from the state of two caches, is the speaking group's
@@ -438,7 +204,7 @@ program run against the line's chooser at the cells of the line at the root, wit
 digest of the root of the leaves of each vector said (`vectorLeaves`), which the compiled prover
 says under the handler that commits at a function of the tree's hash that agrees with the cache
 (`Provider.committing`, `Provider.said_committing`), names each handle by the count, as the wire
-at names does (`classifyNames`), and, the compiled interaction ending along the path, so the
+at names does (`QuodLibrary.Provider.classifyNames`), and, the compiled interaction ending along the path, so the
 hearing at leaf payloads along the path at payloads, gives the transcript at which that hearing
 ends, by the condition on what the program gives, at most `handles` commitments being said by
 the condition on the hearing; it asks the line's hash only at the first coin of a block, at the
@@ -501,10 +267,14 @@ theorem treeProverLaw
       (writeValue a.library.interpretation.formats profile
         ((openedType width item (depthOf length)).eval [] [] []) opening) = some (opening, []))
     (checkedProver : prove.checked v = true) :
-    TreeProverLaw a (providerRoot (treeCode profile width item length) purpose profile lineWidth
-        lineCapacity handles openings signature hearer decision kind item length)
-      profile ⟨kind.key, [], []⟩ length openings signature.roles.length hearer decision speaker
-      verify prove naturals claim witness := sorry
+    ProverAccepts a (chunkChecking a.library.interpretation profile width)
+      (chunkOpener a.library.interpretation profile width) ⟨kind.key, [], []⟩
+      (vectorLeaves a.library.interpretation profile length ⟨kind.key, [], []⟩)
+      (digestChunk a.library.interpretation profile width)
+      (providerRoot (treeCode profile width item length) purpose profile lineWidth lineCapacity
+        handles openings signature hearer decision kind item length)
+      profile (openingsAt ⟨kind.key, [], []⟩ openings) signature.roles.length hearer decision
+      speaker verify prove naturals claim witness := sorry
 
 end
 

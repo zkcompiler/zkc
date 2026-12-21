@@ -6,7 +6,8 @@ import QuodLibraryTests.Tree.Cells
 functions of `QuodLibraryTests.Tree.Prover`: a hearer that receives the vector's handle, draws a
 coin below three, receives a natural and draws a coin below three. The run accepts and leaves
 two cells of the line, the start of each block, both asked by the prover: the new cells are at
-most one a block, as the law of the prover's code says (`QuodLibrary.Tree.TreeProverLaw`). -/
+most one a block. No law of the library states where a run draws each seed; these runs show
+it. -/
 
 namespace QuodLibraryTests.Tree.CellsBlocks
 

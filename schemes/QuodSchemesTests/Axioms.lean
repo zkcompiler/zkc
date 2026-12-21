@@ -69,8 +69,8 @@ meaning of the relation and its witnesses, the installation of the tree unit, th
 one query, the installation of the assembly, the admission and the coverage rest on none.
 
 The goal of completeness of the opened entry, at its statement at the scheme's assembly
-(`complete_holds`), rests on the law of the prover's code at the prover and the verifier that the
-tree's reader gives (`treeProverLaw`), and on no other hole. The law at the scheme
+(`complete_holds`), rests on the law of acceptance of the prover's code at the prover and the
+verifier that the tree's reader gives (`treeProverLaw`), and on no other hole. The law at the scheme
 (`proverLaw`) rests on the law of the prover's code alone. That the speaking group's program at
 the wire at names passes the hearing at leaf payloads with no error, giving first the
 transcript's view at an end from which the tree provider compiles (`speaker_passes`), what an
