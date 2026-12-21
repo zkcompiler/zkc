@@ -148,12 +148,6 @@ variable (environment : Environment I) (naturals indices : List Nat) (com : Ty)
 
 include evaluated
 
-/-- The family of the type of a handle's commitment or none, at every static environment. -/
-theorem commitmentSlot_family (families : List (List Nat → GroundTy)) :
-    Ty.family naturals families indices (commitmentSlot com) = fun _ => optionOf comG := by
-  funext
-  simp only [Ty.family, commitmentSlot, Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
-
 omit evaluated in
 /-- **What a receipt gives of the commitment heard**, at a typed state: the state after the
 receipt and the handle that the count names, or a rejection at a count past the bound. -/
