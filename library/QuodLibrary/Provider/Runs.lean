@@ -12,12 +12,12 @@ related, at every count of handles and of openings, and so the interpreter at a 
 of its code at the values of its parameters, by adequacy: the receipt (`receiveBody_run`), the
 answers (`queryBody_run`), the hearing (`providerHearing_run`), the decision
 (`providerDecision_run`) and the wrapper (`providerVerifier_run`). A law of the provider's
-code starts from these: it is proved of the run of the code, by the rules of the constructs, and reads no position. The run of the code that
-rejects is the rejection (`rejected_run`).
+code starts from these: it is proved of the run of the code, by the rules of the constructs,
+and reads no position. The run of the code that rejects is the rejection (`rejected_run`).
 
-The receipt's arm and the hearing's arm of the openings have a statement for each item of a
-list. Their relation is by the lemma of such code: a variable bound before the list is behind
-the list's variables, and a variable of the list is named by its level.
+The hearing's arm of the openings has a statement for each item of a list. Its relation is by
+the lemma of such code: a variable bound before the list is behind the list's variables, and a
+variable of the list is named by its level.
 
 SKELETON: real.
 -/
@@ -34,59 +34,20 @@ theorem rejected_related {α : Type} (type : Ty) (values : List α) :
     Code.Related values (rejected type) (rejected type) :=
   .exit fun _ => .cases (Names.latest _ _) .nil fun _ => .ret (Names.latest _ _)
 
-/-- The receipt's arm at a count, in the scope of the receipt's three reads of the state: the
-commitment of each other position is a statement of a list, and what follows uses the variables
-bound before the list behind the list's. -/
-theorem receiveArm_related {α : Type} (com : Ty) (handles count : Nat) (kind : KindDecl)
-    (state : Ty) (table commitments named held : α) :
-    Code.Related [table, commitments, named, held]
-      (receiveArm com handles count kind state 3 2 1)
-      (receiveArm com handles count kind state table commitments named) := by
-  refine .op .nil fun heard => .compute (.inject rfl) fun slot => ?_
-  refine Code.Related.each (paired := Eq)
-    (fun _ _ same extra _ _ rests => same ▸ .compute (.function (.cons
-      (Names.behind (values := [slot, heard, table, commitments, named, held]) extra rfl
-        (by simp)) .nil)) rests)
-    (paired_self _) fun kept counted => ?_
-  refine .compute (.sequence (NamesAll.map _ _ _ fun position _ => ?_)) fun stored =>
-    .compute (.namedHandle (Names.behind (values := [slot, heard, table, commitments, named, held])
-      (stored :: kept.reverse) rfl (by simp))) fun handle =>
-    .compute .natural fun next =>
-    .compute (.tuple (.cons (Names.latest _ _) (.cons (Names.recent [next, handle] stored _)
-      (.cons (Names.behind (values := [slot, heard, table, commitments, named, held])
-        (next :: handle :: stored :: kept.reverse) rfl (by simp)) .nil)))) fun after =>
-    .compute (.tuple (.cons (Names.latest _ _) (.cons (Names.recent [after, next] handle _) .nil)))
-      fun _ => .ret (Names.latest _ _)
-  split
-  · exact Names.behind (values := [slot, heard, table, commitments, named, held]) kept.reverse
-      rfl (by simp)
-  · exact Names.getD [] (counted ▸ bound_named _ kept) _
-      (Names.behind (values := [slot, heard, table, commitments, named, held]) kept.reverse rfl
-        (by simp))
-
-theorem receivePast_related {α : Type} (com type : Ty) (values : List α) :
-    Code.Related values (receivePast com type) (receivePast com type) :=
-  .op .nil fun _ => rejected_related type _
-
 theorem receiveCode_related {α : Type} (com opening : Ty) (handles openings : Nat)
     (kind : KindDecl) (held : α) :
     Code.Related [held] (receiveCode com opening handles openings kind 0)
-      (receiveCode com opening handles openings kind held) :=
-  .compute (.project rfl) fun _ => .compute (.project rfl) fun _ =>
-    .compute (.project rfl) fun _ =>
-    .natural rfl (Code.RelatedArms.generated _ _ (receivePast_related _ _ _) _ fun position =>
-      receiveArm_related com handles position kind _ _ _ _ _) fun _ => .ret rfl
+      (receiveCode com opening handles openings kind held) := by
+  unfold receiveCode putCode putRound
+  repeat (first | intro _ | exact rfl | exact rejected_related _ _ | constructor)
 
 theorem queryCode_related {α : Type} (opening item : Ty)
     (length handles openings : Nat) (state : Ty) (held handle index : α) :
     Code.Related [index, handle, held]
       (queryCode opening item length handles openings state 0 1 2)
       (queryCode opening item length handles openings state held handle index) := by
-  refine .compute (.handleName rfl) fun name =>
-    .compute (.project rfl) fun table =>
-    .natural rfl (Code.RelatedArms.generated _ _ (rejected_related _ _) _ fun position => ?_)
-      fun _ => .compute (.tuple (.cons rfl (.cons rfl .nil))) fun _ => .ret rfl
-  repeat (first | intro _ | exact rfl | constructor)
+  unfold queryCode readCode slotAnswer
+  repeat (first | intro _ | exact rfl | exact rejected_related _ _ | constructor)
 
 /-- The openings heard at a count of handles, in any scope: the openings heard are a list of
 statements, the sequence of each handle's openings is a part of their variables, and the slot of

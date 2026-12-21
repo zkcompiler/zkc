@@ -20,9 +20,9 @@ a typed state, is the hearing of a value of the commitment's ground type (`hearA
 that hears it, and a fault where that node is not admitted at the type), and then what a receipt
 gives of what it heard (`received`): the state after the receipt, written, with the handle that
 the count names, or a rejection at a count past the bound. It takes no premise. It is proved of
-the run of the code by the rules of the constructs; the commitments are rebuilt from the slots
-other than the count (`otherPositions_rank`, `stored_written`). So the state that follows a
-typed state is a typed state.
+the run of the code by the rules of the constructs and the law of the store's put
+(`putCode_run`), whose sequence is the commitments with the one heard at the count. So the state
+that follows a typed state is a typed state.
 
 **The count** (`Counted`): a state counts its handles where its count is at most the bound and
 it holds a commitment exactly at the positions below the count. The state of no handle does
@@ -40,52 +40,6 @@ namespace QuodLibrary.Provider
 open Quod.Datum Quod.Datum.Binders Demonstrandum OracleSpec OracleComp
 
 public section
-
-/-! ## The positions other than the count -/
-
-/-- The positions other than a count below the bound: those before it and those after it. -/
-theorem otherPositions_eq {handles count : Nat} (below : count < handles) :
-    otherPositions handles count =
-      List.range' 0 count ++ List.range' (count + 1) (handles - count - 1) := by
-  have split : List.range handles =
-      List.range' 0 count ++ (count :: List.range' (count + 1) (handles - count - 1)) := by
-    have joined := List.range'_append (s := 0) (m := count) (n := handles - count) (step := 1)
-    simp only [Nat.zero_add, Nat.one_mul] at joined
-    rw [List.range_eq_range', ← List.range'_succ,
-      show handles - count - 1 + 1 = handles - count by omega, joined]
-    congr 1
-    omega
-  unfold otherPositions
-  rw [split, List.filter_append, List.filter_cons]
-  have before : (List.range' 0 count).filter (· != count) = List.range' 0 count :=
-    List.filter_eq_self.mpr fun position inside => by
-      have := (List.mem_range'_1.mp inside).2
-      simp only [bne_iff_ne, ne_eq]
-      omega
-  have after : (List.range' (count + 1) (handles - count - 1)).filter (· != count) =
-      List.range' (count + 1) (handles - count - 1) :=
-    List.filter_eq_self.mpr fun position inside => by
-      have := (List.mem_range'_1.mp inside).1
-      simp only [bne_iff_ne, ne_eq]
-      omega
-  simp [before, after]
-
-/-- **A position other than the count is found at its rank among the others.** -/
-theorem otherPositions_rank {handles count position : Nat} (below : count < handles)
-    (inside : position < handles) (other : position ≠ count) :
-    (otherPositions handles count)[otherRank count position]? = some position := by
-  rw [otherPositions_eq below]
-  unfold otherRank
-  by_cases before : position < count
-  · simp only [before, ↓reduceIte]
-    rw [List.getElem?_append_left (by simpa using before)]
-    simp [before]
-  · simp only [before, ↓reduceIte]
-    rw [List.getElem?_append_right (by simp; omega)]
-    simp only [List.length_range']
-    rw [List.getElem?_range' (by omega)]
-    congr 1
-    omega
 
 /-! ## The typed step -/
 
@@ -189,38 +143,6 @@ theorem encode_stateStart :
         (writeOption none))] = _
   rw [absent, absent]
 
-/-- The value of a slot of the commitments at a position, and the empty tuple past them. -/
-@[expose] def slotValue (commitments : El I.carrier (commitmentsG comG handles))
-    (position : Nat) : Val I.carrier :=
-  if below : position < handles then
-    encode I.carrier (optionOf comG) (itemAt commitments ⟨position, below⟩)
-  else .tuple []
-
-/-- **The commitments written with one heard at a count** are the commitments with it stored
-there: at the count the one heard, and at every other position the slot kept, found at its rank
-among the others. -/
-theorem stored_written (commitments : El I.carrier (commitmentsG comG handles))
-    (count : Fin handles) (heard : El I.carrier comG) :
-    Val.sequence ((List.range handles).map fun position =>
-        if position = count.val then Val.inject 1 (encode I.carrier comG heard)
-        else (((otherPositions handles count.val).map (slotValue commitments)).getD
-          (otherRank count.val position) (.inject 1 (encode I.carrier comG heard)))).toArray =
-      encode I.carrier (commitmentsG comG handles) (storedAt commitments count.val heard) := by
-  show _ = Val.sequence (Array.ofFn fun position =>
-    encode I.carrier (optionOf comG) (storedAt commitments count.val heard position))
-  congr 1
-  apply Array.ext
-  · simp
-  · intro position inList inArray
-    have inside : position < handles := by simpa using inList
-    simp only [List.getElem_toArray, List.getElem_map, List.getElem_range, Array.getElem_ofFn,
-      storedAt]
-    by_cases here : position = count.val
-    · simp only [here, ↓reduceIte, encode_writeOption_some]
-    · have ranked := otherPositions_rank count.isLt inside here
-      simp only [here, ↓reduceIte, List.getD_eq_getElem?_getD, List.getElem?_map, ranked,
-        Option.map_some, Option.getD_some, slotValue, inside, ↓reduceDIte]
-
 variable (environment : Environment I) (naturals indices : List Nat) (com : Ty)
   (evaluated : ∀ naturals families indices, com.eval naturals families indices = comG)
 
@@ -231,49 +153,6 @@ theorem commitmentSlot_family (families : List (List Nat → GroundTy)) :
     Ty.family naturals families indices (commitmentSlot com) = fun _ => optionOf comG := by
   funext
   simp only [Ty.family, commitmentSlot, Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
-
-/-- The read of a slot of the commitments at a position below the bound is the slot. -/
-theorem slot_read (commitments : El I.carrier (commitmentsG comG handles)) (position : Nat)
-    (below : position < handles) :
-    orEnd ((Expression.function Core.sequenceGet.key
-        ⟨[.literal position, .literal (handles - 1 - position)], [commitmentSlot com]⟩
-        [encode I.carrier _ commitments]).value I environment naturals indices) =
-      (pure (slotValue commitments position) : Process I (Val I.carrier)) := by
-  simp only [Expression.value, List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons,
-    sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok,
-    commitmentSlot_family naturals indices com evaluated,
-    apply_sequenceGet I _ ⟨position, below⟩ commitments, slotValue, below, ↓reduceDIte, orEnd]
-
-/-- **The arm of the receipt at a count below the bound** hears a commitment and gives the
-count after it, the commitments with the one heard stored at the count and the openings, and
-the handle that the count names. -/
-theorem receiveArm_run (count : Fin handles) (kind : KindDecl) (written : Ty)
-    (commitments : El I.carrier (commitmentsG comG handles)) (table : Val I.carrier) :
-    (receiveArm com handles count.val kind written table (encode I.carrier _ commitments)
-        (.nat count.val)).run I environment naturals indices =
-      hearAt I comG fun heard =>
-        pure (.tuple [.tuple [.nat (count.val + 1),
-          encode I.carrier _ (storedAt commitments count.val heard), table],
-          .handle kind.key [] [] count.val]) := by
-  unfold receiveArm
-  rw [Code.run_op, performAt_receive environment naturals indices com comG (evaluated _ _ _),
-    hearAt_bind]
-  refine congrArg (hearAt I comG) (funext fun heard => ?_)
-  rw [pure_bind, Code.run_compute]
-  simp only [Expression.value, orEnd, pure_bind]
-  rw [Code.run_each environment naturals _
-    (fun position => orEnd ((Expression.function Core.sequenceGet.key
-      ⟨[.literal position, .literal (handles - 1 - position)], [commitmentSlot com]⟩
-      [encode I.carrier _ commitments]).value I environment naturals indices))
-    indices (fun _ _ => rfl),
-    mapM_pure_of_mem _ (slotValue commitments) _ fun position inside =>
-      slot_read environment naturals indices com evaluated commitments position
-        (by
-          have := (List.mem_filter.mp inside).1
-          simpa using this)]
-  simp only [pure_bind, Code.run_compute, Code.run_ret, Expression.value, orEnd, List.mapM_nil,
-    stored_written commitments count heard, strict_literal]
-  rfl
 
 omit evaluated in
 /-- **What a receipt gives of the commitment heard**, at a typed state: the state after the
@@ -294,18 +173,21 @@ theorem receiveCode_run (opening : Ty) (kind : KindDecl)
         naturals indices =
       hearAt I comG fun heard => received kind.key state heard := by
   unfold receiveCode received
-  simp only [Code.run_ret, Code.run_compute, Code.run_natural, Expression.value, projectAt,
-    inScope, orEnd, pure_bind, bind_pure, List.getElem?_cons_zero, List.getElem?_cons_succ,
-    encode_tuple, encodeAll_cons, encode_nat, Code.runArm_generated]
+  simp only [Code.run_compute, Expression.value, projectAt, inScope, orEnd, pure_bind,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, encode_tuple, encodeAll_cons, encode_nat]
+  rw [Code.run_op, performAt_receive environment naturals indices com comG (evaluated _ _ _),
+    hearAt_bind]
+  refine congrArg (hearAt I comG) (funext fun heard => ?_)
+  rw [pure_bind, Code.run_compute]
+  simp only [Expression.value, orEnd, pure_bind, ← encode_writeOption_some]
+  rw [putCode_run environment naturals (commitmentSlot com) (.literal handles) handles
+    (fun _ => sized_literal _ _ _) indices (firstOf (restOf (itemsOf state)))
+    (natOf (firstOf (itemsOf state))) (writeOption (some heard))]
   by_cases below : natOf (firstOf (itemsOf state)) < handles
-  · simp only [List.getElem?_range below, below, ↓reduceIte]
-    exact receiveArm_run environment naturals indices com evaluated
-      ⟨natOf (firstOf (itemsOf state)), below⟩ kind _ _ _
-  · have outside : (List.range handles)[natOf (firstOf (itemsOf state))]? = none :=
-      List.getElem?_eq_none (by simpa using below)
-    simp only [outside, below, ↓reduceIte, receivePast, Code.run_op,
-      performAt_receive environment naturals indices com comG (evaluated _ _ _), hearAt_bind,
-      pure_bind, rejected_run]
+  · simp only [below, ↓reduceIte, Code.run_compute, Code.run_ret, Expression.value, projectAt,
+      inScope, orEnd, pure_bind, List.getElem?_cons_zero, List.getElem?_cons_succ]
+    rfl
+  · simp only [below, ↓reduceIte]
 
 /-- **The interpreter at the receipt's body, at a typed state, hears a commitment and gives what
 a receipt gives of it.** -/
