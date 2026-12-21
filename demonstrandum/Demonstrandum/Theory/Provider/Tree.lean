@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Hashed
+public import Demonstrandum.Theory.Provider.Opener
 
 /-!
 # The provider of a binary hash tree
@@ -22,13 +22,13 @@ position of a label is a position of the vector, and how a leaf is a reply there
 A label extracts: the vector under a root is read from the log of the hash, walking down from
 the root through the first node hashed to each digest to the first leaf hashed to the digest
 at the bottom, with a fixed leaf where the log has no preimage (`extractLeaves`). The prover
-keeps the tree of digests, and its prover of the opening phase says, at each commitment, an
-opening of each position of the queries recorded at its name, then of the position zero, as many
-as the bound (`treeOpenings`). Its law holds (`Provider.tree_opens`): lists of values heard in
-turn end at the lists said one after another (`hearEach_advance`, in
-`Demonstrandum.Theory.Provider.Opens`), and the openings at a name are all of the payload at
-that name, so the table answers each query as that payload reads, whatever the commitments of
-the other payloads are.
+keeps the tree of digests, and its side at one commitment (`treeOpener`) says an opening of
+each position asked there, then of the position zero, as many as the bound
+(`paddedPositions`). The opener keeps its law (`treeOpener_opens`): each opening is of a
+position of the vector and recomputes the root, and the first opening at a position asked has
+the leaf of the payload. The prover's side of the provider is the one that the opener gives,
+and its law (`Provider.tree_opens`) is the opener's, by the theorem proved once in
+`Demonstrandum.Theory.Provider.Opener`.
 
 The provider's theorem (`Provider.treeTheorem`, in `Demonstrandum.Theory.Provider.TreeBound`) is
 a route from its game at one opening to no problem, with a loss in the player's budget
@@ -237,25 +237,6 @@ def leafAt [Inhabited Leaf] {depth : Nat} (leaves : Fin (2 ^ depth) → Leaf) (p
     Leaf :=
   if inside : position < 2 ^ depth then leaves ⟨position, inside⟩ else default
 
-/-- The positions that the prover opens at the commitment of a name: those of the queries
-recorded at the name, and then the position zero, as many as the bound. -/
-def openedPositions (most : Nat) (label : Label) (name : Nat)
-    (asked : List ((label : Label) × Nat × Position label)) : List Nat :=
-  ((asked.filterMap fun (query : (label : Label) × Nat × Position label) =>
-    if query.1 = label ∧ query.2.1 = name then some (layout.index query.1 query.2.2).val
-    else none) ++ List.replicate most 0).take most
-
-/-- The prover's openings, for what it committed to in order: at the commitment of each name, a
-leaf and its siblings at each position that it opens there. -/
-def treeOpenings [Inhabited Leaf]
-    (committed : List ((label : Label) × Digest × (Fin (2 ^ layout.depth label) → Leaf) ×
-      DigestTree Digest (layout.depth label)))
-    (most : Label → Nat) (asked : List ((label : Label) × Nat × Position label)) :
-    List Plain :=
-  (committed.mapIdx fun name entry =>
-    (openedPositions layout (most entry.1) entry.1 name asked).map fun position =>
-      format.write ⟨position, leafAt entry.2.2.1 position, entry.2.2.2.siblings position⟩).flatten
-
 /-- **The verifier's side of the binary hash tree.** A position of a label reads the position of
 the vector that the layout gives; a plain value is checked as an opening against a root at the
 depth of the label, and opens a position where it reads as an opening there; a payload answers
@@ -273,16 +254,30 @@ abbrev treeChecking [Inhabited Leaf] :
     layout.reply label position (leaves (layout.index label position))
   extract := fun label root log => extractLeaves log (layout.depth label) root
 
-/-- **The prover's side of the binary hash tree.** The prover keeps the tree of digests of a
-vector, commits to its root, and says its openings in the opening phase. -/
-abbrev treeProver [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
-    Hashed.Prover (Leaf ⊕ Digest × Digest) Digest Plain Label Position
-      (fun label => Fin (2 ^ layout.depth label) → Leaf) Coin where
+/-- The positions that the tree's prover opens at a commitment: those asked there, and then the
+position zero, as many as the bound. -/
+def paddedPositions (most : Nat) (positions : List Nat) : List Nat :=
+  (positions ++ List.replicate most 0).take most
+
+/-- **The prover's side of the binary hash tree, at one commitment.** The prover keeps the tree
+of digests of a vector and commits to its root; at a commitment it says, for each position that
+it opens there (`paddedPositions`), the leaf and the siblings of the position. -/
+abbrev treeOpener [Inhabited Leaf] :
+    Hashed.Opener (Leaf ⊕ Digest × Digest) Digest Plain Label
+      (fun label => Fin (2 ^ layout.depth label) → Leaf) where
   Kept := fun label => DigestTree Digest (layout.depth label)
   commit := fun label leaves =>
     (fun tree => (tree.digest, tree)) <$> buildTree (layout.depth label) leaves
-  respond := fun committed most asked =>
-    Speaking.sayAll (treeOpenings format layout committed most asked)
+  said := fun _ leaves tree most positions =>
+    (paddedPositions most positions).map fun position =>
+      format.write ⟨position, leafAt leaves position, tree.siblings position⟩
+
+/-- **The prover's side of the binary hash tree**: the prover's side that the tree's opener
+gives at the tree's verifier's side. -/
+abbrev treeProver [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
+    Hashed.Prover (Leaf ⊕ Digest × Digest) Digest Plain Label Position
+      (fun label => Fin (2 ^ layout.depth label) → Leaf) Coin :=
+  (treeOpener format layout).prover (treeChecking format layout)
 
 /-- **The provider of a binary hash tree**: the provider of a commitment over a hash, at the
 tree's two sides. A commitment is the root of the tree of a vector of leaves; the opening phase
@@ -376,202 +371,61 @@ theorem checkOpening_passes [Inhabited Leaf] (depth : Nat) (leaves : Fin (2 ^ de
   simp only [inside, length, and_self, ite_true, leaf]
   simp [root]
 
-/-- The positions that the prover opens at a name are positions of its label's vector. -/
-theorem openedPositions_lt (most : Nat) (label : Label) (name : Nat)
-    (asked : List ((label : Label) × Nat × Position label)) :
-    ∀ position ∈ openedPositions layout most label name asked,
-      position < 2 ^ layout.depth label := by
-  intro position member
-  rcases List.mem_append.mp (List.mem_of_mem_take member) with recorded | padding
-  · obtain ⟨query, _, picked⟩ := List.mem_filterMap.mp recorded
-    split at picked
-    · next at_label =>
-      obtain ⟨rfl, _⟩ := at_label
-      cases picked
-      exact (layout.index query.1 query.2.2).isLt
-    · cases picked
-  · rw [List.eq_of_mem_replicate padding]
-    exact Nat.two_pow_pos _
-
-/-- The prover opens as many positions at a name as the bound. -/
-theorem length_openedPositions (most : Nat) (label : Label) (name : Nat)
-    (asked : List ((label : Label) × Nat × Position label)) :
-    (openedPositions layout most label name asked).length = most := by
-  simp [openedPositions]
-
-/-- Within the bound of its label, the position of a query recorded at a name is opened there. -/
-theorem mem_openedPositions (most : Nat) (asked : List ((label : Label) × Nat × Position label))
-    (query : (label : Label) × Nat × Position label) (member : query ∈ asked)
-    (within : asked.countP (fun other => decide (other.1 = query.1)) ≤ most) :
-    (layout.index query.1 query.2.2).val ∈ openedPositions layout most query.1 query.2.1 asked := by
-  have found : (layout.index query.1 query.2.2).val ∈ asked.filterMap
-      fun (other : (label : Label) × Nat × Position label) =>
-        if other.1 = query.1 ∧ other.2.1 = query.2.1 then
-          some (layout.index other.1 other.2.2).val else none :=
-    List.mem_filterMap.mpr ⟨query, member, by simp⟩
-  have short : (asked.filterMap
-      fun (other : (label : Label) × Nat × Position label) =>
-        if other.1 = query.1 ∧ other.2.1 = query.2.1 then
-          some (layout.index other.1 other.2.2).val else none).length ≤ most := by
-    rw [List.length_filterMap_eq_countP]
-    refine le_trans (List.countP_mono_left fun other _ picked => ?_) within
-    by_cases at_label : other.1 = query.1 ∧ other.2.1 = query.2.1
-    · simp [at_label.1]
-    · simp [at_label] at picked
-  unfold openedPositions
-  rw [List.take_append, List.take_of_length_le short]
-  exact List.mem_append_left _ found
-
-variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- The commitment of the tree provider, where the hash answers as one function: the root of
-the tree of the vector, and the tree. -/
-theorem tree_commitOf [Inhabited Leaf]
-    (entry : (label : Label) × (Fin (2 ^ layout.depth label) → Leaf)) :
-    (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).commitOf answers entry =
-      ((simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run.digest,
-        (simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run) := by
-  simp [Provider.commitOf, Provider.tree, treeProver]
-
-/-- The check of the tree provider, where each opening passes against its root: the table of
-the openings at the handles. -/
-theorem tree_check [Inhabited Leaf] (handles : Handles Label fun _ => Digest)
-    (opened : List (List Plain)) (lengths : opened.length = handles.length)
-    (passes : (simulateQ answers ((handles.zip opened).forM fun entry =>
-      entry.2.forM (checkOpening format (layout.depth entry.1.1) entry.1.2)).run).run =
-        some ⟨⟩) :
-    (simulateQ answers ((Provider.tree format layout (CoinType := CoinType)
-      (Coin := Coin)).check handles opened).run).run =
-      some ((treeChecking format layout).table handles opened) := by
-  have passed : (simulateQ answers (forM (handles.zip opened) fun entry =>
-      forM entry.2 ((treeChecking format layout).verify entry.1.1 entry.1.2)).run).run =
-        some ⟨⟩ := passes
-  simp only [lengths, ite_true, OptionT.run_bind, Option.elimM, simulateQ_bind]
-  simp [passed]
-
-omit [DecidableEq Digest] [DecidableEq Label] in
-/-- A list with its items changed, each then changed at its index, is the list with each item
-changed at its index through both. -/
-theorem mapIdx_map {Item Mid Last : Type} (change : Item → Mid) (indexed : Nat → Mid → Last)
-    (items : List Item) :
-    (items.map change).mapIdx indexed =
-      items.mapIdx fun index item => indexed index (change item) := by
-  apply List.ext_getElem?
-  intro index
-  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
-  rfl
-
-omit [DecidableEq Digest] [DecidableEq Label] in
-/-- A list changed at each index, and then changed, is the list changed at each index through
-both. -/
-theorem map_mapIdx {Item Mid Last : Type} (indexed : Nat → Item → Mid) (change : Mid → Last)
-    (items : List Item) :
-    (items.mapIdx indexed).map change =
-      items.mapIdx fun index item => change (indexed index item) := by
-  apply List.ext_getElem?
-  intro index
-  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
-  rfl
-
-omit [DecidableEq Digest] [DecidableEq Label] in
-/-- A list changed at each index by a change that reads no index is the list changed. -/
-theorem mapIdx_const {Item Last : Type} (change : Item → Last) (items : List Item) :
-    items.mapIdx (fun _ item => change item) = items.map change := by
-  apply List.ext_getElem?
-  intro index
-  simp only [List.getElem?_mapIdx, List.getElem?_map]
-
-/-- **The tree provider's prover passes its check.** It says at the commitment of each name the
-positions of the queries recorded at that name, within the bound of its label, each with the
-leaf of the payload at that name and the siblings of its position; each recomputes its root, and
-the first opening at the position of a query, at its name, has the leaf of the payload there.
-No two names share their openings, so the payloads of other names do not enter. -/
-theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
-    (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Opens := by
-  intro answers payloads most asked choose members within
-  let P := Provider.tree format layout (CoinType := CoinType) (Coin := Coin)
-  let treeOf : (entry : (label : Label) × (Fin (2 ^ layout.depth label) → Leaf)) →
-      DigestTree Digest (layout.depth entry.1) := fun entry =>
-    (simulateQ answers (buildTree (layout.depth entry.1) entry.2)).run
-  let chunkOf : Nat → (label : Label) × (Fin (2 ^ layout.depth label) → Leaf) → List Plain :=
-    fun name entry => (openedPositions layout (most entry.1) entry.1 name asked).map
-      fun position =>
-        format.write ⟨position, leafAt entry.2 position, (treeOf entry).siblings position⟩
-  have commits : ∀ entry, P.commitOf answers entry = ((treeOf entry).digest, treeOf entry) :=
-    tree_commitOf answers format layout
-  have speaks : P.respond (P.commitAll answers payloads) most asked =
-      Speaking.sayAll ((payloads.mapIdx chunkOf).flatten) := by
-    change Speaking.sayAll (treeOpenings format layout (P.commitAll answers payloads) most
-      asked) = _
-    congr 1
-    unfold treeOpenings Provider.commitAll
-    rw [mapIdx_map]
-    simp only [commits]
-    rfl
-  have counts : ((payloads.map (P.handleOf answers)).map fun handle => most handle.1) =
-      (payloads.mapIdx chunkOf).map List.length := by
-    rw [map_mapIdx, List.map_map]
-    simp only [chunkOf, List.length_map, length_openedPositions]
-    rw [mapIdx_const]
-    rfl
-  change Ends (hearEach ((payloads.map (P.handleOf answers)).map fun handle => most handle.1))
-    _ (Speaking.said (answering answers) _ (P.respond (P.commitAll answers payloads) most
-      asked) [])
-  rw [speaks, counts, Speaking.said_sayAll_alone]
-  refine ⟨(), _, payloads.mapIdx chunkOf, rfl, hearEach_advance _, ?_⟩
-  have rowAt : ∀ name entry, payloads[name]? = some entry →
-      ((payloads.map (P.handleOf answers)).zip (payloads.mapIdx chunkOf))[name]? =
-        some (P.handleOf answers entry, chunkOf name entry) := by
-    intro name entry found
-    rw [List.getElem?_zip_eq_some]
-    simp [List.getElem?_map, List.getElem?_mapIdx, found]
-  refine ⟨(treeChecking format layout).table (payloads.map (P.handleOf answers))
-    (payloads.mapIdx chunkOf), ?_, ?_⟩
-  · have passes : (simulateQ answers (((payloads.map (P.handleOf answers)).zip
-        (payloads.mapIdx chunkOf)).forM fun entry =>
-          entry.2.forM (checkOpening format (layout.depth entry.1.1) entry.1.2)).run).run =
-            some ⟨⟩ := by
-      refine forM_passes answers _ _ fun item member => ?_
-      obtain ⟨name, found⟩ := List.mem_iff_getElem?.mp member
-      obtain ⟨atHandle, atChunk⟩ := List.getElem?_zip_eq_some.mp found
-      rw [List.getElem?_map] at atHandle
-      rw [List.getElem?_mapIdx] at atChunk
-      obtain ⟨entry, inPayloads, handleSame⟩ := Option.map_eq_some_iff.mp atHandle
-      rw [inPayloads] at atChunk
-      have chunkSame : chunkOf name entry = item.2 := Option.some.inj atChunk
-      refine forM_passes answers _ _ fun plain inside => ?_
-      rw [← chunkSame] at inside
-      obtain ⟨position, opened, rfl⟩ := List.mem_map.mp inside
-      have handle : item.1.2 = (treeOf entry).digest := by
-        rw [← handleSame]
-        simp only [Provider.handleOf, commits]
-      have label : item.1.1 = entry.1 := by rw [← handleSame]; rfl
-      rw [handle, label]
-      exact checkOpening_passes answers format _ entry.2 position
-        (openedPositions_lt layout _ _ _ _ position opened)
-    exact tree_check answers format layout _ _ (by simp) passes
-  · intro query member payload found
-    have opened := mem_openedPositions layout (most query.1) asked query member
-      (within query.1)
-    have leaf : leafAt payload (layout.index query.1 query.2.2).val =
-        payload (layout.index query.1 query.2.2) := by simp [leafAt]
-    have inChunk : (treeChecking format layout).leafOpened (layout.index query.1 query.2.2).val
-        (chunkOf query.2.1 ⟨query.1, payload⟩) =
-          some (payload (layout.index query.1 query.2.2)) := by
+omit [DecidableEq Label] in
+/-- **The law of the tree's opener.** It says as many openings as the bound; each is of a
+position of the vector, the positions asked being positions of the label and the position zero
+one of every tree, so it recomputes the root; and the first opening at a position asked, within
+the bound, has the leaf of the payload there. -/
+theorem treeOpener_opens [Inhabited Leaf] :
+    (treeOpener format layout).Opens (treeChecking format layout) where
+  length := fun _ _ _ _ _ => by simp [paddedPositions]
+  passes := fun answers label leaves most positions valid plain member => by
+    obtain ⟨position, opened, rfl⟩ := List.mem_map.mp member
+    have inside : position < 2 ^ layout.depth label := by
+      rcases List.mem_append.mp (List.mem_of_mem_take opened) with recorded | padding
+      · obtain ⟨asked, rfl⟩ := valid position recorded
+        exact (layout.index label asked).isLt
+      · rw [List.eq_of_mem_replicate padding]
+        exact Nat.two_pow_pos _
+    have commits : (simulateQ answers ((treeOpener format layout).commit label leaves)).run =
+        ((simulateQ answers (buildTree (layout.depth label) leaves)).run.digest,
+          (simulateQ answers (buildTree (layout.depth label) leaves)).run) := by
+      simp [treeOpener]
+    rw [commits]
+    exact checkOpening_passes answers format _ leaves position inside
+  answers := fun answers label leaves most positions position asked within => by
+    have opened : (layout.index label position).val ∈ paddedPositions most positions := by
+      unfold paddedPositions
+      rw [List.take_append, List.take_of_length_le within]
+      exact List.mem_append_left _ asked
+    have leaf : leafAt leaves (layout.index label position).val =
+        leaves (layout.index label position) := by simp [leafAt]
+    have found : (treeChecking format layout).leafOpened (layout.index label position).val
+        ((treeOpener format layout).said label leaves
+          (simulateQ answers ((treeOpener format layout).commit label leaves)).run.2 most
+          positions) = some (leaves (layout.index label position)) := by
       unfold Hashed.Checking.leafOpened treeChecking
       rw [List.findSome?_map]
-      refine findSome?_of_agree _ _ _ _ opened ?_ fun position _ => ?_
+      refine findSome?_of_agree _ _ _ _ opened ?_ fun other _ => ?_
       · simp [format.read_write, leaf]
-      · by_cases same : position = (layout.index query.1 query.2.2).val
+      · by_cases same : other = (layout.index label position).val
         · subst same
           right
           simp [format.read_write, leaf]
         · left
           simp [format.read_write, same]
-    simp only [Hashed.Checking.table, rowAt _ _ found, Option.bind_some]
-    change Option.map _ (if query.1 = query.1 then _ else none) = _
-    rw [ite_eq_left rfl, inChunk]
+    change Option.map _ ((treeChecking format layout).leafOpened
+      (layout.index label position).val _) = _
+    rw [found]
     rfl
+
+variable {CoinType : Type} {Coin : CoinType → Type}
+
+/-- **The tree provider's prover passes its check**: the law of the prover's side, from the law
+of the tree's opener (`Hashed.Checking.provider_opens`). -/
+theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
+    (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Opens :=
+  (treeChecking format layout).provider_opens _ (treeOpener_opens format layout)
 
 end Law
 

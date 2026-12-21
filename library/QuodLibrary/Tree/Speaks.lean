@@ -449,7 +449,7 @@ The decision's run under the record: on that transcript, the decision under the 
 from the vector kept, as the compiled prover's queries (`Provider.recorded`) read the payload; the
 positions recorded at a root are the first `openings` positions asked of it, so the openings said
 at a handle hold those of the theory's prover at its name (`Provider.respond`,
-`openedPositions`), and are those where no other handle has its root, written as the code
+`paddedPositions`), and are those where no other handle has its root, written as the code
 writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
 code (`treeOpened`), the chunk of an opening reading back what it writes.
 
