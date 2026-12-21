@@ -102,7 +102,7 @@ statement with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw: 4215044192,
-  stated over 2163 declarations: 12237347722693142786
+  stated over 2163 declarations: 10996304893337994766
 QuodLibrary.Tree.treeKeep_law: 2945501655,
   stated over 1483 declarations: 13211260252026421155
 -/

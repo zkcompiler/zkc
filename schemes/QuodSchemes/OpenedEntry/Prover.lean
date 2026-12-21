@@ -11,8 +11,8 @@ import Quod.Bytes.Natural.Laws
 # An entry opened: completeness through the tree provider
 
 The scheme's goal of completeness follows from `QuodLibrary.Provider.hashedComplete`, the form
-with no error, at the tree's opener and at the table of the assembly's two services (`QuodSchemes.OpenedEntry.table`). Its
-hypotheses are taken at the instance:
+with no error, at the tree's opener and at the table of the assembly's two services
+(`QuodSchemes.OpenedEntry.table`). Its hypotheses are taken at the instance:
 
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
   `QuodLibrary.Tree.treeProverLaw` at the tree unit's installation and the installation of the

@@ -319,20 +319,26 @@ def treeRooted (length : Nat) (kept : El I.carrier (keptGround width length)) :
     El I.carrier (digestType width) :=
   digestValue I width (keptDigest I width (encode I.carrier _ kept) (depthOf length) 0)
 
+/-- **The opening said at a position**: the position, the item of the vector there (the last
+past the length, as the leaves are) and the digests kept at the places of the siblings of its
+path, from the leaf up. -/
+def openingAtPosition (length : Nat) (positive : 0 < length) (itemG : GroundTy)
+    (vector : El I.carrier (.sequence length fun _ => itemG))
+    (kept : El I.carrier (keptGround width length)) (position : Nat) :
+    El I.carrier (.tuple [.nat, itemG, .sequence (depthOf length) fun _ => digestType width]) :=
+  (position, vector ⟨min position (length - 1), by omega⟩,
+    fun level => digestValue I width (keptDigest I width (encode I.carrier _ kept) level.val
+      ((position >>> level.val) ^^^ 1)), ())
+
 /-- **The openings said** at a vector, what is kept and the positions asked: at each slot, the
-position there (zero past them), the item of the vector there (the last past the length, as the
-leaves are), and the digests kept at the places of the siblings of its path, from the leaf
-up. -/
+opening said at the position there, zero past the positions asked. -/
 def treeSaid (length openings : Nat) (positive : 0 < length) (itemG : GroundTy)
     (vector : El I.carrier (.sequence length fun _ => itemG))
     (kept : El I.carrier (keptGround width length)) (positions : List Nat) :
     El I.carrier (.sequence openings fun _ =>
       .tuple [.nat, itemG, .sequence (depthOf length) fun _ => digestType width]) :=
   fun slot =>
-    (slotPosition positions slot.val,
-      vector ⟨min (slotPosition positions slot.val) (length - 1), by omega⟩,
-      fun level => digestValue I width (keptDigest I width (encode I.carrier _ kept) level.val
-        ((slotPosition positions slot.val >>> level.val) ^^^ 1)), ())
+    openingAtPosition I width length positive itemG vector kept (slotPosition positions slot.val)
 
 /-- The item of a vector in the universal form at a position below its length is the item. -/
 theorem itemOf_encode {length : Nat} {itemG : GroundTy}
@@ -369,7 +375,7 @@ theorem treeSaid_opened (profile length openings : Nat) (positive : 0 < length)
       List.map_ofFn, paddedPositions_ofFn, List.map_ofFn]
   congr 1
   funext slot
-  simp only [Function.comp_apply, treeSaid, treeOpened]
+  simp only [Function.comp_apply, treeSaid, openingAtPosition, treeOpened]
   change openingChunk _ = openingChunk _
   congr 2
   · -- the leaf: the item's bytes are the leaf of the vector at the position

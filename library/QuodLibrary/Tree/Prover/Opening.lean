@@ -181,16 +181,6 @@ private theorem range_map_toArray {α : Type} (count : Nat) (change : Nat → α
   congr 1
   apply List.ext_getElem <;> simp
 
-/-- **The opening said at a position**: the position, the item there (the last past the length)
-and the digests kept at the places of the siblings of its path, from the leaf up. -/
-def openingAtPosition (length : Nat) (positive : 0 < length) (itemG : GroundTy)
-    (vector : El I.carrier (.sequence length fun _ => itemG))
-    (kept : El I.carrier (keptGround width length)) (position : Nat) :
-    El I.carrier (.tuple [.nat, itemG, .sequence (depthOf length) fun _ => digestType width]) :=
-  (position, vector ⟨min position (length - 1), by omega⟩,
-    fun level => digestValue I width (keptDigest I width (encode I.carrier _ kept) level.val
-      ((position >>> level.val) ^^^ 1)), ())
-
 /-- **A round of the loop over the slots**, at a slot whose position opened is below the length:
 the carried value and the opening said at that position. -/
 theorem askedRound_run (sibling : ∀ position level : Nat,
@@ -343,7 +333,7 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
         [] [encode a.library.interpretation.carrier _ vector,
           encode a.library.interpretation.carrier (keptGround width length) kept,
           encode a.library.interpretation.carrier _
-            (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩
+            (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩
               openings (positions.map (·.val)))] =
       pure (encode a.library.interpretation.carrier _
         (treeSaid a.library.interpretation width length openings (vectorKind_length_pos shaped)
@@ -362,7 +352,7 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
           vector,
         encode a.library.interpretation.carrier (keptGround width length) kept,
         encode a.library.interpretation.carrier _
-          (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
+          (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
             (positions.map (·.val)))].length ==
         (openAskedDef width length openings).signature.parameters.length) = true := by
     simp [openAskedDef, holds]
@@ -371,7 +361,7 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
   rw [show (openAskedDef width length openings).body =
       (openAskedCode width length openings (V := Nat) 0 1 2).body
         [encode a.library.interpretation.carrier _
-          (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
+          (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
             (positions.map (·.val))),
         encode a.library.interpretation.carrier (keptGround width length) kept,
         encode a.library.interpretation.carrier (.sequence length fun _ => item.eval [] [] [])
@@ -387,7 +377,7 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
     (encode a.library.interpretation.carrier (.tuple [.nat, item.eval [] [] [],
       .sequence (depthOf length) fun _ => digestType width]))
     _ _ _ _ _ _ [] openings (by simp only [sized_literal])
-    (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
+    (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩ openings
       (positions.map (·.val)))
     (fun round _ _ => pure ((), openingAtPosition a.library.interpretation width length positive
       (item.eval [] [] []) vector kept (slotPosition (positions.map
@@ -407,12 +397,12 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
         (positions[index.val]'asked).val
       have slot : encode a.library.interpretation.carrier
           (.variant [.tuple [], (⟨kind.key, [], []⟩ : OracleLabel).index v])
-          (itemAt (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩
+          (itemAt (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩
             openings (positions.map (·.val))) index) = .inject 1 (.nat place.val) := by
         have entry : (positions.map (·.val))[index.val]? =
             some (positions[index.val]'asked).val := by
           simp only [List.getElem?_map, List.getElem?_eq_getElem asked, Option.map_some]
-        unfold itemAt QuodLibrary.Provider.askedSlots
+        unfold itemAt QuodLibrary.Provider.recordedSlots
         rw [entry]
         exact congrArg (Val.inject 1) natural
       have at_slot : slotPosition (positions.map
@@ -426,12 +416,12 @@ theorem treeOpen_law (profile : Nat) (kind : KindDecl) (item : Ty) (length openi
         (openedAt_some _ _ length (item.eval [] [] []) rfl vector place [] _), at_slot]
     · have slot : encode a.library.interpretation.carrier
           (.variant [.tuple [], (⟨kind.key, [], []⟩ : OracleLabel).index v])
-          (itemAt (QuodLibrary.Provider.askedSlots a.library.interpretation ⟨kind.key, [], []⟩
+          (itemAt (QuodLibrary.Provider.recordedSlots a.library.interpretation ⟨kind.key, [], []⟩
             openings (positions.map (·.val))) index) = .inject 0 (.tuple []) := by
         have entry : (positions.map (·.val))[index.val]? = none := by
           simp only [List.getElem?_map, Option.map_eq_none_iff, List.getElem?_eq_none_iff]
           omega
-        unfold itemAt QuodLibrary.Provider.askedSlots
+        unfold itemAt QuodLibrary.Provider.recordedSlots
         rw [entry]
         rfl
       have at_slot : slotPosition (positions.map
