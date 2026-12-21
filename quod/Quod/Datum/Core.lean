@@ -165,13 +165,19 @@ natural stops it. -/
 def boundedOf : FunctionDecl :=
   ⟨key% "bounded.of", ⟨1, []⟩, [.nat], .variant [unit, .bounded (.parameter 0)], false, false⟩
 
+/-- A position below a bound as the natural that it is. Its static natural is the bound. Every
+position is a natural, so it has no domain condition. Code that says where it read an item, at
+a position that a run gives, says the natural by this function. -/
+def boundedNatural : FunctionDecl :=
+  ⟨key% "bounded.natural", ⟨1, []⟩, [.bounded (.parameter 0)], .nat, false, false⟩
+
 /-- The core vocabulary: one item, the same for every store. Each list is in increasing order
 of keys, as every vocabulary's is; a key is the number of its name's bytes, so a shorter name
 comes first. -/
 def vocabulary : Vocabulary where
   types := []
   functions := [boundedIs, boundedOf, coinDecode, formatRead, formatWrite, sequenceGet,
-    sequenceItem]
+    sequenceItem, boundedNatural]
   operations := [coin, send, sample, sendTo, getCoin, receive, receiveFrom]
   kinds := []
 
