@@ -11,8 +11,8 @@ The law of a provider's code (`QuodLibrary.Provider.providerCodeLaw`) compares t
 hand, run at a table of two services, with the compiled interaction of the theory's provider
 over the hearing of wire messages. This module proves that comparison, at a share of a
 commitment at a kind of fixed vectors and the commitment's provider at any prover's side
-(`CommitmentShare.reads`): the verifier accepts at most as often as the compiled interaction is
-accepted. Its premises are among those of the law.
+(`CommitmentShare.reads`): the verifier accepts exactly as often as the compiled interaction
+is accepted. Its premises are among those of the law.
 
 Both sides replay one hearing, the named hearing of the stage's hearer
 (`CommitmentShare.inHand_reads`), so the comparison is at one value of it, a transcript with a
@@ -28,14 +28,20 @@ from the table of the openings made at the names of the handles made, returns th
 A query at the kind asks at a name and a position that is a natural below the length; the
 typed lookup answers it only at a name below the state's count (`stateAnswer_lt`), where the
 table's answer at the name is the lookup's (`CommitmentShare.table_answer`). Any other operation,
-and any end, returns no value on the code's side.
+and any end, returns no value on the code's side. And where that decision ends, the decision
+of the theory fails (`CommitmentShare.decision_table_ends`): an end of the process is a failure
+of the decision read, and where the typed lookup finds nothing the table has nothing either,
+at a name that the state counts by the same law and at any other because the table holds no
+row there. So the two decisions return one value or neither returns.
 
 **At one value**: the decision under the answers asks nothing outward, so it is a value or an
-end. Where it ends, the code accepts nowhere. Where it returns, both sides are the theory's
-loop of verifications at the hash's random function from one cache, accepted where the loop
-passes: the code by the walk as the theory's loop (`CommitmentShare.stateChecks_asProcess`) and
-the hash's port (`CommitmentShare.run_asking`), the theory by the decision's value. The two are
-then equal.
+end. Where it ends, the code accepts nowhere, and the theory's verdict, which runs its loop of
+verifications and then the decision that fails, accepts nowhere either. Where it returns, both
+sides are the theory's loop of verifications at the hash's random function from one cache,
+accepted where the loop passes: the code by the walk as the theory's loop
+(`CommitmentShare.stateChecks_asProcess`) and the hash's port (`CommitmentShare.run_asking`),
+the theory by the decision's value. The code decides and then checks, the theory checks and
+then decides; acceptance is the same event.
 
 **The law from its reading** (`CommitmentShare.lawOfReading`): with the comparison in hand, the
 law of a provider's code at a share is its positional reading and nothing more.
@@ -364,10 +370,10 @@ variable {v : Vocabulary} {lineWidth lineCapacity : Nat} {A D : Type} [Decidable
 
 /-- **The comparison at one value of the named hearing**: at a transcript with a filled state
 and any caches, the stage's decision with its queries answered from the state and then the walk
-of the state's checks, run at the table's services, accept at most as often as the compiled
+of the state's checks, run at the table's services, accept exactly as often as the compiled
 verdict of the theory's provider at the value read back, run at the hash from the same cache.
 It takes that the decision with its queries answered asks nothing outward. Where that decision
-ends, the code accepts nowhere; where it returns, both sides are the theory's loop of
+ends, neither side accepts anywhere; where it returns, both sides are the theory's loop of
 verifications at the hash's random function, accepted where the loop passes. -/
 theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
@@ -525,7 +531,7 @@ theorem CommitmentShare.compared {kind : KindDecl} {item : Ty} {length : Nat}
 
 /-- **The comparison of the law of a provider's code**, at a share of a commitment at a kind of
 fixed vectors and the commitment's provider at any prover's side: at every proof and every pair
-of caches, the verifier in hand, run at the table's services, accepts at most as often as the
+of caches, the verifier in hand, run at the table's services, accepts exactly as often as the
 compiled interaction over the hearing of wire messages is accepted, at any count of openings
 for a label. Both sides replay the named hearing (`CommitmentShare.inHand_reads`), which names
 only handles that its state counts (`CommitmentShare.inHand_named`), and at each value of it the

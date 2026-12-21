@@ -97,9 +97,9 @@ evidence. The law of a provider's code at the verifier that the reader gives ove
 commitment's code is proved (`providerCodeLaw`), once for every commitment that supplies its
 share (the binary hash tree's share is proved): its hearing of wire messages reads the hearing
 of the interaction compiled by the commitment's provider by position and one to one, and the
-verifier's run accepts at most as often as the compiled interaction is accepted over the
-hearing of wire messages and the line at its root, the comparison that the entry at two
-services takes; the entry of that verifier (`providerEntry`) and the tree's transfer from it
+verifier's run accepts exactly as often as the compiled interaction is accepted over the
+hearing of wire messages and the line at its root, one direction of which is the comparison
+that the entry at two services takes; the entry of that verifier (`providerEntry`) and the tree's transfer from it
 to the committed game of the provider (`treeTransfer`) take the law as a hypothesis and rest on
 no hole. That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is

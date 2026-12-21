@@ -70,10 +70,10 @@ therefore replay one hearing, the named one, and differ in what follows a value 
 
 **The comparison from the comparison at each value** (`CommitmentShare.inHand_reads`): both
 sides of the law's comparison parse the proof's bytes as the same chunks and replay the named
-hearing at the same cells of the line, so the verifier accepts at most as often as the compiled
+hearing at the same cells of the line, so the verifier accepts exactly as often as the compiled
 interaction is accepted where, at every value of the named hearing and every cache of the line
 that the replay may leave, the stage's decision with its queries answered from the state and
-then the walk of the state's checks accept at most as often as the compiled verdict at the
+then the walk of the state's checks accept exactly as often as the compiled verdict at the
 value read back. That comparison at a value is `CommitmentShare.compared` in
 `QuodLibrary.Provider.Compared`.
 
@@ -649,10 +649,10 @@ prover's side. Both sides parse the proof's bytes as the same chunks and replay 
 named hearing of the stage's hearer over chunks, at the same cells of the line with the same
 draw: the verifier by its acceptance on typed states (`CommitmentShare.inHand_accepts`), the
 compiled interaction over the hearing of wire messages by that hearing as the named one read
-back (`CommitmentShare.inHand_wire`). So the verifier accepts at most as often as the compiled
+back (`CommitmentShare.inHand_wire`). So the verifier accepts exactly as often as the compiled
 interaction is accepted where, at every value of the named hearing and every cache of the line
 that the replay may leave, the stage's decision with its queries answered from the state and
-then the walk of the state's checks, run at the table's services, accept at most as often as
+then the walk of the state's checks, run at the table's services, accept exactly as often as
 the compiled verdict at the value read back, run at the hash from the same cache. -/
 theorem CommitmentShare.inHand_reads {kind : KindDecl}
     [∀ type, SampleableType (CoinOf a.library.interpretation type)]
