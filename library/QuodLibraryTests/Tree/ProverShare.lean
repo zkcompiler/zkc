@@ -30,6 +30,10 @@ gives of the vector 5, 9 and 8, the openings that `openAsked` gives are refused 
 check of a path against the root of the vector said; at what `keep` gives of the vector said, the
 same check accepts them.
 
+**The tree of one leaf.** At the length one the tree is its leaf: `keep` at the vector 7 gives the
+one level of the one digest 8, and `openAsked` at the slots of the position 0 and then none gives
+twice the position 0 with the item 7 and no sibling.
+
 **The declarations of the programs.** The prover's programs are written in the unit's
 declarations, those that the verifier's side reads. -/
 
@@ -197,6 +201,29 @@ example : (openedAtKeep (vectorOfThree 5 9 8)).map (·.map (pathAccepted saidRoo
 example : (openedAtKeep (vectorOfThree 5 9 4)).map (·.map (pathAccepted saidRoot)) =
     some [true, true] := by
   decide +kernel
+
+/-! ## The tree of one leaf -/
+
+/-- The digest that `keep` at the length one gives of the vector 7, the one of its one level. -/
+def keptOne : Option Nat :=
+  match runFixed library.interpretation 0
+      (meaning library.interpretation (keepAt 0 1 .nat 1) [] [.sequence #[.nat 7]]) with
+  | .ok (.tuple [.sequence #[.sequence #[.nat digest]]]) => some digest
+  | _ => none
+
+/-- The openings that `openAsked` at the length one gives at the vector 7, what is kept of one
+digest and the slots of the position 0 and then none, viewed. -/
+def openedOne : Option (List (Nat × Nat × List Nat)) :=
+  match runFixed library.interpretation 0
+      (meaning library.interpretation (openAskedAt 1 .nat 1 2) []
+        [.sequence #[.nat 7], .tuple [.sequence #[byte 8]],
+          .sequence #[.inject 1 (.nat 0), .inject 0 (.tuple [])]]) with
+  | .ok (.sequence openings) => openings.toList.mapM openingView
+  | _ => none
+
+-- The leaf's digest is one more than its byte; each opening holds no sibling.
+example : keptOne = some 8 := by decide +kernel
+example : openedOne = some [(0, 7, []), (0, 7, [])] := by decide +kernel
 
 /-! ## The declarations of the programs -/
 

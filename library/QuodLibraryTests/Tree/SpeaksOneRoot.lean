@@ -92,11 +92,11 @@ example : codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 1 [5, 9, 4] =
 
 -- The compiled side passes at the positions where the two vectors differ, and the program
 -- gives the transcript of the hearing.
-example : compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 1 = true ∧
-    compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 2 = true := by
+example : compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true ∧
+    compiledPasses hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 1 = true := by
   decide +kernel
-example : givesAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 1 = true ∧
-    endsAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 1 = true := by
+example : givesAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true ∧
+    endsAt hearerSecond (decisionAt 3 2) speakerCollide [5, 9, 4] 0 = true := by
   decide +kernel
 
 /-! ## One payload said twice -/
