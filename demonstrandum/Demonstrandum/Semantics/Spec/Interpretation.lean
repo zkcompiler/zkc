@@ -165,6 +165,10 @@ def boundedOf (carrier : Carriers) : FunctionMeaning carrier Core.boundedOf :=
   .total fun inputs arguments =>
     belowBound carrier ((Size.parameter 0).eval inputs.values.naturals []) arguments.1
 
+/-- A position below a bound as the natural that it is. -/
+def boundedNatural (carrier : Carriers) : FunctionMeaning carrier Core.boundedNatural :=
+  .total fun _ arguments => arguments.1.val
+
 /-- The item of a sequence at a position that is a value of the run. -/
 def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
   .total fun _ arguments => arguments.1 arguments.2.1
@@ -257,7 +261,7 @@ def coinDecode (carrier : Carriers) :
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
   [Core.boundedIs, Core.boundedOf, Core.coinDecode, Core.formatRead, Core.formatWrite,
-    Core.sequenceGet, Core.sequenceItem]
+    Core.sequenceGet, Core.sequenceItem, Core.boundedNatural]
 
 /-- Their meanings, from the formats of the primitive types. -/
 def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) :
@@ -266,7 +270,7 @@ def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) :
     .total fun inputs => coinDecode carrier inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
     .total fun inputs => formatWrite carrier formats inputs.values,
-    sequenceGet carrier, sequenceItem carrier, ())
+    sequenceGet carrier, sequenceItem carrier, boundedNatural carrier, ())
 
 /-- The function of a key with a typed meaning: a core function, or the function of the
 vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/

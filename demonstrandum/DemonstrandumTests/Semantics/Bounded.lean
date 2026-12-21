@@ -43,15 +43,27 @@ example : model.apply Core.boundedOf.key ⟨[3], []⟩ [.nat 2] = .ok (.inject 1
 example : model.apply Core.boundedOf.key ⟨[3], []⟩ [.nat 3] = .ok (.inject 0 (.tuple [])) := by
   kernel_rfl
 
+-- Position two below three is the natural two.
+example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 2] = .ok (.nat 2) := by
+  kernel_rfl
+
+-- The control: the natural three is no position below three, so it is the natural of none.
+example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 3] = .error .fault := by
+  kernel_rfl
+
 -- The laws at this interpretation are those runs.
 example : model.apply Core.boundedIs.key ⟨[2], []⟩ [.nat 0, .nat 1] = .ok (.bool false) :=
   model.apply_boundedIs 2 0 ⟨1, by decide⟩
 example : model.apply Core.boundedOf.key ⟨[3], []⟩ [.nat 3] = .ok (.inject 0 (.tuple [])) :=
   model.apply_boundedOf 3 3
+example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 2] = .ok (.nat 2) :=
+  model.apply_boundedNatural 3 ⟨2, by decide⟩
 
--- The core's functions, in the order of their keys, begin with the two.
+-- The core's functions, in the order of their keys: the two of the shortest names first, and
+-- the natural of a position, of the longest name, last.
 example : Core.vocabulary.functions.map (·.key) =
     [Core.boundedIs.key, Core.boundedOf.key, Core.coinDecode.key, Core.formatRead.key,
-      Core.formatWrite.key, Core.sequenceGet.key, Core.sequenceItem.key] := rfl
+      Core.formatWrite.key, Core.sequenceGet.key, Core.sequenceItem.key,
+      Core.boundedNatural.key] := rfl
 
 end DemonstrandumTests.Semantics.Bounded
