@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Provider.Share
-public import QuodLibrary.Provider.Runs
+public import QuodLibrary.Provider.Store
 public import Demonstrandum.Semantics.Binders.Search
 public import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Semantics.Types.Size
@@ -20,8 +20,9 @@ the count, of each handle its commitment or none, and of each handle its opening
 **The law** (`queryCode_run`, `queryBody_answers`): the interpreter at the query's body, at a
 typed state, a handle and a position below the length, is the reply by the typed lookup: the
 state with the answer, or a rejection where there is none (`replied`). It is proved of the run of
-the code, by the rules of the constructs, one piece of the code after another
-(`openingRound_run`, `queryArm_run`); the search is the first pick of its rounds. The law asks
+the code, by the rules of the constructs and the law of the store's read (`readCode_run`), one
+piece of the code after another (`openingRound_run`, `slotAnswer_run`); the search is the first
+pick of its rounds. The law asks
 of a commitment nothing, and of the opening its shape: the position, the item, and what the
 commitment adds.
 
@@ -119,37 +120,24 @@ theorem openingRound_run (item : Ty) (length : Nat) (asked : Fin length)
   by_cases hit : natOf (firstOf (itemsOf opening)) = asked.val <;>
     simp only [hit, ↓reduceIte, decide_true, decide_false] <;> rfl
 
-variable (opening : Ty)
-  (evaluated : ∀ naturals families indices,
-    opening.eval naturals families indices = openedG itemG more)
-
-include evaluated
-
-/-- The family of the type of a handle's openings or none, at every static environment. -/
-theorem openingsSlot_family (families : List (List Nat → GroundTy)) :
-    Ty.family naturals families indices (openingsSlot opening openings) =
-      fun _ => optionOf (.sequence openings fun _ => openedG itemG more) := by
-  funext
-  simp only [Ty.family, openingsSlot, Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
-  rw [Size.eval_literal]
-
-/-- The arm at the name of a handle below the bound is the answer among the openings at the
-name, or a rejection where there is none: the search of the openings is the first pick. -/
-theorem queryArm_run (item : Ty) (length : Nat) (asked : Fin length) (name : Fin handles)
-    (table : El I.carrier (tableG itemG more handles openings)) :
-    (queryArm opening item length handles openings name.val (encode I.carrier _ table)
-        (.nat asked.val)).run I environment naturals indices =
-      answerOr (heldAnswer asked.val (itemAt table name)) := by
-  unfold queryArm heldAnswer
-  simp only [Code.run_optional, Code.run_ret, Code.run_compute, Expression.value, orEnd,
-    List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons, sized_literal, except_bind_ok,
-    exceptBind_ok, except_pure_ok, pure_bind, bind_pure,
-    openingsSlot_family naturals indices opening evaluated,
-    apply_sequenceGet I _ name table]
-  cases readOption (itemAt table name) with
+/-- **The answer from the slot of a handle's openings** is the answer among them, or a
+rejection where there is none, and then what follows: the search of the openings is the first
+pick. -/
+theorem slotAnswer_run (item : Ty) (length : Nat) (asked : Fin length)
+    (held : El I.carrier (optionOf (.sequence openings fun _ => openedG itemG more)))
+    (rest : Val I.carrier → Code (Val I.carrier)) :
+    (slotAnswer item length openings (encode I.carrier _ held) (.nat asked.val) rest).run I
+        environment naturals indices =
+      answerOr (heldAnswer asked.val held) >>= fun answer =>
+        (rest answer).run I environment naturals indices := by
+  unfold slotAnswer heldAnswer
+  rw [Code.run_optional]
+  refine congrArg (· >>= _) ?_
+  cases readOption held with
   | none => exact rejected_run I environment naturals indices _
   | some listed =>
     dsimp only
+    simp only [Code.run_compute, Expression.value, orEnd, pure_bind]
     rw [Code.run_find environment naturals (found := itemG) _ _ _ _ _ _ _ _ openings
       (sized_literal _ _ _) (fun round => [encode I.carrier _ (itemAt listed round)])
       (fun round => itemsAt_one _ _ listed round)
@@ -163,6 +151,20 @@ theorem queryArm_run (item : Ty) (length : Nat) (asked : Fin length) (name : Fin
     | none => exact rejected_run I environment naturals indices _
     | some answer => rfl
 
+variable (opening : Ty)
+  (evaluated : ∀ naturals families indices,
+    opening.eval naturals families indices = openedG itemG more)
+
+include evaluated
+
+/-- The type of a handle's openings or none, at every static environment. -/
+theorem openingsSlot_eval (naturals : List Nat) (families : List (List Nat → GroundTy))
+    (indices : List Nat) :
+    (openingsSlot opening openings).eval naturals families indices =
+      optionOf (.sequence openings fun _ => openedG itemG more) := by
+  simp only [openingsSlot, Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
+  rw [Size.eval_literal]
+
 /-- **The run of the query's code at a typed state is the reply by the typed lookup**: the
 state with the answer of the lookup at the handle's name and the position, or a rejection where
 there is none. -/
@@ -173,20 +175,20 @@ theorem queryCode_run (item : Ty) (length : Nat) (asked : Fin length) (written :
         (.handle kind sizes types name) (.nat asked.val)).run I environment naturals indices =
       replied (encode I.carrier _ state) (stateAnswer state name asked.val) := by
   unfold queryCode stateAnswer
-  simp only [Code.run_ret, Code.run_compute, Code.run_natural, Expression.value, projectAt,
-    nameOf, inScope, orEnd, pure_bind, bind_pure, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, encode_tuple, encodeAll_cons, Code.runArm_generated]
+  simp only [Code.run_compute, Expression.value, projectAt, nameOf, inScope, orEnd, pure_bind,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, encode_tuple, encodeAll_cons]
+  rw [readCode_run environment naturals (openingsSlot opening openings) (.literal handles)
+    handles (openingsSlot_eval opening evaluated) (fun _ => sized_literal _ _ _) indices
+    (firstOf (restOf (restOf (itemsOf state)))) name]
   by_cases below : name < handles
-  · simp only [List.getElem?_range below, dite_eq_left below,
-      queryArm_run environment naturals indices opening evaluated item length asked
-        ⟨name, below⟩]
+  · simp only [below, ↓reduceDIte, slotAnswer_run]
     cases heldAnswer asked.val
       (itemAt (firstOf (restOf (restOf (itemsOf state)))) ⟨name, below⟩) with
     | none => simp only [answerOr, replied, exit_bind]
-    | some answer => simp only [answerOr, replied, pure_bind]
-  · have outside : (List.range handles)[name]? = none :=
-      List.getElem?_eq_none (by simpa using below)
-    simp only [outside, below, ↓reduceDIte, rejected_run, exit_bind, replied]
+    | some answer =>
+      simp only [answerOr, replied, pure_bind, Code.run_compute, Code.run_ret, Expression.value,
+        orEnd]
+  · simp only [below, ↓reduceDIte, replied]
 
 /-- **The interpreter at the query's body, at a typed state, a handle and a position below the
 length, is the reply by the typed lookup.** -/

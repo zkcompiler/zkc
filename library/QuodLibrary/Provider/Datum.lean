@@ -24,17 +24,24 @@ whose length is a static parameter has labels of many lengths; such a kind is no
 the position opened, a natural, and whose second is the item there; what follows is the
 commitment's own. The answers read those two parts and nothing else of an opening.
 
+**The store** (`putCode`, `readCode`). What a provider has made is kept in sequences of a
+bound, a slot for each handle. The put writes a value at a natural of the run by one loop over
+the sequence and gives the natural after it; the read gives the slot at a natural by the core's
+`sequence.item`. Both reject at a natural that is not below the bound, and neither has a
+statement more at a larger bound.
+
 **The packages** (`receiptPackage`, `answerPackage`). Their state is the count of the handles
 made, the commitment of each of at most `handles` handles, and the openings of each
-(`providerState`). The receipt hears a commitment through the line's `receive` and replies the
-handle that the count names; past `handles` handles it hears the commitment and then rejects, so
-that it hears at every count. It is the one package that makes handles. The answers read the
-name of the handle that a query is asked through, and answer the item of the first opening at
-the position asked among the openings heard at that name, as the theory's table does
-(`Demonstrandum.Hashed.Checking.table`); where none does, or the name holds no openings, they
-reject. They compare no commitments: two handles of one commitment are answered each from its
-own openings. Whether a position opened is the position asked is the core's comparison of a natural
-with a position (`Core.boundedIs`). They ask nothing outward and make no handle. The receipt
+(`providerState`). The receipt hears a commitment through the line's `receive`, puts it at the
+count and replies the handle that the count names; past `handles` handles it hears the
+commitment and then rejects, so that it hears at every count. It is the one package that makes
+handles. The answers read the slot at the name of the handle that a query is asked through, and
+answer the item of the first opening at the position asked among the openings heard at that
+name, as the theory's table does (`Demonstrandum.Hashed.Checking.table`); where none does, or
+the name holds no openings, they reject. They compare no commitments: two handles of one
+commitment are answered each from its own openings. Whether a position opened is the position
+asked is the core's comparison of a natural with a position (`Core.boundedIs`). They ask nothing
+outward and make no handle. The receipt
 fills the package of a hearing, which may hear, and the answers that of a decision, which may
 only ask queries.
 
@@ -132,50 +139,76 @@ def rejected (type : Ty) {V : Type} : Binders.Code V :=
 scope: for a body written at positions. -/
 def rejectedBody (type : Ty) : Body := (rejected type (V := Nat)).body 0
 
+/-! ## The store
+
+A provider keeps what it has made in sequences of a bound, a slot for each handle. The code
+that puts a value at a natural of the run and the code that reads the slot at one are written
+once, each of a number of statements that no bound changes. -/
+
+/-- A round of the put, over the position asked, the fresh value, the carried natural and the
+item of the round: the rounds done as a natural, whether they are the position asked, and the
+pair of the carried natural and the old item, or there of the natural after the rounds done and
+the fresh value. -/
+def putRound (slot : Ty) (bound : Size) {V : Type} (position fresh carried old : V) :
+    Binders.Code V :=
+  .compute .nat (.natural (.index 0)) fun round =>
+  .compute .bool (.function Core.boundedIs.key ⟨[bound], []⟩ [round, position]) fun here =>
+  .branch (.tuple [.nat, slot]) here
+    (.compute (.tuple [.nat, slot]) (.tuple [carried, old]) .ret)
+    (.compute .nat (.natural (.add (.index 0) (.literal 1))) fun next =>
+      .compute (.tuple [.nat, slot]) (.tuple [next, fresh]) .ret)
+    .ret
+
+/-- **The put** of a value at a natural, over the sequence, the natural and the fresh value:
+the natural as a position below the bound (`Core.boundedOf`), and one loop over the sequence
+that emits the fresh value there and each other item as it was, and carries out the natural
+after the one asked. What follows reads the pair of that natural and the sequence. Where the
+natural is not below the bound the code rejects. -/
+def putCode (slot : Ty) (bound : Size) {V : Type} (sequence index fresh : V)
+    (rest : V → Binders.Code V) : Binders.Code V :=
+  .compute (.variant [Core.unit, .bounded bound])
+    (.function Core.boundedOf.key ⟨[bound], []⟩ [index]) fun found =>
+  .cases (.tuple [.nat, .sequence slot bound]) found [
+    fun _ => rejected (.tuple [.nat, .sequence slot bound]),
+    fun position =>
+      .loop (.tuple [.nat, .sequence slot bound]) bound .nat index [sequence] slot
+        (fun carried => .item fun old =>
+          .code (putRound slot bound position fresh carried old)) .ret] rest
+
+/-- **The read** of the slot at a natural, over the sequence and the natural: the natural as a
+position below the bound, and the core's item of the sequence there (`Core.sequenceItem`), which
+what follows reads. Where the natural is not below the bound the code rejects. -/
+def readCode (slot : Ty) (bound : Size) {V : Type} (sequence index : V)
+    (rest : V → Binders.Code V) : Binders.Code V :=
+  .compute (.variant [Core.unit, .bounded bound])
+    (.function Core.boundedOf.key ⟨[bound], []⟩ [index]) fun found =>
+  .cases slot found [
+    fun _ => rejected slot,
+    fun position =>
+      .compute slot (.function Core.sequenceItem.key ⟨[bound], [slot]⟩ [sequence, position])
+        .ret] rest
+
 /-! ## The receipt -/
 
-/-- The positions of the commitments other than one. -/
-def otherPositions (handles count : Nat) : List Nat := (List.range handles).filter (· != count)
-
-/-- The rank of a position among the positions other than a count. -/
-def otherRank (count position : Nat) : Nat := if position < count then position else position - 1
-
-/-- The receipt at a count below the bound, over the table, the commitments and the count of the
-state: the commitment heard, the commitment of each other position read from the commitments, the
-commitments with the one heard at the count, the handle that the count names, and the next
-count. -/
-def receiveArm (com : Ty) (handles count : Nat) (kind : KindDecl) (state : Ty) {V : Type}
-    (table commitments named : V) : Binders.Code V :=
-  .op com Core.receive.key ⟨[], [com]⟩ [] fun heard =>
-  .compute (commitmentSlot com) (.inject 1 heard) fun slot =>
-  Binders.Code.each
-    (fun position => .compute (commitmentSlot com) (.function Core.sequenceGet.key
-      ⟨[.literal position, .literal (handles - 1 - position)], [commitmentSlot com]⟩
-      [commitments]))
-    (otherPositions handles count) fun kept =>
-  .compute (commitmentsType com handles) (.sequence ((List.range handles).map fun position =>
-    if position = count then slot else kept.getD (otherRank count position) slot)) fun stored =>
-  .compute kind.handle (.namedHandle kind.key ⟨[], []⟩ named) fun handle =>
-  .compute .nat (.natural (.literal (count + 1))) fun next =>
-  .compute state (.tuple [next, stored, table]) fun after =>
-  .compute (.tuple [state, kind.handle]) (.tuple [after, handle]) .ret
-
-/-- The receipt past the bound: the commitment heard, and then a rejection, so that the receipt
-hears at every count and only what follows the commitment differs. -/
-def receivePast (com : Ty) (type : Ty) {V : Type} : Binders.Code V :=
-  .op com Core.receive.key ⟨[], [com]⟩ [] fun _ => rejected type
-
-/-- The code of the receipt, over the state: its three parts, and the arm of the count. -/
+/-- The code of the receipt, over the state: its three parts, the commitment heard, the put of
+it at the count among the commitments, which rejects past the bound, the handle that the count
+names, and the state with the count after. The commitment is heard before the put, so the
+receipt hears at every count and only what follows the commitment differs. -/
 def receiveCode (com opening : Ty) (handles openings : Nat) (kind : KindDecl) {V : Type}
     (held : V) : Binders.Code V :=
   .compute .nat (.project held 0) fun count =>
   .compute (commitmentsType com handles) (.project held 1) fun commitments =>
   .compute (tableType opening handles openings) (.project held 2) fun table =>
-  .natural (.tuple [providerState com opening handles openings, kind.handle]) count
-    ((List.range handles).map (fun position =>
-        receiveArm com handles position kind (providerState com opening handles openings)
-          table commitments count) ++
-      [receivePast com (.tuple [providerState com opening handles openings, kind.handle])]) .ret
+  .op com Core.receive.key ⟨[], [com]⟩ [] fun heard =>
+  .compute (commitmentSlot com) (.inject 1 heard) fun slot =>
+  putCode (commitmentSlot com) (.literal handles) commitments count slot fun put =>
+  .compute .nat (.project put 0) fun next =>
+  .compute (commitmentsType com handles) (.project put 1) fun stored =>
+  .compute kind.handle (.namedHandle kind.key ⟨[], []⟩ count) fun handle =>
+  .compute (providerState com opening handles openings) (.tuple [next, stored, table])
+    fun after =>
+  .compute (.tuple [providerState com opening handles openings, kind.handle])
+    (.tuple [after, handle]) .ret
 
 /-- The body of the receipt: in scope is the state. -/
 def receiveBody (com opening : Ty) (handles openings : Nat) (kind : KindDecl) : Body :=
@@ -198,13 +231,11 @@ def openingRound (item : Ty) (length : Nat) {V : Type} (index carried opening : 
     (.compute item (.project opening 1) fun value => .compute (found item) (.inject 1 value) .ret)
     .ret
 
-/-- The answer at the name of a handle below the bound, over the table and the index asked: the
-openings heard at the name, and the item of the first of them that opens the position asked. -/
-def queryArm (opening item : Ty) (length handles openings name : Nat) {V : Type}
-    (table index : V) : Binders.Code V :=
-  .compute (openingsSlot opening openings) (.function Core.sequenceGet.key
-    ⟨[.literal name, .literal (handles - 1 - name)], [openingsSlot opening openings]⟩ [table])
-    fun slot =>
+/-- The answer from the slot of a handle's openings, over the slot and the index asked: the
+item of the first opening that opens the position asked; a rejection where the handle holds no
+openings or none of them opens it. -/
+def slotAnswer (item : Ty) (length openings : Nat) {V : Type} (slot index : V)
+    (rest : V → Binders.Code V) : Binders.Code V :=
   .cases item slot [
     fun _ => rejected item,
     fun opened =>
@@ -212,18 +243,17 @@ def queryArm (opening item : Ty) (length handles openings name : Nat) {V : Type}
       .search (.variant [Core.unit, item]) (.literal openings) Core.unit nothing [opened] item
         (fun going => .item fun said => .code (openingRound item length index going said))
         fun result =>
-      .cases item result [fun _ => rejected item, fun answer => .ret answer] .ret] .ret
+      .cases item result [fun _ => rejected item, fun answer => .ret answer] .ret] rest
 
 /-- The code of the query, over the state, the handle and the index: the name of the handle, the
-arm of the name, and the state with the answer. -/
+read of the openings at the name, which rejects at a name past the bound, the answer from them,
+and the state with the answer. -/
 def queryCode (opening item : Ty) (length handles openings : Nat)
     (state : Ty) {V : Type} (held handle index : V) : Binders.Code V :=
   .compute .nat (.handleName handle) fun name =>
   .compute (tableType opening handles openings) (.project held 2) fun table =>
-  .natural item name
-    ((List.range handles).map (fun position =>
-        queryArm opening item length handles openings position table index) ++
-      [rejected item]) fun answer =>
+  readCode (openingsSlot opening openings) (.literal handles) table name fun slot =>
+  slotAnswer item length openings slot index fun answer =>
   .compute (.tuple [state, item]) (.tuple [held, answer]) .ret
 
 /-- The body of the query: in scope are the index, the handle and the state. -/

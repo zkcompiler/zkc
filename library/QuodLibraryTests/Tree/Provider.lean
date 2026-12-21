@@ -365,22 +365,29 @@ example : meaning interpretation asking [] [named 1, .nat 0, oneHandle] = exit .
 /-- The receipt at one handle. -/
 def receiptInHand : ResolvedPackage := .mk (pairReceipt [] 1 1) 0 [] [] [] []
 
-/-- The receipt at the count 0: it hears a root through `receive` and replies the handle 0, with
-the count 1 and the root heard. -/
+/-- The receipt at the count 0, at the commitments of one slot: it hears a root through
+`receive` and replies the handle 0, with the count 1 and the root heard. -/
 theorem receive_atZero (env : Environment interpretation) (naturals : List Nat)
-    (counted : naturals = []) (roots table : Val interpretation.carrier)
+    (counted : naturals = []) (slot table : Val interpretation.carrier)
     (values : List (Val interpretation.carrier))
-    (held : values = [.tuple [.nat 0, roots, table]]) :
+    (held : values = [.tuple [.nat 0, .sequence #[slot], table]]) :
     evalBody interpretation env naturals (receiveBody (digest 1) (openedType 1 .nat 1) 1 1 pair) []
         values =
-      evalOperation interpretation env [] [] [table, roots, .nat 0, .tuple [.nat 0, roots, table]]
+      evalOperation interpretation env [] []
+          [table, .sequence #[slot], .nat 0, .tuple [.nat 0, .sequence #[slot], table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
         pure (.tuple [.tuple [.nat 1, .sequence #[.inject 1 root], table],
           .handle pair.key [] [] 0]) := by
   subst counted held
   kernel_rfl
 
-/-- The receipt past the bound hears a root and then rejects. -/
+/-- What follows the commitment heard in the receipt's body: the statements after the three
+reads of the state and the hearing, and the position of the result. -/
+def afterHeard : List Statement × Nat :=
+  match receiveBody (digest 1) (openedType 1 .nat 1) 1 1 pair with
+  | .mk statements result => (statements.drop 4, result)
+
+/-- The receipt past the bound hears a root and then goes on at what follows it. -/
 theorem receive_pastBound (env : Environment interpretation) (naturals : List Nat)
     (counted : naturals = []) (roots table : Val interpretation.carrier)
     (values : List (Val interpretation.carrier))
@@ -389,33 +396,31 @@ theorem receive_pastBound (env : Environment interpretation) (naturals : List Na
         values =
       evalOperation interpretation env [] [] [table, roots, .nat 1, .tuple [.nat 1, roots, table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
-        evalStatements interpretation env [] [.exit .reject,
-            .branch (.tuple [pairState 1 1, pair.handle]) .variant 0 []] 0 []
-          [root, table, roots, .nat 1, .tuple [.nat 1, roots, table]] >>= fun value =>
-        evalStatements interpretation env [] [] 0 []
-          [value, table, roots, .nat 1, .tuple [.nat 1, roots, table]] := by
+        evalStatements interpretation env [] afterHeard.1 afterHeard.2 []
+          [root, table, roots, .nat 1, .tuple [.nat 1, roots, table]] := by
   subst counted held
   kernel_rfl
 
-/-- What follows the root past the bound is a rejection. -/
+/-- What follows the root past the bound is a rejection: the put at the count 1 of one slot. -/
 theorem past_rejects (env : Environment interpretation)
-    (heard : List (Val interpretation.carrier)) :
-    evalStatements interpretation env [] [.exit .reject,
-        .branch (.tuple [pairState 1 1, pair.handle]) .variant 0 []] 0 [] heard =
+    (root roots table : Val interpretation.carrier) :
+    evalStatements interpretation env [] afterHeard.1 afterHeard.2 []
+        [root, table, roots, .nat 1, .tuple [.nat 1, roots, table]] =
       exit .reject :=
   eq_exit_of_exitAt (by kernel_rfl)
 
 -- The run of the receipt's code at the count 0, at the state as a value: what the interpreter
 -- at the receipt's body gives there.
-example (env : Environment interpretation) (roots table : Val interpretation.carrier) :
+example (env : Environment interpretation) (slot table : Val interpretation.carrier) :
     (receiveCode (digest 1) (openedType 1 .nat 1) 1 1 pair
-        (.tuple [.nat 0, roots, table])).run interpretation env [] [] =
-      evalOperation interpretation env [] [] [table, roots, .nat 0, .tuple [.nat 0, roots, table]]
+        (.tuple [.nat 0, .sequence #[slot], table])).run interpretation env [] [] =
+      evalOperation interpretation env [] []
+          [table, .sequence #[slot], .nat 0, .tuple [.nat 0, .sequence #[slot], table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
         pure (.tuple [.tuple [.nat 1, .sequence #[.inject 1 root], table],
           .handle pair.key [] [] 0]) :=
   (receiveBody_run interpretation env [] [] _ _ 1 1 pair _).symm.trans
-    (receive_atZero env [] rfl roots table _ rfl)
+    (receive_atZero env [] rfl slot table _ rfl)
 
 -- The rejecting body that code written at positions takes is the exit and the value of no case
 -- read at no arm, at every type.
@@ -457,9 +462,9 @@ example (env : Environment interpretation) (values : List (Val interpretation.ca
 def permitted (label : OracleLabel) (name : Nat) : Prop :=
   label = ⟨pair.key, [], []⟩ ∧ name < 1
 
-/-- A state of the provider whose count is at most the bound. -/
+/-- A state of the provider at one slot whose count is at most the bound. -/
 def countsWithin (state : Val interpretation.carrier) : Prop :=
-  ∃ count roots table, state = .tuple [.nat count, roots, table] ∧ count ≤ 1
+  ∃ count slot table, state = .tuple [.nat count, .sequence #[slot], table] ∧ count ≤ 1
 
 /-- **What the receipt owes**, at the names of the kind below the bound and the states whose
 count is at most the bound: its receipt hears a root, keeps it with the openings held, makes the
@@ -479,11 +484,11 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
   injection installed with installed
   subst installed
   rintro ⟨declaration, naturals, types, admitted, arguments⟩ known state stateKnown
-    ⟨count, roots, table, rfl, atMost⟩
+    ⟨count, slot, table, rfl, atMost⟩
   dsimp only [StateT.run_mk]
   split
   · exact Provenance.Complies.map (Provenance.Complies.request known)
-      fun reply replyKnown => ⟨replyKnown, stateKnown, count, roots, table, rfl, atMost⟩
+      fun reply replyKnown => ⟨replyKnown, stateKnown, count, slot, table, rfl, atMost⟩
   · rename_i body found
     simp only [Package.body?, Option.map_eq_some_iff] at found
     obtain ⟨entry, foundEntry, rfl⟩ := found
@@ -501,12 +506,12 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
     obtain rfl : naturals = [] := List.eq_nil_of_length_eq_zero admitted.1.1.2
     obtain rfl : types = [] := List.eq_nil_of_length_eq_zero
       (length_of_admitsTypes _ _ admitted.1.2)
-    have rootsKnown : Provenance.Known permitted roots := stateKnown.2.1
+    have rootsKnown : Provenance.Known permitted (.sequence #[slot]) := stateKnown.2.1
     have tableKnown : Provenance.Known permitted table := stateKnown.2.2.1
     change Provenance.Complies _ _ (evalBody interpretation _ _ _ _ _ >>= _)
     dsimp only
     obtain _ | _ | count := count
-    · rw [receive_atZero _ _ (by rfl) roots table _ (by rfl), bind_assoc]
+    · rw [receive_atZero _ _ (by rfl) slot table _ (by rfl), bind_assoc]
       refine Provenance.Complies.bind (Provenance.operation
         ⟨tableKnown, rootsKnown, trivial, stateKnown, trivial⟩) fun root rootKnown => ?_
       simp only [pure_bind]
@@ -515,10 +520,10 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
           1, _, table, rfl, Nat.le_refl 1⟩
       rw [Provenance.reencode _ _ reply (some_of_inScope decoded)]
       exact ⟨rfl, Nat.zero_lt_one⟩
-    · rw [receive_pastBound _ _ (by rfl) roots table _ (by rfl), bind_assoc]
+    · rw [receive_pastBound _ _ (by rfl) (.sequence #[slot]) table _ (by rfl), bind_assoc]
       refine Provenance.Complies.bind (Provenance.operation
         ⟨tableKnown, rootsKnown, trivial, stateKnown, trivial⟩) fun _ _ => ?_
-      rw [past_rejects, exit_bind, exit_bind]
+      rw [past_rejects, exit_bind]
       exact Provenance.Complies.exit
     · omega
 
@@ -821,31 +826,20 @@ example :
       | _, _ => false) = true := by
   decide +kernel
 
-/-- A receipt that names a handle by the count after: the arm of the receipt with the next
-count computed before the handle, and the handle named by it. -/
-def nextNamed (count : Nat) {V : Type} (table commitments : V) : Binders.Code V :=
-  .op (digest 1) Core.receive.key ⟨[], [digest 1]⟩ [] fun heard =>
-  .compute (commitmentSlot (digest 1)) (.inject 1 heard) fun slot =>
-  Binders.Code.each
-    (fun position => .compute (commitmentSlot (digest 1)) (.function Core.sequenceGet.key
-      ⟨[.literal position, .literal (1 - 1 - position)], [commitmentSlot (digest 1)]⟩
-      [commitments]))
-    (otherPositions 1 count) fun kept =>
-  .compute (commitmentsType (digest 1) 1) (.sequence ((List.range 1).map fun position =>
-    if position = count then slot else kept.getD (otherRank count position) slot)) fun stored =>
-  .compute .nat (.natural (.literal (count + 1))) fun next =>
-  .compute pair.handle (.namedHandle pair.key ⟨[], []⟩ next) fun handle =>
-  .compute (pairState 1 2) (.tuple [next, stored, table]) fun after =>
-  .compute (.tuple [pairState 1 2, pair.handle]) (.tuple [after, handle]) .ret
-
-/-- The code of the receipt that names by the count after, over the state. -/
+/-- The code of a receipt that names a handle by the count after, over the state: the receipt's
+code with the handle named by the natural that the put gives. -/
 def nextCode {V : Type} (held : V) : Binders.Code V :=
   .compute .nat (.project held 0) fun count =>
   .compute (commitmentsType (digest 1) 1) (.project held 1) fun commitments =>
   .compute (tableType (openedType 1 .nat 1) 1 2) (.project held 2) fun table =>
-  .natural (.tuple [pairState 1 2, pair.handle]) count
-    [nextNamed 0 table commitments,
-      receivePast (digest 1) (.tuple [pairState 1 2, pair.handle])] .ret
+  .op (digest 1) Core.receive.key ⟨[], [digest 1]⟩ [] fun heard =>
+  .compute (commitmentSlot (digest 1)) (.inject 1 heard) fun slot =>
+  putCode (commitmentSlot (digest 1)) (.literal 1) commitments count slot fun put =>
+  .compute .nat (.project put 0) fun next =>
+  .compute (commitmentsType (digest 1) 1) (.project put 1) fun stored =>
+  .compute pair.handle (.namedHandle pair.key ⟨[], []⟩ next) fun handle =>
+  .compute (pairState 1 2) (.tuple [next, stored, table]) fun after =>
+  .compute (.tuple [pairState 1 2, pair.handle]) (.tuple [after, handle]) .ret
 
 /-- The receipt that names by the count after. -/
 def nextReceipt : ResolvedPackage :=
