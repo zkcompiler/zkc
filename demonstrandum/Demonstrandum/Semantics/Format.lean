@@ -609,25 +609,37 @@ theorem formatWrite_injective (formats : Formats carrier) (statics : Statics)
   injection readFirst with readFirst
   exact (Prod.mk.inj readFirst).1.symm
 
+/-! ## The core's functions of formats, found
+
+Each is found by computation, whatever keys the core lists before it. -/
+
+/-- The core's write of a format has its typed meaning at every interpretation. -/
+theorem Interpretation.typed?_formatWrite {vocabulary : Vocabulary}
+    (I : Interpretation vocabulary) :
+    I.typed? Core.formatWrite.key = some ⟨Core.formatWrite,
+      .total fun inputs => formatWrite I.carrier I.formats inputs.values⟩ := rfl
+
+/-- The core's read of a format has its typed meaning at every interpretation. -/
+theorem Interpretation.typed?_formatRead {vocabulary : Vocabulary}
+    (I : Interpretation vocabulary) :
+    I.typed? Core.formatRead.key = some ⟨Core.formatRead,
+      .total fun inputs => formatRead I.carrier I.formats inputs.values⟩ := rfl
+
+/-- The core's decoder of a coin has its typed meaning at every interpretation. -/
+theorem Interpretation.typed?_coinDecode {vocabulary : Vocabulary}
+    (I : Interpretation vocabulary) :
+    I.typed? Core.coinDecode.key = some ⟨Core.coinDecode,
+      .total fun inputs => coinDecode I.carrier inputs.values⟩ := rfl
+
 /-- The core function that writes a value in the format of its type, applied through an
 interpretation at a profile and a type: the bytes of the value in that format. -/
 theorem Interpretation.apply_formatWrite {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (profile : Nat) (family : List Nat → GroundTy) (value : El I.carrier (family [])) :
     I.apply Core.formatWrite.key ⟨[profile], [family]⟩ [encode I.carrier (family []) value] =
       .ok (.bytes ⟨(writeValue I.formats profile (family []) value).toArray⟩) := by
-  have notIs : (Core.boundedIs.key = Core.formatWrite.key) = False :=
-    eq_false (by decide +kernel)
-  have notOf : (Core.boundedOf.key = Core.formatWrite.key) = False :=
-    eq_false (by decide +kernel)
-  have notDecode : (Core.coinDecode.key = Core.formatWrite.key) = False :=
-    eq_false (by decide +kernel)
-  have notRead : (Core.formatRead.key = Core.formatWrite.key) = False :=
-    eq_false (by decide +kernel)
   have fits : (1 = Core.formatWrite.statics.naturals ∧
       1 = Core.formatWrite.statics.families.length) = True := eq_true (by decide +kernel)
-  simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
-    FunctionMeaning.call, Statics.fits]
-  simp only [notIs, notOf, notDecode, notRead, ↓reduceIte, Option.some_or]
+  simp [Interpretation.apply, I.typed?_formatWrite, FunctionMeaning.call, Statics.fits]
   rw [dite_eq_left_of_eq_true fits]
   have decoded : decodeAll I.carrier [family []] [encode I.carrier (family []) value] =
       some (value, ()) := decodeAll_encodeAll I.carrier [family []] (value, ())

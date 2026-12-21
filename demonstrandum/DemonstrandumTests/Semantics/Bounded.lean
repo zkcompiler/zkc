@@ -59,11 +59,14 @@ example : model.apply Core.boundedOf.key ⟨[3], []⟩ [.nat 3] = .ok (.inject 0
 example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 2] = .ok (.nat 2) :=
   model.apply_boundedNatural 3 ⟨2, by decide⟩
 
--- The core's functions, in the order of their keys: the two of the shortest names first, and
--- the natural of a position, of the longest name, last.
+-- The core's functions, in the order of their keys: a shorter name first, and of two names of
+-- one length the one whose bytes are the smaller number.
 example : Core.vocabulary.functions.map (·.key) =
-    [Core.boundedIs.key, Core.boundedOf.key, Core.coinDecode.key, Core.formatRead.key,
-      Core.formatWrite.key, Core.sequenceGet.key, Core.sequenceItem.key,
-      Core.boundedNatural.key] := rfl
+    [Core.natLt.key, Core.boolOr.key, Core.dataEq.key, Core.natAdd.key, Core.natMul.key,
+      Core.boolNot.key, Core.boundedIs.key, Core.boundedOf.key, Core.boundedAdd.key,
+      Core.coinDecode.key, Core.formatRead.key, Core.boundedBits.key, Core.boundedLeft.key,
+      Core.boundedPair.key, Core.formatWrite.key, Core.sequenceGet.key, Core.boundedSplit.key,
+      Core.sequenceItem.key, Core.boundedNatural.key, Core.boundedReverse.key,
+      Core.sequenceAppend.key, Core.sequenceChunks.key, Core.sequenceUpdate.key] := rfl
 
 end DemonstrandumTests.Semantics.Bounded

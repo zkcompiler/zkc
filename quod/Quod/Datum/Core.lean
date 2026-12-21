@@ -7,10 +7,20 @@ public import Quod.Datum.Vocabulary
 
 The operations and primitives whose meaning the formal side fixes once and the runtime
 implements once: the two exits, the operations of an interaction, the operations that a kind
-of oracle message gives, and the formats.
+of oracle message gives, the formats, and the functions on the language's own types.
 
-SKELETON: the keys and the operations of an interaction are real. Owed:
-the data primitives (arithmetic, sequences, bytes).
+A function is the core's when its meaning reads only the language's own types (of a primitive
+type only what an interpretation gives every primitive type alike: its format and its
+equality), when code cannot write it or can write it only through a check that cannot fail or
+through control whose only purpose is plain data, and when it is total. A composition of core
+functions is code, and a unit declares no function that the core has.
+
+Owed, each with its first use: the decoders of the basic coin types, a difference and a
+division of naturals, the right half of a sum of positions, positions from bits and from
+digits, a sequence split, joined, reversed and of its own positions, and the functions of
+bytes (a sequence of bytes as one, bytes of a length, their length). Two functions that meet
+the criterion are declared by units and are owed here with the code that calls them: the
+conjunction of two Booleans and two sequences of bytes as one.
 -/
 
 namespace Quod.Datum.Core
@@ -171,13 +181,109 @@ a position that a run gives, says the natural by this function. -/
 def boundedNatural : FunctionDecl :=
   ⟨key% "bounded.natural", ⟨1, []⟩, [.bounded (.parameter 0)], .nat, false, false⟩
 
+/-! ## Plain data
+
+The functions on the language's own types that code cannot write, or can write only through a
+check that cannot fail or through a loop or a branch whose only purpose is plain data. Each is
+total, and a partial operation says so in its result type. The sizes are an algebra of sums,
+products and powers of two; positions and sequences follow it, and a function's static naturals
+name the sizes in the order of the values that carry them, the outer first. -/
+
+/-- One type parameter, of any type: an item that the function does not read. -/
+def anyItem : FamilySignature := ⟨0, .any⟩
+
+/-- Whether two values of one type of data are equal. Its type parameter is of data: no code
+compares two handles. -/
+def dataEq : FunctionDecl := ⟨key% "data.eq", ⟨0, [⟨0, .data⟩]⟩, [T, T], .bool, false, false⟩
+
+/-- Whether one of two Booleans holds. -/
+def boolOr : FunctionDecl := ⟨key% "bool.or", ⟨0, []⟩, [.bool, .bool], .bool, false, false⟩
+
+/-- Whether a Boolean does not hold. -/
+def boolNot : FunctionDecl := ⟨key% "bool.not", ⟨0, []⟩, [.bool], .bool, false, false⟩
+
+/-- The sum of two naturals. A natural of the run is added by this function; a size is added in
+a natural expression. -/
+def natAdd : FunctionDecl := ⟨key% "nat.add", ⟨0, []⟩, [.nat, .nat], .nat, false, false⟩
+
+/-- The product of two naturals. -/
+def natMul : FunctionDecl := ⟨key% "nat.mul", ⟨0, []⟩, [.nat, .nat], .nat, false, false⟩
+
+/-- Whether the first of two naturals is below the second. -/
+def natLt : FunctionDecl := ⟨key% "nat.lt", ⟨0, []⟩, [.nat, .nat], .bool, false, false⟩
+
+/-- The sum of a position below one bound and a position below another: a position below the
+sum of the bounds. Its static naturals are the two bounds. Its result type has no value by its
+form where both bounds are zero; there neither argument has a value either. -/
+def boundedAdd : FunctionDecl :=
+  ⟨key% "bounded.add", ⟨2, []⟩, [.bounded (.parameter 0), .bounded (.parameter 1)],
+    .bounded ((Size.parameter 0).add (.parameter 1)), false, false⟩
+
+/-- A position below a bound as the same position below the sum of that bound and another. Its
+static naturals are the bound and what is added to it. -/
+def boundedLeft : FunctionDecl :=
+  ⟨key% "bounded.left", ⟨2, []⟩, [.bounded (.parameter 0)],
+    .bounded ((Size.parameter 0).add (.parameter 1)), false, false⟩
+
+/-- The position of an item in rows: of the position of a row among `n` and the position in the
+row among `k`, with `n` the first static natural and `k` the second, the position below
+`n * k` that is the first times `k` and the second. -/
+def boundedPair : FunctionDecl :=
+  ⟨key% "bounded.pair", ⟨2, []⟩, [.bounded (.parameter 0), .bounded (.parameter 1)],
+    .bounded ((Size.parameter 0).mul (.parameter 1)), false, false⟩
+
+/-- A position below a product as the position of its row and the position in the row: of a
+position below `n * k`, with `n` the first static natural and `k` the second, its quotient by
+`k`, below `n`, and its remainder by `k`, below `k`. It is the inverse of `boundedPair`. -/
+def boundedSplit : FunctionDecl :=
+  ⟨key% "bounded.split", ⟨2, []⟩, [.bounded ((Size.parameter 0).mul (.parameter 1))],
+    .tuple [.bounded (.parameter 0), .bounded (.parameter 1)], false, false⟩
+
+/-- The position as far from the last as a position is from the first: below a bound `n`, the
+position `n - 1 - i` of the position `i`. Below two it is the other of two. -/
+def boundedReverse : FunctionDecl :=
+  ⟨key% "bounded.reverse", ⟨1, []⟩, [.bounded (.parameter 0)], .bounded (.parameter 0), false,
+    false⟩
+
+/-- A position below two to a natural as its bits, the lowest first: a sequence of as many
+Booleans as the natural, the bit of the position at each place. Its static natural is the
+number of bits. -/
+def boundedBits : FunctionDecl :=
+  ⟨key% "bounded.bits", ⟨1, []⟩, [.bounded (Size.two (.parameter 0))],
+    .sequence .bool (.parameter 0), false, false⟩
+
+/-- A sequence with the item at a position replaced: of a sequence, a position and a fresh
+item, the sequence with the fresh item at the position and every other item kept. Its natural
+is the length and its type is the items', the same at every position. -/
+def sequenceUpdate : FunctionDecl :=
+  ⟨key% "sequence.update", ⟨1, [anyItem]⟩,
+    [.sequence T (.parameter 0), .bounded (.parameter 0), T], .sequence T (.parameter 0), false,
+    false⟩
+
+/-- Two sequences of one type of item as one: the items of the first, then the items of the
+second. Its static naturals are the two lengths. -/
+def sequenceAppend : FunctionDecl :=
+  ⟨key% "sequence.append", ⟨2, [anyItem]⟩,
+    [.sequence T (.parameter 0), .sequence T (.parameter 1)],
+    .sequence T ((Size.parameter 0).add (.parameter 1)), false, false⟩
+
+/-- A sequence as rows: of a sequence of `n * k` items, with `n` the first static natural and
+`k` the second, the `n` sequences of `k` items in order. The item of a row at a position in it
+is the item of the sequence at the position that `boundedPair` gives the two. -/
+def sequenceChunks : FunctionDecl :=
+  ⟨key% "sequence.chunks", ⟨2, [anyItem]⟩,
+    [.sequence T ((Size.parameter 0).mul (.parameter 1))],
+    .sequence (.sequence T (.parameter 1)) (.parameter 0), false, false⟩
+
 /-- The core vocabulary: one item, the same for every store. Each list is in increasing order
 of keys, as every vocabulary's is; a key is the number of its name's bytes, so a shorter name
 comes first. -/
 def vocabulary : Vocabulary where
   types := []
-  functions := [boundedIs, boundedOf, coinDecode, formatRead, formatWrite, sequenceGet,
-    sequenceItem, boundedNatural]
+  functions := [natLt, boolOr, dataEq, natAdd, natMul, boolNot, boundedIs, boundedOf,
+    boundedAdd, coinDecode, formatRead, boundedBits, boundedLeft, boundedPair, formatWrite,
+    sequenceGet, boundedSplit, sequenceItem, boundedNatural, boundedReverse, sequenceAppend,
+    sequenceChunks, sequenceUpdate]
   operations := [coin, send, sample, sendTo, getCoin, receive, receiveFrom]
   kinds := []
 

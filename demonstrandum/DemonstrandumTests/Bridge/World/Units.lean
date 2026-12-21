@@ -32,6 +32,7 @@ def library : Library vocabulary where
   checked := rfl
   carrier := carrier
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   units := [entry]
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl

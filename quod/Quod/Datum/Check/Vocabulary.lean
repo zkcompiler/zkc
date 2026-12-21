@@ -89,8 +89,7 @@ declaration's types well formed over its own static parameters (in scope, with s
 normal form, naming types and kinds that the vocabulary declares), each reply and each answer
 of a query with a value by its form (a world answers every node), no function's result written
 with a handle, each operation's reply of data at the classes of its type parameters, each
-kind of data, each kind read by a function in scope, and a result for each total function.
-The core vocabulary passes them.
+kind of data, and each kind read by a function in scope. The core vocabulary passes them.
 
 A handle is the reply of the send and of the receipt of a kind, which are no declarations of
 a vocabulary, and of nothing else: a world that answered a declared operation with a handle
@@ -123,8 +122,7 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
    (vocabulary.kinds.all (·.isData), .type "kind"),
    (vocabulary.kinds.all fun kind => kind.answer.inhabited fun position =>
       kind.statics.types[position]?.isSome, .type "answer"),
-   (vocabulary.kinds.all vocabulary.reads, .type "read"),
-   (vocabulary.functions.all (·.canReturn), .type "function result")]
+   (vocabulary.kinds.all vocabulary.reads, .type "read")]
 
 /-- The rule that a vocabulary declares no key of the core declarations: one rule for each of
 its declarations. -/
@@ -142,24 +140,34 @@ def Vocabulary.coreRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
 def Vocabulary.wellFormed (vocabulary : Vocabulary) : Except CheckError Unit :=
   firstRefused vocabulary.formRules
 
-/-- The rule of the functions of a unit: the result and every parameter of each are of data at
-the classes of its families. The meaning of a unit's function is what an interpretation gives,
-type by type, and nothing says that at a type with a handle it treats a handle as a name: it
-could return a handle that it was not given, tell two handles apart, or give a name as a
-number. So a unit's function returns no handle and takes none, and one over handles is
-written as a definition. The core functions on sequences take and return an item at any
-type: their meaning is fixed by the formal side, and they are under no rule of a unit. -/
-def Vocabulary.dataRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
-  [(vocabulary.functions.all fun declaration =>
+/-- The rules of the functions of a unit, which the core's functions answer by theorems about
+their meanings.
+
+Each function that cannot decline has a result type with a value by its form
+(`FunctionDecl.canReturn`). The meaning of a unit's function is what an interpretation gives,
+and nothing but the form of its types says that it has a result to give. A core function's
+meaning is fixed by the formal side and returns at every typed argument, also where the form of
+its result type shows no value: a position below a sum of two bounds has a value because a
+position below one of them was given.
+
+The result and every parameter of each function are of data at the classes of its families.
+Nothing says that a unit's function treats a handle as a name: it could return a handle that it
+was not given, tell two handles apart, or give a name as a number. So a unit's function returns
+no handle and takes none, and one over handles is written as a definition. The core functions
+on sequences take and return an item at any type: they do not read the item. -/
+def Vocabulary.unitRules (vocabulary : Vocabulary) : List (Bool × CheckError) :=
+  [(vocabulary.functions.all (·.canReturn), .type "function result"),
+   (vocabulary.functions.all fun declaration =>
       Ty.isDataAll (fun position =>
         (declaration.statics.families[position]?.map (·.bound.isData)).getD false)
         (declaration.result :: declaration.parameters),
      .type "function")]
 
-/-- Whether a vocabulary is one of a unit: well formed, with no function that could return or
-read a handle, and with no key of the core declarations. -/
+/-- Whether a vocabulary is one of a unit: well formed, with a result for each function that
+cannot decline, with no function that could return or read a handle, and with no key of the
+core declarations. -/
 def Vocabulary.check (vocabulary : Vocabulary) : Except CheckError Unit :=
-  firstRefused (vocabulary.formRules ++ (vocabulary.dataRules ++ vocabulary.coreRules))
+  firstRefused (vocabulary.formRules ++ (vocabulary.unitRules ++ vocabulary.coreRules))
 
 /-- The read of a kind of a checked vocabulary is a function in scope that reads as the kind
 says. -/

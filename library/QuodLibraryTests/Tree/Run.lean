@@ -205,6 +205,7 @@ def loose : Library (unitVocabulary 1) where
   carrier := narrow.carrier
   inhabited := narrow.inhabited
   units := [looseEntry]
+  equal := narrow.equal
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
   supplied := rfl

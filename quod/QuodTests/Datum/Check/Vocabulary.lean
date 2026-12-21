@@ -182,6 +182,23 @@ example : (alone { chooseBounded with parameters := [chooseBounded.result] }).ch
 example : (alone { chooseBounded with parameters := [.bounded (.literal 1)] }).check =
     .error (.type "function result") := by decide +kernel
 
+-- The rule is one of a unit's functions. Four core functions have a result with no value by
+-- its form, a position below a sum or a product of two bounds, and the core declarations are
+-- well formed with them: the formal side proves that each returns at every typed argument.
+example : (Core.vocabulary.functions.filter (!·.canReturn)).map (·.key) =
+    [Core.boundedAdd.key, Core.boundedLeft.key, Core.boundedPair.key,
+      Core.boundedSplit.key] := by decide +kernel
+
+-- The control: a unit that declares the sum of two positions under its own key is refused by
+-- that rule, and it is the first rule of a unit that is asked.
+example : (alone { Core.boundedAdd with key := key% "sum" }).check =
+    .error (.type "function result") := by decide +kernel
+example : (alone { Core.boundedAdd with key := key% "sum" }).wellFormed = .ok () := by
+  decide +kernel
+
+-- A unit declares no function that the core has.
+example : (alone Core.dataEq).check = .error (.core Core.dataEq.key) := by decide +kernel
+
 /-- At a symbolic bound a supplied index can be paired with a bit, projected out
 of a tuple or used to construct one case of a variant. -/
 def withIndex (arguments : List Ty) (output : Ty) : FunctionDecl :=

@@ -90,6 +90,9 @@ structure Interpretation (vocabulary : Vocabulary) where
   inhabited : ∀ key, Nonempty (carrier key)
   /-- The meaning of each function of the vocabulary, in the vocabulary's order. -/
   functions : FunctionMeanings carrier vocabulary.functions
+  /-- Whether two values of a primitive type are equal is decided. Any two decisions agree, so
+  this is nothing to trust: it is how the equality of two values is computed. -/
+  equal : (key : Key) → DecidableEq (carrier key) := by intro key; infer_instance
   /-- The primitive types as bytes. -/
   formats : Formats carrier
   readers : ReadersAligned vocabulary
@@ -172,6 +175,140 @@ def boundedNatural (carrier : Carriers) : FunctionMeaning carrier Core.boundedNa
 /-- The item of a sequence at a position that is a value of the run. -/
 def sequenceItem (carrier : Carriers) : FunctionMeaning carrier Core.sequenceItem :=
   .total fun _ arguments => arguments.1 arguments.2.1
+
+/-! ### Plain data
+
+Sums, products and powers of two of sizes, at positions and at sequences. A function whose type
+writes a sum or a product of two static naturals has its bound by one of two facts. -/
+
+/-- Whether two values of one type of data are equal, decided as it is for each carrier. -/
+def dataEq (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key)) :
+    FunctionMeaning carrier Core.dataEq :=
+  .total fun _ arguments => @decide (arguments.1 = arguments.2.1) (El.decEq carrier equal _ _ _)
+
+/-- Whether one of two Booleans holds. -/
+def boolOr (carrier : Carriers) : FunctionMeaning carrier Core.boolOr :=
+  .total fun _ arguments => (show Bool from arguments.1) || (show Bool from arguments.2.1)
+
+/-- Whether a Boolean does not hold. -/
+def boolNot (carrier : Carriers) : FunctionMeaning carrier Core.boolNot :=
+  .total fun _ arguments => !(show Bool from arguments.1)
+
+/-- The sum of two naturals. -/
+def natAdd (carrier : Carriers) : FunctionMeaning carrier Core.natAdd :=
+  .total fun _ arguments => (show Nat from arguments.1) + (show Nat from arguments.2.1)
+
+/-- The product of two naturals. -/
+def natMul (carrier : Carriers) : FunctionMeaning carrier Core.natMul :=
+  .total fun _ arguments => (show Nat from arguments.1) * (show Nat from arguments.2.1)
+
+/-- Whether the first of two naturals is below the second. -/
+def natLt (carrier : Carriers) : FunctionMeaning carrier Core.natLt :=
+  .total fun _ arguments => decide ((show Nat from arguments.1) < (show Nat from arguments.2.1))
+
+/-- The sum of the first two static naturals, as a size, has the sum of the two as its value. -/
+theorem sum_bound (naturals indices : List Nat) :
+    ((Size.parameter 0).add (.parameter 1)).eval naturals indices =
+      (Size.parameter 0).eval naturals indices + (Size.parameter 1).eval naturals indices := by
+  have sum : (Size.parameter 0).add (.parameter 1) =
+      .mk [.mk 1 [.parameter 0] (.mk []), .mk 1 [.parameter 1] (.mk [])] := by decide +kernel
+  have first : Size.parameter 0 = .mk [.mk 1 [.parameter 0] (.mk [])] := by decide +kernel
+  have second : Size.parameter 1 = .mk [.mk 1 [.parameter 1] (.mk [])] := by decide +kernel
+  rw [sum, first, second]
+  simp only [Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval]
+  omega
+
+/-- The product of the first two static naturals, as a size, has the product of the two as its
+value. -/
+theorem product_bound (naturals indices : List Nat) :
+    ((Size.parameter 0).mul (.parameter 1)).eval naturals indices =
+      (Size.parameter 0).eval naturals indices * (Size.parameter 1).eval naturals indices := by
+  have product : (Size.parameter 0).mul (.parameter 1) =
+      .mk [.mk 1 [.parameter 0, .parameter 1] (.mk [])] := by decide +kernel
+  have first : Size.parameter 0 = .mk [.mk 1 [.parameter 0] (.mk [])] := by decide +kernel
+  have second : Size.parameter 1 = .mk [.mk 1 [.parameter 1] (.mk [])] := by decide +kernel
+  rw [product, first, second]
+  simp [Size.eval, Term.evalAll, Term.eval, Atom.evalAll, Atom.eval]
+
+/-- The place of an item in rows of `k`: the row times `k` and the place in the row, below the
+rows times `k`. -/
+theorem pair_below {rows k row place : Nat} (inRows : row < rows) (inRow : place < k) :
+    row * k + place < rows * k :=
+  Nat.lt_of_lt_of_le (Nat.add_lt_add_left inRow _)
+    (by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ inRows)
+
+/-- The sum of a position below one bound and a position below another, below the sum of the
+bounds. -/
+def boundedAdd (carrier : Carriers) : FunctionMeaning carrier Core.boundedAdd :=
+  .total fun inputs arguments =>
+    (⟨arguments.1.val + arguments.2.1.val, by
+      rw [sum_bound]
+      exact Nat.add_lt_add arguments.1.isLt arguments.2.1.isLt⟩ :
+        Fin (((Size.parameter 0).add (.parameter 1)).eval inputs.values.naturals []))
+
+/-- A position below a bound as the same position below the sum of that bound and another. -/
+def boundedLeft (carrier : Carriers) : FunctionMeaning carrier Core.boundedLeft :=
+  .total fun inputs arguments =>
+    (⟨arguments.1.val, by
+      rw [sum_bound]
+      exact Nat.lt_add_right _ arguments.1.isLt⟩ :
+        Fin (((Size.parameter 0).add (.parameter 1)).eval inputs.values.naturals []))
+
+/-- The position of an item in rows: the position of the row times the length of a row, and
+the position in the row. -/
+def boundedPair (carrier : Carriers) : FunctionMeaning carrier Core.boundedPair :=
+  .total fun inputs arguments =>
+    (⟨arguments.1.val * (Size.parameter 1).eval inputs.values.naturals [] + arguments.2.1.val, by
+      rw [product_bound]
+      exact pair_below arguments.1.isLt arguments.2.1.isLt⟩ :
+        Fin (((Size.parameter 0).mul (.parameter 1)).eval inputs.values.naturals []))
+
+/-- A position below `n * k` as the position below `n` of its row and the position below `k` in
+the row: the quotient and the remainder of the position by `k`. -/
+def boundedSplit (carrier : Carriers) : FunctionMeaning carrier Core.boundedSplit :=
+  .total fun inputs arguments =>
+    let n := (Size.parameter 0).eval inputs.values.naturals []
+    let k := (Size.parameter 1).eval inputs.values.naturals []
+    let position : Fin (n * k) := Fin.cast (product_bound inputs.values.naturals []) arguments.1
+    have positive : 0 < k := Nat.pos_of_ne_zero fun zero => by
+      have below := position.isLt
+      simp [zero] at below
+    ((⟨position.val / k, (Nat.div_lt_iff_lt_mul positive).mpr position.isLt⟩ : Fin n),
+      (⟨position.val % k, Nat.mod_lt _ positive⟩ : Fin k), ())
+
+/-- The position as far from the last as a position is from the first. -/
+def boundedReverse (carrier : Carriers) : FunctionMeaning carrier Core.boundedReverse :=
+  .total fun _ arguments => Fin.rev arguments.1
+
+/-- A position below two to a natural as its bits, the lowest first: at each place below the
+natural, the bit of the position there. -/
+def boundedBits (carrier : Carriers) : FunctionMeaning carrier Core.boundedBits :=
+  .total fun _ arguments place => arguments.1.val.testBit place.val
+
+/-- The sequence with the fresh item at a position that is a value of the run, and every other
+item kept. -/
+def sequenceUpdate (carrier : Carriers) : FunctionMeaning carrier Core.sequenceUpdate :=
+  .total fun _ arguments position =>
+    if position.val = arguments.2.1.val then arguments.2.2.1 else arguments.1 position
+
+/-- Two sequences as one: at a position below the first length the item of the first, and at a
+later one the item of the second at the position less that length. -/
+def sequenceAppend (carrier : Carriers) : FunctionMeaning carrier Core.sequenceAppend :=
+  .total fun inputs arguments position =>
+    if first : position.val < (Size.parameter 0).eval inputs.values.naturals [] then
+      arguments.1 ⟨position.val, first⟩
+    else
+      arguments.2.1 ⟨position.val - (Size.parameter 0).eval inputs.values.naturals [], by
+        have below := Nat.lt_of_lt_of_eq position.isLt (sum_bound inputs.values.naturals [])
+        omega⟩
+
+/-- A sequence as rows: the item of a row at a place in it is the item of the sequence at the
+row times the length of a row, and the place. -/
+def sequenceChunks (carrier : Carriers) : FunctionMeaning carrier Core.sequenceChunks :=
+  .total fun inputs arguments row place =>
+    arguments.1 ⟨row.val * (Size.parameter 1).eval inputs.values.naturals [] + place.val, by
+      rw [product_bound]
+      exact pair_below row.isLt place.isLt⟩
 
 /-- The length that `sequence.get` declares, as terms: the position, the items after it, and
 one. -/
@@ -260,23 +397,30 @@ def coinDecode (carrier : Carriers) :
 /-- The core functions, each with a typed meaning: all of them, in the order of the core
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
-  [Core.boundedIs, Core.boundedOf, Core.coinDecode, Core.formatRead, Core.formatWrite,
-    Core.sequenceGet, Core.sequenceItem, Core.boundedNatural]
+  [Core.natLt, Core.boolOr, Core.dataEq, Core.natAdd, Core.natMul, Core.boolNot,
+    Core.boundedIs, Core.boundedOf, Core.boundedAdd, Core.coinDecode, Core.formatRead,
+    Core.boundedBits, Core.boundedLeft, Core.boundedPair, Core.formatWrite, Core.sequenceGet,
+    Core.boundedSplit, Core.sequenceItem, Core.boundedNatural, Core.boundedReverse,
+    Core.sequenceAppend, Core.sequenceChunks, Core.sequenceUpdate]
 
-/-- Their meanings, from the formats of the primitive types. -/
-def typedCoreMeanings (carrier : Carriers) (formats : Formats carrier) :
-    FunctionMeanings carrier typedCore :=
-  (boundedIs carrier, boundedOf carrier,
+/-- Their meanings, from the equality and the formats of the primitive types. -/
+def typedCoreMeanings (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key))
+    (formats : Formats carrier) : FunctionMeanings carrier typedCore :=
+  (natLt carrier, boolOr carrier, dataEq carrier equal, natAdd carrier, natMul carrier,
+    boolNot carrier, boundedIs carrier, boundedOf carrier, boundedAdd carrier,
     .total fun inputs => coinDecode carrier inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
+    boundedBits carrier, boundedLeft carrier, boundedPair carrier,
     .total fun inputs => formatWrite carrier formats inputs.values,
-    sequenceGet carrier, sequenceItem carrier, boundedNatural carrier, ())
+    sequenceGet carrier, boundedSplit carrier, sequenceItem carrier, boundedNatural carrier,
+    boundedReverse carrier, sequenceAppend carrier, sequenceChunks carrier,
+    sequenceUpdate carrier, ())
 
 /-- The function of a key with a typed meaning: a core function, or the function of the
 vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
 def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats)
+  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.equal I.formats)
     key).or (I.function? key)
 
 /-- A function on universal values, which is how the interpreter calls it. A function with a
@@ -301,13 +445,13 @@ interpretation's vocabulary. -/
 theorem Interpretation.typed?_declaration (key : Key) :
     (I.typed? key).map (·.1) = vocabulary.functionInScope? key := by
   have core := FunctionMeanings.find_declaration typedCore
-    (typedCoreMeanings I.carrier I.formats) key
+    (typedCoreMeanings I.carrier I.equal I.formats) key
   have own := FunctionMeanings.find_declaration vocabulary.functions I.functions key
   unfold Interpretation.typed? Vocabulary.functionInScope? Interpretation.function?
   unfold Vocabulary.function?
   rw [← typedCore_eq_core, ← core, ← own]
   cases FunctionMeanings.find typedCore
-    (typedCoreMeanings I.carrier I.formats) key <;> rfl
+    (typedCoreMeanings I.carrier I.equal I.formats) key <;> rfl
 
 /-- A function in scope of the interpretation's vocabulary has a typed meaning, with that
 declaration. -/

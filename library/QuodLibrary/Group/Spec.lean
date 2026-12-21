@@ -37,6 +37,16 @@ theorem inhabited (key : Key) : Nonempty (carrier F G key) := by
   · exact ⟨0⟩
   · exact Arithmetic.inhabited F key
 
+/-- Equality of each carrier is decided: the group's, and the arithmetic unit's otherwise. -/
+def equal (key : Key) : DecidableEq (carrier F G key) :=
+  if group : key = key% "group" then
+    cast (congrArg DecidableEq (by simp [carrier, group] : G = carrier F G key))
+      (inferInstance : DecidableEq G)
+  else
+    cast (congrArg DecidableEq
+      (by simp [carrier, group] : Arithmetic.carrier F key = carrier F G key))
+      (Arithmetic.equal F key)
+
 /-- The arithmetic unit at the carriers of the group: its functions, which give the field where
 the arithmetic unit's carriers do. -/
 def arithmetic : UnitSpec (carrier F G) where

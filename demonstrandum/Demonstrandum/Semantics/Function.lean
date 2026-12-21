@@ -222,23 +222,18 @@ theorem ReadersAligned.of_check (checked : vocabulary.check = .ok ()) :
     _ = _ := by rw [parameters]; rfl
 
 include I in
-/-- Totality is checked for both sources of a function in scope. -/
+/-- A function in scope that is not the core's has a result by the form of its type: the rule
+of a unit's functions. A core function returns by its meaning. -/
 theorem Interpretation.canReturn_of_functionInScope? {key : Key} {declaration : FunctionDecl}
+    (notCore : Core.vocabulary.function? key = none)
     (found : vocabulary.functionInScope? key = some declaration) :
     declaration.canReturn = true := by
   unfold Vocabulary.functionInScope? at found
-  cases core : Core.vocabulary.function? key with
-  | some first =>
-    rw [core, Option.some_or, Option.some.injEq] at found
-    subst found
-    exact List.all_eq_true.mp (show Core.vocabulary.functions.all (·.canReturn) = true by
-      decide +kernel) first (List.mem_of_find?_eq_some core)
-  | none =>
-    rw [core, Option.none_or] at found
-    have all := holds_of_firstRefused _ I.checked
-      (vocabulary.functions.all (·.canReturn), .type "function result")
-      (by simp [Vocabulary.formRules])
-    exact List.all_eq_true.mp all declaration (List.mem_of_find?_eq_some found)
+  rw [notCore, Option.none_or] at found
+  have all := holds_of_firstRefused _ I.checked
+    (vocabulary.functions.all (·.canReturn), .type "function result")
+    (List.mem_append_right _ (List.mem_append_left _ (by simp [Vocabulary.unitRules])))
+  exact List.all_eq_true.mp all declaration (List.mem_of_find?_eq_some found)
 
 /-! ## Calling a function -/
 

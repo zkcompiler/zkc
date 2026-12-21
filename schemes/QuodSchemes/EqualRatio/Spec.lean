@@ -45,6 +45,7 @@ def library : Library vocabulary where
   carrier := carrier F
   inhabited := QuodLibrary.Arithmetic.inhabited F
   units := [QuodLibrary.Arithmetic.entry F, QuodLibrary.Hash.entry (carrier F)]
+  equal := QuodLibrary.Arithmetic.equal F
   formats := typedOnly F
   readers := ReadersAligned.empty rfl
   supplied := rfl

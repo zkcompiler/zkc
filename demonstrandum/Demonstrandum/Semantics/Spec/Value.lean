@@ -92,6 +92,59 @@ termination_by structural types => types
 
 end
 
+/-! ## Equality of typed values
+
+Whether two values of a ground type are equal is decided where it is decided for each primitive
+type. The carrier of a primitive type is the mathematical object, and its equality is the
+equality of the theory: a type of representations, where two values stand for one element, is
+no carrier. Any two decisions of one equality agree, so what decides it is nothing to trust; it
+is given so that the equality of two values can be computed. -/
+
+mutual
+
+/-- Equality of the values of a ground type is decidable where it is for each carrier. -/
+def El.decEq (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key)) :
+    (type : GroundTy) → DecidableEq (El carrier type)
+  | .bool => (inferInstance : DecidableEq Bool)
+  | .nat => (inferInstance : DecidableEq Nat)
+  | .bounded bound => (inferInstance : DecidableEq (Fin bound))
+  | .bytes => (inferInstance : DecidableEq ByteArray)
+  | .primitive key => equal key
+  | .sequence length item => fun first second =>
+    have each : ∀ position, Decidable (first position = second position) := fun position =>
+      El.decEq carrier equal (item position) (first position) (second position)
+    decidable_of_iff (∀ position, first position = second position)
+      ⟨fun all => funext all, fun same position => congrFun same position⟩
+  | .tuple items => ElAll.decEq carrier equal items
+  | .variant cases => ElAny.decEq carrier equal cases
+  | .handle kind naturals types => fun first second =>
+    decidable_of_iff
+      ((first : Handle kind naturals types).name = (second : Handle kind naturals types).name)
+      ⟨fun names => by cases first; cases second; cases names; rfl, fun same => by rw [same]⟩
+termination_by structural type => type
+
+/-- Equality of the values of a tuple of ground types. -/
+def ElAll.decEq (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key)) :
+    (types : List GroundTy) → DecidableEq (ElAll carrier types)
+  | [] => (inferInstance : DecidableEq Unit)
+  | type :: rest =>
+    have : DecidableEq (El carrier type) := El.decEq carrier equal type
+    have : DecidableEq (ElAll carrier rest) := ElAll.decEq carrier equal rest
+    (inferInstance : DecidableEq (El carrier type × ElAll carrier rest))
+termination_by structural types => types
+
+/-- Equality of the values of a variant of ground types. -/
+def ElAny.decEq (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key)) :
+    (types : List GroundTy) → DecidableEq (ElAny carrier types)
+  | [] => fun first _ => nomatch first
+  | type :: rest =>
+    have : DecidableEq (El carrier type) := El.decEq carrier equal type
+    have : DecidableEq (ElAny carrier rest) := ElAny.decEq carrier equal rest
+    (inferInstance : DecidableEq (El carrier type ⊕ ElAny carrier rest))
+termination_by structural types => types
+
+end
+
 /-! ## Between the two forms -/
 
 /-- The positions from `length - remaining` on, each by its computation in order, after the
