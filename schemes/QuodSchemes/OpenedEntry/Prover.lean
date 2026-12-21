@@ -10,8 +10,8 @@ import Quod.Bytes.Natural.Laws
 /-!
 # An entry opened: completeness through the tree provider
 
-The scheme's goal of completeness follows from `QuodLibrary.Provider.hashedComplete`, the form with no
-error, at the table of the assembly's two services (`QuodSchemes.OpenedEntry.table`). Its
+The scheme's goal of completeness follows from `QuodLibrary.Provider.hashedComplete`, the form
+with no error, at the tree's opener and at the table of the assembly's two services (`QuodSchemes.OpenedEntry.table`). Its
 hypotheses are taken at the instance:
 
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
@@ -197,7 +197,8 @@ theorem speaker_wire (claim : Bool) (known : El I.carrier witnessType) :
       Speaking.await positionCoin >>= fun second =>
       Speaking.await targetCoin >>= fun drawn =>
       pure (.tuple [.tuple [.handle entries.key [] [] 0, .nat first.val, .nat second.val,
-        .nat drawn.val], .tuple [], .tuple [.tuple []]]) : PayloadSpeaking I (TreePayload I 0) _) := by
+        .nat drawn.val], .tuple [], .tuple [.tuple []]]) :
+      PayloadSpeaking I (TreePayload I 0) _) := by
   rw [namesSpeaking, speaker_meaning]
   simp only [simulateQ_bind, simulateQ_pure, simulateQ_perform, bind_map_left]
   rfl
@@ -277,8 +278,8 @@ theorem speaker_passes (tagged : List UInt8 × El L.carrier .bool)
         (openingsAt entriesLabel 1) hearer decision scheme.naturals .bool tagged) 0 := by
   have wire := speaker_wire (I := L) tagged.2 known
   rw [leaves_eq] at wire
-  have hearing : payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals .bool tagged =
-      idealHearing := leaf_hearing tagged
+  have hearing : payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals
+      .bool tagged = idealHearing := leaf_hearing tagged
   rw [hearing, speaker_written]
   refine wire ▸ ?_
   refine FailsAtMost.say ?_
@@ -297,7 +298,8 @@ def schemeCoin (type : CoinTypeOf vocabulary) : Prop := type = positionCoin ∨ 
 /-- **The hearing at leaf payloads draws one block of three coins**, each a position or a natural
 below the size. -/
 theorem permits (tagged : List UInt8 × El L.carrier .bool) :
-    (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool tagged).permitsWithin schemeCoin 3 3 := by
+    (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool
+      tagged).permitsWithin schemeCoin 3 3 := by
   rw [leaf_hearing]
   intro message
   cases message with
@@ -324,8 +326,9 @@ the assembly: at a claim of data, the Boolean, and a witness of the vector, with
 group's program that projection gives, at the sizes of the law of the verifier's code. -/
 theorem proverLaw :
     ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) entriesLabel
-      (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0 (openingsAt entriesLabel 1) 2 hearer decision speaker verifierCode
-      proverCode [] .bool witnessType :=
+      (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0
+      (openingsAt entriesLabel 1) 2 hearer decision speaker verifierCode proverCode [] .bool
+      witnessType :=
   treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
     rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat length (by decide)
     verifierCode proverCode verifierCode_inHand proverCode_inHand (by decide +kernel)

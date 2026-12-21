@@ -179,8 +179,9 @@ and openings, and the stage's roles.
 
 The prover in hand is the wrapper around the speaking group's program, and the check of the
 speaking group alone does not check it: a speaking group may perform an operation that the
-wrapper answers with no package, the `send` of another kind. A goal of completeness that a model covers runs a
-prover that is checked code, so the condition holds wherever such a goal is stated.
+wrapper answers with no package, the `send` of another kind. A goal of completeness that a model
+covers runs a prover that is checked code, so the condition holds wherever such a goal is
+stated.
 
 The law takes no condition on the origin of handles. At a speaking group or a hearer that makes
 its handle itself, and at a decision that makes a handle or provides the kind's query itself,
@@ -204,8 +205,8 @@ program run against the line's chooser at the cells of the line at the root, wit
 digest of the root of the leaves of each vector said (`vectorLeaves`), which the compiled prover
 says under the handler that commits at a function of the tree's hash that agrees with the cache
 (`Provider.committing`, `Provider.said_committing`), names each handle by the count, as the wire
-at names does (`QuodLibrary.Provider.classifyNames`), and, the compiled interaction ending along the path, so the
-hearing at leaf payloads along the path at payloads, gives the transcript at which that hearing
+at names does (`QuodLibrary.Provider.classifyNames`), and, the compiled interaction ending along
+the path, so the hearing at leaf payloads along the path at payloads, gives the transcript at which that hearing
 ends, by the condition on what the program gives, at most `handles` commitments being said by
 the condition on the hearing; it asks the line's hash only at the first coin of a block, at the
 cell of the chunks said before it, and ends at the first coin that the slots do not draw.

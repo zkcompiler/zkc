@@ -76,8 +76,8 @@ example : slotSupports 1 positionCoin = true ∧ slotSupports 1 targetCoin = tru
 
 /-- A chooser that gives, as a position, the length of the path so far below the vector's
 length. -/
-noncomputable def chooseByLength (path : PayloadPath L (TreePayload L 0)) (type : CoinTypeOf vocabulary) :
-    CoinOf L type :=
+noncomputable def chooseByLength (path : PayloadPath L (TreePayload L 0))
+    (type : CoinTypeOf vocabulary) : CoinOf L type :=
   if same : type = positionCoin then
     cast (congrArg (CoinOf L) same.symm)
       (⟨path.length % length, Nat.mod_lt _ (by decide)⟩ : Fin length)
@@ -89,12 +89,14 @@ theorem position_chosen (path : PayloadPath L (TreePayload L 0)) :
   rfl
 
 /-- The path of the speaking group at the wire after the oracle message of a witness. -/
-noncomputable abbrev sentPath (known : El L.carrier witnessType) : PayloadPath L (TreePayload L 0) :=
+noncomputable abbrev sentPath (known : El L.carrier witnessType) :
+    PayloadPath L (TreePayload L 0) :=
   [.heard (.oracle entriesLabel ((),
     vectorLeaves L 0 length entriesLabel (encode L.carrier witnessType known)))]
 
 /-- The run of the swapped speaking group at the wire at names against a chooser of coins. -/
-theorem swapped_said (choose : PayloadPath L (TreePayload L 0) → (type : CoinTypeOf vocabulary) → CoinOf L type) :
+theorem swapped_said (choose : PayloadPath L (TreePayload L 0) → (type : CoinTypeOf vocabulary) →
+      CoinOf L type) :
     Speaking.said (m := Option) ⟨fun _ => none⟩ (fun before type => some (choose before type))
       (namesSpeaking L 0 entriesLabel (vectorLeaves L 0 length entriesLabel)
         (meaning L speakerSwapped [0, 1] [.bool true, encode L.carrier witnessType zeroVector]))
@@ -131,8 +133,8 @@ theorem swapped_fails : ¬ ∀ (tagged : List UInt8 × El L.carrier .bool)
   obtain ⟨result, path, transcript, said, reached, ⟨rest, given⟩, -⟩ :=
     ((bound ([], true) zeroVector related).chosen chooseByLength)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (run.symm.trans said))
-  have closed : payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals .bool ([], true) =
-      idealHearing := leaf_hearing ([], true)
+  have closed : payloadHearing table (chunkChecking L 0 1) 0 hearer decision scheme.naturals
+      .bool ([], true) = idealHearing := leaf_hearing ([], true)
   rw [closed] at reached
   obtain ⟨held, first, second, drawn, along, rfl⟩ := idealHearing_done reached
   simp only [sentPath, fullPath, List.cons_append, List.nil_append, List.cons.injEq] at along
