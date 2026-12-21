@@ -7,8 +7,8 @@ import DemonstrandumTests.Support.KernelRfl
 and run.
 
 The three programs pass their checks at a length that is a power of two and at one that is not,
-and are checked code in the unit's declarations. The two functions that they call have their
-meanings: the place of the sibling of a position at a level, and a position as a natural.
+and are checked code in the unit's declarations. The unit's function that they call has its
+meaning: the place of the sibling of a position at a level.
 
 The number of statements: what is kept, at the lengths 2, 8 and 2 ^ 20, is 28, 60 and 332
 statements, sixteen more for each level of the tree; the root is 2 at each; and the openings at
