@@ -38,9 +38,10 @@ commitment and then rejects, so that it hears at every count. It is the one pack
 handles. The answers read the slot at the name of the handle that a query is asked through, and
 answer the item of the first opening at the position asked among the openings heard at that
 name, as the theory's table does (`Demonstrandum.Hashed.Checking.table`); where none does, or
-the name holds no openings, they reject. They compare no commitments: two handles of one commitment are answered each from its
-own openings. Whether a position opened is the position asked is the core's comparison of a natural
-with a position (`Core.boundedIs`). They ask nothing outward and make no handle. The receipt
+the name holds no openings, they reject. They compare no commitments: two handles of one
+commitment are answered each from its own openings. Whether a position opened is the position
+asked is the core's comparison of a natural with a position (`Core.boundedIs`). They ask nothing
+outward and make no handle. The receipt
 fills the package of a hearing, which may hear, and the answers that of a decision, which may
 only ask queries.
 

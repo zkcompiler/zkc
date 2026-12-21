@@ -7,7 +7,8 @@ import Quod.Datum.Check.Code
 /-! The store of slots: the put and the read, checked and run.
 
 The number of statements of each does not depend on the bound: the put is eleven statements and
-the read five, at every slot and every bound.
+the read five, at every slot and every bound; and so the receipt's body is twenty-one statements
+and that of the answers twenty-two, at every bound of handles and of openings.
 
 The check: the put and the read, each as the body of a definition, are checked at a literal
 bound and at a bound that is a natural parameter; a fresh value of another type than the
@@ -67,6 +68,18 @@ theorem putBody_count (slot : Ty) (bound : Size) : bodyCount (putBody slot bound
 
 /-- The read has five statements at every slot type and every bound. -/
 theorem readBody_count (slot : Ty) (bound : Size) : bodyCount (readBody slot bound) = 5 := rfl
+
+/-- **The receipt's body has twenty-one statements at every bound of handles**, at every
+commitment and kind. -/
+theorem receiveBody_count (com opening : Ty) (handles openings : Nat) (kind : KindDecl) :
+    bodyCount (receiveBody com opening handles openings kind) = 21 := by
+  kernel_rfl
+
+/-- **The body of the answers has twenty-two statements at every bound of handles and of
+openings**, at every length. -/
+theorem queryBody_count (opening item : Ty) (length handles openings : Nat) (state : Ty) :
+    bodyCount (queryBody opening item length handles openings state) = 22 := by
+  kernel_rfl
 
 /-! ## The check -/
 

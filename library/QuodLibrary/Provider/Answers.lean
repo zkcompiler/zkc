@@ -20,8 +20,9 @@ the count, of each handle its commitment or none, and of each handle its opening
 **The law** (`queryCode_run`, `queryBody_answers`): the interpreter at the query's body, at a
 typed state, a handle and a position below the length, is the reply by the typed lookup: the
 state with the answer, or a rejection where there is none (`replied`). It is proved of the run of
-the code, by the rules of the constructs, one piece of the code after another
-(`openingRound_run`, `queryArm_run`); the search is the first pick of its rounds. The law asks
+the code, by the rules of the constructs and the law of the store's read (`readCode_run`), one
+piece of the code after another (`openingRound_run`, `slotAnswer_run`); the search is the first
+pick of its rounds. The law asks
 of a commitment nothing, and of the opening its shape: the position, the item, and what the
 commitment adds.
 
