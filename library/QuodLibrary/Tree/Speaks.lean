@@ -12,8 +12,9 @@ import Quod.Bytes.Natural.Laws
 The prover that the tree's reader gives runs the speaking group's program under a commitment
 that hashes each vector said and says its root through the line, then the stage's decision on the
 transcript that the program gives under a record of the positions asked, then the openings of
-each handle made (`proverSpeaking`). The law that ties it to the prover of the interaction
-compiled by a provider over a hash is stated once, for every commitment
+each handle made: the provider's prover (`QuodLibrary.Provider.proverSpeaking`) at the tree's
+programs (`treeProverPrograms`). The law that ties it to the prover of the interaction compiled
+by a provider over a hash is stated once, for every commitment
 (`QuodLibrary.Provider.ProverAccepts`): every outcome of the honest run of the prover and the
 verifier in hand accepts, where the line's slots draw every coin of the path that the compiled
 prover says and the compiled interaction accepts its end. This module is the tree's instance of
@@ -188,20 +189,20 @@ its handle itself, and at a decision that makes a handle or provides the kind's 
 the code and the compiled interaction agree: the tests carry each case, evaluated. It is owed
 where the transcript at payloads compiles, which asks nothing of the commitments: two payloads
 committed may have one root. The theory's table and the answers of the verifier in hand answer
-a query at the name of its handle. The record of the code keeps, at each handle, the positions
-asked at a handle of its root, so where two handles have one root it opens at each the
-positions asked at either, which hold those asked at its name while the queries at the label
-are within its openings. The tests carry both cases, evaluated: two payloads of one root, the
-second asked where they differ, and one payload said twice, each handle asked at a position of
-its own.
+a query at the name of its handle, and so does the record of the code: it keeps, at each
+handle, the positions asked at its name, so where two handles have one root each opens the
+positions asked at its own name. The tests carry both cases, evaluated: two payloads of one
+root, the second asked where they differ, and one payload said twice, each handle asked at a
+position of its own.
 
 HOLE(tree.prover): three parts, at a function of the tree's hash and a table of seeds that agree
 with the caches that the run leaves.
 
-The speaking group's run: the run of the prover in hand (`proverSpeaking` under the line's
-sender) at a tagged claim and witness, from the state of two caches, is the speaking group's
-program run against the line's chooser at the cells of the line at the root, with the kind's
-`send` answered by the commitment (`commitPackage`): it says the chunk of each value said and the
+The speaking group's run: the run of the prover in hand (`QuodLibrary.Provider.proverSpeaking`
+under the line's sender) at a tagged claim and witness, from the state of two caches, is the
+speaking group's program run against the line's chooser at the cells of the line at the root,
+with the kind's `send` answered by the commitment (`QuodLibrary.Provider.commitPackage`, which
+calls the tree's `keepCode` and `rootCode`): it says the chunk of each value said and the
 digest of the root of the leaves of each vector said (`vectorLeaves`), which the compiled prover
 says under the handler that commits at a function of the tree's hash that agrees with the cache
 (`Provider.committing`, `Provider.said_committing`), names each handle by the count, as the wire
@@ -212,13 +213,14 @@ the condition on the hearing; it asks the line's hash only at the first coin of 
 cell of the chunks said before it, and ends at the first coin that the slots do not draw.
 
 The decision's run under the record: on that transcript, the decision under the record
-(`recordPackage`) asks the kind's query at the handles that the transcript names and answers each
-from the vector kept, as the compiled prover's queries (`Provider.recorded`) read the payload; the
-positions recorded at a root are the first `openings` positions asked of it, so the openings said
-at a handle hold those of the theory's prover at its name (`Provider.respond`,
-`paddedPositions`), and are those where no other handle has its root, written as the code
-writes them, which the verifier reads back as the theory's openings, as in the law of the tree's
-code (`treeOpened`), the chunk of an opening reading back what it writes.
+(`QuodLibrary.Provider.recordPackage`) asks the kind's query at the handles that the transcript
+names and answers each from the vector kept, as the compiled prover's queries
+(`Provider.recorded`) read the payload; the positions recorded at a handle are those asked at
+its name, within its openings by the condition that the transcript compiles, so the openings
+that the tree's `openAskedCode` says at a handle are those of the theory's prover at its name
+(`Provider.respond`, `paddedPositions`), written as the code writes them, which the verifier
+reads back as the theory's openings, as in the law of the tree's code (`treeOpened`), the chunk
+of an opening reading back what it writes.
 
 The verifier's run: the hearing under the receipt hears what the prover said, draws the same
 coins at the same cells of the line, so it asks no cell that the prover did not, and its verdict

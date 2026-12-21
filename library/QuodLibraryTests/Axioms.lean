@@ -30,6 +30,8 @@ import QuodLibrary.Provider.StateAsTheory
 import QuodLibrary.Provider.Deciding
 import QuodLibrary.Provider.Prover.Complete
 import QuodLibrary.Provider.Prover.Speaks
+import QuodLibrary.Provider.Prover.Datum
+import QuodLibrary.Provider.Prover.Wrapper
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Entry

@@ -145,7 +145,8 @@ example : (pairAnswers 2 2).makesNoHandle = true := by decide +kernel
 /-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace,
+      positionNatural],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 example : joint.check = .ok () := by decide +kernel
@@ -280,8 +281,8 @@ example : servesItems joint pair.key ⟨pair.key, [3], []⟩ = false := by decid
 /-! ## The answers, run -/
 
 /-- The vocabulary of the packages. -/
-abbrev packaged : Vocabulary := providerVocabulary [] (vocabulary 1).functions (vocabulary
-    1).operations pair
+abbrev packaged : Vocabulary := providerVocabulary [] (unitVocabulary 1).functions
+    (unitVocabulary 1).operations pair
 
 /-- An interpretation of the vocabulary of the packages, with the tree's functions. -/
 def interpretation : Interpretation packaged where

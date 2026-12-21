@@ -88,18 +88,18 @@ def misopened : List UInt8 := [2, 139, 1, 4, 2, 9, 5, 35, 4, 2, 9, 5, 35]
 /-- A proof that opens the position 0. -/
 def elsewhere : List UInt8 := [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27]
 
--- At the offset 1 the coin of the verifier that stops is the position 2. The decision gets its
+-- At the offset 2 the coin of the verifier that stops is the position 2. The decision gets its
 -- answer from the opening and stops, before any hash of the tree; so does the run at the leaf
 -- that is not the vector's; and where no opening is at the position, the run rejects.
-example : outcome stopping 1 opened = some (some .stop, 0) := by decide +kernel
-example : outcome stopping 1 misopened = some (some .stop, 0) := by decide +kernel
-example : outcome stopping 1 elsewhere = some (some .reject, 0) := by decide +kernel
+example : outcome stopping 2 opened = some (some .stop, 0) := by decide +kernel
+example : outcome stopping 2 misopened = some (some .stop, 0) := by decide +kernel
+example : outcome stopping 2 elsewhere = some (some .reject, 0) := by decide +kernel
 
--- The controls, at the decision that returns after the same query, whose coin at the offset 0
+-- The controls, at the decision that returns after the same query, whose coin at the offset 2
 -- is the position 2: the verifier accepts the proof after the three hashes of each opening,
 -- and rejects the leaf that is not the vector's after the hashes of the first.
-example : outcome (verifyAt 3 1) 0 opened = some (none, 6) := by decide +kernel
-example : outcome (verifyAt 3 1) 0 misopened = some (some .reject, 3) := by decide +kernel
+example : outcome (verifyAt 3 1) 2 opened = some (none, 6) := by decide +kernel
+example : outcome (verifyAt 3 1) 2 misopened = some (some .reject, 3) := by decide +kernel
 
 /-- Read as deciding, a process that ends with a stop is the failure after what it asked
 before: it gives nothing, whatever was answered. -/
