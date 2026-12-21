@@ -334,7 +334,7 @@ theorem treeCheck_law (installed : TreeInstallation a.library.interpretation wid
 /-- **The share of the binary hash tree**, at an installation of its unit, at the tree's service
 as the table's second, at a kind of fixed vectors that the vocabulary declares, and where the
 format of an item reads back what it writes. -/
-noncomputable def treeShare (installed : TreeInstallation a.library.interpretation width)
+@[expose] noncomputable def treeShare (installed : TreeInstallation a.library.interpretation width)
     (leafFound : v.operationInScope? (leafHash width).key = some (leafHash width))
     (nodeFound : v.operationInScope? (nodeHash width).key = some (nodeHash width))
     (served : a.hashService =

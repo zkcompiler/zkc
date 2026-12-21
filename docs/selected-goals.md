@@ -367,8 +367,8 @@ program written out, decided equal to the projected one by the kernel, read by t
 interpreter as a program that says the leaves and awaits three coins, and on the closed form of
 the hearing; and every coin drawn at every seed, since
 the hearing draws one block of two positions below four and a natural below the size, which a
-slot of one byte decodes at every byte. It rests on the [hole](holes.md) of the law of the
-prover's code, and on no other. The verifier in hand accepts the honest proof at the scheme's fixed test functions
+slot of one byte decodes at every byte. It rests on the two [holes](holes.md) of the prover's
+side, the law of the provider's prover and the tree's law of `keep`, and on no other. The verifier in hand accepts the honest proof at the scheme's fixed test functions
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)); at a speaking group that gives
 the second position in place of the first in its view, the bound fails and the verifier refuses
 the proof of the prover in hand around it

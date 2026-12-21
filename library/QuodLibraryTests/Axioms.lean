@@ -31,6 +31,8 @@ import QuodLibrary.Provider.Deciding
 import QuodLibrary.Provider.Prover.Complete
 import QuodLibrary.Provider.Prover.Speaks
 import QuodLibrary.Provider.Prover.Datum
+import QuodLibrary.Provider.Prover.Law
+import QuodLibrary.Provider.Prover.Share
 import QuodLibrary.Provider.Prover.Wrapper
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
@@ -45,6 +47,9 @@ import QuodLibrary.Transport.Wrapper
 import QuodLibrary.Tree.Compiled
 import QuodLibrary.Tree.Datum
 import QuodLibrary.Tree.Prover.Datum
+import QuodLibrary.Tree.Prover.Kept
+import QuodLibrary.Tree.Prover.Opening
+import QuodLibrary.Tree.Prover.Share
 import QuodLibrary.Tree.Goal
 import QuodLibrary.Tree.Law
 import QuodLibrary.Tree.Share
@@ -55,10 +60,14 @@ import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-One hole is open in the units: the law of acceptance of the prover's code at the prover and the
-verifier that the tree's reader gives (`treeProverLaw`), an instance of the law stated once for
-every commitment (`ProverAccepts`). The law of the provider's code at the verifier that
-the reader gives over a commitment's code is proved once for every commitment
+Two holes are open in the units: the law of the provider's prover, stated once for every
+commitment at its share of the prover (`providerProverLaw`), and the law of `keep` in the tree's
+share of the prover (`treeKeep_law`). The law of acceptance of the prover's code at the prover and
+the verifier that the tree's reader gives (`treeProverLaw`), an instance of the law stated once
+for every commitment (`ProverAccepts`), follows from the first at the tree's share of the
+verifier's side and its share of the prover (`treeProverShare`), whose law of `keep` is the
+second; every other field of that share is proved. The law of the provider's code at the verifier
+that the reader gives over a commitment's code is proved once for every commitment
 (`providerCodeLaw`), and rests on no hole; neither do the tree's share (`treeShare`) and the
 law at the tree (`treeCodeLaw`). The goal of completeness at the provider of a commitment over
 a hash with no error, at the game (`proverNever`) and at a scheme (`hashedComplete`), takes a
@@ -80,20 +89,25 @@ completeness of a scheme deployed over the line
 (`complete_of_line`), nor the cells that an honest run over the line adds (`writer_cells`). -/
 
 /--
-info: [QuodLibrary.Tree.treeProverLaw]
+info: [QuodLibrary.Provider.providerProverLaw,
+ QuodLibrary.Tree.treeKeep_law,
+ QuodLibrary.Tree.treeProverLaw,
+ QuodLibrary.Tree.treeProverShare]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary
 
-/-! What the hole of the units states, as a hash of its statement and a hash of the statement
-with every declaration of the libraries that it is stated over. -/
+/-! What the holes of the units state, each as a hash of its statement and a hash of the
+statement with every declaration of the libraries that it is stated over. -/
 
 /--
-info: QuodLibrary.Tree.treeProverLaw: 2334608132,
-  stated over 2305 declarations: 9480498475544464751
+info: QuodLibrary.Provider.providerProverLaw: 4215044192,
+  stated over 2163 declarations: 10996304893337994766
+QuodLibrary.Tree.treeKeep_law: 2945501655,
+  stated over 1483 declarations: 13211260252026421155
 -/
 #guard_msgs (whitespace := lax) in
-#hole_statements QuodLibrary.Tree.treeProverLaw
+#hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law
 
 /-- info: [] -/
 #guard_msgs in

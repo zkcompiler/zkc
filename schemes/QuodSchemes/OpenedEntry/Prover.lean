@@ -11,12 +11,14 @@ import Quod.Bytes.Natural.Laws
 # An entry opened: completeness through the tree provider
 
 The scheme's goal of completeness follows from `QuodLibrary.Provider.hashedComplete`, the form
-with no error, at the tree's opener and at the table of the assembly's two services (`QuodSchemes.OpenedEntry.table`). Its
-hypotheses are taken at the instance:
+with no error, at the tree's opener and at the table of the assembly's two services
+(`QuodSchemes.OpenedEntry.table`). Its hypotheses are taken at the instance:
 
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
-  `QuodLibrary.Tree.treeProverLaw` at the sizes of the soundness's law: one handle, one opening,
-  the kinds of the hearer fixed by place with at most one commitment, formats that read nothing,
+  `QuodLibrary.Tree.treeProverLaw` at the tree unit's installation and the installation of the
+  prover's function (`proverInstalled`), at the sizes of the soundness's law: one handle, one
+  opening, the kinds of the hearer fixed by place with at most one commitment, formats that read
+  nothing,
   naturals read back, the chunk of an opening read back, a natural reading back before any
   bytes, and the prover in hand checked code.
 - **The generated programs**: the scheme's verifier and prover are those in hand
@@ -44,8 +46,9 @@ hypotheses are taken at the instance:
 - **The value of the error**, zero at every budget (`errorAt_complete`).
 
 So the goal of completeness holds at the registry of the assembly's deployments (`completeHolds`),
-and its statement at the scheme's assembly (`complete_holds`). It rests on the law of the prover's
-code (`tree.prover`), and on no other hole. The tie of the decision that projection gives to
+and its statement at the scheme's assembly (`complete_holds`). It rests on the law of the
+provider's prover (`provider.prover`) and the law of `keep` in the tree's share of the prover
+(`tree.keep`), and on no other hole. The tie of the decision that projection gives to
 the decision's fold, through which the acceptance and the queries are read, and the tie of a
 program to the run of its group, over which the hearer hears as the opening does and through
 which the hearing of the bound, the bound of commitments and the coins are read, are proved.
@@ -321,6 +324,11 @@ theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
 
 /-! ## The law and the goal -/
 
+/-- **The installation of the prover's function** at the library, which holds the tree unit
+with the reader of the tree provider. -/
+theorem proverInstalled : TreeProverInstallation L 1 :=
+  TreeProverInstallation.ofLibrary library Soundness.library_valid Soundness.treeUnit_supplied
+
 /-- **The law of the prover's code at the scheme's verifier and prover in hand**, at the table of
 the assembly: at a claim of data, the Boolean, and a witness of the vector, with the speaking
 group's program that projection gives, at the sizes of the law of the verifier's code. -/
@@ -329,11 +337,12 @@ theorem proverLaw :
       (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0
       (openingsAt entriesLabel 1) 2 hearer decision speaker verifierCode proverCode [] .bool
       witnessType :=
-  treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
-    rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat length (by decide)
-    verifierCode proverCode verifierCode_inHand proverCode_inHand (by decide +kernel)
-    (by decide +kernel) [] rfl .bool rfl (claimSlot := .bool) (witnessType := vector)
-    (by rw [speaker_written]; rfl) witnessType rfl (handlesAtMost 0) canonical nat_readsBack
+  treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed proverInstalled
+    leafFound nodeFound rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat
+    length (by decide) verifierCode proverCode verifierCode_inHand proverCode_inHand
+    (by decide +kernel) (by decide +kernel) [] rfl .bool rfl (claimSlot := .bool)
+    (witnessType := vector) (by rw [speaker_written]; rfl) witnessType rfl (handlesAtMost 0)
+    canonical nat_readsBack
     (opened_readsBack L.formats 0 1 .nat _ Quod.Datum.Bytes.readNatural_writeNatural)
     (by decide +kernel)
 
