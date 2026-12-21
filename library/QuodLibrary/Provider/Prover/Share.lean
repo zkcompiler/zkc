@@ -46,7 +46,7 @@ variable {v : Vocabulary} {X Seed A D : Type} [DecidableEq X] [SampleableType Se
 
 /-- **The positions asked at a handle, as the record keeps them**: a position at each place
 below their count, and none after. -/
-def askedOf (I : Interpretation v) (label : OracleLabel) (openings : Nat)
+def askedSlots (I : Interpretation v) (label : OracleLabel) (openings : Nat)
     (positions : List (PositionOf I label)) :
     El I.carrier (.sequence openings fun _ => .variant [.tuple [], label.index v]) :=
   fun place =>
@@ -134,7 +134,7 @@ structure ProverShare (a : ProviderTable v X Seed A D) (code : ProverPrograms)
         [encode a.library.interpretation.carrier _ vector,
           encode a.library.interpretation.carrier keptG kept,
           encode a.library.interpretation.carrier _
-            (askedOf a.library.interpretation label openings (positions.map (·.val)))] =
+            (askedSlots a.library.interpretation label openings (positions.map (·.val)))] =
       pure (encode a.library.interpretation.carrier _ (said vector kept positions))
   /-- The openings said read as what the opener says of the vector's payload and the reading
   of what is kept, at the bound and the indices of the positions asked. -/
