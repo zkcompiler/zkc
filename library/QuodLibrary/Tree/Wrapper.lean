@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Tree.Datum
 public import QuodLibrary.Tree.Prover.Datum
 public import QuodLibrary.Provider.Wrapper
+public import QuodLibrary.Provider.Prover.Wrapper
 
 /-!
 # The reader of deployments of the tree provider
@@ -18,10 +19,11 @@ tree provider chosen for one kind. Its verifier is the provider's verifier in ha
 (`QuodLibrary.Provider.providerInHand`) at the tree's code (`treeCode`), where the stage's
 vocabulary declares the kind and the kind is of fixed vectors, at a stage with no context; it
 serves the kinds of fixed vectors; and its decoder is the line's. Its prover is the prover in
-hand (`proverInHand`): the line's sender, from the verifier's root, around the prover of the
-provider (`QuodLibrary.Tree.Prover.Datum`), which runs the speaking group's program under a
-commitment of each vector by its tree, the decision under a record of what it asks, and then
-says the openings that the verifier hears.
+hand (`proverInHand`): the provider's prover in hand (`QuodLibrary.Provider.proverInHand`) at the
+tree's programs (`treeProverPrograms`), the line's sender, from the verifier's root, around the
+prover of the provider, which runs the speaking group's program under a commitment of each vector
+by its tree, the decision under a record of what it asks, and then says the openings that the
+verifier hears.
 -/
 
 namespace QuodLibrary.Tree
@@ -37,36 +39,16 @@ def providerDeployment (purpose : List UInt8) (profile lineWidth lineCapacity : 
   { coins := .line purpose ⟨profile, lineWidth, lineCapacity⟩,
     providers := [⟨kind, providerKey, hashKey⟩] }
 
-/-- **The prover in hand at a kind of fixed vectors**: the line's sender around the prover of
-the provider (`proverSpeaking`), over the hearing under the receipt and the decision under the
-answers that the verifier in hand has, so that the line starts from the verifier's root. None
-where the speaking group's program does not take a claim and a witness. -/
+/-- **The prover in hand at a kind of fixed vectors**: the provider's prover in hand at the tree's
+programs (`treeProverPrograms`), the line's sender around the prover of the provider, over the
+hearing under the receipt and the decision under the answers that the verifier in hand has, so
+that the line starts from the verifier's root. None where the speaking group's program does not
+take a claim and a witness. -/
 def proverInHand (purpose : List UInt8) (profile lineWidth lineCapacity width handles
       openings : Nat) (signature : DescriptionSignature) (hearer decision speaker : Resolved)
     (kind : KindDecl) (item : Ty) (length : Nat) : Option Resolved :=
-  let vocabulary := Deployment.codeVocabulary decision
-  let code := treeCode profile width item length
-  let state := stateOf code handles openings
-  let hearing := hearingUnder code vocabulary signature hearer
-    (receiptOf code vocabulary handles openings kind) handles openings
-  let deciding := decidingUnder code vocabulary signature decision
-    (answersOf code vocabulary handles openings kind item length) handles openings
-  let commit : ResolvedPackage :=
-    .mk (commitPackage vocabulary.types profile width handles kind item length) 0 [] [] [] []
-  let record : ResolvedPackage :=
-    .mk (recordPackage vocabulary.types width handles openings kind item length) 0 [] [] [] []
-  match speaker.signature.parameters with
-  | [_, witness] =>
-    lineProver purpose profile lineWidth lineCapacity
-      { signature with
-        transcript := heardType signature.transcript state
-        output := decidedType signature.output state }
-      hearing deciding
-      (.mk (proverSpeaking vocabulary signature.naturals signature.roles.length signature.claim
-          witness speaker.signature decision.signature commit.signature record.signature width
-          handles openings kind item length) 0 [] [] [(speaker, []), (decision, [])]
-        [(commit, []), (record, [])])
-  | _ => none
+  Provider.proverInHand (treeProverPrograms profile width item length openings) purpose profile
+    lineWidth lineCapacity handles openings signature hearer decision speaker kind item length
 
 /-- Whether a deployment is over the line at the sizes with the tree provider chosen for one
 kind. -/

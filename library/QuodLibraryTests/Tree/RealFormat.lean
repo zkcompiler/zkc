@@ -140,7 +140,7 @@ def label : OracleLabel := ⟨bytes2.key, [], []⟩
 two kinds. -/
 def joint : Vocabulary :=
   ⟨[byteDecl], [QuodLibrary.Transport.same, bit, same 32, QuodLibrary.Transport.slot, inside,
-    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
     [QuodLibrary.Transport.hash 32 4, leafHash 32, nodeHash 32], [bytes2, bytesLong]⟩
 
 /-- A unit that owns the byte and the two kinds. -/

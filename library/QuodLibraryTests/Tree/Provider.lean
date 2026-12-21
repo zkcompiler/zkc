@@ -145,7 +145,7 @@ example : (pairAnswers 2 2).makesNoHandle = true := by decide +kernel
 /-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 example : joint.check = .ok () := by decide +kernel
@@ -280,8 +280,8 @@ example : servesItems joint pair.key ⟨pair.key, [3], []⟩ = false := by decid
 /-! ## The answers, run -/
 
 /-- The vocabulary of the packages. -/
-abbrev packaged : Vocabulary := providerVocabulary [] (vocabulary 1).functions (vocabulary
-    1).operations pair
+abbrev packaged : Vocabulary := providerVocabulary [] (unitVocabulary 1).functions
+    (unitVocabulary 1).operations pair
 
 /-- An interpretation of the vocabulary of the packages, with the tree's functions. -/
 def interpretation : Interpretation packaged where
@@ -421,11 +421,6 @@ example (env : Environment interpretation) (slot table : Val interpretation.carr
           .handle pair.key [] [] 0]) :=
   (receiveBody_run interpretation env [] [] _ _ 1 1 pair _).symm.trans
     (receive_atZero env [] rfl slot table _ rfl)
-
--- The rejecting body that code written at positions takes is the exit and the value of no case
--- read at no arm, at every type.
-example (type : Ty) :
-    rejectedBody type = .mk [.exit .reject, .branch type .variant 0 []] 0 := rfl
 
 -- At two handles, the receipt at the count 1 keeps the root at 0 and puts the root heard at 1,
 -- and replies the handle 1.

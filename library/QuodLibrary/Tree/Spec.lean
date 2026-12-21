@@ -8,8 +8,9 @@ public import Demonstrandum.Statement.Ideal.RandomOracle
 /-!
 # The meanings of the tree's unit, and its hash as one random function
 
-Whether a position is below two to a depth, the bit of a position at a level, and the equality
-of two digests, each by its bytes in order.
+Whether a position is below two to a depth, the bit of a position at a level, the equality of
+two digests, each by its bytes in order, and the place of a sibling at a level (the position
+shifted down by the level, its last bit flipped).
 The record of the unit supplies the reader of deployments of the tree provider over the line
 (`entryWithReader`), at the line's sizes and the bounds of the handles and the openings that the
 reader is written at; the record with no reader (`entry`) serves a library that deploys nothing
@@ -42,7 +43,10 @@ def entry (carrier : Carriers) (width : Nat) : UnitSpec carrier where
         FunctionMeaning carrier (same width)),
      (.total fun _ (position, depth, ()) =>
         decide ((show Nat from position) < 2 ^ (show Nat from depth)) :
-        FunctionMeaning carrier inside), ())
+        FunctionMeaning carrier inside),
+     (.total fun _ (position, level, ()) =>
+        ((show Nat from position) >>> (show Nat from level)) ^^^ 1 :
+        FunctionMeaning carrier siblingPlace), ())
 
 /-- The record of the unit with the reader of deployments of the tree provider over the line, at
 the line's width and capacity, at most `handles` handles and `openings` openings of each. -/

@@ -1,437 +1,291 @@
 module
 
 public import QuodLibrary.Tree.Datum
+public import QuodLibrary.Provider.Prover.Datum
 
 /-!
-# The prover of the tree provider
+# The prover's programs of the binary hash tree
 
-The code that the tree's reader gives as its prover, inside the line's sender: of the claim and
-a witness, the description's speaking group under the commitment of the provider, then the
-stage's decision under a record of its queries, then the openings of each handle made.
+The three programs that the prover of a provider calls (`QuodLibrary.Provider.ProverPrograms`),
+at the binary hash tree (`treeProverPrograms`): what the prover keeps of a vector, the root of
+what is kept, and the openings of the positions asked. Each is code with binders, with a loop
+over the leaves, over the nodes of each level and over the positions asked, and one group of
+statements for each level of the tree, so that its statements grow with the depth of the tree
+and not with the length of the vector.
 
-**The commitment** (`commitPackage`) provides the kind's send. Of a vector, it writes each
-position's item in the format of the profile and hashes it as a leaf, a position past the
-vector's length as the item at the last position, as the serving of vectors defines the leaves of
-a payload (`Demonstrandum.vectorServing`); it hashes the nodes up to the root, says the
-root's digest through `send`, keeps the vector and its tree at the count of the handles made,
-and replies the handle that the count names, as the receipt names the handle that it hears.
-Past the most handles it rejects, as the receipt does.
+**What is kept** (`keptType`): the digests of the tree level by level, from the leaves to the
+root, each level a sequence of half as many digests as the level below it, the root's of one.
 
-**The record** (`recordPackage`) provides the kind's query, as the answers of the provider do,
-from the vectors kept: the item of the vector at the handle's name at the index asked. It keeps,
-at each handle made, the first `openings` positions asked at a handle of the same root, in
-order, repeats included.
+**The tree of a vector** (`keepCode`). One loop over the leaves: the leaf at a position is the
+hash of the bytes of the item there, in the format of the profile, and past the vector's length
+of the item at the last position, as the leaves of a vector are read
+(`QuodLibrary.Tree.vectorLeaves`). Then, for each level up to the root, one loop over its nodes:
+the node at a place is the hash of its two children, at twice the place and the place after it,
+the left first, as the check of a path climbs (`climbCode`).
 
-**The prover** (`proverSpeaking`). The speaking group's program gives the stage's transcript
-first, so the decision is run on what the speaking group gives, under the record, with no
-replay of the hearer. Then, for each handle made in order, it says `openings` openings at the
-type that the receipt's hearing hears: the positions recorded and then the position zero, each
-with its item and the digests of the siblings along its path, from the leaf up. That these are
-the chunks of the theory's prover of the tree provider is owed by the law of acceptance
-(`QuodLibrary.Provider.ProverAccepts`) at the tree (`QuodLibrary.Tree.treeProverLaw`).
+**The root** (`rootCode`): the one digest of the last level. It asks nothing.
 
-The code is written with each value named by its position counted from the bottom of the scope
-(`PositionalWriting`), and each reference computed where the statement is written.
+**The openings** (`openAskedCode`). Of a vector, what is kept and the positions asked, a sequence
+of slots of the bound of the openings: one loop over the slots, the opening of the position at a
+slot that holds one, and of the position zero at a slot that holds none, as the theory's prover
+pads the positions that it opens (`Demonstrandum.paddedPositions`). An opening is the position
+as a natural (`Core.boundedNatural`), the item there and the digests of the siblings from the leaf
+up, as the verifier hears it (`openingType`): at each level, the digest of that level at the
+place of the sibling (`siblingPlace`).
+
+The programs are written over the type of an item, their one family, as the check of a path is
+(`pathCheck`), and in the unit's declarations (`unitVocabulary`); the length, the depth and the
+bound of the openings are written in them, and they have no natural of their own.
 -/
 
 namespace QuodLibrary.Tree
 
 open Quod.Datum
-
-open QuodLibrary.Provider (rejectedBody)
+open QuodLibrary.Provider (ProverPrograms rejected)
 
 @[expose] public section
 
-/-! ## PositionalWriting code by positions from the bottom -/
+/-! ## What is kept -/
 
-/-- Code being written: the statements so far, and how many values are in scope after them. -/
-abbrev PositionalWriting := StateM (List Statement × Nat)
+/-- The number of digests at a level of the tree of a depth, the level of the leaves zero. -/
+def levelCount (depth level : Nat) : Nat := 2 ^ (depth - level)
 
-/-- Write a statement made from the number of values in scope and the index of a value at each
-position counted from the bottom; the position of its value. -/
-def emitSized (make : Nat → (Nat → Nat) → Statement) : PositionalWriting Nat := fun state =>
-  (state.2, (state.1 ++ [make state.2 fun position => state.2 - 1 - position], state.2 + 1))
+/-- The digests of a level of the tree of a depth. -/
+def levelType (width depth level : Nat) : Ty :=
+  .sequence (digest width) (.literal (levelCount depth level))
 
-/-- Write a statement made from the index of a value at each position. -/
-def emitStatement (make : (Nat → Nat) → Statement) : PositionalWriting Nat :=
-  emitSized fun _ => make
+/-- **What the prover keeps of a vector of a length**: the digests of the tree of the depth of
+the length, level by level, the leaves first and the root last. -/
+def keptType (width length : Nat) : Ty :=
+  .tuple ((List.range (depthOf length + 1)).map (levelType width (depthOf length)))
 
-/-- The body that a writing gives from a scope of `size` values, its result the value at the
-position that the writing gives. -/
-def writtenBody (size : Nat) (writing : PositionalWriting Nat) : Body :=
-  let out := (writing.run ([], size)).run
-  .mk out.2.1 (out.2.2 - 1 - out.1)
+/-- What a round of a loop that builds a sequence of digests gives: the carried unit and the
+digest. -/
+def digestRound (width : Nat) : Ty := .tuple [Core.unit, digest width]
 
-/-- The item of a sequence of a length at a position known statically. -/
-def staticItem (type : Ty) (length position sequence : Nat) : Expression :=
-  .function Core.sequenceGet.key ⟨[.literal position, .literal (length - 1 - position)], [type]⟩
-    [sequence]
-
-/-! ## Types -/
-
-/-- The leaves of the tree of a vector of a length. -/
-def leafCount (length : Nat) : Nat := 2 ^ depthOf length
-
-/-- The digests of the tree of a vector of a length: its leaves, then each level up to the
-root, the root last. -/
-def treeSize (length : Nat) : Nat := 2 * leafCount length - 1
-
-/-- The digests of a tree, in that order. -/
-def treeType (width length : Nat) : Ty := .sequence (digest width) (.literal (treeSize length))
-
-/-- The vector of a handle, or none where the handle has not been made. -/
-def vectorSlot (kind : KindDecl) : Ty := .variant [Core.unit, kind.payload]
-
-/-- The tree of a handle, or none where the handle has not been made. -/
-def treeSlot (width length : Nat) : Ty := .variant [Core.unit, treeType width length]
-
-/-- The state of the commitment: the count of the handles made, their vectors and their trees. -/
-def commitState (width handles : Nat) (kind : KindDecl) (length : Nat) : Ty :=
-  .tuple [.nat, .sequence (vectorSlot kind) (.literal handles),
-    .sequence (treeSlot width length) (.literal handles)]
-
-/-- The positions recorded of a handle, zero where none is recorded. -/
-def positionsType (openings : Nat) : Ty := .sequence .nat (.literal openings)
-
-/-- The state of the record: the commitment's, the count of positions recorded of each handle,
-and the positions. -/
-def recordState (width handles openings : Nat) (kind : KindDecl) (length : Nat) : Ty :=
-  .tuple [commitState width handles kind length, .sequence .nat (.literal handles),
-    .sequence (positionsType openings) (.literal handles)]
+/-- The vector of the programs: `length` items of their one family. -/
+def leafVector (length : Nat) : Ty := .sequence leafType (.literal length)
 
 /-! ## The tree of a vector -/
 
-/-- The nodes of the levels above a level, written level by level; all of them, the root last. -/
-def writeLevels (width : Nat) : Nat → List Nat → PositionalWriting (List Nat)
-  | 0, _ => pure []
-  | levels + 1, level => do
-    let next ← (List.range (level.length / 2)).mapM fun position =>
-      emitStatement fun ix => .op (digest width) (nodeHash width).key noStatics
-        [ix (level.getD (2 * position) 0), ix (level.getD (2 * position + 1) 0)]
-    let above ← writeLevels width levels next
-    pure (next ++ above)
+/-- A round of the loop over the leaves, over the vector, the item at its last position and the
+carried unit: the leaf at the rounds done, the hash of the bytes of the item there in the format
+of `profile`, and of the item at the last position past the length. -/
+def leafRound (profile width length : Nat) {V : Type} (vector last carried : V) :
+    Binders.Code V :=
+  .compute .nat (.natural (.index 0)) fun place =>
+  .compute (.variant [Core.unit, .bounded (.literal length)])
+    (.function Core.boundedOf.key ⟨[.literal length], []⟩ [place]) fun found =>
+  .cases leafType found [
+    fun _ => .ret last,
+    fun position =>
+      .compute leafType
+        (.function Core.sequenceItem.key ⟨[.literal length], [leafType]⟩ [vector, position])
+        .ret]
+    fun value =>
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [value])
+    fun bytes =>
+  .op (digest width) (leafHash width).key noStatics [bytes] fun leaf =>
+  .compute (digestRound width) (.tuple [carried, leaf]) .ret
 
-/-- **The tree of a vector** at the value at a position: each leaf the hash of the format of the
-item at its position, the item at the last position past the length, and the nodes up to the
-root; the sequence of the digests. -/
-def writeTree (profile width : Nat) (item : Ty) (length vector : Nat) : PositionalWriting Nat := do
-  let leaves ← (List.range (leafCount length)).mapM fun position => do
-    let kept := min position (length - 1)
-    let value ← emitStatement fun ix => .compute item (staticItem item length kept (ix vector))
-    let bytes ← emitStatement fun ix => .compute .bytes
-      (.function Core.formatWrite.key ⟨[.literal profile], [item]⟩ [ix value])
-    emitStatement fun ix => .op (digest width) (leafHash width).key noStatics [ix bytes]
-  let nodes ← writeLevels width (depthOf length) leaves
-  emitStatement fun ix => .compute (treeType width length) (.sequence ((leaves ++ nodes).map ix))
+/-- The digest at a place of a level of `count` digests, over the level and the place: the place
+as a position below the count, and the digest there. Past the count the code rejects. -/
+def digestAt (width count : Nat) {V : Type} (level place : V) (rest : V → Binders.Code V) :
+    Binders.Code V :=
+  .compute (.variant [Core.unit, .bounded (.literal count)])
+    (.function Core.boundedOf.key ⟨[.literal count], []⟩ [place]) fun found =>
+  .cases (digest width) found [
+    fun _ => rejected (digest width),
+    fun position =>
+      .compute (digest width)
+        (.function Core.sequenceItem.key ⟨[.literal count], [digest width]⟩ [level, position])
+        .ret] rest
 
-/-- The position among a tree's digests of the sibling at a level of the path of a position. -/
-def siblingAt (length position level : Nat) : Nat :=
-  let offset := 2 * leafCount length - 2 * (leafCount length / 2 ^ level)
-  let along := position / 2 ^ level
-  offset + (if along % 2 = 0 then along + 1 else along - 1)
+/-- A round of the loop over the nodes of a level, over the level below, of `count` digests, and
+the carried unit: the node at the rounds done, the hash of its two children, at twice the
+rounds done and the place after it, the left first. -/
+def nodeRound (width count : Nat) {V : Type} (below carried : V) : Binders.Code V :=
+  .compute .nat (.natural (.mul (.literal 2) (.index 0))) fun leftPlace =>
+  .compute .nat (.natural (.add (.mul (.literal 2) (.index 0)) (.literal 1))) fun rightPlace =>
+  digestAt width count below leftPlace fun left =>
+  digestAt width count below rightPlace fun right =>
+  .op (digest width) (nodeHash width).key noStatics [left, right] fun node =>
+  .compute (digestRound width) (.tuple [carried, node]) .ret
 
-/-! ## The commitment -/
+/-- The levels above a level of `count` digests, `levels` of them, over the carried unit and the
+level: for each, one loop over its nodes. What follows reads the levels built, from the lowest
+to the root's. -/
+def levelsCode (width : Nat) {V : Type} (nothing : V) :
+    (levels count : Nat) → V → (List V → Binders.Code V) → Binders.Code V
+  | 0, _, _, rest => rest []
+  | levels + 1, count, below, rest =>
+    .loop (.tuple [Core.unit, .sequence (digest width) (.literal (count / 2))])
+      (.literal (count / 2)) Core.unit nothing [] (digest width)
+      (fun carried => .code (nodeRound width count below carried)) fun built =>
+    .compute (.sequence (digest width) (.literal (count / 2))) (.project built 1) fun level =>
+    levelsCode width nothing levels (count / 2) level fun above => rest (level :: above)
 
-/-- A slot of a sequence of `handles` slots replaced at a count: the slots, the one at the count
-the value at `fresh`, and then the sequence of them. -/
-def writeReplaced (slot : Ty) (handles count sequence fresh : Nat) : PositionalWriting Nat := do
-  let slots ← (List.range handles).mapM fun other =>
-    if other = count then pure fresh
-    else emitStatement fun ix => .compute slot (staticItem slot handles other (ix sequence))
-  emitStatement fun ix => .compute (.sequence slot (.literal handles)) (.sequence (slots.map ix))
+/-- **The tree of a vector**, over the vector: the item at its last position; one loop over the
+leaves (`leafRound`); then, for each level up to the root, one loop over its nodes
+(`levelsCode`); and the levels as what is kept. -/
+def keepCode (profile width length : Nat) {V : Type} (vector : V) : Binders.Code V :=
+  let depth := depthOf length
+  let leaves := levelCount depth 0
+  .compute Core.unit (.tuple []) fun nothing =>
+  .compute leafType
+    (.function Core.sequenceGet.key ⟨[.literal (length - 1), .literal 0], [leafType]⟩ [vector])
+    fun last =>
+  .loop (.tuple [Core.unit, .sequence (digest width) (.literal leaves)]) (.literal leaves)
+    Core.unit nothing [] (digest width)
+    (fun carried => .code (leafRound profile width length vector last carried)) fun hashed =>
+  .compute (levelType width depth 0) (.project hashed 1) fun bottom =>
+  levelsCode width nothing depth leaves bottom fun above =>
+  .compute (keptType width length) (.tuple (bottom :: above)) .ret
 
-/-- The commitment at a count below the bound: the vector and its tree kept at the count, the
-handle that the count names, and the next count. -/
-def commitArm (width handles : Nat) (kind : KindDecl) (length count : Nat)
-    (counted vectors trees vector tree : Nat) : PositionalWriting Nat := do
-  let state := commitState width handles kind length
-  let keptVector ← emitStatement fun ix => .compute (vectorSlot kind) (.inject 1 (ix vector))
-  let vectors' ← writeReplaced (vectorSlot kind) handles count vectors keptVector
-  let keptTree ← emitStatement fun ix => .compute (treeSlot width length) (.inject 1 (ix tree))
-  let trees' ← writeReplaced (treeSlot width length) handles count trees keptTree
-  let handle ← emitStatement fun ix =>
-    .compute kind.handle (.namedHandle kind.key ⟨[], []⟩ (ix counted))
-  let next ← emitStatement fun _ => .compute .nat (.natural (.literal (count + 1)))
-  let state' ← emitStatement fun ix => .compute state (.tuple [ix next, ix vectors', ix trees'])
-  emitStatement fun ix => .compute (.tuple [state, kind.handle]) (.tuple [ix state', ix handle])
+/-! ## The root -/
 
-/-- The body of the commitment: in scope are the state and the vector. -/
-def commitBody (profile width handles : Nat) (kind : KindDecl) (item : Ty) (length : Nat) :
-    Body :=
-  let state := commitState width handles kind length
-  writtenBody 2 do
-    let counted ← emitStatement fun ix => .compute .nat (.project (ix 0) 0)
-    let vectors ← emitStatement fun ix =>
-      .compute (.sequence (vectorSlot kind) (.literal handles)) (.project (ix 0) 1)
-    let trees ← emitStatement fun ix =>
-      .compute (.sequence (treeSlot width length) (.literal handles)) (.project (ix 0) 2)
-    let tree ← writeTree profile width item length 1
-    let root ← emitStatement fun ix =>
-      .compute (digest width) (staticItem (digest width) (treeSize length) (treeSize length - 1)
-        (ix tree))
-    let _ ← emitStatement fun ix => .op Core.unit Core.send.key ⟨[], [digest width]⟩ [ix root]
-    emitSized fun size ix => .branch (.tuple [state, kind.handle]) .natural (ix counted)
-      ((List.range handles).map (fun count => writtenBody size
-        (commitArm width handles kind length count counted vectors trees 1 tree)) ++
-        [rejectedBody (.tuple [state, kind.handle])])
-
-/-- **The commitment of the provider's prover** at a kind of fixed vectors: it hashes a vector's
-tree, says its root through the line, keeps the vector and the tree, and replies the handle that
-the count names. It makes handles. -/
-def commitPackage (types : List TypeDecl) (profile width handles : Nat) (kind : KindDecl)
-    (item : Ty) (length : Nat) : Package where
-  vocabulary := Provider.providerVocabulary types (vocabulary width).functions
-    (vocabulary width).operations kind
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  naturals := 0
-  parameters := []
-  state := commitState width handles kind length
-  uses := ⟨[Core.send.key, (leafHash width).key, (nodeHash width).key], []⟩
-  operations := [(.ofKind kind.key .send, commitBody profile width handles kind item length)]
-
-/-! ## The record -/
-
-/-- The record of a position at a handle where `recorded` positions were recorded at it before:
-the position at the next place, and the count one more. -/
-def recordArm (handles openings : Nat) (state : Ty) (handle recorded : Nat)
-    (committed counts positions position : Nat) : PositionalWriting Nat := do
-  let own ← emitStatement fun ix => .compute (positionsType openings)
-    (staticItem (positionsType openings) handles handle (ix positions))
-  let own' ← writeReplaced .nat openings recorded own position
-  let positions' ← writeReplaced (positionsType openings) handles handle positions own'
-  let next ← emitStatement fun _ => .compute .nat (.natural (.literal (recorded + 1)))
-  let counts' ← writeReplaced .nat handles handle counts next
-  emitStatement fun ix => .compute state (.tuple [ix committed, ix counts', ix positions'])
-
-/-- The record of a position at a handle in a state: where fewer than `openings` positions are
-recorded at it, the position at the next place; the state as it is where `openings` are. -/
-def recordAt (width handles openings : Nat) (kind : KindDecl) (length : Nat) (state : Ty)
-    (handle current position : Nat) : PositionalWriting Nat := do
-  let committed ← emitStatement fun ix =>
-    .compute (commitState width handles kind length) (.project (ix current) 0)
-  let counts ← emitStatement fun ix =>
-    .compute (.sequence .nat (.literal handles)) (.project (ix current) 1)
-  let positions ← emitStatement fun ix =>
-    .compute (.sequence (positionsType openings) (.literal handles)) (.project (ix current) 2)
-  let recorded ← emitStatement fun ix =>
-    .compute .nat (staticItem .nat handles handle (ix counts))
-  emitSized fun size ix => .branch state .natural (ix recorded)
-    ((List.range openings).map (fun count => writtenBody size
-      (recordArm handles openings state handle count committed counts positions position)) ++
-      [writtenBody size (pure current)])
-
-/-- The record of a position asked at a root: at each handle made whose tree has that root, in
-order, the record of the position. -/
-def recordAtRoot (width handles openings : Nat) (kind : KindDecl) (length : Nat) (state : Ty)
-    (trees root position : Nat) : Nat → List Nat → PositionalWriting Nat
-  | current, [] => pure current
-  | current, handle :: rest => do
-    let slot ← emitStatement fun ix => .compute (treeSlot width length)
-      (staticItem (treeSlot width length) handles handle (ix trees))
-    let next ← emitSized fun size ix => .branch state .variant (ix slot) [
-      writtenBody (size + 1) (pure current),
-      writtenBody (size + 1) do
-        let other ← emitStatement fun ix => .compute (digest width)
-          (staticItem (digest width) (treeSize length) (treeSize length - 1) (ix size))
-        let alike ← emitStatement fun ix =>
-          .compute .bool (.function (same width).key noStatics [ix other, ix root])
-        emitSized fun inner ix => .branch state .boolean (ix alike) [
-          writtenBody inner (pure current),
-          writtenBody inner
-            (recordAt width handles openings kind length state handle current position)]]
-    recordAtRoot width handles openings kind length state trees root position next rest
-
-/-- The answer at the name of a handle below the bound: the item of its vector at the index
-asked, and the position recorded at the handles of its root. -/
-def answerArm (width handles openings : Nat) (kind : KindDecl) (item : Ty) (length handle : Nat)
-    (state : Ty) (vectors trees whole asked : Nat) : PositionalWriting Nat := do
-  let slot ← emitStatement fun ix => .compute (vectorSlot kind)
-    (staticItem (vectorSlot kind) handles handle (ix vectors))
-  let own ← emitStatement fun ix => .compute (treeSlot width length)
-    (staticItem (treeSlot width length) handles handle (ix trees))
-  emitSized fun size ix => .branch (.tuple [state, item]) .variant (ix slot) [
-    rejectedBody (.tuple [state, item]),
-    writtenBody (size + 1) do
-      let answer ← emitStatement fun ix => .compute item
-        (.function Core.sequenceItem.key ⟨[.literal length], [item]⟩ [ix size, ix asked])
-      let position ← emitStatement fun ix => .branch .nat .natural (ix asked)
-        ((List.range (length + 1)).map fun known =>
-          .mk [.compute .nat (.natural (.literal (if known < length then known else 0)))] 0)
-      emitSized fun inner ix => .branch (.tuple [state, item]) .variant (ix own) [
-        rejectedBody (.tuple [state, item]),
-        writtenBody (inner + 1) do
-          let root ← emitStatement fun ix => .compute (digest width)
-            (staticItem (digest width) (treeSize length) (treeSize length - 1) (ix inner))
-          let state' ← recordAtRoot width handles openings kind length state trees root position
-            whole (List.range handles)
-          emitStatement fun ix => .compute (.tuple [state, item]) (.tuple [ix state', ix answer])]]
-
-/-- The body of the record: in scope are the state, the handle and the index asked. -/
-def recordBody (width handles openings : Nat) (kind : KindDecl) (item : Ty) (length : Nat) :
-    Body :=
-  let state := recordState width handles openings kind length
-  writtenBody 3 do
-    let name ← emitStatement fun ix => .compute .nat (.handleName (ix 1))
-    let committed ← emitStatement fun ix =>
-      .compute (commitState width handles kind length) (.project (ix 0) 0)
-    let vectors ← emitStatement fun ix =>
-      .compute (.sequence (vectorSlot kind) (.literal handles)) (.project (ix committed) 1)
-    let trees ← emitStatement fun ix =>
-      .compute (.sequence (treeSlot width length) (.literal handles)) (.project (ix committed) 2)
-    emitSized fun size ix => .branch (.tuple [state, item]) .natural (ix name)
-      ((List.range handles).map (fun handle => writtenBody size
-        (answerArm width handles openings kind item length handle state vectors trees 0 2)) ++
-        [rejectedBody (.tuple [state, item])])
-
-/-- **The record of the provider's prover** at the same kind: the query answers from the vectors
-kept, and at each handle the first `openings` positions asked at its root are recorded. It asks
-nothing outward and makes no handle. -/
-def recordPackage (types : List TypeDecl) (width handles openings : Nat) (kind : KindDecl)
-    (item : Ty) (length : Nat) : Package where
-  vocabulary := Provider.providerVocabulary types (vocabulary width).functions
-    (vocabulary width).operations kind
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  naturals := 0
-  parameters := []
-  state := recordState width handles openings kind length
-  uses := ⟨[], []⟩
-  operations := [(.ofKind kind.key .query, recordBody width handles openings kind item length)]
+/-- **The root of what is kept**, over it: the last level, and its one digest. -/
+def rootCode (width length : Nat) {V : Type} (kept : V) : Binders.Code V :=
+  let depth := depthOf length
+  .compute (levelType width depth depth) (.project kept depth) fun top =>
+  .compute (digest width)
+    (.function Core.sequenceGet.key ⟨[.literal 0, .literal 0], [digest width]⟩ [top]) .ret
 
 /-! ## The openings -/
 
-/-- The opening of a position known statically: the position, its item and the digests of its
-siblings from the leaf up, said through the line. -/
-def openingArm (width : Nat) (item : Ty) (length position vector tree : Nat) :
-    PositionalWriting Nat := do
+/-- A slot of the positions asked: a position below the length, or none. -/
+def askedSlotType (length : Nat) : Ty := .variant [Core.unit, .bounded (.literal length)]
+
+/-- The positions asked at a handle: `openings` slots. -/
+def askedSlots (length openings : Nat) : Ty := .sequence (askedSlotType length) (.literal openings)
+
+/-- The opening of the programs at the depth of a length: the position, the item, and the
+digests of the siblings from the leaf up. -/
+def openingAt (width length : Nat) : Ty := openingType width leafType (.literal (depthOf length))
+
+/-- What a round of the loop over the positions asked gives: the carried unit and the
+opening. -/
+def openedRound (width length : Nat) : Ty := .tuple [Core.unit, openingAt width length]
+
+/-- The position opened at a slot, over the vector and the slot: at a position, the position as
+a natural (`Core.boundedNatural`) and the item there; at none, the position zero and the first
+item. What follows reads the pair. -/
+def openedAt (length : Nat) {V : Type} (vector slot : V) (rest : V → Binders.Code V) :
+    Binders.Code V :=
+  .cases (.tuple [.nat, leafType]) slot [
+    fun _ =>
+      .compute .nat (.natural (.literal 0)) fun zero =>
+      .compute leafType (.function Core.sequenceGet.key
+        ⟨[.literal 0, .literal (length - 1)], [leafType]⟩ [vector]) fun first =>
+      .compute (.tuple [.nat, leafType]) (.tuple [zero, first]) .ret,
+    fun position =>
+      .compute .nat (.function Core.boundedNatural.key ⟨[.literal length], []⟩ [position])
+        fun place =>
+      .compute leafType
+        (.function Core.sequenceItem.key ⟨[.literal length], [leafType]⟩ [vector, position])
+        fun item =>
+      .compute (.tuple [.nat, leafType]) (.tuple [place, item]) .ret] rest
+
+/-- The sibling at a level of the path of a position, over what is kept and the position as a
+natural: the level kept, the place of the sibling there (`siblingPlace`), and the digest at that
+place. Past the level's digests the code rejects, which no position of the tree reaches. -/
+def siblingCode (width depth level : Nat) {V : Type} (kept place : V)
+    (rest : V → Binders.Code V) : Binders.Code V :=
+  .compute (levelType width depth level) (.project kept level) fun row =>
+  .compute .nat (.natural (.literal level)) fun height =>
+  .compute .nat (.function siblingPlace.key noStatics [place, height]) fun beside =>
+  digestAt width (levelCount depth level) row beside rest
+
+/-- A round of the loop over the positions asked, over the vector, what is kept, the carried
+unit and the slot: the position opened at the slot (`openedAt`), the siblings of its path level
+by level from the leaf up (`siblingCode`), and the opening of the three. -/
+def askedRound (width length : Nat) {V : Type} (vector kept carried slot : V) :
+    Binders.Code V :=
   let depth := depthOf length
-  let known ← emitStatement fun _ => .compute .nat (.natural (.literal position))
-  let leaf ← emitStatement fun ix => .compute item (staticItem item length position (ix vector))
-  let siblings ← (List.range depth).mapM fun level =>
-    emitStatement fun ix => .compute (digest width)
-      (staticItem (digest width) (treeSize length) (siblingAt length position level) (ix tree))
-  let path ← emitStatement fun ix => .compute (siblingsType width (.literal depth))
-    (.sequence (siblings.map ix))
-  let opening ← emitStatement fun ix => .compute (openedType width item depth)
-    (.tuple [ix known, ix leaf, ix path])
-  emitStatement fun ix =>
-    .op Core.unit Core.send.key ⟨[], [openedType width item depth]⟩ [ix opening]
+  openedAt length vector slot fun opened =>
+  .compute .nat (.project opened 0) fun place =>
+  .compute leafType (.project opened 1) fun item =>
+  Binders.Code.each (fun level => siblingCode width depth level kept place) (List.range depth)
+    fun siblings =>
+  .compute (siblingsType width (.literal depth)) (.sequence siblings) fun path =>
+  .compute (openingAt width length) (.tuple [place, item, path]) fun opening =>
+  .compute (openedRound width length) (.tuple [carried, opening]) .ret
 
-/-- The openings of a handle made: at each of the `openings` positions recorded, branched on the
-position, its opening. -/
-def handleOpenings (width handles openings : Nat) (item : Ty) (length handle : Nat)
-    (positions vector tree : Nat) : PositionalWriting Nat := do
-  let own ← emitStatement fun ix => .compute (positionsType openings)
-    (staticItem (positionsType openings) handles handle (ix positions))
-  (List.range openings).forM fun slot => do
-    let position ← emitStatement fun ix => .compute .nat (staticItem .nat openings slot (ix own))
-    discard <| emitSized fun size ix => .branch Core.unit .natural (ix position)
-      ((List.range length).map (fun known => writtenBody size
-        (openingArm width item length known vector tree)) ++ [rejectedBody Core.unit])
-  emitStatement fun _ => .compute Core.unit (.tuple [])
+/-- **The openings of the positions asked**, over the vector, what is kept and the positions
+asked: one loop over the slots (`askedRound`), and the openings that it gives, in the order of
+the slots. -/
+def openAskedCode (width length openings : Nat) {V : Type} (vector kept asked : V) :
+    Binders.Code V :=
+  .compute Core.unit (.tuple []) fun nothing =>
+  .loop (.tuple [Core.unit, .sequence (openingAt width length) (.literal openings)])
+    (.literal openings) Core.unit nothing [asked] (openingAt width length)
+    (fun carried => .item fun slot => .code (askedRound width length vector kept carried slot))
+    fun said =>
+  .compute (.sequence (openingAt width length) (.literal openings)) (.project said 1) .ret
 
-/-- The openings of the handle at a name, where it was made: its vector and its tree. -/
-def writeHandle (width handles openings : Nat) (kind : KindDecl) (item : Ty) (length handle : Nat)
-    (positions vectors trees : Nat) : PositionalWriting Nat := do
-  let vectorAt ← emitStatement fun ix => .compute (vectorSlot kind)
-    (staticItem (vectorSlot kind) handles handle (ix vectors))
-  let treeAt ← emitStatement fun ix => .compute (treeSlot width length)
-    (staticItem (treeSlot width length) handles handle (ix trees))
-  emitSized fun size ix => .branch Core.unit .variant (ix vectorAt) [
-    rejectedBody Core.unit,
-    writtenBody (size + 1) do
-      emitSized fun inner ix => .branch Core.unit .variant (ix treeAt) [
-        rejectedBody Core.unit,
-        writtenBody (inner + 1)
-          (handleOpenings width handles openings item length handle positions size inner)]]
+/-! ## The three programs -/
 
-/-- The openings where `count` handles were made: those of each handle, in order. -/
-def handlesOpened (width handles openings : Nat) (kind : KindDecl) (item : Ty) (length count : Nat)
-    (positions vectors trees : Nat) : PositionalWriting Nat := do
-  (List.range count).forM fun handle =>
-    discard <| writeHandle width handles openings kind item length handle positions vectors trees
-  emitStatement fun _ => .compute Core.unit (.tuple [])
+/-- The definition of the tree of a vector: of a vector of `length` items of its one family, what
+is kept, asking the two hashes. Its body is `keepCode` at the level of its parameter. -/
+def keepDef (profile width length : Nat) : Def where
+  vocabulary := unitVocabulary width
+  families := [⟨0, .data⟩]
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [leafVector length], keptType width length,
+    ⟨[(leafHash width).key, (nodeHash width).key], []⟩⟩
+  body := (keepCode profile width length (V := Nat) 0).body 1
 
-/-! ## The prover -/
+/-- The definition of the root: of what is kept, the root's digest, asking nothing. Its body is
+`rootCode` at the level of its parameter. -/
+def rootDef (width length : Nat) : Def where
+  vocabulary := unitVocabulary width
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [keptType width length], digest width, ⟨[], []⟩⟩
+  body := (rootCode width length (V := Nat) 0).body 1
 
-/-- What the prover performs: what the line's sender provides (`send`, `getCoin`), the hashes
-of the tree, and what the speaking group and the decision perform but the kind's send and
-query, which the commitment and the record provide. -/
-def proverInterface (width : Nat) (kind : KindDecl) (speaker decision : Signature) : Interface :=
-  ⟨([Core.send.key, Core.getCoin.key, (leafHash width).key, (nodeHash width).key] ++
-    (speaker.interface.keys ++ decision.interface.keys).filter fun key =>
-      key != .ofKind kind.key .send && key != .ofKind kind.key .query).eraseDups, []⟩
+/-- The definition of the openings: of a vector of `length` items of its one family, what is kept
+and `openings` slots of positions asked, as many openings, asking nothing. Its body is
+`openAskedCode` at the levels of its three parameters. -/
+def openAskedDef (width length openings : Nat) : Def where
+  vocabulary := unitVocabulary width
+  families := [⟨0, .data⟩]
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [leafVector length, keptType width length, askedSlots length openings],
+    .sequence (openingAt width length) (.literal openings), ⟨[], []⟩⟩
+  body := (openAskedCode width length openings (V := Nat) 0 1 2).body 3
 
-/-- **The prover of the tree provider**, inside the line's sender: of the claim and a witness,
-the speaking group's program (its first slot) under the commitment (its first package) from no
-handle; the stage's decision (its second slot) on the claim and the transcript that the speaking
-group gives, under the record (its second package); and the openings of each handle made, said
-through the line. It gives what the speaking group gives. -/
-def proverSpeaking (vocabulary : Vocabulary) (naturals roles : Nat) (claim witness : Ty)
-    (speaker decision : Signature) (commit record : PackageSignature)
-    (width handles openings : Nat) (kind : KindDecl) (item : Ty) (length : Nat) : Def :=
-  let spoken := speaker.result
-  let transcript := match spoken with
-    | .tuple (first :: _) => first
-    | _ => spoken
-  let output := decision.result
-  let state := commitState width handles kind length
-  let recorded := recordState width handles openings kind length
-  { vocabulary := vocabulary
-    families := []
-    interfaces := []
-    slots := [speaker, decision]
-    packages := [commit, record]
-    signature := ⟨naturals + roles, [claim, witness], spoken,
-      proverInterface width kind speaker decision⟩
-    body := writtenBody 2 do
-      let empty ← emitStatement fun _ => .compute Core.unit (.tuple [])
-      let noVector ← emitStatement fun ix => .compute (vectorSlot kind) (.inject 0 (ix empty))
-      let noTree ← emitStatement fun ix => .compute (treeSlot width length) (.inject 0 (ix empty))
-      let vectors ← emitStatement fun ix =>
-        .compute (.sequence (vectorSlot kind) (.literal handles))
-        (.sequence (List.replicate handles (ix noVector)))
-      let trees ← emitStatement fun ix =>
-        .compute (.sequence (treeSlot width length) (.literal handles))
-        (.sequence (List.replicate handles (ix noTree)))
-      let origin ← emitStatement fun _ => .compute .nat (.natural (.literal 0))
-      let start ← emitStatement fun ix => .compute state (.tuple [ix origin, ix vectors, ix trees])
-      let ran ← emitStatement fun ix => .run (.tuple [spoken, state])
-        (.mk [.call spoken 0 ((List.range (naturals + roles)).map Size.parameter) [ix 0, ix 1]] 0)
-        0 [] [] (ix start)
-      let said ← emitStatement fun ix => .compute spoken (.project (ix ran) 0)
-      let made ← emitStatement fun ix => .compute state (.project (ix ran) 1)
-      let heard ← emitStatement fun ix => .compute transcript (.project (ix said) 0)
-      let zeros ← emitStatement fun ix => .compute (positionsType openings)
-        (.sequence (List.replicate openings (ix origin)))
-      let positions ← emitStatement fun ix => .compute (.sequence (positionsType openings)
-        (.literal handles)) (.sequence (List.replicate handles (ix zeros)))
-      let counts ← emitStatement fun ix => .compute (.sequence .nat (.literal handles))
-        (.sequence (List.replicate handles (ix origin)))
-      let begun ← emitStatement fun ix =>
-        .compute recorded (.tuple [ix made, ix counts, ix positions])
-      let decided ← emitStatement fun ix => .run (.tuple [output, recorded])
-        (.mk [.call output 1 ((List.range naturals).map Size.parameter) [ix 0, ix heard]] 0)
-        1 [] [] (ix begun)
-      let last ← emitStatement fun ix => .compute recorded (.project (ix decided) 1)
-      let kept ← emitStatement fun ix => .compute state (.project (ix last) 0)
-      let asked ← emitStatement fun ix => .compute (.sequence (positionsType openings)
-        (.literal handles)) (.project (ix last) 2)
-      let count ← emitStatement fun ix => .compute .nat (.project (ix kept) 0)
-      let keptVectors ← emitStatement fun ix => .compute (.sequence (vectorSlot kind)
-        (.literal handles)) (.project (ix kept) 1)
-      let keptTrees ← emitStatement fun ix => .compute (.sequence (treeSlot width length)
-        (.literal handles)) (.project (ix kept) 2)
-      let _ ← emitSized fun size ix => .branch Core.unit .natural (ix count)
-        ((List.range (handles + 1)).map (fun made => writtenBody size
-          (handlesOpened width handles openings kind item length made asked keptVectors
-            keptTrees)) ++ [rejectedBody Core.unit])
-      pure said }
+/-- The tree of a vector in hand, at the type of an item. -/
+def keepAt (profile width : Nat) (item : Ty) (length : Nat) : Resolved :=
+  .mk (keepDef profile width length) 0 [item] [] [] []
+
+/-- The root in hand. -/
+def rootAt (width length : Nat) : Resolved :=
+  .mk (rootDef width length) 0 [] [] [] []
+
+/-- The openings in hand, at the type of an item. -/
+def openAskedAt (width : Nat) (item : Ty) (length openings : Nat) : Resolved :=
+  .mk (openAskedDef width length openings) 0 [item] [] [] []
+
+/-- **The prover's programs of the binary hash tree** at a profile, a width of a digest, a kind of
+fixed vectors of an item and a length, and a bound of the openings: the tree's code for the
+verifier (`treeCode`), the levels of the tree as what is kept, the unit's declarations, no static
+size, and the three programs. -/
+def treeProverPrograms (profile width : Nat) (item : Ty) (length openings : Nat) :
+    ProverPrograms :=
+  { treeCode profile width item length with
+    kept := keptType width length
+    proverVocabulary := unitVocabulary width
+    proverStatics := []
+    keep := keepAt profile width item length
+    root := rootAt width length
+    openAsked := openAskedAt width item length openings }
 
 end
 
