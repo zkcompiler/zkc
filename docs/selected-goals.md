@@ -181,7 +181,7 @@ table rightly total: no path of the meaning of admitted code ends with a stop
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
 [substitution tests](../schemes/QuodSchemesTests/EqualRatio/Substitution.lean)
-try an equality that always succeeds and a fresh draw on every challenge.
+try a product that is always zero and a fresh draw on every challenge.
 Neither replacement is in the set of models that the registry denotes at the
 approved request.
 
@@ -298,18 +298,15 @@ claim is a Boolean, and the relation is that the claim is true and every entry o
 zero, the one relation of the scheme's goals; the prover sends one oracle message, a vector of
 four naturals of the tree unit's kind of fixed vectors, and the verifier draws one block of three
 coins, two positions below the length and a natural below the size `256`, asks the vector at the
-sum of the two positions below the length, which the position unit (`QuodLibrary.Position`)
-computes in the told check, and accepts where the answer is the natural drawn, or the claim is
-true and the answer is zero. The sum is
-a function of a unit and not of the core, whose functions give a bounded value only by decoding
-one coin's leading bytes. Its [statement at the scheme's
+sum of the two positions below the length, which the told check computes by the core's sum of
+two positions and its split of a position below a product, and accepts where the answer is the
+natural drawn, or the claim is true and the answer is zero. Its [statement at the scheme's
 assembly](../schemes/QuodSchemes/OpenedEntry/Soundness.lean) (`sound_holds`, at a table of the
 line's hash and the tree's hash, at most one handle and one opening of it, with the error one in
 the size at the lines asked and four more, times the ratio of the bias of a block of three slots,
 and the tree provider's loss) takes the author's
 evidence from the record of the ideal interaction at one block, with the error one in the size
-whatever the positions drawn, under the laws of the check (the tree unit's test of zero and the
-position unit's sum); the goal's error is the error of the deployed route at
+whatever the positions drawn; the goal's error is the error of the deployed route at
 every budget, and coverage passes on the same expression. It rests on no [hole](holes.md): the
 law of the provider's code, the bound of the tree provider's game, and the hearing and the
 decision that projection gives, are proved. The stated error is below one only

@@ -17,7 +17,7 @@ namespace QuodSchemesTests.OpenedEntry.Completeness
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
 open QuodSchemes.OpenedEntry.Relation QuodSchemes.OpenedEntry.Completeness
-open QuodSchemes.OpenedEntry.Soundness (L check_law coins)
+open QuodSchemes.OpenedEntry.Soundness (L coins)
 
 attribute [local instance] coins
 
@@ -32,7 +32,7 @@ example (tagged : List UInt8 × El L.carrier .bool) (witness : El L.carrier witn
     ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts tagged
       (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves witness)⟩])
       (.tuple []) :=
-  ideal_accepts_related (treeProvider L 0 1).read check_law 0 witnessLeaves
+  ideal_accepts_related (treeProvider L 0 1).read 0 witnessLeaves
     witnessLeaves_readsBack tagged witness related first second drawn
 
 -- The vector of zeros with the true claim is decided with the empty tuple at every two positions
@@ -41,7 +41,7 @@ example (first second : Fin length) (drawn : Fin size) :
     ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts ([], true)
       (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves zeroVector)⟩])
       (.tuple []) :=
-  (ideal_outputs_iff _ check_law 0 _ _ first second drawn).mpr
+  (ideal_outputs_iff _ 0 _ _ first second drawn).mpr
     ((passes_iff _ _ _).mpr (.inr ⟨rfl, witnessLeaves_readsBack _ _⟩))
 
 /-- Zero, and then five at each other position. -/
@@ -55,7 +55,7 @@ example : ∃ place, entryOf firstZero place = 0 := ⟨⟨0, by decide⟩, rfl�
 example : ¬ ((idealNames L 0).ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts ([], true)
     (openedView ⟨1, by decide⟩ ⟨0, by decide⟩ ⟨0, by decide⟩,
       [⟨entriesLabel, ((), witnessLeaves firstZero)⟩]) (.tuple []) := fun accepted => by
-  have passed := (ideal_outputs_iff _ check_law 0 _ _ _ _ _).mp accepted
+  have passed := (ideal_outputs_iff _ 0 _ _ _ _ _).mp accepted
   have answer := witnessLeaves_readsBack firstZero (⟨1, by decide⟩ + ⟨0, by decide⟩)
   erw [answer] at passed
   exact absurd passed (by decide)

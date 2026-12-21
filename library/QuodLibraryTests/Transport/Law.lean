@@ -3,6 +3,7 @@ module
 import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
+import Demonstrandum.Semantics.Plain
 
 /-! The law of the line package at the library of the unit alone: what an installation gives,
 the reader simulating the package at every root and input, and the wrapper's equation at a
@@ -26,9 +27,11 @@ theorem install : LineInstallation W 1 1 :=
   ⟨by decide +kernel, by decide +kernel,
     lineFunctions_of_supplied _ valid (List.mem_singleton_self _)⟩
 
--- The functions through the interpretation, as the installation gives them.
-example : W.apply same.key ⟨[], []⟩ [.bytes ⟨#[1]⟩, .bytes ⟨#[1]⟩] = .ok (.bool true) :=
-  (install.functions.same _ _).trans rfl
+-- The functions through the interpretation: the unit's as the installation gives them, and the
+-- core's equality of bytes by its law at every interpretation.
+example : W.apply Core.dataEq.key ⟨[], [fun _ => .bytes]⟩ [.bytes ⟨#[1]⟩, .bytes ⟨#[1]⟩] =
+    .ok (.bool true) :=
+  (W.apply_dataEq_bytes [] [] [] _ _).trans rfl
 example : W.apply chunked.key ⟨[], []⟩ [.bytes ⟨#[1, 7, 0]⟩] = .ok (.bool true) :=
   (install.functions.chunked _).trans rfl
 

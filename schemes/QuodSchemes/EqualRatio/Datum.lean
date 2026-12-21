@@ -53,12 +53,12 @@ def check : Def where
     .compute field (.function key% "field.mul" noStatics [6, 3]),
     .compute field (.function key% "field.mul" noStatics [8, 2]),
     .compute field (.function key% "field.add" noStatics [7, 0]),
-    .compute .bool (.function key% "field.eq" noStatics [2, 0]),
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [2, 0]),
     .compute field (.function key% "field.mul" noStatics [10, 6]),
     .compute field (.function key% "field.mul" noStatics [12, 5]),
     .compute field (.function key% "field.add" noStatics [10, 0]),
-    .compute .bool (.function key% "field.eq" noStatics [2, 0]),
-    .compute .bool (.function key% "bool.and" noStatics [4, 0])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [2, 0]),
+    .compute .bool (.function Core.boolAnd.key noStatics [4, 0])] 0
 
 /-- The check of a proof at a claim: the coin asked at the claim and the commitment, and the
 check at it. -/
@@ -126,9 +126,9 @@ def relation : Def where
     .compute field (.project 4 3),
     .compute field (.function key% "field.mul" noStatics [4, 3]),
     .compute field (.function key% "field.mul" noStatics [5, 3]),
-    .compute .bool (.function key% "field.eq" noStatics [3, 1]),
-    .compute .bool (.function key% "field.eq" noStatics [3, 1]),
-    .compute .bool (.function key% "bool.and" noStatics [1, 0])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [3, 1]),
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [3, 1]),
+    .compute .bool (.function Core.boolAnd.key noStatics [1, 0])] 0
 
 def linkedCheck : Resolved := .mk check 0 [] [] [] []
 def linkedCheckProof : Resolved := .mk checkProof 0 [] [] [(linkedCheck, [])] []

@@ -141,35 +141,22 @@ A provider keeps what it has made in sequences of a bound, a slot for each handl
 that puts a value at a natural of the run and the code that reads the slot at one are written
 once, each of a number of statements that no bound changes. -/
 
-/-- A round of the put, over the position asked, the fresh value, the carried natural and the
-item of the round: the rounds done as a natural, whether they are the position asked, and the
-pair of the carried natural and the old item, or there of the natural after the rounds done and
-the fresh value. -/
-def putRound (slot : Ty) (bound : Size) {V : Type} (position fresh carried old : V) :
-    Binders.Code V :=
-  .compute .nat (.natural (.index 0)) fun round =>
-  .compute .bool (.function Core.boundedIs.key ⟨[bound], []⟩ [round, position]) fun here =>
-  .branch (.tuple [.nat, slot]) here
-    (.compute (.tuple [.nat, slot]) (.tuple [carried, old]) .ret)
-    (.compute .nat (.natural (.add (.index 0) (.literal 1))) fun next =>
-      .compute (.tuple [.nat, slot]) (.tuple [next, fresh]) .ret)
-    .ret
-
 /-- **The put** of a value at a natural, over the sequence, the natural and the fresh value:
-the natural as a position below the bound (`Core.boundedOf`), and one loop over the sequence
-that emits the fresh value there and each other item as it was, and carries out the natural
-after the one asked. What follows reads the pair of that natural and the sequence. Where the
-natural is not below the bound the code rejects. -/
+the natural as a position below the bound (`Core.boundedOf`), the sequence with the fresh value
+there and each other item kept (`Core.sequenceUpdate`), and the natural after the one asked
+(`Core.natAdd`). What follows reads the pair of that natural and the sequence. Where the natural
+is not below the bound the code rejects. -/
 def putCode (slot : Ty) (bound : Size) {V : Type} (sequence index fresh : V)
     (rest : V → Binders.Code V) : Binders.Code V :=
   .compute (.variant [Core.unit, .bounded bound])
     (.function Core.boundedOf.key ⟨[bound], []⟩ [index]) fun found =>
-  .cases (.tuple [.nat, .sequence slot bound]) found [
-    fun _ => rejected (.tuple [.nat, .sequence slot bound]),
-    fun position =>
-      .loop (.tuple [.nat, .sequence slot bound]) bound .nat index [sequence] slot
-        (fun carried => .item fun old =>
-          .code (putRound slot bound position fresh carried old)) .ret] rest
+  .cases (.bounded bound) found [fun _ => rejected (.bounded bound), .ret] fun position =>
+  .compute (.sequence slot bound)
+    (.function Core.sequenceUpdate.key ⟨[bound], [slot]⟩ [sequence, position, fresh])
+    fun updated =>
+  .compute .nat (.natural (.literal 1)) fun one =>
+  .compute .nat (.function Core.natAdd.key ⟨[], []⟩ [index, one]) fun next =>
+  .compute (.tuple [.nat, .sequence slot bound]) (.tuple [next, updated]) rest
 
 /-- **The read** of the slot at a natural, over the sequence and the natural: the natural as a
 position below the bound, and the core's item of the sequence there (`Core.sequenceItem`), which

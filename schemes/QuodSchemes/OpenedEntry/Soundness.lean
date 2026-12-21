@@ -22,9 +22,7 @@ is taken at the instance: the tree unit installed at the library (`installed`), 
 checked, the line at the root of the verifier in hand (`line`), the kinds of the
 hearer fixed by place with at most one commitment, formats that read nothing (`canonical`) and
 naturals read back (`nat_readsBack`). The evidence at the ideal game of the tree provider is the
-record of `QuodSchemes.OpenedEntry.Evidence`, where the library applies the check's functions as
-their laws (`check_law`): the tree unit's test of zero, from the installation, and the position
-unit's sum (`QuodLibrary.Position.PositionLaw.ofLibrary`). The
+record of `QuodSchemes.OpenedEntry.Evidence`. The
 compiled hearing hears at most two values, the commitment and its one opening (`atMost`), with
 one opening of each handle (`narrow`) into a tree of depth two (`shallow`).
 
@@ -72,19 +70,7 @@ theorem library_valid : Ownership.valid vocabulary library.declarations = true :
 /-- **The installation of the tree unit** at the library, which holds it with the reader of the
 tree provider. -/
 theorem installed : TreeInstallation L 1 :=
-  TreeInstallation.ofLibrary library library_valid treeUnit_supplied (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
-
-/-- The position unit, as the library holds it. -/
-theorem positionUnit_supplied : QuodLibrary.Position.entry library.carrier ∈ library.units :=
-  List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
-
-/-- **The laws that the check reads, at the library**: the tree unit's test of zero, from the
-installation, and the position unit's sum. -/
-theorem check_law : CheckLaw L where
-  zero answer := (installed.inside answer 0).trans (by simp)
-  position := QuodLibrary.Position.PositionLaw.ofLibrary library library_valid
-    positionUnit_supplied
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-! ## The law of the provider's code at the scheme's verifier -/
 
@@ -179,7 +165,7 @@ chunks, at tagged claims. -/
 noncomputable def idealEvidence :
     Route ((treeProvider L 0 1).ideal (taggedNames table 0 hearer decision [] .bool)
       (lineSlots table _ (slotsWithin table)) (taggedValid L relationR [] .bool witnessType)) [] :=
-  evidence (treeProvider L 0 1).read check_law 0 _ (lineSlots table _ (slotsWithin table))
+  evidence (treeProvider L 0 1).read 0 _ (lineSlots table _ (slotsWithin table))
 
 /-- The value of the goal's error at a budget: the guess, one in the size times the bias of the
 block at the lines asked and four more; and the tree provider's loss, at the queries of the

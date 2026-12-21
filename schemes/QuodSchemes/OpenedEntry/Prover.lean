@@ -59,7 +59,7 @@ open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness
-open QuodSchemes.OpenedEntry.Soundness (L check_law installed canonical nat_readsBack root)
+open QuodSchemes.OpenedEntry.Soundness (L installed canonical nat_readsBack root)
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
@@ -234,7 +234,7 @@ theorem asked (tagged : List UInt8 × El L.carrier .bool)
       (openedView first second drawn) =
       decidingOf L (meaning L decision [] [.bool tagged.2, openedView first second drawn]) from rfl,
     deciding_same, openedView,
-    opening_deciding check_law (show Bool from tagged.2) ⟨0⟩ first second drawn,
+    opening_deciding (show Bool from tagged.2) ⟨0⟩ first second drawn,
     decidingAt_queryNode (I := L) ⟨0⟩ (first + second)]
   have indexed : Handles.indexed [(⟨entriesLabel, held⟩ :
       (label : OracleLabel) × Provider.Unsalted (TreePayload L 0) label)] =
@@ -253,7 +253,7 @@ theorem end_compiles (tagged : List UInt8 × El L.carrier .bool) (known : El L.c
       (taggedNames table 0 hearer decision [] .bool) tagged
       (openedView first second drawn, [⟨entriesLabel, ((), witnessLeaves known)⟩])
       (openedView first second drawn) := by
-  refine ⟨rfl, ⟨.tuple [], ideal_accepts_related (treeProvider L 0 1).read check_law 0
+  refine ⟨rfl, ⟨.tuple [], ideal_accepts_related (treeProvider L 0 1).read 0
     witnessLeaves witnessLeaves_readsBack tagged known related first second drawn⟩, ?_⟩
   intro other
   rw [asked]

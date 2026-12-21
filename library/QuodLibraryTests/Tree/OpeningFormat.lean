@@ -47,8 +47,7 @@ def label : OracleLabel := ⟨pair.key, [], []⟩
 
 /-- The vocabulary: the line's and the tree's, with the primitive and the kind. -/
 def joint : Vocabulary :=
-  ⟨[atom], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+  ⟨[atom], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 /-- The unit that declares the primitive and the kind. -/
@@ -119,11 +118,9 @@ attribute [local instance] coins
 
 theorem valid : table.assembly.valid = true := by decide +kernel
 
-/-- The tree's unit is installed with its functions at their meanings. -/
+/-- The tree's unit is installed. -/
 theorem installed : TreeInstallation L 1 :=
-  TreeInstallation.ofLibrary (libraryAt false) (by decide +kernel)
-    (List.Mem.tail _ (List.Mem.head _))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-! ## The format alone -/
 

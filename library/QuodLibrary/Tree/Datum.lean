@@ -26,16 +26,16 @@ leaf's bytes and then, for each level from the leaf up, the hash of the node who
 what was computed and the sibling, in the order that the bit of the position at that level
 says.
 
-The unit declares two operations and three functions with no domain condition, which the check
-of a path reads (`vocabulary`): whether a position is below two to a depth, the bit of a
-position at a level, and the equality of two digests. No expression of the language computes
-with a natural that a run gives, so these are functions. Whether a position opened is a position
-asked is the core's comparison of a natural with a position (`Core.boundedIs`).
+The unit declares two operations and no function (`vocabulary`). Whether a position is below two
+to the depth is the core's conversion of a natural to a position (`Core.boundedOf`), the sides
+of the path are the bits of that position (`Core.boundedBits`), and the comparison with the root
+is the core's equality of data (`Core.dataEq`). Whether a position opened is a position asked is
+the core's comparison of a natural with a position (`Core.boundedIs`).
 
 **The tree as a commitment** (`treeCode`). The provider's code is written once over a
 commitment's code (`QuodLibrary.Provider.Datum`). The tree's is: a digest as the commitment; an
 opening at the depth whose tree holds the kind's length (`depthOf`), a number known where the
-code is written; the equality of two digests; and the check of a path at that depth.
+code is written; and the check of a path at that depth.
 
 SKELETON: real for the declarations, the check of a path and its law, with the theory's path
 as its theory (`QuodLibrary.Tree.Law`), and the tree's code.
@@ -50,10 +50,6 @@ open Quod.Datum
 /-- No static argument. -/
 def noStatics : StaticArgs := ⟨[], []⟩
 
-/-- A function of the unit, with no static parameter and no domain condition. -/
-def function (key : Key) (parameters : List Ty) (result : Ty) : FunctionDecl :=
-  ⟨key, ⟨0, []⟩, parameters, result, false, false⟩
-
 /-- A digest: `width` bytes, each a natural below 256. -/
 def digest (width : Nat) : Ty := .sequence (.bounded (.literal 256)) (.literal width)
 
@@ -65,20 +61,9 @@ def leafHash (width : Nat) : OperationDecl :=
 def nodeHash (width : Nat) : OperationDecl :=
   ⟨.declared key% "tree.node", ⟨0, []⟩, [digest width, digest width], digest width⟩
 
-/-- Whether a position is below two to a depth: of the position and the depth. -/
-def inside : FunctionDecl := function key% "tree.inside" [.nat, .nat] .bool
-
-/-- The bit of a position at a level, the level of the leaves zero: of the position and the
-level. -/
-def bit : FunctionDecl := function key% "tree.bit" [.nat, .nat] .bool
-
-/-- Whether two digests are the same. -/
-def same (width : Nat) : FunctionDecl :=
-  function key% "digest.eq" [digest width, digest width] .bool
-
-/-- The declarations of the unit, each list in increasing order of keys. -/
+/-- The declarations of the unit, in increasing order of keys. -/
 def vocabulary (width : Nat) : Vocabulary :=
-  ⟨[], [bit, same width, inside], [leafHash width, nodeHash width], []⟩
+  ⟨[], [], [leafHash width, nodeHash width], []⟩
 
 /-- The record of the unit's declarations: its name and version, and the unit's declarations
 (`vocabulary`) as its fragment and as what it owns. -/
@@ -113,37 +98,48 @@ def depthSize : Size := .parameter 0
 /-- What a round of the climb gives: the digest one level up, and no item. -/
 def climbItem (width : Nat) : Ty := .tuple [digest width, Core.unit]
 
-/-- One round of the climb from the leaf, at the level of the rounds done, over the position of
-the opening, the digest computed and the sibling at the level: the bit of the position there
-says whether what was computed is the right child, and the node of the two children is asked. -/
-def climbCode (width : Nat) {V : Type} (position computed sibling : V) : Binders.Code V :=
-  .compute .nat (.natural (.index 0)) fun level =>
-  .compute .bool (.function bit.key noStatics [position, level]) fun side =>
+/-- The sides of a path, from the leaf up: at each level, whether what was computed below is
+the right child. They are the bits of the position, the lowest first. -/
+def sidesType (depth : Size) : Ty := .sequence .bool depth
+
+/-- A position among the leaves of a tree of a depth: below two to the depth. -/
+def placeType (depth : Size) : Ty := .bounded (Size.two depth)
+
+/-- One round of the climb from the leaf, over the digest computed, the sibling at the level
+and the side there: the side says whether what was computed is the right child, and the node of
+the two children is asked. -/
+def climbCode (width : Nat) {V : Type} (computed sibling side : V) : Binders.Code V :=
   .branch (digest width) side
     (.op (digest width) (nodeHash width).key noStatics [computed, sibling] .ret)
     (.op (digest width) (nodeHash width).key noStatics [sibling, computed] .ret) fun next =>
   .compute Core.unit (.tuple []) fun nothing =>
   .compute (climbItem width) (.tuple [next, nothing]) .ret
 
-/-- The code of the check of a path, over a root and an opening: where the position is inside,
-the hash of the leaf's bytes, the climb over the siblings, and the comparison with the root. -/
+/-- The code of the check of a path, over a root and an opening: where the position is a
+position among the leaves (`Core.boundedOf`), the hash of the leaf's bytes, the climb over the
+siblings and the bits of the position (`Core.boundedBits`), and the comparison with the root
+(`Core.dataEq`); false where it is none. -/
 def pathCode (profile width : Nat) {V : Type} (root opening : V) : Binders.Code V :=
   .compute .nat (.project opening 0) fun position =>
-  .compute .nat (.natural (.parameter 0)) fun depth =>
-  .compute .bool (.function inside.key noStatics [position, depth]) fun within =>
-  .branch .bool within
-    (.compute .bool (.boolean false) .ret)
-    (.compute leafType (.project opening 1) fun leaf =>
+  .compute (.variant [Core.unit, placeType depthSize])
+    (.function Core.boundedOf.key ⟨[Size.two depthSize], []⟩ [position]) fun within =>
+  .cases .bool within [
+    fun _ => .compute .bool (.boolean false) .ret,
+    fun place =>
+      .compute leafType (.project opening 1) fun leaf =>
       .compute (siblingsType width depthSize) (.project opening 2) fun siblings =>
+      .compute (sidesType depthSize)
+        (.function Core.boundedBits.key ⟨[depthSize], []⟩ [place]) fun sides =>
       .compute .bytes
         (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [leaf]) fun bytes =>
       .op (digest width) (leafHash width).key noStatics [bytes] fun start =>
       .loop (.tuple [digest width, .sequence Core.unit depthSize]) depthSize (digest width)
-        start [siblings] Core.unit
-        (fun computed => .item fun sibling => .code (climbCode width position computed sibling))
+        start [siblings, sides] Core.unit
+        (fun computed => .item fun sibling => .item fun side =>
+          .code (climbCode width computed sibling side))
         fun climbed =>
       .compute (digest width) (.project climbed 0) fun top =>
-      .compute .bool (.function (same width).key noStatics [top, root]) .ret)
+      .compute .bool (.function Core.dataEq.key ⟨[], [digest width]⟩ [top, root]) .ret]
     .ret
 
 /-- **The check of a path against a root**, at a depth (its one natural) and a type of leaf
@@ -184,8 +180,8 @@ def openedType (width : Nat) (item : Ty) (depth : Nat) : Ty :=
   openingType width item (.literal depth)
 
 /-- **The code of the binary hash tree** at a profile, a width of a digest, and a kind of fixed
-vectors of an item and a length: a digest, an opening at the depth of the length, the equality
-of two digests, and the check of a path at that depth. -/
+vectors of an item and a length: a digest, an opening at the depth of the length, and the check
+of a path at that depth. -/
 def treeCode (profile width : Nat) (item : Ty) (length : Nat) : Provider.CommitmentCode where
   com := digest width
   opening := openedType width item (depthOf length)

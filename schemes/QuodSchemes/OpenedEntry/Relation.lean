@@ -11,8 +11,8 @@ import Demonstrandum.Semantics.Value
 # An entry opened: the meaning of the relation
 
 The relation's code reads the entries of the witness one by one at positions known statically
-(`Core.sequenceGet`, `apply_get`) and tests each for zero by the tree unit's test, read through
-its law (`Protocol.ZeroLaw`). Its meaning is the claim and whether every entry is zero
+(`Core.sequenceGet`, `apply_get`) and tests each for zero by the core's equality of data
+(`Protocol.zero_law`). Its meaning is the claim and whether every entry is zero
 (`relation_meaning`). So a true claim is in the relation with a witness exactly where every entry
 of the witness is zero (`relates_iff`): with the vector of zeros and no other (`relates_zeros`,
 `valid_true`); a false claim with none (`not_relates_false`).
@@ -49,9 +49,9 @@ def allZero (witness : El I.carrier witnessType) : Bool :=
   decide (entryOf witness ⟨0, by decide⟩ = 0) && decide (entryOf witness ⟨1, by decide⟩ = 0) &&
     decide (entryOf witness ⟨2, by decide⟩ = 0) && decide (entryOf witness ⟨3, by decide⟩ = 0)
 
-/-- **The meaning of the relation**, where the interpretation applies the tree unit's test of
-zero as its law: the claim, and whether every entry of the witness is zero. -/
-theorem relation_meaning (zero : ZeroLaw I) (claim : Bool) (witness : El I.carrier witnessType) :
+/-- **The meaning of the relation**: the claim, and whether every entry of the witness is
+zero. -/
+theorem relation_meaning (claim : Bool) (witness : El I.carrier witnessType) :
     meaning I relationR [] [.bool claim, encode I.carrier witnessType witness] =
       pure (.bool (claim && allZero witness)) := by
   unfold relationR
@@ -59,7 +59,6 @@ theorem relation_meaning (zero : ZeroLaw I) (claim : Bool) (witness : El I.carri
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
     packageMeanings_nil, List.map_nil]
   unfold eval
-  unfold ZeroLaw at zero
   have holds : vocabulary.holds relation.vocabulary = true := by decide +kernel
   rw [ite_eq_left_iff.mpr (fun no => absurd (by rw [holds]; rfl) no)]
   have zeroValue : (Val.nat <$> strict [] [] (NatExpr.literal 0) :
@@ -79,9 +78,9 @@ theorem relation_meaning (zero : ZeroLaw I) (claim : Bool) (witness : El I.carri
     rcases position with _ | _ | _ | _ | _ <;> first | rfl | exact absurd below (by simp [length])
   simp only [relation, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
     zeroValue, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, valuesAt,
-    List.getElem?_cons_succ, List.getElem?_cons_zero, inScope, List.map_nil,
+    List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
     Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, entryAt, isZero, sizedAt, sizedNone,
-    getAt 0 (by decide), zero]
+    getAt 0 (by decide), zero_law I]
   by_cases z0 : entryOf witness ⟨0, by decide⟩ = 0 <;>
   by_cases z1 : entryOf witness ⟨1, by decide⟩ = 0 <;>
   by_cases z2 : entryOf witness ⟨2, by decide⟩ = 0 <;>
@@ -92,8 +91,8 @@ theorem relation_meaning (zero : ZeroLaw I) (claim : Bool) (witness : El I.carri
       | simp only [z0, z1, z2, z3, eq_self, decide_true, decide_false, Bool.false_eq_true,
           ↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk, evalStatements_cons,
           evalStatements_nil, evalStatement_compute, evalExpression, valuesAt,
-          List.getElem?_cons_succ, List.getElem?_cons_zero, inScope, List.map_nil,
-          Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, sizedAt, sizedNone, zero,
+          List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
+          Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, sizedAt, sizedNone, zero_law I,
           getAt 1 (by decide), getAt 2 (by decide), getAt 3 (by decide)])
     simp [allZero, z0, z1, z2, z3]
 
@@ -114,12 +113,12 @@ theorem allZero_iff (witness : El I.carrier witnessType) :
     exact ⟨⟨⟨zero _, zero _⟩, zero _⟩, zero _⟩
 
 /-- **A claim is in the relation with a witness exactly where it is true and every entry of the
-witness is zero**, where the interpretation applies the tree unit's test of zero as its law. -/
-theorem relates_iff (zero : ZeroLaw I) (claim : Bool) (witness : El I.carrier witnessType) :
+witness is zero.** -/
+theorem relates_iff (claim : Bool) (witness : El I.carrier witnessType) :
     inRelation I relationR [] .bool witnessType claim witness ↔
       claim = true ∧ ∀ place : Fin length, entryOf witness place = 0 := by
   unfold inRelation relates
-  rw [show encode I.carrier .bool claim = .bool claim from rfl, relation_meaning zero,
+  rw [show encode I.carrier .bool claim = .bool claim from rfl, relation_meaning,
     ← allZero_iff]
   constructor
   · intro same
@@ -132,32 +131,32 @@ theorem relates_iff (zero : ZeroLaw I) (claim : Bool) (witness : El I.carrier wi
 def zeroVector : El I.carrier witnessType := fun _ => (0 : Nat)
 
 /-- A true claim is in the relation with the vector of zeros. -/
-theorem relates_zeros (zero : ZeroLaw I) :
+theorem relates_zeros :
     inRelation I relationR [] .bool witnessType true (zeroVector (I := I)) :=
-  (relates_iff zero true _).mpr ⟨rfl, fun _ => rfl⟩
+  (relates_iff true _).mpr ⟨rfl, fun _ => rfl⟩
 
 /-- A claim is in the relation with no witness that has an entry other than zero. -/
-theorem not_relates_of_entry (zero : ZeroLaw I) (claim : Bool) (witness : El I.carrier witnessType)
+theorem not_relates_of_entry (claim : Bool) (witness : El I.carrier witnessType)
     (place : Fin length) (other : entryOf witness place ≠ 0) :
     ¬ inRelation I relationR [] .bool witnessType claim witness :=
-  fun related => other (((relates_iff zero claim witness).mp related).2 place)
+  fun related => other (((relates_iff claim witness).mp related).2 place)
 
 /-- A false claim is in the relation with no witness. -/
-theorem not_relates_false (zero : ZeroLaw I) (witness : El I.carrier witnessType) :
+theorem not_relates_false (witness : El I.carrier witnessType) :
     ¬ inRelation I relationR [] .bool witnessType false witness :=
-  fun related => absurd ((relates_iff zero false witness).mp related).1 (by decide)
+  fun related => absurd ((relates_iff false witness).mp related).1 (by decide)
 
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
-theorem valid_true (zero : ZeroLaw I) (tag : List UInt8) :
+theorem valid_true (tag : List UInt8) :
     QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
       ((tag, true) : List UInt8 × El I.carrier .bool) :=
-  ⟨zeroVector, relates_zeros zero⟩
+  ⟨zeroVector, relates_zeros⟩
 
 /-- A false claim is not valid, at any tag. -/
-theorem not_valid_false (zero : ZeroLaw I) (tag : List UInt8) :
+theorem not_valid_false (tag : List UInt8) :
     ¬ QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
       ((tag, false) : List UInt8 × El I.carrier .bool) :=
-  fun ⟨witness, related⟩ => not_relates_false zero witness related
+  fun ⟨witness, related⟩ => not_relates_false witness related
 
 end
 

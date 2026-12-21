@@ -18,19 +18,19 @@ open QuodLibrary.Hash (challenge Asked)
 
 variable (F : Type) [Field F] [DecidableEq F]
 
-private def indiscriminate : UnitSpec (carrier F) where
+/-- The arithmetic unit with a product that is zero at every two elements. -/
+private def annihilating : UnitSpec (carrier F) where
   declarations := QuodLibrary.Arithmetic.declarations
   functions :=
     ((interpretation F).functions.1,
-     (.total fun _ _ => true :
-       FunctionMeaning (carrier F) (function (key% "field.eq") [field, field] .bool)),
-     (interpretation F).functions.2.2)
+     (.total fun _ _ => (0 : F) :
+       FunctionMeaning (carrier F) (function (key% "field.mul") [field, field] field)), ())
 
 private def otherLibrary : Library vocabulary where
   checked := rfl
   carrier := carrier F
   inhabited := QuodLibrary.Arithmetic.inhabited F
-  units := [indiscriminate F, QuodLibrary.Hash.entry (carrier F)]
+  units := [annihilating F, QuodLibrary.Hash.entry (carrier F)]
   readers := ReadersAligned.empty rfl
   equal := QuodLibrary.Arithmetic.equal F
   formats := typedOnly F
@@ -44,19 +44,26 @@ private def counterfeit : Assembly vocabulary where
   services := [@QuodLibrary.Hash.oracle vocabulary (otherLibrary F).interpretation rfl cache oracle
     (inferInstance : DecidableEq F) (inferInstance : SampleableType F)]
 
-private def acceptsAll (m : Model vocabulary) : Prop :=
-  ∀ g h u v x : m.interpretation.carrier (key% "field"),
+/-- Whether the relation at a model reads no witness: a claim related to one witness is related
+to every witness. -/
+private def ignoresWitness (m : Model vocabulary) : Prop :=
+  ∀ g h u v x y : m.interpretation.carrier (key% "field"),
     relates m.interpretation linkedRelation []
-      [.tuple [.primitive (key% "field") g, .primitive (key% "field") h,
-        .primitive (key% "field") u, .primitive (key% "field") v], .primitive (key% "field") x]
+        [.tuple [.primitive (key% "field") g, .primitive (key% "field") h,
+          .primitive (key% "field") u, .primitive (key% "field") v], .primitive (key% "field") x] →
+      relates m.interpretation linkedRelation []
+        [.tuple [.primitive (key% "field") g, .primitive (key% "field") h,
+          .primitive (key% "field") u, .primitive (key% "field") v], .primitive (key% "field") y]
 
 example : (counterfeit F).valid = true ∧ (counterfeit F).names = request := ⟨rfl, rfl⟩
 
 private theorem relation_changed : (counterfeit F).model ≠ model F := by
-  have accepts : acceptsAll (counterfeit F).model := fun _ _ _ _ _ => rfl
+  have ignores : ignoresWitness (counterfeit F).model := fun _ _ _ _ _ _ held => held
   intro same
-  rw [same] at accepts
-  have bad := (relates_iff F 0 0 1 1 0).mp (accepts (0 : F) (0 : F) (1 : F) (1 : F) (0 : F))
+  rw [same] at ignores
+  have related := (relates_iff F 1 1 0 0 0).mpr ⟨by simp, by simp⟩
+  have bad := (relates_iff F 1 1 0 0 1).mp
+    (ignores (1 : F) (1 : F) (0 : F) (0 : F) (0 : F) (1 : F) related)
   simp at bad
 
 -- A fresh draw on each request also has the correct challenge type.

@@ -166,11 +166,13 @@ theorem fromCore (c : Carriers) (equal : (key : Key) → DecidableEq (c key)) (f
     RetainAll typedCore (typedCoreMeanings c equal fm) := by
   refine ⟨harmless (d := Core.natLt) ?_ _, harmless (d := Core.boolOr) ?_ _,
     harmless (d := Core.dataEq) ?_ _, harmless (d := Core.natAdd) ?_ _,
-    harmless (d := Core.natMul) ?_ _, harmless (d := Core.boolNot) ?_ _, harmless (d := Core.boundedIs) ?_ _,
+    harmless (d := Core.natMul) ?_ _, harmless (d := Core.boolAnd) ?_ _,
+    harmless (d := Core.boolNot) ?_ _, harmless (d := Core.boundedIs) ?_ _,
     harmless (d := Core.boundedOf) ?_ _, harmless (d := Core.boundedAdd) ?_ _,
     harmless (d := Core.coinDecode) ?_ _, harmless (d := Core.formatRead) ?_ _,
     harmless (d := Core.boundedBits) ?_ _, harmless (d := Core.boundedLeft) ?_ _,
-    harmless (d := Core.boundedPair) ?_ _, harmless (d := Core.formatWrite) ?_ _, readGet c, harmless (d := Core.boundedSplit) ?_ _,
+    harmless (d := Core.boundedPair) ?_ _, harmless (d := Core.bytesConcat) ?_ _,
+    harmless (d := Core.formatWrite) ?_ _, readGet c, harmless (d := Core.boundedSplit) ?_ _,
     readItem c, harmless (d := Core.boundedNatural) ?_ _,
     harmless (d := Core.boundedReverse) ?_ _, appendItems c, chunkItems c, updateItem c,
     trivial⟩ <;> decide +kernel

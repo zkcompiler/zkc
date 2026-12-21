@@ -239,7 +239,6 @@ APPROVED = {
         "QuodLibrary.Provider.Wrapper", "QuodLibrary.Provider.Prover.Datum",
         "QuodLibrary.Provider.Prover.Wrapper", "QuodLibrary.Tree.Datum",
         "QuodLibrary.Tree.Prover.Datum", "QuodLibrary.Tree.Wrapper", "QuodLibrary.Tree.Spec",
-        "QuodLibrary.Position.Datum", "QuodLibrary.Position.Spec",
     }),
 }
 # Check independence wherever the two proofs are meant to stand separately.

@@ -22,7 +22,7 @@ bound, at the exact count of queries, is then the bound of state restoration for
 namespace QuodSchemes.EqualRatio.Soundness
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
-open QuodLibrary.Arithmetic (carrier same times plus)
+open QuodLibrary.Arithmetic (carrier times plus)
 open QuodLibrary.Hash (challenge Asked)
 
 @[expose] public section
@@ -116,7 +116,7 @@ omit [Fintype F] [SampleableType F] in
 /-- The scheme's check in code is the protocol's check. -/
 theorem passes_iff (g h u v a b c z : F) :
     passes F g h u v a b c z = true ↔ Protocol.checks F ⟨g, h, u, v⟩ ⟨a, b, c, z⟩ := by
-  simp only [passes, same, times, plus, Protocol.checks, Bool.and_eq_true]
+  simp only [passes, times, plus, Protocol.checks, Bool.and_eq_true]
   exact ⟨fun ⟨first, second⟩ => ⟨of_decide_eq_true first, of_decide_eq_true second⟩,
     fun ⟨first, second⟩ => ⟨decide_eq_true first, decide_eq_true second⟩⟩
 

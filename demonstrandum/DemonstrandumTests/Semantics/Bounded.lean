@@ -63,10 +63,11 @@ example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 2] = .ok (.nat
 -- one length the one whose bytes are the smaller number.
 example : Core.vocabulary.functions.map (·.key) =
     [Core.natLt.key, Core.boolOr.key, Core.dataEq.key, Core.natAdd.key, Core.natMul.key,
-      Core.boolNot.key, Core.boundedIs.key, Core.boundedOf.key, Core.boundedAdd.key,
-      Core.coinDecode.key, Core.formatRead.key, Core.boundedBits.key, Core.boundedLeft.key,
-      Core.boundedPair.key, Core.formatWrite.key, Core.sequenceGet.key, Core.boundedSplit.key,
-      Core.sequenceItem.key, Core.boundedNatural.key, Core.boundedReverse.key,
-      Core.sequenceAppend.key, Core.sequenceChunks.key, Core.sequenceUpdate.key] := rfl
+      Core.boolAnd.key, Core.boolNot.key, Core.boundedIs.key, Core.boundedOf.key,
+      Core.boundedAdd.key, Core.coinDecode.key, Core.formatRead.key, Core.boundedBits.key,
+      Core.boundedLeft.key, Core.boundedPair.key, Core.bytesConcat.key, Core.formatWrite.key,
+      Core.sequenceGet.key, Core.boundedSplit.key, Core.sequenceItem.key,
+      Core.boundedNatural.key, Core.boundedReverse.key, Core.sequenceAppend.key,
+      Core.sequenceChunks.key, Core.sequenceUpdate.key] := rfl
 
 end DemonstrandumTests.Semantics.Bounded

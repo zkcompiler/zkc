@@ -14,7 +14,7 @@ loop carries, and then keeps the last claim; its decision reads the sequence of 
 transcripts, decides each round at the claim carried, and checks that the last claim is true.
 
 This module composes the protocol from its round by the rules of what a run follows, at a
-symbolic count of rounds and with no law of the unit:
+symbolic count of rounds:
 
 - what a round gives to a caller: the output claim that it accepts is the one of its packet
   (`round_selects`) and its packet has the shape of a call's (`round_shaped`);
@@ -267,7 +267,7 @@ theorem repeated_root (claim : Val I.carrier) :
     (fun _ => rfl) rfl (gives := fun after => after.2) (fun _ => rfl)
 
 /-- **The protocol agrees with its part**, closed by the empty tuple that its computation
-gives: each is inside the other, at every claim and with no law of the unit. -/
+gives: each is inside the other, at every claim. -/
 theorem repeated_agree :
     (repeatedExport.interaction I read answers [count, top]).Agree
       ((repeatedPart read answers count top).observed (repeatedNext count) fun after =>
@@ -281,12 +281,12 @@ theorem repeated_agree :
 
 section Soundness
 
-variable [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
+variable [∀ type, SampleableType (CoinOf I type)]
 
 /-- The export of a round over its detailed interaction: the round's, carried by agreement. -/
 noncomputable def roundDetailedEvidence :
     Export (roundExport.detailed I (decode I.carrier) answers [top]) holdsTrue holdsTrue :=
-  (roundEvidence answers same top).ofInside
+  (roundEvidence answers top).ofInside
     (Exported.interaction_agree_detailed (decode I.carrier) answers roundExport [top]).2
 
 /-- The export of the rounds, from the round's at every round, at the relation that the claim
@@ -296,7 +296,7 @@ noncomputable def roundsExport :
       (fun after (known : Unit) => holdsTrue after.1.2 known) :=
   calledRoundsExport (fun _ => roundExport.detailed I (decode I.carrier) answers [top]) id count
     holdsTrue (fun _ => round_selects (decode I.carrier) answers top)
-    fun _ => roundDetailedEvidence answers top same
+    fun _ => roundDetailedEvidence answers top
 
 /-- The told check: where it accepts, the last claim is true. -/
 noncomputable def checkedExport :
@@ -317,14 +317,14 @@ noncomputable def computedExport :
 noncomputable def partExport :
     Export (repeatedPart (decode I.carrier) answers count top) holdsTrue
       (fun _ (_ : Unit) => True) :=
-  Export.seq _ (Export.seq _ (roundsExport answers count top same) checkedExport) computedExport
+  Export.seq _ (Export.seq _ (roundsExport answers count top) checkedExport) computedExport
 
 /-- **The export of the protocol**, from the round's at every round: where the protocol accepts,
 its claim is true. -/
 noncomputable def repeatedEvidence :
     Export (repeatedExport.interaction I (decode I.carrier) answers [count, top]) holdsTrue
       (fun _ (_ : Unit) => True) :=
-  ((partExport answers count top same).observed (repeatedNext count) (fun after => after.2)
+  ((partExport answers count top).observed (repeatedNext count) (fun after => after.2)
     (fun _ (_ : Unit) => True) (fun _ known => known) fun _ _ _ => trivial).ofInside
     (repeated_agree (decode I.carrier) answers count top).1
 
@@ -332,16 +332,16 @@ noncomputable def repeatedEvidence :
 hearing, so a position is charged the error of its own round alone. -/
 theorem repeatedEvidence_error_le (claim : Val I.carrier)
     (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) :
-    (repeatedEvidence answers count top same).error claim path ≤
+    (repeatedEvidence answers count top).error claim path ≤
       1 / (challengeSize top : ENNReal) := by
-  have rounds : ∀ claim path, (roundsExport answers count top same).error claim path ≤
+  have rounds : ∀ claim path, (roundsExport answers count top).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
     calledRoundsExport_error_le _ id count holdsTrue _ _ _ (fun _ _ _ => le_rfl)
       fun _ claim => by rw [roundDetailed_heard]; rfl
   have checked : ∀ claim path, (Export.seq (loopNext callFrame callWires callKeep id count)
-      (roundsExport answers count top same) checkedExport).error claim path ≤
+      (roundsExport answers count top) checkedExport).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
-    fun claim path => le_trans (Export.seq_error_le (roundsExport answers count top same)
+    fun claim path => le_trans (Export.seq_error_le (roundsExport answers count top)
       checkedExport rounds (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
   exact le_trans (Export.seq_error_le
     (output := fun claim transcript =>

@@ -3,7 +3,6 @@ module
 public import QuodSchemes.OpenedEntry.Datum
 public import QuodLibrary.Transport.Spec
 public import QuodLibrary.Tree.Spec
-public import QuodLibrary.Position.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
 
@@ -41,7 +40,7 @@ related claim is always accepted.
 
 The assembly is the library of the transport unit at one slot of one byte and three coins, the
 tree unit at digests of one byte with the reader of the tree provider at one handle and one
-opening, the position unit, and the unit of the kind, with the line's hash and the tree's hash
+opening, and the unit of the kind, with the line's hash and the tree's hash
 as its two random functions. The vocabulary declares no primitive type, so no format of one is
 ever read: a Boolean claim, the chunks of a proof and the entries are written by the core.
 -/
@@ -58,16 +57,16 @@ def entryAt (position witness : Nat) : Expression :=
   .function Core.sequenceGet.key ⟨[.literal position, .literal (length - 1 - position)], [.nat]⟩
     [witness]
 
-/-- Whether the natural just computed is zero, beside the natural zero at `depth` in scope:
-whether it is a position below two to the depth zero, by the tree unit's test. -/
-def isZero (depth : Nat) : Expression :=
-  .function QuodLibrary.Tree.inside.key ⟨[], []⟩ [0, depth]
+/-- Whether the natural just computed is zero, beside the natural zero at `nought` in scope, by
+the core's equality of data at the naturals. -/
+def isZero (nought : Nat) : Expression :=
+  .function Core.dataEq.key ⟨[], [.nat]⟩ [0, nought]
 
 /-- **The relation**: the claim is true and every entry of the prover's witness, the vector
 committed, is zero. The entries are tested in order, each read where every one before it is
 zero. -/
 def relation : Def where
-  vocabulary := ⟨[], [QuodLibrary.Tree.inside], [], []⟩
+  vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
@@ -187,14 +186,14 @@ theorem readersAligned : ReadersAligned vocabulary := by
   rfl
 
 /-- The library: the transport unit at one slot of one byte and three coins, the tree unit at
-digests of one byte with the reader of the tree provider at one handle and one opening, the
-position unit, and the unit of the kind. -/
+digests of one byte with the reader of the tree provider at one handle and one opening, and
+the unit of the kind. -/
 def library : Library vocabulary where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
   units := [QuodLibrary.Transport.entry _ 1 3, QuodLibrary.Tree.entryWithReader _ 1 1 3 1 1,
-    QuodLibrary.Position.entry _, kindUnit]
+    kindUnit]
   formats := formats
   readers := readersAligned
   supplied := by decide +kernel
@@ -228,11 +227,11 @@ def lineService : Key := key% "line"
 /-- The name of the service of the tree's hash. -/
 def hashService : Key := key% "tree"
 
-/-- The names that the scheme is stated at: the four units, the line's hash on its one port,
+/-- The names that the scheme is stated at: the three units, the line's hash on its one port,
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/
 def request : ModelRequest where
   units := [(QuodLibrary.Transport.declarations 1 3).name, (QuodLibrary.Tree.declarations 1).name,
-    QuodLibrary.Position.declarations.name, kindUnit.declarations.name]
+    kindUnit.declarations.name]
   services := [⟨lineService, Ideal.oracleKey, lineCharge, [QuodLibrary.Transport.port 1 3]⟩,
     ⟨hashService, Ideal.oracleKey, hashCharge,
       [QuodLibrary.Tree.leafPort 1, QuodLibrary.Tree.nodePort 1]⟩]

@@ -19,8 +19,9 @@ detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_
 the hearer is the run of the protocol's public verifier
 (`QuodSchemes.RepeatedRound.Generated.hearing_same`); and where the decision fold of the protocol
 gives a value, the decision gives it too (`QuodSchemes.RepeatedRound.Generated.decision_answered`),
-and a decision that performs nothing returns the value that it gives. A claim related to a value below the size is true (`holds_of_relates`). The
-bound needs no law of the unit: at a true claim the check of a round gives true before it compares.
+and a decision that performs nothing returns the value that it gives. A claim related to a value
+below the size is true (`holds_of_relates`). At a true claim the check of a round gives true
+before it compares.
 
 The other conditions of the line: every value that the hearer
 hears on the way to an end is a natural below the size, which reads back from its chunk

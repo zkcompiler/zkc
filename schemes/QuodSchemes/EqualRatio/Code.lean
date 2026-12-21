@@ -18,7 +18,7 @@ processes.
 namespace QuodSchemes.EqualRatio
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
-open QuodLibrary.Arithmetic (carrier same times plus)
+open QuodLibrary.Arithmetic (carrier times plus)
 open QuodLibrary.Hash (challenge)
 
 @[expose] public section
@@ -47,11 +47,11 @@ def ofTranscript (a b z : F) : Val (carrier F) := .tuple [ofProof F a b z]
 
 /-- Whether a transcript passes the check. -/
 def passes (g h u v a b c z : F) : Bool :=
-  same F (times F z g) (plus F a (times F c u)) && same F (times F z h) (plus F b (times F c v))
+  decide (times F z g = plus F a (times F c u)) && decide (times F z h = plus F b (times F c v))
 
 /-- Whether a witness is in the relation with a claim. -/
 def relatedBy (g h u v x : F) : Bool :=
-  same F u (times F x g) && same F v (times F x h)
+  decide (u = times F x g) && decide (v = times F x h)
 
 namespace WithFormats
 

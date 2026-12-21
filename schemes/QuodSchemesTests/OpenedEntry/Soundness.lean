@@ -19,8 +19,8 @@ the vector of zeros is in with a true claim and a vector with an entry other tha
 
 The position asked is computed from both coins: at the vector of ten, twenty, thirty and forty
 and the positions one and two, the false claim is accepted exactly at the natural forty, the
-entry at their sum, three, which neither position gives alone; the position unit's sum at the
-library is its law there.
+entry at their sum, three, which neither position gives alone; the core's sum and split of
+positions at the library are their laws there.
 
 The goal's error cannot leave out the tree provider's loss: at the budget zero, the error of the
 deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
@@ -32,7 +32,7 @@ namespace QuodSchemesTests.OpenedEntry.Soundness
 open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
 open QuodSchemes.OpenedEntry.Relation
-open QuodSchemes.OpenedEntry.Soundness (L check_law)
+open QuodSchemes.OpenedEntry.Soundness (L)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
@@ -86,7 +86,7 @@ example (first second : Fin length) :
       ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
           ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () ↔
         drawn = (⟨0, by decide⟩ : Fin size) := fun drawn => by
-    refine (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], false) ((), zeros)
+    refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], false) ((), zeros)
       first second drawn).trans ?_
     rw [zeros_answer]
     refine (passes_iff 0 drawn false).trans ⟨fun passed => ?_, fun drawnZero => ?_⟩
@@ -108,30 +108,34 @@ example (first second : Fin length) :
 example (first second : Fin length) (drawn : Fin size) :
     ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
       ([], true) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () :=
-  (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], true) ((), zeros) first second
+  (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], true) ((), zeros) first second
     drawn).mpr ((passes_iff _ _ _).mpr (.inr ⟨rfl, zeros_answer _⟩))
 
 -- The relation: a true claim with the vector of zeros, and not with a vector with one entry
 -- other than zero; a false claim with no witness.
 example : inRelation L relationR [] .bool witnessType true (fun _ => (0 : Nat)) :=
-  relates_zeros check_law.zero
+  relates_zeros
 example : ¬ inRelation L relationR [] .bool witnessType true
     (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat)) :=
-  not_relates_of_entry check_law.zero true _ ⟨2, by decide⟩ (by simp [entryOf])
+  not_relates_of_entry true _ ⟨2, by decide⟩ (by simp [entryOf])
 example (witness : El L.carrier witnessType) :
     ¬ inRelation L relationR [] .bool witnessType false witness :=
-  not_relates_false check_law.zero witness
+  not_relates_false witness
 
 /-! ## The position computed from two coins -/
 
--- The position unit's sum at the library: one and two below four are three, three and two are
--- one.
-example : L.apply QuodLibrary.Position.add.key ⟨[length], []⟩ [.nat 1, .nat 2] =
-    .ok (.nat 3) := by
-  simpa [length] using check_law.position length ⟨1, by decide⟩ ⟨2, by decide⟩
-example : L.apply QuodLibrary.Position.add.key ⟨[length], []⟩ [.nat 3, .nat 2] =
-    .ok (.nat 1) := by
-  simpa [length] using check_law.position length ⟨3, by decide⟩ ⟨2, by decide⟩
+-- The core's sum and split at the library: one and two below four are three below eight, which
+-- splits at four into no whole length and three; three and two are five, one length and one.
+example : L.apply Core.boundedAdd.key ⟨[length, length], []⟩ [.nat 1, .nat 2] = .ok (.nat 3) :=
+  L.apply_boundedAdd length length ⟨1, by decide⟩ ⟨2, by decide⟩
+example : L.apply Core.boundedSplit.key ⟨[2, length], []⟩ [.nat 3] =
+    .ok (.tuple [.nat 0, .nat 3]) :=
+  (L.apply_boundedSplit 2 length ⟨3, by decide⟩).trans rfl
+example : L.apply Core.boundedAdd.key ⟨[length, length], []⟩ [.nat 3, .nat 2] = .ok (.nat 5) :=
+  L.apply_boundedAdd length length ⟨3, by decide⟩ ⟨2, by decide⟩
+example : L.apply Core.boundedSplit.key ⟨[2, length], []⟩ [.nat 5] =
+    .ok (.tuple [.nat 1, .nat 1]) :=
+  (L.apply_boundedSplit 2 length ⟨5, by decide⟩).trans rfl
 
 /-- The vector of ten, twenty, thirty and forty as the tree provider holds it. -/
 noncomputable def tens : Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
@@ -155,7 +159,7 @@ theorem accepted_at_sum (drawn : Fin size) :
     ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
         ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ drawn,
           [⟨entriesLabel, ((), tens)⟩]) () ↔ drawn.val = 40 := by
-  refine (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], false) ((), tens)
+  refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], false) ((), tens)
     ⟨1, by decide⟩ ⟨2, by decide⟩ drawn).trans ?_
   rw [tens_answer]
   refine (passes_iff _ drawn false).trans ⟨fun passed => ?_, fun forty => .inl forty.symm⟩

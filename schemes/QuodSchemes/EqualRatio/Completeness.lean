@@ -19,7 +19,7 @@ to what was said.
 namespace QuodSchemes.EqualRatio.Completeness
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
-open QuodLibrary.Arithmetic (carrier same times plus)
+open QuodLibrary.Arithmetic (carrier times plus)
 open QuodLibrary.Hash (challenge Asked)
 
 @[expose] public section
@@ -172,7 +172,7 @@ omit [Fintype F] [SampleableType F] in
 theorem passes_honest (g h x nonce coin : F) :
     passes F g h (times F x g) (times F x h) (times F nonce g) (times F nonce h) coin
       (plus F nonce (times F coin x)) = true := by
-  simp only [passes, same, times, plus, Bool.and_eq_true]
+  simp only [passes, times, plus, Bool.and_eq_true]
   exact ⟨decide_eq_true (by ring), decide_eq_true (by ring)⟩
 
 omit [Fintype F] in

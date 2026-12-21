@@ -69,7 +69,7 @@ order, so the order is a convention of the declarations.
 | Function | Statics | Type | Meaning |
 |---|---|---|---|
 | `data.eq` | a type of data | `[T, T] → bool` | whether the two values are equal |
-| `bool.or`, `bool.not` | | | |
+| `bool.or`, `bool.and`, `bool.not` | | | |
 | `nat.add`, `nat.mul` | | `[nat, nat] → nat` | |
 | `nat.lt` | | `[nat, nat] → bool` | whether the first is below the second |
 | `bounded.of` | `n` | `nat → variant [unit, bounded n]` | the natural as a position, where it is below `n` |
@@ -86,6 +86,7 @@ order, so the order is a convention of the declarations.
 | `sequence.update` | `n` | `[sequence T n, bounded n, T] → sequence T n` | one item replaced |
 | `sequence.append` | `m`, `n` | `[sequence T m, sequence T n] → sequence T (m + n)` | the first, then the second |
 | `sequence.chunks` | `n`, `k` | `sequence T (n * k) → sequence (sequence T k) n` | `n` rows of `k` |
+| `bytes.concat` | | `[bytes, bytes] → bytes` | the bytes of the first, then those of the second |
 | `format.write`, `format.read` | a profile, a type of data | | a value as bytes, and back |
 | `coin.decode` | a coin type | `bytes → variant [unit, T]` | the coin that bytes reduce to |
 

@@ -61,11 +61,7 @@ def model : Interpretation byteVocabulary where
   equal := fun _ => (inferInstance : DecidableEq Unit)
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
-  functions := (
-    (FunctionMeaning.total fun _ args =>
-      decide ((show ByteArray from args.1).data = (show ByteArray from args.2.1).data)),
-    (FunctionMeaning.total fun _ args =>
-      (show ByteArray from args.1) ++ (show ByteArray from args.2.1)), ())
+  functions := ()
 
 abbrev Value := Val model.carrier
 
@@ -216,7 +212,7 @@ encoding at 128. A unit claim alone could not detect its omission. -/
 def equalBytes : Def := { equal with
   vocabulary := byteVocabulary
   signature := ⟨0, [.bytes, .bytes], .bool, quiet⟩
-  body := .mk [.compute .bool (call2 key% "bytes.eq" 1 0)] 0 }
+  body := .mk [.compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0 }
 
 def echo : Description := { play false with
   vocabulary := byteVocabulary

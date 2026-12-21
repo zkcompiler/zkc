@@ -12,16 +12,13 @@ The scheme's goal of soundness follows from `QuodLibrary.Transport.goal_of_line`
 of the line, every count of rounds and every top value of a challenge, at the registry of
 deployments of the table's assembly where it reads the deployment with the line's reader, with
 the export of the protocol computed from the record of one round through the protocol's blocks
-(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The record of a round
-takes the law of the unit's equality of bytes, which the installation of the line's unit in the
-table gives (`QuodLibrary.Transport.LineTable`). The facts of data of the scheme at the table
-are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`). The record of
-soundness carries to the interaction of the two
-programs because the hearer is the fold of the protocol's hearer
-(`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the decision accepts no more than the
-decision fold of the protocol: the interaction accepts where the decision returns a value, and
-read as deciding the decision then gives that value, which is the fold's output
-(`decision_code`), so the protocol's exported interaction accepts.
+(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data of
+the scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
+The record of soundness carries to the interaction of the two programs because the hearer is
+the fold of the protocol's hearer (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the
+decision accepts no more than the decision fold of the protocol: the interaction accepts where
+the decision returns a value, and read as deciding the decision then gives that value, which is
+the fold's output (`decision_code`), so the protocol's exported interaction accepts.
 
 The error is one in the size at every position
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so
@@ -72,16 +69,14 @@ theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
   exact ⟨output, gives⟩
 
 /-- **The record of soundness of the scheme's two programs**, carried from the export of the
-protocol, which is computed from the record of one round, where the interpretation applies the
-unit's equality of bytes as its law. -/
-noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (count top : Nat) :
+protocol, which is computed from the record of one round. -/
+noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (count top : Nat) :
     RoundByRound (valueInteraction I hearer decision [count, top] .bool)
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True)
       (Backward.unit _ _ _ _)
-      (fun stated => (Loop.repeatedEvidence noAnswers count top same).error
+      (fun stated => (Loop.repeatedEvidence noAnswers count top).error
         (encode I.carrier .bool stated)) :=
-  (((Loop.repeatedEvidence noAnswers count top same).atAcceptance
+  (((Loop.repeatedEvidence noAnswers count top).atAcceptance
       fun _ _ _ _ => ⟨(), trivial⟩).record.comap (encode I.carrier .bool)).ofInside
     (Interaction.inside_of_fewer (hearing_same count top) (accepts_fewer count top))
 
@@ -134,8 +129,7 @@ theorem error_half (count top : Nat) (budget : Budget)
 which the line's unit is installed, whose charge is the class of the queries, at the registry
 of deployments of its assembly, and at every count of rounds and top value: a player that makes
 a false claim accepted makes at most the queries of the hash and the rounds each win a guess of
-a challenge below the size, drawn within the bias of a slot. The law of the unit's equality of
-bytes is the installation's. -/
+a challenge below the size, drawn within the bias of a slot. -/
 theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1))
@@ -145,9 +139,9 @@ theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed :
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨0, Nat.zero_lt_two⟩ :=
   goal_of_line a (scheme count top) ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
     (lineDeployed a installed read count top) written valid
-    (sound installed.installation.functions.same count top)
+    (sound count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
-    (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ _ path)
+    (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ path)
     (related count top)
     (fun budget => by rw [charged]; exact stated count top budget)
 

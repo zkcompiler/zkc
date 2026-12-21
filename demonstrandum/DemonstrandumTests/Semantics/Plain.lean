@@ -106,6 +106,12 @@ example : model.apply Core.boolOr.key ⟨[], []⟩ [.bool false, .bool true] = .
   kernel_rfl
 example : model.apply Core.boolOr.key ⟨[], []⟩ [.bool true, .bool false] = .ok (.bool true) := by
   kernel_rfl
+example : model.apply Core.boolAnd.key ⟨[], []⟩ [.bool true, .bool true] = .ok (.bool true) := by
+  kernel_rfl
+example : model.apply Core.boolAnd.key ⟨[], []⟩ [.bool true, .bool false] = .ok (.bool false) :=
+  by kernel_rfl
+example : model.apply Core.boolAnd.key ⟨[], []⟩ [.bool false, .bool true] = .ok (.bool false) :=
+  by kernel_rfl
 example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool true] = .ok (.bool false) := by
   kernel_rfl
 example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool false] = .ok (.bool true) := by
@@ -126,8 +132,32 @@ example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool true, .bool true] = .
 -- The laws at this interpretation are those runs.
 example : model.apply Core.boolOr.key ⟨[], []⟩ [.bool false, .bool true] = .ok (.bool true) :=
   model.apply_boolOr false true
+example : model.apply Core.boolAnd.key ⟨[], []⟩ [.bool true, .bool false] = .ok (.bool false) :=
+  model.apply_boolAnd true false
 example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool true] = .ok (.bool false) :=
   model.apply_boolNot true
+
+/-! ## Two byte strings as one -/
+
+-- The bytes of the first, then the bytes of the second; an empty string adds nothing.
+example : model.apply Core.bytesConcat.key ⟨[], []⟩ [.bytes ⟨#[1, 7]⟩, .bytes ⟨#[0]⟩] =
+    .ok (.bytes ⟨#[1, 7, 0]⟩) := by
+  kernel_rfl
+example : model.apply Core.bytesConcat.key ⟨[], []⟩ [.bytes ⟨#[]⟩, .bytes ⟨#[5]⟩] =
+    .ok (.bytes ⟨#[5]⟩) := by
+  kernel_rfl
+
+-- The controls: a natural is no byte string, and the join takes no static argument.
+example : model.apply Core.bytesConcat.key ⟨[], []⟩ [.bytes ⟨#[1]⟩, .nat 1] = .error .fault := by
+  kernel_rfl
+example : model.apply Core.bytesConcat.key ⟨[1], []⟩ [.bytes ⟨#[1]⟩, .bytes ⟨#[0]⟩] =
+    .error .fault := by
+  kernel_rfl
+
+-- The law at this interpretation is that run.
+example : model.apply Core.bytesConcat.key ⟨[], []⟩ [.bytes ⟨#[1, 7]⟩, .bytes ⟨#[0]⟩] =
+    .ok (.bytes ⟨([1, 7] ++ [0] : List UInt8).toArray⟩) :=
+  model.apply_bytesConcat ⟨#[1, 7]⟩ ⟨#[0]⟩
 
 /-! ## The comparison of data -/
 

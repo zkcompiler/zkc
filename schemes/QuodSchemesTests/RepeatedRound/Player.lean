@@ -423,7 +423,7 @@ def faultyPasses : Def :=
   { passes with
     body := .mk [.branch .bool .boolean 2 [
       .mk [.compute .bytes (written 1), .compute .bytes (written 2),
-        .compute .bool (.function QuodLibrary.Transport.same.key ⟨[], []⟩ [1, 0])] 0,
+        .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0,
       .mk [.compute .bool (.boolean true)] 0]] 0 }
 
 /-- The round linked with the check at fault. -/

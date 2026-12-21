@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Law
+import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
@@ -150,7 +151,7 @@ theorem send_step (install : LineInstallation I width capacity) {profile : Nat}
     rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family [profile] [fun _ => type] []
         Core.T]⟩ [encode I.carrier type value] = _ from
       I.apply_formatWrite profile (Ty.family [profile] [fun _ => type] [] Core.T) value]
-    simp only [pure_bind, apply_formatWrite_bytes, install.functions.concat, Functor.map,
+    simp only [pure_bind, apply_formatWrite_bytes, I.apply_bytesConcat, Functor.map,
       Except.map, WriterState.proof]
     cases decode I.carrier
         (⟨Core.send, [], [type], admitted, (value, PUnit.unit)⟩ : Operation I).reply
@@ -339,7 +340,7 @@ theorem senderInstance_process (install : LineInstallation I width capacity) (ro
   rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family [] [Ty.family naturals [] []
       claimType, Ty.family naturals [] [] witnessType, Ty.family naturals [] [] spokenType]
       [] claim]⟩ [encode I.carrier (Ty.eval naturals [] [] claimType) stated] = _ from writeClaim]
-  simp only [pure_bind, apply_formatWrite_bytes, install.functions.concat]
+  simp only [pure_bind, apply_formatWrite_bytes, I.apply_bytesConcat]
   have handlerIs : packageMeaning I
       (ResolvedPackage.mk (senderPackage width capacity) 0 [] [] [] []) ([] ++ [profile]) [] =
         .ok handler := by

@@ -7,8 +7,9 @@ public import Mathlib.Algebra.Field.Basic
 /-!
 # The arithmetic unit over a field
 
-Each operation has the ordinary per-key counter of a function. Field
-equality uses the supplied decision procedure for actual equality.
+Each operation has the ordinary per-key counter of a function. The equality of the field's
+carrier is decided by the field's own decision (`equal`), which the core's equality of data
+reads.
 -/
 
 namespace QuodLibrary.Arithmetic
@@ -19,7 +20,6 @@ open Demonstrandum Quod.Datum
 
 variable (F : Type) [Field F] [DecidableEq F]
 
-def same (left right : F) : Bool := decide (left = right)
 def plus (left right : F) : F := left + right
 def times (left right : F) : F := left * right
 
@@ -45,11 +45,7 @@ def equal (key : Key) : DecidableEq (carrier F key) :=
 def entry : UnitSpec (carrier F) where
   declarations := declarations
   functions :=
-    ((.total fun _ (left, right, ()) => left && right :
-        FunctionMeaning (carrier F) (function key% "bool.and" [.bool, .bool] .bool)),
-     (.total fun _ (left, right, ()) => same F left right :
-        FunctionMeaning (carrier F) (function key% "field.eq" [field, field] .bool)),
-     (.total fun _ (left, right, ()) => plus F left right :
+    ((.total fun _ (left, right, ()) => plus F left right :
         FunctionMeaning (carrier F) (function key% "field.add" [field, field] field)),
      (.total fun _ (left, right, ()) => times F left right :
         FunctionMeaning (carrier F) (function key% "field.mul" [field, field] field)), ())

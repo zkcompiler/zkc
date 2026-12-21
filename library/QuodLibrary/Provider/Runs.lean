@@ -38,7 +38,7 @@ theorem receiveCode_related {α : Type} (com opening : Ty) (handles openings : N
     (kind : KindDecl) (held : α) :
     Code.Related [held] (receiveCode com opening handles openings kind 0)
       (receiveCode com opening handles openings kind held) := by
-  unfold receiveCode putCode putRound
+  unfold receiveCode putCode
   repeat (first | intro _ | exact rfl | exact rejected_related _ _ | constructor)
 
 theorem queryCode_related {α : Type} (opening item : Ty)

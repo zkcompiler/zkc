@@ -72,20 +72,20 @@ def speakerCollide : Resolved :=
           .compute (.tuple []) (.tuple []),
           .compute (spokenAt 3) (.tuple [2, 1, 0])] 0 } 0 [] [] [] []
 
--- At the witness 5, 9, 4 the two roots said are the one digest 139. At the offset 1 the
+-- At the witness 5, 9, 4 the two roots said are the one digest 139. At the offset 2 the
 -- position drawn is 0: the openings at the first handle hold the leaf 5 and those at the
--- second the leaf 4, of the second vector, and the verifier accepts. At the offset 2 the
+-- second the leaf 4, of the second vector, and the verifier accepts. At the offset 0 the
 -- position is 1: the openings at the second handle hold the leaf 12, and those at the first,
 -- which no query asked, the position zero. At the witness 5, 9, 5 the roots are two, and the
 -- openings are as at one root: each handle is opened at the positions asked at its name,
 -- whatever the roots, the first at the position zero.
-example : codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 1 [5, 9, 4] =
+example : codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 2 [5, 9, 4] =
       (some [2, 139, 1, 2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27, 4, 0, 4, 13, 27,
         4, 0, 4, 13, 27], some true) ∧
-    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 2 [5, 9, 4] =
+    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 0 [5, 9, 4] =
       (some [2, 139, 1, 2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27, 4, 1, 12, 5, 27,
         4, 1, 12, 5, 27], some true) ∧
-    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 1 [5, 9, 5] =
+    codeRun 2 hearerSecond (decisionAt 3 2) speakerCollide 2 [5, 9, 5] =
       (some [2, 143, 1, 2, 139, 1, 4, 0, 5, 10, 31, 4, 0, 5, 10, 31, 4, 1, 12, 5, 27,
         4, 1, 12, 5, 27], some true) := by
   decide +kernel
@@ -212,18 +212,19 @@ example : ((providerReader 1 1 1 2 2).verifier deployment [] stageBoth hearerBot
       speakerBoth).map (·.checked (jointAt 3)) = some true := by
   decide +kernel
 
--- At the witness 5, 9, 4, whose root is 139, and the offset 0 the positions drawn are 2 and 0.
+-- At the witness 5, 9, 4, whose root is 139, and the offset 2 the positions drawn are 2 and 0.
 -- The proof holds the one root twice, then at the first handle the opening of the position 2
 -- and at the second that of the position 0, each followed by the position zero, which fills
 -- the openings that no query asked; the verifier accepts it: the first handle's query finds
 -- the position 2 at the first name and the second handle's the position 0 at the second. At one
--- opening a handle, where the positions drawn at the offset 2 are 1 and 2, each handle holds
--- the position asked at its name, and the verifier accepts. **The control of the openings**: at
--- one opening a handle, the decision that asks the first handle twice gets no proof.
-example : bothRun 2 0 [5, 9, 4] =
+-- opening a handle the two positions drawn are one at each offset below 91; at the offset 92,
+-- where they are 1 and 2, each handle holds the position asked at its name, and the verifier
+-- accepts. **The control of the openings**: at one opening a handle, the decision that asks the
+-- first handle twice gets no proof.
+example : bothRun 2 2 [5, 9, 4] =
       (some [2, 139, 1, 2, 139, 1, 4, 2, 4, 5, 35, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27,
         4, 0, 5, 10, 27], some true) ∧
-    bothRun 1 2 [5, 9, 4] =
+    bothRun 1 92 [5, 9, 4] =
       (some [2, 139, 1, 2, 139, 1, 4, 1, 9, 6, 27, 4, 2, 4, 5, 35], some true) ∧
     runWith decisionFirst 1 1 [5, 9, 4] = (none, none) := by
   decide +kernel

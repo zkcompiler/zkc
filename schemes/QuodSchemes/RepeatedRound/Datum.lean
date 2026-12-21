@@ -21,9 +21,8 @@ form, which a bound with a constant term has and a bare natural does not
 (`Quod.Datum.Ty.inhabited`). So every size that the naturals can name is positive.
 
 The descriptions are over the vocabulary of the transport unit at one slot of one byte, so that
-the protocol can be deployed over the line. The expressions of code have no equality of two
-values, so the check compares the bytes of the two values in the core format at profile zero
-by the unit's equality of bytes (`QuodLibrary.Transport.same`), which it declares.
+the protocol can be deployed over the line. The check compares the bytes of the two values in
+the core format at profile zero by the core's equality of data at bytes (`Core.dataEq`).
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -61,7 +60,7 @@ def written (position : Nat) : Expression :=
 the claim is false, whether the bytes of the two values are the same. Its natural is the top
 value; its parameters are the claim, the said value and the drawn value, the last nearest. -/
 def passes : Def where
-  vocabulary := ⟨[], [QuodLibrary.Transport.same], [], []⟩
+  vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
@@ -69,7 +68,7 @@ def passes : Def where
   signature := ⟨1, [.bool, challenge 0, challenge 0], .bool, ⟨[], []⟩⟩
   body := .mk [.branch .bool .boolean 2 [
       .mk [.compute .bytes (written 1), .compute .bytes (written 1),
-        .compute .bool (.function QuodLibrary.Transport.same.key ⟨[], []⟩ [1, 0])] 0,
+        .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0,
       .mk [.compute .bool (.boolean true)] 0]] 0
 
 /-- Whether a Boolean is true: the Boolean itself. -/

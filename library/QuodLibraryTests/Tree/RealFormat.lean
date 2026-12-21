@@ -139,8 +139,7 @@ def label : OracleLabel := ⟨bytes2.key, [], []⟩
 /-- The declarations of the line's unit and of the tree's unit at 32 bytes, the byte and the
 two kinds. -/
 def joint : Vocabulary :=
-  ⟨[byteDecl], [QuodLibrary.Transport.same, bit, same 32, QuodLibrary.Transport.slot, inside,
-    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+  ⟨[byteDecl], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 32 4, leafHash 32, nodeHash 32], [bytes2, bytesLong]⟩
 
 /-- A unit that owns the byte and the two kinds. -/
@@ -193,8 +192,7 @@ theorem valid : table.assembly.valid = true := by decide +kernel
 
 /-- The installation of the tree's unit at the library. -/
 theorem installed : TreeInstallation L 32 :=
-  TreeInstallation.ofLibrary library (by decide +kernel) (List.Mem.tail _ (List.Mem.head _))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- A handle of the kind. -/
 def handleTy : Ty := .handle bytes2.key [] []

@@ -18,7 +18,6 @@ namespace QuodTests.Deployment
 @[expose] public section
 
 open Quod.Datum
-open QuodTests.Description.Thread (function)
 open QuodTests.Description.Calls (quiet)
 
 def unit := Core.unit
@@ -28,9 +27,7 @@ def call2 (k : Key) (a b : Nat) : Expression := .function k emptyArgs [a, b]
 def hashOperation : OperationDecl := ⟨.declared key% "hash", ⟨0, []⟩, [.bytes], .bytes⟩
 def byteVocabulary : Vocabulary where
   types := []
-  functions := [
-    function key% "bytes.eq" [.bytes, .bytes] .bool,
-    function key% "bytes.concat" [.bytes, .bytes] .bytes]
+  functions := []
   operations := [hashOperation]
   kinds := []
 
@@ -49,7 +46,7 @@ def receiveBody : Body := .mk [
     .compute payload (.project 0 0),
     .compute .bytes (.project 1 1),
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [payload]⟩ [1]),
-    .compute .bytes (call2 key% "bytes.concat" 5 0),
+    .compute .bytes (call2 Core.bytesConcat.key 5 0),
     .compute stateType (.tuple [2, 0]),
     .compute replyType (.tuple [0, 4])] 0]] 0
 
@@ -60,7 +57,7 @@ def coinBody (onNone : Exit) : Body := .mk [
   .compute (.variant [unit, payload]) (.function Core.coinDecode.key ⟨[], [payload]⟩ [0]),
   .branch replyType .variant 0 [ending onNone replyType, .mk [
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [payload]⟩ [0]),
-    .compute .bytes (call2 key% "bytes.concat" 4 0),
+    .compute .bytes (call2 Core.bytesConcat.key 4 0),
     .compute stateType (.tuple [6, 0]),
     .compute replyType (.tuple [0, 3])] 0]] 0
 
@@ -74,8 +71,8 @@ def sendBody : Body := .mk [
   .compute .bytes (.project 1 0),
   .compute .bytes (.project 2 1),
   .compute .bytes (.function Core.formatWrite.key ⟨[profile], [payload]⟩ [2]),
-  .compute .bytes (call2 key% "bytes.concat" 2 0),
-  .compute .bytes (call2 key% "bytes.concat" 2 1),
+  .compute .bytes (call2 Core.bytesConcat.key 2 0),
+  .compute .bytes (call2 Core.bytesConcat.key 2 1),
   .compute stateType (.tuple [1, 0]),
   .compute unit (.tuple []),
   .compute (.tuple [stateType, unit]) (.tuple [1, 0])] 0
@@ -109,7 +106,7 @@ def wrapper : Def where
   body := .mk [
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [.bytes]⟩ [2]),
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [claim]⟩ [2]),
-    .compute .bytes (call2 key% "bytes.concat" 1 0),
+    .compute .bytes (call2 Core.bytesConcat.key 1 0),
     .compute stateType (.tuple [3, 0]),
     .call witnesses 2 [] [],
     .run (.tuple [result, stateType]) (.mk [.call result 0 [] [6, 0]] 0) 0 [profile] [] 1,
@@ -118,7 +115,7 @@ def wrapper : Def where
     .compute stateType (.project 2 1),
     .compute .bytes (.project 0 0),
     .compute .bytes (.bytes ByteArray.empty),
-    .compute .bool (call2 key% "bytes.eq" 1 0),
+    .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0]),
     -- Reject trailing bytes before the decision can stop or perform any operation.
     .branch output .boolean 0 [ending .reject output, .mk [.call output 1 [] [13, 4]] 0]] 0
 
@@ -143,7 +140,7 @@ def wrapper : Def where
   body := .mk [
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [.bytes]⟩ [2]),
     .compute .bytes (.function Core.formatWrite.key ⟨[profile], [claim]⟩ [2]),
-    .compute .bytes (call2 key% "bytes.concat" 1 0),
+    .compute .bytes (call2 Core.bytesConcat.key 1 0),
     .compute .bytes (.bytes ByteArray.empty),
     .compute stateType (.tuple [0, 1]),
     .run (.tuple [result, stateType]) (.mk [.call result 0 [] [6, 5]] 0) 0 [profile] [] 0,
