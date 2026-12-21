@@ -50,9 +50,15 @@ def product {G : Type} [Mul G] : G → G → G := (· * ·)
 /-- The interpretation of the vocabulary: a meaning for each of its functions, in its order.
 There is no other list of declarations, and a function that is declared without a domain
 condition has a total meaning: `exp` and `mul` return a value, `inv` perhaps none. -/
-def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
+def interpretation (F G : Type) [Inhabited F] [Inhabited G] [DecidableEq F] [DecidableEq G]
+    [Mul G] (power : G → F → G)
     (inverse : F → Option F) : Interpretation vocabulary where
   checked := rfl
+  equal := fun key => by
+    unfold carrier
+    split
+    · infer_instance
+    · split <;> infer_instance
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check rfl
   carrier := carrier F G
@@ -71,7 +77,8 @@ def interpretation (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G �
 
 section
 
-variable (F G : Type) [Inhabited F] [Inhabited G] [Mul G] (power : G → F → G)
+variable (F G : Type) [Inhabited F] [Inhabited G] [DecidableEq F] [DecidableEq G] [Mul G]
+  (power : G → F → G)
   (inverse : F → Option F)
 
 /-- The interpreter calls a function by its key on universal values. The result is the typed
@@ -186,7 +193,8 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
   (FunctionMeanings.ofUnits units whole.functions).map fun functions =>
     Interpretation.apply (vocabulary := whole)
       ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions,
-        DemonstrandumTests.unwritten _, ReadersAligned.of_check rfl⟩
+        (interpretation F G power inverse).equal, DemonstrandumTests.unwritten _,
+        ReadersAligned.of_check rfl⟩
       key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :
@@ -406,6 +414,7 @@ noncomputable def pointedMeaning : Interpretation (pointed false) where
   checked := by decide +kernel
   carrier := single
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   functions := ⟨choosePoint, ()⟩
   formats := singleFormats
   readers := ReadersAligned.empty rfl
@@ -422,6 +431,7 @@ example : Interpretation (pointed true) where
   checked := by decide +kernel
   carrier := single
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   functions := ⟨.guarded rfl fun _ _ => none, ()⟩
   formats := singleFormats
   readers := ReadersAligned.empty rfl
@@ -432,6 +442,7 @@ example : Interpretation ⟨[], [{ point false with parameters := [.parameter 0 
   checked := by decide +kernel
   carrier := single
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   functions := ⟨.total fun _ arguments => arguments.1, ()⟩
   formats := singleFormats
   readers := ReadersAligned.empty rfl

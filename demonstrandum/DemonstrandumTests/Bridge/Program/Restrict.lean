@@ -36,6 +36,11 @@ def naturals : Interpretation vocabulary where
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check rfl
   carrier := carrier
+  equal := fun key => by
+    unfold carrier
+    split
+    · infer_instance
+    · split <;> infer_instance
   inhabited := fun key => by
     unfold carrier
     split

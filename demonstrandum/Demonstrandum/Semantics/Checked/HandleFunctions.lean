@@ -37,7 +37,7 @@ def dataOnly (d : FunctionDecl) : Bool :=
 theorem checkedFunction (checked : v.check = .ok ()) (h : d ∈ v.functions) :
     dataOnly d = true := by
   have rule := holds_of_firstRefused _ checked (v.functions.all dataOnly, .type "function")
-    (by simp [Vocabulary.dataRules]; exact .inr (.inl rfl))
+    (List.mem_append_right _ (List.mem_append_left _ (by simp [Vocabulary.unitRules]; rfl)))
   exact List.all_eq_true.mp rule _ h
 
 theorem extPreserves {a : Nat} {f : TypeFamily a}
@@ -101,6 +101,40 @@ theorem readItem (c : Carriers) : Retains (sequenceItem c) := by
   simp only [Core.sequenceItem, Ty.evalAll, Ty.eval] at ok
   exact selected ok.1 args.2.1
 
+/-- An update keeps each item of the sequence or puts the fresh item: each is an argument's. -/
+theorem updateItem (c : Carriers) : Retains (sequenceUpdate c) := by
+  intro P s fits _ inst args value ok run
+  have same := Option.some.inj run
+  subst value
+  simp only [Core.sequenceUpdate, Ty.evalAll, Ty.eval] at ok
+  have either : ∀ {k : GroundTy} {here : Prop} [Decidable here] {fresh old : El c k},
+      Known P (encode c k fresh) → Known P (encode c k old) →
+        Known P (encode c k (if here then fresh else old)) := by
+    intro _ _ _ _ _ _ _
+    split <;> assumption
+  exact knownOfFn.mpr fun j => either ok.2.2.1 (selected ok.1 j)
+
+/-- Each item of two sequences as one is an item of one of the two. -/
+theorem appendItems (c : Carriers) : Retains (sequenceAppend c) := by
+  intro P s fits _ inst args value ok run
+  have same := Option.some.inj run
+  subst value
+  simp only [Core.sequenceAppend, Ty.evalAll, Ty.eval] at ok
+  refine knownOfFn.mpr fun j => ?_
+  by_cases first : j.val < (Size.parameter 0).eval inst.values.naturals []
+  · simp only [first, ↓reduceDIte]
+    exact selected ok.1 _
+  · simp only [first, ↓reduceDIte]
+    exact selected ok.2.1 _
+
+/-- Each item of a row of a sequence is an item of the sequence. -/
+theorem chunkItems (c : Carriers) : Retains (sequenceChunks c) := by
+  intro P s fits _ inst args value ok run
+  have same := Option.some.inj run
+  subst value
+  simp only [Core.sequenceChunks, Ty.evalAll, Ty.eval] at ok
+  exact knownOfFn.mpr fun row => knownOfFn.mpr fun place => selected ok.1 _
+
 theorem transported {k k' : GroundTy} (h : k = k') (a : El c k) :
     encode c k' (cast (congrArg (El c) h) a) = encode c k a := by cases h; rfl
 
@@ -128,12 +162,18 @@ def RetainAll : (ds : List FunctionDecl) → FunctionMeanings c ds → Prop
   | [], _ => True
   | _ :: rest, (first, others) => Retains first ∧ RetainAll rest others
 
-theorem fromCore (c : Carriers) (fm : Formats c) :
-    RetainAll typedCore (typedCoreMeanings c fm) := by
-  refine ⟨harmless (d := Core.boundedIs) ?_ _, harmless (d := Core.boundedOf) ?_ _,
+theorem fromCore (c : Carriers) (equal : (key : Key) → DecidableEq (c key)) (fm : Formats c) :
+    RetainAll typedCore (typedCoreMeanings c equal fm) := by
+  refine ⟨harmless (d := Core.natLt) ?_ _, harmless (d := Core.boolOr) ?_ _,
+    harmless (d := Core.dataEq) ?_ _, harmless (d := Core.natAdd) ?_ _,
+    harmless (d := Core.natMul) ?_ _, harmless (d := Core.boolNot) ?_ _, harmless (d := Core.boundedIs) ?_ _,
+    harmless (d := Core.boundedOf) ?_ _, harmless (d := Core.boundedAdd) ?_ _,
     harmless (d := Core.coinDecode) ?_ _, harmless (d := Core.formatRead) ?_ _,
-    harmless (d := Core.formatWrite) ?_ _, readGet c, readItem c,
-    harmless (d := Core.boundedNatural) ?_ _, trivial⟩ <;> decide +kernel
+    harmless (d := Core.boundedBits) ?_ _, harmless (d := Core.boundedLeft) ?_ _,
+    harmless (d := Core.boundedPair) ?_ _, harmless (d := Core.formatWrite) ?_ _, readGet c, harmless (d := Core.boundedSplit) ?_ _,
+    readItem c, harmless (d := Core.boundedNatural) ?_ _,
+    harmless (d := Core.boundedReverse) ?_ _, appendItems c, chunkItems c, updateItem c,
+    trivial⟩ <;> decide +kernel
 
 theorem fromOwn (ds : List FunctionDecl) (ms : FunctionMeanings c ds)
     (bound : ∀ e ∈ ds, dataOnly e = true) : RetainAll ds ms := by
@@ -158,7 +198,7 @@ theorem lookup (ds : List FunctionDecl) (ms : FunctionMeanings c ds)
 theorem choose {m : FunctionMeaning I.carrier d}
     (found : I.typed? idk = some ⟨d, m⟩) : Retains m := by
   unfold Interpretation.typed? Interpretation.function? at found
-  cases h : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.formats) idk with
+  cases h : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.equal I.formats) idk with
   | none =>
     rw [h] at found
     exact lookup _ I.functions (fromOwn _ _ (fun _ => checkedFunction I.checked))
@@ -167,7 +207,7 @@ theorem choose {m : FunctionMeaning I.carrier d}
     rw [h] at found
     have same : res = ⟨d, m⟩ := Option.some.inj found
     rw [same] at h
-    exact lookup _ _ (fromCore _ _) h
+    exact lookup _ _ (fromCore _ _ _) h
 
 theorem Retains.called (good : Retains m) (bound : Supplied d.statics.families s.families)
     (ok : Knows P xs) (run : m.call s xs = .ok x) : Known P x := by

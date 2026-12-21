@@ -39,6 +39,7 @@ def counting : Interpretation vocabulary where
   readers := ReadersAligned.of_check (by decide +kernel)
   carrier := carrier
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   functions :=
     ((.total fun _ ((payload : Bool), _, ()) => payload : FunctionMeaning carrier flagRead),
      (.total fun _ ((count : Nat), ()) => count + 1 : FunctionMeaning carrier countNext), ())

@@ -50,6 +50,7 @@ noncomputable def library : Library vocabulary where
   inhabited := QuodLibrary.Group.inhabited F G
   units := [QuodLibrary.Group.arithmetic F G, QuodLibrary.Group.entry F G generator,
     QuodLibrary.MessageHash.entry (carrier F G)]
+  equal := QuodLibrary.Group.equal F G
   formats := typedOnly F G
   readers := ReadersAligned.empty rfl
   supplied := rfl

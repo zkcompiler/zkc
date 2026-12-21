@@ -110,7 +110,8 @@ theorem interpretation_exists (checked : vocabulary.check = .ok ()) (carrier : C
     (inhabited : ∀ key, Nonempty (carrier key)) (formats : Formats carrier) :
     ∃ I : Interpretation vocabulary, I.carrier = carrier ∧ HEq I.formats formats := by
   obtain ⟨functions⟩ := functionMeanings_nonempty inhabited vocabulary.functions
-  exact ⟨⟨checked, carrier, inhabited, functions, formats, ReadersAligned.of_check checked⟩, rfl, HEq.rfl⟩
+  exact ⟨⟨checked, carrier, inhabited, functions, fun _ => Classical.decEq _, formats,
+    ReadersAligned.of_check checked⟩, rfl, HEq.rfl⟩
 
 /-- A kind of oracle message of an interpretation's vocabulary is of data: the vocabulary is
 a checked one. -/

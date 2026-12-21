@@ -137,6 +137,55 @@ theorem FunctionMeaning.returns_of_canReturn {declaration : FunctionDecl}
   exact hasValue_of_inhabitedGiven _ _ _ _ _ has.getD (hasValueAll_of_ElAll _ arguments)
     declaration.result canReturn
 
+/-- A core function returns at every static argument and every typed argument: each meaning of
+the core is total, whatever the form of its result type. -/
+theorem typedCore_returns (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key))
+    (formats : Formats carrier) {key : Key}
+    {declaration : FunctionDecl} {meaning : FunctionMeaning carrier declaration}
+    (found : FunctionMeanings.find typedCore (typedCoreMeanings carrier equal formats) key =
+      some ⟨declaration, meaning⟩)
+    (inputs : DeclaredStatics declaration.statics)
+    (arguments : Arguments carrier inputs.values declaration.parameters) :
+    (meaning.run inputs arguments).isSome = true := by
+  have either : ∀ {c : Prop} [Decidable c] {α : Type _} {a b x : Option α},
+      (if c then a else b) = x → a = x ∨ b = x := by
+    intro _ _ _ _ _ _ same
+    split at same
+    · exact .inl same
+    · exact .inr same
+  simp only [typedCore, typedCoreMeanings, FunctionMeanings.find] at found
+  repeat'
+    first
+    | (cases found; rfl)
+    | (simp only [reduceCtorEq] at found)
+    | (obtain found | found := either found)
+
+/-- **An unguarded function in scope returns** at static arguments whose families have values
+and at typed arguments: a core function by its meaning, whatever the form of its result type,
+and a function of the vocabulary by the rule that its result has a value by its form. -/
+theorem Interpretation.returns_of_functionInScope? {vocabulary : Vocabulary}
+    (I : Interpretation vocabulary) {key : Key} {declaration : FunctionDecl}
+    {meaning : FunctionMeaning I.carrier declaration}
+    (found : vocabulary.functionInScope? key = some declaration)
+    (typed : I.typed? key = some ⟨declaration, meaning⟩) (total : declaration.guarded = false)
+    {inputs : DeclaredStatics declaration.statics} (has : inputs.HasValues)
+    (arguments : Arguments I.carrier inputs.values declaration.parameters) :
+    (meaning.run inputs arguments).isSome = true := by
+  cases core : FunctionMeanings.find typedCore
+      (typedCoreMeanings I.carrier I.equal I.formats) key with
+  | some entry =>
+    unfold Interpretation.typed? at typed
+    rw [core, Option.some_or] at typed
+    exact typedCore_returns I.carrier I.equal I.formats (core.trans typed) inputs arguments
+  | none =>
+    have notCore : Core.vocabulary.function? key = none := by
+      unfold Vocabulary.function?
+      rw [← typedCore_eq_core, ← FunctionMeanings.find_declaration typedCore
+        (typedCoreMeanings I.carrier I.equal I.formats) key, core]
+      rfl
+    exact meaning.returns_of_canReturn (I.canReturn_of_functionInScope? notCore found) total has
+      arguments
+
 end
 
 end Demonstrandum

@@ -32,6 +32,7 @@ private def otherLibrary : Library vocabulary where
   inhabited := QuodLibrary.Arithmetic.inhabited F
   units := [indiscriminate F, QuodLibrary.Hash.entry (carrier F)]
   readers := ReadersAligned.empty rfl
+  equal := QuodLibrary.Arithmetic.equal F
   formats := typedOnly F
   supplied := rfl
 

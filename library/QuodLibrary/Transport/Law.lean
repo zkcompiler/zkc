@@ -162,14 +162,9 @@ private theorem apply_formatRead (profile : Nat) (family : List Nat → GroundTy
         | some (value, after) =>
           .inject 1 (.tuple [encode I.carrier (family []) value, .bytes ⟨after.toArray⟩])
         | none => .inject 0 (.tuple [])) := by
-  have h0 : (Core.boundedIs.key = Core.formatRead.key) = False := eq_false (by decide +kernel)
-  have h0' : (Core.boundedOf.key = Core.formatRead.key) = False := eq_false (by decide +kernel)
-  have h1 : (Core.coinDecode.key = Core.formatRead.key) = False := eq_false (by decide +kernel)
   have h2 : (1 = Core.formatRead.statics.naturals ∧
       1 = Core.formatRead.statics.families.length) = True := eq_true (by decide +kernel)
-  simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
-    FunctionMeaning.call, Statics.fits]
-  simp only [h0, h0', h1, ↓reduceIte, Option.some_or]
+  simp [Interpretation.apply, I.typed?_formatRead, FunctionMeaning.call, Statics.fits]
   rw [dite_eq_left_of_eq_true h2]
   change (inScope (some (bytes, ()))).bind _ = _
   simp only [inScope, Except.bind, FunctionMeaning.finish, FunctionMeaning.total, inDomain,
@@ -240,15 +235,9 @@ theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat) (chunk : ByteArray) :
     I.apply Core.formatWrite.key ⟨[profile], [Ty.family naturals families indices .bytes]⟩
         [.bytes chunk] = .ok (.bytes ⟨(chunkFrames.frame chunk.data.toList).toArray⟩) := by
-  have h0 : (Core.boundedIs.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
-  have h0' : (Core.boundedOf.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
-  have h1 : (Core.coinDecode.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
-  have h1' : (Core.formatRead.key = Core.formatWrite.key) = False := eq_false (by decide +kernel)
   have h2 : (1 = Core.formatWrite.statics.naturals ∧
       1 = Core.formatWrite.statics.families.length) = True := eq_true (by decide +kernel)
-  simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
-    FunctionMeaning.call, Statics.fits]
-  simp only [h0, h0', h1, h1', ↓reduceIte, Option.some_or]
+  simp [Interpretation.apply, I.typed?_formatWrite, FunctionMeaning.call, Statics.fits]
   rw [dite_eq_left_of_eq_true h2]
   rfl
 
@@ -262,11 +251,7 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
         | none => .inject 0 (.tuple [])) := by
   have h2 : (0 = Core.coinDecode.statics.naturals ∧
       1 = Core.coinDecode.statics.families.length) = True := eq_true (by decide +kernel)
-  have h0 : (Core.boundedIs.key = Core.coinDecode.key) = False := eq_false (by decide +kernel)
-  have h0' : (Core.boundedOf.key = Core.coinDecode.key) = False := eq_false (by decide +kernel)
-  simp [Interpretation.apply, Interpretation.typed?, FunctionMeanings.find, typedCoreMeanings,
-    FunctionMeaning.call, Statics.fits]
-  simp only [h0, h0', ↓reduceIte, Option.some_or]
+  simp [Interpretation.apply, I.typed?_coinDecode, FunctionMeaning.call, Statics.fits]
   rw [dite_eq_left_of_eq_true h2]
   change (inScope (some (bytes, ()))).bind _ = _
   simp only [inScope, Except.bind, FunctionMeaning.finish, FunctionMeaning.total, inDomain,

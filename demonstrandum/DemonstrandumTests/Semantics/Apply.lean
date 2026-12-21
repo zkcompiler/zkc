@@ -48,10 +48,13 @@ def foldAt {F : Type} (folded : (m : Nat) → (Fin (2 ^ (m + 1)) → F) → F �
       (Fin.cast (length_smaller naturals) position)
 
 /-- The library writes the fold at the reader's types, for every length. -/
-def interpretation (F : Type) [Inhabited F]
+def interpretation (F : Type) [Inhabited F] [DecidableEq F]
     (folded : (m : Nat) → (Fin (2 ^ (m + 1)) → F) → F → (Fin (2 ^ m) → F)) :
     Interpretation vocabulary where
   checked := rfl
+  equal := fun key => by
+    unfold carrier
+    split <;> infer_instance
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
   carrier := carrier F
@@ -69,7 +72,7 @@ fold, written. The list is a written tuple by definition, so the theorem applies
 It does not apply by rewriting or by simplification: the list is not written as `encodeAll`,
 and the typed arguments have their types only after `El` unfolds. How a step of an equation
 uses this fact is for `Derive` to settle, with its measurement. -/
-example (F : Type) [Inhabited F]
+example (F : Type) [Inhabited F] [DecidableEq F]
     (folded : (m : Nat) → (Fin (2 ^ (m + 1)) → F) → F → (Fin (2 ^ m) → F)) (m : Nat)
     (entries : El (carrier F) ((table larger).eval [m] [] [])) (challenge : F) :
     (interpretation F folded).apply key% "table.fold" ⟨[m], []⟩

@@ -58,6 +58,7 @@ def model : Interpretation byteVocabulary where
   checked := rfl
   carrier := carrier
   inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
   functions := (

@@ -35,10 +35,21 @@ structure Setting where
   power : G → F → G
   product : G → G → G
   same : G → G → Bool
+  fieldEqual : DecidableEq F
+  groupEqual : DecidableEq G
 
 /-- The carriers, by key. -/
 def carrier (F G : Type) : Carriers := fun key =>
   if key = key% "field" then F else if key = key% "group" then G else Unit
+
+/-- Equality of each carrier, decided as the setting decides it. -/
+def equal (S : Setting) (key : Key) : DecidableEq (carrier S.F S.G key) := by
+  unfold carrier
+  split
+  · exact S.fieldEqual
+  · split
+    · exact S.groupEqual
+    · infer_instance
 
 /-- The interpretation of the thread's vocabulary in a setting: a meaning for each of its
 functions, in its order. -/
@@ -47,6 +58,7 @@ def interpretation (S : Setting) : Interpretation vocabulary where
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
+  equal := equal S
   inhabited := fun key => by
     unfold carrier
     split
@@ -283,6 +295,7 @@ def folding (S : Setting) : Interpretation halve.vocabulary where
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check rfl
   carrier := carrier S.F S.G
+  equal := equal S
   inhabited := (interpretation S).inhabited
   functions :=
     ((.total fun statics (table, ()) => fun position =>
@@ -350,7 +363,8 @@ example : (model S).provides = [Core.send.key, Core.coin.key, Core.sample.key] :
 example : (sampling S).draw fieldTy rfl = ($ᵗ S.F : ProbComp S.F) := by kernel_rfl
 
 /-- A setting of bits, where every draw computes: the field and the group are the Booleans. -/
-def bits : Setting := ⟨Bool, Bool, false, true, xor, and, and, xor, (· == ·)⟩
+def bits : Setting :=
+  ⟨Bool, Bool, false, true, xor, and, and, xor, (· == ·), inferInstance, inferInstance⟩
 
 instance : SampleableType bits.F := inferInstanceAs (SampleableType Bool)
 

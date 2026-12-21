@@ -27,7 +27,7 @@ of their count. Use `inputs.values` for the representation expected by type eval
 | May decline a call by its declaration | `.guarded` with the proof of the guard and an option-valued function |
 | Unguarded and some raw instances have an empty result type | `run` with the proof `defined` that it answers whenever the result type has a value |
 
-The vocabulary check requires `FunctionDecl.canReturn`. An unguarded declaration can rely
+The check of a unit's vocabulary requires `FunctionDecl.canReturn`. An unguarded declaration can rely
 on the classes of its parameters and on the values it takes. For example, a function can
 pair a supplied index below `n` with a Boolean even if `n` could be zero. A function that
 takes no values cannot promise that index at arbitrary `n`. The
@@ -42,6 +42,71 @@ to decide that condition. Checking admission of a ground operation can still ins
 types. The [existence theorem](../demonstrandum/Demonstrandum/Semantics/Signature.lean)
 gives an interpretation over inhabited carriers and supplied formats. It makes no claim
 about the computation, format laws or security of a particular implementation.
+
+## Calling a core function
+
+The [core](../quod/Quod/Datum/Core.lean) declares the functions on the language's own types,
+and every unit has them in scope. A function is the core's when three things hold.
+
+- Its meaning reads only the language's own types. Of a primitive type it reads only what an
+  interpretation gives every primitive type alike: its format and its equality.
+- Code cannot write it, or can write it only through a check that cannot fail or through a
+  loop or a branch whose only purpose is plain data.
+- It is total. A partial operation says so in its result type.
+
+A composition of core functions is written as code. A unit declares no function that the core
+has. The structure of a primitive type (a field's arithmetic, a group's law, a hash) and the
+structure of a protocol stay with a unit.
+
+Sizes are sums, products and powers of two. Positions and sequences follow them. The static
+naturals of a function name the sizes in the order of the values that carry them, the outer
+first: `bounded.pair` at `(n, k)` takes a position below `n` and a position below `k`,
+`bounded.split` at `(n, k)` returns that pair, and `sequence.chunks` at `(n, k)` returns `n`
+rows of `k` items. Code that takes the rows of a level, splits a position and pairs it again
+writes the three calls at one pair of static naturals. A product of sizes is one size in either
+order, so the order is a convention of the declarations.
+
+| Function | Statics | Type | Meaning |
+|---|---|---|---|
+| `data.eq` | a type of data | `[T, T] → bool` | whether the two values are equal |
+| `bool.or`, `bool.not` | | | |
+| `nat.add`, `nat.mul` | | `[nat, nat] → nat` | |
+| `nat.lt` | | `[nat, nat] → bool` | whether the first is below the second |
+| `bounded.of` | `n` | `nat → variant [unit, bounded n]` | the natural as a position, where it is below `n` |
+| `bounded.natural` | `n` | `bounded n → nat` | the position as a natural |
+| `bounded.is` | `n` | `[nat, bounded n] → bool` | whether the natural is the position |
+| `bounded.add` | `m`, `n` | `[bounded m, bounded n] → bounded (m + n)` | the sum |
+| `bounded.left` | `m`, `n` | `bounded m → bounded (m + n)` | the same position |
+| `bounded.pair` | `n`, `k` | `[bounded n, bounded k] → bounded (n * k)` | the first times `k`, and the second |
+| `bounded.split` | `n`, `k` | `bounded (n * k) → tuple [bounded n, bounded k]` | the quotient and the remainder by `k` |
+| `bounded.reverse` | `n` | `bounded n → bounded n` | `n - 1 - i` |
+| `bounded.bits` | `n` | `bounded (2^n) → sequence bool n` | the bits, the lowest first |
+| `sequence.get` | the position, the items after it | | the item at a position known statically |
+| `sequence.item` | `n` | `[sequence T n, bounded n] → T` | the item at a position of the run |
+| `sequence.update` | `n` | `[sequence T n, bounded n, T] → sequence T n` | one item replaced |
+| `sequence.append` | `m`, `n` | `[sequence T m, sequence T n] → sequence T (m + n)` | the first, then the second |
+| `sequence.chunks` | `n`, `k` | `sequence T (n * k) → sequence (sequence T k) n` | `n` rows of `k` |
+| `format.write`, `format.read` | a profile, a type of data | | a value as bytes, and back |
+| `coin.decode` | a coin type | `bytes → variant [unit, T]` | the coin that bytes reduce to |
+
+`data.eq` compares values of one type of data. It is the equality of the typed values: the
+carrier of a primitive type is the mathematical object, and an interpretation says how its
+equality is decided ([`Interpretation.equal`](../demonstrandum/Demonstrandum/Semantics/Spec/Interpretation.lean)).
+Any two decisions of one equality agree, so that field carries nothing to trust. A relation
+coarser than equality, between two representations of one element, is a unit's function.
+No code compares two handles.
+
+The functions on sequences do not read an item, so the item's type may hold a handle.
+
+`bounded.add`, `bounded.left`, `bounded.pair` and `bounded.split` have a result type with no
+value by its form where a bound is zero. Their arguments have no value there either. A core
+function returns at every typed argument by
+[a theorem about its meaning](../demonstrandum/Demonstrandum/Semantics/Checked/Function.lean),
+and the rule on the form of a result is a rule of a unit's functions.
+
+A difference of two naturals and a division of a natural with no bound are not declared:
+each comes with its first use, in a form whose result type says where it has no answer. A
+position that is already below a product divides by `bounded.split`.
 
 ## Replacing a filler
 

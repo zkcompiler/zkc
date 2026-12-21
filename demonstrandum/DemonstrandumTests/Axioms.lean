@@ -202,6 +202,9 @@ import Demonstrandum.Semantics.JointRun
 import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Bounded
+import Demonstrandum.Semantics.Plain
+import Demonstrandum.Semantics.Positions
+import Demonstrandum.Semantics.Sequences
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature

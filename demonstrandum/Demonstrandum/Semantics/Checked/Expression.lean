@@ -115,8 +115,8 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
         cases guarded : declaration.guarded with
         | true => simp [inDomain, Except.map, EndsWell]
         | false =>
-          have returns := meaning.returns_of_canReturn (I.canReturn_of_functionInScope? inScopeHere)
-            guarded (Statics.declared_hasValues shape (fun i xs _ =>
+          have returns := I.returns_of_functionInScope? inScopeHere typedMeaning guarded
+            (Statics.declared_hasValues shape (fun i xs _ =>
               hasValue_of_staticFamilies fits indices _ _ familiesCount familiesChecked
                 i.val (by simp) xs)) typedArguments
           simp [outcome] at returns

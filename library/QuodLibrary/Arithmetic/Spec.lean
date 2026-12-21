@@ -33,6 +33,15 @@ theorem inhabited (key : Key) : Nonempty (carrier F key) := by
   · exact ⟨(0 : F)⟩
   · exact ⟨()⟩
 
+/-- Equality of each carrier is decided: the field's, and the unit type's. -/
+def equal (key : Key) : DecidableEq (carrier F key) :=
+  if field : key = key% "field" then
+    cast (congrArg DecidableEq (by simp [carrier, field] : F = carrier F key))
+      (inferInstance : DecidableEq F)
+  else
+    cast (congrArg DecidableEq (by simp [carrier, field] : Unit = carrier F key))
+      (inferInstance : DecidableEq Unit)
+
 def entry : UnitSpec (carrier F) where
   declarations := declarations
   functions :=
