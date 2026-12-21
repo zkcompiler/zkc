@@ -21,6 +21,7 @@ only, at a tuple that differs in one part, and at two primitive values; a natura
 itself; a value that is not of the type compared, and a call at another number of static
 arguments, are faults; and the check of code refuses a call at another number of static
 arguments, at an argument of another type, and with a binder of another type than the result.
+The check of code refuses the comparison at the type of a handle.
 -/
 
 namespace DemonstrandumTests.Semantics.Plain
@@ -297,6 +298,40 @@ example : (over [bytesOf, bytesOf] .bool [compare .nat] 1).check =
   decide +kernel
 example : (over [bytesOf, .nat] .bool [compare bytesOf] 1).check =
     .error (.type "arguments") := by
+  decide +kernel
+
+/-! ## No code compares two handles
+
+The type that the comparison is called at is of data. At a vocabulary with a kind of oracle
+message, a call at the type of a handle of the kind, alone or inside a tuple, is refused by the
+check of code. -/
+
+/-- Booleans, as many as a natural says, read by a function of the vocabulary. -/
+def word : KindDecl :=
+  ⟨key% "word", ⟨1, []⟩, .sequence .bool (.parameter 0), .bounded (.parameter 0), .bool,
+    key% "word.at", ⟨[.parameter 0], []⟩⟩
+
+/-- The item of a word at a position. -/
+def wordAt : FunctionDecl :=
+  ⟨key% "word.at", ⟨1, []⟩, [.sequence .bool (.parameter 0), .bounded (.parameter 0)], .bool,
+    false, false⟩
+
+/-- A handle of a word of two Booleans. -/
+def aWord : Ty := .handle key% "word" [.literal 2] []
+
+/-- A definition at the vocabulary of words. -/
+def overWords (parameters : List Ty) (statements : List Statement) : Def :=
+  { over parameters .bool statements with vocabulary := ⟨[], [wordAt], [], [word]⟩ }
+
+example : (overWords [aWord, aWord] [compare aWord]).check =
+    .error (.type "static family") := by
+  decide +kernel
+example : (overWords [.tuple [aWord, .bool], .tuple [aWord, .bool]]
+    [compare (.tuple [aWord, .bool])]).check = .error (.type "static family") := by
+  decide +kernel
+
+-- The control: beside a handle that it does not read, the comparison of two naturals passes.
+example : (overWords [aWord, .nat, .nat] [compare .nat]).check = .ok () := by
   decide +kernel
 
 end DemonstrandumTests.Semantics.Plain

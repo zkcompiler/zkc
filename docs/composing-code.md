@@ -104,9 +104,9 @@ function returns at every typed argument by
 [a theorem about its meaning](../demonstrandum/Demonstrandum/Semantics/Checked/Function.lean),
 and the rule on the form of a result is a rule of a unit's functions.
 
-A difference of two naturals and a division of a natural with no bound are not declared. Code
-that needs a checked difference branches on `nat.lt`. A position that is already below a
-product divides by `bounded.split`.
+A difference of two naturals and a division of a natural with no bound are not declared:
+each comes with its first use, in a form whose result type says where it has no answer. A
+position that is already below a product divides by `bounded.split`.
 
 ## Replacing a filler
 
