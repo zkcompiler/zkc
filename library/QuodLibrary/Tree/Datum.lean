@@ -26,11 +26,11 @@ leaf's bytes and then, for each level from the leaf up, the hash of the node who
 what was computed and the sibling, in the order that the bit of the position at that level
 says.
 
-The unit declares two operations and five functions with no domain condition: whether a
+The unit declares two operations and four functions with no domain condition: whether a
 position is below two to a depth, the bit of a position at a level, and the equality of two
 digests, which the check of a path reads (`vocabulary`); and the place of a sibling at a level
-of the path of a position and a position below a bound as a natural, which the prover's
-programs read (`QuodLibrary.Tree.Prover.Datum`). No expression of the language computes with a
+of the path of a position, which the prover's programs read
+(`QuodLibrary.Tree.Prover.Datum`). No expression of the language computes with a
 natural that a run gives, so these are functions. Whether a position opened is a position asked
 is the core's comparison of a natural with a position (`Core.boundedIs`).
 
@@ -83,22 +83,16 @@ the place, among the digests of that level, of the node beside the one that the 
 position passes through there. -/
 def siblingPlace : FunctionDecl := function key% "tree.sibling" [.nat, .nat] .nat
 
-/-- A position below a bound as a natural, its one natural the bound: of the position, the
-natural that it is. -/
-def positionNatural : FunctionDecl :=
-  ⟨key% "tree.position", ⟨1, []⟩, [.bounded (.parameter 0)], .nat, false, false⟩
-
 /-- The declarations that the check of a path and the tree as a commitment read, each list in
-increasing order of keys: the unit's, without the two functions of the prover's programs. -/
+increasing order of keys: the unit's, without the function of the prover's programs. -/
 def vocabulary (width : Nat) : Vocabulary :=
   ⟨[], [bit, same width, inside], [leafHash width, nodeHash width], []⟩
 
 /-- The declarations of the unit, each list in increasing order of keys: those that the check of
-a path reads, and the place of a sibling and the natural of a position, which the prover's
-programs read (`QuodLibrary.Tree.Prover.Datum`). -/
+a path reads, and the place of a sibling, which the prover's programs read
+(`QuodLibrary.Tree.Prover.Datum`). -/
 def unitVocabulary (width : Nat) : Vocabulary :=
-  ⟨[], [bit, same width, inside, siblingPlace, positionNatural],
-    [leafHash width, nodeHash width], []⟩
+  ⟨[], [bit, same width, inside, siblingPlace], [leafHash width, nodeHash width], []⟩
 
 /-- The record of the unit's declarations: its name and version, and the unit's declarations
 (`unitVocabulary`) as its fragment and as what it owns. -/

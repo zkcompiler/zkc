@@ -46,12 +46,9 @@ example : (keepAt 0 1 .nat 5).checked (unitVocabulary 1) = true ∧
     (openAskedAt 1 .nat 5 2).checked (unitVocabulary 1) = true := by
   decide +kernel
 
--- The place of the sibling of the position 5 at the level 1 is 3, the other half of 2 there;
--- the position 3 below 5 is the natural 3.
+-- The place of the sibling of the position 5 at the level 1 is 3, the other half of 2 there.
 example : library.interpretation.apply siblingPlace.key ⟨[], []⟩ [.nat 5, .nat 1] =
     .ok (.nat 3) := by
-  kernel_rfl
-example : library.interpretation.apply positionNatural.key ⟨[5], []⟩ [.nat 3] = .ok (.nat 3) := by
   kernel_rfl
 
 /-! ## The number of statements -/

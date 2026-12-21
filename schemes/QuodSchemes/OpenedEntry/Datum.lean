@@ -61,7 +61,7 @@ def vocabulary : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, QuodLibrary.Tree.bit, QuodLibrary.Tree.same 1,
       QuodLibrary.Transport.slot, QuodLibrary.Tree.inside,
       QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, QuodLibrary.Position.add,
-      QuodLibrary.Tree.siblingPlace, QuodLibrary.Tree.positionNatural],
+      QuodLibrary.Tree.siblingPlace],
     [QuodLibrary.Transport.hash 1 3, QuodLibrary.Tree.leafHash 1, QuodLibrary.Tree.nodeHash 1],
     [entries]⟩
 

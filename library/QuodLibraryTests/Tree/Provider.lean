@@ -145,8 +145,7 @@ example : (pairAnswers 2 2).makesNoHandle = true := by decide +kernel
 /-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace,
-      positionNatural],
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 example : joint.check = .ok () := by decide +kernel

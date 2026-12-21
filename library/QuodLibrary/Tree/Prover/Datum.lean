@@ -29,7 +29,7 @@ the left first, as the check of a path climbs (`climbCode`).
 of slots of the bound of the openings: one loop over the slots, the opening of the position at a
 slot that holds one, and of the position zero at a slot that holds none, as the theory's prover
 pads the positions that it opens (`Demonstrandum.paddedPositions`). An opening is the position
-as a natural (`positionNatural`), the item there and the digests of the siblings from the leaf
+as a natural (`Core.boundedNatural`), the item there and the digests of the siblings from the leaf
 up, as the verifier hears it (`openingType`): at each level, the digest of that level at the
 place of the sibling (`siblingPlace`).
 
@@ -168,7 +168,7 @@ opening. -/
 def openedRound (width length : Nat) : Ty := .tuple [Core.unit, openingAt width length]
 
 /-- The position opened at a slot, over the vector and the slot: at a position, the position as
-a natural (`positionNatural`) and the item there; at none, the position zero and the first
+a natural (`Core.boundedNatural`) and the item there; at none, the position zero and the first
 item. What follows reads the pair. -/
 def openedAt (length : Nat) {V : Type} (vector slot : V) (rest : V → Binders.Code V) :
     Binders.Code V :=
@@ -179,7 +179,7 @@ def openedAt (length : Nat) {V : Type} (vector slot : V) (rest : V → Binders.C
         ⟨[.literal 0, .literal (length - 1)], [leafType]⟩ [vector]) fun first =>
       .compute (.tuple [.nat, leafType]) (.tuple [zero, first]) .ret,
     fun position =>
-      .compute .nat (.function positionNatural.key ⟨[.literal length], []⟩ [position])
+      .compute .nat (.function Core.boundedNatural.key ⟨[.literal length], []⟩ [position])
         fun place =>
       .compute leafType
         (.function Core.sequenceItem.key ⟨[.literal length], [leafType]⟩ [vector, position])

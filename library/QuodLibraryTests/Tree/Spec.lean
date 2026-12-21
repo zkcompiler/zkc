@@ -128,8 +128,7 @@ example : (⟨narrow, sampling narrow narrowPlain,
 and digests of one byte, in increasing order of keys. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace,
-      positionNatural],
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], []⟩
 
 example : joint.check = .ok () := by decide +kernel
