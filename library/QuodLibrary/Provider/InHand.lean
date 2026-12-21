@@ -696,7 +696,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
               (meaning a.model.interpretation decision naturals
                 [encode a.model.interpretation.carrier claim submitted.2.1, read.val.1]) >>=
             fun out => stateChecks share.checks read.val.2.val >>= fun _ => pure out)).run'
-          (a.state lineAfter hashCache))}[accepted = true] ≤
+          (a.state lineAfter hashCache))}[accepted = true] =
         Pr{let accepted ← (((C.provider prover).verdict most
           (taggedNames a profile hearer decision naturals claim) (A →ₒ D).randomOracle
           (fun _ => False) hashCache (submitted.1.data.toList, submitted.2.1) []
@@ -704,7 +704,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
           hashCache)}[accepted = true]) :
     Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
         (encodeAll a.model.interpretation.carrier _ submitted)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
       Pr{let accepted ← ((C.provider prover).wireAccepts most
         (taggedNames a profile hearer decision naturals claim)
         (taggedWire a (C.provider prover)
@@ -727,7 +727,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
   unfold Provider.wireAccepts taggedRead
   dsimp only
   cases chunkFrames.parse submitted.2.2.1.data.toList with
-  | none => exact le_refl _
+  | none => rfl
   | some heard =>
     dsimp only
     have wire := share.inHand_wire prover (Deployment.codeVocabulary decision) signature hearer
@@ -735,13 +735,18 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
       (counted.trans rfl) received claim submitted.2.1 named
     simp only [taggedWire, wire, replay_map]
     rw [writes]
-    refine le_of_le_of_eq ?_ (congrArg
+    refine Eq.trans ?_ (congrArg
       (fun run : ProbComp Bool => Pr{let accepted ← run}[accepted = true])
       (run'_map_bind _ _ _ _).symm)
-    refine prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_
-    rcases answer with ⟨_ | read, after⟩
-    · exact le_refl _
-    · exact pointwise read.2 after
+    refine le_antisymm
+      (prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_)
+      (prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ fun answer _ => ?_)
+    · rcases answer with ⟨_ | read, after⟩
+      · exact le_refl _
+      · exact (pointwise read.2 after).le
+    · rcases answer with ⟨_ | read, after⟩
+      · exact le_refl _
+      · exact (pointwise read.2 after).ge
 
 end Typed
 

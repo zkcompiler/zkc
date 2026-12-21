@@ -313,7 +313,7 @@ structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpreta
       (hashCache : (A →ₒ D).QueryCache),
     Pr{let accepted ← ((accepts <$> a.model.runs verify naturals
       (encodeAll a.model.interpretation.carrier _ submitted)).run'
-        (a.state lineCache hashCache))}[accepted = true] ≤
+        (a.state lineCache hashCache))}[accepted = true] =
     Pr{let accepted ← (P.wireAccepts most
       (taggedNames a profile hearer decision naturals claim)
       (taggedWire a P back profile hearing naturals claim) line
@@ -420,7 +420,8 @@ noncomputable def providerEntry
     naturals claim .bytes witness P most (taggedNames a profile hearer decision naturals claim)
     (taggedWire a P back profile hearing naturals claim) line
     (taggedValid a.library.interpretation relation naturals claim witness)
-    (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl) (law.reads ratio within)
+    (taggedRead a.library.interpretation claim) (fun _ => Iff.rfl)
+    fun submitted lineCache hashCache => (law.reads ratio within submitted lineCache hashCache).le
 
 end Route
 
