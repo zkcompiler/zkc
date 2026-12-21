@@ -30,10 +30,8 @@ gives of the vector 5, 9 and 8, the openings that `openAsked` gives are refused 
 check of a path against the root of the vector said; at what `keep` gives of the vector said, the
 same check accepts them.
 
-**The installation of the prover's function.** At the tests' library both conditions hold: its
-vocabulary holds the unit's declarations with the place of a sibling, and the place of a sibling
-has its meaning. The control: the vocabulary of the unit's declarations that the verifier's side
-reads holds those declarations and not the ones in which the prover's programs are written. -/
+**The declarations of the programs.** The prover's programs are written in the unit's
+declarations, those that the verifier's side reads. -/
 
 namespace QuodLibraryTests.Tree.ProverShare
 
@@ -200,20 +198,10 @@ example : (openedAtKeep (vectorOfThree 5 9 4)).map (·.map (pathAccepted saidRoo
     some [true, true] := by
   decide +kernel
 
-/-! ## The installation of the prover's function -/
+/-! ## The declarations of the programs -/
 
-/-- **The installation of the prover's function at the tests' library**: its vocabulary holds
-the unit's declarations with the place of a sibling, and that function has its meaning. -/
-theorem proverInstalled : TreeProverInstallation library.interpretation 1 where
-  holds := by decide +kernel
-  sibling _ _ := rfl
-
--- The control: the vocabulary of the unit's declarations that the verifier's side reads holds
--- them and not the declarations in which the prover's programs are written.
-example : (treeProverPrograms 0 1 .nat 3 2).proverVocabulary = unitVocabulary 1 := rfl
-example : (QuodLibrary.Tree.vocabulary 1).holds (QuodLibrary.Tree.vocabulary 1) = true ∧
-    (QuodLibrary.Tree.vocabulary 1).holds (unitVocabulary 1) = false := by
-  decide +kernel
+example : (treeProverPrograms 0 1 .nat 3 2).proverVocabulary = QuodLibrary.Tree.vocabulary 1 :=
+  rfl
 
 end
 

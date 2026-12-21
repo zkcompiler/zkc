@@ -30,8 +30,8 @@ is kept (`treeRooted`) is the digest at the place zero of the last level.
 **The openings said** (`treeSaid`): at each slot of the bound of the openings, the position
 asked there (zero past them), the item of the vector there (the last item past the length, as
 the leaves are), and the digests kept at the places of the siblings of its path, from the leaf
-up: at a level, the place of the position shifted down by the level, its last bit flipped
-(`siblingPlace`). Read by the share's reader of an opening, they are what the theory's opener
+up: at a level, the place of the position shifted down by the level, its last bit flipped.
+Read by the share's reader of an opening, they are what the theory's opener
 says of the vector's leaves and of what is kept read as a tree, at every value kept, one that
 no run of `keep` gives included (`treeSaid_opened`): the siblings of a position in the tree read
 by position are the digests at those places (`fromLevels_siblings`).
@@ -39,8 +39,8 @@ by position are the digests at those places (`fromLevels_siblings`).
 **The laws.** The chunk of a digest is its format (`treeChunk_law`); the item of a vector at a
 position is the reply of the tree's leaf there (`treeRead_law`); `root` gives the digest at the
 place zero of the last level and performs nothing (`treeRoot_law`), where the interpretation's
-vocabulary holds the unit's declarations with the place of a sibling, in which the programs are
-written: at one that does not, the interpreter refuses them; and the openings said read as the
+vocabulary holds the unit's declarations, in which the programs are written: at one that does
+not, the interpreter refuses them; and the openings said read as the
 opener's at the share's index of the positions asked (`treeSaid_read`).
 
 SKELETON: real.
@@ -447,9 +447,9 @@ open Quod.Datum.Binders
 variable {v : Vocabulary} (I : Interpretation v) (width : Nat)
 
 /-- **The law of `root`**: `root` gives the digest at the place zero of the last level kept,
-and performs nothing, where the interpretation's vocabulary holds the unit's declarations with
-the place of a sibling, in which the program is written. -/
-theorem treeRoot_law (holds : v.holds (unitVocabulary width) = true) (length : Nat)
+and performs nothing, where the interpretation's vocabulary holds the unit's declarations, in
+which the program is written. -/
+theorem treeRoot_law (holds : v.holds (vocabulary width) = true) (length : Nat)
     (kept : El I.carrier (keptGround width length)) :
     meaning I (rootAt width length) [] [encode I.carrier (keptGround width length) kept] =
       pure (encode I.carrier (digestType width) (treeRooted I width length kept)) := by

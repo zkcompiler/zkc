@@ -72,9 +72,8 @@ The goal of completeness of the opened entry, at its statement at the scheme's a
 (`complete_holds`), rests on the law of the provider's prover (`providerProverLaw`) and the law of
 `keep` in the tree's share of the prover (`treeKeep_law`), from which the law of acceptance of
 the prover's code at the prover and the verifier that the tree's reader gives (`treeProverLaw`)
-follows, and on no other hole. The law at the scheme (`proverLaw`) rests on those two alone; the
-installation of the prover's function at the library (`proverInstalled`) rests on none. That the
-speaking group's program at the wire at names passes the hearing at leaf payloads with no error,
+follows, and on no other hole. The law at the scheme (`proverLaw`) rests on those two alone. That
+the speaking group's program at the wire at names passes the hearing at leaf payloads with no error,
 giving first the transcript's view at an end from which the tree provider compiles
 (`speaker_passes`), what an end compiles (`end_compiles`) and its queries (`asked`), the closed
 hearing at leaf payloads (`leaf_hearing`), the coins that the hearing draws (`permits`) and that

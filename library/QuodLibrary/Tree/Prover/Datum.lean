@@ -9,19 +9,22 @@ public import QuodLibrary.Provider.Prover.Datum
 The three programs that the prover of a provider calls (`QuodLibrary.Provider.ProverPrograms`),
 at the binary hash tree (`treeProverPrograms`): what the prover keeps of a vector, the root of
 what is kept, and the openings of the positions asked. Each is code with binders, with a loop
-over the leaves, over the nodes of each level and over the positions asked, and one group of
+over the vector, over the nodes of each level and over the positions asked, and one group of
 statements for each level of the tree, so that its statements grow with the depth of the tree
-and not with the length of the vector.
+and not with the length of the vector. They call the core's functions and ask the unit's two
+hashes; no statement of theirs rejects.
 
 **What is kept** (`keptType`): the digests of the tree level by level, from the leaves to the
 root, each level a sequence of half as many digests as the level below it, the root's of one.
 
-**The tree of a vector** (`keepCode`). One loop over the leaves: the leaf at a position is the
-hash of the bytes of the item there, in the format of the profile, and past the vector's length
-of the item at the last position, as the leaves of a vector are read
-(`QuodLibrary.Tree.vectorLeaves`). Then, for each level up to the root, one loop over its nodes:
-the node at a place is the hash of its two children, at twice the place and the place after it,
-the left first, as the check of a path climbs (`climbCode`).
+**The tree of a vector** (`keepCode`). One loop over the vector: the leaf of an item is the
+hash of its bytes, in the format of the profile. The leaves past the vector's length
+(`padCount`) are the last of those leaves again, one loop of as many rounds, since the leaves
+of a vector are read there as the item at the last position (`QuodLibrary.Tree.vectorLeaves`);
+the leaves of the tree are the two sequences as one (`Core.sequenceAppend`). Then, for each
+level up to the root, the level below as pairs (`Core.sequenceChunks`) and one loop over them:
+the node of a pair is the hash of its two digests, the left first, as the check of a path
+climbs (`climbCode`).
 
 **The root** (`rootCode`): the one digest of the last level. It asks nothing.
 
@@ -30,18 +33,22 @@ of slots of the bound of the openings: one loop over the slots, the opening of t
 slot that holds one, and of the position zero at a slot that holds none, as the theory's prover
 pads the positions that it opens (`Demonstrandum.paddedPositions`). An opening is the position
 as a natural (`Core.boundedNatural`), the item there and the digests of the siblings from the leaf
-up, as the verifier hears it (`openingType`): at each level, the digest of that level at the
-place of the sibling (`siblingPlace`).
+up, as the verifier hears it (`openingType`). At a position asked, a position below the length,
+the sibling at a level is read at a position of that level (`siblingCode`): the position asked
+as a position among the leaves (`Core.boundedLeft`), its part above the level
+(`Core.boundedSplit`), and that part with its last bit turned (`Core.boundedSplit`,
+`Core.boundedReverse`, `Core.boundedPair`). At a slot that holds none it is the second digest of
+the level (`secondCode`).
 
 The programs are written over the type of an item, their one family, as the check of a path is
-(`pathCheck`), and in the unit's declarations (`unitVocabulary`); the length, the depth and the
+(`pathCheck`), and in the unit's declarations (`vocabulary`); the length, the depth and the
 bound of the openings are written in them, and they have no natural of their own.
 -/
 
 namespace QuodLibrary.Tree
 
 open Quod.Datum
-open QuodLibrary.Provider (ProverPrograms rejected)
+open QuodLibrary.Provider (ProverPrograms)
 
 @[expose] public section
 
@@ -68,78 +75,76 @@ def leafVector (length : Nat) : Ty := .sequence leafType (.literal length)
 
 /-! ## The tree of a vector -/
 
-/-- A round of the loop over the leaves, over the vector, the item at its last position and the
-carried unit: the leaf at the rounds done, the hash of the bytes of the item there in the format
-of `profile`, and of the item at the last position past the length. -/
-def leafRound (profile width length : Nat) {V : Type} (vector last carried : V) :
-    Binders.Code V :=
-  .compute .nat (.natural (.index 0)) fun place =>
-  .compute (.variant [Core.unit, .bounded (.literal length)])
-    (.function Core.boundedOf.key ⟨[.literal length], []⟩ [place]) fun found =>
-  .cases leafType found [
-    fun _ => .ret last,
-    fun position =>
-      .compute leafType
-        (.function Core.sequenceItem.key ⟨[.literal length], [leafType]⟩ [vector, position])
-        .ret]
-    fun value =>
-  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [value])
+/-- The number of leaves of the tree of a length past the length. -/
+def padCount (length : Nat) : Nat := 2 ^ depthOf length - length
+
+/-- A round of the loop over the vector, over the carried unit and the item of the round: the
+leaf of the item, the hash of its bytes in the format of `profile`. -/
+def leafRound (profile width : Nat) {V : Type} (carried item : V) : Binders.Code V :=
+  .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [leafType]⟩ [item])
     fun bytes =>
   .op (digest width) (leafHash width).key noStatics [bytes] fun leaf =>
   .compute (digestRound width) (.tuple [carried, leaf]) .ret
 
-/-- The digest at a place of a level of `count` digests, over the level and the place: the place
-as a position below the count, and the digest there. Past the count the code rejects. -/
-def digestAt (width count : Nat) {V : Type} (level place : V) (rest : V → Binders.Code V) :
-    Binders.Code V :=
-  .compute (.variant [Core.unit, .bounded (.literal count)])
-    (.function Core.boundedOf.key ⟨[.literal count], []⟩ [place]) fun found =>
-  .cases (digest width) found [
-    fun _ => rejected (digest width),
-    fun position =>
-      .compute (digest width)
-        (.function Core.sequenceItem.key ⟨[.literal count], [digest width]⟩ [level, position])
-        .ret] rest
+/-- A round of the loop over the leaves past the length, over the carried unit and the last leaf
+of the vector: that leaf again. -/
+def padRound (width : Nat) {V : Type} (carried leaf : V) : Binders.Code V :=
+  .compute (digestRound width) (.tuple [carried, leaf]) .ret
 
-/-- A round of the loop over the nodes of a level, over the level below, of `count` digests, and
-the carried unit: the node at the rounds done, the hash of its two children, at twice the
-rounds done and the place after it, the left first. -/
-def nodeRound (width count : Nat) {V : Type} (below carried : V) : Binders.Code V :=
-  .compute .nat (.natural (.mul (.literal 2) (.index 0))) fun leftPlace =>
-  .compute .nat (.natural (.add (.mul (.literal 2) (.index 0)) (.literal 1))) fun rightPlace =>
-  digestAt width count below leftPlace fun left =>
-  digestAt width count below rightPlace fun right =>
+/-- A round of the loop over the pairs of a level, over the carried unit and the pair of the
+round: the node of the pair, the hash of its two digests, the left first. -/
+def nodeRound (width : Nat) {V : Type} (carried pair : V) : Binders.Code V :=
+  .compute (digest width)
+    (.function Core.sequenceGet.key ⟨[.literal 0, .literal 1], [digest width]⟩ [pair]) fun left =>
+  .compute (digest width)
+    (.function Core.sequenceGet.key ⟨[.literal 1, .literal 0], [digest width]⟩ [pair])
+    fun right =>
   .op (digest width) (nodeHash width).key noStatics [left, right] fun node =>
   .compute (digestRound width) (.tuple [carried, node]) .ret
 
+/-- A level of `count` digests as pairs: half as many sequences of two. -/
+def pairsType (width count : Nat) : Ty :=
+  .sequence (.sequence (digest width) (.literal 2)) (.literal (count / 2))
+
 /-- The levels above a level of `count` digests, `levels` of them, over the carried unit and the
-level: for each, one loop over its nodes. What follows reads the levels built, from the lowest
-to the root's. -/
+level: for each, the level below as pairs and one loop over them. What follows reads the levels
+built, from the lowest to the root's. -/
 def levelsCode (width : Nat) {V : Type} (nothing : V) :
     (levels count : Nat) → V → (List V → Binders.Code V) → Binders.Code V
   | 0, _, _, rest => rest []
   | levels + 1, count, below, rest =>
+    .compute (pairsType width count)
+      (.function Core.sequenceChunks.key ⟨[.literal (count / 2), .literal 2], [digest width]⟩
+        [below]) fun pairs =>
     .loop (.tuple [Core.unit, .sequence (digest width) (.literal (count / 2))])
-      (.literal (count / 2)) Core.unit nothing [] (digest width)
-      (fun carried => .code (nodeRound width count below carried)) fun built =>
+      (.literal (count / 2)) Core.unit nothing [pairs] (digest width)
+      (fun carried => .item fun pair => .code (nodeRound width carried pair)) fun built =>
     .compute (.sequence (digest width) (.literal (count / 2))) (.project built 1) fun level =>
     levelsCode width nothing levels (count / 2) level fun above => rest (level :: above)
 
-/-- **The tree of a vector**, over the vector: the item at its last position; one loop over the
-leaves (`leafRound`); then, for each level up to the root, one loop over its nodes
+/-- **The tree of a vector**, over the vector: one loop over the vector (`leafRound`); the last
+of its leaves, and one loop of that leaf over the leaves past the length (`padRound`); the two
+as the leaves of the tree; then, for each level up to the root, one loop over its pairs
 (`levelsCode`); and the levels as what is kept. -/
 def keepCode (profile width length : Nat) {V : Type} (vector : V) : Binders.Code V :=
   let depth := depthOf length
-  let leaves := levelCount depth 0
+  let pad := padCount length
   .compute Core.unit (.tuple []) fun nothing =>
-  .compute leafType
-    (.function Core.sequenceGet.key ⟨[.literal (length - 1), .literal 0], [leafType]⟩ [vector])
+  .loop (.tuple [Core.unit, .sequence (digest width) (.literal length)]) (.literal length)
+    Core.unit nothing [vector] (digest width)
+    (fun carried => .item fun item => .code (leafRound profile width carried item)) fun hashed =>
+  .compute (.sequence (digest width) (.literal length)) (.project hashed 1) fun own =>
+  .compute (digest width)
+    (.function Core.sequenceGet.key ⟨[.literal (length - 1), .literal 0], [digest width]⟩ [own])
     fun last =>
-  .loop (.tuple [Core.unit, .sequence (digest width) (.literal leaves)]) (.literal leaves)
-    Core.unit nothing [] (digest width)
-    (fun carried => .code (leafRound profile width length vector last carried)) fun hashed =>
-  .compute (levelType width depth 0) (.project hashed 1) fun bottom =>
-  levelsCode width nothing depth leaves bottom fun above =>
+  .loop (.tuple [Core.unit, .sequence (digest width) (.literal pad)]) (.literal pad)
+    Core.unit nothing [] (digest width) (fun carried => .code (padRound width carried last))
+    fun padded =>
+  .compute (.sequence (digest width) (.literal pad)) (.project padded 1) fun past =>
+  .compute (levelType width depth 0)
+    (.function Core.sequenceAppend.key ⟨[.literal length, .literal pad], [digest width]⟩
+      [own, past]) fun bottom =>
+  levelsCode width nothing depth (levelCount depth 0) bottom fun above =>
   .compute (keptType width length) (.tuple (bottom :: above)) .ret
 
 /-! ## The root -/
@@ -167,48 +172,72 @@ def openingAt (width length : Nat) : Ty := openingType width leafType (.literal 
 opening. -/
 def openedRound (width length : Nat) : Ty := .tuple [Core.unit, openingAt width length]
 
-/-- The position opened at a slot, over the vector and the slot: at a position, the position as
-a natural (`Core.boundedNatural`) and the item there; at none, the position zero and the first
-item. What follows reads the pair. -/
-def openedAt (length : Nat) {V : Type} (vector slot : V) (rest : V → Binders.Code V) :
+/-- The sibling at a level of the path of a position, over what is kept and the position among
+the leaves: the level kept; the part of the position above the level, its place there; that
+place with its last bit turned, the place of the sibling; and the digest of the level at it. -/
+def siblingCode (width depth level : Nat) {V : Type} (kept leaf : V)
+    (rest : V → Binders.Code V) : Binders.Code V :=
+  let count := levelCount depth level
+  let half := levelCount depth (level + 1)
+  .compute (levelType width depth level) (.project kept level) fun row =>
+  .compute (.tuple [.bounded (.literal count), .bounded (.literal (2 ^ level))])
+    (.function Core.boundedSplit.key ⟨[.literal count, .literal (2 ^ level)], []⟩ [leaf])
+    fun parts =>
+  .compute (.bounded (.literal count)) (.project parts 0) fun place =>
+  .compute (.tuple [.bounded (.literal half), .bounded (.literal 2)])
+    (.function Core.boundedSplit.key ⟨[.literal half, .literal 2], []⟩ [place]) fun halves =>
+  .compute (.bounded (.literal half)) (.project halves 0) fun above =>
+  .compute (.bounded (.literal 2)) (.project halves 1) fun side =>
+  .compute (.bounded (.literal 2)) (.function Core.boundedReverse.key ⟨[.literal 2], []⟩ [side])
+    fun other =>
+  .compute (.bounded (.literal count))
+    (.function Core.boundedPair.key ⟨[.literal half, .literal 2], []⟩ [above, other])
+    fun beside =>
+  .compute (digest width)
+    (.function Core.sequenceItem.key ⟨[.literal count], [digest width]⟩ [row, beside]) rest
+
+/-- The sibling at a level of the path of the position zero, over what is kept: the second
+digest of the level kept. -/
+def secondCode (width depth level : Nat) {V : Type} (kept : V) (rest : V → Binders.Code V) :
     Binders.Code V :=
-  .cases (.tuple [.nat, leafType]) slot [
+  .compute (levelType width depth level) (.project kept level) fun row =>
+  .compute (digest width)
+    (.function Core.sequenceGet.key
+      ⟨[.literal 1, .literal (levelCount depth level - 2)], [digest width]⟩ [row]) rest
+
+/-- The opening of a position, an item and the siblings given level by level: the siblings as
+one sequence from the leaf up, and the three. -/
+def openingCode (width length : Nat) {V : Type} (place item : V)
+    (sibling : Nat → (V → Binders.Code V) → Binders.Code V) : Binders.Code V :=
+  Binders.Code.each sibling (List.range (depthOf length)) fun siblings =>
+  .compute (siblingsType width (.literal (depthOf length))) (.sequence siblings) fun path =>
+  .compute (openingAt width length) (.tuple [place, item, path]) .ret
+
+/-- A round of the loop over the positions asked, over the vector, what is kept, the carried
+unit and the slot. At a slot that holds none, the opening of the position zero: the first item
+and the second digest of each level (`secondCode`). At a position, a position below the length:
+the position as a natural, the item there, and the siblings of the position among the leaves,
+level by level from the leaf up (`siblingCode`). -/
+def askedRound (width length : Nat) {V : Type} (vector kept carried slot : V) :
+    Binders.Code V :=
+  let depth := depthOf length
+  .cases (openingAt width length) slot [
     fun _ =>
-      .compute .nat (.natural (.literal 0)) fun zero =>
+      .compute .nat (.natural (.literal 0)) fun place =>
       .compute leafType (.function Core.sequenceGet.key
-        ⟨[.literal 0, .literal (length - 1)], [leafType]⟩ [vector]) fun first =>
-      .compute (.tuple [.nat, leafType]) (.tuple [zero, first]) .ret,
+        ⟨[.literal 0, .literal (length - 1)], [leafType]⟩ [vector]) fun item =>
+      openingCode width length place item fun level => secondCode width depth level kept,
     fun position =>
       .compute .nat (.function Core.boundedNatural.key ⟨[.literal length], []⟩ [position])
         fun place =>
       .compute leafType
         (.function Core.sequenceItem.key ⟨[.literal length], [leafType]⟩ [vector, position])
         fun item =>
-      .compute (.tuple [.nat, leafType]) (.tuple [place, item]) .ret] rest
-
-/-- The sibling at a level of the path of a position, over what is kept and the position as a
-natural: the level kept, the place of the sibling there (`siblingPlace`), and the digest at that
-place. Past the level's digests the code rejects, which no position of the tree reaches. -/
-def siblingCode (width depth level : Nat) {V : Type} (kept place : V)
-    (rest : V → Binders.Code V) : Binders.Code V :=
-  .compute (levelType width depth level) (.project kept level) fun row =>
-  .compute .nat (.natural (.literal level)) fun height =>
-  .compute .nat (.function siblingPlace.key noStatics [place, height]) fun beside =>
-  digestAt width (levelCount depth level) row beside rest
-
-/-- A round of the loop over the positions asked, over the vector, what is kept, the carried
-unit and the slot: the position opened at the slot (`openedAt`), the siblings of its path level
-by level from the leaf up (`siblingCode`), and the opening of the three. -/
-def askedRound (width length : Nat) {V : Type} (vector kept carried slot : V) :
-    Binders.Code V :=
-  let depth := depthOf length
-  openedAt length vector slot fun opened =>
-  .compute .nat (.project opened 0) fun place =>
-  .compute leafType (.project opened 1) fun item =>
-  Binders.Code.each (fun level => siblingCode width depth level kept place) (List.range depth)
-    fun siblings =>
-  .compute (siblingsType width (.literal depth)) (.sequence siblings) fun path =>
-  .compute (openingAt width length) (.tuple [place, item, path]) fun opening =>
+      .compute (.bounded (.literal (levelCount depth 0)))
+        (.function Core.boundedLeft.key ⟨[.literal length, .literal (padCount length)], []⟩
+          [position]) fun leaf =>
+      openingCode width length place item fun level => siblingCode width depth level kept leaf]
+    fun opening =>
   .compute (openedRound width length) (.tuple [carried, opening]) .ret
 
 /-- **The openings of the positions asked**, over the vector, what is kept and the positions
@@ -228,7 +257,7 @@ def openAskedCode (width length openings : Nat) {V : Type} (vector kept asked : 
 /-- The definition of the tree of a vector: of a vector of `length` items of its one family, what
 is kept, asking the two hashes. Its body is `keepCode` at the level of its parameter. -/
 def keepDef (profile width length : Nat) : Def where
-  vocabulary := unitVocabulary width
+  vocabulary := vocabulary width
   families := [⟨0, .data⟩]
   interfaces := []
   slots := []
@@ -240,7 +269,7 @@ def keepDef (profile width length : Nat) : Def where
 /-- The definition of the root: of what is kept, the root's digest, asking nothing. Its body is
 `rootCode` at the level of its parameter. -/
 def rootDef (width length : Nat) : Def where
-  vocabulary := unitVocabulary width
+  vocabulary := vocabulary width
   families := []
   interfaces := []
   slots := []
@@ -252,7 +281,7 @@ def rootDef (width length : Nat) : Def where
 and `openings` slots of positions asked, as many openings, asking nothing. Its body is
 `openAskedCode` at the levels of its three parameters. -/
 def openAskedDef (width length openings : Nat) : Def where
-  vocabulary := unitVocabulary width
+  vocabulary := vocabulary width
   families := [⟨0, .data⟩]
   interfaces := []
   slots := []
@@ -281,7 +310,7 @@ def treeProverPrograms (profile width : Nat) (item : Ty) (length openings : Nat)
     ProverPrograms :=
   { treeCode profile width item length with
     kept := keptType width length
-    proverVocabulary := unitVocabulary width
+    proverVocabulary := vocabulary width
     proverStatics := []
     keep := keepAt profile width item length
     root := rootAt width length
