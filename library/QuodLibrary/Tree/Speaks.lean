@@ -47,8 +47,8 @@ compiled interaction accepts, which the condition on the commitments heard exclu
 takes no condition on the origin of handles.
 
 SKELETON: real. The law at the prover and the verifier that the reader gives is stated where
-the two services are as in the law of the verifier's code, the tree's unit and the prover's
-function are installed, the verifier is checked and cannot stop, the speaking group takes the
+the two services are as in the law of the verifier's code, the tree's unit is installed, the
+verifier is checked and cannot stop, the speaking group takes the
 claim and one witness, the stage's interaction at names hears at most as many commitments as the
 code keeps handles, the formats at the profile accept nothing but what they write, the format of
 an item reads back what it writes, the chunk of an opening, as the prover's code writes it, reads
@@ -128,9 +128,8 @@ theorem opened_readsBack {carrier : Carriers} (formats : Formats carrier) (profi
 
 /-- **The law of the prover's code at the prover and the verifier that the reader gives.** At a
 view of an assembly whose first service is the line's hash at the deployment's sizes, supplied by
-the line's unit, and whose second is the tree's hash, installed, with the prover's function
-installed (`TreeProverInstallation`); at a kind of fixed vectors of an item and a length; where
-the tree's reader gives a verifier of the stage's hearer and decision that is checked and cannot
+the line's unit, and whose second is the tree's hash, installed; at a kind of fixed vectors of an
+item and a length; where the tree's reader gives a verifier of the stage's hearer and decision that is checked and cannot
 stop, and a prover of them and a speaking group that takes the claim and a witness, at naturals
 of the stage's count, its claim's type and the witness's type; where the stage's interaction at
 names hears at most as many commitments as the commitment and the receipt keep handles; where the
@@ -177,7 +176,6 @@ theorem treeProverLaw
     (lineSupplied : QuodLibrary.Transport.entry a.library.carrier lineWidth lineCapacity ∈
       a.library.units)
     (installed : TreeInstallation a.library.interpretation width)
-    (prover : TreeProverInstallation a.library.interpretation width)
     (leafFound : v.operationInScope? (leafHash width).key = some (leafHash width))
     (nodeFound : v.operationInScope? (nodeHash width).key = some (nodeHash width))
     (served : a.hashService =
@@ -225,7 +223,7 @@ theorem treeProverLaw
     (treeShare a installed leafFound nodeFound served profile kind item length shaped declared
       readsItems)
     (treeProverShare a installed leafFound nodeFound served profile kind item length openings
-      shaped declared readsItems prover)
+      shaped declared readsItems)
     verify prove inHand proved checked stops naturals counted claim typed spoken witness
     witnessed bounded canonical
     (fun com => by

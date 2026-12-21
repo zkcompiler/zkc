@@ -64,7 +64,7 @@ def unservedLabel : OracleLabel := ⟨unserved.key, [], []⟩
 /-- The vocabulary: the line's and the tree's, with the two kinds. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
+    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [single, unserved]⟩
 
 /-- The unit that declares the kind of vectors. -/
@@ -134,11 +134,6 @@ theorem installed : TreeInstallation L 1 :=
   TreeInstallation.ofLibrary library (by decide +kernel)
     (List.Mem.tail _ (List.Mem.head _))
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-/-- The prover's function is installed: the library holds the tree's unit. -/
-theorem proverInstalled : TreeProverInstallation L 1 :=
-  TreeProverInstallation.ofLibrary library (by decide +kernel)
-    (List.Mem.tail _ (List.Mem.head _))
 
 /-! ## The stage -/
 
@@ -312,8 +307,8 @@ example (checkedProver : proveInHand.checked joint = true) :
     ProverAccepts table (chunkChecking L 0 1) (chunkOpener L 0 1) label
       (vectorLeaves L 0 1 label) (digestChunk L 0 1) root 0 (openingsAt label 1) 0 hearer decision
       speaker inHand proveInHand [] stated witnessType :=
-  treeProverLaw table valid lineFound rfl (List.Mem.head _) installed proverInstalled leafFound
-    nodeFound rfl [] 0 1 1 stage hearer decision speaker single item 1 (by decide) inHand
+  treeProverLaw table valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
+    rfl [] 0 1 1 stage hearer decision speaker single item 1 (by decide) inHand
     proveInHand (Option.some_get _).symm (Option.some_get _).symm inHand_checked inHand_stopFree []
     rfl stated rfl rfl witnessType rfl handlesAtMost canonical readsItems
     (opened_readsBack L.formats 0 1 item (depthOf 1) readsBefore) checkedProver

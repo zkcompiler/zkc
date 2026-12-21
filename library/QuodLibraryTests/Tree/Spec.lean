@@ -30,7 +30,7 @@ open QuodLibrary.Provider
 /-! ## The library of the unit alone -/
 
 /-- The library of the tree's unit alone, at digests of one byte. -/
-def narrow : Library (unitVocabulary 1) where
+def narrow : Library (QuodLibrary.Tree.vocabulary 1) where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
@@ -39,11 +39,11 @@ def narrow : Library (unitVocabulary 1) where
   readers := ReadersAligned.empty rfl
   supplied := rfl
 
-theorem leafFound : (unitVocabulary 1).operationInScope? (leafHash 1).key =
+theorem leafFound : (QuodLibrary.Tree.vocabulary 1).operationInScope? (leafHash 1).key =
     some (leafHash 1) := by
   decide +kernel
 
-theorem nodeFound : (unitVocabulary 1).operationInScope? (nodeHash 1).key =
+theorem nodeFound : (QuodLibrary.Tree.vocabulary 1).operationInScope? (nodeHash 1).key =
     some (nodeHash 1) := by
   decide +kernel
 
@@ -106,10 +106,10 @@ noncomputable def sampling {v : Vocabulary} (library : Library v)
     Sampling library.interpretation :=
   ⟨fun key declared => absurd declared (by simp [plain])⟩
 
-theorem narrowPlain (key : Key) : (unitVocabulary 1).coinType key = false := by
-  simp [Vocabulary.coinType, Vocabulary.type?, unitVocabulary]
+theorem narrowPlain (key : Key) : (QuodLibrary.Tree.vocabulary 1).coinType key = false := by
+  simp [Vocabulary.coinType, Vocabulary.type?, QuodLibrary.Tree.vocabulary]
 
-noncomputable def alone : Assembly (unitVocabulary 1) :=
+noncomputable def alone : Assembly (QuodLibrary.Tree.vocabulary 1) :=
   ⟨narrow, sampling narrow narrowPlain,
     [oracle N leafFound nodeFound (key% "tree") (key% "tree")]⟩
 
@@ -119,7 +119,7 @@ example : alone.valid = true := by decide +kernel
 example : (⟨narrow, sampling narrow narrowPlain,
     [oracle N leafFound nodeFound (key% "tree") (key% "tree"),
      oracle N leafFound nodeFound (key% "other") (key% "other")]⟩ :
-      Assembly (unitVocabulary 1)).valid = false := by
+      Assembly (QuodLibrary.Tree.vocabulary 1)).valid = false := by
   decide +kernel
 
 /-! ## The tree's hash beside the line's -/
@@ -128,7 +128,7 @@ example : (⟨narrow, sampling narrow narrowPlain,
 and digests of one byte, in increasing order of keys. -/
 def joint : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked, siblingPlace],
+      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], []⟩
 
 example : joint.check = .ok () := by decide +kernel

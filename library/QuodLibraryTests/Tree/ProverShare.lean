@@ -30,10 +30,12 @@ gives of the vector 5, 9 and 8, the openings that `openAsked` gives are refused 
 check of a path against the root of the vector said; at what `keep` gives of the vector said, the
 same check accepts them.
 
-**The installation of the prover's function.** At the tests' library both conditions hold: its
-vocabulary holds the unit's declarations with the place of a sibling, and the place of a sibling
-has its meaning. The control: the vocabulary of the unit's declarations that the verifier's side
-reads holds those declarations and not the ones in which the prover's programs are written. -/
+**The tree of one leaf.** At the length one the tree is its leaf: `keep` at the vector 7 gives the
+one level of the one digest 8, and `openAsked` at the slots of the position 0 and then none gives
+twice the position 0 with the item 7 and no sibling.
+
+**The declarations of the programs.** The prover's programs are written in the unit's
+declarations, those that the verifier's side reads. -/
 
 namespace QuodLibraryTests.Tree.ProverShare
 
@@ -200,20 +202,33 @@ example : (openedAtKeep (vectorOfThree 5 9 4)).map (·.map (pathAccepted saidRoo
     some [true, true] := by
   decide +kernel
 
-/-! ## The installation of the prover's function -/
+/-! ## The tree of one leaf -/
 
-/-- **The installation of the prover's function at the tests' library**: its vocabulary holds
-the unit's declarations with the place of a sibling, and that function has its meaning. -/
-theorem proverInstalled : TreeProverInstallation library.interpretation 1 where
-  holds := by decide +kernel
-  sibling _ _ := rfl
+/-- The digest that `keep` at the length one gives of the vector 7, the one of its one level. -/
+def keptOne : Option Nat :=
+  match runFixed library.interpretation 0
+      (meaning library.interpretation (keepAt 0 1 .nat 1) [] [.sequence #[.nat 7]]) with
+  | .ok (.tuple [.sequence #[.sequence #[.nat digest]]]) => some digest
+  | _ => none
 
--- The control: the vocabulary of the unit's declarations that the verifier's side reads holds
--- them and not the declarations in which the prover's programs are written.
-example : (treeProverPrograms 0 1 .nat 3 2).proverVocabulary = unitVocabulary 1 := rfl
-example : (QuodLibrary.Tree.vocabulary 1).holds (QuodLibrary.Tree.vocabulary 1) = true ∧
-    (QuodLibrary.Tree.vocabulary 1).holds (unitVocabulary 1) = false := by
-  decide +kernel
+/-- The openings that `openAsked` at the length one gives at the vector 7, what is kept of one
+digest and the slots of the position 0 and then none, viewed. -/
+def openedOne : Option (List (Nat × Nat × List Nat)) :=
+  match runFixed library.interpretation 0
+      (meaning library.interpretation (openAskedAt 1 .nat 1 2) []
+        [.sequence #[.nat 7], .tuple [.sequence #[byte 8]],
+          .sequence #[.inject 1 (.nat 0), .inject 0 (.tuple [])]]) with
+  | .ok (.sequence openings) => openings.toList.mapM openingView
+  | _ => none
+
+-- The leaf's digest is one more than its byte; each opening holds no sibling.
+example : keptOne = some 8 := by decide +kernel
+example : openedOne = some [(0, 7, []), (0, 7, [])] := by decide +kernel
+
+/-! ## The declarations of the programs -/
+
+example : (treeProverPrograms 0 1 .nat 3 2).proverVocabulary = QuodLibrary.Tree.vocabulary 1 :=
+  rfl
 
 end
 

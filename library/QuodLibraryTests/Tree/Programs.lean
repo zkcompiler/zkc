@@ -6,13 +6,12 @@ import DemonstrandumTests.Support.KernelRfl
 /-! The prover's programs of the tree (`QuodLibrary.Tree.treeProverPrograms`): checked, counted
 and run.
 
-The three programs pass their checks at a length that is a power of two and at one that is not,
-and are checked code in the unit's declarations. The unit's function that they call has its
-meaning: the place of the sibling of a position at a level.
+The three programs pass their checks at a length that is a power of two, at one that is not and
+at the length one, whose tree is its one leaf, and are checked code in the unit's declarations.
 
-The number of statements: what is kept, at the lengths 2, 8 and 2 ^ 20, is 28, 60 and 332
-statements, sixteen more for each level of the tree; the root is 2 at each; and the openings at
-two openings a handle are 23, 39 and 175, eight more for each level. The length is a literal in
+The number of statements: what is kept, at the lengths 2, 8 and 2 ^ 20, is 19, 33 and 152
+statements, seven more for each level of the tree; the root is 2 at each; and the openings at
+two openings a handle are 25, 47 and 234, eleven more for each level. The length is a literal in
 them and no statement is repeated for it.
 
 A stage of two handles: a hearer that hears the handle of a vector and draws a position, twice;
@@ -41,15 +40,16 @@ example : (keepDef 0 1 5).check = .ok () ∧ (rootDef 1 5).check = .ok () ∧
 example : (keepDef 0 1 8).check = .ok () ∧ (rootDef 1 8).check = .ok () ∧
     (openAskedDef 1 8 2).check = .ok () := by
   decide +kernel
-example : (keepAt 0 1 .nat 5).checked (unitVocabulary 1) = true ∧
-    (rootAt 1 5).checked (unitVocabulary 1) = true ∧
-    (openAskedAt 1 .nat 5 2).checked (unitVocabulary 1) = true := by
+example : (keepDef 0 1 1).check = .ok () ∧ (rootDef 1 1).check = .ok () ∧
+    (openAskedDef 1 1 2).check = .ok () := by
   decide +kernel
-
--- The place of the sibling of the position 5 at the level 1 is 3, the other half of 2 there.
-example : library.interpretation.apply siblingPlace.key ⟨[], []⟩ [.nat 5, .nat 1] =
-    .ok (.nat 3) := by
-  kernel_rfl
+example : (keepDef 0 1 3).check = .ok () ∧ (rootDef 1 3).check = .ok () ∧
+    (openAskedDef 1 3 2).check = .ok () := by
+  decide +kernel
+example : (keepAt 0 1 .nat 5).checked (QuodLibrary.Tree.vocabulary 1) = true ∧
+    (rootAt 1 5).checked (QuodLibrary.Tree.vocabulary 1) = true ∧
+    (openAskedAt 1 .nat 5 2).checked (QuodLibrary.Tree.vocabulary 1) = true := by
+  decide +kernel
 
 /-! ## The number of statements -/
 
@@ -83,10 +83,10 @@ termination_by structural bodies => bodies
 
 end
 
-/-- **What is kept is 28, 60 and 332 statements at the lengths 2, 8 and 2 ^ 20**: twelve and
-sixteen for each of the depths 1, 3 and 20. -/
+/-- **What is kept is 19, 33 and 152 statements at the lengths 2, 8 and 2 ^ 20**: twelve and
+seven for each of the depths 1, 3 and 20. -/
 theorem keep_count : (bodyCount (keepDef 0 1 2).body, bodyCount (keepDef 0 1 8).body,
-    bodyCount (keepDef 0 1 (2 ^ 20)).body) = (28, 60, 332) := by
+    bodyCount (keepDef 0 1 (2 ^ 20)).body) = (19, 33, 152) := by
   decide +kernel
 
 /-- The root is two statements at each of those lengths. -/
@@ -94,11 +94,11 @@ theorem root_count : (bodyCount (rootDef 1 2).body, bodyCount (rootDef 1 8).body
     bodyCount (rootDef 1 (2 ^ 20)).body) = (2, 2, 2) := by
   decide +kernel
 
-/-- **The openings are 23, 39 and 175 statements at those lengths**, at two openings: fifteen
-and eight for each level. -/
+/-- **The openings are 25, 47 and 234 statements at those lengths**, at two openings: fourteen
+and eleven for each level. -/
 theorem openAsked_count : (bodyCount (openAskedDef 1 2 2).body,
     bodyCount (openAskedDef 1 8 2).body, bodyCount (openAskedDef 1 (2 ^ 20) 2).body) =
-    (23, 39, 175) := by
+    (25, 47, 234) := by
   decide +kernel
 
 /-! ## A stage of two handles -/
@@ -253,27 +253,28 @@ def firstFive : List Nat := [5, 9, 4, 7, 1]
 /-- The second vector of five. -/
 def secondFive : List Nat := [2, 3, 8, 6, 11]
 
-/-- The proof at the vectors of five, at the offset 0: the roots 244 and 46, then at the first
-handle the opening of the position 1 asked there, the leaf 9 and its siblings 6, 30 and 67
+/-- The proof at the vectors of five, at the offset 4: the roots 244 and 46, then at the first
+handle the opening of the position 4 asked there, the leaf 1 and its siblings 2, 15 and 142
 from the leaf up, and the opening of the position zero; at the second handle the opening of the
 position 4 asked there, the leaf 11 and its siblings 12, 55 and 108, and that of the position
 zero. The tree of five has eight leaves, the last three the item at the last position, so the
-first sibling of the position 4 is the digest 12 of the leaf 11. -/
+first sibling of the position 4 is the digest of the item there: 2 of the leaf 1, and 12 of the
+leaf 11. -/
 def provedFive : List UInt8 :=
-  [2, 244, 1, 1, 46, 5, 1, 9, 6, 30, 67, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
+  [2, 244, 1, 1, 46, 6, 4, 1, 2, 15, 142, 1, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
     6, 0, 2, 4, 41, 227, 1]
 
-/-- The same proof with the first sibling of the first opening 7 in place of 6. -/
+/-- The same proof with the first sibling of the first opening 3 in place of 2. -/
 def wrongSiblingFive : List UInt8 :=
-  [2, 244, 1, 1, 46, 5, 1, 9, 7, 30, 67, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
+  [2, 244, 1, 1, 46, 6, 4, 1, 3, 15, 142, 1, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
     6, 0, 2, 4, 41, 227, 1]
 
 -- **The prover's proof at the length five, which is not a power of two, and the verifier in
 -- hand accepts it.** The control: with one sibling changed the verifier rejects.
-example : pairProof libraryFive.interpretation 5 0 firstFive secondFive = some provedFive := by
+example : pairProof libraryFive.interpretation 5 4 firstFive secondFive = some provedFive := by
   decide +kernel
-example : pairVerdict libraryFive.interpretation 5 0 provedFive = some true ∧
-    pairVerdict libraryFive.interpretation 5 0 wrongSiblingFive = some false := by
+example : pairVerdict libraryFive.interpretation 5 4 provedFive = some true ∧
+    pairVerdict libraryFive.interpretation 5 4 wrongSiblingFive = some false := by
   decide +kernel
 
 /-- The first vector of eight. -/
@@ -282,26 +283,26 @@ def firstEight : List Nat := [5, 9, 4, 7, 1, 2, 3, 8]
 /-- The second vector of eight. -/
 def secondEight : List Nat := [2, 3, 8, 6, 11, 1, 0, 4]
 
-/-- The proof at the vectors of eight, at the offset 2: the roots 4 and 232, then at the first
+/-- The proof at the vectors of eight, at the offset 3: the roots 4 and 232, then at the first
 handle the opening of the position 6 asked there, the leaf 3 and its siblings 9, 16 and 142
 from the leaf up, and the opening of the position zero; at the second handle the opening of the
-position 1 asked there, the leaf 3, and that of the position zero. -/
+position 3 asked there, the leaf 6, and that of the position zero. -/
 def provedEight : List UInt8 :=
-  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 142, 1, 5, 0, 5, 10, 30, 83, 6, 1, 3, 3, 41, 157, 1,
+  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 142, 1, 5, 0, 5, 10, 30, 83, 6, 3, 6, 9, 20, 157, 1,
     6, 0, 2, 4, 41, 157, 1]
 
 /-- The same proof with the last sibling of the first opening 141 in place of 142. -/
 def wrongSiblingEight : List UInt8 :=
-  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 141, 1, 5, 0, 5, 10, 30, 83, 6, 1, 3, 3, 41, 157, 1,
+  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 141, 1, 5, 0, 5, 10, 30, 83, 6, 3, 6, 9, 20, 157, 1,
     6, 0, 2, 4, 41, 157, 1]
 
 -- **The prover's proof at the length eight, and the verifier in hand accepts it**; with the
 -- sibling next to the root changed the verifier rejects.
-example : pairProof libraryEight.interpretation 8 2 firstEight secondEight =
+example : pairProof libraryEight.interpretation 8 3 firstEight secondEight =
     some provedEight := by
   decide +kernel
-example : pairVerdict libraryEight.interpretation 8 2 provedEight = some true ∧
-    pairVerdict libraryEight.interpretation 8 2 wrongSiblingEight = some false := by
+example : pairVerdict libraryEight.interpretation 8 3 provedEight = some true ∧
+    pairVerdict libraryEight.interpretation 8 3 wrongSiblingEight = some false := by
   decide +kernel
 
 end

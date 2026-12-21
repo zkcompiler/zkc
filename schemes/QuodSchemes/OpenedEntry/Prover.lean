@@ -15,12 +15,10 @@ with no error, at the tree's opener and at the table of the assembly's two servi
 (`QuodSchemes.OpenedEntry.table`). Its hypotheses are taken at the instance:
 
 - **The law of the prover's code** at the scheme's verifier and prover in hand (`law`), from
-  `QuodLibrary.Tree.treeProverLaw` at the tree unit's installation and the installation of the
-  prover's function (`proverInstalled`), at the sizes of the soundness's law: one handle, one
-  opening, the kinds of the hearer fixed by place with at most one commitment, formats that read
-  nothing,
-  naturals read back, the chunk of an opening read back, a natural reading back before any
-  bytes, and the prover in hand checked code.
+  `QuodLibrary.Tree.treeProverLaw` at the tree unit's installation, at the sizes of the
+  soundness's law: one handle, one opening, the kinds of the hearer fixed by place with at most
+  one commitment, formats that read nothing, naturals read back, the chunk of an opening read
+  back, a natural reading back before any bytes, and the prover in hand checked code.
 - **The generated programs**: the scheme's verifier and prover are those in hand
   (`QuodSchemes.OpenedEntry.Generated.generated`, `QuodSchemes.OpenedEntry.Generated.proved`), and
   the calling convention of the prover holds (`QuodSchemes.OpenedEntry.Generated.proverInputs`).
@@ -324,11 +322,6 @@ theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
 
 /-! ## The law and the goal -/
 
-/-- **The installation of the prover's function** at the library, which holds the tree unit
-with the reader of the tree provider. -/
-theorem proverInstalled : TreeProverInstallation L 1 :=
-  TreeProverInstallation.ofLibrary library Soundness.library_valid Soundness.treeUnit_supplied
-
 /-- **The law of the prover's code at the scheme's verifier and prover in hand**, at the table of
 the assembly: at a claim of data, the Boolean, and a witness of the vector, with the speaking
 group's program that projection gives, at the sizes of the law of the verifier's code. -/
@@ -337,8 +330,8 @@ theorem proverLaw :
       (vectorLeaves L 0 length entriesLabel) (digestChunk L 0 1) root 0
       (openingsAt entriesLabel 1) 2 hearer decision speaker verifierCode proverCode [] .bool
       witnessType :=
-  treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed proverInstalled
-    leafFound nodeFound rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat
+  treeProverLaw table assembly_valid lineFound rfl (List.Mem.head _) installed leafFound nodeFound
+    rfl purpose 0 1 1 opening.signature hearer decision speaker entries .nat
     length (by decide) verifierCode proverCode verifierCode_inHand proverCode_inHand
     (by decide +kernel) (by decide +kernel) [] rfl .bool rfl (claimSlot := .bool)
     (witnessType := vector) (by rw [speaker_written]; rfl) witnessType rfl (handlesAtMost 0)

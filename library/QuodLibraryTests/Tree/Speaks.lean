@@ -373,9 +373,9 @@ noncomputable def lawCoin (offset : Nat) : Nat :=
     [.heard (.oracle vectorLabel (digestOf 139))] positionCoin : Fin 3).val
 
 -- **The law's chooser draws the code's coins**: at the offsets 0, 1 and 2 the code's
--- proofs open the positions 2, 0 and 1, and the chooser on the compiled path, a commitment's
+-- proofs open the positions 0, 1 and 2, and the chooser on the compiled path, a commitment's
 -- chunk being the format of its digest, gives the same.
-example : lawCoin 0 = 2 ∧ lawCoin 1 = 0 ∧ lawCoin 2 = 1 := by decide +kernel
+example : lawCoin 0 = 0 ∧ lawCoin 1 = 1 ∧ lawCoin 2 = 2 := by decide +kernel
 
 -- The honest stage's program gives the transcript of the hearing at the other two coins too.
 example : givesAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 0 = true ∧

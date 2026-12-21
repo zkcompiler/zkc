@@ -170,9 +170,9 @@ example : agree 0 0 true [] (rootOf 0 true []) = true := by decide +kernel
 
 /-! ## The law of the check of a path, at these runs -/
 
-theorem leafAdmitted : admits (unitVocabulary 1) (leafHash 1) [] [] = true := by
+theorem leafAdmitted : admits (QuodLibrary.Tree.vocabulary 1) (leafHash 1) [] [] = true := by
   decide +kernel
-theorem nodeAdmitted : admits (unitVocabulary 1) (nodeHash 1) [] [] = true := by
+theorem nodeAdmitted : admits (QuodLibrary.Tree.vocabulary 1) (nodeHash 1) [] [] = true := by
   decide +kernel
 
 /-- The library of the unit alone is an installation of the unit. -/
@@ -200,7 +200,7 @@ def looseEntry : UnitSpec narrow.carrier :=
       (entry narrow.carrier 1).functions.2.2.2) }
 
 /-- The library of that unit alone. -/
-def loose : Library (unitVocabulary 1) where
+def loose : Library (QuodLibrary.Tree.vocabulary 1) where
   checked := by decide +kernel
   carrier := narrow.carrier
   inhabited := narrow.inhabited
@@ -211,7 +211,8 @@ def loose : Library (unitVocabulary 1) where
   supplied := rfl
 
 -- It is a valid library of the unit's vocabulary, and its other functions answer as the unit's.
-example : Ownership.valid (unitVocabulary 1) loose.declarations = true := by decide +kernel
+example : Ownership.valid (QuodLibrary.Tree.vocabulary 1) loose.declarations = true := by
+  decide +kernel
 example : loose.interpretation.apply bit.key ⟨[], []⟩ [.nat 5, .nat 1] = .ok (.bool false) := by
   kernel_rfl
 
