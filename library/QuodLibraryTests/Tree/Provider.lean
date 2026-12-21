@@ -422,11 +422,6 @@ example (env : Environment interpretation) (slot table : Val interpretation.carr
   (receiveBody_run interpretation env [] [] _ _ 1 1 pair _).symm.trans
     (receive_atZero env [] rfl slot table _ rfl)
 
--- The rejecting body that code written at positions takes is the exit and the value of no case
--- read at no arm, at every type.
-example (type : Ty) :
-    rejectedBody type = .mk [.exit .reject, .branch type .variant 0 []] 0 := rfl
-
 -- At two handles, the receipt at the count 1 keeps the root at 0 and puts the root heard at 1,
 -- and replies the handle 1.
 example (env : Environment interpretation) (table : Val interpretation.carrier) :

@@ -135,10 +135,6 @@ def providerState (com opening : Ty) (handles openings : Nat) : Ty :=
 def rejected (type : Ty) {V : Type} : Binders.Code V :=
   .exit .reject fun never => .cases type never [] .ret
 
-/-- The body of code that rejects, which reads no value in scope and so is the same in every
-scope: for a body written at positions. -/
-def rejectedBody (type : Ty) : Body := (rejected type (V := Nat)).body 0
-
 /-! ## The store
 
 A provider keeps what it has made in sequences of a bound, a slot for each handle. The code
