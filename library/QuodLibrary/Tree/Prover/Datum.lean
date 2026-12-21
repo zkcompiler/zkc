@@ -27,8 +27,8 @@ first, so the decision is run on what the speaking group gives, under the record
 replay of the hearer. Then, for each handle made in order, it says `openings` openings at the
 type that the receipt's hearing hears: the positions recorded and then the position zero, each
 with its item and the digests of the siblings along its path, from the leaf up. That these are
-the chunks of the theory's prover of the tree provider is the law of the prover's code
-(`QuodLibrary.Tree.TreeProverLaw`), stated there.
+the chunks of the theory's prover of the tree provider is owed by the law of acceptance
+(`QuodLibrary.Provider.ProverAccepts`) at the tree (`QuodLibrary.Tree.treeProverLaw`).
 
 The code is written with each value named by its position counted from the bottom of the scope
 (`PositionalWriting`), and each reference computed where the statement is written.

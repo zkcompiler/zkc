@@ -354,9 +354,10 @@ ideal decision refuses ([tests](../schemes/QuodSchemesTests/OpenedEntry/Complete
 
 The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)
-(`complete_holds`) follows from the goal of completeness at the tree provider with no error
-(`QuodLibrary.Tree.treeComplete`), every hypothesis discharged at the scheme: the law of the
-prover's code at the generated verifier and prover, at the sizes of the law of soundness; the
+(`complete_holds`) follows from the goal of completeness at the provider of a commitment over a
+hash with no error (`QuodLibrary.Provider.hashedComplete`), at the tree's opener, every
+hypothesis discharged at the scheme: the law of acceptance of the prover's code at the
+generated verifier and prover, at the sizes of the law of soundness; the
 generated prover, the prover in hand around the program of the speaking group that projection
 gives, with the calling convention of the games; one bound of that program at the wire at names,
 that it passes the hearing at leaf payloads with no error and gives first the view of the
