@@ -102,11 +102,15 @@ def oneSlot {carrier : Carriers} (byte : Nat) : Val carrier := .sequence #[.sequ
 
 example : W.apply chunked.key ⟨[], []⟩ [bytes [1, 7, 0]] = .ok (.bool true) := by kernel_rfl
 example : W.apply chunked.key ⟨[], []⟩ [bytes [1]] = .ok (.bool false) := by kernel_rfl
-example : W.apply concat.key ⟨[], []⟩ [bytes [1, 7], bytes [0]] = .ok (bytes [1, 7, 0]) := by
+-- The core's join and equality of bytes, which the code of the line calls.
+example : W.apply Core.bytesConcat.key ⟨[], []⟩ [bytes [1, 7], bytes [0]] =
+    .ok (bytes [1, 7, 0]) := by
   kernel_rfl
-example : W.apply same.key ⟨[], []⟩ [bytes [1, 7], bytes [1, 7]] = .ok (.bool true) := by
+example : W.apply Core.dataEq.key ⟨[], [fun _ => .bytes]⟩ [bytes [1, 7], bytes [1, 7]] =
+    .ok (.bool true) := by
   kernel_rfl
-example : W.apply same.key ⟨[], []⟩ [bytes [1, 7], bytes [7, 1]] = .ok (.bool false) := by
+example : W.apply Core.dataEq.key ⟨[], [fun _ => .bytes]⟩ [bytes [1, 7], bytes [7, 1]] =
+    .ok (.bool false) := by
   kernel_rfl
 -- The slot at the first position gives its byte and the next position; past the capacity
 -- the first case.

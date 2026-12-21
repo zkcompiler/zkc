@@ -27,7 +27,7 @@ open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp QuodSchemes
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness QuodSchemes.OpenedEntry.Prover
-open QuodSchemes.OpenedEntry.Soundness (L check_law)
+open QuodSchemes.OpenedEntry.Soundness (L)
 open QuodLibrary.Provider
 open QuodSchemesTests.OpenedEntry.Prover (honestRun)
 
@@ -128,7 +128,7 @@ theorem swapped_fails : ¬ ∀ (tagged : List UInt8 × El L.carrier .bool)
   intro bound
   have related : relates L scheme.relation scheme.naturals
       [encode L.carrier .bool true, encode L.carrier witnessType zeroVector] :=
-    relates_zeros check_law.zero
+    relates_zeros
   have run := swapped_said chooseByLength
   obtain ⟨result, path, transcript, said, reached, ⟨rest, given⟩, -⟩ :=
     ((bound ([], true) zeroVector related).chosen chooseByLength)

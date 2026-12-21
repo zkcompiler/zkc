@@ -11,10 +11,9 @@ import VCVio.EvalDist.ProbabilityBounds
 At the ideal game of the interaction at names, a payload stands behind the handle that the
 opening hears, and the decision reads it. The hearing there is closed (`ideal_hearing`): a
 payload of the kind's label, and then one block of three coins, two positions and the natural
-below the size (`idealHearing_blocks`). Where the interpretation applies the check's functions
-as their laws, the decision accepts exactly where the payload's answer at the sum of the two
-positions passes the check (`ideal_accepts_iff`), so a false claim only where that answer is
-the natural drawn (`ideal_accepts`).
+below the size (`idealHearing_blocks`). The decision accepts exactly where the payload's answer
+at the sum of the two positions passes the check (`ideal_accepts_iff`), so a false claim only
+where that answer is the natural drawn (`ideal_accepts`).
 
 So the record of soundness at the ideal interaction (`idealSound`) holds where the claim is
 valid or the path is a payload, two positions and a natural that is the answer at their sum: at
@@ -312,10 +311,10 @@ theorem idealAcceptance_hearing (profile : Nat) (tagged : List UInt8 × El I.car
   show ((namesOf I profile hearer decision [] .bool).hearing tagged.2).positioned [] = _
   rw [hearing_same, ideal_hearing]
 
-/-- **The ideal decision accepts exactly where the answer passes the check**, where the
-interpretation applies the check's functions as their laws: the payload's answer at the sum of
-the two positions is the natural drawn, or the claim is true and the answer is zero. -/
-theorem ideal_accepts_iff (laws : CheckLaw I) (profile : Nat)
+/-- **The ideal decision accepts exactly where the answer passes the check**: the payload's
+answer at the sum of the two positions is the natural drawn, or the claim is true and the answer
+is zero. -/
+theorem ideal_accepts_iff (profile : Nat)
     (tagged : List UInt8 × El I.carrier .bool) (held : Unit × Payload entriesLabel)
     (first second : Fin length) (drawn : Fin size) :
     ((idealNames I profile).acceptance.ideal (fun _ => Unit) read).accepts tagged
@@ -327,7 +326,7 @@ theorem ideal_accepts_iff (laws : CheckLaw I) (profile : Nat)
     ((fun _ => ()) <$> decidingOf I (meaning I decision []
       [.bool tagged.2, openedView first second drawn]))).run).run = some () ↔ _
   rw [deciding_same, openedView,
-    opening_deciding laws (show Bool from tagged.2) ⟨0⟩ first second drawn,
+    opening_deciding (show Bool from tagged.2) ⟨0⟩ first second drawn,
     decidingAt_queryNode (I := I) ⟨0⟩ (first + second)]
   simp [decideWith, OptionT.run_bind, Option.elimM, byPosition, reads]
   split
@@ -343,7 +342,7 @@ theorem passes_iff (answer : Nat) (drawn : Fin size) (claim : Bool) :
   simp [passes]
 
 /-- The ideal decision accepts a false claim only at a guess. -/
-theorem ideal_accepts (laws : CheckLaw I) (profile : Nat)
+theorem ideal_accepts (profile : Nat)
     (tagged : List UInt8 × El I.carrier .bool) (held : Unit × Payload entriesLabel)
     (first second : Fin length) (drawn : Fin size)
     (accepted : ((idealNames I profile).acceptance.ideal (fun _ => Unit) read).accepts tagged
@@ -351,7 +350,7 @@ theorem ideal_accepts (laws : CheckLaw I) (profile : Nat)
     tagged.2 = true ∨ answerNat (read entriesLabel held.2 (positionAt (first + second))) =
       drawn.val := by
   rcases (passes_iff _ _ _).mp
-    ((ideal_accepts_iff read laws profile tagged held first second drawn).mp accepted) with
+    ((ideal_accepts_iff read profile tagged held first second drawn).mp accepted) with
     guessed | ⟨claimed, _⟩
   · exact .inr guessed
   · exact .inl claimed
@@ -454,12 +453,11 @@ theorem guessed_at {tagged : List UInt8 × El I.carrier .bool}
       eq_of_heq (Path.Step.coin.inj onDrawn).2]
     exact answered
 
-/-- **The record of soundness at the ideal interaction**, where the interpretation applies the
-check's functions as their laws: a false claim becomes accepted only where the natural drawn is
-the payload's answer at the sum of the positions, which a uniform natural below the size drawn
-after the payload and the positions is with at most one in the size. -/
-noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (laws : CheckLaw I)
-    (profile : Nat) :
+/-- **The record of soundness at the ideal interaction**: a false claim becomes accepted only
+where the natural drawn is the payload's answer at the sum of the positions, which a uniform
+natural below the size drawn after the payload and the positions is with at most one in the
+size. -/
+noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (profile : Nat) :
     RoundByRound ((idealNames I profile).acceptance.ideal (fun _ => Unit) read)
       (fun tagged (_ : Unit) =>
         QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType tagged)
@@ -472,11 +470,11 @@ noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (laws : 
   finish tagged path transcript _ _ found accepted _ := ⟨(), rfl, by
     rw [idealAcceptance_hearing] at found
     obtain ⟨held, first, second, drawn, rfl, rfl⟩ := idealHearing_done found
-    rcases ideal_accepts read laws profile tagged held first second drawn accepted with
+    rcases ideal_accepts read profile tagged held first second drawn accepted with
       true | answered
     · obtain ⟨tag, stated⟩ := tagged
       cases true
-      exact .inl (valid_true laws.zero tag)
+      exact .inl (valid_true tag)
     · exact .inr ⟨held, first, second, drawn, rfl, answered⟩⟩
   bound tagged path hearing found atCoin := by
     rw [idealAcceptance_hearing] at found
@@ -523,18 +521,17 @@ theorem idealNames_blocks {Payload : OracleLabel → Type}
   rw [idealNames_hearing]
   exact idealHearing_blocks
 
-/-- **The evidence of the scheme at the ideal game**, at any read of payloads and any drawing,
-where the interpretation applies the check's functions as their laws: no player that asks a
-number of cells wins with more than that number and one, times the ratio of the drawing and one
-in the size. -/
+/-- **The evidence of the scheme at the ideal game**, at any read of payloads and any drawing: no
+player that asks a number of cells wins with more than that number and one, times the ratio of
+the drawing and one in the size. -/
 noncomputable def evidence [∀ type, SampleableType (CoinOf I type)] {Payload : OracleLabel → Type}
     [∀ label, DecidableEq (Payload label)] [DecidableEq (El I.carrier .bool)]
     (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
-    (laws : CheckLaw I) (profile : Nat) (Com : OracleLabel → Type)
+    (profile : Nat) (Com : OracleLabel → Type)
     [∀ label, DecidableEq (Com label)] (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I)) :
     Route ((idealNames I profile).idealGame Com read drawing
       (taggedValid I relationR [] .bool witnessType)) [] :=
-  RoundByRound.idealRoute (idealSound read laws profile) Com drawing 1
+  RoundByRound.idealRoute (idealSound read profile) Com drawing 1
     (idealNames_blocks read Com profile) (1 / (size : ENNReal)) fun _ _ => le_rfl
 
 /-- The error of the evidence at a budget: the cells asked and one block, at the ratio of the
@@ -542,10 +539,10 @@ drawing and one in the size. -/
 theorem evidence_error [∀ type, SampleableType (CoinOf I type)] {Payload : OracleLabel → Type}
     [∀ label, DecidableEq (Payload label)] [DecidableEq (El I.carrier .bool)]
     (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
-    (laws : CheckLaw I) (profile : Nat) (Com : OracleLabel → Type)
+    (profile : Nat) (Com : OracleLabel → Type)
     [∀ label, DecidableEq (Com label)] (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
     (budget : Budget) :
-    (evidence read laws profile Com drawing).error budget [] =
+    (evidence read profile Com drawing).error budget [] =
       ((budget cells + 1 : Nat) : ENNReal) * (drawing.ratio * (1 / (size : ENNReal))) :=
   rfl
 

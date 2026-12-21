@@ -212,18 +212,12 @@ theorem lineFunctions_of_supplied (library : Library v)
     (valid : Ownership.valid v library.declarations = true)
     (supplied : entry library.carrier width capacity ∈ library.units) :
     LineFunctions library.interpretation width capacity where
-  same left right := by
-    exact (library.apply_of_valid valid supplied (key := same.key) (found := ⟨same,
-      (entry library.carrier width capacity).functions.1⟩) rfl (by decide) _ _).trans rfl
-  concat left right := by
-    exact (library.apply_of_valid valid supplied (key := concat.key) (found := ⟨concat,
-      (entry library.carrier width capacity).functions.2.2.1⟩) rfl (by decide) _ _).trans rfl
   chunked bytes := by
     exact (library.apply_of_valid valid supplied (key := chunked.key) (found := ⟨chunked,
-      (entry library.carrier width capacity).functions.2.2.2.1⟩) rfl (by decide) _ _).trans rfl
+      (entry library.carrier width capacity).functions.2.1⟩) rfl (by decide) _ _).trans rfl
   slot seed index := by
     refine (library.apply_of_valid valid supplied (key := slot.key) (found := ⟨slot,
-      (entry library.carrier width capacity).functions.2.1⟩) rfl (by decide) _ _).trans ?_
+      (entry library.carrier width capacity).functions.1⟩) rfl (by decide) _ _).trans ?_
     unfold FunctionMeaning.call
     split
     · rename_i fits

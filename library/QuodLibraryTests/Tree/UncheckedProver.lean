@@ -55,16 +55,15 @@ def unserved : KindDecl where
   payload := .bytes
   index := .bytes
   answer := .bool
-  read := QuodLibrary.Transport.same.key
-  readArgs := ⟨[], []⟩
+  read := Core.dataEq.key
+  readArgs := ⟨[], [.bytes]⟩
 
 /-- The label of the second kind. -/
 def unservedLabel : OracleLabel := ⟨unserved.key, [], []⟩
 
 /-- The vocabulary: the line's and the tree's, with the two kinds. -/
 def joint : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-    QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [single, unserved]⟩
 
 /-- The unit that declares the kind of vectors. -/
@@ -74,7 +73,7 @@ def singleUnit : UnitSpec (fun _ => Unit) where
 
 /-- The unit that declares the second kind. -/
 def unservedUnit : UnitSpec (fun _ => Unit) where
-  declarations := ⟨⟨key% "unserved", 1⟩, ⟨[], [QuodLibrary.Transport.same], [], [unserved]⟩,
+  declarations := ⟨⟨key% "unserved", 1⟩, ⟨[], [], [], [unserved]⟩,
     ⟨[], [], [], [unserved]⟩⟩
   functions := ()
 
@@ -129,11 +128,9 @@ attribute [local instance] coins
 
 theorem valid : table.assembly.valid = true := by decide +kernel
 
-/-- The tree's unit is installed with its functions at their meanings. -/
+/-- The tree's unit is installed. -/
 theorem installed : TreeInstallation L 1 :=
-  TreeInstallation.ofLibrary library (by decide +kernel)
-    (List.Mem.tail _ (List.Mem.head _))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-! ## The stage -/
 

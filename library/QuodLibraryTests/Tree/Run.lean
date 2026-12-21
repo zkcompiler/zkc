@@ -27,9 +27,8 @@ reads them from the leaf up.
 The law of the check (`pathCheck_meaning`) is instantiated at the library of the unit alone
 (`installed`), and its two sides, run against the fixed function, give the same verdict after
 the same queries; the control: the law's side with the siblings not reversed disagrees with the
-code. The control of the installation: a library whose test of a position below two to a depth
-says yes at every position is valid, answers its other functions as the unit does, and is no
-installation (`loose_uninstalled`). -/
+code. The control of the installation: the library is no installation of the unit at digests
+of two bytes, whose operations its vocabulary does not declare (`wider_uninstalled`). -/
 
 namespace QuodLibraryTests.Tree.Run
 
@@ -177,8 +176,7 @@ theorem nodeAdmitted : admits (QuodLibrary.Tree.vocabulary 1) (nodeHash 1) [] []
 
 /-- The library of the unit alone is an installation of the unit. -/
 theorem installed : TreeInstallation N 1 :=
-  TreeInstallation.ofLibrary narrow (by decide +kernel) (List.mem_singleton_self _)
-    (by decide +kernel) leafAdmitted nodeAdmitted
+  ⟨by decide +kernel, leafAdmitted, nodeAdmitted⟩
 
 -- The instance of the law: at the library of the unit alone, the check's meaning at an opening
 -- of position two is what the law says.
@@ -189,43 +187,12 @@ example : meaning N (pathCheckAt 0 1 .bool) [2]
       (digestOf (rootOf 2 true siblings)) :=
   pathCheck_meaning installed 0 .bool true 2 (siblings.map digestOf) _
 
-/-! ## The control of the installation: a library that tests positions otherwise -/
+/-! ## The control of the installation: a width that the vocabulary does not declare -/
 
-/-- The unit with its test of a position below two to a depth answering yes at every
-position. -/
-def looseEntry : UnitSpec narrow.carrier :=
-  { entry narrow.carrier 1 with
-    functions := ((entry narrow.carrier 1).functions.1, (entry narrow.carrier 1).functions.2.1,
-      (.total fun _ _ => true : FunctionMeaning narrow.carrier inside),
-      (entry narrow.carrier 1).functions.2.2.2) }
-
-/-- The library of that unit alone. -/
-def loose : Library (QuodLibrary.Tree.vocabulary 1) where
-  checked := by decide +kernel
-  carrier := narrow.carrier
-  inhabited := narrow.inhabited
-  units := [looseEntry]
-  equal := narrow.equal
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.empty rfl
-  supplied := rfl
-
--- It is a valid library of the unit's vocabulary, and its other functions answer as the unit's.
-example : Ownership.valid (QuodLibrary.Tree.vocabulary 1) loose.declarations = true := by
-  decide +kernel
-example : loose.interpretation.apply bit.key ⟨[], []⟩ [.nat 5, .nat 1] = .ok (.bool false) := by
-  kernel_rfl
-
--- The unit's test says that position four is not below two to the depth two.
-example : N.apply inside.key ⟨[], []⟩ [.nat 4, .nat 2] = .ok (.bool false) := by kernel_rfl
-
-/-- **The control**: the library that says yes at every position is no installation of the unit,
-by the law of the test alone. -/
-theorem loose_uninstalled : ¬ TreeInstallation loose.interpretation 1 := fun installation => by
-  have law := installation.inside 4 2
-  have ran : loose.interpretation.apply inside.key ⟨[], []⟩ [.nat 4, .nat 2] =
-      .ok (.bool true) := by kernel_rfl
-  exact absurd (Val.bool.inj (Except.ok.inj (law.symm.trans ran))) (by decide)
+/-- **The control**: the library of the unit at digests of one byte is no installation of the
+unit at digests of two, whose operations its vocabulary does not declare. -/
+theorem wider_uninstalled : ¬ TreeInstallation N 2 := fun installation =>
+  absurd installation.holds (by decide +kernel)
 
 /-- What the law says the check gives (`pathTheory`), run against the same fixed function. -/
 def law (depth position : Nat) (leaf : Bool) (siblings : List (Fin 256)) (root : Fin 256) :

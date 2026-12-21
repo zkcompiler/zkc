@@ -27,7 +27,7 @@ open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
 open QuodLibrary.Provider
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
 open QuodSchemes.OpenedEntry.Relation QuodSchemes.OpenedEntry.Knowledge
-open QuodSchemes.OpenedEntry.Soundness (L check_law coins)
+open QuodSchemes.OpenedEntry.Soundness (L coins)
 
 attribute [local instance] coins
 
@@ -87,7 +87,7 @@ theorem lastFive_accepted (first second : Fin length) (drawn : Fin size) :
     ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
         ([], true) (openedView first second drawn, [⟨entriesLabel, ((), leavesOf lastFive)⟩])
         () ↔ (first + second).val ≠ 3 ∨ drawn.val = 5 := by
-  refine (ideal_accepts_iff (treeProvider L 0 1).read check_law 0 ([], true)
+  refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], true)
     ((), leavesOf lastFive) first second drawn).trans ?_
   rw [leaves_answer, passes_iff]
   unfold lastFive
@@ -97,7 +97,7 @@ theorem lastFive_accepted (first second : Fin length) (drawn : Fin size) :
 theorem lastFive_unrelated :
     ¬ related (([], true) : List UInt8 × El L.carrier .bool)
       (vectorOf (treeProvider L 0 1).read (leavesOf lastFive)) :=
-  not_relates_of_entry check_law.zero true _ ⟨3, by decide⟩ (by
+  not_relates_of_entry true _ ⟨3, by decide⟩ (by
     rw [vectorOf_leaves]
     decide)
 
@@ -179,7 +179,7 @@ theorem lastFive_attains :
 /-- **The control of the relation**: the vector of zeros with the true claim is in it. -/
 example : related (([], true) : List UInt8 × El L.carrier .bool)
     (vectorOf (treeProvider L 0 1).read (leavesOf fun _ => 0)) :=
-  (relates_iff check_law.zero true _).mpr ⟨rfl, fun place => vectorOf_leaves _ place⟩
+  (relates_iff true _).mpr ⟨rfl, fun place => vectorOf_leaves _ place⟩
 
 /-- **The control of the old relation**: zero, zero, zero and five has an entry zero, so under the
 relation that some entry is zero it would be in it with the true claim, and its acceptance no
@@ -201,7 +201,7 @@ times one in the size, is below the bound of knowledge there (`knows_at_table`),
 times the error of a block, three in four and one in a thousand and twenty-four, both at the
 ratio of a block of three slots. -/
 example (budget : Budget) :
-    (evidence (treeProvider L 0 1).read check_law 0 (fun _ => Digest 1)
+    (evidence (treeProvider L 0 1).read 0 (fun _ => Digest 1)
         (lineSlots table _ (slotsWithin table))).error budget [] <
       ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
   rw [evidence_error,

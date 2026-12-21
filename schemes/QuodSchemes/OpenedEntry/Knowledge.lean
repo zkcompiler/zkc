@@ -278,12 +278,11 @@ theorem known_full {tagged : List UInt8 × El I.carrier .bool}
       eq_of_heq (Path.Step.coin.inj onDrawn).2]
     exact ⟨rfl, passed⟩
 
-/-- **The record of knowledge at the ideal interaction**, where the interpretation applies the
-check's functions as their laws: an accepted transcript has its answer passing the check, and a
+/-- **The record of knowledge at the ideal interaction**: an accepted transcript has its answer
+passing the check, and a
 path off the relation reaches it from the start of the block with at most the error of a block,
 and from the last coin with at most one in the size. -/
-noncomputable def idealKnows [∀ type, SampleableType (CoinOf I type)] (laws : CheckLaw I)
-    (profile : Nat) :
+noncomputable def idealKnows [∀ type, SampleableType (CoinOf I type)] (profile : Nat) :
     RoundByRound ((idealNames I profile).acceptance.ideal (fun _ => Unit) read)
       (related (I := I)) (fun _ (_ : Unit) => True) (reading read)
       (fun _ _ => knowledgeError) where
@@ -296,7 +295,7 @@ noncomputable def idealKnows [∀ type, SampleableType (CoinOf I type)] (laws : 
     obtain ⟨held, first, second, drawn, rfl, rfl⟩ := idealHearing_done found
     exact ⟨vectorOf read held.2, by simp [reading, firstVector, fullPath],
       .inr (.inr ⟨held, first, second, drawn, rfl, rfl,
-        (ideal_accepts_iff read laws profile tagged held first second drawn).mp accepted⟩)⟩
+        (ideal_accepts_iff read profile tagged held first second drawn).mp accepted⟩)⟩
   bound tagged path hearing found atCoin := by
     rw [idealAcceptance_hearing] at found
     have fresh : ∀ (segment : Path (Heard (List UInt8) OracleLabel
@@ -309,7 +308,7 @@ noncomputable def idealKnows [∀ type, SampleableType (CoinOf I type)] (laws : 
     have offRelation : ∀ held : Unit × Payload entriesLabel,
         ¬ related tagged (vectorOf read held.2) →
           ¬ (tagged.2 = true ∧ ∀ place, entryOf (vectorOf read held.2) place = 0) :=
-      fun _ unrelated all => unrelated ((relates_iff laws.zero _ _).mpr all)
+      fun _ unrelated all => unrelated ((relates_iff _ _).mpr all)
     obtain ⟨held, ⟨rfl, rfl⟩ | ⟨first, rfl, rfl⟩ | ⟨first, second, rfl, rfl⟩⟩ :=
       idealHearing_atCoin found atCoin
     · rw [positionHearing_block]
@@ -358,14 +357,13 @@ noncomputable def knowledgeGame [∀ type, SampleableType (CoinOf I type)] (prof
   ((idealNames I profile).acceptance.ideal Com read).stateRestoration drawing (related (I := I))
     (fun _ (_ : Unit) => True) ((reading read).comap Heard.unsalted).extract
 
-/-- **The bound of knowledge at the ideal game**, where the interpretation applies the check's
-functions as their laws: no player that asks a number of cells wins with more than that number
-and one, times the ratio of the drawing and the error of a block. -/
-theorem knows_bounded [∀ type, SampleableType (CoinOf I type)] (laws : CheckLaw I)
+/-- **The bound of knowledge at the ideal game**: no player that asks a number of cells wins
+with more than that number and one, times the ratio of the drawing and the error of a block. -/
+theorem knows_bounded [∀ type, SampleableType (CoinOf I type)]
     (profile : Nat) (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I)) :
     (knowledgeGame read Com profile drawing).bounded fun budget =>
       ((budget cells + 1 : Nat) : ENNReal) * (drawing.ratio * knowledgeError) :=
-  RoundByRound.stateRestoration ((idealKnows read laws profile).salted Com) drawing 1
+  RoundByRound.stateRestoration ((idealKnows read profile).salted Com) drawing 1
     (idealNames_blocks read Com profile) knowledgeError fun _ _ => le_rfl
 
 end
@@ -374,7 +372,7 @@ end
 
 @[expose] public section
 
-open QuodSchemes.OpenedEntry.Soundness (L check_law blockRatio coins claimEquality)
+open QuodSchemes.OpenedEntry.Soundness (L blockRatio coins claimEquality)
 
 attribute [local instance] coins claimEquality
 
@@ -385,7 +383,7 @@ theorem knows_at_table :
     (knowledgeGame (treeProvider L 0 1).read (fun _ => Digest 1) 0
       (lineSlots table _ (slotsWithin table))).bounded fun budget =>
         ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
-  have bound := knows_bounded (treeProvider L 0 1).read (fun _ => Digest 1) check_law 0
+  have bound := knows_bounded (treeProvider L 0 1).read (fun _ => Digest 1) 0
     (lineSlots table _ (slotsWithin table))
   rwa [show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio] at bound
 

@@ -148,6 +148,12 @@ variable (environment : Environment I) (naturals indices : List Nat) (com : Ty)
 
 include evaluated
 
+/-- The type of a commitment or none, at every static environment. -/
+theorem commitmentSlot_eval (naturals : List Nat) (families : List (List Nat → GroundTy))
+    (indices : List Nat) :
+    (commitmentSlot com).eval naturals families indices = optionOf comG := by
+  simp only [commitmentSlot, Ty.eval, Ty.evalAll, Core.unit, evaluated, optionOf]
+
 omit evaluated in
 /-- **What a receipt gives of the commitment heard**, at a typed state: the state after the
 receipt and the handle that the count names, or a rejection at a count past the bound. -/
@@ -175,8 +181,9 @@ theorem receiveCode_run (opening : Ty) (kind : KindDecl)
   rw [pure_bind, Code.run_compute]
   simp only [Expression.value, orEnd, pure_bind, ← encode_writeOption_some]
   rw [putCode_run environment naturals (commitmentSlot com) (.literal handles) handles
-    (fun _ => sized_literal _ _ _) indices (firstOf (restOf (itemsOf state)))
-    (natOf (firstOf (itemsOf state))) (writeOption (some heard))]
+    (commitmentSlot_eval com evaluated) (fun _ => sized_literal _ _ _) indices
+    (firstOf (restOf (itemsOf state))) (natOf (firstOf (itemsOf state)))
+    (writeOption (some heard))]
   by_cases below : natOf (firstOf (itemsOf state)) < handles
   · simp only [below, ↓reduceIte, Code.run_compute, Code.run_ret, Expression.value, projectAt,
       inScope, orEnd, pure_bind, List.getElem?_cons_zero, List.getElem?_cons_succ]

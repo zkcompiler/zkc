@@ -9,7 +9,7 @@ import DemonstrandumTests.Support.KernelRfl
 /-!
 The controls of the repeated round as a loop of calls of its round
 (`QuodSchemes.RepeatedRound.Loop`), at the size four, in the interpretation of the scheme's
-assembly, whose installation gives the law of the unit's equality of bytes.
+assembly.
 
 The kernel runs the protocol's verifier: at no round it is done at once with the empty sequence,
 whatever the claim, and at two rounds a path of two values and two coins ends with the sequence
@@ -54,10 +54,6 @@ abbrev L := model.interpretation
 /-- The coins are drawn by the uniform sampler of every coin type. -/
 instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
   sampling.uniform type
-
-/-- The law of the unit's equality of bytes at the scheme's assembly: the installation's. -/
-theorem same : SameBytes L :=
-  table_installed.installation.functions.same
 
 /-- The coin type of a challenge below the size four. -/
 abbrev four : CoinTypeOf vocabulary := challengeCoin 3
@@ -191,7 +187,7 @@ abbrev roundDecided (claim transcript : Val L.carrier) : Option (Val L.carrier) 
 theorem round_false (said drawn : Fin (challengeSize 3)) :
     roundDecided (.bool false) (.tuple [.nat said.val, .nat drawn.val]) =
       some (.bool (said == drawn)) :=
-  (congrArg (answeredBy L noAnswers) (round_decides same 3 false said drawn)).trans
+  (congrArg (answeredBy L noAnswers) (round_decides 3 false said drawn)).trans
     (answeredBy_pure _)
 
 /-- The decision of a round at the true claim: true, whatever its two values. -/
@@ -280,19 +276,19 @@ theorem none_false (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf 
 -- size four.
 theorem error_quarter (count : Nat) (claim : Val L.carrier)
     (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf L)) :
-    (repeatedEvidence noAnswers count 3 same).error claim path ≤ 1 / 4 :=
-  (repeatedEvidence_error_le noAnswers count 3 same claim path).trans_eq (by
+    (repeatedEvidence noAnswers count 3).error claim path ≤ 1 / 4 :=
+  (repeatedEvidence_error_le noAnswers count 3 claim path).trans_eq (by
     rw [challengeSize_eq]; norm_num)
 
 example (claim : Val L.carrier) (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf L)) :
-    (repeatedEvidence noAnswers 1 3 same).error claim path ≤ 1 / 4 ∧
-      (repeatedEvidence noAnswers 2 3 same).error claim path ≤ 1 / 4 :=
+    (repeatedEvidence noAnswers 1 3).error claim path ≤ 1 / 4 ∧
+      (repeatedEvidence noAnswers 2 3).error claim path ≤ 1 / 4 :=
   ⟨error_quarter 1 claim path, error_quarter 2 claim path⟩
 
 -- At no round the error is none: the protocol hears nothing, and what follows the rounds has no
 -- error.
 example (claim : Val L.carrier) (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf L)) :
-    (repeatedEvidence noAnswers 0 3 same).error claim path = 0 :=
+    (repeatedEvidence noAnswers 0 3).error claim path = 0 :=
   rfl
 
 /-- **Control of the relation**: the false claim is related to no value, so completeness bounds

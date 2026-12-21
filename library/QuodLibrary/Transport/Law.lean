@@ -6,6 +6,7 @@ public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.World.Simulates
 public import Demonstrandum.Bridge.World.Units
 public import Demonstrandum.Statement.Games
+import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
@@ -28,7 +29,9 @@ What the law rests on is what an installation of the unit gives (`LineInstallati
 vocabulary of the unit holds in the interpretation's, the hash is admitted, and the unit's
 functions have their meanings (`LineFunctions`, from the law of a unit's functions in a valid
 library). It is proved once for the library's own table in `QuodLibrary.Transport.Line`, where
-the world's answer to a cell is added.
+the world's answer to a cell is added. The core's join of two byte strings and its equality of
+data at bytes are what they say at every interpretation (`Interpretation.apply_bytesConcat`,
+`Interpretation.apply_dataEq_bytes`), so an installation gives nothing of them.
 
 The wrapper's equation (`lineInstance_process`) is an equation of processes with no hypothesis
 on the hearing program or the decision: the run of the wrapper is the guard, the line of the
@@ -53,10 +56,6 @@ variable {v : Vocabulary} (I : Interpretation v)
 
 /-- The functions of the unit as an interpretation applies them. -/
 structure LineFunctions (width capacity : Nat) : Prop where
-  same : ∀ left right : ByteArray, I.apply same.key ⟨[], []⟩ [.bytes left, .bytes right] =
-    .ok (.bool (decide (left.data.toList = right.data.toList)))
-  concat : ∀ left right : ByteArray, I.apply concat.key ⟨[], []⟩ [.bytes left, .bytes right] =
-    .ok (.bytes ⟨(left.data.toList ++ right.data.toList).toArray⟩)
   chunked : ∀ bytes : ByteArray, I.apply chunked.key ⟨[], []⟩ [.bytes bytes] =
     .ok (.bool (isChunked bytes.data.toList))
   slot : ∀ (seed : El I.carrier ((seedOf (.parameter 0) (.parameter 1)).eval
@@ -351,7 +350,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
           evalBody_mk, evalStatements_cons, evalStatement_compute, evalStatement_branch,
           evalExpression, orEnd, inScope, valuesAt, sized_profile, Bytes.ok_bind,
           List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, pure_bind, noStatics,
-          install.functions.same, nilMapM, apply_formatWrite_bytes, install.functions.concat,
+          I.apply_dataEq_bytes, nilMapM, apply_formatWrite_bytes, I.apply_bytesConcat,
           Except.map, Functor.map]
         cases left with
         | nil =>
@@ -647,8 +646,8 @@ theorem lineSimulates (install : LineInstallation I width capacity) {profile : N
 variable (I) in
 /-- The statements of the frames of the naturals at the positions from `start` on append the
 frames of those naturals' bytes to the bytes before them. -/
-private theorem frameStatements_append (install : LineInstallation I width capacity)
-    (environment : Environment I) (profile : Nat) (naturals : List Nat) :
+private theorem frameStatements_append (environment : Environment I) (profile : Nat)
+    (naturals : List Nat) :
     ∀ (count start : Nat), start + count ≤ naturals.length →
       ∀ (before : List UInt8) (values : List (Val I.carrier)),
         evalStatements I environment naturals
@@ -679,7 +678,7 @@ private theorem frameStatements_append (install : LineInstallation I width capac
       List.map_nil, Functor.map, Except.map, pure_bind, exceptPure, noStatics]
     rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family naturals environment.families []
         .nat]⟩ [Val.nat naturals[start]] = _ from written]
-    simp only [pure_bind, apply_formatWrite_bytes, install.functions.concat]
+    simp only [pure_bind, apply_formatWrite_bytes, I.apply_bytesConcat]
     rw [ih (start + 1) (by omega)]
     have natural : writeValue I.formats profile (Ty.family naturals environment.families [] .nat [])
         naturals[start] = Bytes.writeNatural naturals[start] := rfl
@@ -700,7 +699,7 @@ theorem naturalsCode_meaning (install : LineInstallation I width capacity)
   simp only [naturalsCode, install.holds, evalBody_mk, evalStatements_cons,
     evalStatement_compute, evalExpression, orEnd, pure_bind, List.reverse_nil]
   have empty : ByteArray.empty = ⟨([] : List UInt8).toArray⟩ := rfl
-  rw [empty, List.range_eq_range', frameStatements_append I install _ profile naturals
+  rw [empty, List.range_eq_range', frameStatements_append I _ profile naturals
     naturals.length 0 (by omega)]
   simp [naturalFrames]
 
@@ -776,7 +775,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     rw [show I.apply Core.formatWrite.key ⟨[profile], [Ty.family [] [Ty.family naturals [] []
         claimType, Ty.family naturals [] [] transcriptType, Ty.family naturals [] [] outputType]
         [] claim]⟩ [encode I.carrier (Ty.eval naturals [] [] claimType) stated] = _ from writeClaim]
-    simp only [pure_bind, apply_formatWrite_bytes, install.functions.concat]
+    simp only [pure_bind, apply_formatWrite_bytes, I.apply_bytesConcat]
     have handlerIs : packageMeaning I
         (ResolvedPackage.mk (linePackage width capacity) 0 [] [] [] []) ([] ++ [profile]) [] =
           .ok handler := by
@@ -808,7 +807,7 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     refine bind_congr (m := OracleComp (signature I)) fun result => ?_
     obtain ⟨transcript, state⟩ := result
     simp only [Prod.map, id, packageState, List.getElem?_cons_zero, List.getElem?_cons_succ,
-      pure_bind, install.functions.same, evalStatement_branch, branchMeaning, readerEnd]
+      pure_bind, I.apply_dataEq_bytes, evalStatement_branch, branchMeaning, readerEnd]
     have emptyData : ByteArray.empty.data.toList = [] := rfl
     by_cases left : state.rest = []
     · simp only [left, emptyData, decide_true, ↓reduceIte, evalArm_succ, evalArm_zero, evalBody_mk,

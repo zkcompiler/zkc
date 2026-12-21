@@ -114,15 +114,11 @@ example : (scheme 2 16).admitted vocabulary assembly.deployments = false ∧
 
 /-! ## Controls of the record -/
 
-/-- The law of the unit's equality of bytes at the scheme's assembly: the installation's. -/
-theorem same : SameBytes L :=
-  table_installed.installation.functions.same
-
 /-- A false claim is made true by a round exactly where the value said is the coin drawn. -/
 theorem false_accepted (top : Nat) (said drawn : Fin (challengeSize top)) :
     answeredBy L noAnswers (linkedDecision L roundLinked [top] (.bool false)
       (.tuple [.nat said.val, .nat drawn.val])) = some (.bool (said == drawn)) := by
-  rw [round_decides same, answeredBy_pure, Bool.false_or]
+  rw [round_decides, answeredBy_pure, Bool.false_or]
 
 /-- At the value `0` said, the false claim is made true where the coin is `0`. -/
 theorem accepted_iff (top : Nat) (drawn : CoinOf L (challengeCoin top)) :

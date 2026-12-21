@@ -18,9 +18,7 @@ functions is code, and a unit declares no function that the core has.
 Owed, each with its first use: the decoders of the basic coin types, a difference and a
 division of naturals, the right half of a sum of positions, positions from bits and from
 digits, a sequence split, joined, reversed and of its own positions, and the functions of
-bytes (a sequence of bytes as one, bytes of a length, their length). Two functions that meet
-the criterion are declared by units and are owed here with the code that calls them: the
-conjunction of two Booleans and two sequences of bytes as one.
+bytes (a sequence of bytes as one, bytes of a length, their length).
 -/
 
 namespace Quod.Datum.Core
@@ -199,8 +197,15 @@ def dataEq : FunctionDecl := ⟨key% "data.eq", ⟨0, [⟨0, .data⟩]⟩, [T, T
 /-- Whether one of two Booleans holds. -/
 def boolOr : FunctionDecl := ⟨key% "bool.or", ⟨0, []⟩, [.bool, .bool], .bool, false, false⟩
 
+/-- Whether both of two Booleans hold. -/
+def boolAnd : FunctionDecl := ⟨key% "bool.and", ⟨0, []⟩, [.bool, .bool], .bool, false, false⟩
+
 /-- Whether a Boolean does not hold. -/
 def boolNot : FunctionDecl := ⟨key% "bool.not", ⟨0, []⟩, [.bool], .bool, false, false⟩
+
+/-- Two byte strings as one: the bytes of the first, then the bytes of the second. -/
+def bytesConcat : FunctionDecl :=
+  ⟨key% "bytes.concat", ⟨0, []⟩, [.bytes, .bytes], .bytes, false, false⟩
 
 /-- The sum of two naturals. A natural of the run is added by this function; a size is added in
 a natural expression. -/
@@ -280,10 +285,10 @@ of keys, as every vocabulary's is; a key is the number of its name's bytes, so a
 comes first. -/
 def vocabulary : Vocabulary where
   types := []
-  functions := [natLt, boolOr, dataEq, natAdd, natMul, boolNot, boundedIs, boundedOf,
-    boundedAdd, coinDecode, formatRead, boundedBits, boundedLeft, boundedPair, formatWrite,
-    sequenceGet, boundedSplit, sequenceItem, boundedNatural, boundedReverse, sequenceAppend,
-    sequenceChunks, sequenceUpdate]
+  functions := [natLt, boolOr, dataEq, natAdd, natMul, boolAnd, boolNot, boundedIs, boundedOf,
+    boundedAdd, coinDecode, formatRead, boundedBits, boundedLeft, boundedPair, bytesConcat,
+    formatWrite, sequenceGet, boundedSplit, sequenceItem, boundedNatural, boundedReverse,
+    sequenceAppend, sequenceChunks, sequenceUpdate]
   operations := [coin, send, sample, sendTo, getCoin, receive, receiveFrom]
   kinds := []
 

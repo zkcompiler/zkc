@@ -17,7 +17,7 @@ namespace QuodSchemes.EqualRatio
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Hash (challenge Asked)
-open QuodLibrary.Arithmetic (carrier times same)
+open QuodLibrary.Arithmetic (carrier times)
 
 @[expose] public section
 
@@ -33,7 +33,7 @@ theorem projection (g h u v a b : F) :
 theorem relates_iff (g h u v x : F) :
     relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x] ↔ u = x * g ∧ v = x * h := by
   rw [relates, meaning_relation, OracleComp.pure_inj]
-  simp only [relatedBy, same, times, Val.bool.injEq, Bool.and_eq_true]
+  simp only [relatedBy, times, Val.bool.injEq, Bool.and_eq_true]
   exact ⟨fun ⟨first, second⟩ => ⟨of_decide_eq_true first, of_decide_eq_true second⟩,
     fun ⟨first, second⟩ => ⟨decide_eq_true first, decide_eq_true second⟩⟩
 

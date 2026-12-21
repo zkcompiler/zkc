@@ -4,6 +4,7 @@ public import Demonstrandum.Source.Compose
 public import Demonstrandum.Bridge.Line.Transport
 public import QuodSchemes.RepeatedRound.Datum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
+import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
@@ -22,16 +23,16 @@ value (`challengeSize`). One round, as what the scheme exports, is an interactio
 its description: its hearing is the run of its public verifier, a said value and then a drawn
 value (`round_hearing`). Its decision is its check (`round_decision`): where the claim is true
 the output claim is true, and where it is false the check compares the bytes of the two values
-by the unit's equality of bytes, so where the interpretation applies that equality as its law
-(`SameBytes`), the output claim is that the claim holds or the two values are the same
-(`round_decides`, from the injectivity of the format of a natural); at a claim that is no Boolean
-it gives nothing. Its record is at the relation that the claim is true, in and out, with the
-error one in the size at its one block: a false claim becomes true only where the value said is
-the coin drawn after it (`roundSound`), and the round exports it (`roundEvidence`).
+by the core's equality of data at bytes, so the output claim is that the claim holds or the two
+values are the same (`round_decides`, from the injectivity of the format of a natural); at a
+claim that is no Boolean it gives nothing. Its record is at the relation that the claim is true,
+in and out, with the error one in the size at its one block: a false claim becomes true only
+where the value said is the coin drawn after it (`roundSound`), and the round exports it
+(`roundEvidence`).
 
-Completeness of a round needs no law of the unit: at a true claim the check gives true before
-it compares anything (`round_decides_true`). Its relation is that the claim is true, of the
-prover's value (`holdsWith`).
+Completeness of a round reads the check at a true claim, which gives true before it compares
+anything (`round_decides_true`). Its relation is that the claim is true, of the prover's value
+(`holdsWith`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Protocol
@@ -383,12 +384,6 @@ theorem block_drawn [∀ type, SampleableType (CoinOf I type)] {Message : Type} 
 
 /-! ## The decision of a round -/
 
-/-- The law of the unit's equality of bytes as an interpretation applies it: the field `same`
-of `QuodLibrary.Transport.LineFunctions`, which an installation of the unit gives. -/
-def SameBytes (I : Interpretation vocabulary) : Prop :=
-  ∀ left right : ByteArray, I.apply QuodLibrary.Transport.same.key ⟨[], []⟩
-    [.bytes left, .bytes right] = .ok (.bool (decide (left.data.toList = right.data.toList)))
-
 /-- The bytes of a challenge in the core format: the bytes of its natural. -/
 theorem written_challenge (top : Nat) (value : Fin (challengeSize top)) :
     I.apply Core.formatWrite.key ⟨[0], [Ty.family [top] [] [] (challenge 0)]⟩ [.nat value.val] =
@@ -433,11 +428,10 @@ theorem passes_faults (top : Nat) {claim : Val I.carrier} (notBool : ∀ bit, cl
   | bool bit => exact absurd rfl (notBool bit)
   | _ => exact exit_bind _ _
 
-/-- **The check of a round** at a Boolean claim and two values below the size, where the
-interpretation applies the unit's equality of bytes as its law: that the claim holds or the two
-values are the same. The bytes of a natural below the size are those of the natural, and two
-naturals are written as the same bytes only where they are the same. -/
-theorem passes_meaning (same : SameBytes I) (top : Nat) (claim : Bool)
+/-- **The check of a round** at a Boolean claim and two values below the size: that the claim
+holds or the two values are the same. The bytes of a natural below the size are those of the
+natural, and two naturals are written as the same bytes only where they are the same. -/
+theorem passes_meaning (top : Nat) (claim : Bool)
     (said drawn : Fin (challengeSize top)) :
     meaning I (.mk passes 0 [] [] [] []) [top] [.bool claim, .nat said.val, .nat drawn.val] =
       pure (.bool (claim || said == drawn)) := by
@@ -460,7 +454,7 @@ theorem passes_meaning (same : SameBytes I) (top : Nat) (claim : Bool)
     rw [written_challenge top said, written_challenge top drawn]
     simp only [evalStatements_nil, inScope, orEnd, List.getElem?_cons_zero, Bool.false_or,
       pure_bind]
-    rw [same]
+    rw [Interpretation.apply_dataEq_bytes]
     simp only [bind_pure]
     have equal : decide (Bytes.writeNatural said.val = Bytes.writeNatural drawn.val) =
         (said == drawn) := by
@@ -472,7 +466,7 @@ theorem passes_meaning (same : SameBytes I) (top : Nat) (claim : Bool)
           equal (Fin.ext (Bytes.writeNatural_injective _ _ written))
     rw [equal]
 
-/-! ## What the check gives, with no law -/
+/-! ## What the check gives -/
 
 /-- The check of a round performs nothing: it ends with a value or with no value. -/
 theorem passes_orEnd (top : Nat) (claim said drawn : Val I.carrier) :
@@ -515,14 +509,13 @@ theorem passed_true (top : Nat) (said drawn : Val I.carrier) :
     passed top (.bool true) said drawn = some (.bool true) := by
   rw [passed, passes_true, answeredBy_pure]
 
-/-- At a Boolean claim and two values below the size, where the interpretation applies the
-unit's equality of bytes as its law, the check gives that the claim holds or the two values are
-the same. -/
-theorem passed_bool (same : SameBytes I) (top : Nat) (claim : Bool)
+/-- At a Boolean claim and two values below the size, the check gives that the claim holds or the
+two values are the same. -/
+theorem passed_bool (top : Nat) (claim : Bool)
     (said drawn : Fin (challengeSize top)) :
     passed (I := I) top (.bool claim) (.nat said.val) (.nat drawn.val) =
       some (.bool (claim || said == drawn)) := by
-  rw [passed, passes_meaning same, answeredBy_pure]
+  rw [passed, passes_meaning, answeredBy_pure]
 
 /-- At a claim that is no Boolean the check gives none. -/
 theorem passed_faults (top : Nat) {claim : Val I.carrier} (notBool : ∀ bit, claim ≠ .bool bit)
@@ -603,9 +596,8 @@ theorem roundThen_blocks {Message α : Type} (top : Nat) (read : Reader I Messag
     beta_reduce
     split <;> trivial
 
-/-- **What the run of a round's verifier hears at any claim**, with no law of the unit: the
-round, and then its transcript, the value of its check as its output claim, and the empty result
-of its role. -/
+/-- **What the run of a round's verifier hears at any claim**: the round, and then its
+transcript, the value of its check as its output claim, and the empty result of its role. -/
 theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
     (claim : Val I.carrier) :
     hearingOfBy I read (roundRun I top claim) = roundThen top read claim fun next transcript =>
@@ -619,8 +611,7 @@ theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
     rw [passes_heard]
     cases passed top claim (.nat said.val) (.nat drawn.val) <;> rfl
 
-/-- **The hearing of a round at any claim**, with no law of the unit: the round, and then its
-transcript. -/
+/-- **The hearing of a round at any claim**: the round, and then its transcript. -/
 theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Message)
     (claim : Val I.carrier) :
     publicHearing I read roundLinked [top] claim =
@@ -630,9 +621,8 @@ theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Messa
   rw [run, roundRun_heard, Hearing.map_eq_bind, roundThen_bind]
   rfl
 
-/-- **At a Boolean claim a round hears the closed form**, at any reader, where the
-interpretation applies the unit's equality of bytes as its law. -/
-theorem round_hearing {Message : Type} (same : SameBytes I) (top : Nat)
+/-- **At a Boolean claim a round hears the closed form**, at any reader. -/
+theorem round_hearing {Message : Type} (top : Nat)
     (read : Reader I Message) (claim : Bool) :
     publicHearing I read roundLinked [top] (.bool claim) = roundHearing top read := by
   rw [round_hearing_check]
@@ -642,7 +632,7 @@ theorem round_hearing {Message : Type} (same : SameBytes I) (top : Nat)
   | some said =>
     refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
     exact congrArg (Hearing.map _ <| hearingOfBy I read ·)
-      (passes_meaning same top claim said drawn)
+      (passes_meaning top claim said drawn)
 
 /-- **At a claim that is no Boolean a round hears a value and a coin and then rejects**: the
 check of its verifier faults. -/
@@ -682,14 +672,13 @@ theorem round_decision (top : Nat) (claim said drawn : Val I.carrier) :
     (pure (Val.tuple []) : Process I (Val I.carrier)) >>= fun _ => pure output) = _
   simp only [pure_bind, bind_pure]
 
-/-- **The decision of a round**: at a Boolean claim and two values below the size, where the
-interpretation applies the unit's equality of bytes as its law, the output claim that the claim
-holds or the values are the same. -/
-theorem round_decides (same : SameBytes I) (top : Nat) (claim : Bool)
+/-- **The decision of a round**: at a Boolean claim and two values below the size, the output
+claim that the claim holds or the values are the same. -/
+theorem round_decides (top : Nat) (claim : Bool)
     (said drawn : Fin (challengeSize top)) :
     linkedDecision I roundLinked [top] (.bool claim) (.tuple [.nat said.val, .nat drawn.val]) =
       pure (.bool (claim || said == drawn)) :=
-  (round_decision top _ _ _).trans (passes_meaning same top claim said drawn)
+  (round_decision top _ _ _).trans (passes_meaning top claim said drawn)
 
 /-- At a true claim, the decision of a round gives true, whatever its transcript's two values. -/
 theorem round_decides_true (top : Nat) (said drawn : Val I.carrier) :
@@ -716,17 +705,16 @@ theorem round_faults (answers : QueryImpl (Asks I) Id) (top : Nat) {claim : Val 
       none := by
   rw [round_decision, passes_faults top notBool, answeredBy_exit]
 
-/-- What a round gives at two values below the size, read as deciding, where the interpretation
-applies the unit's equality of bytes as its law: the claim is a Boolean, and the output is that it
-holds or the values are the same. -/
-theorem round_output (same : SameBytes I) (answers : QueryImpl (Asks I) Id) {top : Nat}
+/-- What a round gives at two values below the size, read as deciding: the claim is a Boolean,
+and the output is that it holds or the values are the same. -/
+theorem round_output (answers : QueryImpl (Asks I) Id) {top : Nat}
     {claim output : Val I.carrier} {said drawn : Fin (challengeSize top)}
     (gives : answeredBy I answers (linkedDecision I roundLinked [top] claim
       (.tuple [.nat said.val, .nat drawn.val])) = some output) :
     ∃ bit, claim = .bool bit ∧ output = .bool (bit || said == drawn) := by
   by_cases boolean : ∃ bit, claim = .bool bit
   · obtain ⟨bit, rfl⟩ := boolean
-    rw [round_decides same, answeredBy_pure] at gives
+    rw [round_decides, answeredBy_pure] at gives
     exact ⟨bit, rfl, (Option.some.inj gives).symm⟩
   · rw [round_faults answers top (fun bit equal => boolean ⟨bit, equal⟩)] at gives
     cases gives
@@ -737,20 +725,17 @@ theorem round_output (same : SameBytes I) (answers : QueryImpl (Asks I) Id) {top
 def roundInteraction (answers : QueryImpl (Asks I) Id) (top : Nat) :=
   Exported.interaction I (decode I.carrier) answers roundExport [top]
 
-/-- **The interaction of a round at any claim**, with no law of the unit, hears the round and
-then its transcript. -/
+/-- **The interaction of a round at any claim** hears the round and then its transcript. -/
 theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
     (claim : Val I.carrier) :
     (roundInteraction answers top).hearing claim =
       roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
   round_hearing_passed top (decode I.carrier) claim
 
-/-- The interaction of a round hears the closed form at a Boolean claim, where the
-interpretation applies the unit's equality of bytes as its law. -/
-theorem roundInteraction_hearing (same : SameBytes I) (answers : QueryImpl (Asks I) Id)
-    (top : Nat) (claim : Bool) :
+/-- The interaction of a round hears the closed form at a Boolean claim. -/
+theorem roundInteraction_hearing (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Bool) :
     (roundInteraction answers top).hearing (.bool claim) = roundHearing top (decode I.carrier) :=
-  round_hearing same top (decode I.carrier) claim
+  round_hearing top (decode I.carrier) claim
 
 /-- The interaction of a round hears a value and a coin and then rejects at a claim that is no
 Boolean. -/
@@ -761,7 +746,7 @@ theorem roundInteraction_refuses (answers : QueryImpl (Asks I) Id) (top : Nat)
 
 /-- **Where a round stands at a coin** it has heard one message that reads as a value below the
 size, and its block is one uniform coin below the size, whatever its claim. -/
-theorem roundInteraction_atCoin [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
+theorem roundInteraction_atCoin [∀ type, SampleableType (CoinOf I type)]
     (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Val I.carrier)
     {path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)}
     {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)}
@@ -774,7 +759,7 @@ theorem roundInteraction_atCoin [∀ type, SampleableType (CoinOf I type)] (same
           ($ᵗ (CoinOf I (challengeCoin top))) := by
   by_cases boolean : ∃ bit, claim = .bool bit
   · obtain ⟨bit, rfl⟩ := boolean
-    rw [roundInteraction_hearing same] at found
+    rw [roundInteraction_hearing] at found
     obtain ⟨message, said, rfl, reads, rfl⟩ := roundHearing_atCoin found coin
     rw [decode_bounded reads]
     exact ⟨said, _, rfl, block_drawn top said⟩
@@ -794,10 +779,9 @@ def guessed (top : Nat) (claim : Val I.carrier)
     (rest : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)),
     path = .heard (.nat said.val) :: .coin (challengeCoin top) said :: rest
 
-/-- **The record of a round**, where the interpretation applies the unit's equality of bytes as
-its law: a claim that is not true becomes true only where the value said is the coin drawn after
-it, which a uniform coin below the size is with one in the size. -/
-noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
+/-- **The record of a round**: a claim that is not true becomes true only where the value said is
+the coin drawn after it, which a uniform coin below the size is with one in the size. -/
+noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)]
     (answers : QueryImpl (Asks I) Id) (top : Nat) :
     RoundByRound (roundInteraction answers top) holdsTrue holdsTrue
       (Backward.unitTo (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
@@ -817,11 +801,11 @@ noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)] (same : 
       rw [roundInteraction_refuses answers top fun bit equal => boolean ⟨bit, equal⟩] at found
       exact (roundRefusal_done found).elim
     obtain ⟨bit, rfl⟩ := boolean
-    rw [roundInteraction_hearing same] at found
+    rw [roundInteraction_hearing] at found
     obtain ⟨message, said, drawn, rfl, reads, rfl⟩ := roundHearing_done found
     rw [decode_bounded reads]
-    obtain ⟨held, same', rfl⟩ := round_output same answers accepted
-    cases Val.bool.inj same'
+    obtain ⟨held, same, rfl⟩ := round_output answers accepted
+    cases Val.bool.inj same
     cases bit
     · right
       have equal : (said == drawn) = true := by simpa [holdsTrue] using related
@@ -829,7 +813,7 @@ noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)] (same : 
       exact ⟨said, [], by rw [equal]⟩
     · exact .inl rfl⟩
   bound claim path hearing found atCoin := by
-    obtain ⟨said, ends, rfl, block⟩ := roundInteraction_atCoin same answers top claim found atCoin
+    obtain ⟨said, ends, rfl, block⟩ := roundInteraction_atCoin answers top claim found atCoin
     rw [block, prEvent_map]
     by_cases held : claim = .bool true
     · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_not _ _ fun drawn event => ?_) zero_le
@@ -856,10 +840,10 @@ noncomputable def roundSound [∀ type, SampleableType (CoinOf I type)] (same : 
 variable (answers : QueryImpl (Asks I) Id)
 
 /-- What the round exports: its record, at the error one in the size. -/
-noncomputable def roundEvidence [∀ type, SampleableType (CoinOf I type)] (same : SameBytes I)
-    (top : Nat) : Export (roundInteraction answers top) holdsTrue holdsTrue :=
+noncomputable def roundEvidence [∀ type, SampleableType (CoinOf I type)] (top : Nat) :
+    Export (roundInteraction answers top) holdsTrue holdsTrue :=
   ⟨Unit, Backward.unitTo (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)
-    (Val I.carrier), fun _ _ => 1 / (challengeSize top : ENNReal), roundSound same answers top⟩
+    (Val I.carrier), fun _ _ => 1 / (challengeSize top : ENNReal), roundSound answers top⟩
 
 /-! ## The relation of completeness -/
 

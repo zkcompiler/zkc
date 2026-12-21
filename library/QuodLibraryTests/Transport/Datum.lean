@@ -23,7 +23,7 @@ example : hash 1 1 ≠ hash 1 2 := by decide
 example : (port 1 1).operation = (hash 1 1).key := rfl
 
 -- Refused: the functions out of the order of their keys.
-example : (⟨[], [slot, same, concat, chunked], [hash 1 1], []⟩ : Vocabulary).check =
+example : (⟨[], [chunked, slot], [hash 1 1], []⟩ : Vocabulary).check =
     .error (.order "functions") := by
   decide +kernel
 

@@ -44,8 +44,9 @@ under the package of the sender, whose `getCoin` is the line package's `coin` an
 appends the frame of the value's chunk to the bytes said and to the line, and gives the bytes
 said as the proof.
 
-The unit declares the hash and four functions with no domain condition: the guard, the
-concatenation and the equality of bytes, and the slot of a seed at a position.
+The unit declares the hash and two functions with no domain condition: the guard and the slot
+of a seed at a position. Its code joins two byte strings by the core's join (`Core.bytesConcat`)
+and compares two by the core's equality of data at bytes (`Core.dataEq`).
 
 SKELETON: real.
 -/
@@ -77,12 +78,6 @@ def seed (width capacity : Nat) : Ty := seedOf (.literal width) (.literal capaci
 proof. -/
 def chunked : FunctionDecl := function key% "frames.valid" ⟨0, []⟩ [.bytes] .bool
 
-/-- Two byte strings, one after the other. -/
-def concat : FunctionDecl := function key% "bytes.concat" ⟨0, []⟩ [.bytes, .bytes] .bytes
-
-/-- Whether two byte strings are the same. -/
-def same : FunctionDecl := function key% "bytes.eq" ⟨0, []⟩ [.bytes, .bytes] .bool
-
 /-- The bytes of the slot of a seed at a position, and the next position; the first case
 where the position is past the capacity. Its naturals are the width and the capacity. -/
 def slot : FunctionDecl :=
@@ -95,7 +90,7 @@ def hash (width capacity : Nat) : OperationDecl :=
 
 /-- The declarations of the unit, the functions in increasing order of keys. -/
 def vocabulary (width capacity : Nat) : Vocabulary :=
-  ⟨[], [same, slot, concat, chunked], [hash width capacity], []⟩
+  ⟨[], [slot, chunked], [hash width capacity], []⟩
 
 def declarations (width capacity : Nat) : UnitData :=
   ⟨⟨key% "transport", 1⟩, vocabulary width capacity, vocabulary width capacity⟩
@@ -142,10 +137,10 @@ def receiveBody (width capacity : Nat) : Body :=
         .compute Core.T (.project 0 0),
         .compute .bytes (.project 1 1),
         .compute .bytes (.bytes ByteArray.empty),
-        .compute .bool (.function same.key noStatics [1, 0]),
+        .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0]),
         .branch reply .boolean 0 [ending .reject reply, .mk [
           .compute .bytes (.function Core.formatWrite.key ⟨[packageProfile], [.bytes]⟩ [7]),
-          .compute .bytes (.function concat.key noStatics [11, 0]),
+          .compute .bytes (.function Core.bytesConcat.key noStatics [11, 0]),
           .compute Core.unit (.tuple []),
           .compute (blockType width capacity) (.inject 0 0),
           .compute (stateType width capacity) (.tuple [10, 2, 0]),
@@ -224,7 +219,7 @@ def frameStatements (profile position : Nat) : List Statement := [
   .compute .nat (.natural (.parameter position)),
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.nat]⟩ [0]),
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-  .compute .bytes (.function concat.key noStatics [3, 0])]
+  .compute .bytes (.function Core.bytesConcat.key noStatics [3, 0])]
 
 /-- The code that fills the slot of the naturals, at `count` naturals: of its naturals, the
 frame of the bytes of each, in order. -/
@@ -254,10 +249,10 @@ def lineStart (root : ByteArray) (profile tag naturals claimAt : Nat) : List Sta
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [claim]⟩
     [claimAt]),
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-  .compute .bytes (.function concat.key noStatics [4, 2]),
-  .compute .bytes (.function concat.key noStatics [0, 1]),
+  .compute .bytes (.function Core.bytesConcat.key noStatics [4, 2]),
+  .compute .bytes (.function Core.bytesConcat.key noStatics [0, 1]),
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [.bytes]⟩ [0]),
-  .compute .bytes (.function concat.key noStatics [8, 0])]
+  .compute .bytes (.function Core.bytesConcat.key noStatics [8, 0])]
 
 /-- The verifier of a proof: of a tag, a claim and the bytes of a proof. The proof is checked
 to be chunks end to end before any hash; the line starts with the frame of the root and the
@@ -285,7 +280,7 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
       .compute (stateType width capacity) (.project 1 1),
       .compute .bytes (.project 0 0),
       .compute .bytes (.bytes ByteArray.empty),
-      .compute .bool (.function same.key noStatics [1, 0]),
+      .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0]),
       .branch output .boolean 0 [ending .reject output,
         .mk [.call output 1 [] [22, 4]] 0]]) 0]] 0
 
@@ -318,8 +313,8 @@ def sendBody (width capacity : Nat) : Body :=
     .compute .bytes (.project 2 1),
     .compute .bytes (.function Core.formatWrite.key ⟨[packageProfile], [Core.T]⟩ [2]),
     .compute .bytes (.function Core.formatWrite.key ⟨[packageProfile], [.bytes]⟩ [0]),
-    .compute .bytes (.function concat.key noStatics [3, 0]),
-    .compute .bytes (.function concat.key noStatics [3, 1]),
+    .compute .bytes (.function Core.bytesConcat.key noStatics [3, 0]),
+    .compute .bytes (.function Core.bytesConcat.key noStatics [3, 1]),
     .compute Core.unit (.tuple []),
     .compute (blockType width capacity) (.inject 0 0),
     .compute (stateType width capacity) (.tuple [3, 2, 0]),

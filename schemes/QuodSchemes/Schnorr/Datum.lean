@@ -45,9 +45,6 @@ def noStatics : StaticArgs := ⟨[], []⟩
 def vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
   functions := [
-    QuodLibrary.Arithmetic.function key% "bool.and" [.bool, .bool] .bool,
-    QuodLibrary.Arithmetic.function key% "field.eq" [field, field] .bool,
-    QuodLibrary.Group.function key% "group.eq" [group, group] .bool,
     QuodLibrary.Arithmetic.function key% "field.add" [field, field] field,
     QuodLibrary.Group.function key% "field.inv" [field] field,
     QuodLibrary.Arithmetic.function key% "field.mul" [field, field] field,
@@ -109,7 +106,7 @@ def check : Def where
     .compute group (.function key% "group.scale" noStatics [2, 0]),
     .compute group (.function key% "group.scale" noStatics [4, 2]),
     .compute group (.function key% "group.add" noStatics [6, 0]),
-    .compute .bool (.function key% "group.eq" noStatics [2, 0])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [2, 0])] 0
 
 /-- The check of a signature at a claim: the challenge asked at the commitment and the message,
 and the check at it. -/
@@ -169,7 +166,7 @@ def relation : Def where
     .compute group (.project 1 0),
     .compute group (.function key% "group.generator" noStatics []),
     .compute group (.function key% "group.scale" noStatics [2, 0]),
-    .compute .bool (.function key% "group.eq" noStatics [2, 0])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [2, 0])] 0
 
 /-- The extraction of the logarithm from two signatures with one commitment, of the two
 challenges `c`, `c'` and the two responses `z`, `z'`: `(z - z') / (c - c')`. -/

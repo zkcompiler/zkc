@@ -190,9 +190,19 @@ def dataEq (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier ke
 def boolOr (carrier : Carriers) : FunctionMeaning carrier Core.boolOr :=
   .total fun _ arguments => (show Bool from arguments.1) || (show Bool from arguments.2.1)
 
+/-- Whether both of two Booleans hold. -/
+def boolAnd (carrier : Carriers) : FunctionMeaning carrier Core.boolAnd :=
+  .total fun _ arguments => (show Bool from arguments.1) && (show Bool from arguments.2.1)
+
 /-- Whether a Boolean does not hold. -/
 def boolNot (carrier : Carriers) : FunctionMeaning carrier Core.boolNot :=
   .total fun _ arguments => !(show Bool from arguments.1)
+
+/-- Two byte strings as one: the bytes of the first, then the bytes of the second. -/
+def bytesConcat (carrier : Carriers) : FunctionMeaning carrier Core.bytesConcat :=
+  .total fun _ arguments =>
+    (⟨((show ByteArray from arguments.1).data.toList ++
+      (show ByteArray from arguments.2.1).data.toList).toArray⟩ : ByteArray)
 
 /-- The sum of two naturals. -/
 def natAdd (carrier : Carriers) : FunctionMeaning carrier Core.natAdd :=
@@ -397,20 +407,20 @@ def coinDecode (carrier : Carriers) :
 /-- The core functions, each with a typed meaning: all of them, in the order of the core
 vocabulary. -/
 abbrev typedCore : List FunctionDecl :=
-  [Core.natLt, Core.boolOr, Core.dataEq, Core.natAdd, Core.natMul, Core.boolNot,
+  [Core.natLt, Core.boolOr, Core.dataEq, Core.natAdd, Core.natMul, Core.boolAnd, Core.boolNot,
     Core.boundedIs, Core.boundedOf, Core.boundedAdd, Core.coinDecode, Core.formatRead,
-    Core.boundedBits, Core.boundedLeft, Core.boundedPair, Core.formatWrite, Core.sequenceGet,
-    Core.boundedSplit, Core.sequenceItem, Core.boundedNatural, Core.boundedReverse,
-    Core.sequenceAppend, Core.sequenceChunks, Core.sequenceUpdate]
+    Core.boundedBits, Core.boundedLeft, Core.boundedPair, Core.bytesConcat, Core.formatWrite,
+    Core.sequenceGet, Core.boundedSplit, Core.sequenceItem, Core.boundedNatural,
+    Core.boundedReverse, Core.sequenceAppend, Core.sequenceChunks, Core.sequenceUpdate]
 
 /-- Their meanings, from the equality and the formats of the primitive types. -/
 def typedCoreMeanings (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key))
     (formats : Formats carrier) : FunctionMeanings carrier typedCore :=
   (natLt carrier, boolOr carrier, dataEq carrier equal, natAdd carrier, natMul carrier,
-    boolNot carrier, boundedIs carrier, boundedOf carrier, boundedAdd carrier,
+    boolAnd carrier, boolNot carrier, boundedIs carrier, boundedOf carrier, boundedAdd carrier,
     .total fun inputs => coinDecode carrier inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
-    boundedBits carrier, boundedLeft carrier, boundedPair carrier,
+    boundedBits carrier, boundedLeft carrier, boundedPair carrier, bytesConcat carrier,
     .total fun inputs => formatWrite carrier formats inputs.values,
     sequenceGet carrier, boundedSplit carrier, sequenceItem carrier, boundedNatural carrier,
     boundedReverse carrier, sequenceAppend carrier, sequenceChunks carrier,

@@ -67,15 +67,11 @@ def entry (carrier : Carriers) (width capacity : Nat) : UnitSpec carrier where
   declarations := declarations width capacity
   deploymentReaders := [lineReader width capacity]
   functions :=
-    ((.total fun _ (left, right, ()) => decide (left.data.toList = right.data.toList) :
-        FunctionMeaning carrier same),
-     (.total fun _ (seed, position, ()) =>
+    ((.total fun _ (seed, position, ()) =>
         match slotAt seed position with
         | some bytes => .inr (.inl (⟨bytes.toArray⟩, (show Nat from position) + 1, ()))
         | none => .inl () :
         FunctionMeaning carrier slot),
-     (.total fun _ (left, right, ()) => ⟨(left.data.toList ++ right.data.toList).toArray⟩ :
-        FunctionMeaning carrier concat),
      (.total fun _ (bytes, ()) => isChunked bytes.data.toList :
         FunctionMeaning carrier chunked), ())
 

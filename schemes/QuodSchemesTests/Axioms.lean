@@ -63,8 +63,7 @@ ideal interaction (`ideal_accepts_iff`), the ideal hearing, the kinds of the hea
 bounds rest on none. Neither do the record of knowledge at the ideal interaction and its bound
 (`idealKnows`, `knows_bounded`), the bound at the scheme's table (`knows_at_table`), that the
 ideal interaction accepts a related claim at a payload that answers each entry of the witness
-(`ideal_accepts_related`), and the decision's output there (`ideal_outputs_iff`). The laws that
-the check reads at the library's interpretation (`check_law`, with the position unit's sum), the
+(`ideal_accepts_related`), and the decision's output there (`ideal_outputs_iff`). The
 meaning of the relation and its witnesses, the installation of the tree unit, the decision as
 one query, the installation of the assembly, the admission and the coverage rest on none.
 

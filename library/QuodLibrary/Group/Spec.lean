@@ -52,17 +52,12 @@ the arithmetic unit's carriers do. -/
 def arithmetic : UnitSpec (carrier F G) where
   declarations := Arithmetic.declarations
   functions :=
-    ((.total fun _ (left, right, ()) => left && right :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "bool.and" [.bool, .bool] .bool)),
-     (.total fun _ (left, right, ()) => Arithmetic.same F left right :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.eq" [field, field] .bool)),
-     (.total fun _ (left, right, ()) => Arithmetic.plus F left right :
+    ((.total fun _ (left, right, ()) => Arithmetic.plus F left right :
         FunctionMeaning (carrier F G) (Arithmetic.function key% "field.add" [field, field] field)),
      (.total fun _ (left, right, ()) => Arithmetic.times F left right :
         FunctionMeaning (carrier F G) (Arithmetic.function key% "field.mul" [field, field] field)),
      ())
 
-def same (left right : G) : Bool := decide (left = right)
 def inverse (value : F) : F := value⁻¹
 def minus (left right : F) : F := left - right
 def plus (left right : G) : G := left + right
@@ -80,9 +75,7 @@ discrete logarithm. -/
 noncomputable def entry [SampleableType F] (generator : G) : UnitSpec (carrier F G) where
   declarations := declarations
   functions :=
-    ((.total fun _ (left, right, ()) => same G left right :
-        FunctionMeaning (carrier F G) (function key% "group.eq" [group, group] .bool)),
-     (.total fun _ (value, ()) => inverse F value :
+    ((.total fun _ (value, ()) => inverse F value :
         FunctionMeaning (carrier F G) (function key% "field.inv" [field] field)),
      (.total fun _ (left, right, ()) => minus F left right :
         FunctionMeaning (carrier F G) (function key% "field.sub" [field, field] field)),

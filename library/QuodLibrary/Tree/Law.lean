@@ -8,6 +8,9 @@ public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Branch
 public import Demonstrandum.Semantics.Binders.Rules
 public import Demonstrandum.Bridge.World.Units
+public import Demonstrandum.Semantics.Plain
+public import Demonstrandum.Semantics.Bounded
+public import Demonstrandum.Semantics.Positions
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
 
@@ -19,8 +22,8 @@ The theory of the check of a path in code is the theory's path from a leaf to th
 operations (`treeAnswer`): a leaf at its bytes, a node at its two children.
 
 The law (`pathCheck_meaning`) is stated at an installation of the unit (`TreeInstallation`),
-where the unit's vocabulary holds, its operations are admitted and its functions have their
-meanings; a valid library that holds the unit is one (`TreeInstallation.ofLibrary`). At a
+where the unit's vocabulary holds and its operations are admitted. The functions that the check
+calls are the core's, whose laws hold at every interpretation. At a
 depth, a root and an opening of a position, a leaf and siblings from the leaf up, the check's
 meaning is, where the position is below two to the depth, the theory's path from the bytes of
 the leaf in the format of the profile and the siblings reversed, compared with the root by
@@ -31,11 +34,11 @@ The proof reads the theory's path, at a position below two to the number of sibl
 climb from the leaf, one level at a time, the level's bit ordering the node's sides
 (`pathRoot_reverse`). The check's code is written with binders (`pathCode`), and its law is
 proved on the run of that code by the rules of the run: a round of the check's loop is one level
-of the climb (`climbCode_run`), the loop over the siblings is the rounds of that level over
-their list (`Quod.Datum.Binders.Code.run_loop_over`), and those rounds are the climb
-(`roundsOver_climb`). The law at a typed opening (`pathCheck_law`) is the run's, by adequacy of
-the code; the law at an opening in the universal form (`pathCheck_meaning`) is that law at the
-opening written.
+of the climb (`climbCode_run`), the loop over the siblings and the bits of the position is the
+rounds of that level over the siblings' list (`Quod.Datum.Binders.Code.run_loop`), and those
+rounds are the climb (`roundsOver_climb`). The law at a typed opening (`pathCheck_law`) is the
+run's, by adequacy of the code; the law at an opening in the universal form
+(`pathCheck_meaning`) is that law at the opening written.
 -/
 
 namespace QuodLibrary.Tree
@@ -180,67 +183,24 @@ end Answer
 /-! ## The functions at a library that holds the unit -/
 
 /-- What an installation of the unit gives the check: the unit's vocabulary holds in the
-interpretation's, its two operations are admitted at no static value, and its functions have
-their meanings. -/
+interpretation's, and its two operations are admitted at no static value. The functions that
+the check calls are the core's, whose laws hold at every interpretation. -/
 structure TreeInstallation {v : Vocabulary} (I : Interpretation v) (width : Nat) : Prop where
   holds : v.holds (vocabulary width) = true
   leafAdmitted : admits v (leafHash width) [] [] = true
   nodeAdmitted : admits v (nodeHash width) [] [] = true
-  inside : ∀ position depth : Nat, I.apply inside.key ⟨[], []⟩ [.nat position, .nat depth] =
-    .ok (.bool (decide (position < 2 ^ depth)))
-  bit : ∀ position level : Nat, I.apply bit.key ⟨[], []⟩ [.nat position, .nat level] =
-    .ok (.bool (position.testBit level))
-  same : ∀ left right : El I.carrier (digestType width),
-    I.apply (same width).key ⟨[], []⟩ [encode I.carrier _ left, encode I.carrier _ right] =
-      .ok (.bool (decide (bytesOf left = bytesOf right)))
 
-/-- **The installation at a library that holds the unit**, with whatever readers of deployments
-the library ships it with (none, as `entry`, or the provider's, as `entryWithReader`): a valid
-library whose vocabulary holds the unit's and admits its two operations. -/
-theorem TreeInstallation.ofLibrary {v : Vocabulary} {width : Nat} (library : Library v)
-    {readers : List DeploymentReader}
-    (valid : Ownership.valid v library.declarations = true)
-    (supplied : { entry library.carrier width with deploymentReaders := readers } ∈
-      library.units)
-    (holds : v.holds (vocabulary width) = true)
-    (leafAdmitted : admits v (leafHash width) [] [] = true)
-    (nodeAdmitted : admits v (nodeHash width) [] [] = true) :
-    TreeInstallation library.interpretation width where
-  holds := holds
-  leafAdmitted := leafAdmitted
-  nodeAdmitted := nodeAdmitted
-  inside position depth :=
-    (library.apply_of_valid valid supplied (key := QuodLibrary.Tree.inside.key)
-      (found := ⟨QuodLibrary.Tree.inside,
-      (entry library.carrier width).functions.2.2.1⟩) rfl (by decide) _ _).trans rfl
-  bit position level :=
-    (library.apply_of_valid valid supplied (key := QuodLibrary.Tree.bit.key)
-      (found := ⟨QuodLibrary.Tree.bit,
-      (entry library.carrier width).functions.1⟩) rfl (by decide) _ _).trans rfl
-  same left right := by
-    refine (library.apply_of_valid valid supplied (key := (QuodLibrary.Tree.same width).key)
-      (found := ⟨QuodLibrary.Tree.same width,
-      (entry library.carrier width).functions.2.1⟩) rfl
-      (by exact (by decide : (QuodLibrary.Tree.same 0).key ∉ typedCore.map (·.key))) _ _).trans
-      ?_
-    unfold FunctionMeaning.call
-    split
-    · rename_i fits
-      have decoded : decodeAll library.carrier
-          (Ty.evalAll ((Statics.declared ⟨[], []⟩ (QuodLibrary.Tree.same width).statics
-              fits).values.naturals)
-            ((Statics.declared ⟨[], []⟩ (QuodLibrary.Tree.same width).statics
-              fits).values.families) []
-            (QuodLibrary.Tree.same width).parameters)
-          [encode library.carrier _ left, encode library.carrier _ right] =
-            some (left, right, ()) :=
-        decodeAll_encodeAll library.carrier [digestType width, digestType width]
-          (left, right, ())
-      dsimp only
-      erw [decoded]
-      rfl
-    · rename_i apart
-      exact absurd rfl apart
+/-- Two digests have the same bytes exactly where they are one value. -/
+theorem bytesOf_eq_iff {carrier : Carriers} {width : Nat}
+    (first second : El carrier (digestType width)) :
+    bytesOf first = bytesOf second ↔ first = second := by
+  constructor
+  · intro equal
+    unfold bytesOf digestBytes at equal
+    funext position
+    exact Fin.ext (congrFun (List.ofFn_inj.mp equal) position)
+  · rintro rfl
+    rfl
 
 /-! ## The steps of the check -/
 
@@ -309,21 +269,18 @@ theorem roundsOver_climb (position : Nat) (siblings : List (El I.carrier (digest
       refine bind_congr fun reply => ?_ <;>
       exact ih _ _
 
-/-- One round of the climb, from its code: the level of the climb at the round, and the digest
-it gives with no item. -/
+/-- One round of the climb, from its code, at the side that the bit of a position at a level
+says: the digest it gives with no item. -/
 theorem climbCode_run (environment : Environment I) (naturals : List Nat)
-    (position level after : Nat) (indices : List Nat)
+    (position level : Nat) (indices : List Nat)
     (computed sibling : El I.carrier (digestType width)) :
-    (climbCode width (.nat position) (encode I.carrier _ computed)
-        (encode I.carrier _ sibling)).run I environment naturals (level :: after :: indices) =
+    (climbCode width (encode I.carrier _ computed) (encode I.carrier _ sibling)
+        (.bool (position.testBit level))).run I environment naturals indices =
       climbStep install.nodeAdmitted position level sibling computed >>= fun result =>
         pure (.tuple [encode I.carrier (digestType width) result.1, Val.tuple []]) := by
   unfold climbCode climbStep
   simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Code.run_op,
-    Binders.Code.run_branch, Binders.Expression.value, orEnd, List.mapM_nil, List.map_nil,
-    exceptBind_ok, except_pure_ok, except_map_ok, pure_bind, bind_pure,
-    strict_index naturals (level :: after :: indices) 0 level rfl, noStatics,
-    install.bit]
+    Binders.Code.run_branch, Binders.Expression.value, orEnd, pure_bind, bind_pure, noStatics]
   cases position.testBit level <;>
     simp only [Bool.false_eq_true, ↓reduceIte,
       Binders.performAt_noStatics environment naturals _ _ _ _ (ofValues_node install _ _),
@@ -361,13 +318,33 @@ theorem depthSize_sized (depth : Nat) (indices : List Nat) :
     sized [depth] indices depthSize = .ok depth := by
   simp [sized_eq, depthSize, Size.wellScoped_parameter, Size.eval_parameter]
 
+/-- The ground type of a digest, at any static values. -/
+theorem digest_eval (width : Nat) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    (digest width).eval naturals families indices = digestType width := by
+  simp only [digestType, digest, Ty.eval, Size.eval_literal]
+  rw [Size.eval_literal, Size.eval_literal]
+
+/-- The family of a digest is its ground type wherever it is evaluated. -/
+theorem digest_family (width : Nat) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat) :
+    Ty.family naturals families indices (digest width) = fun _ => digestType width :=
+  funext fun _ => digest_eval _ _ _ _
+
+/-- The bound of the positions among the leaves at the check's one natural. -/
+theorem placeBound_sized (depth : Nat) (indices : List Nat) :
+    sized [depth] indices (Size.two depthSize) = .ok (2 ^ depth) := by
+  have within : (Size.two depthSize).wellScoped [depth].length indices.length = true := rfl
+  simp only [sized_eq, within, ↓reduceIte]
+  simp [depthSize, Size.eval_parameter, Size.eval_two]
+
 variable (install : TreeInstallation I width) (environment : Environment I)
 include install
 
 /-- **The run of the code of the check of a path**, at a typed root and a typed opening of the
 check's depth, where the environment's one family is the opening's type of leaf at no argument,
 is what the theory's path gives. The loop is read by its rule, the operations by the unit's
-operations at their values. -/
+operations at their values, and the three functions by the core's laws. -/
 theorem pathCode_run (profile : Nat) (indices : List Nat)
     (opening : El I.carrier (openingGround width leaf depth))
     (root : El I.carrier (digestType width))
@@ -378,34 +355,53 @@ theorem pathCode_run (profile : Nat) (indices : List Nat)
       pathTheory I install.leafAdmitted install.nodeAdmitted profile depth leaf (leafOf opening)
         (positionOf opening) (List.ofFn (itemAt (siblingsOf opening))) root := by
   unfold pathCode pathTheory positionOf
-  simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Code.run_op,
-    Binders.Code.run_branch, Binders.Expression.value, Binders.projectAt, inScope, orEnd,
-    List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons, sized_literal, except_bind_ok,
-    exceptBind_ok, except_pure_ok, except_map_ok, pure_bind, bind_pure, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, encode_nat, encode_tuple, encodeAll_cons, encodeAll_nil,
-    strict_parameter [depth] indices 0 depth rfl, noStatics, install.inside]
+  simp only [Binders.Code.run_compute, Binders.Expression.value,
+    Binders.projectAt, inScope, orEnd, List.mapM_cons, List.mapM_nil, List.map_nil,
+    except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind,
+    List.getElem?_cons_zero, encode_nat, encode_tuple,
+    encodeAll_cons, encodeAll_nil, placeBound_sized depth indices, I.apply_boundedOf]
   by_cases within : natOf (firstOf (itemsOf opening)) < 2 ^ depth
-  · simp only [pure_bind, within, decide_true, ↓reduceIte, leafType,
+  · have sides := I.apply_boundedBits depth ⟨natOf (firstOf (itemsOf opening)), within⟩
+    simp only [within, ↓reduceIte, Binders.Code.run_cases_second, Binders.Code.run_ret,
+      Binders.Code.run_compute, Binders.Code.run_op, Binders.Expression.value,
+      Binders.projectAt, inScope, orEnd, List.mapM_cons, List.mapM_nil, List.map_nil,
+      List.map_cons, sized_literal, depthSize_sized depth indices, except_bind_ok,
+      exceptBind_ok, except_pure_ok, pure_bind, bind_pure,
+      List.getElem?_cons_zero, List.getElem?_cons_succ, sides, leafType, noStatics,
       apply_formatWrite_parameter I profile [depth] environment.families indices 0 leaf families,
       Binders.performAt_noStatics environment [depth] _ _ _ _ (ofValues_leaf install _),
       bind_map_left]
     rw [pathRoot_reverse _ _ _ (by rw [List.length_ofFn]; exact within), simulateQ_bind]
     simp only [hashLeaf, simulateQ_spec_query, map_bind]
     refine bind_congr fun (reply : El I.carrier (digestType width)) => ?_
-    refine (Binders.Code.run_loop_over environment [depth] (encode I.carrier (digestType width))
-      (fun _ : Unit => Val.tuple []) _ _ _ _ _ _ indices depth (depthSize_sized depth indices)
-      (siblingsOf opening) (climbStep install.nodeAdmitted (natOf (firstOf (itemsOf opening))))
-      (fun round carried => by
-        simp only [Binders.Round.run_item, Binders.Round.run_code]
-        exact climbCode_run install environment [depth] _ round.val _ indices carried _)
+    refine (Binders.Code.run_loop environment [depth] (encode I.carrier (digestType width))
+      (fun _ : Unit => Val.tuple []) _ _ _ _ _ _ _ indices depth (depthSize_sized depth indices)
+      (List.ofFn (itemAt (siblingsOf opening))) List.length_ofFn
+      (fun index => if below : index < depth
+        then [encode I.carrier (digestType width) (itemAt (siblingsOf opening) ⟨index, below⟩),
+          .bool ((natOf (firstOf (itemsOf opening))).testBit index)]
+        else [])
+      (fun index below => by
+        simp only [below, ↓reduceDIte]
+        exact itemsAt_two depth (fun _ => digestType width) (fun _ => .bool)
+          (siblingsOf opening)
+          (fun place => (natOf (firstOf (itemsOf opening))).testBit place.val) ⟨index, below⟩)
+      (climbStep install.nodeAdmitted (natOf (firstOf (itemsOf opening))))
+      (fun index below carried => by
+        rw [List.length_ofFn] at below
+        simp only [below, ↓reduceDIte, List.getElem_ofFn, Binders.Round.run_item,
+          Binders.Round.run_code]
+        exact climbCode_run install environment [depth] _ index _ carried _)
       reply).trans ?_
     rw [← roundsOver_climb install]
     simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Expression.value,
-      Binders.projectAt, inScope, orEnd, List.mapM_nil, List.map_nil, exceptBind_ok, except_pure_ok,
-      pure_bind, bind_pure, List.getElem?_cons_zero, install.same]
-    simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
-  · simp only [within, decide_false, ↓reduceIte]
-    rfl
+      Binders.projectAt, inScope, orEnd, List.mapM_nil, List.map_nil,
+      List.map_cons, exceptBind_ok, except_pure_ok, pure_bind, bind_pure,
+      List.getElem?_cons_zero, digest_family, I.apply_dataEq]
+    simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind,
+      decide_eq_decide.mpr (bytesOf_eq_iff _ _).symm]
+  · simp only [within, ↓reduceIte, Binders.Code.run_cases_first, Binders.Code.run_ret,
+      Binders.Code.run_compute, Binders.Expression.value, orEnd, pure_bind]
 
 /-- **The law of the check of a path at a typed opening**: the interpreter at the check's body
 is what the theory's path gives, by adequacy of the code. -/
@@ -465,13 +461,6 @@ theorem pathCheck_meaning {v : Vocabulary} {I : Interpretation v} {width : Nat}
   exact law
 
 /-! ## The unit's types, evaluated -/
-
-/-- The ground type of a digest, at any static values. -/
-theorem digest_eval (width : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (digest width).eval naturals families indices = digestType width := by
-  simp only [digestType, digest, Ty.eval, Size.eval_literal]
-  rw [Size.eval_literal, Size.eval_literal]
 
 /-- A ground sequence at two equal lengths whose items are equal at each position. -/
 theorem groundSequence_congr {length length' : Nat} {item : Fin length → GroundTy}

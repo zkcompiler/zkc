@@ -11,8 +11,8 @@ import Demonstrandum.Bridge.Provider.Entry
 import Demonstrandum.Bridge.Line.Transport
 import DemonstrandumTests.Support.KernelRfl
 
-/-! The meanings of the tree's unit: the bit of a position, whether a position is below two to a
-depth and the equality of digests, through an interpretation; the two hashes as one random
+/-! The meanings of the tree's unit: the core's functions that the check of a path calls,
+through the unit's interpretation; the two hashes as one random
 function, a leaf at its bytes and a node at its children; and the service of the tree's hash
 beside the line's in one model, each with its class of queries, which covers the error of the
 tree provider written with the two charges.
@@ -56,27 +56,32 @@ abbrev N := narrow.interpretation
 /-- A digest of one byte in the universal form. -/
 def oneByte {carrier : Carriers} (byte : Nat) : Val carrier := .sequence #[.nat byte]
 
+/-- The ground type of a digest of one byte. -/
+def oneByteType : GroundTy := .sequence 1 fun _ => .bounded 256
+
 /-- A digest of one byte. -/
 def digestOf (byte : Fin 256) : Digest 1 := fun _ => byte
 
 end
 
-/-! ## The functions through the interpretation -/
+/-! ## The core's functions that the check calls, through the interpretation -/
 
--- The bit of five at the level of the leaves, at the next level and at the level above.
-example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 0] = .ok (.bool true) := by kernel_rfl
-example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 1] = .ok (.bool false) := by kernel_rfl
-example : N.apply bit.key ⟨[], []⟩ [.nat 5, .nat 2] = .ok (.bool true) := by kernel_rfl
--- Three is below two to the depth two, four is not.
-example : N.apply inside.key ⟨[], []⟩ [.nat 3, .nat 2] = .ok (.bool true) := by kernel_rfl
-example : N.apply inside.key ⟨[], []⟩ [.nat 4, .nat 2] = .ok (.bool false) := by kernel_rfl
-example : N.apply (same 1).key ⟨[], []⟩ [oneByte 7, oneByte 7] = .ok (.bool true) := by
+-- Three is a position below two to the depth two, four is not.
+example : N.apply Core.boundedOf.key ⟨[4], []⟩ [.nat 3] = .ok (.inject 1 (.nat 3)) := by
   kernel_rfl
-example : N.apply (same 1).key ⟨[], []⟩ [oneByte 7, oneByte 8] = .ok (.bool false) := by
+example : N.apply Core.boundedOf.key ⟨[4], []⟩ [.nat 4] = .ok (.inject 0 (.tuple [])) := by
   kernel_rfl
+-- The bits of five below two to the depth three, from the level of the leaves up.
+example : N.apply Core.boundedBits.key ⟨[3], []⟩ [.nat 5] =
+    .ok (.sequence #[.bool true, .bool false, .bool true]) := by kernel_rfl
+-- Two digests are equal where their bytes are.
+example : N.apply Core.dataEq.key ⟨[], [fun _ => oneByteType]⟩ [oneByte 7, oneByte 7] =
+    .ok (.bool true) := by kernel_rfl
+example : N.apply Core.dataEq.key ⟨[], [fun _ => oneByteType]⟩ [oneByte 7, oneByte 8] =
+    .ok (.bool false) := by kernel_rfl
 -- Refused: a digest of two bytes where the unit's digests have one does not read, a fault.
-example : N.apply (same 1).key ⟨[], []⟩ [.sequence #[.nat 7, .nat 0], oneByte 7] =
-    .error .fault := by kernel_rfl
+example : N.apply Core.dataEq.key ⟨[], [fun _ => oneByteType]⟩
+    [.sequence #[.nat 7, .nat 0], oneByte 7] = .error .fault := by kernel_rfl
 
 /-! ## The two hashes as one random function -/
 
@@ -127,8 +132,7 @@ example : (⟨narrow, sampling narrow narrowPlain,
 /-- The declarations of the transport unit and of the tree's unit, at one byte a slot, one slot
 and digests of one byte, in increasing order of keys. -/
 def joint : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], []⟩
 
 example : joint.check = .ok () := by decide +kernel

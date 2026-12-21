@@ -144,8 +144,7 @@ example : (pairAnswers 2 2).makesNoHandle = true := by decide +kernel
 
 /-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
 def joint : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.same, bit, same 1, QuodLibrary.Transport.slot, inside,
-      QuodLibrary.Transport.concat, QuodLibrary.Transport.chunked],
+  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [pair]⟩
 
 example : joint.check = .ok () := by decide +kernel
@@ -365,19 +364,28 @@ example : meaning interpretation asking [] [named 1, .nat 0, oneHandle] = exit .
 /-- The receipt at one handle. -/
 def receiptInHand : ResolvedPackage := .mk (pairReceipt [] 1 1) 0 [] [] [] []
 
-/-- The receipt at the count 0, at the commitments of one slot: it hears a root through
-`receive` and replies the handle 0, with the count 1 and the root heard. -/
+/-- The core's update of the commitments at a bound with the root heard, at the count: what the
+receipt's put gives, a fault where the commitments or the root are not values of their types. -/
+abbrev updated (env : Environment interpretation) (handles count : Nat)
+    (roots root : Val interpretation.carrier) : Except Ending (Val interpretation.carrier) :=
+  interpretation.apply Core.sequenceUpdate.key
+    ⟨[handles], [Ty.family [] env.families [] (commitmentSlot (digest 1))]⟩
+    [roots, .nat count, .inject 1 root]
+
+/-- The receipt at the count 0: it hears a root through `receive` and replies the handle 0,
+with the count 1 and the commitments with the root heard at the position 0, by the core's
+update. -/
 theorem receive_atZero (env : Environment interpretation) (naturals : List Nat)
-    (counted : naturals = []) (slot table : Val interpretation.carrier)
+    (counted : naturals = []) (roots table : Val interpretation.carrier)
     (values : List (Val interpretation.carrier))
-    (held : values = [.tuple [.nat 0, .sequence #[slot], table]]) :
+    (held : values = [.tuple [.nat 0, roots, table]]) :
     evalBody interpretation env naturals (receiveBody (digest 1) (openedType 1 .nat 1) 1 1 pair) []
         values =
       evalOperation interpretation env [] []
-          [table, .sequence #[slot], .nat 0, .tuple [.nat 0, .sequence #[slot], table]]
+          [table, roots, .nat 0, .tuple [.nat 0, roots, table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
-        pure (.tuple [.tuple [.nat 1, .sequence #[.inject 1 root], table],
-          .handle pair.key [] [] 0]) := by
+        orEnd (updated env 1 0 roots root) >>= fun stored =>
+        pure (.tuple [.tuple [.nat 1, stored, table], .handle pair.key [] [] 0]) := by
   subst counted held
   kernel_rfl
 
@@ -411,29 +419,40 @@ theorem past_rejects (env : Environment interpretation)
 
 -- The run of the receipt's code at the count 0, at the state as a value: what the interpreter
 -- at the receipt's body gives there.
-example (env : Environment interpretation) (slot table : Val interpretation.carrier) :
+example (env : Environment interpretation) (roots table : Val interpretation.carrier) :
     (receiveCode (digest 1) (openedType 1 .nat 1) 1 1 pair
-        (.tuple [.nat 0, .sequence #[slot], table])).run interpretation env [] [] =
+        (.tuple [.nat 0, roots, table])).run interpretation env [] [] =
       evalOperation interpretation env [] []
-          [table, .sequence #[slot], .nat 0, .tuple [.nat 0, .sequence #[slot], table]]
+          [table, roots, .nat 0, .tuple [.nat 0, roots, table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
-        pure (.tuple [.tuple [.nat 1, .sequence #[.inject 1 root], table],
-          .handle pair.key [] [] 0]) :=
+        orEnd (updated env 1 0 roots root) >>= fun stored =>
+        pure (.tuple [.tuple [.nat 1, stored, table], .handle pair.key [] [] 0]) :=
   (receiveBody_run interpretation env [] [] _ _ 1 1 pair _).symm.trans
-    (receive_atZero env [] rfl slot table _ rfl)
+    (receive_atZero env [] rfl roots table _ rfl)
 
--- At two handles, the receipt at the count 1 keeps the root at 0 and puts the root heard at 1,
--- and replies the handle 1.
+/-- Two handles' commitments: the root 7 at the first, none at the second. -/
+def firstMade : Val interpretation.carrier :=
+  .sequence #[.inject 1 (digestValue 7), .inject 0 (.tuple [])]
+
+-- At two handles, the receipt at the count 1 puts the root heard at 1 by the core's update, and
+-- replies the handle 1; the update at a root heard keeps the root at 0 and puts that root at 1.
+-- The control: commitments that are not of their type are a fault.
 example (env : Environment interpretation) (table : Val interpretation.carrier) :
     evalBody interpretation env [] (receiveBody (digest 1) (openedType 1 .nat 1) 2 2 pair) []
-        [.tuple [.nat 1, .sequence #[.inject 1 (digestValue 7), .inject 0 (.tuple [])], table]] =
+        [.tuple [.nat 1, firstMade, table]] =
       evalOperation interpretation env [] []
-          [table, .sequence #[.inject 1 (digestValue 7), .inject 0 (.tuple [])], .nat 1,
-            .tuple [.nat 1, .sequence #[.inject 1 (digestValue 7), .inject 0 (.tuple [])],
-              table]]
+          [table, firstMade, .nat 1, .tuple [.nat 1, firstMade, table]]
           Core.receive.key ⟨[], [digest 1]⟩ [] >>= fun root =>
-        pure (.tuple [.tuple [.nat 2, .sequence #[.inject 1 (digestValue 7), .inject 1 root],
-          table], .handle pair.key [] [] 1]) := by
+        orEnd (updated env 2 1 firstMade root) >>= fun stored =>
+        pure (.tuple [.tuple [.nat 2, stored, table], .handle pair.key [] [] 1]) := by
+  kernel_rfl
+example (env : Environment interpretation) :
+    updated env 2 1 firstMade (digestValue 9) =
+      .ok (.sequence #[.inject 1 (digestValue 7), .inject 1 (digestValue 9)]) := by
+  kernel_rfl
+example (env : Environment interpretation) :
+    updated env 2 1 (.sequence #[.nat 7, .inject 0 (.tuple [])]) (digestValue 9) =
+      .error .fault := by
   kernel_rfl
 
 -- At two handles of two openings each, the openings heard after the hearer are the first
@@ -457,9 +476,9 @@ example (env : Environment interpretation) (values : List (Val interpretation.ca
 def permitted (label : OracleLabel) (name : Nat) : Prop :=
   label = ⟨pair.key, [], []⟩ ∧ name < 1
 
-/-- A state of the provider at one slot whose count is at most the bound. -/
+/-- A state of the provider whose count is at most the bound. -/
 def countsWithin (state : Val interpretation.carrier) : Prop :=
-  ∃ count slot table, state = .tuple [.nat count, .sequence #[slot], table] ∧ count ≤ 1
+  ∃ count roots table, state = .tuple [.nat count, roots, table] ∧ count ≤ 1
 
 /-- **What the receipt owes**, at the names of the kind below the bound and the states whose
 count is at most the bound: its receipt hears a root, keeps it with the openings held, makes the
@@ -479,11 +498,11 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
   injection installed with installed
   subst installed
   rintro ⟨declaration, naturals, types, admitted, arguments⟩ known state stateKnown
-    ⟨count, slot, table, rfl, atMost⟩
+    ⟨count, roots, table, rfl, atMost⟩
   dsimp only [StateT.run_mk]
   split
   · exact Provenance.Complies.map (Provenance.Complies.request known)
-      fun reply replyKnown => ⟨replyKnown, stateKnown, count, slot, table, rfl, atMost⟩
+      fun reply replyKnown => ⟨replyKnown, stateKnown, count, roots, table, rfl, atMost⟩
   · rename_i body found
     simp only [Package.body?, Option.map_eq_some_iff] at found
     obtain ⟨entry, foundEntry, rfl⟩ := found
@@ -501,21 +520,30 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
     obtain rfl : naturals = [] := List.eq_nil_of_length_eq_zero admitted.1.1.2
     obtain rfl : types = [] := List.eq_nil_of_length_eq_zero
       (length_of_admitsTypes _ _ admitted.1.2)
-    have rootsKnown : Provenance.Known permitted (.sequence #[slot]) := stateKnown.2.1
+    have rootsKnown : Provenance.Known permitted roots := stateKnown.2.1
     have tableKnown : Provenance.Known permitted table := stateKnown.2.2.1
     change Provenance.Complies _ _ (evalBody interpretation _ _ _ _ _ >>= _)
     dsimp only
     obtain _ | _ | count := count
-    · rw [receive_atZero _ _ (by rfl) slot table _ (by rfl), bind_assoc]
+    · rw [receive_atZero _ _ (by rfl) roots table _ (by rfl), bind_assoc]
       refine Provenance.Complies.bind (Provenance.operation
         ⟨tableKnown, rootsKnown, trivial, stateKnown, trivial⟩) fun root rootKnown => ?_
+      rw [bind_assoc]
+      refine Provenance.Complies.bind (Provenance.Complies.orEnd fun stored ran =>
+        Provenance.applied (I := interpretation) (d := Core.sequenceUpdate)
+          (xs := [roots, .nat 0, .inject 1 root]) (by decide +kernel)
+          (fun position data => by
+            cases position <;> simp [Provenance.requiresData, Core.sequenceUpdate,
+              Core.anyItem, TypeClass.isData] at data)
+          ⟨rootsKnown, trivial, rootKnown, trivial⟩ ran)
+        fun stored storedKnown => ?_
       simp only [pure_bind]
       refine Provenance.Complies.map (Provenance.Complies.orEnd fun reply decoded => ?_)
-        fun reply known => ⟨known, ⟨trivial, ⟨⟨rootKnown, trivial⟩, tableKnown, trivial⟩⟩,
-          1, _, table, rfl, Nat.le_refl 1⟩
+        fun reply known => ⟨known, ⟨trivial, storedKnown, tableKnown, trivial⟩,
+          1, stored, table, rfl, Nat.le_refl 1⟩
       rw [Provenance.reencode _ _ reply (some_of_inScope decoded)]
       exact ⟨rfl, Nat.zero_lt_one⟩
-    · rw [receive_pastBound _ _ (by rfl) (.sequence #[slot]) table _ (by rfl), bind_assoc]
+    · rw [receive_pastBound _ _ (by rfl) roots table _ (by rfl), bind_assoc]
       refine Provenance.Complies.bind (Provenance.operation
         ⟨tableKnown, rootsKnown, trivial, stateKnown, trivial⟩) fun _ _ => ?_
       rw [past_rejects, exit_bind]
@@ -577,9 +605,7 @@ theorem lawTableValid : lawTable.assembly.valid = true := by decide +kernel
 
 /-- The installation of the tree's unit at the library. -/
 theorem lawInstalled : TreeInstallation L 1 :=
-  TreeInstallation.ofLibrary installedLibrary (by decide +kernel)
-    (List.Mem.tail _ (List.Mem.head _))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- The verifier in hand at the kind, as the reader gives it. -/
 def inHand : Resolved :=

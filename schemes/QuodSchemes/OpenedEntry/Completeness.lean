@@ -32,9 +32,8 @@ attribute [local irreducible] Generated.hearer
 variable {I : Interpretation vocabulary} {Payload : OracleLabel → Type}
   (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
 
-/-- **The ideal decision gives the empty tuple exactly where the answer passes the check**, where
-the interpretation applies the check's functions as their laws. -/
-theorem ideal_outputs_iff (laws : CheckLaw I) (profile : Nat)
+/-- **The ideal decision gives the empty tuple exactly where the answer passes the check.** -/
+theorem ideal_outputs_iff (profile : Nat)
     (tagged : List UInt8 × El I.carrier .bool) (held : Unit × Payload entriesLabel)
     (first second : Fin length) (drawn : Fin size) :
     ((idealNames I profile).ideal (fun _ => Unit) read).accepts tagged
@@ -47,7 +46,7 @@ theorem ideal_outputs_iff (laws : CheckLaw I) (profile : Nat)
       (meaning I decision [] [.bool tagged.2, openedView first second drawn]))).run).run =
         some (.tuple []) ↔ _
   rw [deciding_same, openedView,
-    opening_deciding laws (show Bool from tagged.2) ⟨0⟩ first second drawn,
+    opening_deciding (show Bool from tagged.2) ⟨0⟩ first second drawn,
     decidingAt_queryNode (I := I) ⟨0⟩ (first + second)]
   simp [decideWith, OptionT.run_bind, Option.elimM, byPosition, reads]
   split
@@ -62,19 +61,19 @@ def ReadsBack (commit : El I.carrier witnessType → Payload entriesLabel) : Pro
   ∀ witness place, answerNat (read entriesLabel (commit witness) (positionAt place)) =
     entryOf witness place
 
-/-- **The ideal decision accepts a related claim**, where the interpretation applies the check's
-functions as their laws and the map of witnesses reads back: at the witness's payload, any two
+/-- **The ideal decision accepts a related claim**, where the map of witnesses reads back: at
+the witness's payload, any two
 positions and any natural drawn, the decision gives the empty tuple, since a witness in the
 relation is zero at the sum of the positions and the claim is true. -/
-theorem ideal_accepts_related (laws : CheckLaw I) (profile : Nat)
+theorem ideal_accepts_related (profile : Nat)
     (commit : El I.carrier witnessType → Payload entriesLabel) (readsBack : ReadsBack read commit)
     (tagged : List UInt8 × El I.carrier .bool) (witness : El I.carrier witnessType)
     (related : inRelation I relationR [] .bool witnessType tagged.2 witness)
     (first second : Fin length) (drawn : Fin size) :
     ((idealNames I profile).ideal (fun _ => Unit) read).accepts tagged
       (openedView first second drawn, [⟨entriesLabel, ((), commit witness)⟩]) (.tuple []) := by
-  obtain ⟨claimed, zero⟩ := (relates_iff laws.zero _ _).mp related
-  exact (ideal_outputs_iff read laws profile tagged ((), commit witness) first second drawn).mpr
+  obtain ⟨claimed, zero⟩ := (relates_iff _ _).mp related
+  exact (ideal_outputs_iff read profile tagged ((), commit witness) first second drawn).mpr
     ((passes_iff _ _ _).mpr
       (.inr ⟨claimed, (readsBack witness (Fin.add first second)).trans (zero _)⟩))
 
@@ -84,7 +83,7 @@ end
 
 @[expose] public section
 
-open QuodSchemes.OpenedEntry.Soundness (L check_law coins nat_readsBack)
+open QuodSchemes.OpenedEntry.Soundness (L coins nat_readsBack)
 
 attribute [local instance] coins
 
