@@ -14,14 +14,14 @@ open QuodLibraryTests.Tree.Prover QuodLibraryTests.Tree.Speaks
 -- At a reader of two handles, at the offset 3 of the line's hash: the speaking group that gives
 -- the first handle is accepted; the one that gives the second handle says the same path, but the
 -- code runs the decision on the transcript that it gives and the verifier rejects. The rejection
--- depends on the coin: at the offset 5 the verifier accepts that one too. After the positions
+-- depends on the coin: at the offset 3 the verifier accepts that one too. After the positions
 -- that its decision asked, the prover says the position zero at each handle, so it answers a
 -- verifier's decision that asks that position at the first; the condition on what the program
 -- gives, below, excludes this speaking group at every coin. **The control of the condition on
 -- commitments**: at a reader of one handle, the code gives no proof of two commitments.
 example : (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo false) 3 [5, 9, 4]).2 = some true ∧
-    (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo true) 3 [5, 9, 4]).2 = some false ∧
-    (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo true) 5 [5, 9, 4]).2 = some true ∧
+    (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo true) 4 [5, 9, 4]).2 = some false ∧
+    (codeRun 2 hearerTwo (decisionAt 3 2) (speakerTwo true) 3 [5, 9, 4]).2 = some true ∧
     codeRun 1 hearerTwo (decisionAt 3 2) (speakerTwo false) 0 [5, 9, 4] = (none, none) := by
   decide +kernel
 

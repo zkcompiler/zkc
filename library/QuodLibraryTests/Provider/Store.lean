@@ -164,14 +164,12 @@ example : (putCode .nat (.literal 3) (encode I.carrier _ (three I)) (.nat 3)
 -- At thirty-two slots: the last replaced by 99, and the natural after it, the length.
 example : (putCode .nat (.literal 32) (encode I.carrier _ (thirtyTwo I)) (.nat 31)
     (encode I.carrier .nat (99 : Nat)) .ret).run I environment [] [] =
-      pure (.tuple [.nat 32, .sequence ((List.range 31 ++ [99]).map Val.nat).toArray]) :=
+      pure (.tuple [.nat 32, encode I.carrier (.sequence 32 fun _ => .nat)
+        (fun position => if position.val = 31 then (99 : Nat) else (position.val : Nat))]) :=
   (putCode_run environment [] .nat (.literal 32) 32 (fun _ => sized_literal _ _ _) []
     (thirtyTwo I) 31 (99 : Nat) .ret).trans (by
-      have listed : (Array.ofFn fun position : Fin 32 =>
-          Val.nat (c := I.carrier) (if position.val = 31 then 99 else position.val)) =
-          ((List.range 31 ++ [99]).map Val.nat).toArray := by
-        apply Array.ext <;> simp <;> decide
-      exact congrArg (fun written => pure (Val.tuple [.nat 32, .sequence written])) listed)
+      simp only [show (31 : Nat) < 32 by decide, ↓reduceIte, Code.run_ret]
+      rfl)
 
 -- The read at three slots: the slot 2, and a rejection past the length.
 example :
