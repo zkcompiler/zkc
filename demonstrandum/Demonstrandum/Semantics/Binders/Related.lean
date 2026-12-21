@@ -24,7 +24,12 @@ related at the variables bound, which the levels from the scope's length on name
 behind the list's variables (`Binders.Names.behind`), a use of a variable of the list at a rank
 is `Binders.Names.getD`, a part of the list is a part of the pairing (`Binders.PairedAll.drop`,
 `Binders.PairedAll.take`, `Binders.NamesAll.of_paired`), and arms generated from a list are
-related arm by arm (`Binders.Code.RelatedArms.generated`).
+related arm by arm (`Binders.Code.RelatedArms.generated`). Where the statement of an item binds
+values of its own before the one that it gives what follows, one more lemma relates the code
+(`Binders.Code.Related.each_with_locals`): what follows a statement is related at every scope
+that extends the scope by such values, and what follows all of them at every scope that extends
+it, at levels that name the values given. `Binders.Code.Related.each` asks what follows all of
+them at the one scope of the values given, so neither lemma is a case of the other.
 
 Adequacy is stated of two related readings.
 -/
@@ -379,6 +384,45 @@ theorem Code.Related.each {α ι κ : Type} {values : List α} {paired : ι → 
     Code.Related values (Code.each left itemsLeft restLeft)
       (Code.each right itemsRight restRight) :=
   Code.Related.each_from formed items [] restLeft restRight rests
+
+/-- **The two readings of code that binds a variable for each item of a list, where each
+statement binds values of its own** before the one that it gives what follows: the statement
+formed from paired items relates what follows it at every scope that extends the scope by
+values bound before the one given, and what follows all of them is related at every scope that
+extends the scope, at levels that name the values given. -/
+theorem Code.Related.each_with_locals {α ι κ : Type} {values : List α} {paired : ι → κ → Prop}
+    {left : ι → (Nat → Code Nat) → Code Nat} {right : κ → (α → Code α) → Code α}
+    (formed : ∀ itemLeft itemRight, paired itemLeft itemRight → ∀ (extra : List α)
+      (restLeft : Nat → Code Nat) (restRight : α → Code α),
+      (∀ (deeper : List α) bound, Code.Related (bound :: (deeper ++ (extra ++ values)))
+          (restLeft (deeper ++ (extra ++ values)).length) (restRight bound)) →
+      Code.Related (extra ++ values) (left itemLeft restLeft) (right itemRight restRight)) :
+    ∀ {itemsLeft : List ι} {itemsRight : List κ}, PairedAll paired itemsLeft itemsRight →
+      ∀ (extra : List α) (restLeft : List Nat → Code Nat) (restRight : List α → Code α),
+      (∀ (more : List α) (levels : List Nat) (bounds : List α),
+        PairedAll (fun level value => level < (more ++ (extra ++ values)).length ∧
+          Names (more ++ (extra ++ values)) level value) levels bounds →
+        Code.Related (more ++ (extra ++ values)) (restLeft levels) (restRight bounds)) →
+      Code.Related (extra ++ values) (Code.each left itemsLeft restLeft)
+        (Code.each right itemsRight restRight)
+  | _, _, .nil, _, _, _, rests => rests [] [] [] .nil
+  | _, _, .cons first rest, extra, restLeft, restRight, rests =>
+    formed _ _ first extra _ _ fun deeper bound => by
+      have step := Code.Related.each_with_locals formed rest (bound :: (deeper ++ extra))
+        (fun levels => restLeft ((deeper ++ (extra ++ values)).length :: levels))
+        (fun bounds => restRight (bound :: bounds)) (fun more levels bounds pairs => by
+          have same : more ++ ((bound :: (deeper ++ extra)) ++ values) =
+              (more ++ bound :: deeper) ++ (extra ++ values) := by simp
+          rw [same] at pairs ⊢
+          refine rests (more ++ bound :: deeper) _ (bound :: bounds) (.cons ⟨?_, ?_⟩ pairs)
+          · simp only [List.length_append, List.length_cons]
+            omega
+          · have named := (Names.latest bound (deeper ++ (extra ++ values))).extend
+              (by simp) more
+            simpa [List.append_assoc] using named)
+      rw [show (bound :: (deeper ++ extra)) ++ values = bound :: (deeper ++ (extra ++ values)) by
+        simp] at step
+      exact step
 
 end
 

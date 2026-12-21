@@ -75,15 +75,22 @@ example :
 /-- The witness's type at the stage. -/
 abbrev witnessType : GroundTy := pairWitness.eval [] [] []
 
-/-- **The law of the prover's code at the stage of the pair**, from the hole. -/
+/-- The prover's function is installed at the library of the law: it holds the tree's unit. -/
+theorem lawProverInstalled : TreeProverInstallation L 1 :=
+  TreeProverInstallation.ofLibrary installedLibrary (by decide +kernel)
+    (List.Mem.tail _ (List.Mem.head _))
+
+/-- **The law of the prover's code at the stage of the pair**, from `treeProverLaw` at the
+installations of the tree's unit and of the prover's function. -/
 theorem pairProverLaw :
     ProverAccepts lawTable (chunkChecking L 0 1) (chunkOpener L 0 1) ⟨pair.key, [], []⟩
       (vectorLeaves L 0 2 ⟨pair.key, [], []⟩) (digestChunk L 0 1)
       (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer decision pair .nat 2) 0
       (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer decision pairSpeaker inHand proveInHand []
       stated witnessType :=
-  treeProverLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode
-    rfl [] 0 1 2 stage hearer decision pairSpeaker pair .nat 2 (by decide) inHand proveInHand
+  treeProverLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled
+    lawProverInstalled lawLeaf lawNode rfl [] 0 1 2 stage hearer decision pairSpeaker pair .nat 2
+    (by decide) inHand proveInHand
     inHand_some proveInHand_some (by decide +kernel) (by decide +kernel) [] rfl _ rfl rfl _ rfl
     hearer_handlesAtMost unwritten_canonical nat_readsBack
     (opened_readsBack L.formats 0 1 .nat _ Quod.Datum.Bytes.readNatural_writeNatural)

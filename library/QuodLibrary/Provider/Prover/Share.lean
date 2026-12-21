@@ -30,7 +30,8 @@ verifier's side (`CommitmentShare`), and all that the law reads of a commitment'
 
 It holds no statement about the provider's wrapper, the record, the line or the world.
 
-SKELETON: real for the definitions. No commitment's share is in the library yet.
+SKELETON: real for the definitions. The binary hash tree's share is
+`QuodLibrary.Tree.treeProverShare`.
 -/
 
 namespace QuodLibrary.Provider
