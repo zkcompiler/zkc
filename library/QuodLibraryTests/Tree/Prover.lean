@@ -297,19 +297,19 @@ def proofsAt (offsets : List Nat) : List (Option (List UInt8)) :=
       proofOf library.interpretation (some prover) offset [5, 9, 4]
   | none => []
 
-/-- The verdicts of the verifier in hand on proofs, at the offset 1. -/
+/-- The verdicts of the verifier in hand on proofs, at the offset 0. -/
 def verdictsAt (proofs : List (List UInt8)) : List (Option Bool) :=
   match verifyAt 3 2 with
-  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 1)
+  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 0)
   | none => []
 
--- The proof at the offset 1: the frame of the root's digest, 139, written in two bytes, which is
+-- The proof at the offset 0: the frame of the root's digest, 139, written in two bytes, which is
 -- the node of 35, the node of the leaves' digests 6 and 10 of 5 and 9, and 27, the node of the
 -- leaf's digest 5 of 4 and of its repeat; then the frames of the two openings, each the
 -- position, the leaf and the digests of its path from the leaf up. The coin is the position 2,
--- which the decision asks twice, so both openings are at it. At the offset 2 the slot's byte
+-- which the decision asks twice, so both openings are at it. At the offset 1 the slot's byte
 -- reduces to the position 0, and the proof opens that leaf, 5, with its path: no byte misses.
-example : proofsAt [1, 2] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
+example : proofsAt [0, 1] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
     some [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27]] := by
   decide +kernel
 

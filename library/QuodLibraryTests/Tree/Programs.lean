@@ -254,17 +254,18 @@ def firstFive : List Nat := [5, 9, 4, 7, 1]
 def secondFive : List Nat := [2, 3, 8, 6, 11]
 
 /-- The proof at the vectors of five, at the offset 0: the roots 244 and 46, then at the first
-handle the opening of the position 2 asked there, the leaf 4 and its siblings 8, 35 and 67
+handle the opening of the position 1 asked there, the leaf 9 and its siblings 6, 30 and 67
 from the leaf up, and the opening of the position zero; at the second handle the opening of the
-position 1 asked there and that of the position zero. The tree of five has eight leaves, the
-last three the item at the last position. -/
+position 4 asked there, the leaf 11 and its siblings 12, 55 and 108, and that of the position
+zero. The tree of five has eight leaves, the last three the item at the last position, so the
+first sibling of the position 4 is the digest 12 of the leaf 11. -/
 def provedFive : List UInt8 :=
-  [2, 244, 1, 1, 46, 5, 2, 4, 8, 35, 67, 5, 0, 5, 10, 30, 67, 6, 1, 3, 3, 41, 227, 1,
+  [2, 244, 1, 1, 46, 5, 1, 9, 6, 30, 67, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
     6, 0, 2, 4, 41, 227, 1]
 
-/-- The same proof with the first sibling of the first opening 9 in place of 8. -/
+/-- The same proof with the first sibling of the first opening 7 in place of 6. -/
 def wrongSiblingFive : List UInt8 :=
-  [2, 244, 1, 1, 46, 5, 2, 4, 9, 35, 67, 5, 0, 5, 10, 30, 67, 6, 1, 3, 3, 41, 227, 1,
+  [2, 244, 1, 1, 46, 5, 1, 9, 7, 30, 67, 5, 0, 5, 10, 30, 67, 5, 4, 11, 12, 55, 108,
     6, 0, 2, 4, 41, 227, 1]
 
 -- **The prover's proof at the length five, which is not a power of two, and the verifier in
@@ -282,16 +283,16 @@ def firstEight : List Nat := [5, 9, 4, 7, 1, 2, 3, 8]
 def secondEight : List Nat := [2, 3, 8, 6, 11, 1, 0, 4]
 
 /-- The proof at the vectors of eight, at the offset 2: the roots 4 and 232, then at the first
-handle the opening of the position 5 asked there, the leaf 2 and its siblings 2, 28 and 142
+handle the opening of the position 6 asked there, the leaf 3 and its siblings 9, 16 and 142
 from the leaf up, and the opening of the position zero; at the second handle the opening of the
-position 2 asked there, the leaf 8, and that of the position zero. -/
+position 1 asked there, the leaf 3, and that of the position zero. -/
 def provedEight : List UInt8 :=
-  [1, 4, 2, 232, 1, 6, 5, 2, 2, 28, 142, 1, 5, 0, 5, 10, 30, 83, 6, 2, 8, 7, 20, 157, 1,
+  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 142, 1, 5, 0, 5, 10, 30, 83, 6, 1, 3, 3, 41, 157, 1,
     6, 0, 2, 4, 41, 157, 1]
 
 /-- The same proof with the last sibling of the first opening 141 in place of 142. -/
 def wrongSiblingEight : List UInt8 :=
-  [1, 4, 2, 232, 1, 6, 5, 2, 2, 28, 141, 1, 5, 0, 5, 10, 30, 83, 6, 2, 8, 7, 20, 157, 1,
+  [1, 4, 2, 232, 1, 6, 6, 3, 9, 16, 141, 1, 5, 0, 5, 10, 30, 83, 6, 1, 3, 3, 41, 157, 1,
     6, 0, 2, 4, 41, 157, 1]
 
 -- **The prover's proof at the length eight, and the verifier in hand accepts it**; with the

@@ -95,11 +95,11 @@ example : outcome stopping 2 opened = some (some .stop, 0) := by decide +kernel
 example : outcome stopping 2 misopened = some (some .stop, 0) := by decide +kernel
 example : outcome stopping 2 elsewhere = some (some .reject, 0) := by decide +kernel
 
--- The controls, at the decision that returns after the same query, whose coin at the offset 2
+-- The controls, at the decision that returns after the same query, whose coin at the offset 1
 -- is the position 2: the verifier accepts the proof after the three hashes of each opening,
 -- and rejects the leaf that is not the vector's after the hashes of the first.
-example : outcome (verifyAt 3 1) 2 opened = some (none, 6) := by decide +kernel
-example : outcome (verifyAt 3 1) 2 misopened = some (some .reject, 3) := by decide +kernel
+example : outcome (verifyAt 3 1) 1 opened = some (none, 6) := by decide +kernel
+example : outcome (verifyAt 3 1) 1 misopened = some (some .reject, 3) := by decide +kernel
 
 /-- Read as deciding, a process that ends with a stop is the failure after what it asked
 before: it gives nothing, whatever was answered. -/

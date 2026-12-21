@@ -12,12 +12,12 @@ namespace QuodLibraryTests.Tree.SpeaksHonestHearer
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibraryTests.Tree.Prover QuodLibraryTests.Tree.Speaks
 
--- The code's runs: the honest stage accepts at the offsets 2 and 0 of the line's hash, whose
--- coins are 0 and 1 (at the offset 1 and the coin 2 in `QuodLibraryTests.Tree.Prover`); with the
+-- The code's runs: the honest stage accepts at the offsets 1 and 2 of the line's hash, whose
+-- coins are 0 and 1 (at the offset 0 and the coin 2 in `QuodLibraryTests.Tree.Prover`); with the
 -- speaking group that says its handle through a package of its own, the code gives no proof; with
 -- the decision that provides the kind's query itself, the code accepts.
-example : (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 2 [5, 9, 4]).2 = some true ∧
-    (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 0 [5, 9, 4]).2 = some true ∧
+example : (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 1 [5, 9, 4]).2 = some true ∧
+    (codeRun 1 (hearerAt 3) (decisionAt 3 2) (speakerAt 3) 2 [5, 9, 4]).2 = some true ∧
     codeRun 1 (hearerAt 3) (decisionAt 3 2) forgingSpeaker 0 [5, 9, 4] = (none, none) ∧
     (codeRun 1 (hearerAt 3) ownQueryDecision (speakerAt 3) 0 [5, 9, 4]).2 = some true := by
   decide +kernel
