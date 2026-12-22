@@ -31,25 +31,6 @@ theorem some_of_inScope {α : Type} {o : Option α} {a : α}
     (h : inScope o = .ok a) : o = some a := by
   cases o <;> simp [inScope] at *; assumption
 
-/-! ## A process, by its first node -/
-
-/-- A value is safe where it is good. -/
-theorem safe_pure_iff {α : Type} {allowed : Operation I → Prop} {good : α → Prop} {value : α} :
-    Safe I allowed good (pure value : Process I α) ↔ good value := Iff.rfl
-
-/-- A process that performs an operation first is safe where the operation is allowed and what
-follows is safe at every reply. -/
-theorem safe_operation_bind_iff {α : Type} {allowed : Operation I → Prop} {good : α → Prop}
-    (operation : Operation I) (rest : (signature I).Range (.inl operation) → Process I α) :
-    Safe I allowed good (liftM ((signature I).query (.inl operation)) >>= rest) ↔
-      allowed operation ∧ ∀ reply, Safe I allowed good (rest reply) := Iff.rfl
-
-/-- A process that ends first is safe where the end is no fault. -/
-theorem safe_end_bind_iff {α : Type} {allowed : Operation I → Prop} {good : α → Prop}
-    (which : Ending) (rest : (signature I).Range (.inr which) → Process I α) :
-    Safe I allowed good (liftM ((signature I).query (.inr which)) >>= rest) ↔ which ≠ .fault :=
-  Iff.rfl
-
 /-! ## Through what the interpreter builds a process with -/
 
 /-- A good value is safe. -/
@@ -132,28 +113,6 @@ private def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
   pure := safe_pure I
   bind := safe_bind I
 
-/-- The positions of `collect` from `length - remaining` on, run from a state, are safe where
-each position's computation is, from a state good at the position to one good at the next with
-a good item, and the items already collected are good. -/
-theorem safe_collectFrom_run {σ : Type} {allowed : Operation I → Prop} {length : Nat}
-    {β : Fin length → Type} (each : (position : Fin length) → StateT σ (Process I) (β position))
-    (goodState : Nat → σ → Prop) (goodItem : (position : Fin length) → β position → Prop)
-    (eachSafe : ∀ position state, goodState position.val state →
-      Safe I allowed (fun result => goodItem position result.1 ∧ goodState (position.val + 1)
-        result.2) ((each position).run state)) :
-    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
-    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
-    (inOrder : ∀ (index : Nat) (below : index < collected.size),
-      (collected[index]'below).1.val = index) →
-    (held : ∀ (index : Nat) (below : index < collected.size),
-      goodItem (collected[index]'below).1 (collected[index]'below).2) →
-    (state : σ) → goodState (length - remaining) state →
-    Safe I allowed
-      (fun result => (∀ position, goodItem position (result.1 position)) ∧
-        goodState length result.2)
-      ((collectFrom each collected remaining within size inOrder).run state) :=
-  (safetyRule I allowed).collectFrom_run each goodState goodItem eachSafe
-
 /-- The rounds of a loop are safe where each round is, from a state that is good at the round
 to one that is good at the next, with a good item. -/
 theorem safe_rounds {σ : Type} {allowed : Operation I → Prop} (bound : Nat)
@@ -169,17 +128,6 @@ theorem safe_rounds {σ : Type} {allowed : Operation I → Prop} (bound : Nat)
   (safetyRule I allowed).rounds_hold bound body goodState goodItem each initial start
 
 /-! ## The rounds of a search -/
-
-/-- The rounds of a search from `round` on, `remaining` of them, up to the bound, are safe where
-each round is. -/
-theorem safe_searchFrom {σ ρ : Type} {allowed : Operation I → Prop} (bound : Nat)
-    (body : Nat → σ → Process I (σ ⊕ ρ)) (goodState : Nat → σ → Prop) (goodResult : ρ → Prop)
-    (each : ∀ round state, round < bound → goodState round state →
-      Safe I allowed (Sum.elim (goodState (round + 1)) goodResult) (body round state)) :
-    (remaining round : Nat) → round + remaining = bound → (state : σ) →
-    goodState round state →
-    Safe I allowed (Sum.elim (goodState bound) goodResult) (searchFrom body remaining round state) :=
-  (safetyRule I allowed).searchFrom_hold bound body goodState goodResult each
 
 /-- The rounds of a search are safe where each round is, from a state that is good at the
 round to one that is good at the next or to a good result. -/

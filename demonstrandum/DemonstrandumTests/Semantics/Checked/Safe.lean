@@ -28,15 +28,15 @@ example : Safe I (samples I) (fun _ : Unit => True)
 
 -- A fault is not safe, whatever is allowed; neither is a sample and then a fault.
 example : ¬ Safe I (fun _ => True) (fun _ : Unit => True) (exit .fault) :=
-  fun safe => (safe_end_bind_iff I _ _).mp safe rfl
+  fun safe => safe rfl
 
 example : ¬ Safe I (fun _ => True) (fun _ : Unit => True)
     (perform (sampleBool I) >>= fun _ => exit .fault) :=
-  fun safe => ((safe_end_bind_iff I _ _).mp (((safe_operation_bind_iff I _ _).mp safe).2 true)) rfl
+  fun safe => safe.2 true rfl
 
 -- A sample is not safe where no operation is allowed.
 example : ¬ Safe I (fun _ => False) (fun _ : Bool => True) (perform (sampleBool I)) :=
-  fun safe => ((safe_operation_bind_iff I _ _).mp safe).1
+  fun safe => safe.1
 
 -- The rounds of a loop that samples each round: safe at every bound, with the round counted
 -- in the state.

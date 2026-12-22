@@ -355,12 +355,6 @@ theorem Complies.runOwed {h : PackageHandler I} {invariant : Val I.carrier → P
       rw [StateT.run_monadLift, bind_assoc]
       exact trivial
 
-theorem Complies.run {h : PackageHandler I} (ready : Answers P h)
-    (used : Complies P post p) (s : Val I.carrier) (state : Known P s) :
-    Complies P (fun result => post result.1 ∧ Known P result.2)
-      ((simulateQ (underPackage I h) p).run s) :=
-  (Complies.runOwed ready.owes used s state trivial).mono fun _ kept => ⟨kept.1, kept.2.1⟩
-
 /-- **A body under a package that owes complies**: where the package at the position, installed
 at values that hold permitted names only, owes the predicate under an invariant, and the
 invariant holds of the value that the run starts the package's state from, a body that

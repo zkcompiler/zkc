@@ -11,8 +11,8 @@ import DemonstrandumTests.Support.Unwritten
 # The core's functions of sequences, applied
 
 At an interpretation of a vocabulary that declares nothing, the update of a sequence at a
-position, two sequences as one, and a sequence as rows answer by their keys, and each answer
-is an instance of the function's law. At every interpretation, the item of an updated sequence
+position, two sequences as one, and a sequence as rows answer by their keys, and the answer of
+the update is an instance of its law. At every interpretation, the item of an updated sequence
 at the position is the fresh item and the item at every other position is kept. Code that calls
 each function at static naturals that are the natural parameters of a definition passes the
 check of code.
@@ -130,14 +130,6 @@ example : model.apply Core.sequenceAppend.key ⟨[3], natItems⟩
     [.sequence #[.nat 1, .nat 2], .sequence #[.nat 3]] = .error .fault := by
   kernel_rfl
 
--- The law at this interpretation is that run.
-example : model.apply Core.sequenceAppend.key ⟨[2, 1], natItems⟩
-    [encode model.carrier (.sequence 2 fun _ => .nat) (fun place => (place.val + 1 : Nat)),
-      encode model.carrier (.sequence 1 fun _ => .nat) (fun _ => (3 : Nat))] =
-      .ok (.sequence #[.nat 1, .nat 2, .nat 3]) :=
-  (apply_sequenceAppend_typed model .nat 2 1 (fun place => (place.val + 1 : Nat))
-    (fun _ => (3 : Nat))).trans (by kernel_rfl)
-
 /-! ## A sequence as rows -/
 
 /-- Six items: the naturals below six. -/
@@ -162,13 +154,6 @@ example : model.apply Core.sequenceChunks.key ⟨[2, 2], natItems⟩ [six] = .er
   kernel_rfl
 example : model.apply Core.sequenceChunks.key ⟨[6], natItems⟩ [six] = .error .fault := by
   kernel_rfl
-
--- The law at this interpretation is that run.
-example : model.apply Core.sequenceChunks.key ⟨[2, 3], natItems⟩
-    [encode model.carrier (.sequence (2 * 3) fun _ => .nat) (fun place => (place.val : Nat))] =
-    .ok (.sequence #[.sequence #[.nat 0, .nat 1, .nat 2], .sequence #[.nat 3, .nat 4, .nat 5]]) :=
-  (apply_sequenceChunks_typed model .nat 2 3 (fun place => (place.val : Nat))).trans
-    (by kernel_rfl)
 
 /-! ## The check of code
 

@@ -93,7 +93,6 @@ example : hearingOf I (perform (hear I) >>= fun (first : Bool) => pure (first, f
 example : decidingOf I (pure (true, true, true) : Process I (Bool × Bool × Bool)) =
     pure (true, true, true) := rfl
 example : decidingOf I (exit .stop : Process I Bool) = failure := decidingOf_exit .stop
-example : decidingOf I (perform (hear I)) = failure :=
-  decidingAt_of_not_query I (hear I) (fun reply => pure reply) rfl
+example : decidingOf I (perform (hear I)) = failure := rfl
 
 end DemonstrandumTests.Bridge.Program.Reading

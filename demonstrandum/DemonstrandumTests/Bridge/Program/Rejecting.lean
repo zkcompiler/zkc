@@ -4,7 +4,7 @@ import Demonstrandum.Bridge.Program.Rejecting
 
 /-! A process with every end read as a rejection.
 
-A value stays and a stop becomes a rejection, so the process changes; a run of it accepts
+A stop becomes a rejection, so the process changes; a run of it accepts
 exactly as the run of the process does, at any services and from any state. The control: the
 two runs end differently at a stop, so an equation after `rejecting` is an equation at
 acceptance and not of the runs. -/
@@ -15,7 +15,6 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v}
 
-example : rejecting (pure 3 : Process I Nat) = pure 3 := rejecting_pure 3
 example : rejecting (exit .stop : Process I Nat) = exit .reject := rejecting_exit .stop
 example : rejecting (exit .fault : Process I Nat) = exit .reject := rejecting_exit .fault
 

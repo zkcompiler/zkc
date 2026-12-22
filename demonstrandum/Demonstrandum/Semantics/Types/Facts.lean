@@ -56,46 +56,6 @@ termination_by structural types => types
 
 end
 
-mutual
-
-/-- A coin type, by which primitive types are coin types, is one by any wider choice of
-them. -/
-theorem isCoin_mono {coin wider : Key → Bool}
-    (within : ∀ key, coin key = true → wider key = true) :
-    (type : GroundTy) → GroundTy.isCoin coin type = true → GroundTy.isCoin wider type = true
-  | .bool, _ => by simp only [GroundTy.isCoin]
-  | .bounded _, drawn => by
-    rw [GroundTy.isCoin] at drawn ⊢
-    exact drawn
-  | .primitive key, drawn => by
-    rw [GroundTy.isCoin] at drawn ⊢
-    exact within key drawn
-  | .sequence _ item, drawn => by
-    rw [GroundTy.isCoin, everyPosition_eq_true] at drawn
-    rw [GroundTy.isCoin, everyPosition_eq_true]
-    exact fun position => isCoin_mono within (item position) (drawn position)
-  | .tuple items, drawn => by
-    rw [GroundTy.isCoin] at drawn ⊢
-    exact isCoinAll_mono within items drawn
-  | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
-    simp only [GroundTy.isCoin, Bool.false_eq_true] at drawn
-termination_by structural type => type
-
-/-- Coin types, by which primitive types are coin types, are such by any wider choice of
-them. -/
-theorem isCoinAll_mono {coin wider : Key → Bool}
-    (within : ∀ key, coin key = true → wider key = true) :
-    (types : List GroundTy) → GroundTy.isCoinAll coin types = true →
-      GroundTy.isCoinAll wider types = true
-  | [], _ => by simp only [GroundTy.isCoinAll]
-  | type :: rest, drawn => by
-    rw [GroundTy.isCoinAll, Bool.and_eq_true] at drawn
-    rw [GroundTy.isCoinAll, isCoin_mono within type drawn.1, isCoinAll_mono within rest drawn.2]
-    rfl
-termination_by structural types => types
-
-end
-
 /-- A primitive type that a vocabulary declares a coin type is one in a vocabulary that holds
 it. -/
 theorem coinType_of_holds {whole part : Vocabulary} (holds : whole.holds part = true)
@@ -344,20 +304,6 @@ theorem ofClass_eval (coin : Key → Bool) (classes : Nat → Option TypeClass)
       unfold ofClass at ofFound
       rw [Bool.and_eq_true] at ofFound
       exact ofFound.2
-
-/-- A type of a class by the coin types of a vocabulary is one by those of a vocabulary that
-holds it. -/
-theorem ofClass_of_holds {whole part : Vocabulary} (holds : whole.holds part = true)
-    (bound : TypeClass) (type : GroundTy)
-    (ofPart : ofClass part.coinType bound type = true) :
-    ofClass whole.coinType bound type = true := by
-  unfold ofClass at ofPart ⊢
-  rw [Bool.and_eq_true] at ofPart ⊢
-  refine ⟨ofPart.1, ?_⟩
-  cases bound with
-  | any => rfl
-  | data => exact ofPart.2
-  | coin => exact isCoin_mono (fun _ => coinType_of_holds holds) type ofPart.2
 
 /-! ## Values supplied by the context -/
 

@@ -13,14 +13,12 @@ a computation over the game's oracles. The oracles are operations of the model t
 allows and oracles of the game's own (an entry of a scheme to be asked, a cell of a table);
 no code performs the latter, so they are no operations of a vocabulary.
 
-Two makers of a game are here. In a game that a player wins or loses, a world answers
-the oracles, the game draws what it hides and what it shows, the player runs, and a referee
-that reads the world's state says whether the player won; the advantage is the probability
-of that above a baseline. In a game of two worlds of one interface, the player says a bit,
-and the advantage is the library's advantage of the two handlers, so the library's rules
-for two handlers apply to it as they are. The advantage is the field, and not a play with a
-baseline: a game of two worlds written as the guess of a hidden bit has half the advantage,
-and a problem's game has to be the library's number for the library's theorems to be used.
+The maker of a game that a player wins or loses is here (`Game.search`): a world answers the
+oracles, the game draws what it hides and what it shows, the player runs, and a referee that
+reads the world's state says whether the player won; the advantage is the probability of that
+above a baseline. The advantage is the field, and not a play with a baseline: a game of two
+worlds written as the guess of a hidden bit has half the advantage, and a problem's game has to
+be the library's number for the library's theorems to be used.
 
 A budget is a number for each named class of queries, and a hypothesis on a player: the
 library's bound on its queries of each class of the game. It is no counter in a world.
@@ -100,20 +98,6 @@ noncomputable def Game.search {Index : Type} (oracles : OracleSpec.{0, 0} Index)
   classes := classes
   advantage := fun player =>
     Pr{let won ← play world initial setup referee player}[won = true] - baseline
-
-/-- A game of two worlds of one interface. The player says a bit, and the advantage is the
-library's advantage of the two handlers under the player. -/
-noncomputable def Game.distinguish {Index : Type} (oracles : OracleSpec.{0, 0} Index)
-    {Left Right : Type}
-    (left : QueryImpl.Stateful unifSpec oracles Left) (leftInitial : Left)
-    (right : QueryImpl.Stateful unifSpec oracles Right) (rightInitial : Right)
-    (classes : List (Key × (Index → Bool))) : Game where
-  Index := Index
-  oracles := oracles
-  Input := Unit
-  Output := Bool
-  classes := classes
-  advantage := fun player => left.advantage leftInitial right rightInitial (player ())
 
 end
 

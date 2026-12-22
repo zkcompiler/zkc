@@ -33,10 +33,8 @@ import QuodLibrary.Provider.Prover.Share
 import QuodLibrary.Provider.Prover.Wrapper
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
-import QuodLibrary.Transport.Entry
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
-import QuodLibrary.Transport.Cells
 import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec

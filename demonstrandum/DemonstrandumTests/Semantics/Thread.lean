@@ -237,13 +237,6 @@ example : project schnorr schnorr.signature.verifiers = .ok verifierProgram := b
 /-- What the verifier starts from: a claim that is a group element. -/
 def start : Start := ⟨groupTy, rfl⟩
 
-example : startOf schnorr.signature [] [] = some start := rfl
-
--- A description whose claim is an oracle message has no start: its interaction is among
--- messages that were sent before it.
-example : (startOf { schnorr.signature with claim := .handle key% "word" [] [] } [] []).isNone =
-    true := rfl
-
 /-- The hearer in hand: its one slot is the verifier's program. -/
 def linkedHearer : Resolved := .mk hearerProgram 0 [] [] [(linked verifierProgram, [])] []
 

@@ -16,8 +16,7 @@ public verifiers and of the view of no role follow a part from the claim, the de
 interaction of the export is in step with the part, its packet the wire, the output claim and
 the results of the frame after, and it accepts exactly where the part accepts, with the output
 that the reader holds. So the detailed interaction agrees with the part closed by its last
-observation (`FollowsAt.exported_agreeAt`), and the output of the packet is the decision's at
-every reached acceptance where the two views give one output (`FollowsAt.exported_selects`).
+observation (`Exported.detailed_agreeAt`).
 -/
 
 namespace Demonstrandum.Source
@@ -120,7 +119,6 @@ theorem linkedDecision_of_view (root : ResolvedDescription) (sizes : List Nat)
   have counted : sizes.length = own + source.signature.naturals := sized
   simp only [linkedDecision, viewed', benchOf, counted, ↓reduceIte]
 
-
 variable {Transcript After : Type}
 
 /-- **The root of an export.** Where the steps of the view of its public verifiers and of the
@@ -168,25 +166,6 @@ theorem FollowsAt.exported {read : Reader I Message} {answers : QueryImpl (Asks 
   rw [linkedDecision_of_view _ _ _ _ decided (sized_of_runsAt runs)]
   exact judged result
 
-/-- What the detailed interaction of an export hears to an end has three parts, its results as
-many as the view of its public verifiers yields after the output claim. -/
-theorem Exported.detailed_shaped {read : Reader I Message} {answers : QueryImpl (Asks I) Id}
-    {exported : Exported v} {sizes : List Nat} {group : View}
-    (grouped : exported.description.source.view
-      exported.description.source.signature.verifiers = .ok group)
-    (runs : runsAt v exported.description exported.description.source.signature.verifiers
-      (sizes.length + exported.description.source.signature.roles.length)
-      (exported.description.source.signature.verifiers.length + 1) = true)
-    (claim : Val I.carrier) (path : Path Message (CoinTypeOf v) (CoinOf I))
-    (packet : Val I.carrier)
-    (reached : ((exported.detailed I read answers sizes).hearing claim).advance path =
-      some (.done packet)) :
-    ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧
-      kept.length + 1 = group.body.results.length := by
-  simp only [Exported.detailed] at reached
-  rw [run_of_view _ _ _ _ grouped (by simpa using runs)] at reached
-  exact View.run_shaped _ read group _ path packet reached
-
 /-- The detailed interaction of an export agrees, at a claim, with the part that its steps
 follow, closed by its last observation. -/
 theorem Exported.detailed_agreeAt {read : Reader I Message} {answers : QueryImpl (Asks I) Id}
@@ -202,30 +181,6 @@ theorem Exported.detailed_agreeAt {read : Reader I Message} {answers : QueryImpl
     (exported.detailed I read answers sizes).AgreeAt claim (part.observed next gives) :=
   ⟨inStep.weaken fun _ _ judged result accepted => (judged.2 result).mp accepted,
     inStep.swap.weaken fun _ _ judged result accepted => (judged.2 result).mpr accepted⟩
-
-/-- **The output of the packet is the decision's**, at every acceptance that a path reaches:
-where the detailed interaction of an export is in step with a part as its root gives, and the
-output that the reader holds at an accepted frame is the output that the group holds there. -/
-theorem Exported.detailed_selects {read : Reader I Message} {answers : QueryImpl (Asks I) Id}
-    {exported : Exported v} {sizes : List Nat}
-    {part : Part I Message (Val I.carrier) Transcript After}
-    {next : Val I.carrier → Transcript → After}
-    {fields : Val I.carrier → Transcript → List (Val I.carrier)}
-    {output gives : After → Val I.carrier} {kept : After → List (Val I.carrier)}
-    (inStep : ∀ claim, Hearing.InStep (fun packet transcript =>
-        packet = .tuple [.tuple (fields claim transcript), output (next claim transcript),
-          .tuple (kept (next claim transcript))] ∧
-        ∀ result, (exported.detailed I read answers sizes).accepts claim packet result ↔
-          part.accepts claim transcript (next claim transcript) ∧
-            result = gives (next claim transcript))
-      ((exported.detailed I read answers sizes).hearing claim) (part.hearing claim))
-    (same : ∀ claim transcript, part.accepts claim transcript (next claim transcript) →
-      gives (next claim transcript) = output (next claim transcript)) :
-    (exported.detailed I read answers sizes).Selects fun _ packet => outputOf packet := by
-  intro claim path packet result reached accepted
-  obtain ⟨transcript, -, rfl, judged⟩ := (inStep claim).swap.endAt path reached
-  obtain ⟨passed, rfl⟩ := (judged result).mp accepted
-  exact (same claim transcript passed).symm
 
 end
 

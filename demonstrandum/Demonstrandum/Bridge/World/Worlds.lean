@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Statement.Execution
 public import Demonstrandum.Statement.Model
-import Demonstrandum.Semantics.Exits
 
 /-!
 # One operation through a world
@@ -10,17 +9,14 @@ import Demonstrandum.Semantics.Exits
 The world of a model is a nest of worlds side by side (`World.or`), narrowed to what a player
 asks (`World.narrow`), with ideal implementations that answer through a lens (`Lens.world`).
 The code runner (`Execution.run`) adds the partial table transition and preserves both
-states at an exit. Processes over total services alone can also use `World.runIn`.
+states at an exit.
 
 Two worlds side by side answer an operation of the left interface by the left world, with the
 right state as it was, and any other operation by the right world, with the left state as it
-was. A narrowed world answers as the world does, and a world through a lens answers by the
-implementation at the typed query that the lens gives. A process kept to an interface performs
-an operation of the interface as the query of that operation, and an end as the query of the
-end. A run with exits answers the query of an operation by the world and goes on with the
-reply, ends with an exit at the query of one, and gives a value where the process does. A run
-over a state of nothing, as the state of a world that keeps none, is its value beside that
-state.
+was. A narrowed world answers as the world does. A run with exits answers the query of an
+operation by the world and goes on with the reply, ends with an exit at the query of one, and
+gives a value where the process does. A run over a state of nothing, as the state of a world
+that keeps none, is its value beside that state.
 
 The code equations distinguish ordinary services, message operations and explicit exits.
 -/
@@ -71,18 +67,11 @@ variable {provides part : List OperationKey}
     (world.narrow inside).handler operation =
       world.handler ⟨operation.val, inside _ operation.property⟩ := rfl
 
-/-- A world through a lens answers an operation by the implementation at what the lens asks. -/
-@[simp] theorem Lens.world_handler (lens : Lens I provides) {State : Type} (initial : State)
-    (implementation : QueryImpl.Stateful unifSpec lens.typed State)
-    (operation : { operation : Operation I // within provides operation = true }) :
-    (lens.world initial implementation).handler operation =
-      simulateQ implementation (lens.ask operation) := rfl
-
 end Routing
 
-/-! ## A process kept to an interface -/
+/-! ## An operation and an end under a handler -/
 
-section Confine
+section Handler
 
 variable {α : Type}
 
@@ -103,83 +92,7 @@ theorem simulateQ_exit {m : Type → Type} [Monad m] [LawfulMonad m]
   rw [exit, simulateQ_bind, step]
   exact congrArg _ (funext fun impossible => nomatch impossible)
 
-variable {interface : List OperationKey}
-
-/-- A process kept to an interface gives a value where the process does. -/
-@[simp] theorem confine_pure (value : α) :
-    confine I interface (pure value : Process I α) = pure value := rfl
-
-/-- A process kept to an interface performs an operation of the interface as the query of that
-operation, and goes on kept to it. -/
-theorem confine_perform_bind (operation : Operation I) (inside : within interface operation = true)
-    (rest : El I.carrier operation.reply → Process I α) :
-    confine I interface (perform operation >>= rest) =
-      liftM ((precise I interface).query (.inl ⟨operation, inside⟩)) >>= fun reply =>
-        confine I interface (rest reply) := by
-  rw [confine, simulateQ_bind, simulateQ_perform]
-  exact congrArg (· >>= _) (dite_eq_left inside)
-
-/-- A process kept to an interface ends at an end of the process, as the query of that end. -/
-theorem confine_exit (which : Ending) :
-    confine I interface (exit which : Process I α) =
-      (liftM ((precise I interface).query (.inr which)) : ProcessOver I interface Empty) >>=
-        fun impossible => nomatch impossible := by
-  rw [confine, simulateQ_exit]
-  exact congrArg₂ (fun first rest => first >>= rest) rfl
-    (funext fun impossible => nomatch impossible)
-
-end Confine
-
-/-! ## A run with exits -/
-
-section Run
-
-variable {provides : List OperationKey} {α : Type}
-
-/-- A run with exits gives the value of a process that gives a value. -/
-@[simp] theorem World.runIn_pure (world : World I provides) (value : α) :
-    world.runIn (pure value : ProcessOver I provides α) = pure (.ok value) := by
-  simp [World.runIn]
-
-/-- A run with exits answers the query of an operation by the world, and goes on with the
-reply. -/
-theorem World.runIn_query_bind (world : World I provides)
-    (operation : { operation : Operation I // within provides operation = true })
-    (rest : (precise I provides).Range (.inl operation) → ProcessOver I provides α) :
-    world.runIn (liftM ((precise I provides).query (.inl operation)) >>= rest) =
-      world.handler operation >>= fun reply => world.runIn (rest reply) :=
-  withExits_operation_bind world.handler operation rest
-
-/-- A run with exits ends with an exit at the query of one, whatever follows. -/
-theorem World.runIn_exit_bind (world : World I provides) (which : Ending)
-    (rest : (precise I provides).Range (.inr which) → ProcessOver I provides α) :
-    world.runIn (liftM ((precise I provides).query (.inr which)) >>= rest) =
-      pure (.error which) :=
-  withExits_exit_bind world.handler which rest
-
-/-- Code kept to the interface of a world, run under it, gives the value of code that gives a
-value. -/
-@[simp] theorem World.runIn_confine_pure (world : World I provides) (value : α) :
-    world.runIn (confine I provides (pure value : Process I α)) = pure (.ok value) := by
-  rw [confine_pure, World.runIn_pure]
-
-/-- Code kept to the interface of a world, run under it, answers an operation of the interface
-by the world and goes on with the reply. -/
-theorem World.runIn_confine_perform_bind (world : World I provides) (operation : Operation I)
-    (inside : within provides operation = true)
-    (rest : El I.carrier operation.reply → Process I α) :
-    world.runIn (confine I provides (perform operation >>= rest)) =
-      world.handler ⟨operation, inside⟩ >>= fun reply =>
-        world.runIn (confine I provides (rest reply)) := by
-  rw [confine_perform_bind operation inside, World.runIn_query_bind]
-
-/-- Code kept to the interface of a world, run under it, ends with an end of the code. -/
-@[simp] theorem World.runIn_confine_exit (world : World I provides) (which : Ending) :
-    world.runIn (confine I provides (exit which : Process I α)) = pure (.error which) := by
-  rw [confine_exit]
-  exact World.runIn_exit_bind world which _
-
-end Run
+end Handler
 
 /-! ## Running code with the shared state -/
 
@@ -192,14 +105,6 @@ theorem withTable_handler (op : { op : Operation I // within keys op = true })
     ((withTable base).handler op).run ⟨sent, state⟩ =
       (fun result => (result.1, (⟨sent, result.2⟩ : State base))) <$>
         (base.handler op).run state := rfl
-
-/-- A public call changes only the state of the underlying services. -/
-theorem public_step (inside : ∀ k, part.contains k = true → keys.contains k = true)
-    (op : { op : Operation I // within part op = true })
-    (sent : List (Sent I)) (state : base.State) :
-    (((withTable base).narrow inside).handler op).run ⟨sent, state⟩ =
-      (fun result => (result.1, (⟨sent, result.2⟩ : State base))) <$>
-        (base.handler ⟨op.val, inside _ op.property⟩).run state := rfl
 
 @[simp] theorem run_pure (value : α) :
     run base (pure value : Process I α) = pure (.ok value) := rfl
@@ -256,18 +161,7 @@ theorem run_service_bind (op : Operation I)
   erw [bind_map_left]
   rfl
 
-theorem run_uncovered (op : Operation I)
-    (ordinary : within (storeKeys vocabulary) op = false)
-    (outside : within keys op = false)
-    (rest : El I.carrier op.reply → Process I α) (state : State base) :
-    (run base (perform op >>= rest)).run state = pure (.error .fault, state) := by
-  rw [run_perform_bind]
-  simp [handle, ordinary, outside]
-
 end Execution
-
-theorem Model.initial (model : Model vocabulary) :
-    model.world.initial = model.state [] [] (Ideal.together model.ideals).initial := rfl
 
 /-- The interface to states does not depend on the nesting of composed handlers. -/
 theorem Model.state_cases (model : Model vocabulary) (s : model.world.State) :
@@ -285,14 +179,6 @@ theorem StateT.run_of_unit {m : Type → Type} [Monad m] [LawfulMonad m] {α : T
   exact (id_map _).symm
 
 /-! ## The public services of a model -/
-
-theorem Ideal.single_step (ideal : Ideal I) (op : Operation I)
-    (inside : within ([ideal].flatMap (·.provides)) op = true)
-    (provided : within ideal.provides op = true) (state : ideal.world.State) :
-    ((Ideal.together [ideal]).handler ⟨op, inside⟩).run (ideal.single state) =
-      (fun answer => (answer.1, ideal.single answer.2)) <$>
-        (ideal.world.handler ⟨op, provided⟩).run state := by
-  exact World.or_handler_run_of_left ideal.world (World.none I) ⟨op, inside⟩ provided (state, ())
 
 namespace Model
 

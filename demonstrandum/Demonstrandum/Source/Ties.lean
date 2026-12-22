@@ -10,9 +10,8 @@ import Demonstrandum.Bridge.Program.Restrict
 
 Reading a process as a hearing is a map of monads (`hearingOfBy_bind`), so the hearing of a run
 follows the run step by step: an operation of no argument is a heard or a drawn value at its
-node, a branch the arm that the subject selects, a loop the rounds of the body read one by one,
-at a symbolic number of rounds (`rounds_map`), a call the hearing of what fills the slot. These
-are proved here against the interpreter.
+node (`hearing_node`), and a loop is the rounds of the body read one by one, at a symbolic number
+of rounds, as under every map of monads (`rounds_map`).
 
 Reading a process as deciding is a map of monads too (`decidingOf_bind`), and the
 decision's code is the decision fold step by step: a read of the transcript is its entry, a
@@ -219,18 +218,6 @@ theorem hearing_node {α : Type} (read : Reader I Message) (environment : Enviro
   | ok operation =>
     rw [hearingOfBy_perform]
 
-/-- **Statements in order**: the hearing of a statement and then the rest. -/
-theorem hearing_sequence (read : Reader I Message) (environment : Environment I)
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (statement : Statement)
-    (rest : List Statement) (result : Nat) :
-    hearingOfBy I read
-        (evalStatements I environment naturals (statement :: rest) result indices values) =
-      (hearingOfBy I read
-          (evalStatement I environment naturals statement indices values)).bind fun value =>
-        hearingOfBy I read
-          (evalStatements I environment naturals rest result indices (value :: values)) := by
-  rw [evalStatements_cons, hearingOfBy_bind]
-
 /-- The interpreter's branch selects as the fold selects. -/
 theorem branchMeaning_selected (form : BranchForm) (subject : Option (Val I.carrier))
     (count : Nat) (values : List (Val I.carrier))
@@ -241,43 +228,6 @@ theorem branchMeaning_selected (form : BranchForm) (subject : Option (Val I.carr
       | none => exit .fault := by
   cases form <;> cases subject <;>
     first | rfl | (rename_i value; cases value <;> first | rfl | (rename_i b; cases b <;> rfl))
-
-/-- **A branch**: the hearing of the code's branch is the hearing of the arm that the fold
-selects, and a rejection where the subject selects none. -/
-theorem hearing_branch (read : Reader I Message) (form : BranchForm)
-    (subject : Option (Val I.carrier)) (count : Nat) (values : List (Val I.carrier))
-    (arm : Nat → List (Val I.carrier) → Process I (Val I.carrier)) :
-    hearingOfBy I read (branchMeaning form subject count values arm) =
-      match selected form subject count values with
-      | some (index, bound) => hearingOfBy I read (arm index bound)
-      | none => .reject := by
-  rw [branchMeaning_selected]
-  split <;> simp
-
-/-- **A loop**: the hearing of the interpreter's rounds is the rounds of the hearings, at any
-number of rounds. -/
-theorem hearing_rounds (read : Reader I Message) {σ : Type} (count : Nat) {ι : Fin count → Type}
-    (body : (round : Fin count) → σ → Process I (σ × ι round)) (initial : σ) :
-    hearingOfBy I read (rounds count body initial) =
-      rounds count (fun round state => hearingOfBy I read (body round state)) initial :=
-  rounds_map (fun {_} => hearingOfBy I read) (fun _ => rfl)
-    (fun x f => hearingOfBy_bind read x f) count body initial
-
-/-- **A call**: the hearing of a call of the code is the hearing of what fills the slot, at the
-call's naturals and values. -/
-theorem hearing_call (read : Reader I Message) (environment : Environment I)
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (slot : Nat)
-    (static : List Size) (arguments : List Nat) (callee : Meaning I) (sizes : List Nat)
-    (found : List (Val I.carrier))
-    (filled : environment.slots[slot]? = some callee)
-    (sized : static.mapM (Demonstrandum.sized naturals indices) = .ok sizes)
-    (given : valuesAt values arguments = some found) :
-    hearingOfBy I read
-        (callMeaning environment naturals indices values slot static arguments) =
-      hearingOfBy I read (callee sizes found) := by
-  unfold callMeaning
-  simp only [filled, sized, given, inScope, bind, Except.bind, pure, Except.pure]
-
 
 /-! ## The decision's steps -/
 

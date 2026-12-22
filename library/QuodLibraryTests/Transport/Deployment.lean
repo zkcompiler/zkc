@@ -1,12 +1,13 @@
 module
 
 import QuodLibrary.Transport.Line
+import QuodLibraryTests.Transport.Programs
 import DemonstrandumTests.Support.Sources
 
 /-! What admission compares at the registry of an assembly whose units supply the reader of the
-line at a width and a capacity of the seed (`lineDeployments`): the widest block of coins that the claim's hearer draws at the
-scheme's naturals against the capacity of the seed, and each coin type that it draws against
-the bytes of a slot.
+line at a width and a capacity of the seed (`lineDeployments`): the widest block of coins that
+the claim's hearer draws at the scheme's naturals against the capacity of the seed, and each
+coin type that it draws against the bytes of a slot.
 
 The widest block is the most coins with nothing heard between them, not the count of coins: two
 adjacent coins overflow a seed of one slot, and three rounds of one coin each, heard between,
@@ -20,6 +21,7 @@ namespace QuodLibraryTests.Transport.Deployment
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport
 open DemonstrandumTests.Sources (alone twoCoins rounds equal)
+open QuodLibraryTests.Transport.Programs (lineDeployments)
 
 /-- A scheme whose claim's stage is a description, deployed over the line at a capacity and a
 width of slot, at naturals. Its relation is any code: what is compared reads the stage alone. -/

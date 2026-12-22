@@ -13,16 +13,14 @@ interval of a message table. It need not describe all well-typed values.
 The proof covers arbitrary arguments satisfying the predicate, including
 unsuccessful executions.
 
-Only the body of a package's operation of a kind may make a handle of that kind from a name.
-A place that provides no kind refuses the expression by the check, so a body checked there
-makes none (`checkBody_makesNoHandle`), and a checked package that provides no operation of a
-kind makes none (`makesNoHandle_of_check`). Code in hand that holds a package that makes
-handles is checked code, so the law below takes, beside the check, that no body in the reach
-of the code makes a handle (`Quod.Datum.Resolved.makesNoHandle`). That holds of checked code
-in hand whose reach holds no package with an operation of a kind (`makesNoHandle_of_checked`),
-and of every program that projection gives from a checked description, which asks it of what
-fills its slots and packages (`program_makesNoHandle`, `roleProgram_makesNoHandle`). What a
-package that makes handles owes, for the code under it to comply, is `Provenance.Owes`.
+Only the body of a package's operation of a kind may make a handle of that kind from a name. A
+place that provides no kind refuses the expression by the check, so a body checked there makes
+none (`checkBody_makesNoHandle`). Code in hand that holds a package that makes handles is
+checked code, so the law below takes, beside the check, that no body in the reach of the code
+makes a handle (`Quod.Datum.Resolved.makesNoHandle`). That holds of every program that
+projection gives from a checked description, which asks it of what fills its slots and packages
+(`program_makesNoHandle`, `roleProgram_makesNoHandle`). What a package that makes handles owes,
+for the code under it to comply, is `Provenance.Owes`.
 -/
 
 namespace Demonstrandum.Provenance
@@ -125,23 +123,6 @@ theorem checkArms_makesNoHandle (providesNone : place.provides = none) {allow : 
 termination_by structural xs => xs
 end
 
-/-- **A package that provides no operation of a kind makes no handle**, where it passes its
-check: the body of each of its operations stands where no kind is provided. So every package
-in hand whose operations are all declared ones holds the condition that checked code in hand
-asks of a package. -/
-theorem makesNoHandle_of_check {package : Package} {statement : Bool}
-    (checked : package.check statement = .ok ())
-    (declaredOnly : package.operations.all (·.1.kind?.isNone) = true) :
-    package.makesNoHandle = true := by
-  rw [Package.makesNoHandle, List.all_eq_true]
-  rintro ⟨key, body⟩ member
-  obtain ⟨declaration, found, bodyChecked⟩ :=
-    checkBody_of_checkOperation (checkOperation_of_check checked _ member)
-  refine checkBody_makesNoHandle ?_ body bodyChecked
-  show declaration.key.kind? = none
-  rw [Vocabulary.operationInScope?_key found]
-  simpa using List.all_eq_true.mp declaredOnly _ member
-
 /-- The body of a definition that passes its check makes no handle: it stands where no kind
 is provided. -/
 theorem defMakesNoHandle_of_check {code : Def} {statement : Bool}
@@ -158,62 +139,6 @@ every program of a checked description. -/
 section
 
 variable {v : Vocabulary} {statement : Bool}
-
-mutual
-
-/-- **Checked code in hand whose reach provides no kind makes no handle**: each definition in
-its reach passes its check where no kind is provided, and so does each operation of each
-package in its reach. -/
-theorem makesNoHandle_of_checked : (code : Resolved) → code.checked v statement = true →
-    code.providesNoKind = true → code.makesNoHandle = true
-  | .mk _ _ _ _ slots packages, valid, declared => by
-    simp only [Resolved.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨_, checked⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := valid
-    simp only [Resolved.providesNoKind, Bool.and_eq_true] at declared
-    simp only [Resolved.makesNoHandle, Bool.and_eq_true]
-    exact ⟨⟨defMakesNoHandle_of_check (ok_of_passed checked),
-      fillersMakeNoHandle_of_checked slots slotsChecked declared.1⟩,
-      packagesMakeNoHandle_of_checked packages packagesChecked declared.2⟩
-termination_by structural code => code
-
-/-- A checked package in hand whose reach provides no kind makes no handle. -/
-theorem packageMakesNoHandle_of_checked : (code : ResolvedPackage) →
-    code.checked v statement = true → code.providesNoKind = true → code.makesNoHandle = true
-  | .mk _ _ _ _ slots packages, valid, declared => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨_, checked⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := valid
-    simp only [ResolvedPackage.providesNoKind, Bool.and_eq_true] at declared
-    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true]
-    exact ⟨⟨makesNoHandle_of_check (ok_of_passed checked) declared.1.1,
-      fillersMakeNoHandle_of_checked slots slotsChecked declared.1.2⟩,
-      packagesMakeNoHandle_of_checked packages packagesChecked declared.2⟩
-termination_by structural code => code
-
-theorem fillersMakeNoHandle_of_checked : (fillers : List (Resolved × List Size)) →
-    checkedAll v statement fillers = true → fillersProvideNoKind fillers = true →
-      fillersMakeNoHandle fillers = true
-  | [], _, _ => rfl
-  | (filler, _) :: rest, valid, declared => by
-    rw [checkedAll, Bool.and_eq_true] at valid
-    rw [fillersProvideNoKind, Bool.and_eq_true] at declared
-    rw [fillersMakeNoHandle, Bool.and_eq_true]
-    exact ⟨makesNoHandle_of_checked filler valid.1 declared.1,
-      fillersMakeNoHandle_of_checked rest valid.2 declared.2⟩
-termination_by structural fillers => fillers
-
-theorem packagesMakeNoHandle_of_checked : (fillers : List (ResolvedPackage × List Size)) →
-    checkedPackages v statement fillers = true → packagesProvideNoKind fillers = true →
-      packagesMakeNoHandle fillers = true
-  | [], _, _ => rfl
-  | (filler, _) :: rest, valid, declared => by
-    rw [checkedPackages, Bool.and_eq_true] at valid
-    rw [packagesProvideNoKind, Bool.and_eq_true] at declared
-    rw [packagesMakeNoHandle, Bool.and_eq_true]
-    exact ⟨packageMakesNoHandle_of_checked filler valid.1 declared.1,
-      packagesMakeNoHandle_of_checked rest valid.2 declared.2⟩
-termination_by structural fillers => fillers
-
-end
 
 /-- Every value of a list that a map in a computation that may end gives is the image of an
 item of the list. -/

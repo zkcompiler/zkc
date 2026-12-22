@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Semantics.Checked.EffectBound
 import QuodLibrary.Transport.Line
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Table

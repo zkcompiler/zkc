@@ -1,11 +1,8 @@
 module
 
-import Demonstrandum.Source.Heard
 import Demonstrandum.Bridge.Line.Transport
-import Demonstrandum.Bridge.World.Coins
-import Demonstrandum.Theory.Provider.TreeBound
-import Demonstrandum.Theory.Provider.Extracting
-import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Statement.Scheme
+import Demonstrandum.Source.Ties
 import DemonstrandumTests.Support.Folding
 import DemonstrandumTests.Support.KernelRfl
 
@@ -323,11 +320,9 @@ payload is a vector of items of the label's answer type. A leaf is a universal v
 holds an item of every type, so each label is served at its own type of item; the tree of a
 label is as deep as its length needs, with no cap; a query reads the leaf at the natural of its
 position, read back at the label's answer type. A label that is not served is not committed
-to: the interaction at the served labels refuses a query there. The description's hearing
-rejects a handle at a label that the vocabulary does not admit, and the kind serves every
-admitted label, so the interaction at the served labels is the description's own
-(`joinNamed_hearing`). An opening is heard as the tuple of its position, its leaf and its
-siblings. -/
+to: the interaction at the served labels refuses a query there. The kind serves every label that
+the vocabulary admits (`admitted_served`). An opening is heard as the tuple of its position, its
+leaf and its siblings. -/
 
 /-- The digests of the join. -/
 abbrev JoinDigest : Type := Fin 16
@@ -509,17 +504,6 @@ theorem admitted_served (label : OracleLabel) (admitted : label.admitted vocabul
       exact fun found => same (of_decide_eq_true found).symm
     simp [OracleLabel.admitted, undeclared] at admitted
 
-/-- **The interaction at the labels that the join serves is the description's own.** The
-description's hearing serves only the labels that the vocabulary admits
-(`Demonstrandum.Source.publicHearing_servesOnly`), and the join serves each of them, so its
-hearing is the restricted one read back. -/
-theorem joinNamed_hearing (claim : El I.carrier (claimType linked [])) :
-    (joinNamed.hearing claim).reading
-        (Heard.toServed fun label => joinServing.serves label = true) =
-      named.hearing claim :=
-  named.served_hearing _ claim
-    (Hearing.ServesOnly.mono _ admitted_served (publicHearing_servesOnly linked [] _))
-
 /-- Two queries of the vector of four, one of the vector of two, and none of another label. -/
 def joinMost (label : JoinLabel) : Nat :=
   if label.1 = labelOf 4 then 2 else if label.1 = labelOf 2 then 1 else 0
@@ -601,145 +585,7 @@ example : ¬ ((joinProvider.compile joinMost joinNamed).answered joinHash).accep
   rw [refused] at verdict
   cases verdict
 
-/-- The view of the public verifier has the bound three: two handles and a Boolean. -/
-example : heardBound linked linked.source.signature.verifiers = some 3 := by decide +kernel
-
-/-- The interaction at names of the description hears at most three values: the view of its
-public verifier has the bound three. -/
-theorem namedHeardThree (claim : El I.carrier (claimType linked [])) :
-    (named.hearing claim).heardAtMost 3 :=
-  Hearing.heardAtMost_reading _ _ _
-    (publicHearing_heardAtMost _ _ _ _ 3 (by decide +kernel))
-
-/-- The interaction at names at the served labels compiled at the tree provider hears at most
-nine values: three, and two openings of each of at most three handles. -/
-theorem joinHeardNine (claim : El I.carrier (claimType linked [])) :
-    ((joinProvider.compile joinMost joinNamed).hearing claim).heardAtMost 9 :=
-  Provider.tree_compile_heardAtMost joinFormat joinServing.layout joinMost joinNamed 3 2
-    (NamedInteraction.served_heardAtMost _ named 3 namedHeardThree)
-    (fun label => by unfold joinMost; split <;> [omega; split <;> omega]) claim
-
-/-- The claim and the values heard before the opening: the context of the provider's game. -/
-abbrev JoinContext : Type :=
-  El I.carrier (claimType linked []) × List (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest)
-
-/-- The sampling of the description: it has no primitive coin type, and its carriers have one
-value each. -/
-def sampling : Sampling I := ⟨fun _ _ => (inferInstance : SampleableType Unit)⟩
-
-/-- The uniform sampler of every coin type of the description. -/
-noncomputable instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf I type) :=
-  sampling.uniform type
-
-open Classical in
-/-- **The deployed route of the description at the tree provider.** The transfer of a provider
-all of whose labels extract and the tree provider's theorem, at two queries of the vector of
-four, one of the vector of two and none of another label, are terms; the bound on the values
-heard is a theorem (`joinHeardNine`), and the depth of a label that is opened is at most two.
-The evidence is at the description's own ideal game, at the kind's read: the serving routes
-the provider's ideal game there with no loss (`TreeServing.route`). -/
-noncomputable def joinDeployed {Bytes : Type} [DecidableEq Bytes]
-    (line : Line (El I.carrier (claimType linked []))
-      (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest) Bytes)
-    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
-    (valid : El I.carrier (claimType linked []) → Prop)
-    {targets : List Game}
-    (evidence : Route (named.idealGame (joinServing.Salt JoinDigest) I.read drawing valid)
-      targets) :
-    Route (joinProvider.nonInteractive joinMost joinNamed line drawing
-      (TreeHash JoinLeaf JoinDigest).randomOracle ∅
-      (treeClasses JoinLeaf JoinDigest) valid) (targets ++ [] ++ []) :=
-  joinProvider.deployed joinMost joinNamed line drawing
-    (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest)
-    valid JoinContext 9 1
-    (joinProvider.extractingTransfer
-      (fun label root log => extractLeaves log (joinServing.layout.depth label) root)
-      (fun _ => rfl) joinNamed
-      joinMost 9 joinHeardNine (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
-      (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid)
-    ((joinServing.route joinFormat named drawing valid).substitute evidence)
-    (Provider.treeTheorem joinFormat joinServing.layout JoinContext joinMost 9 drawing 2 2
-      (fun label => by unfold joinMost; split <;> [omega; split <;> omega])
-      (fun label opened => by
-        obtain ⟨label, served⟩ := label
-        unfold joinMost at opened
-        split at opened
-        · rename_i same
-          dsimp only at same
-          subst same
-          exact (by decide : vectorDepth vocabulary (labelOf 4) ≤ 2)
-        · split at opened
-          · rename_i same
-            dsimp only at same
-            subst same
-            exact (by decide : vectorDepth vocabulary (labelOf 2) ≤ 2)
-          · omega))
-
-/-! ## The chain to the statement of a goal
-
-The statement of a goal of soundness of a scheme whose claim's stage is the description,
-deployed by the tree provider, follows from the deployed route above, the author's evidence at
-the description's own ideal game, the value of the goal's error, and an entry of the game of
-soundness of the scheme's generated verifier into the non-interactive game of the compiled
-description (`Provider.goal_of_deployed`). It has no instance here: the tree's unit gives the
-verifier that reads an opening and the model that answers the tree's hash beside the line's, and
-the entry at that model rests on the law of the tree's code, which the library proves.
-The error of the deployed route is the evidence's and the tree provider's loss at the budgets
-that the transfer carries; the loss is the value of an error of a goal written with the charges
-of a model of the line's service and the tree's hash, which such a model covers, and not with
-the count of the declared roots, which no model has. -/
-
-open Classical in
-/-- The statement of a goal of soundness of a scheme whose claim's stage is the folding
-description deployed by the tree provider, from an entry of its generated verifier's game. -/
-theorem foldingGoal {v : Vocabulary} {deployments : Deployments} (model : Model v)
-    (scheme : CheckedScheme) (position : Fin scheme.goals.length)
-    (property : scheme.goals[position].property = Property.soundness)
-    (alone : scheme.goals[position].reductions = [])
-    (unconstructed : scheme.goals[position].construction = none)
-    {verify : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
-    {Bytes : Type} [DecidableEq Bytes]
-    (line : Line (El I.carrier (claimType linked []))
-      (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest) Bytes)
-    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
-    (valid : El I.carrier (claimType linked []) → Prop)
-    (entry : Route (model.sound verify scheme.relation scheme.naturals claim proof witness)
-      [joinProvider.nonInteractive joinMost joinNamed line drawing
-        (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid])
-    (evidence : Route (named.idealGame (joinServing.Salt JoinDigest) I.read drawing valid) [])
-    (stated : ∀ budget, ∃ value,
-      errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
-        (entry.substitute (joinDeployed line drawing valid evidence)).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position := by
-  classical
-  exact Provider.goal_of_deployed model scheme position property alone unconstructed
-    programs joinProvider joinMost joinNamed line drawing
-    (TreeHash JoinLeaf JoinDigest).randomOracle ∅
-    (treeClasses JoinLeaf JoinDigest) valid JoinContext 9 1 entry
-    (joinProvider.extractingTransfer
-      (fun label root log => extractLeaves log (joinServing.layout.depth label) root)
-      (fun _ => rfl) joinNamed
-      joinMost 9 joinHeardNine (fun _ => Provider.tree_hearsFirst _ _ _ _) line drawing
-      (TreeHash JoinLeaf JoinDigest).randomOracle ∅ (treeClasses JoinLeaf JoinDigest) valid)
-    ((joinServing.route joinFormat named drawing valid).substitute evidence)
-    (Provider.treeTheorem joinFormat joinServing.layout JoinContext joinMost 9 drawing 2 2
-      (fun label => by unfold joinMost; split <;> [omega; split <;> omega])
-      (fun label opened => by
-        obtain ⟨label, served⟩ := label
-        unfold joinMost at opened
-        split at opened
-        · rename_i same
-          dsimp only at same
-          subst same
-          exact (by decide : vectorDepth vocabulary (labelOf 4) ≤ 2)
-        · split at opened
-          · rename_i same
-            dsimp only at same
-            subst same
-            exact (by decide : vectorDepth vocabulary (labelOf 2) ≤ 2)
-          · omega)).route
-    stated
+/-! ## The description as a scheme with a provider -/
 
 /-- A relation of no input that gives true: code of the vocabulary that asks nothing. -/
 def anyRelation : Resolved :=
@@ -791,76 +637,5 @@ example : foldingScheme.kindsServed vocabulary ⟨[servingReader (key% "word")]�
   decide +kernel
 example : foldingScheme.admitted vocabulary ⟨[servingReader (key% "word")]⟩ = false := by
   decide +kernel
-
-open Classical in
-/-- **The error of the description's deployed route**, with evidence of no target: the
-evidence's error at the budget that the transfer carries to the provider's ideal game, which
-the serving carries to the description's own with no loss, and the tree provider's loss at the
-budget that the transfer carries to the provider's game, at which each query of the line's
-cells may declare nine roots. -/
-theorem joinDeployed_error {Bytes : Type} [DecidableEq Bytes]
-    (line : Line (El I.carrier (claimType linked []))
-      (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest) Bytes)
-    (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
-    (valid : El I.carrier (claimType linked []) → Prop)
-    (evidence : Route (named.idealGame (joinServing.Salt JoinDigest) I.read drawing valid) [])
-    (budget : Budget) :
-    (joinDeployed line drawing valid evidence).error budget [] =
-      evidence.error (extractingIdealCounts 9 budget) [] +
-        treeLoss JoinDigest 9 2 2 (CommitmentPackage.extractionCounts 9 budget) := by
-  simp [joinDeployed, Provider.deployed, Route.substitute, Route.substituteSecond,
-    Provider.extractingTransfer, Provider.extractingRoute, Provider.lineRoute, Line.route,
-    Provider.treeTheorem, Route.ofBounded, Constructions.after, Constructions.append,
-    Construction.andThen, TreeServing.route, Provider.servedRoute, NamedInteraction.alongRoute,
-    Route.added]
-
-/-- The charge of a service of the line, in a model that answers the tree's hash beside it. -/
-def lineCharge : Key := key% "line"
-
-/-- The charge of the tree's hash in that model. -/
-def treeCharge : Key := key% "tree"
-
-/-- The budget that an entry at a model of the line's service and the tree's hash would carry a
-player's budget to: the tree's charge to the queries of the hash, the line's charge to the
-cells, and nothing to the roots declared. -/
-def twoServiceCounts (budget : Budget) : Budget := fun counted =>
-  if counted = treeHashed then budget treeCharge
-  else if counted = cells then budget lineCharge else 0
-
-/-- The tree provider's loss in the deployed route of the description, as an error written with
-the model's two charges: the queries of the hash are the tree's charge, and the roots declared
-are nine for each query of the line's cells. -/
-def joinLossError : Error :=
-  treeLossError (.count treeCharge) (.mul (.count lineCharge) (.ratio (.literal 9) (.literal 1)))
-    9 2 2 16
-
-/-- At the budget of such an entry, the error is the loss that the deployed route has at the
-provider's game. -/
-example (budget : Budget) :
-    errorAt [] budget [] joinLossError =
-      some (treeLoss JoinDigest 9 2 2
-        (CommitmentPackage.extractionCounts 9 (twoServiceCounts budget))) := by
-  refine treeLoss_errorAt JoinDigest 9 2 2 [] budget [] _ ?_ ?_
-  · simp [errorAt, twoServiceCounts, CommitmentPackage.extractionCounts,
-      show treeHashed ≠ CommitmentPackage.declared by decide]
-  · simp [errorAt, ratioTerms, NatExpr.eval?, twoServiceCounts,
-      CommitmentPackage.extractionCounts, show CommitmentPackage.declared ≠ treeHashed by decide,
-      show CommitmentPackage.declared ≠ cells by decide, show cells ≠ treeHashed by decide]
-
--- A model with the two charges covers that error.
-example : Model.coversError [] [lineCharge, treeCharge] 0 joinLossError = true := by
-  decide +kernel
-
--- The same loss written with the count of the declared roots is not covered: no model has a
--- class of them.
-example : Model.coversError [] [lineCharge, treeCharge] 0
-    (treeLossError (.count treeCharge) (.count CommitmentPackage.declared) 9 2 2 16) = false := by
-  decide +kernel
-
--- At digests of no size the error has no value: a ratio over zero is refused.
-example (budget : Budget) :
-    errorAt [] budget [] (treeLossError (.count treeCharge) (.count lineCharge) 9 2 2 0) =
-      none := by
-  simp [treeLossError, errorAt, ratioTerms, NatExpr.eval?]
 
 end DemonstrandumTests.Source.Folding

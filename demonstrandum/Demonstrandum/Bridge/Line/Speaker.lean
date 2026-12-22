@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Semantics.Checked.HandleValues
-import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.StateRestoration.Replay
@@ -30,9 +29,8 @@ chunks of the path's values and hears its coins; and the reader of the line at t
 on the frames of those chunks, hears the path's values and draws its coins, to the transcript at
 which the hearing of the values ends along the path. A value heard is read at the type of the
 node that hears it, which is data, and a value that decodes at a type is the universal form of
-what it decodes to (`Provenance.reencode`), so the chunk of a value reads back as that value
-(`ReadsBack`) where the formats of the profile read back what they write
-(`readsBack_of_lawful`), and a Boolean does at all formats (`readsBack_bool`).
+what it decodes to (`Provenance.reencode`). That the chunk of a value reads back as that value is
+asked of each value said (`ReadsBack`).
 
 Where a profile permits the coins of a hearing (`Hearing.permitsWithin`), every coin of a path
 that the hearing follows is of a type that is ok, at an index in its block below the width
@@ -97,13 +95,6 @@ theorem writeUniversal_sequence (formats : Formats carrier) (profile : Nat)
     writeUniversal formats profile (.sequence items) =
       (items.toList.map (writeUniversal formats profile)).flatten := by
   cases items
-  simp only [writeUniversal, writeUniversalAll_eq]
-
-/-- The bytes of a tuple are the bytes of its items, in order. -/
-theorem writeUniversal_tuple (formats : Formats carrier) (profile : Nat)
-    (items : List (Val carrier)) :
-    writeUniversal formats profile (.tuple items) =
-      (items.map (writeUniversal formats profile)).flatten := by
   simp only [writeUniversal, writeUniversalAll_eq]
 
 mutual
@@ -421,40 +412,11 @@ theorem isData_reply_of_receive (operation : Operation I)
   exact isData_coinOf Core.receive naturals types rfl admitted
 
 /-- The chunk of a universal value reads back at the profile: at every type of data at which the
-value decodes, the reader of a chunk reads what it decodes to. Where the formats of the profile
-read back what they write, every value does (`readsBack_of_lawful`); a Boolean does at all
-formats (`readsBack_bool`). -/
+value decodes, the reader of a chunk reads what it decodes to. -/
 def ReadsBack (profile : Nat) (value : Val I.carrier) : Prop :=
   ∀ (type : GroundTy), type.isData = true → ∀ typed : El I.carrier type,
     decode I.carrier type value = some typed →
       chunkReader I profile type (writeUniversal I.formats profile value) = some typed
-
-/-- The chunk of a universal value reads back, at a type of data, as what the value decodes to
-there. -/
-theorem chunkReader_writeUniversal (profile : Nat) (lawful : I.formats.readsBack profile)
-    {type : GroundTy} (data : type.isData = true) {value : Val I.carrier}
-    {typed : El I.carrier type} (decoded : decode I.carrier type value = some typed) :
-    chunkReader I profile type (writeUniversal I.formats profile value) = some typed := by
-  rw [← Provenance.reencode _ _ _ decoded, ← writeValue_universal]
-  have read := readValue_writeValue I.formats profile lawful type data typed []
-  rw [List.append_nil] at read
-  simp only [chunkReader, read]
-
-/-- Where the formats of a profile read back what they write, every universal value reads back
-from its chunk. -/
-theorem readsBack_of_lawful {profile : Nat} (lawful : I.formats.readsBack profile)
-    (value : Val I.carrier) : ReadsBack profile value :=
-  fun _ data _ decoded => chunkReader_writeUniversal profile lawful data decoded
-
-/-- A Boolean reads back from its chunk at every formats: it decodes only at the Boolean type,
-whose bytes are the formats' own. -/
-theorem readsBack_bool (profile : Nat) (bit : Bool) : ReadsBack (I := I) profile (.bool bit) := by
-  intro type _ typed decoded
-  cases type with
-  | bool =>
-    cases decoded
-    cases bit <;> rfl
-  | _ => cases decoded
 
 /-- A natural reads back from its chunk at every formats, as the value of a bounded type: it
 decodes only at the type of naturals and at a bounded type that it is below, whose bytes are the

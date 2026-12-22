@@ -25,8 +25,8 @@ interaction (`Exported.detailed`). What is left is about the two signatures and 
 own frame: the players are roles of the parent, the roles below are the child's public
 verifiers, and the values named are the claim and no witness; and about the child, that its
 public verifiers run at the addresses of the players as at `0, 1, …`, which is so as written
-where the call names the child's roles in order, and otherwise is closed level by level of the
-child's tree (`Quod.Datum.ResolvedDescription.run_moved`). The place keeps the addresses apart
+where the call names the child's roles in order, and otherwise is for the caller of the rule to
+show. The place keeps the addresses apart
 from the naturals, so the live group and the reader size the call at the same naturals.
 -/
 

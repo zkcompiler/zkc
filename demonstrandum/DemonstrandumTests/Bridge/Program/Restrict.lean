@@ -106,18 +106,13 @@ example : (runs (source.program? vocabulary .decide) [] [ofGroup 5, refused]).ma
 
 /-! The law, at the programs that projection gives. -/
 
-example (request : Request) (role : Resolved)
-    (found : source.roleProgram? vocabulary request = some role) :
-    ∃ full, source.program? vocabulary request = some full ∧
-      meaning naturals role = meaning naturals full :=
-  ResolvedDescription.meaning_roleProgram naturals found
-
 -- The private edit leaves the meaning of the prover's own program as it was.
 example : (privateEdit.roleProgram? vocabulary prover).map (meaning naturals) =
     (privateEdit.program? vocabulary prover).map (meaning naturals) := by
   obtain ⟨role, found⟩ : ∃ role, privateEdit.roleProgram? vocabulary prover = some role :=
     Option.isSome_iff_exists.mp (by decide +kernel)
-  obtain ⟨full, projected, same⟩ := ResolvedDescription.meaning_roleProgram naturals found
+  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp found
+  have same := meaning_restrict naturals (ResolvedDescription.program_spec.mp projected).2
   rw [found, projected]
   exact congrArg some same
 
@@ -141,7 +136,9 @@ example : meaning asked outerInHand.restrict [] [] = pure outcome := by kernel_r
 example : meaning asked outerInHand.restrict = meaning asked outerInHand :=
   meaning_restrict asked (v := asking) (statement := false) (by decide +kernel)
 example : packageMeaning asked answeringInHand.restrict = packageMeaning asked answeringInHand :=
-  packageMeaning_restrict asked (v := asking) (statement := false) (by decide +kernel)
+  packageMeaning_restrict_of_linked answeringInHand
+    (answeringInHand.linked_of_checked
+      (show answeringInHand.checked asking false = true by decide +kernel))
 
 /-! ## The positions kept and picked -/
 

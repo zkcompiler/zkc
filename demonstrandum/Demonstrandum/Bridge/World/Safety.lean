@@ -60,10 +60,6 @@ theorem origin_of_checked (I : Interpretation v) (s : List (Sent I)) (stmt : Boo
   exact (Provenance.of_checked I stmt r ok makesNone sizes args
     (plainList P args plainArgs)).mono (fun _ _ => trivial)
 
-theorem access (allowed : ∀ k ∈ keys, InterfaceBound.queries.admits k = true)
-    (only : Effects.Only keys p) (origin : Origin s p) : ReadsFrom s p :=
-  (permits allowed only (origin (Located s) fun _ _ h => h)).reads (fun _ _ h => h)
-
 /-- A query of a kind: the operation that asks the world's table at a name. -/
 def queriesKind : OperationKey → Bool
   | .ofKind _ .query => true
@@ -99,8 +95,8 @@ theorem reads_of_origin (origin : Origin s p) : ReadsTable s p :=
   fun P cover => queriesHeld_of_complies (origin P cover)
 
 /-- **Code that asks no query of a kind reads the world's table rightly**, whatever handles it
-makes: the counterpart of `access` with no origin. A process whose operations are among keys
-none of which is a query of a kind asks the table at no name. -/
+makes: the counterpart of `reads_of_origin` with no origin. A process whose operations are among
+keys none of which is a query of a kind asks the table at no name. -/
 theorem reads_of_unqueried {effects : List OperationKey}
     (unqueried : effects.any queriesKind = false) (only : Effects.Only effects p) :
     ReadsTable s p := by

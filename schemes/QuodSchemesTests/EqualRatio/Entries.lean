@@ -8,9 +8,9 @@ import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.Goal.Generic
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Bridge.World.Total
+import DemonstrandumTests.Support.Generic
 
 /-!
 The generated verifier with its slot filled, the generated prover, the possible games and the
@@ -21,6 +21,7 @@ generated programs.
 namespace QuodSchemesTests.EqualRatio.Entries
 
 open Demonstrandum Quod.Datum QuodSchemes.EqualRatio
+open DemonstrandumTests.Generic (genericParts_straightLine extractor_straightLine)
 
 -- The code of the scheme is checked code.
 example : [linkedVerify, linkedProve, linkedRelation].all (·.checked vocabulary) = true := by decide +kernel
@@ -229,7 +230,7 @@ example (size : Nat) (budget : Budget) :
           (model F).call responseCode [] (model F).universalFace.oracles values) := by
   rw [knowledge_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
     (algorithm := responseExtractor) genericParts_straightLine rfl response_ported budget,
-    (model F).extractor_straightLine]
+    extractor_straightLine (model F)]
   rfl
 
 -- Called on a tag, a claim and a transcript, the code gives the response.

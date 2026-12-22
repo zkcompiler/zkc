@@ -1,6 +1,7 @@
 module
 
-public import QuodLibrary.Transport.Entry
+public import QuodLibrary.Transport.Wrapper
+public import Demonstrandum.Bridge.Line.Address
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.World.Simulates
@@ -270,7 +271,6 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
         bytes.data.toList = some found := read
     rw [read']
     rfl
-
 
 /-- The reader's step at `receive`, at any type and from any state, is the package's. -/
 theorem receive_step (install : LineInstallation I width capacity) {profile : Nat}

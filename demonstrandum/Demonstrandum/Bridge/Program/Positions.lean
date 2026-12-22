@@ -14,8 +14,7 @@ at or above that bound. A query using such a handle can read the table.
 The hearing is over messages at names whose plain part is of any type, read at each node by a
 reader that keeps names (`KeepsNames`): what it reads of an allowed message holds only allowed
 handles. The reader of universal values is one (`valueReader_keepsNames`), and so is a reader of
-chunks whose plain values hold no handle; the results at universal values are the general ones
-at that reader.
+chunks whose plain values hold no handle.
 -/
 
 namespace Demonstrandum.Provenance
@@ -148,11 +147,6 @@ theorem reading_hearingOf (p : Process I α) :
         (congrArg (hearingAtBy I (valueReader I) a) (funext ih))
     | inr e => rfl
 
-theorem hears (ok : Complies P post p) :
-    Observes I P post ((hearingOf I p).reading (heardValue I)) := by
-  rw [reading_hearingOf]
-  exact hearsBy valueReader_keepsNames ok
-
 end
 
 /- A name at every prefix denotes a matching position, for arbitrary handle representations. -/
@@ -213,23 +207,6 @@ theorem progress [DecidableEq (CoinTypeOf v)]
       cases h <;> simp only [Hearing.positioned, Hearing.advance] at hit <;> try contradiction
       split at hit <;> try contradiction
       exact ih hit (guard _) covers
-
-theorem reached [DecidableEq (CoinTypeOf v)]
-    {post : (OracleLabel → Nat → Prop) → α → Prop}
-    (hit : (Hearing.positioned t h).advance path = some (.done (res, last)))
-    (guard : ∀ P, Covers P 0 t → Observes I P (post P) h) :
-    last = t ++ Heard.handles (Path.messages path) ∧ post (Located last) res := by
-  let all := t ++ Heard.handles (Path.messages path)
-  have includes : Covers (Located all) 0 t := by
-    rintro l n ⟨_, a, atN⟩
-    refine ⟨a, ?_⟩
-    unfold all
-    rw [List.getElem?_append_left
-      (List.getElem?_eq_some_iff.mp atN).1, atN]
-  obtain ⟨next, same, valid⟩ := progress hit (guard (Located all) includes) (fun _ _ h => h.2)
-  cases next <;> simp only [Hearing.positioned] at same <;> try contradiction
-  cases same
-  exact ⟨rfl, valid⟩
 
 variable {beginning : Start} {listener judge : Resolved}
     {claim : El I.carrier beginning.claim}

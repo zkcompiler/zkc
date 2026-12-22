@@ -255,15 +255,6 @@ theorem Ty.eval_atRound (done left : Size) (type : Ty) (naturals : List Nat)
     (Size.eval_parameter naturals indices)
     (fun | 0 => rfl | 1 => rfl | depth + 2 => Size.eval_index naturals indices depth) type []
 
-/-- Types at a round are the types read with the values of the rounds done and the rounds left
-as their two innermost public naturals. -/
-theorem Ty.evalAll_atRound (done left : Size) (types : List Ty) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    Ty.evalAll naturals families indices (types.map (Ty.atRound done left)) =
-      Ty.evalAll naturals families
-        (done.eval naturals indices :: left.eval naturals indices :: indices) types := by
-  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atRound]
-
 /-- A type at the next round, read at a round, is the type read at the round after it. -/
 theorem Ty.eval_atNext (type : Ty) (naturals : List Nat) (families : List (List Nat → GroundTy))
     (round : Nat) (indices : List Nat) :
@@ -276,13 +267,6 @@ theorem Ty.eval_atNext (type : Ty) (naturals : List Nat) (families : List (List 
     rw [Size.eval_add, Size.eval_index, Size.eval_literal]
     rfl
   · exact Size.eval_index naturals (round :: indices) (depth + 1)
-
-/-- Types at the next round, read at a round, are the types read at the round after it. -/
-theorem Ty.evalAll_atNext (types : List Ty) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (round : Nat) (indices : List Nat) :
-    Ty.evalAll naturals families (round :: indices) (types.map Ty.atNext) =
-      Ty.evalAll naturals families ((round + 1) :: indices) types := by
-  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atNext]
 
 /-- A type at the carried state, read at the rounds done and the rounds after a round, is the
 type read at the rounds done and one more left than there are rounds after. -/
@@ -298,14 +282,6 @@ theorem Ty.eval_atCarried (type : Ty) (naturals : List Nat)
     rw [Size.eval_add, Size.eval_index, Size.eval_literal]
     rfl
   · exact Size.eval_index naturals (done :: after :: indices) (depth + 2)
-
-/-- Types at the carried state, read at the rounds done and the rounds after a round, are the
-types read at the rounds done and one more left than there are rounds after. -/
-theorem Ty.evalAll_atCarried (types : List Ty) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (done after : Nat) (indices : List Nat) :
-    Ty.evalAll naturals families (done :: after :: indices) (types.map Ty.atCarried) =
-      Ty.evalAll naturals families (done :: (after + 1) :: indices) types := by
-  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atCarried]
 
 /-! ## A family at arguments -/
 
@@ -330,15 +306,6 @@ theorem Ty.eval_atArguments (arguments : List Size) (body : Ty) (naturals : List
     rw [getD_append_right mapped, List.getElem?_eq_none reversed, Option.getD_none,
       Size.eval_index]
     simp only [List.length_map, List.length_reverse]
-
-/-- Bodies of a family at arguments are the bodies read with the values of the arguments as
-their innermost public naturals. -/
-theorem Ty.evalAll_atArguments (arguments : List Size) (bodies : List Ty)
-    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    Ty.evalAll naturals families indices (bodies.map (Ty.atArguments arguments)) =
-      Ty.evalAll naturals families
-        ((arguments.map (·.eval naturals indices)).reverse ++ indices) bodies := by
-  simp only [Ty.evalAll_eq_map, List.map_map, Function.comp_def, Ty.eval_atArguments]
 
 /-! ## Substituting families -/
 
@@ -457,32 +424,6 @@ A well-scoped expression or type reads its naturals, its families and its public
 within its scope: at two lists that agree there, it has one value. A size has that law in
 `Demonstrandum.Semantics.Types.Size` (`Size.eval_congr`). -/
 
-/-- A well-scoped static expression has one value at two lists of naturals and two lists of
-public naturals that agree within its scope. -/
-theorem NatExpr.eval_congr (naturalCount indexCount : Nat)
-    (naturals naturals' indices indices' : List Nat)
-    (naturalsAgree :
-      ∀ position < naturalCount, naturals.getD position 0 = naturals'.getD position 0)
-    (indicesAgree : ∀ position < indexCount, indices.getD position 0 = indices'.getD position 0)
-    (expression : NatExpr) (inScope : expression.wellScoped naturalCount indexCount = true) :
-    expression.eval naturals indices = expression.eval naturals' indices' := by
-  induction expression with
-  | literal _ => rfl
-  | parameter position =>
-    simp only [NatExpr.wellScoped, decide_eq_true_eq] at inScope
-    exact naturalsAgree position inScope
-  | index depth =>
-    simp only [NatExpr.wellScoped, decide_eq_true_eq] at inScope
-    exact indicesAgree depth inScope
-  | add left right leftLaw rightLaw | sub left right leftLaw rightLaw
-  | mul left right leftLaw rightLaw | div left right leftLaw rightLaw
-  | pow left right leftLaw rightLaw =>
-    simp only [NatExpr.wellScoped, Bool.and_eq_true] at inScope
-    simp only [NatExpr.eval, leftLaw inScope.1, rightLaw inScope.2]
-  | bitLength value law =>
-    simp only [NatExpr.wellScoped] at inScope
-    simp only [NatExpr.eval, law inScope]
-
 /-- A well-scoped static expression has one strict value, or none, at two lists of naturals and
 two lists of public naturals that agree within its scope. -/
 theorem NatExpr.eval?_congr (naturalCount indexCount : Nat)
@@ -507,15 +448,6 @@ theorem NatExpr.eval?_congr (naturalCount indexCount : Nat)
   | bitLength value law =>
     simp only [NatExpr.wellScoped] at inScope
     simp only [NatExpr.eval?, law inScope]
-
-/-- A static expression that is well scoped over some naturals and public naturals does not
-depend on naturals or public naturals beyond them. -/
-theorem NatExpr.eval_append (naturals extra indices more : List Nat) (expression : NatExpr)
-    (inScope : expression.wellScoped naturals.length indices.length = true) :
-    expression.eval (naturals ++ extra) (indices ++ more) = expression.eval naturals indices :=
-  NatExpr.eval_congr naturals.length indices.length _ _ _ _
-    (fun _ below => getD_append_left below) (fun _ below => getD_append_left below) expression
-    inScope
 
 /-- The strict value of a static expression that is well scoped over some naturals and public
 naturals does not depend on naturals or public naturals beyond them. -/
@@ -678,17 +610,6 @@ theorem Ty.eval_append_naturals (arities : List Nat) (indexCount : Nat)
     (fun _ below => getD_append_left below) (fun _ _ _ _ _ => rfl) type indexCount indices indices
     (fun _ _ => rfl) inScope
 
-/-- Types of a list that are well scoped over some naturals do not depend on naturals beyond
-them. -/
-theorem Ty.evalAll_append_naturals (arities : List Nat) (indexCount : Nat)
-    (naturals extra : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
-    (types : List Ty) (inScope : Ty.wellScopedAll naturals.length arities indexCount types = true) :
-    Ty.evalAll (naturals ++ extra) families indices types =
-      Ty.evalAll naturals families indices types :=
-  Ty.evalAll_congr naturals.length arities (naturals ++ extra) naturals families families
-    (fun _ below => getD_append_left below) (fun _ _ _ _ _ => rfl) types indexCount indices
-    indices (fun _ _ => rfl) inScope
-
 /-- Families that agree with the first of two lists where it has entries agree at each position
 of a list of arities as long as it. -/
 private theorem familiesAgree_append (arities : List Nat)
@@ -711,17 +632,6 @@ theorem Ty.eval_append_families (naturalCount : Nat) (arities : List Nat) (index
   Ty.eval_congr_families naturalCount arities indexCount naturals _ _ indices
     (familiesAgree_append arities families extra count) type inScope
 
-/-- Types of a list that are well scoped over the arities of some families do not depend on
-families beyond them. -/
-theorem Ty.evalAll_append_families (naturalCount : Nat) (arities : List Nat) (indexCount : Nat)
-    (naturals : List Nat) (families extra : List (List Nat → GroundTy)) (indices : List Nat)
-    (count : families.length = arities.length)
-    (types : List Ty) (inScope : Ty.wellScopedAll naturalCount arities indexCount types = true) :
-    Ty.evalAll naturals (families ++ extra) indices types =
-      Ty.evalAll naturals families indices types :=
-  Ty.evalAll_congr_families naturalCount arities indexCount naturals _ _ indices
-    (familiesAgree_append arities families extra count) types inScope
-
 /-- A type that is well scoped over some public naturals does not depend on public naturals
 beyond them. -/
 theorem Ty.eval_append_indices (naturalCount : Nat) (arities : List Nat) (naturals : List Nat)
@@ -730,18 +640,6 @@ theorem Ty.eval_append_indices (naturalCount : Nat) (arities : List Nat) (natura
     type.eval naturals families (indices ++ more) = type.eval naturals families indices :=
   Ty.eval_congr naturalCount arities naturals naturals families families (fun _ _ => rfl)
     (fun _ _ _ _ _ => rfl) type indices.length (indices ++ more) indices
-    (fun _ below => getD_append_left below) inScope
-
-/-- Types of a list that are well scoped over some public naturals do not depend on public
-naturals beyond them. -/
-theorem Ty.evalAll_append_indices (naturalCount : Nat) (arities : List Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices more : List Nat)
-    (types : List Ty)
-    (inScope : Ty.wellScopedAll naturalCount arities indices.length types = true) :
-    Ty.evalAll naturals families (indices ++ more) types =
-      Ty.evalAll naturals families indices types :=
-  Ty.evalAll_congr naturalCount arities naturals naturals families families (fun _ _ => rfl)
-    (fun _ _ _ _ _ => rfl) types indices.length (indices ++ more) indices
     (fun _ below => getD_append_left below) inScope
 
 /-! ## Strict evaluation -/
@@ -800,7 +698,6 @@ theorem NatExpr.eval_of_eval? (naturals indices : List Nat)
     simp only [NatExpr.eval?, Option.map_eq_some_iff] at strict
     obtain ⟨first, firstIs, total⟩ := strict
     simp [NatExpr.eval, law first firstIs, total]
-
 
 /-! ## Instances and leading naturals -/
 

@@ -100,7 +100,7 @@ unforgeability) has no template and claims what is false.
 
 SKELETON: owed are the game of soundness over a channel (the adversary in the seat of the
 speaking group against the verifier that hears); the game of zero knowledge, which is two
-worlds and a distance (`Game.distinguish`), the real one running the generated prover and the
+worlds and a distance, the real one running the generated prover and the
 ideal one a simulator that is a constructed algorithm, which programs the random oracle: an
 operation that the model's port does not have, and a face of a generic part that reads the
 adversary's queries as values; the same reading is what a rewinding part of the registry needs

@@ -44,20 +44,6 @@ theorem filter_one {α : Type u} {β : Type} [DecidableEq β] (keys : α → Lis
         (fun h => absent (List.contains_iff_mem.mp h))]
       exact ih disjoint.2.1 later
 
-theorem exactly_iff {α : Type} [DecidableEq α] {expected supplied : List α} :
-    exactly expected supplied = true ↔
-      supplied.Nodup ∧ (∀ k, k ∈ supplied ↔ k ∈ expected) := by
-  simp only [exactly, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem]
-  grind
-
-theorem function_owner {units : List UnitData} {key : Key}
-    (valid : valid v units = true) (present : key ∈ v.functions.map (·.key)) :
-    ∃ owner, units.filter (fun u => (u.owned.functions.map (·.key)).contains key) = [owner] := by
-  simp only [Ownership.valid, Bool.and_eq_true] at valid
-  obtain ⟨unique, all⟩ := exactly_iff.mp valid.1.1.2
-  obtain ⟨owner, held, supplies⟩ := List.mem_flatMap.mp ((all _).mpr present)
-  exact ⟨owner, filter_one _ unique held supplies⟩
-
 theorem noncore {units : List UnitData} {services : List ServiceName}
     (valid : routes units services = true) {s : ServiceName} (installed : s ∈ services)
     {key : OperationKey} (owns : key ∈ s.operations) :
@@ -70,19 +56,6 @@ theorem noncore {units : List UnitData} {services : List ServiceName}
 end Ownership
 
 namespace Assembly
-
-theorem instance_unique (valid : a.valid = true) {s : ServiceName}
-    (installed : s ∈ a.names.services) :
-    a.names.services.filter (fun other => decide (s.instanceName = other.instanceName)) = [s] := by
-  have legal := routes valid
-  simp only [Ownership.routes, Bool.and_eq_true, decide_eq_true_eq] at legal
-  have unique : (a.names.services.flatMap fun x => [x.instanceName]).Nodup := by
-    have h := legal.1.1.1
-    rw [← List.flatMap_singleton' (a.names.services.map (·.instanceName)), List.flatMap_map] at h
-    exact h
-  simpa [List.contains_cons] using
-    Ownership.filter_one (fun x : ServiceName => [x.instanceName]) unique installed
-      (List.mem_singleton_self s.instanceName)
 
 /-- Exactly one class tests true, even if other ports share the service. -/
 theorem charged (valid : a.valid = true) {ideal : Ideal a.model.interpretation}

@@ -3,19 +3,16 @@ module
 public import Demonstrandum.Statement.GoalStatement
 
 /-!
-# The parts of the registry at work
-
-The registry gives its two parts at their keys. A reduction that names the identity part builds
-a solver of its problem from a player of a game of the problem's face, so a goal with a
-reduction is not false by construction: its solvers exist where the model has the problem and
-the faces agree. The straight-line part, which is marked as applying at every extractor's face, builds,
-from every player of a prover, the extractor that calls the code part once on the universal
-forms of the tag, the claim and the proof and reads what the call gives at the witness type.
+What the two generic parts of the registry build, for the tests of the statement and of the
+schemes. A reduction that names the identity part builds a solver of its problem from a player
+of a game of the problem's face. The straight-line part builds, from every player of a prover,
+the extractor that calls the code part once on the universal forms of the tag, the claim and the
+proof and reads what the call gives at the witness type.
 -/
 
-namespace Demonstrandum
+namespace DemonstrandumTests.Generic
 
-open Quod.Datum
+open Demonstrandum Quod.Datum
 
 public section
 
@@ -26,16 +23,9 @@ theorem genericParts_identity : genericParts GenericPart.identityKey = some .ide
 theorem genericParts_straightLine :
     genericParts GenericPart.straightLineKey = some .straightLine := rfl
 
-/-- The identity part from a face to itself is the identity. -/
-theorem GenericPart.identity_generic (face : Face) (Value : Type) :
-    GenericPart.identity.generic (Value := Value) face face =
-      some (Generic.identity face Value) := by
-  unfold GenericPart.identity
-  exact dite_eq_left_of_eq_true (eq_true rfl)
-
 /-- A reduction that names the identity part, to a problem of the model whose face is the
 game's, builds a solver of that problem. -/
-theorem Model.solve_identity (model : Model vocabulary) (naturals : List Nat) (game : Game)
+theorem solve_identity (model : Model vocabulary) (naturals : List Nat) (game : Game)
     (budget : Budget) (player : game.Player) (reduction : Reduction Resolved) {problem : Game}
     (found : model.problem reduction.problem = some problem)
     (identity : reduction.construction.generic = GenericPart.identityKey)
@@ -54,10 +44,11 @@ theorem Model.solve_identity (model : Model vocabulary) (naturals : List Nat) (g
   exact ⟨_, rfl, rfl⟩
 
 /-- The straight-line part gives the straight-line generic part at every face of an extractor. -/
-theorem GenericPart.straightLine_generic (source : Face) {Index : Type}
+theorem straightLine_generic (source : Face) {Index : Type}
     (oracles : OracleSpec.{0, 0} Index) (Value : Type)
     (classes : List (Key × (Index → Bool))) :
-    GenericPart.straightLine.generic (Value := Value) source (Face.extracting oracles Value classes) =
+    GenericPart.straightLine.generic (Value := Value) source
+        (Face.extracting oracles Value classes) =
       some (Generic.straightLine source oracles Value classes) := by
   unfold GenericPart.straightLine
   exact dite_eq_left_of_eq_true (eq_true rfl)
@@ -65,14 +56,14 @@ theorem GenericPart.straightLine_generic (source : Face) {Index : Type}
 /-- The straight-line part builds, from every player of the prover's face, the extractor that
 calls the code part once on the universal forms of the tag, the claim and the proof, with no run
 of the player, and reads what the call gives at the witness type. -/
-theorem Model.extractor_straightLine (model : Model vocabulary) (naturals : List Nat)
+theorem extractor_straightLine (model : Model vocabulary) (naturals : List Nat)
     (claim proof witness : GroundTy) (code : Resolved) (budget : Budget) :
     model.extractor naturals claim proof witness code .straightLine rfl budget =
       fun _ => model.readExtractor claim proof witness
         fun values => model.call code naturals model.universalFace.oracles values := by
   funext player
   unfold Model.extractor
-  simp only [Model.universalFace, GenericPart.straightLine_generic, Option.get_some]
+  simp only [Model.universalFace, straightLine_generic, Option.get_some]
   congr 1
   funext values
   simp only [Generic.build, Generic.composed, composedRun, Generic.straightLine]
@@ -80,7 +71,7 @@ theorem Model.extractor_straightLine (model : Model vocabulary) (naturals : List
 
 /-- The identity part is within the counts of a construction that allows one run and no call
 at least. -/
-theorem Constructed.within_identity (naturals : List Nat) (budget : Budget)
+theorem within_identity (naturals : List Nat) (budget : Budget)
     (constructed : Constructed Resolved)
     (identity : constructed.generic = GenericPart.identityKey)
     (runs : ∃ count, countAt naturals budget constructed.runs = some count ∧ 1 ≤ count)
@@ -93,4 +84,4 @@ theorem Constructed.within_identity (naturals : List Nat) (budget : Budget)
 
 end
 
-end Demonstrandum
+end DemonstrandumTests.Generic

@@ -8,7 +8,7 @@ public import Demonstrandum.Bridge.World.Worlds
 
 A reference identifies a member together with its state type. Clients can
 use a membership proof without knowing where a cache occurs in the product.
-A request changes only that cache. No answer can update another instance.
+A request changes only that cache.
 -/
 
 namespace Demonstrandum
@@ -30,11 +30,6 @@ namespace Reference
 
 variable {target other : Ideal I} {all : List (Ideal I)}
 
-theorem of_mem (present : target ∈ all) : Nonempty (Reference target all) := by
-  induction present with
-  | head rest => exact ⟨.here rest⟩
-  | tail first _ ih => obtain ⟨ref⟩ := ih; exact ⟨.there first ref⟩
-
 theorem mem (ref : Reference target all) : target ∈ all := by
   induction ref with
   | here => exact .head _
@@ -49,32 +44,6 @@ theorem mem (ref : Reference target all) : target ∈ all := by
     (together all).State → target.world.State → (together all).State
   | _, .here _, state, value => (value, state.2)
   | _, .there _ rest, state, value => (state.1, rest.set state.2 value)
-
-theorem get_initial (ref : Reference target all) :
-    ref.get (together all).initial = target.world.initial := by
-  induction ref with
-  | here => rfl
-  | there _ _ ih => exact ih
-
-theorem get_set (ref : Reference target all) (state : (together all).State)
-    (value : target.world.State) : ref.get (ref.set state value) = value := by
-  induction ref with
-  | here => rfl
-  | there _ _ ih => exact ih state.2
-
-theorem frame (ref : Reference target all) (second : Reference other all)
-    (apart : target.service.instanceName ≠ other.service.instanceName)
-    (state : (together all).State) (value : target.world.State) :
-    second.get (ref.set state value) = second.get state := by
-  induction ref with
-  | here =>
-    cases second with
-    | here => exact (apart rfl).elim
-    | there => rfl
-  | there _ _ ih =>
-    cases second with
-    | here => rfl
-    | there _ tail => exact ih tail state.2
 
 theorem provided (ref : Reference target all) (op : Operation I)
     (inside : within target.provides op = true) :

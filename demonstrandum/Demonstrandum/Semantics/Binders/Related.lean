@@ -20,8 +20,8 @@ Code that binds a variable for each item of a list (`Binders.Code.each`) is rela
 lemma (`Binders.Code.Related.each`): its items are paired, the statement formed from an item
 relates what follows it at every scope that extends the scope, and what follows all of them is
 related at the variables bound, which the levels from the scope's length on name
-(`Binders.NamesAll.bound`, `Binders.bound_named`). A use of a variable bound before the list is
-behind the list's variables (`Binders.Names.behind`), a use of a variable of the list at a rank
+(`Binders.bound_named`). A use of a variable bound before the list names it in the extended scope
+too (`Binders.Names.extend`), a use of a variable of the list at a rank
 is `Binders.Names.getD`, a part of the list is a part of the pairing (`Binders.PairedAll.drop`,
 `Binders.PairedAll.take`, `Binders.NamesAll.of_paired`), and arms generated from a list are
 related arm by arm (`Binders.Code.RelatedArms.generated`). Where the statement of an item binds
@@ -206,18 +206,6 @@ theorem Names.extend {α : Type} {values : List α} {level : Nat} {value : α}
       omega]
   exact named
 
-/-- A level that names a value of a scope names it behind the values bound after the scope. -/
-theorem Names.behind {α : Type} {values : List α} {level : Nat} {value : α} (extra : List α)
-    (found : values[distance values.length level]? = some value) (inside : level < values.length) :
-    Names (extra ++ values) level value :=
-  Names.extend found inside extra
-
-/-- The value bound at a scope's length is named by that level, behind the values bound after
-it. -/
-theorem Names.recent {α : Type} (front : List α) (value : α) (values : List α) :
-    Names (front ++ value :: values) values.length value :=
-  (Names.latest value values).extend (by simp) front
-
 /-- Levels that name values one by one, at each item of a list. -/
 theorem NamesAll.map {α ι : Type} {values : List α} (left : ι → Nat) (right : ι → α) :
     ∀ items : List ι, (∀ item ∈ items, Names values (left item) (right item)) →
@@ -247,19 +235,6 @@ theorem Names.bound {α : Type} (values bounds : List α) (rank : Nat)
     List.getElem?_reverse (by omega),
     show bounds.length - 1 - (bounds.length - 1 - rank) = rank by omega,
     List.getElem?_eq_getElem below]
-
-/-- The variables bound after a scope are named, one by one, by the levels from the scope's
-length on. -/
-theorem NamesAll.bound {α : Type} (values : List α) :
-    ∀ bounds : List α,
-      NamesAll (bounds.reverse ++ values) (List.range' values.length bounds.length) bounds
-  | [] => .nil
-  | first :: others => by
-    have rest := NamesAll.bound (first :: values) others
-    rw [List.reverse_cons, List.append_assoc, List.length_cons, List.range'_succ]
-    refine .cons ?_ rest
-    have named := Names.bound values (first :: others) 0 (by simp)
-    simpa [List.reverse_cons, List.append_assoc] using named
 
 /-- Two lists paired item by item. -/
 inductive PairedAll {ι κ : Type} (paired : ι → κ → Prop) : List ι → List κ → Prop

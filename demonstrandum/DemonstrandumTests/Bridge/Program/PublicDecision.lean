@@ -169,26 +169,4 @@ example : (Execution.run (World.none model) (check 2)).run ⟨Sent.ofHandles aft
     Execution.run_selected _ _ publicCoin (judge := judge) (by kernel_rfl)]
   kernel_rfl
 
-def live (c : El model.carrier start.claim) :=
-  meaning model hearer [] (start.given model c)
-
-def decide (c : El model.carrier start.claim) (w : Val model.carrier) :=
-  meaning model judge [] [encode _ start.claim c, w]
-
-example (output : Val model.carrier) :
-    (interaction.ideal (fun _ => Unit) model.read).accepts claim (wire 1, after) output ↔
-      ∃ result, (result, ⟨Sent.ofHandles after, ()⟩) ∈ support
-        ((Execution.run (World.none model) (check 1)).run ⟨Sent.ofHandles after, ()⟩) ∧
-        decisionResult result = some output :=
-  ReadsFrom.accepts_iff (World.none model) () live decide claim (wire 1) output issued.2 after
-    ⟨[], List.append_nil _⟩
-
-example (n : Nat) (x : Val model.carrier) :
-    (interaction.ideal (fun _ => Unit) model.read).accepts claim (wire n, after) x ↔
-      (.ok x, ⟨Sent.ofHandles after, ()⟩) ∈ support
-        ((Execution.run (World.none model) (check n)).run ⟨Sent.ofHandles after, ()⟩) :=
-  Execution.accepts_value_iff (World.none model) live decide claim (wire n) x after ()
-    (selectedDecision_keys (v := vocabulary) (judge := judge) publicCoin (by kernel_rfl))
-    (Effects.of_checked model false judge (by decide +kernel) _ _)
-
 end DemonstrandumTests.Bridge.Program.PublicDecision

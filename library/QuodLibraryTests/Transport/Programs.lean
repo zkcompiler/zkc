@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.Transport.Datum
+public import QuodLibrary.Transport.Wrapper
 import Quod.Datum.Check.Code
 
 /-! The hearing program and the decision of the tests of the transport, written by hand, shared
@@ -10,13 +10,19 @@ The hearing program hears a Boolean, draws a Boolean coin and hears a second Boo
 the coin is true, so the coin selects what is heard next; it gives the first Boolean, the coin
 and the second Boolean if heard. One decision accepts where the first Boolean is true, and
 reads nothing of the claim; the other accepts where the claim is `true` or the first Boolean
-is the coin. All pass the check of code. -/
+is the coin. All pass the check of code. The registry of an assembly whose units supply the reader
+of the line alone (`lineDeployments`) is shared here too. -/
 
 namespace QuodLibraryTests.Transport.Programs
 
 open Quod.Datum QuodLibrary.Transport
 
 @[expose] public section
+
+/-- The registry of an assembly whose units supply the reader of the line at a width and a
+capacity, and no other: the statement layer's readers and the line's. -/
+def lineDeployments (width capacity : Nat) : Demonstrandum.Deployments :=
+  .ofReaders [lineReader width capacity]
 
 /-- What the program gives: the first Boolean, the coin and the second Boolean if heard. -/
 def heardType : Ty := .tuple [.bool, .bool, .variant [Core.unit, .bool]]

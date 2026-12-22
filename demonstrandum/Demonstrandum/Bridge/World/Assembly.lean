@@ -1,15 +1,15 @@
 module
 
 public import Demonstrandum.Statement.Registry
-public import Demonstrandum.Bridge.World.Safety
 
 /-!
 # What an approved assembly fixes
 
-The names and model are unique. The statement at an assembly is the statement over its
-registry of one model: the request of its names is accepted where the names name no unit
-twice, and the statement asks admission of the scheme, the validity of the assembly and the
-model's coverage of the goal, regardless of whether the eventual player issues any requests.
+An assembly resolves its own names alone, and to its one model. The statement at an assembly is
+the statement over its registry of one model: the request of its names is accepted where the
+names name no unit twice, and the statement asks admission of the scheme, the validity of the
+assembly and the model's coverage of the goal, regardless of whether the eventual player issues
+any requests.
 -/
 
 namespace Demonstrandum
@@ -21,12 +21,6 @@ public section
 variable {v : Vocabulary} {a : Assembly v} {request : ModelRequest} {m : Model v}
   {scheme : CheckedScheme} {position : Fin scheme.goals.length}
 
-/-- Every function comes from looking up its full declaration in the unit list. -/
-theorem Library.supplies (library : Library v) :
-    FunctionMeanings.ofUnits (library.units.map UnitSpec.meanings) v.functions =
-      some library.interpretation.functions :=
-  (Option.some_get library.supplied).symm
-
 namespace Assembly
 
 theorem resolve_iff :
@@ -35,10 +29,6 @@ theorem resolve_iff :
   split
   next h => simp [h.1, h.2, eq_comm]
   next h => simp only [reduceCtorEq, false_iff]; tauto
-
-theorem resolve_unique {other : Model v}
-    (one : a.resolve request = some m) (two : a.resolve request = some other) : m = other :=
-  Option.some.inj (one.symm.trans two)
 
 /-- The registry of an assembly whose names name no unit twice, at a request of names with no
 argument: the assembly's model where the names are the assembly's and the assembly is valid,
