@@ -9,14 +9,15 @@ A loop that follows the rounds of its body, on a description written by hand.
 
 A parent calls a child a round after another, as many rounds as a natural, each at the output
 claim that the run of the one before returned and at the size that is the count of the rounds
-done. The child is a variable. What the rule asks of it is given at the rounds below the count
-alone, and what it asks of a claim is given at the claims of an invariant alone, which the
-output claims that the child's run returns keep; so the loop follows its rounds from any claim
-of the invariant, at a symbolic count.
+done. The child, the reader and what is kept of what is heard are variables. What the rule asks
+of the child is given at the rounds below the count and at the claims of an invariant alone,
+which the output claims that the child's run returns keep; so the loop follows its rounds from
+any claim of the invariant, at a symbolic count.
 
-The export of the theory crosses the loop and the parent's root: an export of the child's
-detailed interaction at every round, a variable, gives the export of the parent's own detailed
-interaction, at the child's relation.
+The export of the theory crosses the loop and the parent's root, for a child that fits at every
+claim: an export of the child's interaction at every round, a variable, from the round's relation
+to the next, gives the export of the parent's own interaction, from the first relation to the
+last.
 
 The decisions of the parent are then computed at a child in hand, at counts of rounds. Controls,
 at a place that is not a linked description's: a loop does not follow its rounds where it
@@ -64,151 +65,129 @@ theorem looped_view : looped.view [1] = .ok loopedView := rfl
 
 theorem looped_reader : looped.view [] = .ok loopedReader := rfl
 
-variable {Message : Type} (read : Reader I Message) (instanced own : Nat)
+variable {Inner Message Kept : Type} (read : Reader I Inner)
+  (keeping : Keeping I Inner Message Kept) (instanced own : Nat)
   (child : Exported vocabulary)
   (signed : child.description.source.signature = guarded.signature)
 
 /-- The child at the size of a round. -/
-abbrev childAt (round : Nat) : Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier) :=
-  child.detailed I read noAnswers [instanced, round]
+abbrev childAt (round : Nat) : Part I Message (AtKept I Kept) (AtKept I Kept) (AtKept I Kept) :=
+  child.detailedAt I read keeping [instanced, round]
 
 /-- The part of the loop, of any child: the rounds of the child in turn, each at the output
 claim that the run of the one before returned. -/
 def loopedRounds :=
-  calledRounds (childAt read instanced child) (id : Val I.carrier → Val I.carrier) own
+  calledRounds (childAt read keeping instanced child) (id : AtKept I Kept → AtKept I Kept) own
 
 /-! ## The loop, with the child a variable -/
 
 section Opaque
 
-variable (good : Val I.carrier → Prop)
+variable (good : AtKept I Kept → Prop)
 
-/-- What the loop asks of its child, at the rounds below the count alone: that the output claim
-accepted is the one that its run returned; and at a claim of the invariant alone, that one
-result is returned and that the output claim returned is of the invariant. -/
+/-- What the loop asks of its child, at the rounds below the count and at the claims of the
+invariant alone: that it fits there, and that the claim that a run gives to the next round is of
+the invariant. -/
 def FitsRounds : Prop :=
-  ∀ round, round < own →
-    ((child.detailed I read noAnswers [instanced, round]).Selects fun _ packet =>
-      outputOf packet) ∧
-    ∀ claim, good claim → ∀ path packet,
-      ((child.detailed I read noAnswers [instanced, round]).hearing claim).advance path =
-        some (.done packet) →
-      (∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧ kept.length = 1) ∧
-        good (outputOf packet)
+  ∀ round, round < own → ∀ claim, good claim →
+    Fits read keeping child [instanced, round] claim ∧
+      ∀ path packet, ((childAt read keeping instanced child round).hearing claim).advance path =
+        some (.done packet) → good (claimAfter packet)
 
 include signed in
 /-- **The loop of the parent follows the rounds of its child**, the child a variable, at a
 symbolic count of rounds and from any claim of the invariant. -/
-theorem looped_loop (fits : FitsRounds read instanced own child good) (claim : Val I.carrier)
-    (starts : good claim) :
-    FollowsAt (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start
+theorem looped_loop (fits : FitsRounds read keeping instanced own child good)
+    (claim : AtKept I Kept) (starts : good claim) :
+    FollowsAt (siteOf I read keeping (loopedWith child.description) [instanced, own]) start
       (start.looped carriedClaim)
       [.loop (.parameter 0) [(.bool, 1)] [] (.mk [loopedCall] [1])]
       [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0])]
-      (loopedRounds read instanced own child) (loopNext callFrame callWires callKeep id own)
+      (loopedRounds read keeping instanced own child) (loopNext callFrame callWires callKeep id own)
       (fun frame transcript => [loopWire callWires callFrame callKeep id own frame transcript])
       claim := by
   have indexShown : (Size.index 0).wellScoped 1 2 = true := by decide
   refine FollowsAt.loop
-    (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start carriedClaim
+    (siteOf I read keeping (loopedWith child.description) [instanced, own]) start carriedClaim
     ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
-    [loopedCall] [loopedShown] [1] [0] own (calledRound (childAt read instanced child))
-    callFrame callWires callKeep id (fun _ held => good held) claim ?_ ?_ rfl rfl rfl starts ?_ ?_
+    [loopedCall] [loopedShown] [1] [0] own (calledRound (childAt read keeping instanced child))
+    callFrame callWires callKeep id (fun _ held => good held) claim ?_ ?_ rfl rfl rfl rfl starts
+    ?_ ?_
   · show sized [own] [] (Size.parameter 0) = .ok own
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · show sized [own] [] (Size.parameter 0) = .ok own
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · intro round held below invariant
+    have here := (fits round below held invariant).1
     exact FollowsAt.linked
-      ((siteOf I read noAnswers (loopedWith child.description) [instanced, own]).atRound own
+      ((siteOf I read keeping (loopedWith child.description) [instanced, own]).atRound own
         round)
       (start.carried carriedClaim) looped 1 [] [] [] [] [(child.description, [.parameter 0])]
       [instanced, own] rfl rfl rfl
       0 [.index 0] [0, 1] 0 [1] [false, true] .bool (.tuple [.bool, .bool]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] child [.parameter 0]
-      [instanced] [round] (fun held => held.2) (claim, held) rfl (sized_parameters [instanced])
+      [instanced] [round] (fun held => held.2.1) (claim, held) rfl (sized_parameters [instanced])
       (by
         show List.mapM (sized [own] [round, own - round - 1]) [Size.index 0] = .ok [round]
         simp [sized_eq, Size.eval_index, indexShown])
       rfl
-      (by rw [signed]; rfl) (by rw [signed]; rfl) (by rw [signed]; rfl) rfl (fits round below).1
-      fun path packet reached => ((fits round below).2 held invariant path packet reached).1
+      (by rw [signed]; rfl) (by rw [signed]; rfl) (by rw [signed]; rfl) rfl here.selected
+      here.settled here.shaped
   · intro round held path packet below invariant reached
-    exact ⟨outputOf packet, rfl, rfl, rfl,
-      ((fits round below).2 held invariant path packet reached).2⟩
+    exact ⟨claimAfter packet, rfl, rfl, rfl, rfl,
+      (fits round below held invariant).2 path packet reached⟩
 
 /-- The part of the parent, of any child: the rounds, and nothing more. -/
 def loopedPart :=
-  (loopedRounds read instanced own child).seq (loopNext callFrame callWires callKeep id own)
-    (valuePart fun _ => givenHearing (some (.tuple [])))
+  (loopedRounds read keeping instanced own child).seq (loopNext callFrame callWires callKeep id own)
+    (valuePart fun after => givenHearing (some (.tuple [], after.1.2.2)))
 
 include signed in
 /-- **The steps of the parent follow its part**, the child a variable. -/
-theorem looped_follows (fits : FitsRounds read instanced own child good) (claim : Val I.carrier)
-    (starts : good claim) :
-    FollowsAt (siteOf I read noAnswers (loopedWith child.description) [instanced, own]) start
+theorem looped_follows (fits : FitsRounds read keeping instanced own child good)
+    (claim : AtKept I Kept) (starts : good claim) :
+    FollowsAt (siteOf I read keeping (loopedWith child.description) [instanced, own]) start
       (start.looped carriedClaim).with loopedView.body.steps loopedReader.body.steps
-      (loopedPart read instanced own child)
+      (loopedPart read keeping instanced own child)
       (fun claim transcript =>
         (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
       (fun claim transcript =>
         [loopWire callWires callFrame callKeep id own claim transcript.1] ++ []) claim := by
   have computed : ∀ frame, FollowsAt
-      (siteOf I read noAnswers (loopedWith child.description) [instanced, own])
+      (siteOf I read keeping (loopedWith child.description) [instanced, own])
       (start.looped carriedClaim) (start.looped carriedClaim).with
       [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
-      (fun _ _ => []) frame :=
+      (valuePart fun after => givenHearing (some (.tuple [], after.1.2.2)))
+      (fun frame value => (frame, value)) (fun _ _ => []) frame :=
     fun frame => FollowsAt.shared _ (start.looped carriedClaim) (.compute unit (.tuple []))
       (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
-  exact (looped_loop read instanced own child signed good fits claim starts).seq
+  exact (looped_loop read keeping instanced own child signed good fits claim starts).seq
     fun _ _ _ => computed _
 
 include signed in
-/-- The root of the parent, the child a variable: its detailed interaction hears in step with
-its part, the packet is the rounds' callWires, the last claim and the role's result, and the
-decision accepts where the part accepts, with the last claim. -/
-theorem looped_root (fits : FitsRounds read instanced own child good)
-    (supported : Supported vocabulary (loopedWith child.description)) (claim : Val I.carrier)
+/-- **The parent's interaction agrees with the rounds of its child**, the child a variable and
+the count of rounds symbolic: it accepts where every round accepts at the output claim that the
+run of the one before returned, and its output claim is the last, with what is kept there. -/
+theorem looped_agrees (fits : FitsRounds read keeping instanced own child good)
+    (supported : Supported vocabulary (loopedWith child.description)) (claim : AtKept I Kept)
     (starts : good claim) :
-    Hearing.InStep (fun packet transcript =>
-        packet = .tuple [.tuple
-            ([loopWire callWires callFrame callKeep id own claim transcript.1] ++ []),
-          (loopNext callFrame callWires callKeep id own claim transcript.1).1.2,
-          .tuple [transcript.2]] ∧
-        ∀ result, (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-            [instanced, own]).accepts claim packet result ↔
-          (loopedPart read instanced own child).accepts claim transcript
-              (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2) ∧
-            result = (loopNext callFrame callWires callKeep id own claim transcript.1).1.2)
-      ((Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-        [instanced, own]).hearing claim)
-      ((loopedPart read instanced own child).hearing claim) :=
-  FollowsAt.exported
-    (exported := ⟨loopedWith child.description, supported⟩) (sizes := [instanced, own])
-    looped_view looped_reader rfl
-    (looped_follows read instanced own child signed good fits claim starts)
-    rfl rfl rfl (output := fun after => after.1.1.2) (kept := fun after => [after.2])
-    (fun _ => rfl) (fun _ => rfl) rfl (gives := fun after => after.1.1.2) (fun _ => rfl)
-
-include signed in
-/-- **The parent's detailed interaction agrees with the rounds of its child**, the child a
-variable and the count of rounds symbolic: it accepts where every round accepts at the output
-claim that the run of the one before returned, and its output claim is the last. -/
-theorem looped_agrees (fits : FitsRounds read instanced own child good)
-    (supported : Supported vocabulary (loopedWith child.description)) (claim : Val I.carrier)
-    (starts : good claim) :
-    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+    (Exported.detailedAt I read keeping ⟨loopedWith child.description, supported⟩
         [instanced, own]).AgreeAt
-      claim ((loopedPart read instanced own child).observed
+      claim ((loopedPart read keeping instanced own child).observed
         (fun claim transcript =>
           (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
-        fun after => after.1.1.2) :=
-  Exported.detailed_agreeAt
-    (next := fun claim (transcript : _ × _) =>
+        fun after => (after.1.1.2.1, after.2.2)) :=
+  Exported.detailedAt_agreeAt
+    (next := fun claim (transcript : Rounds (AtKept I Kept) own × AtKept I Kept) =>
       (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
-    (gives := fun after => after.1.1.2)
-    (looped_root read instanced own child signed good fits supported claim starts)
+    (keepsAt := fun after => after.2.2) (givesAt := fun after => after.1.1.2.1)
+    (by rintro _ _ rfl; rfl)
+    (FollowsAt.exported
+      (exported := ⟨loopedWith child.description, supported⟩) (sizes := [instanced, own])
+      looped_view looped_reader rfl
+      (looped_follows read keeping instanced own child signed good fits claim starts)
+      rfl rfl rfl rfl (output := fun after => after.1.1.2.1) (kept := fun after => [after.2.1])
+      (fun _ => rfl) (fun _ => rfl) rfl (gives := fun after => after.1.1.2.1) (fun _ => rfl))
 
 end Opaque
 
@@ -224,91 +203,84 @@ def sampling : Sampling I := ⟨fun _ _ => (inferInstance : SampleableType Unit)
 noncomputable instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf I type) :=
   sampling.uniform type
 
-variable {Witness : Type}
-  (related : Val I.carrier → Witness → Prop)
-  (selects : ∀ round, (child.detailed I read noAnswers [instanced, round]).Selects
-    fun _ packet => outputOf packet)
-
-variable (shaped : ∀ round claim path packet,
-    ((child.detailed I read noAnswers [instanced, round]).hearing claim).advance path =
-      some (.done packet) →
-    ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧ kept.length = 1)
+variable {Witness : Type} (related : Nat → AtKept I Kept → Witness → Prop)
+  (fits : ∀ round claim, Fits read keeping child [instanced, round] claim)
   (supported : Supported vocabulary (loopedWith child.description))
 
-include selects shaped in
-/-- A child that gives what the rules ask at every round gives what the loop asks. -/
-theorem fitsEvery : FitsRounds read instanced own child fun _ => True :=
-  fun round _ => ⟨selects round, fun claim _ path packet reached =>
-    ⟨shaped round claim path packet reached, trivial⟩⟩
-
-include signed selects shaped in
-/-- The parent's detailed interaction agrees with its part closed, at every claim. -/
+include signed fits in
+/-- The parent's interaction agrees with its part closed, at every claim. -/
 theorem looped_agree :
-    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
+    (Exported.detailedAt I read keeping ⟨loopedWith child.description, supported⟩
         [instanced, own]).Agree
-      ((loopedPart read instanced own child).observed
+      ((loopedPart read keeping instanced own child).observed
         (fun claim transcript =>
           (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
-        fun after => after.1.1.2) :=
+        fun after => (after.1.1.2.1, after.2.2)) :=
   Interaction.agree_of_agreeAt fun claim =>
-    looped_agrees read instanced own child signed (fun _ => True)
-      (fitsEvery read instanced own child selects shaped) supported claim trivial
+    looped_agrees read keeping instanced own child signed (fun _ => True)
+      (fun round _ claim _ => ⟨fits round claim, fun _ _ _ => trivial⟩) supported claim trivial
 
 /-- The export of the computation after the rounds: it hears nothing and keeps the frame. -/
 noncomputable def computedExport :
     Export (valuePart (I := I) (Message := Message)
-        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-          givenHearing (some (.tuple [])))
-      (fun after (witness : Witness) => related after.1.2 witness)
-      (fun last (witness : Witness) => related last.1.1.2 witness) :=
+        fun after : (AtKept I Kept × AtKept I Kept) × Val I.carrier =>
+          givenHearing (some (.tuple [], after.1.2.2)))
+      (fun after (witness : Witness) => related own after.1.2 witness)
+      (fun last (witness : Witness) => related own (last.1.1.2.1, last.2.2) witness) :=
   Export.ofAccepts (fun _ _ witness => witness)
-    fun frame _ _ output witness _ accepted holds => by
-      have same : output = (frame, _) := accepted
+    fun frame path transcript output witness reached accepted holds => by
+      have same : output = (frame, transcript) := accepted
       subst same
-      exact holds
+      cases path with
+      | nil =>
+        cases reached
+        exact holds
+      | cons => cases reached
 
-include signed shaped in
-/-- **The export of the parent from the child's export at every round**, at the child's
-relation of its claim and of its output claim. -/
+include signed in
+/-- **The export of the parent from the child's export at every round**, from the first round's
+relation of its claim to the last round's of its output claim. -/
 noncomputable def loopedExport
-    (evidence : ∀ round,
-      Export (child.detailed I read noAnswers [instanced, round]) related related) :
-    Export (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-      [instanced, own]) related related :=
+    (evidence : ∀ round, Export (childAt read keeping instanced child round) (related round)
+      (related (round + 1))) :
+    Export (Exported.detailedAt I read keeping ⟨loopedWith child.description, supported⟩
+      [instanced, own]) (related 0) (related own) :=
   ((Export.seq (loopNext callFrame callWires callKeep id own)
-      (calledRoundsExport (childAt read instanced child) id own related selects evidence)
-      (computedExport related)).observed
+      (calledRoundsExport (childAt read keeping instanced child) id own related
+        (fun round claim => (fits round claim).selected) evidence)
+      (computedExport own related)).observed
       (fun claim transcript =>
         (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
-      (fun after => after.1.1.2) related (fun _ witness => witness)
+      (fun after => (after.1.1.2.1, after.2.2)) (related own) (fun _ witness => witness)
       fun _ _ holds => holds).ofInside
-    (looped_agree read instanced own child signed selects shaped supported).1
+    (looped_agree read keeping instanced own child signed fits supported).1
 
 /-- **The error of a position of the parent is at most a round's**, where the child's hearing
 does not start at a coin. -/
-example (evidence : ∀ round,
-      Export (child.detailed I read noAnswers [instanced, round]) related related)
+example (evidence : ∀ round, Export (childAt read keeping instanced child round) (related round)
+      (related (round + 1)))
     (largest : ENNReal) (below : ∀ round claim path, (evidence round).error claim path ≤ largest)
     (hears : ∀ round claim,
-      ((child.detailed I read noAnswers [instanced, round]).hearing claim).atCoin = false)
-    (claim : Val I.carrier) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
-    (loopedExport read instanced own child signed related selects shaped supported
+      ((childAt read keeping instanced child round).hearing claim).atCoin = false)
+    (claim : AtKept I Kept) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
+    (loopedExport read keeping instanced own child signed related fits supported
       evidence).error claim path ≤ largest :=
   le_trans (Export.seq_error_le
-    (calledRoundsExport (childAt read instanced child) id own related selects evidence)
-    (computedExport related)
-    (calledRoundsExport_error_le (childAt read instanced child) id own related selects evidence
-      largest below hears)
+    (calledRoundsExport (childAt read keeping instanced child) id own related
+      (fun round claim => (fits round claim).selected) evidence)
+    (computedExport own related)
+    (calledRoundsExport_error_le (childAt read keeping instanced child) id own related
+      (fun round claim => (fits round claim).selected) evidence largest below hears)
     (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
 
 end Records
 
 /-- **The rounds have at most the count of rounds times the blocks of the child**, a variable. -/
 example (blocks : Nat) (atMost : ∀ round claim,
-      ((child.detailed I read noAnswers [instanced, round]).hearing claim).blocksAtMost blocks)
-    (claim : Val I.carrier) :
-    ((loopedRounds read instanced own child).hearing claim).blocksAtMost (own * blocks) :=
-  calledRounds_blocksAtMost (childAt read instanced child) id own atMost claim
+      ((childAt read keeping instanced child round).hearing claim).blocksAtMost blocks)
+    (claim : AtKept I Kept) :
+    ((loopedRounds read keeping instanced own child).hearing claim).blocksAtMost (own * blocks) :=
+  calledRounds_blocksAtMost (childAt read keeping instanced child) id own atMost claim
 
 /-! ## The parent at the child in hand -/
 
@@ -335,8 +307,8 @@ example : rounded 3 (.bool true) [wire false true, wire true true] = none := rfl
 /-! ## Controls of what the rule of a loop asks -/
 
 /-- A round that hears nothing and keeps its claim. -/
-def idle : Nat → Part I Message (Val I.carrier × Val I.carrier) Unit
-    (Val I.carrier × Val I.carrier) :=
+def idle : Nat → Part I Message (AtKept I Kept × AtKept I Kept) Unit
+    (AtKept I Kept × AtKept I Kept) :=
   fun _ => Interaction.identity
 
 /-- A loop of an empty body at a literal count, which carries the value at a position and whose
@@ -346,13 +318,14 @@ def bare (count carried yielded : Nat) : Local :=
 
 /-- The rounds of the idle round. -/
 def idleRounds (count : Nat) :=
-  loopPart (Message := Message) idle (fun _ frame _ => frame) (fun _ _ _ => []) id id count
+  loopPart (Message := Message) (idle (Kept := Kept)) (fun _ frame _ => frame) (fun _ _ _ => [])
+    id id count
 
 /-- **Without the carried values held, a loop does not follow its rounds**: where the loop
 carries the value at a position that the group does not hold, its run ends with no value while
 no round hears and the rounds are done. -/
-example (claim : Val I.carrier) :
-    ¬ FollowsAt (stubSite read (.tuple []) (.tuple [])) start (start.looped carriedClaim)
+example (claim : AtKept I Kept) :
+    ¬ FollowsAt (stubSite read keeping (.tuple []) (.tuple [])) start (start.looped carriedClaim)
       [bare 0 5 0] [bare 0 0 0] (idleRounds 0)
       (loopNext (fun _ frame _ => frame) (fun _ _ _ => []) id id 0)
       (fun frame transcript =>
@@ -361,18 +334,17 @@ example (claim : Val I.carrier) :
   intro follows
   obtain ⟨_, reached, -⟩ := Hearing.InStep.endAt follows [] rfl
   have rejected : hearingOfBy I read (Local.runs
-      (stubSite read (.tuple []) (.tuple [])).place [bare 0 5 0] [] (start.live claim)) =
+      (stubSite read keeping (.tuple []) (.tuple [])).place [bare 0 5 0] [] (start.live claim)) =
       .reject := rfl
-  have ended : (Hearing.reject : Hearing Message (CoinTypeOf vocabulary) (CoinOf I)
-      (List (Val I.carrier) × List (Val I.carrier))).advance [] = some (.done _) :=
-    rejected ▸ reached
+  have ended := (congrArg (fun hearing => (keeping.hearing claim.2 hearing).advance [])
+    rejected).symm.trans reached
   cases ended
 
 /-- **Without the next carried values yielded, a loop does not follow its rounds**: where the
 body of a round yields the value at a position that the group does not hold after it, the run
 ends with no value while the round is done. -/
-example (claim : Val I.carrier) :
-    ¬ FollowsAt (stubSite read (.tuple []) (.tuple [])) start (start.looped carriedClaim)
+example (claim : AtKept I Kept) :
+    ¬ FollowsAt (stubSite read keeping (.tuple []) (.tuple [])) start (start.looped carriedClaim)
       [bare 1 1 7] [bare 1 0 0] (idleRounds 1)
       (loopNext (fun _ frame _ => frame) (fun _ _ _ => []) id id 1)
       (fun frame transcript =>
@@ -381,11 +353,10 @@ example (claim : Val I.carrier) :
   intro follows
   obtain ⟨_, reached, -⟩ := Hearing.InStep.endAt follows [] rfl
   have rejected : hearingOfBy I read (Local.runs
-      (stubSite read (.tuple []) (.tuple [])).place [bare 1 1 7] [] (start.live claim)) =
+      (stubSite read keeping (.tuple []) (.tuple [])).place [bare 1 1 7] [] (start.live claim)) =
       .reject := rfl
-  have ended : (Hearing.reject : Hearing Message (CoinTypeOf vocabulary) (CoinOf I)
-      (List (Val I.carrier) × List (Val I.carrier))).advance [] = some (.done _) :=
-    rejected ▸ reached
+  have ended := (congrArg (fun hearing => (keeping.hearing claim.2 hearing).advance [])
+    rejected).symm.trans reached
   cases ended
 
 end DemonstrandumTests.Source.FollowsLoop

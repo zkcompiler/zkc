@@ -10,12 +10,14 @@ what it returns; the reader takes the child's entry of the transcript and asks t
 decision. The rule (`FollowsAt.call`) is stated with the child any part whose transcript is the
 packet that its run returns: nothing of the child is evaluated. It asks of the child that its
 hearing is the call's, that a packet reached has its three parts and as many results as the call
-keeps, that the reader's child judges the packet's wire as the part accepts the packet, and that
-at an acceptance that a path reaches the output accepted is the packet's
-(`Interaction.Selects`). The frame after holds the packet: a later step of the parent runs on
-what the child's run returned, whether or not its decision accepts. Of the packet the group
-holds as many results as the call keeps (`resultsAt`), so that where each later value stands
-does not depend on the packet.
+keeps, that the reader's child judges the packet's wire as the part accepts the packet, asking
+only what is kept at the child's end, and that at an acceptance that a path reaches the output
+accepted is the packet's (`Selecting`). The child starts at what is kept at the call, and the
+frame after keeps what is kept at the child's end: so a callee may ask a message that its caller
+heard, by a handle in its claim, and a caller one that its callee heard. The frame after holds
+the packet: a later step of the parent runs on what the child's run returned, whether or not its
+decision accepts. Of the packet the group holds as many results as the call keeps (`resultsAt`),
+so that where each later value stands does not depend on the packet.
 
 A linked child gives the first and the third of these by the link alone, with the child a
 variable (`FollowsAt.linked`): the call at the place of a linked description is the linked
@@ -36,7 +38,7 @@ open Quod.Datum OracleSpec OracleComp
 
 public section
 
-variable {v : Vocabulary} {I : Interpretation v} {Message : Type} {Before : Type}
+variable {v : Vocabulary} {I : Interpretation v} {Inner Message Kept : Type} {Before : Type}
 
 /-! ## The link -/
 
@@ -115,54 +117,68 @@ theorem partsOf_all (values : List (Val I.carrier)) :
 
 /-- **The frame after a call** that keeps a number of results: the group holds the results, the
 output claim and the wire of what the child's run returned, the reader the output claim and the
-wire. -/
-@[expose] def Frame.called (first : Frame I Before) (kept : Nat) :
-    Frame I (Before × Val I.carrier) where
-  live after := (resultsAt kept after.2).reverse ++ outputOf after.2 :: wireOf after.2 ::
+wire; what is kept is what was at the child's end. -/
+@[expose] def Frame.called (first : Frame I Kept Before) (count : Nat) :
+    Frame I Kept (Before × (Val I.carrier × Kept)) where
+  live after := (resultsAt count after.2.1).reverse ++ outputOf after.2.1 :: wireOf after.2.1 ::
     first.live after.1
-  shown after := outputOf after.2 :: wireOf after.2 :: first.shown after.1
+  shown after := outputOf after.2.1 :: wireOf after.2.1 :: first.shown after.1
+  kept after := after.2.2
 
 /-- **A call follows its child.** The child is any part whose transcript is the packet that its
 run returns. Of the child: its hearing is the call's, a packet that a path reaches has its three
 parts and as many results as the call keeps, the reader's child judges the packet's wire as the
-part accepts the packet, and at a reached acceptance the output is the packet's. -/
-theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
+part accepts the packet, at every packet that a path reaches it asks only what is kept there, and
+at a reached acceptance the output is the packet's. -/
+theorem FollowsAt.call (site : Site I Inner Message Kept) (first : Frame I Kept Before)
     (protocol : Nat) (naturals : List Size) (players : List Nat) (claimAt : Nat)
     (witnesses : List Nat) (played : List Bool) (output wire : Ty) (results : List Ty)
     (readerPlayers : List Nat) (shownAt : Nat) (readerWitnesses : List Nat)
     (readerPlayed : List Bool) (readerOutput readerWire : Ty) (readerResults : List Ty)
-    (child : Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier))
+    (child : Part I Message (Val I.carrier × Kept) (Val I.carrier × Kept) (Val I.carrier × Kept))
     (claim : Before → Val I.carrier) (frame : Before)
-    (selected : child.Selects fun _ packet => outputOf packet)
-    (returns : hearingOfBy I site.read (site.place.call site.indices (first.live frame)
-        protocol naturals players (claimAt :: witnesses)) = child.hearing (claim frame))
+    (selected : Selecting child (fun packet => (outputOf packet.1, packet.2))
+      (claim frame, first.kept frame))
+    (returns : site.keeping.hearing (first.kept frame)
+        (hearingOfBy I site.read (site.place.call site.indices (first.live frame)
+          protocol naturals players (claimAt :: witnesses))) =
+      child.hearing (claim frame, first.kept frame))
     (shaped : ∀ path packet,
-      (child.hearing (claim frame)).advance path = some (.done packet) →
-      ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧
+      (child.hearing (claim frame, first.kept frame)).advance path = some (.done packet) →
+      ∃ fields given kept, packet.1 = .tuple [fields, given, .tuple kept] ∧
         kept.length = results.length)
     (decision : ChildDecision I) (sizes : List Nat)
     (linked : site.bench.children[protocol]? = some decision)
     (sizedHere : naturals.mapM (sized site.bench.naturals site.indices) = .ok sizes)
     (argument : (first.shown frame)[shownAt]? = some (claim frame))
+    (settled : ∀ path packet,
+      (child.hearing (claim frame, first.kept frame)).advance path = some (.done packet) →
+      Settled (judgedBy I (site.keeping.answers packet.2)
+        (decision sizes (claim frame) (wireOf packet.1))))
     (judged : ∀ packet result,
-      answeredBy I site.answers (decision sizes (claim frame) (wireOf packet)) = some result ↔
-        child.accepts (claim frame) packet result) :
+      judgedBy I (site.keeping.answers packet.2)
+          (decision sizes (claim frame) (wireOf packet.1)) = pure result.1 ∧
+        result.2 = packet.2 ↔
+      child.accepts (claim frame, first.kept frame) packet result) :
     FollowsAt site first
       (first.called results.length)
       [.invoke protocol naturals players claimAt witnesses played output wire results]
       [.invoke protocol naturals readerPlayers shownAt readerWitnesses readerPlayed readerOutput
         readerWire readerResults]
-      (child.inFrame claim fun frame packet _ => (frame, packet))
-      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) frame := by
+      (child.inFrame (fun frame => (claim frame, first.kept frame))
+        fun frame packet _ => (frame, packet))
+      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet.1]) frame := by
   unfold FollowsAt
   have run : Hearing.InStep (fun packet transcript => packet = transcript)
-      (hearingOfBy I site.read (site.place.call site.indices (first.live frame) protocol naturals
-        players (claimAt :: witnesses))) (child.hearing (claim frame)) :=
+      (site.keeping.hearing (first.kept frame) (hearingOfBy I site.read (site.place.call
+        site.indices (first.live frame) protocol naturals players (claimAt :: witnesses))))
+      (child.hearing (claim frame, first.kept frame)) :=
     returns ▸ Hearing.InStep.refl _
-  simp only [Local.runs, Local.run, bind_assoc, hearingOfBy_bind, Interaction.inFrame]
-  rw [← Hearing.bind_done (child.hearing (claim frame))]
+  simp only [Local.runs, Local.run, bind_assoc, hearingOfBy_bind, Interaction.inFrame,
+    Keeping.hearing_bind]
+  rw [← Hearing.bind_done (child.hearing (claim frame, first.kept frame))]
   refine run.reached.bind ?_
-  rintro _ packet ⟨rfl, path, _, reached⟩
+  rintro _ ⟨packet, after⟩ ⟨rfl, path, _, reached⟩
   obtain ⟨fields, given, kept, rfl, lengthEq⟩ := shaped path _ reached
   have unpack : partsOf results.length (.tuple kept : Val I.carrier) = .ok kept :=
     lengthEq ▸ partsOf_all kept
@@ -172,41 +188,48 @@ theorem FollowsAt.call (site : Site I Message) (first : Frame I Before)
   have kept' : resultsAt results.length (.tuple [fields, given, .tuple kept] : Val I.carrier) =
       kept := lengthEq ▸ padded_all kept
   refine Hearing.InStep.done ⟨by simp only [Frame.called, kept']; rfl, ?_⟩
-  intro before after result
-  have judge := fun accepted => judged (.tuple [fields, given, .tuple kept]) accepted
+  intro before rest
   have chosen := fun accepted =>
-    selected (claim frame) path (.tuple [fields, given, .tuple kept]) accepted reached
-  change ∀ accepted, answeredBy I site.answers (decision sizes (claim frame) fields) =
-    some accepted ↔ _ at judge
-  change ∀ accepted, _ → given = accepted at chosen
-  change answeredBy I site.answers (Local.decidesAll site.bench _ site.indices
-    (.tuple (before ++ [fields] ++ after)) before.length (first.shown frame)) = _ ↔ _
+    selected path (.tuple [fields, given, .tuple kept], after)
+      accepted reached
+  have base : Judges (judgedBy I (site.keeping.answers after)
+      (decision sizes (claim frame) fields))
+      (∃ output, child.accepts (claim frame, first.kept frame)
+        (.tuple [fields, given, .tuple kept], after) output) given := by
+    refine .of_iff (settled path _ reached) fun result => ⟨fun passed => ?_, ?_⟩
+    · have yes := (judged (.tuple [fields, given, .tuple kept], after) (result, after)).mp
+        ⟨passed, rfl⟩
+      exact ⟨⟨_, yes⟩, (congrArg Prod.fst (chosen _ yes)).symm⟩
+    · rintro ⟨⟨accepted, yes⟩, rfl⟩
+      obtain rfl := chosen accepted yes
+      exact ((judged _ _).mpr yes).1
+  change Judges (judgedBy I _ (Local.decidesAll site.bench _ site.indices
+    (.tuple (before ++ [fields] ++ rest)) before.length (first.shown frame))) _ _
   simp only [Local.decidesAll, Local.decides, entryAt_slice, linked, sizedHere, argument,
-    pure_bind, answeredBy_bind, Option.bind_eq_some_iff, answeredBy_pure,
-    Option.some.injEq, map_eq_bind_pure_comp, Function.comp_apply]
-  constructor
-  · rintro ⟨_, ⟨accepted, passed, rfl⟩, rfl⟩
-    have yes := (judge accepted).mp passed
-    have same := chosen accepted yes
-    subst same
-    exact ⟨⟨_, yes, trivial⟩, by simp [Frame.called, outputOf, wireOf]⟩
-  · rintro ⟨⟨accepted, yes, _⟩, rfl⟩
-    have same := chosen accepted yes
-    subst same
-    exact ⟨_, ⟨_, (judge _).mpr yes, rfl⟩, by simp [Frame.called, outputOf, wireOf]⟩
+    pure_bind, judgedBy_bind, judgedBy_pure, map_eq_bind_pure_comp, Function.comp_apply]
+  have exits : (before.length + 1, given :: fields :: first.shown frame) =
+      ((before ++ [fields]).length, (first.called results.length).shown
+        (frame, (.tuple [fields, given, .tuple kept], after))) := by
+    simp [Frame.called, outputOf, wireOf]
+  have total := base.bind (next := fun accepted =>
+    Pure.pure (before.length + 1, accepted :: fields :: first.shown frame))
+    fun _ => Judges.pure _
+  rw [exits] at total
+  simp only [Prod.mk.eta, bind_pure]
+  exact total.congr (by simp)
 
 /-! ## A call of a linked child -/
 
-/-- **A call of a linked child follows the child's detailed interaction**, with the child a
-variable. The steps stand at the place and the bench of the parent, at any public naturals in
+/-- **A call of a linked child follows the child's interaction at what is kept**, with the child
+a variable. The steps stand at the place and the bench of the parent, at any public naturals in
 scope. Of the two signatures and the parent's frame: the players are roles of the parent; the
 roles of the child that the parent's public verifiers play are the child's public verifiers; the
 values named are the claim and no witness. Of the child: its public verifiers run at the
 players as at the addresses `0, 1, …`, which is so as written where the call names the child's
-roles in order; a packet reached has as many results as the call keeps, and at a reached
-acceptance the output is the packet's. The live group and the reader size the call at the same
-naturals, since a place keeps the addresses apart. -/
-theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
+roles in order; a packet reached has as many results as the call keeps, its decision asks only
+what is kept at its end, and at a reached acceptance the output is the packet's. The live group
+and the reader size the call at the same naturals, since a place keeps the addresses apart. -/
+theorem FollowsAt.linked (site : Site I Inner Message Kept) (first : Frame I Kept Before)
     (source : Description) (own : Nat) (families : List Ty) (bindings : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
     (protocols : List (ResolvedDescription × List Size)) (given : List Nat)
@@ -235,21 +258,23 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
     (named : valuesAt (first.live frame) (claimAt :: witnesses) =
       some (claim frame :: child.description.source.signature.verifiers.map fun _ => .tuple []))
     (argument : (first.shown frame)[shownAt]? = some (claim frame))
-    (selected : (child.detailed I site.read site.answers (leadingSizes ++ sizes)).Selects
-      fun _ packet => outputOf packet)
+    (selected : Selecting (child.detailedAt I site.read site.keeping (leadingSizes ++ sizes))
+      (fun packet => (outputOf packet.1, packet.2)) (claim frame, first.kept frame))
+    (settled : child.SettledAt I site.read site.keeping (leadingSizes ++ sizes)
+      (claim frame, first.kept frame))
     (shaped : ∀ path packet,
-      ((child.detailed I site.read site.answers (leadingSizes ++ sizes)).hearing
-        (claim frame)).advance path = some (.done packet) →
-      ∃ fields returned kept, packet = .tuple [fields, returned, .tuple kept] ∧
+      ((child.detailedAt I site.read site.keeping (leadingSizes ++ sizes)).hearing
+        (claim frame, first.kept frame)).advance path = some (.done packet) →
+      ∃ fields returned kept, packet.1 = .tuple [fields, returned, .tuple kept] ∧
         kept.length = results.length) :
     FollowsAt site first
       (first.called results.length)
       [.invoke protocol naturals players claimAt witnesses played output wire results]
       [.invoke protocol naturals readerPlayers shownAt readerWitnesses readerPlayed readerOutput
         readerWire readerResults]
-      ((child.detailed I site.read site.answers (leadingSizes ++ sizes)).inFrame claim
-        fun frame packet _ => (frame, packet))
-      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) frame := by
+      ((child.detailedAt I site.read site.keeping (leadingSizes ++ sizes)).inFrame
+        (fun frame => (claim frame, first.kept frame)) fun frame packet _ => (frame, packet))
+      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet.1]) frame := by
   have fits : own ≤ given.length := by omega
   have taken : (given ++ List.range source.signature.roles.length).take own = given.take own :=
     List.take_append_of_le_length fits
@@ -270,14 +295,14 @@ theorem FollowsAt.linked (site : Site I Message) (first : Frame I Before)
     readerResults _ claim frame selected ?_ shaped
     (fun given claim transcript =>
       linkedDecision I child.description (leadingSizes ++ given) claim transcript) sizes ?_
-    (by rw [benched]; exact sizedHere) argument (fun _ _ => Iff.rfl)
+    (by rw [benched]; exact sizedHere) argument settled (fun _ _ => Iff.rfl)
   · rw [LocalPlace.call_filled site.place site.indices (first.live frame) protocol naturals
       players (claimAt :: witnesses)
       (fun given values => child.description.run I (groupBelow source.signature.verifiers players)
         (leadingSizes ++ given) values)
       sizes players _ ?_ (by rw [live]; exact sizedHere)
       (by rw [addresses]; exact addresses_range _ players roles) named]
-    · simp only [Exported.detailed, below, moved, List.append_assoc]
+    · simp only [Exported.detailedAt, below, moved, List.append_assoc]
     · rw [placed]
       simp only [placeOf, taken,
         protocolRuns_at (I := I) (given.take own) protocols protocol child.description leading

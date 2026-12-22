@@ -1,6 +1,7 @@
 module
 
 public import QuodSchemes.RepeatedRound.Protocol
+public import Demonstrandum.Source.Follows.Fixed
 public import Demonstrandum.Source.Follows.CallLoop
 public import Demonstrandum.Source.Follows.Steps
 public import Demonstrandum.Source.Follows.Root
@@ -13,8 +14,9 @@ The protocol's public verifier runs a loop of calls of the round, each at the cl
 loop carries, and then keeps the last claim; its decision reads the sequence of the rounds'
 transcripts, decides each round at the claim carried, and checks that the last claim is true.
 
-This module composes the protocol from its round by the rules of what a run follows, at a
-symbolic count of rounds:
+The protocol's decision asks nothing that it heard as a message, so its answers are fixed
+beforehand and nothing is kept (`Demonstrandum.Source.Follows.Fixed`). This module composes the
+protocol from its round by the rules of what a run follows, at a symbolic count of rounds:
 
 - what a round gives to a caller: the output claim that it accepts is the one of its packet
   (`round_selects`) and its packet has the shape of a call's (`round_shaped`);
@@ -154,53 +156,62 @@ theorem round_shaped (top : Nat) (claim : Val I.carrier)
 
 /-! ## The loop follows its rounds -/
 
+/-- The round at answers fixed beforehand. -/
+abbrev roundAt (top : Nat) : Part I Message (AtKept I Unit) (AtKept I Unit) (AtKept I Unit) :=
+  roundExport.detailedAt I read (fixedAnswers Message answers) [top]
+
 /-- The frame of the verifier at the start: its witness and the claim, and to the reader the
 claim. -/
-def start : Frame I (Val I.carrier) := ⟨fun claim => [.tuple [], claim], fun claim => [claim]⟩
+def start : Frame I Unit (AtKept I Unit) :=
+  ⟨fun claim => [.tuple [], claim.1], fun claim => [claim.1], Prod.snd⟩
 
 variable (count top : Nat)
 
 /-- The part of the loop: the rounds in turn, each at the output claim that the run of the one
 before returned. -/
 def roundsPart :=
-  calledRounds (fun _ => roundExport.detailed I read answers [top])
-    (id : Val I.carrier → Val I.carrier) count
+  calledRounds (fun _ => roundAt read answers top) (id : AtKept I Unit → AtKept I Unit) count
 
 /-- **The loop of the protocol follows its rounds**, at a symbolic count of rounds and from any
 claim. -/
-theorem repeated_loop (claim : Val I.carrier) :
-    FollowsAt (siteOf I read answers repeatedLinked [count, top]) start
+theorem repeated_loop (claim : AtKept I Unit) :
+    FollowsAt (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start
       (start.looped carriedClaim)
       [.loop (.parameter 0) [(.bool, 1)] [] (.mk [calls] [1])]
       [.loop (.parameter 0) [(.bool, 0)] [] (.mk [decidedCall] [0])]
       (roundsPart read answers count top) (loopNext callFrame callWires callKeep id count)
       (fun frame transcript => [loopWire callWires callFrame callKeep id count frame transcript])
       claim := by
-  refine FollowsAt.loop (siteOf I read answers repeatedLinked [count, top]) start carriedClaim
+  refine FollowsAt.loop
+    (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start carriedClaim
     ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
     [calls] [decidedCall] [1] [0] count
-    (calledRound fun _ => roundExport.detailed I read answers [top]) callFrame callWires
-    callKeep id (fun _ _ => True) claim ?_ ?_ rfl rfl rfl trivial ?_ ?_
+    (calledRound fun _ => roundAt read answers top) callFrame callWires
+    callKeep id (fun _ _ => True) claim ?_ ?_ rfl rfl rfl rfl trivial ?_ ?_
   · show sized [count, top] [] (Size.parameter 0) = .ok count
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · show sized [count, top] [] (Size.parameter 0) = .ok count
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · intro round held _ _
     exact FollowsAt.linked
-      ((siteOf I read answers repeatedLinked [count, top]).atRound count round)
+      ((siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]).atRound count
+        round)
       (start.carried carriedClaim) repeated 0 [] [] [(.mk holds 0 [] [] [] [], [])] []
       [(roundLinked, [])] [count, top] rfl rfl rfl
       0 [.parameter 1] [0, 1] 0 [1] [false, true] .bool (.tuple [challenge 1, challenge 1]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [challenge 1, challenge 1]) [] roundExport []
-      [] [top] (fun held => held.2) (claim, held) rfl rfl
+      [] [top] (fun held => held.2.1) (claim, held) rfl rfl
       (by
         show List.mapM (sized [count, top] [round, count - round - 1]) [Size.parameter 1] =
           .ok [top]
         simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
-      rfl rfl rfl rfl rfl (round_selects read answers top)
-      fun path packet reached => round_shaped read answers top held path packet reached
+      rfl rfl rfl rfl rfl
+      (Exported.selects_fixed read answers roundExport [top] (round_selects read answers top) held)
+      (Exported.settledAt_fixed read answers roundExport [top] held)
+      fun path packet reached => round_shaped read answers top held.1 path packet.1
+        (Exported.reached_fixed read answers roundExport [top] reached).1
   · intro round held path packet _ _ _
-    exact ⟨outputOf packet, rfl, rfl, rfl, trivial⟩
+    exact ⟨claimAfter packet, rfl, rfl, rfl, rfl, trivial⟩
 
 /-! ## The protocol follows its part -/
 
@@ -208,74 +219,79 @@ theorem repeated_loop (claim : Val I.carrier) :
 nothing more heard. -/
 def repeatedPart :=
   ((roundsPart read answers count top).seq (loopNext callFrame callWires callKeep id count)
-    (checkPart fun after => after.1.2 = .bool true)).seq
+    (checkPart fun after => after.1.2.1 = .bool true)).seq
     (fun claim transcript => loopNext callFrame callWires callKeep id count claim transcript.1)
-    (valuePart fun _ => givenHearing (some (.tuple [])))
+    (valuePart fun _ => givenHearing (some (.tuple [], ())))
 
 /-- The frame after the protocol's part: the frame after the rounds and the output. -/
-abbrev repeatedNext (claim : Val I.carrier) (transcript : (_ × Unit) × Val I.carrier) :=
+abbrev repeatedNext (claim : AtKept I Unit) (transcript : (_ × Unit) × AtKept I Unit) :=
   (loopNext callFrame callWires callKeep id count claim transcript.1.1, transcript.2)
 
 /-- **The steps of the protocol follow its part.** -/
-theorem repeated_follows (claim : Val I.carrier) :
-    FollowsAt (siteOf I read answers repeatedLinked [count, top]) start
+theorem repeated_follows (claim : AtKept I Unit) :
+    FollowsAt (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start
       (start.looped carriedClaim).with verifierView.body.steps decisionView.body.steps
       (repeatedPart read answers count top) (repeatedNext count)
       (fun claim transcript =>
         ([loopWire callWires callFrame callKeep id count claim transcript.1.1] ++ []) ++ [])
       claim := by
-  have checked : ∀ frame, FollowsAt (siteOf I read answers repeatedLinked [count, top])
+  have checked : ∀ frame, FollowsAt
+      (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top])
       (start.looped carriedClaim) (start.looped carriedClaim) [.check 0 [] [1]] [.check 0 [] [1]]
-      (checkPart fun after => after.1.2 = .bool true) (fun frame _ => frame) (fun _ _ => [])
+      (checkPart fun after => after.1.2.1 = .bool true) (fun frame _ => frame) (fun _ _ => [])
       frame := by
     intro frame
     refine FollowsAt.check _ (start.looped carriedClaim) 0 [] [1] [1]
-      (fun after => after.1.2 = .bool true) frame ?_
-    obtain ⟨⟨given, last⟩, sequence⟩ := frame
+      (fun after => after.1.2.1 = .bool true) frame ?_
+    obtain ⟨⟨given, last, ⟨⟩⟩, sequence⟩ := frame
+    refine judges_fixed answers _ ?_
     cases last with
     | bool held =>
       cases held
       · exact ⟨fun judged => (by cases judged), fun held => (by cases held)⟩
       · exact ⟨fun _ => rfl, fun _ => rfl⟩
     | _ => exact ⟨fun judged => (by cases judged), fun held => (by cases held)⟩
-  have computed : ∀ frame, FollowsAt (siteOf I read answers repeatedLinked [count, top])
+  have computed : ∀ frame, FollowsAt
+      (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top])
       (start.looped carriedClaim) (start.looped carriedClaim).with
       [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
+      (valuePart fun _ => givenHearing (some (.tuple [], ()))) (fun frame value => (frame, value))
       (fun _ _ => []) frame :=
     fun frame => FollowsAt.shared _ (start.looped carriedClaim) (.compute unit (.tuple []))
       (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
   exact ((repeated_loop read answers count top claim).seq fun _ _ _ => checked _).seq
     fun _ _ _ => computed _
 
-/-- The root of the protocol: its detailed interaction hears in step with its part, the packet
-is the rounds' transcripts, the empty tuple and the role's result, and the decision accepts
-where the part accepts, with the empty tuple. -/
-theorem repeated_root (claim : Val I.carrier) :
+/-- The root of the protocol: its interaction at what is kept hears in step with its part, the
+packet is the rounds' transcripts, the empty tuple and the role's result, and the decision judges
+the part's acceptance, with the empty tuple. -/
+theorem repeated_root (claim : AtKept I Unit) :
     Hearing.InStep (fun packet transcript =>
-        packet = .tuple [.tuple (([loopWire callWires callFrame callKeep id count claim
-            transcript.1.1] ++ []) ++ []), transcript.2, .tuple [transcript.2]] ∧
-        ∀ result, (repeatedExport.detailed I read answers [count, top]).accepts claim packet
-            result ↔
-          (repeatedPart read answers count top).accepts claim transcript
-              (repeatedNext count claim transcript) ∧ result = transcript.2)
-      ((repeatedExport.detailed I read answers [count, top]).hearing claim)
+        packet = (.tuple [.tuple (([loopWire callWires callFrame callKeep id count claim
+            transcript.1.1] ++ []) ++ []), transcript.2.1, .tuple [transcript.2.1]], ()) ∧
+        Judges (judgedBy I ((fixedAnswers Message answers).answers packet.2)
+            (linkedDecision I repeatedLinked [count, top] claim.1 (wireOf packet.1)))
+          ((repeatedPart read answers count top).accepts claim transcript
+              (repeatedNext count claim transcript)) transcript.2.1)
+      ((repeatedExport.detailedAt I read (fixedAnswers Message answers) [count, top]).hearing claim)
       ((repeatedPart read answers count top).hearing claim) :=
   FollowsAt.exported (exported := repeatedExport) (sizes := [count, top]) repeated_view
-    repeated_decided rfl (repeated_follows read answers count top claim) rfl rfl rfl
-    (output := fun after => after.2) (kept := fun after => [after.2]) (fun _ => rfl)
-    (fun _ => rfl) rfl (gives := fun after => after.2) (fun _ => rfl)
+    repeated_decided rfl (repeated_follows read answers count top claim) rfl rfl rfl rfl
+    (output := fun after => after.2.1) (kept := fun after => [after.2.1]) (fun _ => rfl)
+    (fun _ => rfl) rfl (gives := fun after => after.2.1) (fun _ => rfl)
 
 /-- **The protocol agrees with its part**, closed by the empty tuple that its computation
 gives: each is inside the other, at every claim. -/
 theorem repeated_agree :
     (repeatedExport.interaction I read answers [count, top]).Agree
       ((repeatedPart read answers count top).observed (repeatedNext count) fun after =>
-        after.2) :=
-  (Exported.interaction_agree_detailed read answers repeatedExport [count, top]).trans
+        after.2).unkept :=
+  ((Exported.interaction_agree_detailed read answers repeatedExport [count, top]).trans
+    (Exported.agree_fixed read answers repeatedExport [count, top])).trans
     (Interaction.agree_of_agreeAt fun claim =>
-      Exported.detailed_agreeAt (next := repeatedNext count) (gives := fun after => after.2)
-        (repeated_root read answers count top claim))
+      (Exported.detailedAt_agreeAt (next := repeatedNext count) (givesAt := fun after => after.2.1)
+        (keepsAt := fun _ => ()) (fun _ _ _ => rfl)
+        (repeated_root read answers count top (claim, ()))).unkept)
 
 /-! ## The export -/
 
@@ -292,30 +308,31 @@ noncomputable def roundDetailedEvidence :
 /-- The export of the rounds, from the round's at every round, at the relation that the claim
 carried is true. -/
 noncomputable def roundsExport :
-    Export (roundsPart (decode I.carrier) answers count top) holdsTrue
-      (fun after (known : Unit) => holdsTrue after.1.2 known) :=
-  calledRoundsExport (fun _ => roundExport.detailed I (decode I.carrier) answers [top]) id count
-    holdsTrue (fun _ => round_selects (decode I.carrier) answers top)
-    fun _ => roundDetailedEvidence answers top
+    Export (roundsPart (decode I.carrier) answers count top) (fun claim => holdsTrue claim.1)
+      (fun after (known : Unit) => holdsTrue after.1.2.1 known) :=
+  calledRoundsExport (fun _ => roundAt (decode I.carrier) answers top) id count
+    (fun _ claim => holdsTrue claim.1)
+    (fun _ => Exported.selects_fixed _ _ _ _ (round_selects (decode I.carrier) answers top))
+    fun _ => Exported.exportFixed _ _ _ _ (roundDetailedEvidence answers top)
 
 /-- The told check: where it accepts, the last claim is true. -/
 noncomputable def checkedExport :
     Export (checkPart (I := I) (Message := Val I.carrier)
-        fun after : (Val I.carrier × Val I.carrier) × Val I.carrier => after.1.2 = .bool true)
-      (fun after (known : Unit) => holdsTrue after.1.2 known) (fun _ (_ : Unit) => True) :=
+        fun after : (AtKept I Unit × AtKept I Unit) × Val I.carrier => after.1.2.1 = .bool true)
+      (fun after (known : Unit) => holdsTrue after.1.2.1 known) (fun _ (_ : Unit) => True) :=
   Export.ofAccepts (fun _ _ known => known) fun _ _ _ _ _ _ accepted _ => accepted.1
 
 /-- The computation after the check hears nothing and decides nothing. -/
 noncomputable def computedExport :
     Export (valuePart (I := I) (Message := Val I.carrier)
-        fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-          givenHearing (some (.tuple [])))
+        fun _ : (AtKept I Unit × AtKept I Unit) × Val I.carrier =>
+          givenHearing (some (.tuple [], ())))
       (fun _ (_ : Unit) => True) (fun _ (_ : Unit) => True) :=
   Export.ofAccepts (fun _ _ known => known) fun _ _ _ _ _ _ _ _ => trivial
 
 /-- The export of the protocol's part. -/
 noncomputable def partExport :
-    Export (repeatedPart (decode I.carrier) answers count top) holdsTrue
+    Export (repeatedPart (decode I.carrier) answers count top) (fun claim => holdsTrue claim.1)
       (fun _ (_ : Unit) => True) :=
   Export.seq _ (Export.seq _ (roundsExport answers count top) checkedExport) computedExport
 
@@ -325,7 +342,7 @@ noncomputable def repeatedEvidence :
     Export (repeatedExport.interaction I (decode I.carrier) answers [count, top]) holdsTrue
       (fun _ (_ : Unit) => True) :=
   ((partExport answers count top).observed (repeatedNext count) (fun after => after.2)
-    (fun _ (_ : Unit) => True) (fun _ known => known) fun _ _ _ => trivial).ofInside
+    (fun _ (_ : Unit) => True) (fun _ known => known) fun _ _ _ => trivial).unkept.ofInside
     (repeated_agree (decode I.carrier) answers count top).1
 
 /-- **The error of the protocol is at most the round's**, one in the size: a round starts by
@@ -336,8 +353,9 @@ theorem repeatedEvidence_error_le (claim : Val I.carrier)
       1 / (challengeSize top : ENNReal) := by
   have rounds : ∀ claim path, (roundsExport answers count top).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
-    calledRoundsExport_error_le _ id count holdsTrue _ _ _ (fun _ _ _ => le_rfl)
-      fun _ claim => by rw [roundDetailed_heard]; rfl
+    calledRoundsExport_error_le _ id count (fun _ claim => holdsTrue claim.1) _ _ _
+      (fun _ _ _ => le_rfl)
+      fun _ claim => by rw [Exported.hearing_fixed, roundDetailed_heard]; rfl
   have checked : ∀ claim path, (Export.seq (loopNext callFrame callWires callKeep id count)
       (roundsExport answers count top) checkedExport).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
@@ -346,7 +364,7 @@ theorem repeatedEvidence_error_le (claim : Val I.carrier)
   exact le_trans (Export.seq_error_le
     (output := fun claim transcript =>
       loopNext callFrame callWires callKeep id count claim transcript.1)
-    _ computedExport checked (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))
+    _ computedExport checked (fun _ _ => le_of_eq rfl) (claim, ()) path) (le_of_eq (add_zero _))
 
 end Soundness
 
@@ -359,44 +377,49 @@ theorem repeated_blocks (claim : Val I.carrier) :
       count := by
   refine ((repeated_agree read answers count top).1 claim).blocksAtMost ?_
   have rounds := calledRounds_blocksAtMost (blocks := 1)
-    (fun _ => roundExport.detailed I read answers [top]) (id : Val I.carrier → Val I.carrier)
-    count (fun _ start => by rw [roundDetailed_heard]; exact roundThen_blocks top _ start _)
+    (fun _ => roundAt read answers top) (id : AtKept I Unit → AtKept I Unit) count (fun _ start =>
+      (Exported.detailed_agree_fixed read answers roundExport [top] start.1).swap.blocksAtMost (by
+        rw [roundDetailed_heard]; exact roundThen_blocks top _ start.1 _))
   rw [Nat.mul_one] at rounds
   have checked : ∀ frame, ((checkPart (I := I) (Message := Message)
-      fun after : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-        after.1.2 = .bool true).hearing frame).blocksAtMost 0 := fun _ => trivial
+      fun after : (AtKept I Unit × AtKept I Unit) × Val I.carrier =>
+        after.1.2.1 = .bool true).hearing frame).blocksAtMost 0 := fun _ => trivial
   have computed : ∀ frame, ((valuePart (I := I) (Message := Message)
-      fun _ : (Val I.carrier × Val I.carrier) × Val I.carrier =>
-        givenHearing (some (.tuple []))).hearing frame).blocksAtMost 0 := fun _ => trivial
+      fun _ : (AtKept I Unit × AtKept I Unit) × Val I.carrier =>
+        givenHearing (some (.tuple [], ()))).hearing frame).blocksAtMost 0 := fun _ => trivial
   exact Interaction.seq_blocksAtMost (former := count) (latter := 0)
     (output := fun claim transcript =>
       loopNext callFrame callWires callKeep id count claim transcript.1)
     (Interaction.seq_blocksAtMost (former := count) (latter := 0)
-      (output := loopNext callFrame callWires callKeep id count) rounds checked) computed claim
+      (output := loopNext callFrame callWires callKeep id count) rounds checked) computed
+      (claim, ())
 
 /-- At a round or more the protocol's part hears a value first: the first round's. -/
-theorem repeatedPart_hears (claim : Val I.carrier) :
+theorem repeatedPart_hears (claim : AtKept I Unit) :
     ∃ next, (repeatedPart read answers (count + 1) top).hearing claim = .hear next := by
   unfold repeatedPart roundsPart
   rw [calledRounds_eq]
   dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
-  rw [roundDetailed_heard]
+  rw [Exported.hearing_fixed, roundDetailed_heard]
   exact ⟨_, rfl⟩
 
 /-- **At a round or more the protocol hears a value first**: the first round's. -/
 theorem repeated_hears (claim : Val I.carrier) :
     ∃ next, (repeatedExport.interaction I read answers [count + 1, top]).hearing claim =
       .hear next := by
+  have hears : ∀ {Ended : Type} {related : Val I.carrier → Ended → Prop}
+      {hearing : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)}
+      {part : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) Ended} {next},
+      Hearing.InStep related hearing part → part = .hear next →
+      ∃ next, hearing = .hear next := by
+    rintro _ related hearing part next inStep rfl
+    cases inStep with
+    | hear _ => exact ⟨_, rfl⟩
+  obtain ⟨heard, shape⟩ := repeatedPart_hears read answers count top (claim, ())
   have inStep := (repeated_agree read answers (count + 1) top).1 claim
-  obtain ⟨heard, shape⟩ := repeatedPart_hears read answers count top claim
   unfold Interaction.InsideAt at inStep
-  change Hearing.InStep _ _ ((repeatedPart read answers (count + 1) top).hearing claim)
-    at inStep
-  rw [shape] at inStep
-  generalize (repeatedExport.interaction I read answers [count + 1, top]).hearing claim =
-    hearing at inStep ⊢
-  cases inStep with
-  | hear _ => exact ⟨_, rfl⟩
+  rw [Interaction.unkept_hearing] at inStep
+  exact hears inStep shape
 
 end
 

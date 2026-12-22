@@ -12,11 +12,14 @@ read off the description, so that its run is the run of the group's view there
 (`linkedDecision_of_view`).
 
 The root of a proof about an export (`FollowsAt.exported`): where the steps of the view of its
-public verifiers and of the view of no role follow a part from the claim, the detailed
-interaction of the export is in step with the part, its packet the wire, the output claim and
-the results of the frame after, and it accepts exactly where the part accepts, with the output
-that the reader holds. So the detailed interaction agrees with the part closed by its last
-observation (`Exported.detailed_agreeAt`).
+public verifiers and of the view of no role follow a part from the claim and what is kept at the
+start, the interaction of the export at what is kept (`Exported.detailedAt`) is in step with the
+part: its packet is the wire, the output claim and the results of the frame after, with what is
+kept there, and its decision gives the output that the reader holds where the part accepts and
+rejects where it does not. So that interaction agrees with the part closed by its last
+observation (`Exported.detailedAt_agreeAt`). What a caller asks of the export follows too: the
+packet has its three parts (`Exported.detailedAt_shaped`), its decision asks only what is kept
+(`Exported.settledAt`), and the output accepted is the packet's (`Exported.detailedAt_selects`).
 -/
 
 namespace Demonstrandum.Source
@@ -62,23 +65,63 @@ def runsAt (v : Vocabulary) : ResolvedDescription → List Nat → Nat → Nat �
       naturals - own == source.signature.naturals + source.signature.roles.length &&
       values == ((RoleSet.of source.signature group).inside source.signature).length + 1
 
-variable (I : Interpretation v) {Message : Type} in
+variable (I : Interpretation v) {Inner Message Kept : Type} in
 /-- Where the steps of the root of an exported description stand: the place of the run of its
 public verifiers, each role at the address of its position, and the bench of its decision. -/
-def siteOf (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
-    (root : ResolvedDescription) (sizes : List Nat) : Site I Message where
+def siteOf (read : Reader I Inner) (keeping : Keeping I Inner Message Kept)
+    (root : ResolvedDescription) (sizes : List Nat) : Site I Inner Message Kept where
   place := placeOf I root root.source.signature.verifiers
     (sizes ++ List.range root.source.signature.roles.length)
   bench := benchOf I root sizes
   indices := []
   read := read
-  answers := answers
+  keeping := keeping
+
+variable (I : Interpretation v) {Inner Message Kept : Type} in
+/-- **The interaction of the public verifiers of an export at what is kept.** The claim comes
+with what is kept at the start, and the hearing is the run of the public verifiers there. It
+ends with the packet of the run and what is kept at its end; it accepts where the decision on
+the packet's wire does, what it asks answered by what is kept at the end; the output comes with
+what is kept there, so that what follows starts at it. A decision that asks a message that was
+not heard accepts nothing. -/
+def Exported.detailedAt (read : Reader I Inner) (keeping : Keeping I Inner Message Kept)
+    (exported : Exported v) (sizes : List Nat) :
+    Interaction Message (CoinTypeOf v) (CoinOf I) (Val I.carrier × Kept) (Val I.carrier × Kept)
+      (Val I.carrier × Kept) where
+  hearing claim :=
+    keeping.hearing claim.2 (hearingOfBy I read
+      (exported.description.run I exported.description.source.signature.verifiers
+        (sizes ++ List.range exported.description.source.signature.roles.length)
+        (claim.1 :: exported.description.source.signature.verifiers.map fun _ => .tuple [])))
+  accepts claim packet output :=
+    judgedBy I (keeping.answers packet.2)
+        (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)) = pure output.1 ∧
+      output.2 = packet.2
+
+variable {I : Interpretation v} in
+/-- **The output is the packet's at a claim**: at every end that a path reaches from the claim, an
+output accepted is the one read off the packet. It is `Interaction.Selects` at one claim. -/
+def Selecting {Message Claim Packet Output : Type}
+    (child : Interaction Message (CoinTypeOf v) (CoinOf I) Claim Packet Output)
+    (output : Packet → Output) (claim : Claim) : Prop :=
+  ∀ path packet result, (child.hearing claim).advance path = some (.done packet) →
+    child.accepts claim packet result → output packet = result
+
+variable (I : Interpretation v) {Inner Message Kept : Type} in
+/-- **The decision of an export asks what is kept**: at every end of its hearing the decision is
+a value or a rejection. -/
+def Exported.SettledAt (read : Reader I Inner) (keeping : Keeping I Inner Message Kept)
+    (exported : Exported v) (sizes : List Nat) (claim : Val I.carrier × Kept) : Prop :=
+  ∀ path packet, ((exported.detailedAt I read keeping sizes).hearing claim).advance path =
+      some (.done packet) →
+    Settled (judgedBy I (keeping.answers packet.2)
+      (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)))
 
 end
 
 public section
 
-variable {v : Vocabulary} {I : Interpretation v} {Message : Type}
+variable {v : Vocabulary} {I : Interpretation v} {Inner Message Kept : Type}
 
 /-- The run of a linked description for a group, where it runs at what it is given, is the run
 of the group's view at its place. -/
@@ -122,26 +165,29 @@ theorem linkedDecision_of_view (root : ResolvedDescription) (sizes : List Nat)
 variable {Transcript After : Type}
 
 /-- **The root of an export.** Where the steps of the view of its public verifiers and of the
-view of no role follow a part from the claim, the detailed interaction of the export is in step
-with the part: its packet is the wire, the output claim and the results of the frame after, and
-it accepts exactly where the part accepts, with the output that the reader holds. -/
-theorem FollowsAt.exported {read : Reader I Message} {answers : QueryImpl (Asks I) Id}
+view of no role follow a part from the claim and what is kept at the start, the interaction of
+the export at what is kept is in step with the part: its packet is the wire, the output claim
+and the results of the frame after, with what is kept there, and its decision gives the output
+that the reader holds where the part accepts and rejects where it does not. -/
+theorem FollowsAt.exported {read : Reader I Inner} {keeping : Keeping I Inner Message Kept}
     {exported : Exported v} {sizes : List Nat} {group reader : View}
-    {first : Frame I (Val I.carrier)} {last : Frame I After}
-    {part : Part I Message (Val I.carrier) Transcript After}
-    {next : Val I.carrier → Transcript → After}
-    {fields : Val I.carrier → Transcript → List (Val I.carrier)} {claim : Val I.carrier}
+    {first : Frame I Kept (Val I.carrier × Kept)} {last : Frame I Kept After}
+    {part : Part I Message (Val I.carrier × Kept) Transcript After}
+    {next : Val I.carrier × Kept → Transcript → After}
+    {fields : Val I.carrier × Kept → Transcript → List (Val I.carrier)}
+    {claim : Val I.carrier × Kept}
     (grouped : exported.description.source.view
       exported.description.source.signature.verifiers = .ok group)
     (decided : exported.description.source.view [] = .ok reader)
     (runs : runsAt v exported.description exported.description.source.signature.verifiers
       (sizes.length + exported.description.source.signature.roles.length)
       (exported.description.source.signature.verifiers.length + 1) = true)
-    (follows : FollowsAt (siteOf I read answers exported.description sizes) first last
+    (follows : FollowsAt (siteOf I read keeping exported.description sizes) first last
       group.body.steps reader.body.steps part next fields claim)
     (given : first.live claim =
-      (claim :: exported.description.source.signature.verifiers.map fun _ => .tuple []).reverse)
-    (claimed : first.shown claim = [claim])
+      (claim.1 :: exported.description.source.signature.verifiers.map fun _ =>
+        .tuple []).reverse)
+    (claimed : first.shown claim = [claim.1]) (start : first.kept claim = claim.2)
     {position : Nat} {results : List Nat} (ends : group.body.results = position :: results)
     {output : After → Val I.carrier} {kept : After → List (Val I.carrier)}
     (outputAt : ∀ after, (last.live after)[position]? = some (output after))
@@ -150,37 +196,134 @@ theorem FollowsAt.exported {read : Reader I Message} {answers : QueryImpl (Asks 
     {gives : After → Val I.carrier}
     (givesAt : ∀ after, (last.shown after)[shown]? = some (gives after)) :
     Hearing.InStep (fun packet transcript =>
-        packet = .tuple [.tuple (fields claim transcript), output (next claim transcript),
-          .tuple (kept (next claim transcript))] ∧
-        ∀ result, (exported.detailed I read answers sizes).accepts claim packet result ↔
-          part.accepts claim transcript (next claim transcript) ∧
-            result = gives (next claim transcript))
-      ((exported.detailed I read answers sizes).hearing claim) (part.hearing claim) := by
-  have closed := FollowsAt.view (site := siteOf I read answers exported.description sizes) rfl
+        packet = (.tuple [.tuple (fields claim transcript), output (next claim transcript),
+          .tuple (kept (next claim transcript))], last.kept (next claim transcript)) ∧
+        Judges (judgedBy I (keeping.answers packet.2)
+            (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)))
+          (part.accepts claim transcript (next claim transcript))
+          (gives (next claim transcript)))
+      ((exported.detailedAt I read keeping sizes).hearing claim) (part.hearing claim) := by
+  have closed := FollowsAt.view (site := siteOf I read keeping exported.description sizes) rfl
     follows given claimed ends outputAt keptAt decides givesAt
-  simp only [Exported.detailed]
+  rw [start] at closed
+  simp only [Exported.detailedAt]
   rw [run_of_view _ _ _ _ grouped (by simpa using runs)]
   refine closed.weaken ?_
   rintro packet transcript ⟨rfl, judged⟩
-  refine ⟨rfl, fun result => ?_⟩
+  refine ⟨rfl, ?_⟩
   rw [linkedDecision_of_view _ _ _ _ decided (sized_of_runsAt runs)]
-  exact judged result
+  exact judged
 
-/-- The detailed interaction of an export agrees, at a claim, with the part that its steps
-follow, closed by its last observation. -/
-theorem Exported.detailed_agreeAt {read : Reader I Message} {answers : QueryImpl (Asks I) Id}
-    {exported : Exported v} {sizes : List Nat}
-    {part : Part I Message (Val I.carrier) Transcript After}
-    {next : Val I.carrier → Transcript → After} {gives : After → Val I.carrier}
-    {claim : Val I.carrier} {related : Val I.carrier → Transcript → Prop}
+/-- What the interaction of an export at what is kept hears to an end has three parts, its
+results as many as the view of its public verifiers yields after the output claim. -/
+theorem Exported.detailedAt_shaped {read : Reader I Inner}
+    {keeping : Keeping I Inner Message Kept}
+    {exported : Exported v} {sizes : List Nat} {group : View}
+    (grouped : exported.description.source.view
+      exported.description.source.signature.verifiers = .ok group)
+    (runs : runsAt v exported.description exported.description.source.signature.verifiers
+      (sizes.length + exported.description.source.signature.roles.length)
+      (exported.description.source.signature.verifiers.length + 1) = true)
+    (claim : Val I.carrier × Kept) (path : Path Message (CoinTypeOf v) (CoinOf I))
+    (packet : Val I.carrier × Kept)
+    (reached : ((exported.detailedAt I read keeping sizes).hearing claim).advance path =
+      some (.done packet)) :
+    ∃ fields given kept, packet.1 = .tuple [fields, given, .tuple kept] ∧
+      kept.length + 1 = group.body.results.length := by
+  simp only [Exported.detailedAt] at reached
+  rw [run_of_view _ _ _ _ grouped (by simpa using runs)] at reached
+  obtain ⟨returned, same, found, -⟩ := ((View.run_shaped _ read group _).keeping _ _ _).endAt
+    path reached
+  rw [reached] at same
+  cases same
+  exact found
+
+section Closed
+
+variable {read : Reader I Inner} {keeping : Keeping I Inner Message Kept}
+  {exported : Exported v} {sizes : List Nat} {claim : Val I.carrier × Kept}
+  {packet output : Val I.carrier × Kept} {accepts : Prop} {gives : Val I.carrier}
+
+/-- Where the decision of an export on a packet judges a condition, the interaction of the
+export accepts the packet exactly where the condition holds, with the value of the decision and
+what is kept. -/
+theorem Exported.detailedAt_accepts
+    (judged : Judges (judgedBy I (keeping.answers packet.2)
+      (linkedDecision I exported.description sizes claim.1 (wireOf packet.1))) accepts gives) :
+    (exported.detailedAt I read keeping sizes).accepts claim packet output ↔
+      accepts ∧ output = (gives, packet.2) := by
+  obtain ⟨value, kept⟩ := output
+  refine (and_congr_left' (judged.iff value)).trans ?_
+  rw [and_assoc, Prod.mk.injEq]
+
+variable {part : Part I Message (Val I.carrier × Kept) Transcript After}
+  {next : Val I.carrier × Kept → Transcript → After} {keepsAt : After → Kept}
+  {related : Val I.carrier × Kept → Transcript → Prop} {givesAt : After → Val I.carrier}
+
+/-- **What the root gives, the decision asks what is kept.** -/
+theorem Exported.settledAt
     (inStep : Hearing.InStep (fun packet transcript => related packet transcript ∧
-        ∀ result, (exported.detailed I read answers sizes).accepts claim packet result ↔
-          part.accepts claim transcript (next claim transcript) ∧
-            result = gives (next claim transcript))
-      ((exported.detailed I read answers sizes).hearing claim) (part.hearing claim)) :
-    (exported.detailed I read answers sizes).AgreeAt claim (part.observed next gives) :=
-  ⟨inStep.weaken fun _ _ judged result accepted => (judged.2 result).mp accepted,
-    inStep.swap.weaken fun _ _ judged result accepted => (judged.2 result).mpr accepted⟩
+        Judges (judgedBy I (keeping.answers packet.2)
+            (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)))
+          (part.accepts claim transcript (next claim transcript))
+          (givesAt (next claim transcript)))
+      ((exported.detailedAt I read keeping sizes).hearing claim) (part.hearing claim)) :
+    exported.SettledAt I read keeping sizes claim := by
+  intro path packet reached
+  obtain ⟨transcript, -, -, judged⟩ := inStep.swap.endAt path reached
+  exact judged.settled
+
+/-- The interaction of an export at what is kept agrees, at a claim, with the part that its
+steps follow, closed by its last observation and what is kept there. -/
+theorem Exported.detailedAt_agreeAt
+    (keepsLast : ∀ packet transcript, related packet transcript →
+      packet.2 = keepsAt (next claim transcript))
+    (inStep : Hearing.InStep (fun packet transcript => related packet transcript ∧
+        Judges (judgedBy I (keeping.answers packet.2)
+            (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)))
+          (part.accepts claim transcript (next claim transcript))
+          (givesAt (next claim transcript)))
+      ((exported.detailedAt I read keeping sizes).hearing claim) (part.hearing claim)) :
+    (exported.detailedAt I read keeping sizes).AgreeAt claim
+      (part.observed next fun after => (givesAt after, keepsAt after)) := by
+  refine ⟨inStep.weaken fun packet transcript judged result accepted => ?_,
+    inStep.swap.weaken fun transcript packet judged result accepted => ?_⟩
+  · have found := (Exported.detailedAt_accepts judged.2).mp accepted
+    rw [keepsLast packet transcript judged.1] at found
+    exact found
+  · refine (Exported.detailedAt_accepts judged.2).mpr ?_
+    rw [keepsLast packet transcript judged.1]
+    exact accepted
+
+end Closed
+
+/-- **The output of the packet is the decision's**, at every acceptance that a path reaches from
+a claim: where the interaction of an export at what is kept is in step with a part as its root
+gives, and the output that the reader holds at an accepted frame is the output that the group
+holds there. -/
+theorem Exported.detailedAt_selects {read : Reader I Inner}
+    {keeping : Keeping I Inner Message Kept} {exported : Exported v} {sizes : List Nat}
+    {part : Part I Message (Val I.carrier × Kept) Transcript After}
+    {next : Val I.carrier × Kept → Transcript → After}
+    {fields : Val I.carrier × Kept → Transcript → List (Val I.carrier)}
+    {output gives : After → Val I.carrier} {kept : After → List (Val I.carrier)}
+    {keepsAt : After → Kept} {claim : Val I.carrier × Kept}
+    (inStep : Hearing.InStep (fun packet transcript =>
+        packet = (.tuple [.tuple (fields claim transcript), output (next claim transcript),
+          .tuple (kept (next claim transcript))], keepsAt (next claim transcript)) ∧
+        Judges (judgedBy I (keeping.answers packet.2)
+            (linkedDecision I exported.description sizes claim.1 (wireOf packet.1)))
+          (part.accepts claim transcript (next claim transcript))
+          (gives (next claim transcript)))
+      ((exported.detailedAt I read keeping sizes).hearing claim) (part.hearing claim))
+    (same : ∀ transcript, part.accepts claim transcript (next claim transcript) →
+      gives (next claim transcript) = output (next claim transcript)) :
+    Selecting (exported.detailedAt I read keeping sizes)
+      (fun packet => (outputOf packet.1, packet.2)) claim := by
+  intro path packet result reached accepted
+  obtain ⟨transcript, -, rfl, judged⟩ := inStep.swap.endAt path reached
+  obtain ⟨passed, rfl⟩ := (Exported.detailedAt_accepts judged).mp accepted
+  exact congrArg (·, _) (same transcript passed).symm
 
 end
 

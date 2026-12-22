@@ -107,29 +107,30 @@ example : (publicHearing L (decode L.carrier) repeatedLinked [2, 3] five).advanc
 
 /-- At one round the part hears the round, and its transcript is the round's packet. -/
 theorem one_heard {Message : Type} (read : Reader L Message) (claim : Val L.carrier) :
-    (repeatedPart read noAnswers 1 3).hearing claim =
+    (repeatedPart read noAnswers 1 3).hearing (claim, ()) =
       roundThen 3 read claim fun next transcript =>
-        .done (((packetOf transcript next, ()), ()), .tuple []) := by
+        .done ((((packetOf transcript next, ()), ()), ()), .tuple [], ()) := by
   unfold repeatedPart roundsPart
   rw [calledRounds_eq]
   dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
-  simp only [roundDetailed_heard, Hearing.map_eq_bind, roundThen_bind, Hearing.bind,
-    Interaction.identity, checkPart, valuePart, givenHearing, outputOf, id]
+  simp only [Exported.hearing_fixed, roundDetailed_heard, Hearing.map_eq_bind, roundThen_bind,
+    Hearing.bind, Interaction.identity, checkPart, valuePart, givenHearing, id]
   erw [roundThen_bind, roundThen_bind]
   rfl
 
 /-- At two rounds the part hears the first round and then the second, at the claim that the
 first round's check gives. -/
 theorem two_heard {Message : Type} (read : Reader L Message) (claim : Val L.carrier) :
-    (repeatedPart read noAnswers 2 3).hearing claim =
+    (repeatedPart read noAnswers 2 3).hearing (claim, ()) =
       roundThen 3 read claim fun next first =>
         roundThen 3 read next fun last second =>
-          .done (((packetOf first next, packetOf second last, ()), ()), .tuple []) := by
+          .done ((((packetOf first next, ()), (packetOf second last, ()), ()), ()),
+            .tuple [], ()) := by
   unfold repeatedPart roundsPart
   rw [calledRounds_eq]
   dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
-  simp only [roundDetailed_heard, Hearing.map_eq_bind, roundThen_bind, Hearing.bind,
-    Interaction.identity, checkPart, valuePart, givenHearing, outputOf, id]
+  simp only [Exported.hearing_fixed, roundDetailed_heard, Hearing.map_eq_bind, roundThen_bind,
+    Hearing.bind, Interaction.identity, checkPart, valuePart, givenHearing, outputOf, id]
   erw [roundThen_bind, roundThen_bind]
   refine roundThen_congr 3 read claim fun _ _ next _ => ?_
   erw [Hearing.map_eq_bind, roundThen_bind, roundThen_bind, roundThen_bind]
@@ -150,12 +151,12 @@ theorem refused_round {Message α : Type} (read : Reader L Message) {claim : Val
     rw [passed_faults 3 notBool]
 
 example {Message : Type} (read : Reader L Message) :
-    (repeatedPart read noAnswers 1 3).hearing five = roundRefusal 3 read := by
+    (repeatedPart read noAnswers 1 3).hearing (five, ()) = roundRefusal 3 read := by
   rw [one_heard, refused_round read five_notBool]
   rfl
 
 theorem two_refused {Message : Type} (read : Reader L Message) :
-    (repeatedPart read noAnswers 2 3).hearing five = roundRefusal 3 read := by
+    (repeatedPart read noAnswers 2 3).hearing (five, ()) = roundRefusal 3 read := by
   rw [two_heard, refused_round read five_notBool]
   rfl
 
@@ -245,15 +246,15 @@ example : decided 1 (.bool false) [roundOf 7 7] = none := by
 -- `repeated_agree` at no round, one and two.
 example : (repeatedExport.interaction L (decode L.carrier) noAnswers [0, 3]).Agree
     ((repeatedPart (decode L.carrier) noAnswers 0 3).observed (repeatedNext 0) fun after =>
-      after.2) :=
+      after.2).unkept :=
   repeated_agree _ noAnswers 0 3
 example : (repeatedExport.interaction L (decode L.carrier) noAnswers [1, 3]).Agree
     ((repeatedPart (decode L.carrier) noAnswers 1 3).observed (repeatedNext 1) fun after =>
-      after.2) :=
+      after.2).unkept :=
   repeated_agree _ noAnswers 1 3
 example : (repeatedExport.interaction L (decode L.carrier) noAnswers [2, 3]).Agree
     ((repeatedPart (decode L.carrier) noAnswers 2 3).observed (repeatedNext 2) fun after =>
-      after.2) :=
+      after.2).unkept :=
   repeated_agree _ noAnswers 2 3
 
 /-- **Control of the check of the last claim**: at no round the protocol accepts the false claim
@@ -267,7 +268,8 @@ theorem none_false (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf 
   intro accepted
   obtain ⟨later, _, inside⟩ :=
     ((repeated_agree (decode L.carrier) noAnswers 0 3).1 (.bool false)).swap.endAt path reached
-  have held : (Val.bool false : Val L.carrier) = .bool true := (inside output accepted).1.1.2.1
+  obtain ⟨after, passed, -⟩ := inside output accepted
+  have held : (Val.bool false : Val L.carrier) = .bool true := passed.1.1.2.1
   cases held
 
 /-! ## The records -/
@@ -329,7 +331,7 @@ theorem one_round_blocks : ¬ ((repeatedExport.interaction L (decode L.carrier) 
   intro bounded
   have part := ((repeated_agree (decode L.carrier) noAnswers 1 3).2 (.bool true)).blocksAtMost
     bounded
-  change ((repeatedPart (decode L.carrier) noAnswers 1 3).hearing (.bool true)).blocksAtMost 0
+  change ((repeatedPart (decode L.carrier) noAnswers 1 3).hearing (.bool true, ())).blocksAtMost 0
     at part
   rw [one_heard] at part
   exact part (.nat 0)
@@ -341,7 +343,7 @@ theorem two_round_blocks : ¬ ((repeatedExport.interaction L (decode L.carrier) 
   intro bounded
   have part := ((repeated_agree (decode L.carrier) noAnswers 2 3).2 (.bool true)).blocksAtMost
     bounded
-  change ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (.bool true)).blocksAtMost 1
+  change ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (.bool true, ())).blocksAtMost 1
     at part
   rw [two_heard] at part
   have first := part (.nat 0) (coinOf 0)
@@ -354,7 +356,7 @@ theorem two_round_blocks : ¬ ((repeatedExport.interaction L (decode L.carrier) 
 example : ((repeatedExport.interaction L (decode L.carrier) noAnswers [2, 3]).hearing
     five).blocksAtMost 1 := by
   refine ((repeated_agree (decode L.carrier) noAnswers 2 3).1 five).blocksAtMost ?_
-  change ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing five).blocksAtMost 1
+  change ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (five, ())).blocksAtMost 1
   rw [two_heard, refused_round _ five_notBool]
   intro message
   beta_reduce

@@ -75,6 +75,18 @@ The modules under `Semantics` do not import `Demonstrandum.Probability`, and no 
 imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
 takes the layer of its folder, and an import that the table does not have is refused.
 
+An interaction of a description is composed from those of its parts by the rules under
+`Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
+interaction of the theory together, one step after another, through a call of a linked child and
+through a loop at any count of rounds. What is kept of what has been heard (`Source/Kept`) goes
+along with them and answers the queries of the decision, so a step asks only messages heard by
+then, and what a child owes is asked at the claims that it is called with. A decision that asks
+oracle messages is read at the table of the payloads heard, where the interaction is the theory's
+ideal one (`Source/Follows/Ideal`); what a step adds to that table is in
+`Source/Follows/Messages`. A decision that asks none is read at answers fixed beforehand, where
+nothing is kept (`Source/Follows/Fixed`). An export is owed of the parts: a call and the rounds of
+a child take it from the part that the child's steps follow (`Source/Follows/Parts`).
+
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit, which computes the root of its deployment from the canonical bytes of the code that it
 links. So the module that holds a unit's wrapper and reader, named `Wrapper`, has a layer of
@@ -145,7 +157,8 @@ before outputs and at the top value, its second natural, with a told check of th
 its goals, the library of the transport unit alone and the assembly, and the statement over the
 assembly's registry. `Protocol` gives the round's interaction and its record of soundness from its
 folds, and the relation of completeness. `Loop` composes the protocol from its round by the
-rules of what a run follows: the loop of calls follows the rounds of the round by the rule of a
+rules of what a run follows, at answers fixed beforehand since the decision asks no message: the
+loop of calls follows the rounds of the round by the rule of a
 loop at the rule of a linked call, the protocol follows its part, the rounds, the told check of
 the last claim and the shared output, and its interaction agrees with that part by the rule of
 the root. It carries the round's export across the loop and the root, with the error of a round,

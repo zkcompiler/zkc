@@ -32,6 +32,7 @@ import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemesTests.OpenedEntry.Steps
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -60,6 +61,13 @@ assumed. -/
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.RepeatedRound
+
+/-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
+of steps, and are the scheme's own, rests on no hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.OpenedEntry.Steps
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
