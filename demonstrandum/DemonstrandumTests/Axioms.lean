@@ -85,6 +85,10 @@ import Demonstrandum.Source.Hearing
 import Demonstrandum.Source.Speaks
 import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
+import Demonstrandum.Source.Tally.Bounds
+import Demonstrandum.Source.Tally.Counts
+import Demonstrandum.Source.Tally.Tells
+import Demonstrandum.Source.Tally.Total
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
 import Demonstrandum.Source.Kept
@@ -250,6 +254,7 @@ import Quod.Store.Graph
 import Quod.Store.Link
 import Quod.Description.Code
 import Quod.Description.Demand
+import Quod.Description.Tally
 import Quod.Description.Group
 import Quod.Description.Hearer
 import Quod.Description.Layout

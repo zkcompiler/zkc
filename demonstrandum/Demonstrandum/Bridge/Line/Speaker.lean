@@ -35,9 +35,8 @@ asked of each value said (`ReadsBack`).
 Where a profile permits the coins of a hearing (`Hearing.permitsWithin`), every coin of a path
 that the hearing follows is of a type that is ok, at an index in its block below the width
 (`Hearing.permitsWithin_path`): the index at which the line draws it. A process followed by one
-that hears before it draws, a process with its transcript through a function, and rounds that
-each hear before they draw keep what is permitted (`Hearing.permitsWithin_bind`,
-`Hearing.permitsWithin_map`, `Interaction.iterate_permitsWithin`).
+that hears before it draws and a process with its transcript through a function keep what is
+permitted (`Hearing.permitsWithin_bind`, `Hearing.permitsWithin_map`).
 
 SKELETON: real.
 -/
@@ -443,6 +442,53 @@ theorem readsBack_bounded (profile : Nat) (value : Nat) :
     · cases decoded
   | _ => cases decoded
 
+/-- A Boolean reads back from its chunk at every formats: it decodes only at the type of Booleans,
+whose byte is the core's. -/
+theorem readsBack_bool (profile : Nat) (value : Bool) :
+    ReadsBack (I := I) profile (.bool value) := by
+  intro type _ typed decoded
+  cases type with
+  | bool =>
+    cases decoded
+    have written : writeUniversal I.formats profile (.bool value) =
+        [bif value then 1 else 0] := by
+      simp only [writeUniversal]
+    cases value <;> simp [chunkReader, written, readValue]
+  | _ => cases decoded
+
+/-- Bytes read back from their chunk at every formats: they decode only at the type of bytes, whose
+format is the core's, the length and then the bytes. -/
+theorem readsBack_bytes (profile : Nat) (value : ByteArray) :
+    ReadsBack (I := I) profile (.bytes value) := by
+  intro type _ typed decoded
+  have read := Quod.Datum.Bytes.readNatural_writeNatural value.size value.data.toList
+  cases type with
+  | bytes =>
+    cases decoded
+    have written : writeUniversal I.formats profile (.bytes value) =
+        writeNatural value.size ++ value.data.toList := by
+      simp only [writeUniversal]
+    have long : value.size = value.data.toList.length := by
+      rw [Array.length_toList]
+      rfl
+    simp only [chunkReader, written, readValue, read]
+    rw [ite_eq_left (le_of_eq long), long, List.take_length, List.drop_length]
+  | _ => cases decoded
+
+/-- The empty tuple reads back from its chunk, which is empty, at every formats. -/
+theorem readsBack_unit (profile : Nat) : ReadsBack (I := I) profile (.tuple []) := by
+  intro type _ typed decoded
+  cases type with
+  | tuple items =>
+    cases items with
+    | nil =>
+      cases typed
+      rfl
+    | cons first rest =>
+      change (decodeAll I.carrier (first :: rest) []) = some typed at decoded
+      cases decoded
+  | _ => cases decoded
+
 /-- The reader from a state of a path heard so far: the chunks heard are those of the path, and
 the open block is the seed of their cell at the coins since the last value. On the frames of the
 chunks of the rest of a path along which the hearing ends, the reader ends with the hearing's
@@ -598,21 +644,6 @@ theorem Hearing.permitsWithin_map (change : Transcript → Later) :
   | .coin _ _, 0, held => held.elim
   | .coin _ next, _ + 1, held =>
     ⟨held.1, fun value => Hearing.permitsWithin_map change (next value) (held.2 value)⟩
-
-/-- Rounds whose every round hears before it draws, each permitted, are permitted and hear
-before they draw: no block holds coins of two rounds. -/
-theorem Interaction.iterate_permitsWithin {Claim : Type}
-    {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
-    {output : Nat → Claim → Transcript → Claim}
-    (each : ∀ round claim, ((body round).hearing claim).permitsWithin ok width 0) :
-    (rounds first : Nat) → (claim : Claim) →
-      ((Interaction.iterate body output rounds first).hearing claim).permitsWithin ok width 0
-  | 0, _, _ => trivial
-  | rounds + 1, first, claim =>
-    Hearing.permitsWithin_bind
-      (fun _ => Hearing.permitsWithin_map _ _
-        (Interaction.iterate_permitsWithin each rounds (first + 1) _))
-      _ (each first claim)
 
 /-- In a hearing process that a profile permits, a coin at which a path stands is of a type that
 is ok, at an index within the width: fewer coins than the width come after the last value heard,

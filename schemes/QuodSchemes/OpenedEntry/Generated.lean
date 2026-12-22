@@ -4,6 +4,7 @@ public import QuodSchemes.OpenedEntry.Protocol
 public import QuodSchemes.OpenedEntry.Spec
 public import QuodLibrary.Tree.Goal
 public import Demonstrandum.Source.Decision.Tree
+public import Demonstrandum.Source.Tally.Bounds
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Bridge.Program.Restrict
 
@@ -22,7 +23,8 @@ of the opening's public verifier (`Demonstrandum.Source.hearing_code`); read as 
 decision gives what the decision fold of the opening gives (`deciding_same`, from
 `Demonstrandum.Source.decision_code`). So what the interaction at names hears at a place is
 fixed by the values heard before it (`kinds`), and it hears at most one commitment
-(`handlesAtMost`) and one value (`heardAtMost`).
+(`handlesAtMost`). It hears at most one value, by the opening's tally of the values heard
+(`heardAtMost`, from `Demonstrandum.Source.StageHears.heard`).
 
 The program of the speaking group, the prover, is the one that projection gives too
 (`speakerCode`, restricted as `speaker`): it sends the vector of its witness as the kind's oracle
@@ -251,15 +253,15 @@ theorem handlesAtMost (profile : Nat) (stated : El I.carrier .bool) :
     · trivial
     · exact fun _ _ _ => trivial
 
-/-- The interaction at names hears at most one value. -/
+/-- The opening is a checked stage with the scheme's hearer, so the bounds of the hearer are those
+of the opening's tallies. -/
+theorem stageHears : StageHears vocabulary openingLinked hearer [] :=
+  ⟨by decide +kernel, hearer_found, rfl⟩
+
+/-- The interaction at names hears at most one value: the opening's tally of the values heard. -/
 theorem heardAtMost (profile : Nat) (stated : El I.carrier .bool) :
-    ((namesOf I profile hearer decision [] .bool).hearing stated).heardAtMost 1 := by
-  rw [hearing_same]
-  intro message
-  dsimp only
-  split
-  · trivial
-  · exact fun _ _ _ => trivial
+    ((namesOf I profile hearer decision [] .bool).hearing stated).heardAtMost 1 :=
+  stageHears.heard _ (by rfl) _
 
 end
 

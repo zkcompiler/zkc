@@ -16,8 +16,7 @@ It composes as the hearings do: a hearing that ends at once hears nothing (`Hear
 hearing and then what follows its transcript hear only such values where each part does
 (`HearsOnly.bind`), since a path to the end of the whole is a path to the end of the first and
 then one of what follows; so does a hearing with its transcript through a function
-(`HearsOnly.map`), every hearing in step with one that does (`HearsOnly.of_inStep`), and the
-rounds of a body (`Interaction.iterate_hearsOnly`).
+(`HearsOnly.map`).
 -/
 
 namespace Demonstrandum
@@ -75,27 +74,7 @@ theorem map {allowed : Message → Prop} {hearing : Hearing Message CoinType Coi
   rw [Hearing.map_eq_bind]
   exact holds.bind fun transcript => done _
 
-/-- A hearing in step with one that hears only such values. -/
-theorem of_inStep {allowed : Message → Prop} {hearing : Hearing Message CoinType Coin Transcript}
-    {other : Hearing Message CoinType Coin Later} {related : Transcript → Later → Prop}
-    (inStep : Hearing.InStep related hearing other) (holds : other.HearsOnly allowed) :
-    hearing.HearsOnly allowed := by
-  intro path transcript reached message inside
-  obtain ⟨later, found, -⟩ := inStep.swap.endAt path reached
-  exact holds path later found message inside
-
 end Hearing.HearsOnly
-
-/-- The rounds of a body hear only such values where each round does. -/
-theorem Interaction.iterate_hearsOnly {Claim : Type} {allowed : Message → Prop}
-    {body : Nat → Interaction Message CoinType Coin Claim Transcript Claim}
-    {output : Nat → Claim → Transcript → Claim}
-    (each : ∀ round claim, ((body round).hearing claim).HearsOnly allowed) :
-    (rounds first : Nat) → (claim : Claim) →
-      ((Interaction.iterate body output rounds first).hearing claim).HearsOnly allowed
-  | 0, _, _ => Hearing.HearsOnly.done _
-  | rounds + 1, first, claim =>
-    (each first claim).bind fun _ => (Interaction.iterate_hearsOnly each rounds (first + 1) _).map _
 
 end
 

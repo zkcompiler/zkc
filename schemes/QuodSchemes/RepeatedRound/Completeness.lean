@@ -23,17 +23,15 @@ and a decision that performs nothing returns the value that it gives. A claim re
 below the size is true (`holds_of_relates`). At a true claim the check of a round gives true
 before it compares.
 
-The other conditions of the line: every value that the hearer
-hears on the way to an end is a natural below the size, which reads back from its chunk
-(`readable`), a fact of the hearer alone, from a round's (`round_readable`) by the rules of the
-hearings; the speaking group's program says values and hears coins, by the keys of its
-interface (`lineProved`, `QuodLibrary.Transport.LineProved.speaks`); and every coin
-of a path that the hearer follows comes right after a value heard and is below the size
-(`hearer_permits`), a type that a slot of one byte gives a coin of at every byte where it
-reduces to the size (`permitted`). So the line adds no error, and the error of completeness is
-zero (`errorAt_complete`). At the table of the scheme's assembly this is the statement of the
-goal of completeness at every count and every top value that a slot reduces to
-(`complete_holds`).
+The other conditions of the line: every value that the hearer hears on the way to an end is a
+natural below the size, which reads back from its chunk (`readable`, from the protocol's tally of
+the types heard); the speaking group's program says values and hears coins, by the keys of its
+interface (`lineProved`, `QuodLibrary.Transport.LineProved.speaks`); and every coin of a path that
+the hearer follows is the one coin of its block and is below the size, a type that a slot of one
+byte gives a coin of at every byte where it reduces to the size (`permitted`, from the protocol's
+tally of coins). So the line adds no error, and the error of completeness is zero
+(`errorAt_complete`). At the table of the scheme's assembly this is the statement of the goal of
+completeness at every count and every top value that a slot reduces to (`complete_holds`).
 
 The goal rests on no hole: the tie of the decision that projection gives to the decision's
 fold, through which the decision is read, and the tie of the program of the speaking group to
@@ -67,104 +65,12 @@ theorem holds_of_relates {count top : Nat} {stated : El I.carrier .bool}
 
 /-! ## The conditions of the line -/
 
-/-- A round hears only a natural below the size, which reads back from its chunk. -/
-theorem round_readable (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Val I.carrier) :
-    ((roundExport.detailed I (decode I.carrier) answers [top]).hearing claim).HearsOnly
-      (ReadsBack (I := I) 0) := by
-  rw [Loop.roundDetailed_heard]
-  intro path ended reached message inside
-  rcases path with _ | ⟨_ | ⟨_, _⟩, rest⟩
-  · cases reached
-  · rename_i heard
-    simp only [roundThen, Hearing.advance] at reached
-    split at reached
-    · rcases rest with _ | ⟨_, _⟩ <;> cases reached
-    · rename_i said reads
-      have same := decode_bounded reads
-      rcases rest with _ | ⟨_ | ⟨type, drawn⟩, rest⟩
-      · cases reached
-      · cases reached
-      · simp only [Hearing.advance] at reached
-        split at reached
-        · rename_i sameType
-          subst sameType
-          cases gives : passed top claim (.nat said.val) (.nat drawn.val) with
-          | none =>
-            simp only [gives] at reached
-            rcases rest with _ | ⟨_, _⟩ <;> cases reached
-          | some next =>
-            simp only [gives] at reached
-            rcases rest with _ | ⟨_, _⟩
-            · simp only [Path.messages, List.mem_singleton] at inside
-              subst inside
-              rw [same]
-              exact readsBack_bounded 0 _
-            · cases reached
-        · cases reached
-  · cases reached
-
 /-- **Every value that the hearer hears on the way to an end reads back from its chunk**, at
-every count and top value: a fact of the hearing alone, from a round's by the rules of the
-hearings. -/
+every count and top value: it is a natural below the size. -/
 theorem readable (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).HearsOnly
-      (ReadsBack (I := I) 0) := by
-  rw [hearing_same]
-  refine Hearing.HearsOnly.of_inStep ((Loop.repeated_agree _ noAnswers count top).1 _) ?_
-  have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
-      (encode I.carrier .bool stated, ())).HearsOnly (ReadsBack (I := I) 0) := by
-    unfold Loop.roundsPart
-    rw [calledRounds_eq]
-    exact Interaction.iterate_hearsOnly
-      (fun _ (held : AtKept I Unit × AtKept I Unit) =>
-        Hearing.HearsOnly.of_inStep (Exported.detailed_agree_fixed (decode I.carrier) noAnswers
-          roundExport [top] held.2.1).swap (round_readable noAnswers top held.2.1)) count 0 _
-  exact (rounds.bind fun _ => (Hearing.HearsOnly.done ()).map _).bind fun _ =>
-    (Hearing.HearsOnly.done (Val.tuple [], ())).map _
-
-/-- A round hears before it draws, and draws one coin below the size. -/
-theorem round_permits (top : Nat) (claim : Val I.carrier) :
-    ((roundInteraction noAnswers top).hearing claim).permitsWithin (· = challengeCoin top) 1 0 := by
-  rw [roundInteraction_heard]
-  intro message
-  change (match decode I.carrier (.bounded (challengeSize top)) message with
-    | none => .reject
-    | some value => .coin (challengeCoin top) fun drawn =>
-      match passed top claim (.nat value.val) (.nat drawn.val) with
-      | some _ => .done (.tuple [.nat value.val, .nat drawn.val])
-      | none => .reject :
-      Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)).permitsWithin
-        (· = challengeCoin top) 1 1
-  split
-  · trivial
-  · refine ⟨rfl, fun drawn => ?_⟩
-    beta_reduce
-    split <;> trivial
-
-/-- The hearer hears before it draws, and draws coins below the size one to a block: it is in step
-with the rounds of the round, each of which does. -/
-theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
-    ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permitsWithin
-      (· = challengeCoin top) 1 0 := by
-  rw [hearing_same]
-  refine ((Loop.repeated_agree _ noAnswers count top).1 _).permitsWithin ?_
-  have called (claim : AtKept I Unit) : ((Loop.roundAt (decode I.carrier) noAnswers top).hearing
-      claim).permitsWithin (· = challengeCoin top) 1 0 := by
-    have detailed := ((Exported.interaction_agree_detailed (decode I.carrier) noAnswers
-      roundExport [top]).2 claim.1).permitsWithin (round_permits top claim.1)
-    exact (Exported.detailed_agree_fixed (decode I.carrier) noAnswers roundExport [top]
-      claim.1).swap.permitsWithin detailed
-  have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
-      (encode I.carrier .bool stated, ())).permitsWithin (· = challengeCoin top) 1 0 := by
-    unfold Loop.roundsPart
-    generalize Loop.roundAt (decode I.carrier) noAnswers top = child at called
-    rw [calledRounds_eq]
-    exact Interaction.iterate_permitsWithin
-      (fun _ (held : AtKept I Unit × AtKept I Unit) => called held.2) count 0 _
-  exact Hearing.permitsWithin_bind
-    (fun _ => Hearing.permitsWithin_map _ (Hearing.done (Val.tuple [], ())) trivial) _
-    (Hearing.permitsWithin_bind
-      (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _ rounds)
+      (ReadsBack (I := I) 0) :=
+  (stageHears count top).readable 0 (Loop.types_tally count top rfl) _
 
 /-- **The line's slots permit the hearer** at every top value that a slot of one byte reduces
 to: a block holds one coin, below the size. -/
@@ -172,8 +78,7 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top
     (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permits
       (fun type => slotSupports 1 type = true) 1 :=
-  Hearing.permitsWithin_mono (fun _ same => same ▸ fits) _ (hearer_permits count top stated)
-    le_rfl (Nat.zero_le 1)
+  (stageHears count top).permits (ok := coinReduces 1) _ (Loop.coins_tally count top fits) _
 
 /-- The error of the goal of completeness is zero at every count of rounds, top value and
 budget. -/

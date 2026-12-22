@@ -1,10 +1,12 @@
 module
 
+public import Quod.Description.Demand
 public import QuodSchemes.RepeatedRound.Protocol
 public import Demonstrandum.Source.Follows.Fixed
 public import Demonstrandum.Source.Follows.CallLoop
 public import Demonstrandum.Source.Follows.Steps
 public import Demonstrandum.Source.Follows.Root
+public import Demonstrandum.Source.Tally.Bounds
 import Demonstrandum.Semantics.Types.Size
 
 /-!
@@ -27,8 +29,12 @@ protocol from its round by the rules of what a run follows, at a symbolic count 
   `repeated_agree`).
 
 The export of the protocol is the round's, carried across the loop and the root, with the error
-of a round (`repeatedEvidence`, `repeatedEvidence_error_le`). The protocol has at most as many
-blocks as rounds (`repeated_blocks`) and hears a value first at a round or more
+of a round (`repeatedEvidence`, `repeatedEvidence_error_le`). The bounds of the protocol's hearing
+are read off its description by one fold (`Quod.Description.Tally`): a tally of the protocol is
+the round's over the rounds (`repeated_tally`), so the blocks are as many as rounds
+(`blocks_tally`), a block holds one coin, below the size (`coins_tally`), the demand of coins that
+admission reads is one such run a round (`demand_tally`), and only naturals below
+the size are heard (`types_tally`). The protocol hears a value first at a round or more
 (`repeated_hears`).
 -/
 
@@ -368,31 +374,95 @@ theorem repeatedEvidence_error_le (claim : Val I.carrier)
 
 end Soundness
 
-/-! ## The shape of the hearing -/
+/-! ## The tally of the protocol
 
-/-- **The protocol has at most as many blocks as rounds**: a round hears before it draws, and
-draws in one block. -/
-theorem repeated_blocks (claim : Val I.carrier) :
-    ((repeatedExport.interaction I read answers [count, top]).hearing claim).blocksAtMost
-      count := by
-  refine ((repeated_agree read answers count top).1 claim).blocksAtMost ?_
-  have rounds := calledRounds_blocksAtMost (blocks := 1)
-    (fun _ => roundAt read answers top) (id : AtKept I Unit → AtKept I Unit) count (fun _ start =>
-      (Exported.detailed_agree_fixed read answers roundExport [top] start.1).swap.blocksAtMost (by
-        rw [roundDetailed_heard]; exact roundThen_blocks top _ start.1 _))
-  rw [Nat.mul_one] at rounds
-  have checked : ∀ frame, ((checkPart (I := I) (Message := Message)
-      fun after : (AtKept I Unit × AtKept I Unit) × Val I.carrier =>
-        after.1.2.1 = .bool true).hearing frame).blocksAtMost 0 := fun _ => trivial
-  have computed : ∀ frame, ((valuePart (I := I) (Message := Message)
-      fun _ : (AtKept I Unit × AtKept I Unit) × Val I.carrier =>
-        givenHearing (some (.tuple [], ()))).hearing frame).blocksAtMost 0 := fun _ => trivial
-  exact Interaction.seq_blocksAtMost (former := count) (latter := 0)
-    (output := fun claim transcript =>
-      loopNext callFrame callWires callKeep id count claim transcript.1)
-    (Interaction.seq_blocksAtMost (former := count) (latter := 0)
-      (output := loopNext callFrame callWires callKeep id count) rounds checked) computed
-      (claim, ())
+A tally of the protocol at a symbolic count of rounds is the round's, a value heard and a coin
+drawn, folded over the rounds. The bounds of the hearing are read off it. -/
+
+section Tally
+
+variable {S : Type} (tally : Tally S)
+
+/-- The tally of a round: a value heard and a coin drawn, each below the size. -/
+theorem round_tally (before : S) :
+    roundLinked.tally tally [top] before = (tally.hear (.bounded (challengeSize top)) before).bind
+      (tally.draw (.bounded (challengeSize top))) := by
+  have quiet : ([(Resolved.mk passes 0 [] [] [] [], ([] : List Size))].map
+      (·.1.signature.interface.keys.isEmpty))[0]? = some true := by decide +kernel
+  have typed : Ty.eval [top] [] [] (challenge 0) = .bounded (challengeSize top) := rfl
+  rw [roundLinked, ResolvedDescription.tally_of_view tally round_view ⟨Nat.zero_le _, rfl⟩]
+  simp only [LocalBlock.steps, Local.tallies, Local.tally, List.drop_zero, List.map_nil, typed,
+    quiet, ↓reduceIte, Option.bind_eq_bind, Option.bind_fun_some]
+
+/-- **The tally of the protocol**: the round's, over the rounds. -/
+theorem repeated_tally (before : S) :
+    repeatedLinked.tally tally [count, top] before =
+      (List.range count).foldlM (fun before _ => roundLinked.tally tally [top] before) before := by
+  have counted : Size.at? [count, top] [] (Size.parameter 0) = some count := by
+    simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
+  have sized : ∀ round, [Size.parameter 1].mapM
+      (Size.at? [count, top] [round, count - round - 1]) = some [top] := by
+    intro round
+    simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
+  have played : groupBelow repeated.signature.verifiers [0, 1] =
+      roundLinked.source.signature.verifiers := by decide
+  rw [repeatedLinked, ResolvedDescription.tally_of_view tally repeated_view ⟨Nat.zero_le _, rfl⟩]
+  simp only [verifierView, LocalBlock.steps, calls, Local.tallies, Local.tally, List.drop_zero,
+    List.take_zero, counted, sized, childTallies, List.getElem?_cons_zero, List.mapM_nil,
+    Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.nil_append, played, ↓reduceIte,
+    Option.bind_fun_some]
+
+end Tally
+
+/-- The blocks: as many as rounds, since a round hears before it draws. -/
+theorem blocks_tally : ∃ last, blocksOf last = count ∧
+    repeatedLinked.tally blockTally [count, top] (0, false) = some last := by
+  refine ⟨if count = 0 then (0, false) else (count - 1, true),
+    by cases count <;> simp [blocksOf], ?_⟩
+  rw [repeated_tally]
+  refine foldlM_along (fun round => if round = 0 then (0, false) else (round - 1, true)) ?_ count
+  intro round
+  cases round <;> simp [round_tally, blockTally]
+
+/-- The coins: one to a block, below the size. -/
+theorem coins_tally {ok : GroundTy → Bool} (fits : ok (.bounded (challengeSize top)) = true) :
+    (repeatedLinked.tally (coinTally ok 1) [count, top] 0).isSome := by
+  have folded := foldlM_along
+    (fold := fun before _ => roundLinked.tally (coinTally ok 1) [top] before)
+    (fun round => if round = 0 then 0 else 1)
+    (fun round => by simp [round_tally, coinTally, fits]) count
+  rw [repeated_tally, show (0 : Nat) = if (0 : Nat) = 0 then 0 else 1 from rfl, folded]
+  rfl
+
+/-- The demand of coins: a run a round, each of one coin below the size. -/
+theorem demand_tally : (repeatedLinked.tally demandTally [count, top] {}).map Demand.close =
+    some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
+           widest := if count = 0 then 0 else 1, runs := count } := by
+  have folded := foldlM_along
+    (fold := fun before _ => roundLinked.tally demandTally [top] before)
+    (fun
+      | 0 => {}
+      | round + 1 =>
+        { current := [(.bounded (challengeSize top), 1)],
+          each := if round = 0 then [] else [(.bounded (challengeSize top), 1)],
+          widest := if round = 0 then 0 else 1, runs := round })
+    (fun round => by
+      rcases round with _ | _ | round <;>
+        simp [round_tally, demandTally, Demand.close, Demand.draw, CoinCount.add,
+          CoinCount.join, CoinCount.raise, CoinCount.total, GroundTy.same_self]) count
+  rw [repeated_tally]
+  refine (congrArg (Option.map Demand.close) folded).trans ?_
+  rcases count with _ | _ | count <;>
+    simp [Demand.close, CoinCount.join, CoinCount.raise, CoinCount.total, GroundTy.same_self]
+
+/-- The types heard: naturals below the size alone. -/
+theorem types_tally {test : GroundTy → Bool} (passes : test (.bounded (challengeSize top)) = true) :
+    (repeatedLinked.tally (typeTally test) [count, top] ()).isSome := by
+  rw [repeated_tally, foldlM_along (fun _ => ())
+    (fun round => by simp [round_tally, typeTally, passes]) count]
+  rfl
+
+/-! ## The shape of the hearing -/
 
 /-- At a round or more the protocol's part hears a value first: the first round's. -/
 theorem repeatedPart_hears (claim : AtKept I Unit) :

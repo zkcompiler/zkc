@@ -13,10 +13,9 @@ The installation of the assembly, the admission of the scheme at every count of 
 top value of a challenge that a slot holds, and the coverage of its goals at every count and top
 value, checked independently of the proof of either goal.
 
-The scheme's naturals enter its admission only through the demand of coins of its hearer, which
-folds the round's demand over the rounds. A round hears before it draws, so at every demand
-before it, it closes the open block and then draws one coin below the size; at every count, each
-block holds one such coin, which the line's capacity of one coin admits. The line's reader
+The scheme's naturals enter its admission only through the demand of coins of its hearer, a tally
+of the protocol (`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count, a run a round of
+one coin below the size, which the line's capacity of one coin admits. The line's reader
 gives a coin below the size from a slot exactly where a slot of one byte reduces to the size
 (`supports`): that is the one condition on the top value, stated where it arises, as
 `reduces 1 (challengeSize top) = true`. Every other part of the admission, and the coverage of a
@@ -80,85 +79,12 @@ theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installe
 
 /-! ## Admission at every count and top value -/
 
-/-- A round closes the open block and draws one coin below the size, at its top value and every
-demand before it. -/
-theorem round_demand (top : Nat) (demand : Demand) :
-    linkedDemand roundLinked [top] demand =
-      some (demand.close.draw (.bounded (Protocol.challengeSize top))) := rfl
-
-/-- The demand of the protocol at a count and a top value is the round's, folded over the
-rounds. -/
-theorem repeated_demand (count top : Nat) (start : Demand) :
-    linkedDemand repeatedLinked [count, top] start =
-      ((List.range count).foldlM (fun before (_ : Nat) =>
-        some (before.close.draw (.bounded (Protocol.challengeSize top)))) start).bind some := by
-  have passive : repeated.passive = .ok () := by decide +kernel
-  have view : repeated.view repeated.signature.verifiers = .ok Loop.verifierView :=
-    Loop.repeated_view
-  have counted : Size.at? [count, top] [] (Size.parameter 0) = some count := by
-    simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
-  have sized : ∀ round, [Size.parameter 1].mapM
-      (Size.at? [count, top] [round, count - round - 1]) = some [top] := by
-    intro round
-    simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
-  have child : (linkedDemands [] [(roundLinked, [])])[0]? =
-      some fun given demand => linkedDemand roundLinked given demand := rfl
-  simp only [repeatedLinked, linkedDemand, passive, view, Loop.verifierView, LocalBlock.steps,
-    Loop.calls, Local.demands, Local.demand, List.drop_zero, List.take_zero, counted, child,
-    sized, Option.bind_eq_bind, Option.bind_some, round_demand]
-
-/-- What the demand of the rounds keeps, at a type of coin: at most one coin in a closed block,
-coins of the type only, and at most one coin open. -/
-def Kept (type : GroundTy) (demand : Demand) : Prop :=
-  demand.widest ≤ 1 ∧ (demand.each = [] ∨ demand.each = [(type, 1)]) ∧
-    (demand.current = [] ∨ demand.current = [(type, 1)])
-
-/-- A closed demand has no coin open. -/
-theorem close_current (demand : Demand) : demand.close.current = [] := by
-  unfold Demand.close
-  split
-  · assumption
-  · rfl
-
-theorem kept_close {type : GroundTy} :
-    ∀ {demand : Demand}, Kept type demand → Kept type demand.close
-  | ⟨current, each, widest, runs⟩, ⟨within, closed, opened⟩ => by
-    dsimp only at within closed opened
-    rcases opened with rfl | rfl
-    · exact ⟨within, closed, .inl rfl⟩
-    · refine ⟨Nat.max_le.mpr ⟨within, Nat.le_refl 1⟩, ?_, .inl rfl⟩
-      rcases closed with rfl | rfl
-      · exact .inr rfl
-      · refine .inr ?_
-        show CoinCount.raise type 1 [(type, 1)] = [(type, 1)]
-        simp [CoinCount.raise, GroundTy.same_self]
-
-theorem kept_step {type : GroundTy} {demand : Demand} (kept : Kept type demand) :
-    Kept type (demand.close.draw type) := by
-  obtain ⟨within, closed, -⟩ := kept_close kept
-  refine ⟨within, closed, .inr ?_⟩
-  show demand.close.current.add type = _
-  rw [close_current]
-  rfl
-
-theorem kept_rounds {type : GroundTy} (rounds : List Nat) {start : Demand}
-    (kept : Kept type start) :
-    ∃ last, rounds.foldlM (fun before (_ : Nat) => some (before.close.draw type)) start =
-      some last ∧ Kept type last := by
-  induction rounds generalizing start with
-  | nil => exact ⟨start, rfl, kept⟩
-  | cons _ rest ih => exact ih (kept_step kept)
-
-/-- The demand of coins of the protocol at every count and top value: each block holds at most
-one coin, below the size. -/
-theorem repeated_kept (count top : Nat) :
-    ∃ demand, repeatedLinked.demand [count, top] = some demand ∧
-      Kept (.bounded (Protocol.challengeSize top)) demand := by
-  obtain ⟨last, folded, kept⟩ := kept_rounds (type := .bounded (Protocol.challengeSize top))
-    (List.range count) (start := ⟨[], [], 0, 0⟩) ⟨Nat.zero_le _, .inl rfl, .inl rfl⟩
-  refine ⟨last.close, ?_, kept_close kept⟩
-  rw [ResolvedDescription.demand, repeated_demand, folded]
-  rfl
+/-- The demand of coins of the protocol at every count and top value: a run a round, each of one
+coin below the size. -/
+theorem repeated_demand (count top : Nat) : repeatedLinked.demand [count, top] =
+    some { each := if count = 0 then [] else [(.bounded (Protocol.challengeSize top), 1)],
+           widest := if count = 0 then 0 else 1, runs := count } := by
+  rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
 
 /-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
 divides 256 or is at most 16. -/
@@ -170,19 +96,20 @@ slot holds: its widest block fits the capacity of one coin, and its one coin typ
 size, fits a slot of one byte. -/
 theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
     (scheme count top).coinsPermitted assembly.deployments = true := by
-  obtain ⟨demand, found, within, closed, -⟩ := repeated_kept count top
-  have needs : (scheme count top).needs = some (demand.widest, demand.each.map (·.1)) := by
+  have needs : (scheme count top).needs = some (if count = 0 then 0 else 1,
+      if count = 0 then [] else [.bounded (Protocol.challengeSize top)]) := by
     simp only [CheckedScheme.needs,
       show (scheme count top).claimStage = some repeatedLinked from rfl,
-      show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, found,
+      show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, repeated_demand,
       Option.map_some]
+    split <;> rfl
   have capacity : (scheme count top).deployment.coins.capacity = some 1 := rfl
   have decodes : assembly.deployments.decodes (scheme count top).deployment
       (.bounded (Protocol.challengeSize top)) = true := supports fits
   rw [CheckedScheme.coinsPermitted, needs]
   dsimp only
   rw [capacity]
-  rcases closed with closed | closed <;> simp [closed, decodes, within]
+  split <;> simp [decodes]
 
 /-- The scheme is admitted at the registry of the assembly's deployments at every count and
 every top value that a slot holds. Each part but the coins reads the naturals only through their
