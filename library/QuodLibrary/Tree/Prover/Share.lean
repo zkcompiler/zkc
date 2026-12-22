@@ -22,7 +22,7 @@ of `root` and of the openings said, are `QuodLibrary.Tree.Prover.Kept`'s; the la
 `openAsked` is `QuodLibrary.Tree.Prover.Opening`'s; the law of `keep` is here
 (`treeKeep_law`).
 
-SKELETON: the law of `keep` is a hole (`tree.keep`); every other field of the share is proved.
+SKELETON: real for the definitions; which law of the share is open is said in `docs/holes.md`.
 The tests evaluate `keep` at one vector against the theory's tree of its leaves, digest by
 digest.
 -/

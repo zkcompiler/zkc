@@ -289,32 +289,9 @@ Lean generated for a declaration is asked as the rest. A private declaration is 
 here; every declaration over it is, with its axioms among theirs, and the sandboxed check
 replays it.
 
-The list is empty: the two libraries have no hole. The meaning of code rests on
-none: the interpreter and the core functions are real, and so are the games of the
-properties, which run the meaning of a scheme's code, the statement of a goal, which reads
-them, and the theorem from a route to it. The route of a commitment package, the route of a
-package behind a line, the transfer of the provider of a package, the transfer of a provider
-all of whose labels extract, the route of a line, the bound of state restoration, the miss of a
-block of slots and the route of a round-by-round record from the ideal game are proved. The
-checks of the datum, what an item of a store reaches, the tag of a scheme and the cost of code
-are real, and three laws of the meaning of code are proved: checked code never ends with a
-fault, code performs within its cost, and code that the check of totality admits never ends with
-a stop, at any reply (`meaning_neverStops`), with the same law of a run under the model's world
-(`Model.runs_no_stop`) and the totality of a verifier that the check admits and that reads the
-world's table rightly (`Model.total_of_stopFree`) over it.
-
-The bias of a block of slots (`slotDraw_within`) and the bias of a slot of bytes
-(`slotCoin_within`) are proved, and the drawing of slots and of a coin profile over them rest on
-no hole. The bound of the game of a provider over a hash at one opening is proved once for a
-commitment to vectors (`Hashed.Checking.bounded`); the binary hash tree's (`Provider.tree_bounded`)
-is that bound at the tree, and the provider's theorem over it rests on no hole. That
-the live code of a group means what the group's local description means
-(`ResolvedDescription.program_run`) is proved, and the hearing of the hearer that the compiler
-gives over it (`hearing_code`) rests on no hole: the hearer is a call of the live program of the
-public verifiers, and its tie is proved from the program's. That the decision of a description, a
-fold of the view of no role, is the decision that projection gives, read as deciding, at every
-list of naturals (`decision_code`) is proved too. A hole that is added, and every declaration
-over it, is seen here.
+The command below gives that list, so what it does not report rests on the three axioms alone.
+Which declarations are open, and what each owes, is said in `docs/holes.md`. The laws that the
+other parts of the repository read most are printed by name after it.
 -/
 
 /-- info: [] -/

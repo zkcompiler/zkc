@@ -50,6 +50,10 @@ check:
 check-layers:
     python3 scripts/check_layers.py
 
+# Print every module with the first line of its module text, by folder.
+modules:
+    python3 scripts/list_modules.py
+
 # Build the libraries and their tests in the toolchain's sandbox and replay them through the kernel. It takes minutes.
 check-sandbox:
     lake check

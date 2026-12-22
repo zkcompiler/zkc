@@ -25,9 +25,9 @@ the position opened, a natural, and whose second is the item there; what follows
 commitment's own. The answers read those two parts and nothing else of an opening.
 
 **The store** (`putCode`, `readCode`). What a provider has made is kept in sequences of a
-bound, a slot for each handle. The put writes a value at a natural of the run by one loop over
-the sequence and gives the natural after it; the read gives the slot at a natural by the core's
-`sequence.item`. Both reject at a natural that is not below the bound, and neither has a
+bound, a slot for each handle. The put writes a value at a natural of the run by the
+core's `sequence.update` and gives the natural after it; the read gives the slot at a natural by
+the core's `sequence.item`. Both reject at a natural that is not below the bound, and neither has a
 statement more at a larger bound.
 
 **The packages** (`receiptPackage`, `answerPackage`). Their state is the count of the handles

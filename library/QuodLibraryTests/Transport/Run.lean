@@ -2,6 +2,7 @@ module
 
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
+import QuodLibraryTests.Support.Line
 import Quod.Datum.Check.Code
 import Demonstrandum.Bridge.Line.Transport
 import QuodLibrary.Transport.Law
@@ -12,9 +13,10 @@ gives, on concrete proofs.
 The library holds the transport unit alone (`QuodLibraryTests.Transport.Spec`). The hearing
 program hears a Boolean, draws a Boolean coin and hears a second Boolean only where the coin
 is true; the decision accepts where the first Boolean is true. Both are written by hand
-(`QuodLibraryTests.Transport.Programs`). The hash is answered by a fixed function of the
-line, and a run is read with no probability: a handler answers the hash by that function and
-notes each line it is asked at, and an exit ends the run.
+(`QuodLibraryTests.Transport.Programs`). The hash is answered by the fixed function of the
+tests (`QuodLibraryTests.cellByte`), whose coins do not depend on the root, and a run is read with
+no probability: a handler answers the hash by that function and notes each line it is asked at,
+and an exit ends the run.
 
 The reader's side is the other side of the wrapper's equation (`lineProcess`): the guard, the
 hearing program run under the line's reader at the root and the input of the tag, the
@@ -34,8 +36,8 @@ claim and proof, asks two different cells.
 
 The sender of the line runs against the same fixed function: at the verifier's root it says the
 chunks that the verifier hears and asks the lines that the verifier asks, and the verifier on its
-proof accepts where the decision does; at another root its coin is another, and the verifier
-rejects its proof. -/
+proof accepts where the decision does. At another root it asks another line, and where the hash
+is a function of the whole line its coin is another and the verifier rejects its proof. -/
 
 namespace QuodLibraryTests.Transport.Run
 
@@ -75,11 +77,12 @@ abbrev Logged := StateM (List (List UInt8))
 
 variable {capacity : Nat} {v : Vocabulary} (I : Interpretation v)
 
-/-- The fixed function in place of the hash: every byte of the seed is an offset and the sum
-of the bytes of the line, below 256. The offset chooses which coin a line gives. -/
-def fixed (offset capacity : Nat) (line : List UInt8) : Seed 1 capacity :=
-  fun _ _ =>
-    ⟨(line.foldl (fun sum byte => sum + byte.toNat) offset) % 256, Nat.mod_lt _ (by decide)⟩
+/-- The fixed function in place of the hash: every byte of the seed is the byte that a function
+of the tests gives the line at an offset, `cellByte` unless another is given. The offset chooses
+which coin a line gives. -/
+def fixed (offset capacity : Nat) (line : List UInt8)
+    (byte : Nat → List UInt8 → Nat := cellByte) : Seed 1 capacity :=
+  fun _ _ => ⟨byte offset line % 256, Nat.mod_lt _ (by decide)⟩
 
 /-- A seed in the universal form. -/
 def seedValue (seed : Seed 1 capacity) : Val I.carrier :=
@@ -87,27 +90,29 @@ def seedValue (seed : Seed 1 capacity) : Val I.carrier :=
 
 /-- The line that the hash is asked at, and the seed as the operation's reply; none for any
 other operation. -/
-def answer (offset capacity : Nat) (operation : Operation I) :
+def answer (offset capacity : Nat) (operation : Operation I)
+    (byte : Nat → List UInt8 → Nat := cellByte) :
     Option (List UInt8 × El I.carrier operation.reply) :=
   if operation.declaration.key = (hash 1 capacity).key then
     match encodeAll I.carrier _ operation.arguments with
     | [.bytes line] =>
-      (decode I.carrier operation.reply (seedValue I (fixed offset capacity line.data.toList))).map
-        (line.data.toList, ·)
+      (decode I.carrier operation.reply
+        (seedValue I (fixed offset capacity line.data.toList byte))).map (line.data.toList, ·)
     | _ => none
   else none
 
 /-- A process run against the fixed function, noting each line asked. An exit ends the run
 as its outcome, and any other operation is a fault. -/
-def runFixed (offset capacity : Nat) {α : Type} : Process I α → Logged (Except Ending α) :=
+def runFixed (offset capacity : Nat) {α : Type} (p : Process I α)
+    (byte : Nat → List UInt8 → Nat := cellByte) : Logged (Except Ending α) :=
   OracleComp.construct (C := fun _ => Logged (Except Ending α)) (fun value => pure (.ok value))
-    fun node _ after =>
+    (fun node _ after =>
       match node, after with
       | .inl operation, after =>
-        match answer I offset capacity operation with
+        match answer I offset capacity operation byte with
         | some (line, reply) => modify (· ++ [line]) *> after reply
         | none => pure (.error .fault)
-      | .inr which, _ => pure (.error which)
+      | .inr which, _ => pure (.error which)) p
 
 /-! ## The theory's side -/
 
@@ -136,10 +141,10 @@ def theory (offset : Nat) (verdict : Def) (capacity : Nat) (program : Def) (clai
 
 /-- What the verifier in code gives on a tag, a claim and a proof. -/
 def code (offset : Nat) (verdict : Def) (capacity : Nat) (program : Def) (claim : Bool)
-    (proof : List UInt8) :
+    (proof : List UInt8) (byte : Nat → List UInt8 → Nat := cellByte) :
     Logged (Except Ending (Val I.carrier)) :=
   runFixed I offset capacity (meaning I (linked verdict program capacity) []
-    [.bytes tag, .bool claim, .bytes ⟨proof.toArray⟩])
+    [.bytes tag, .bool claim, .bytes ⟨proof.toArray⟩]) byte
 
 /-- What the line's reader gives at a root on the tag, a claim and a proof: the other side of
 the wrapper's equation, run against the same fixed function. -/
@@ -175,8 +180,8 @@ def lineOf (claim : Bool) (before : List (List UInt8)) : List UInt8 :=
 
 -- The cell is the frame of the root, the frame of the input, which is the frames of the tag, of
 -- the naturals (none) and of the claim's bytes, and the frames of the chunks heard. The coin of
--- the one block: the sum of the bytes of the line is odd under the claim false and even under
--- the claim true, so the coin is true under the first and false under the second.
+-- the one block: the sum of the bytes after the frame of the root is odd under the claim false
+-- and even under the claim true, so the coin is true under the first and false under the second.
 example : lineOf false [[1]] = [1, 7, 6, 2, 9, 7, 0, 1, 0, 1, 1] ∧
     lineOf true [[1]] = [1, 7, 6, 2, 9, 7, 0, 1, 1, 1, 1] := by
   decide
@@ -294,8 +299,8 @@ example : seen E (code E 0 decision 0 hearing true [1, 1]) =
 /-! ### A decision that reads the claim
 
 The decision accepts where the claim is `true` or the guess is the coin. The coin of a line is
-the parity of the offset and the sum of its bytes, so the offset chooses whether the guess of a
-proof is the coin. -/
+the parity of the offset and the sum of its bytes after the frame of the root, so the offset chooses
+whether the guess of a proof is the coin. -/
 
 -- The false claim with the guess `false`, which is the coin: accepted.
 example : seen W (code W 0 claimDecision 1 hearing false [1, 0]) =
@@ -573,9 +578,10 @@ The speaker is the prover of the hearing program, written by hand: of the claim 
 Boolean witness, it says the witness, hears the coin, and says the witness again where the coin
 is true. The sender at the verifier's root runs it against the same fixed function, and asks the
 line that the verifier asks; the verifier on the sender's proof asks it again and accepts where
-the decision does, on either branch of the coin. The control: the sender at another root asks
-another line, whose coin is the other one, so it says a second chunk where the verifier hears
-none, or none where it hears one, and the verifier rejects. -/
+the decision does, on either branch of the coin. The sender at another root asks another line.
+The control, at the function of the whole line (`wholeLineByte`): the coin of that line is the
+other one, so the sender says a second chunk where the verifier hears none, or none where it
+hears one, and the verifier rejects. -/
 
 /-- The prover of the hearing program: it says its witness, hears the coin and, where the coin
 is true, says its witness again. -/
@@ -602,9 +608,9 @@ example : (senderAt root).checked (vocabulary 1 1) false = true := by decide +ke
 
 /-- What the sender at a root gives on the tag, a claim and a witness, against the fixed
 function at an offset. -/
-def sent (at_ : ByteArray) (offset : Nat) (claim witness : Bool) :
-    Logged (Except Ending (Val W.carrier)) :=
-  runFixed W offset 1 (meaning W (senderAt at_) [] [.bytes tag, .bool claim, .bool witness])
+def sent (at_ : ByteArray) (offset : Nat) (claim witness : Bool)
+    (byte : Nat → List UInt8 → Nat := cellByte) : Logged (Except Ending (Val W.carrier)) :=
+  runFixed W offset 1 (meaning W (senderAt at_) [] [.bytes tag, .bool claim, .bool witness]) byte
 
 /-- The bytes of the proof that a run of the sender gives, and none where it gives no bytes. -/
 def proofOf (run : Logged (Except Ending (Val W.carrier))) : Option (List UInt8) :=
@@ -614,10 +620,10 @@ def proofOf (run : Logged (Except Ending (Val W.carrier))) : Option (List UInt8)
 
 /-- The sender at a root and then the verifier in code on its proof, against the same fixed
 function: a fault where the sender gives no bytes. -/
-def roundTrip (at_ : ByteArray) (offset : Nat) (claim witness : Bool) :
-    Logged (Except Ending (Val W.carrier)) := do
-  match ← sent at_ offset claim witness with
-  | .ok (.bytes proof) => code W offset decision 1 hearing claim proof.data.toList
+def roundTrip (at_ : ByteArray) (offset : Nat) (claim witness : Bool)
+    (byte : Nat → List UInt8 → Nat := cellByte) : Logged (Except Ending (Val W.carrier)) := do
+  match ← sent at_ offset claim witness byte with
+  | .ok (.bytes proof) => code W offset decision 1 hearing claim proof.data.toList byte
   | _ => pure (.error .fault)
 
 -- At the offset 0 the coin is false: the sender says one chunk, the witness, and asks the line
@@ -633,9 +639,17 @@ example : seen W (roundTrip root 1 true true) =
 -- The decision rejects the witness false, which the sender says: the line is the sender's.
 example : (seen W (roundTrip root 0 true false)).1 = some .reject := by decide +kernel
 
--- The control: the sender at another root asks the cell of that root, whose coin is the other
--- one, and the verifier at its own root rejects its proof at either offset.
-example : (seen W (roundTrip ⟨#[8]⟩ 0 true true)).1 = some .reject := by decide +kernel
-example : (seen W (roundTrip ⟨#[8]⟩ 1 true true)).1 = some .reject := by decide +kernel
+-- The sender at another root asks the cell of that root, and the verifier the cell of its own.
+example : (seen W (roundTrip ⟨#[8]⟩ 0 true true)).2 =
+    [addressCell [8] (taggedInput [9, 7] [] [1]) [[1]], lineOf true [[1]]] := by decide +kernel
+-- The control, at the function of the whole line: at the verifier's root the proof is accepted at
+-- either offset; at another root the coin is the other one, and the verifier at its own root
+-- rejects the proof at either offset.
+example : (seen W (roundTrip root 0 true true wholeLineByte)).1 = none ∧
+    (seen W (roundTrip root 1 true true wholeLineByte)).1 = none := by decide +kernel
+example : (seen W (roundTrip ⟨#[8]⟩ 0 true true wholeLineByte)).1 = some .reject := by
+  decide +kernel
+example : (seen W (roundTrip ⟨#[8]⟩ 1 true true wholeLineByte)).1 = some .reject := by
+  decide +kernel
 
 end QuodLibraryTests.Transport.Run

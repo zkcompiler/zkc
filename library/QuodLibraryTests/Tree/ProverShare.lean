@@ -12,7 +12,7 @@ byte, the profile 0, depth two) and the tests' fixed functions for the two hashe
 5, then 35, 27, then 139; read as the share reads what is kept (`treeKept`, by position), it is the
 theory's tree of the serving's leaves under the same functions, digest by digest, and its root is
 the digest at the place zero of the last level. The control: the theory's tree of the vector 5, 9
-and 8 is another. This is the law of `keep` (`tree.keep`) at one point.
+and 8 is another. This is the law of `keep` at one point.
 
 **`openAsked` at a value kept that no `keep` gives.** What is kept holds digests that are the
 hashes of nothing: the leaves 11, 22, 33 and 44, the nodes 55 and 66, and the root 77. At the

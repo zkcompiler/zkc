@@ -83,35 +83,37 @@ declaration.
 
 ## The holes
 
-Two holes are open. The first is the law of acceptance of a provider's code at the prover and
-the verifier that its reader gives, stated once for every commitment over a hash at the
-commitment's shares of the verifier's side and of the prover (`providerProverLaw`): an outcome of
-the honest run of the two from a pair of caches, where the speaking group's program at the wire
-gives first the view of the transcript at which it ends, has a table of seeds and a function of
-the commitment's hash at which it accepts wherever the path of the compiled prover against the
-line's chooser ends the compiled interaction at a transcript that it accepts and the line's slots
-draw every coin of that path. The second is a field of the binary hash tree's share of the
-prover: the law of `keep` (`treeKeep_law`), that the levels of digests which the tree's program
-keeps, read by position, are the tree and the root that the theory's opener commits to. Every
-other field of that share is proved, and the law at the tree provider (`treeProverLaw`) is the
-first at the tree's two shares, so it rests on both holes; the goal of completeness at the
-provider of a commitment over a hash with no error takes the law as a hypothesis and rests on no
-other hole. The law says nothing of the state that a run
-leaves or of the cells of the line that it asks; the tests' runs show them. The law of a provider's code at the verifier that the reader gives over a
-commitment's code is proved (`providerCodeLaw`), once for every commitment that supplies its
+The table is the one place that says which declarations are open, and what each owes; the
+audits report which declarations rest on them. What comes before it says how the results near
+the rows stand.
+
+The law of a provider's code at the prover and the verifier that its reader gives is stated
+once for every commitment over a hash, at the commitment's shares of the verifier's side and of
+the prover (`providerProverLaw`). At the tree provider (`treeProverLaw`) it is that law at the
+tree's two shares, so it rests on what they rest on. The goal of completeness at the provider of
+a commitment over a hash with no error (`hashedComplete`) takes the law as a hypothesis. The law
+says nothing of the state that a run leaves or of the cells of the line that it asks; the tests'
+runs show them.
+
+The law of a provider's code at the verifier that the reader gives over a commitment's code is
+proved (`providerCodeLaw`), once for every commitment that supplies its
 share (the binary hash tree's share is proved): its hearing of wire messages reads the hearing
 of the interaction compiled by the commitment's provider by position and one to one, and the
 verifier's run accepts exactly as often as the compiled interaction is accepted over the
 hearing of wire messages and the line at its root, one direction of which is the comparison
 that the entry at two services takes; the entry of that verifier (`providerEntry`) and the tree's transfer from it
 to the committed game of the provider (`treeTransfer`) take the law as a hypothesis and rest on
-no hole. That the program of the speaking group of the repeated
+no hole.
+
+That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is
 proved (`speaker_passes`), from the bound of its prover against
 the rounds heard in turn, and rests on no hole. That a block of slots is within the bias of a slot to the
 power of the capacity of uniform coins is proved (`slotDraw_within`), and so is the bias of a slot
 of bytes, whose coin is the residue of its bytes (`slotCoin_within`); the goal of soundness of
-a scheme deployed over the line and its goal of completeness rest on none of these. That no path of the meaning of code that the check of totality admits ends
+a scheme deployed over the line and its goal of completeness rest on none of these.
+
+That no path of the meaning of code that the check of totality admits ends
 with a stop, at any reply, is proved (`meaning_neverStops`), and with it the totality of an
 admitted verifier, the totality of the hearer and the reading of the decision of a scheme
 deployed over the line. The transfer of the trivial provider, on which the deployed bound of an
@@ -129,7 +131,9 @@ at one opening, on which its theorem and the deployed routes of the tree provide
 proved (`Provider.tree_bounded`): each draw of the hash breaks what the state of the hash keeps
 with at most the increase of a potential, and where the state keeps it a path verified against
 a root noted is a path of the vector extracted at the root's log, so the table of the check
-breaks no commitment. That the live program of a group of roles means what the group's local
+breaks no commitment.
+
+That the live program of a group of roles means what the group's local
 description means is proved (`ResolvedDescription.program_run`), an equation of processes at
 every list of naturals and of values, of every description, with no class and no hypothesis on
 a count: the code of each step means the run of the step at values that the code's scope ties

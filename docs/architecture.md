@@ -1,8 +1,9 @@
 # Architecture
 
 One page: what the libraries are for, how they are layered, where each component lives and
-what of it is proved. The [development guide](development.md) lists every module; the
-[list of holes](holes.md) says which declared bodies are open.
+what of it is proved. The [development guide](development.md) says what each folder holds, and
+`just modules` lists every module; the [list of holes](holes.md) says which declared bodies are
+open.
 
 ## What is built
 
@@ -72,8 +73,9 @@ declarations are open, and which goals rest on them, is said in one place, the
 [list of holes](holes.md).
 
 A provider is written once over a commitment's code. A commitment supplies its code, its share
-(what its code is against the theory: its types and readers, its comparison, its check) and its
-soundness. The binary hash tree is the one commitment of the library.
+(what its code is against the theory: its types and readers, the operation that asks its hash,
+its check and its answers) and its soundness. The binary hash tree is the one commitment of the
+library.
 
 ## What has no code yet
 
