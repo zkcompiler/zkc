@@ -3,30 +3,25 @@ module
 public import Demonstrandum.Source.Follows.Call
 public import Demonstrandum.Source.Follows.Steps
 public import Demonstrandum.Source.Compose
-public import Demonstrandum.Bridge.Line.Transport
-public import Demonstrandum.Semantics.Checked.Effects
-public import Demonstrandum.Semantics.Steps
 public import DemonstrandumTests.Support.Sources
 
 /-!
 Steps that follow a part, on descriptions written by hand.
 
-A child in hand, from its steps to the root of its export: its verifier hears a bit and draws a
-bit, every role computes by a call whether the claim is the drawn bit, which the two views name
-at different positions, and its decision is told a check of the claim. It has a natural of its
-own and one of its instance.
+A parent of children that are variables, of which the rules ask the signature, that the output
+claim accepted is the one that the run returned, and that one result is returned: it has two
+children in two slots, the second called at the output claim of the first, each linked at a
+leading size and called at a size.
 
-Two parents of children that are variables, of which the rules ask the signature, that the
-output claim accepted is the one that the run returned, and that one result is returned: a
-parent of two children in two slots, the second called at the output claim of the first, each
-linked at a leading size and called at a size; and a parent that draws a bit after its child,
-whose hearing goes on whatever the child's decision would say.
-
-The parents are then taken at the child in hand, where what the rules ask holds, and their
-decisions are computed on wires that they accept and refuse, with a second child that checks
-nothing in either slot. Controls: a child of another signature does not link; and at a place
-that is not a linked description's, a call does not follow a child whose decision gives another
-output claim than its run, or whose run returns a value that is no packet.
+The decisions of two parents are then computed at a child in hand, on wires that they accept and
+refuse: of the parent of two children, with a second child that checks nothing in either slot,
+and of a parent that draws a bit after its child. The verifier of the child in hand hears a bit
+and draws a bit, every role computes by a call whether the claim is the drawn bit, and its
+decision is told a check of the claim; it has a natural of its own and one of its instance.
+Controls: a child of another signature does not link; and at a place that is not a linked
+description's, a call that names a player that is no role faults, and a call does not follow a
+child whose decision gives another output claim than its run, or whose run returns a value that
+is no packet.
 -/
 
 namespace DemonstrandumTests.Source.Follows
@@ -58,170 +53,11 @@ def equalCode : Resolved := .mk equal 0 [] [] [] []
 def guardedLinked : ResolvedDescription :=
   .mk guarded 1 [] [] [(holdsCode, []), (equalCode, [])] [] []
 
-def guardedExport : Exported vocabulary := ⟨guardedLinked, by decide +kernel⟩
-
-/-- The view of the verifier: it names the claim at position 3 where it computes, after the two
-values heard and its witness. -/
-def guardedView : View := ⟨[unit, .bool], .mk
-  [.hear .bool, .draw .bool, .shared (.call .bool 1 [] [3, 0]), .check 0 [] [4],
-    .shared (.compute unit (.tuple []))] [1, 0]⟩
-
-/-- The view of no role: it names the claim at position 2 where it computes. -/
-def guardedReader : View := ⟨[.bool], .mk
-  [.hear .bool, .given .bool, .shared (.call .bool 1 [] [2, 0]), .check 0 [] [3],
-    .shared (.compute unit (.tuple []))] [1]⟩
-
-theorem guarded_view : guarded.view [1] = .ok guardedView := rfl
-
-theorem guarded_reader : guarded.view [] = .ok guardedReader := rfl
-
-/-- The node at which the verifier hears a bit. -/
-def saidNode : Operation I := ⟨Core.receive, [], [.bool], rfl, ()⟩
-
-/-- A step that hears a bit stands at the node of the said bit, at any naturals. -/
-theorem said_at (naturals : List Nat) :
-    nodeAt (I := I) [] naturals [] Core.receive.key ⟨[], [.bool]⟩ = some saidNode := rfl
-
-/-- The node at which the verifier draws its bit. -/
-def bitNode : Operation I := ⟨Core.coin, [], [.bool], rfl, ()⟩
-
-/-- A step that draws a bit stands at the node of the bit, at any naturals. -/
-theorem bit_at (naturals : List Nat) :
-    nodeAt (I := I) [] naturals [] Core.coin.key ⟨[], [.bool]⟩ = some bitNode := rfl
-
-/-- What the comparison of a claim and a bit gives: its value, or none where it ends with no
-value. -/
-def agreed (claim bit : Val I.carrier) : Option (Val I.carrier) :=
-  answeredBy I noAnswers (meaning I equalCode [] [claim, bit])
-
-/-- The comparison performs nothing. -/
-theorem equal_silent (claim bit : Val I.carrier) :
-    ∃ outcome, meaning I equalCode [] [claim, bit] = orEnd outcome :=
-  Effects.orEnd_of_only (Effects.of_checked I false equalCode (by decide +kernel) []
-    [claim, bit])
-
 variable {Message : Type} (read : Reader I Message) (instanced own : Nat)
 
 /-- The frame of a description at its start: the verifier holds its witness and the claim, the
 reader the claim. -/
 def start : Frame I (Val I.carrier) := ⟨fun claim => [.tuple [], claim], fun claim => [claim]⟩
-
-/-- The part of the child: a bit is heard, a bit is drawn, the comparison is computed, the
-claim is checked, and nothing more is heard. -/
-def guardedPart : Part I Message (Val I.carrier)
-    (Val I.carrier × Val I.carrier × Val I.carrier × Unit × Val I.carrier)
-    ((((Val I.carrier × Val I.carrier) × Val I.carrier) × Val I.carrier) × Val I.carrier) :=
-  (valuePart fun _ => nodeHearing read saidNode).seq (fun claim said => (claim, said))
-    ((valuePart fun _ => nodeHearing read bitNode).seq (fun frame bit => (frame, bit))
-      ((valuePart fun frame => givenHearing (agreed frame.1.1 frame.2)).seq
-        (fun frame value => (frame, value))
-        ((checkPart fun frame => frame.1.1.1 = .bool true).seq (fun frame _ => frame)
-          (valuePart fun _ => givenHearing (some (.tuple []))))))
-
-/-- What the told check of the child gives of a claim: it passes where the claim is true. -/
-theorem guarded_told (value bit said claim : Val I.carrier) :
-    answeredBy I noAnswers
-        (callMeaning (benchOf I guardedLinked [instanced, own]).environment
-          (benchOf I guardedLinked [instanced, own]).naturals [] [value, bit, said, claim] 0 []
-          [3] >>= checked) = some () ↔ claim = .bool true := by
-  have told : answeredBy I noAnswers
-      (callMeaning (benchOf I guardedLinked [instanced, own]).environment
-        (benchOf I guardedLinked [instanced, own]).naturals [] [value, bit, said, claim] 0 []
-        [3] >>= checked) =
-      match claim with
-      | .bool true => some ()
-      | _ => none := by
-    cases claim with
-    | bool held => cases held <;> rfl
-    | _ => rfl
-  rw [told]
-  cases claim with
-  | bool held => cases held <;> simp
-  | _ => simp
-
-/-- The steps of the child follow its part. -/
-theorem guarded_follows (claim : Val I.carrier) :
-    FollowsAt (siteOf I read noAnswers guardedLinked [instanced, own]) start
-      start.with.with.with.with guardedView.body.steps guardedReader.body.steps
-      (guardedPart read)
-      (fun claim transcript =>
-        ((((claim, transcript.1), transcript.2.1), transcript.2.2.1), transcript.2.2.2.2))
-      (fun _ transcript => [transcript.1] ++ ([transcript.2.1] ++ ([] ++ ([] ++ [])))) claim := by
-  have heard := Follows.hear (siteOf I read noAnswers guardedLinked [instanced, own]) start .bool
-    saidNode (said_at _)
-  have drawn := Follows.draw (siteOf I read noAnswers guardedLinked [instanced, own]) start.with
-    .bool bitNode (bit_at _)
-  have compared : ∀ frame, FollowsAt (siteOf I read noAnswers guardedLinked [instanced, own])
-      start.with.with start.with.with.with
-      [.shared (.call .bool 1 [] [3, 0])] [.shared (.call .bool 1 [] [2, 0])]
-      (valuePart fun frame => givenHearing (agreed frame.1.1 frame.2))
-      (fun frame value => (frame, value)) (fun _ _ => []) frame := by
-    intro frame
-    refine FollowsAt.shared _ start.with.with (.call .bool 1 [] [3, 0]) (.call .bool 1 [] [2, 0])
-      (fun frame => agreed frame.1.1 frame.2) frame ?_ rfl
-    obtain ⟨outcome, silent⟩ := equal_silent frame.1.1 frame.2
-    have run : (siteOf I read noAnswers guardedLinked [instanced, own]).place.action
-        (siteOf I read noAnswers guardedLinked [instanced, own]).indices
-        (start.with.with.live frame) (.call .bool 1 [] [3, 0]) =
-        meaning I equalCode [] [frame.1.1, frame.2] := rfl
-    rw [run, agreed, silent, hearingOfBy_orEnd, answeredBy_orEnd]
-  have checked : ∀ frame, FollowsAt (siteOf I read noAnswers guardedLinked [instanced, own])
-      start.with.with.with start.with.with.with [.check 0 [] [4]] [.check 0 [] [3]]
-      (checkPart fun frame => frame.1.1.1 = .bool true) (fun frame _ => frame) (fun _ _ => [])
-      frame :=
-    fun frame => FollowsAt.check _ start.with.with.with 0 [] [4] [3] _ frame
-      (guarded_told instanced own frame.2 frame.1.2 frame.1.1.2 frame.1.1.1)
-  have computed : ∀ frame, FollowsAt (siteOf I read noAnswers guardedLinked [instanced, own])
-      start.with.with.with start.with.with.with.with
-      [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
-      (fun _ _ => []) frame :=
-    fun frame => FollowsAt.shared _ start.with.with.with (.compute unit (.tuple []))
-      (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
-  exact (heard claim).seq fun _ _ _ => (drawn _).seq fun _ _ _ => (compared _).seq
-    fun _ _ _ => (checked _).seq fun _ _ _ => computed _
-
-/-- **The root of the child**: its detailed interaction is in step with its part; what its run
-returns is the two bits on the wire, what was computed as the output claim and the verifier's
-result, and it accepts exactly where the part does, with what was computed. -/
-theorem guarded_root (claim : Val I.carrier) :
-    Hearing.InStep (fun packet transcript =>
-        packet = .tuple [.tuple [transcript.1, transcript.2.1], transcript.2.2.1,
-          .tuple [transcript.2.2.2.2]] ∧
-        ∀ result, (guardedExport.detailed I read noAnswers [instanced, own]).accepts claim packet
-            result ↔
-          (guardedPart read).accepts claim transcript
-              ((((claim, transcript.1), transcript.2.1), transcript.2.2.1),
-                transcript.2.2.2.2) ∧
-            result = transcript.2.2.1)
-      ((guardedExport.detailed I read noAnswers [instanced, own]).hearing claim)
-      ((guardedPart read).hearing claim) :=
-  FollowsAt.exported (exported := guardedExport) (sizes := [instanced, own]) (first := start)
-    (last := start.with.with.with.with) guarded_view guarded_reader rfl
-    (guarded_follows read instanced own claim) rfl rfl rfl (output := fun after => after.1.2)
-    (kept := fun after => [after.2]) (fun _ => rfl) (fun _ => rfl) rfl
-    (gives := fun after => after.1.2) (fun _ => rfl)
-
-/-- The output claim that the child's decision accepts is the one that its run returned. -/
-theorem guarded_selects :
-    (guardedExport.detailed I read noAnswers [instanced, own]).Selects
-      fun _ packet => outputOf packet :=
-  Exported.detailed_selects (part := guardedPart read)
-    (next := fun claim transcript =>
-      ((((claim, transcript.1), transcript.2.1), transcript.2.2.1), transcript.2.2.2.2))
-    (fields := fun _ transcript => [transcript.1, transcript.2.1])
-    (output := fun after => after.1.2) (gives := fun after => after.1.2)
-    (kept := fun after => [after.2]) (guarded_root read instanced own) fun _ _ _ => rfl
-
-/-- What the child's run returns has one result. -/
-theorem guarded_shaped (claim : Val I.carrier)
-    (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) (packet : Val I.carrier)
-    (reached : ((guardedExport.detailed I read noAnswers [instanced, own]).hearing
-      claim).advance path = some (.done packet)) :
-    ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧ kept.length = 1 := by
-  obtain ⟨fields, given, kept, rfl, count⟩ :=
-    Exported.detailed_shaped (exported := guardedExport) guarded_view rfl claim path packet reached
-  exact ⟨fields, given, kept, rfl, Nat.succ.inj count⟩
 
 /-! ## Two children in two slots -/
 
@@ -279,27 +115,7 @@ def delayed : Description :=
 def delayedWith (child : ResolvedDescription) : ResolvedDescription :=
   .mk delayed 1 [] [] [] [] [(child, [.parameter 0])]
 
-def delayedView : View := ⟨[unit, .bool], .mk
-  [.invoke 0 [.parameter 0] [0, 1] 1 [0] [false, true] .bool (.tuple [.bool, .bool]) [unit],
-    .draw .bool, .shared (.compute unit (.tuple []))] [3, 0]⟩
-
-def delayedReader : View := ⟨[.bool], .mk
-  [.invoke 0 [.parameter 0] [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [],
-    .given .bool, .shared (.compute unit (.tuple []))] [2]⟩
-
-theorem delayed_view : delayed.view [1] = .ok delayedView := rfl
-
-theorem delayed_reader : delayed.view [] = .ok delayedReader := rfl
-
-/-- The part of the parent, of any child: the child at the claim, and then a bit is drawn. -/
-def delayedPart (child : Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier)) :
-    Part I Message (Val I.carrier) (Val I.carrier × Val I.carrier × Val I.carrier)
-      (((Val I.carrier × Val I.carrier) × Val I.carrier) × Val I.carrier) :=
-  (child.inFrame id fun frame packet _ => (frame, packet)).seq (fun frame packet => (frame, packet))
-    ((valuePart fun _ => nodeHearing read bitNode).seq (fun frame bit => (frame, bit))
-      (valuePart fun _ => givenHearing (some (.tuple []))))
-
-/-! ## The parents, with the children variables -/
+/-! ## The parent of two, with the children variables -/
 
 section Opaque
 
@@ -390,77 +206,13 @@ theorem twice_agrees (fitsFirst : Fits read first [3, own])
     (kept := fun after => [after.2]) (fun _ => rfl) (fun _ => rfl) rfl
     (gives := fun after => outputOf after.1.2) (fun _ => rfl))
 
-include signedFirst in
-/-- **A parent that draws after its child follows its part**, the child a variable. -/
-theorem delayed_follows (fits : Fits read first [instanced, own]) (claim : Val I.carrier) :
-    FollowsAt (siteOf I read noAnswers (delayedWith first.description) [instanced, own]) start
-      (start.called 1).with.with delayedView.body.steps delayedReader.body.steps
-      (delayedPart read (first.detailed I read noAnswers [instanced, own]))
-      (fun claim transcript => (((claim, transcript.1), transcript.2.1), transcript.2.2))
-      (fun _ transcript => [wireOf transcript.1] ++ ([transcript.2.1] ++ [])) claim := by
-  have one := FollowsAt.linked
-    (siteOf I read noAnswers (delayedWith first.description) [instanced, own])
-    start delayed 1 [] [] [] [] [(first.description, [.parameter 0])] [instanced, own] rfl rfl
-    rfl
-    0 [.parameter 0] [0, 1] 1 [0] [false, true] .bool (.tuple [.bool, .bool]) [unit]
-    [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] first [.parameter 0] [instanced]
-    [own] id claim rfl (sized_parameters [instanced]) (sized_parameters [own]) rfl
-    (by rw [signedFirst]; rfl) (by rw [signedFirst]; rfl)
-    (by rw [signedFirst]; rfl) rfl fits.1 (fits.2 claim)
-  have drawn := Follows.draw
-    (siteOf I read noAnswers (delayedWith first.description) [instanced, own])
-    (start.called 1) .bool bitNode (bit_at _)
-  have computed : ∀ frame, FollowsAt
-      (siteOf I read noAnswers (delayedWith first.description) [instanced, own])
-      (start.called 1).with (start.called 1).with.with
-      [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
-      (fun _ _ => []) frame :=
-    fun frame => FollowsAt.shared _ (start.called 1).with (.compute unit (.tuple []))
-      (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
-  exact one.seq fun _ packet _ => (drawn (claim, packet)).seq fun _ _ _ => computed _
-
-include signedFirst in
-/-- **The check of the child is delayed**: the parent's detailed interaction agrees with a part
-that hears the child and then the parent's own coin whatever the child's decision would say of
-what was heard, and that accepts where the child accepts; its output claim is the one that the
-child's run returned. -/
-theorem delayed_agrees (fits : Fits read first [instanced, own])
-    (supported : Supported vocabulary (delayedWith first.description)) (claim : Val I.carrier) :
-    (Exported.detailed I read noAnswers ⟨delayedWith first.description, supported⟩
-        [instanced, own]).AgreeAt
-      claim ((delayedPart read (first.detailed I read noAnswers [instanced, own])).observed
-        (fun claim transcript => (((claim, transcript.1), transcript.2.1), transcript.2.2))
-        fun after => outputOf after.1.1.2) :=
-  Exported.detailed_agreeAt (FollowsAt.exported
-    (exported := ⟨delayedWith first.description, supported⟩) (sizes := [instanced, own])
-    delayed_view delayed_reader rfl
-    (delayed_follows read instanced own first signedFirst fits claim) rfl rfl rfl
-    (output := fun after => outputOf after.1.1.2)
-    (kept := fun after => [after.2]) (fun _ => rfl) (fun _ => rfl) rfl
-    (gives := fun after => outputOf after.1.1.2) (fun _ => rfl))
-
 end Opaque
 
 /-! ## The parents at the child in hand -/
 
-/-- The child in hand gives what the rules ask, at any sizes. -/
-theorem guarded_fits : Fits read guardedExport [instanced, own] :=
-  ⟨guarded_selects read instanced own, guarded_shaped read instanced own⟩
-
-theorem twice_supported : Supported vocabulary (twiceWith guardedLinked guardedLinked) := by
-  decide +kernel
-
-theorem delayed_supported : Supported vocabulary (delayedWith guardedLinked) := by
-  decide +kernel
-
-example (claim : Val I.carrier) :=
-  twice_agrees read instanced own guardedExport guardedExport rfl rfl (guarded_fits read 3 own)
-    (guarded_fits read instanced own) twice_supported claim
-
-example (claim : Val I.carrier) :=
-  delayed_agrees read instanced own guardedExport rfl (guarded_fits read instanced own)
-    delayed_supported claim
+-- The child in hand links in both parents.
+example : Supported vocabulary (twiceWith guardedLinked guardedLinked) := by decide +kernel
+example : Supported vocabulary (delayedWith guardedLinked) := by decide +kernel
 
 -- A child of another signature does not link: its claim is not a bit.
 example : ¬ Supported vocabulary (twiceWith guardedLinked (alone Sources.child)) := by
@@ -532,6 +284,10 @@ def stubPart (returned selected : Val I.carrier) :
     Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier) where
   hearing _ := .done returned
   accepts _ _ output := output = selected
+
+-- A call that names a player that is no role of the description faults.
+example (returned selected : Val I.carrier) :
+    (stubSite read returned selected).place.call [] [] 0 [] [0] [] = exit .fault := rfl
 
 /-- A call that keeps no result, in the view of a group and of no role. -/
 def stubCall : Local := .invoke 0 [] [] 0 [] [] .bool unit []

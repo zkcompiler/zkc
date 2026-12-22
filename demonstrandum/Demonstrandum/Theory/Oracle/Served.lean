@@ -17,10 +17,10 @@ Where the interaction rejects every handle at a label that is not served
 (`Hearing.ServesOnly`), restricting it loses nothing: its hearing is the restricted one with a
 handle at a label that is not served read as a rejection (`NamedInteraction.served_hearing`).
 A hearing process that rejects a set of messages at every node (`Hearing.Refuses`) keeps
-rejecting it through a bind, a map of its transcript and a reading of other values. The hearing
-of a description rejects a handle at a label that the vocabulary does not admit
-(`Demonstrandum.Source.publicHearing_servesOnly`), so a deployment that serves every admitted
-label of each declared kind compiles the description's own interaction.
+rejecting it through a bind, a map of its transcript and a reading of other values. Where
+the hearing of a description rejects a handle at every label that the vocabulary does not admit,
+a deployment that serves every admitted label of each declared kind compiles the description's
+own interaction.
 
 The ideal interaction of the restriction, at salted payloads of the served labels, accepts
 where the interaction's own ideal interaction accepts at the handles carried to their labels by

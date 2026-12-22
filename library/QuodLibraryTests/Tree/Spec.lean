@@ -6,16 +6,15 @@ public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
 import Demonstrandum.Statement.Games
 import Demonstrandum.Bridge.World.Coins
-import Demonstrandum.Bridge.Goal.Deployed
 import Demonstrandum.Bridge.Provider.Entry
 import Demonstrandum.Bridge.Line.Transport
+import Demonstrandum.Theory.Provider.Tree
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The meanings of the tree's unit: the core's functions that the check of a path calls,
 through the unit's interpretation; the two hashes as one random
 function, a leaf at its bytes and a node at its children; and the service of the tree's hash
-beside the line's in one model, each with its class of queries, which covers the error of the
-tree provider written with the two charges.
+beside the line's in one model, each with its class of queries.
 
 The library of the unit alone, at digests of one byte, is shared with the run of the check of
 a path. -/
@@ -190,19 +189,6 @@ example : Execution.covers joint model.model.serviceKeys (pathCheckAt 0 1 .bool)
 example : Execution.covers joint [Core.send.key, Core.coin.key, Core.sample.key,
     (QuodLibrary.Transport.hash 1 1).key] (pathCheckAt 0 1 .bool) = false := by
   decide +kernel
-
-/-- The loss of the tree provider at nine messages, two openings of trees of height two and
-digests of size sixteen, written with the model's charges: the queries of the hash are the
-tree's class, and at most nine roots are declared for each cell of the line. -/
-def treeError : Error :=
-  treeLossError (.count treeCharge) (.mul (.count lineCharge) (.ratio (.literal 9) (.literal 1)))
-    9 2 2 16
-
-example : Model.coversError [] (model.model.classes.map (·.1)) 0 treeError = true := by
-  kernel_rfl
--- The model of the tree's hash alone does not cover it: no class counts the cells.
-example : Model.coversError [] (alone.model.classes.map (·.1)) 0 treeError = false := by
-  kernel_rfl
 
 /-! ## The entry at the two services
 

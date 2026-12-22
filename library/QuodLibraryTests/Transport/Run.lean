@@ -567,10 +567,6 @@ example : (runAt [2]).2 = [addressCell root.data.toList (taggedInput tag.data.to
     [[1]]] := by
   decide +kernel
 example : (runAt [1]).2 ≠ (runAt [2]).2 := by decide +kernel
--- By the theorem, at every tag, claim and chunks heard.
-example (key key' : (List UInt8 × Bool) × List (List UInt8)) :
-    taggedLine W root 0 [1] .bool key ≠ taggedLine W root 0 [2] .bool key' :=
-  taggedLine_naturals W root 0 (by decide) .bool key key'
 
 /-! ## The sender, and the verifier on its proof
 

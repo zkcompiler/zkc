@@ -40,12 +40,6 @@ own. -/
 def naturalsOf : ResolvedDescription → Nat
   | .mk d n _ _ _ _ _ => n + d.signature.naturals
 
-/-- The ground type of the claim of a linked description at its naturals (the instance's,
-then the description's own). -/
-def claimType : ResolvedDescription → List Nat → GroundTy
-  | .mk d n families _ _ _ _, sizes =>
-    d.signature.claim.eval (sizes.drop n) (families.map (Ty.family (sizes.take n) [] [])) []
-
 /-- The transcript of what the run of a group ends with: the first of its three parts. A value
 of another shape, which no run ends with, has the empty transcript. -/
 def wireOf {carrier : Key → Type} : Val carrier → Val carrier
@@ -73,21 +67,11 @@ third part, which are that many in what a run that keeps that many ends with. -/
 def resultsAt {carrier : Key → Type} (count : Nat) (packet : Val carrier) : List (Val carrier) :=
   padded (resultsOf packet) count
 
-@[simp] theorem padded_length {carrier : Key → Type} (values : List (Val carrier)) (count : Nat) :
-    (padded values count).length = count := by
-  induction count generalizing values with
-  | zero => rfl
-  | succ count ih => simp [padded, ih]
-
 /-- As many values as a list has are the list. -/
 theorem padded_all {carrier : Key → Type} :
     (values : List (Val carrier)) → padded values values.length = values
   | [] => rfl
   | value :: rest => by simp [padded, padded_all rest]
-
-@[simp] theorem resultsAt_length {carrier : Key → Type} (count : Nat) (packet : Val carrier) :
-    (resultsAt count packet).length = count :=
-  padded_length _ _
 
 /-- **The hearing of a group** of a linked description at its naturals (the instance's, then
 the description's own) and what the group starts with, the claim and the witnesses of its

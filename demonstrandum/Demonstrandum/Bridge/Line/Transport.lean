@@ -29,8 +29,7 @@ The interaction of a hearing program and a decision in hand, over chunks
 (`taggedLine`, the address of `Demonstrandum.Bridge.Line.Address` at the tag, the naturals and the
 claim's bytes) and what is read of what a player gives (`taggedRead`) are what the equation of a
 verifier's run is stated with. The claim of the line is the tag with the claim: the interaction
-of the line is the interaction of the claim, read through the second projection. Two lists of
-naturals give no common cell (`taggedLine_naturals`).
+of the line is the interaction of the claim, read through the second projection.
 
 A slot of bytes is one natural, the low byte first, and a coin is its residue modulo the size
 of the coin's type; a slot gives a coin of a type that it supports (`slotSupports`,
@@ -180,23 +179,6 @@ theorem taggedLine_injective (I : Interpretation vocabulary) (root : ByteArray) 
     bytes
   obtain ⟨tags, _, claims⟩ := taggedInput_injective (Prod.mk.inj parts).1
   exact Prod.ext (Prod.ext tags (written claims)) (Prod.mk.inj parts).2
-
-/-- Two lists of naturals give no common cell at one root, whatever the tags, the claims and
-the chunks heard: one verifier at two lists of naturals asks two different cells. -/
-theorem taggedLine_naturals (I : Interpretation vocabulary) (root : ByteArray) (profile : Nat)
-    {naturals naturals' : List Nat} (different : naturals ≠ naturals') (claim : GroundTy)
-    (key key' : (List UInt8 × El I.carrier claim) × List (List UInt8)) :
-    taggedLine I root profile naturals claim key ≠
-      taggedLine I root profile naturals' claim key' := by
-  intro same
-  have bytes := congrArg (fun line : ByteArray => line.data.toList) same
-  simp only [taggedLine, List.toList_toArray] at bytes
-  have parts := framedLine_injective_at chunkFrames chunkFrames chunkFrames root.data.toList
-    (a₁ := (taggedInput key.1.1 naturals (writeValue I.formats profile claim key.1.2), key.2))
-    (a₂ := (taggedInput key'.1.1 naturals' (writeValue I.formats profile claim key'.1.2),
-      key'.2))
-    bytes
-  exact different (taggedInput_injective (Prod.mk.inj parts).1).2.1
 
 end
 

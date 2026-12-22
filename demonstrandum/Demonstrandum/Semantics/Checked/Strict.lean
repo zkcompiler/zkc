@@ -71,35 +71,6 @@ theorem strict_of_wellScoped (naturals indices : List Nat) (value : NatExpr)
     rw [← gives]
     exact (NatExpr.eval_of_eval? naturals indices value size found).symm
 
-/-- The strict values of naturals that are written in scope: where one has none the run stops,
-and where all have one they are the values of the total evaluation. -/
-theorem mapM_strict_of_wellScoped (naturals indices : List Nat) :
-    (values : List NatExpr) → values.all (·.wellScoped naturals.length indices.length) = true →
-    (∀ which, values.mapM (strict naturals indices) = .error which → which = .stop) ∧
-    ∀ sizes, values.mapM (strict naturals indices) = .ok sizes →
-      sizes = values.map (·.eval naturals indices)
-  | [], _ => by simp [pure, Except.pure]
-  | value :: rest, within => by
-    simp only [List.all_cons, Bool.and_eq_true] at within
-    obtain ⟨firstStops, firstValue⟩ := strict_of_wellScoped naturals indices value within.1
-    obtain ⟨restStops, restValues⟩ := mapM_strict_of_wellScoped naturals indices rest within.2
-    rw [List.mapM_cons]
-    cases first : strict naturals indices value with
-    | error which =>
-      simp only [bind, Except.bind]
-      exact ⟨fun found ends => (Except.error.inj ends) ▸ firstStops _ first,
-        fun _ gives => nomatch gives⟩
-    | ok size =>
-      cases others : rest.mapM (strict naturals indices) with
-      | error which =>
-        simp only [bind, Except.bind]
-        exact ⟨fun found ends => (Except.error.inj ends) ▸ restStops _ others,
-          fun _ gives => nomatch gives⟩
-      | ok sizes =>
-        simp only [bind, Except.bind, pure, Except.pure, Except.ok.injEq]
-        refine ⟨fun _ ends => (nomatch ends), fun found gives => ?_⟩
-        rw [← gives, firstValue size first, restValues sizes others, List.map_cons]
-
 /-! ## More naturals after those in scope
 
 Code that is given further naturals after those that a size or a natural is written over reads

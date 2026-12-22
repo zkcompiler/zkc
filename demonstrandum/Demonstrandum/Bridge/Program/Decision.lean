@@ -235,31 +235,6 @@ private theorem answer_of_access {sent : List (Sent I)} {process : Process I α}
     rw [Execution.read_at asked held]
     rfl
 
-/-- A single query into a store, with the answer as its result. -/
-public theorem ReadsFrom.perform {sent : List (Sent I)} {op : Operation I}
-    {request : OracleQuery I} (asked : op.query? = some request)
-    {payload : PayloadOf I request.1}
-    (held : sent[request.2.1]? = some ⟨request.1, payload⟩) :
-    ReadsFrom sent (Demonstrandum.perform op) := by
-  rw [← bind_pure (Demonstrandum.perform op)]
-  exact .query asked held (.pure _)
-
-/-- Sequential decisions can use the same names. -/
-public theorem ReadsFrom.bind {sent : List (Sent I)} {process : Process I α}
-    {rest : α → Process I β} (first : ReadsFrom sent process)
-    (next : ∀ value, ReadsFrom sent (rest value)) :
-    ReadsFrom sent (process >>= rest) := by
-  induction first with
-  | pure value =>
-    rw [pure_bind]
-    exact next value
-  | exit which =>
-    rw [exit_bind]
-    exact .exit which
-  | query asked held _ hypothesis =>
-    rw [bind_assoc]
-    exact .query asked held hypothesis
-
 /-- With access evidence, the result describes all verdicts for every
 corresponding extension, regardless of the salts. -/
 public theorem ReadsFrom.idealInteraction {Claim View : Type} {sent : List (Sent I)}
@@ -293,15 +268,5 @@ public theorem idealInteraction_accepts_value_iff {Claim View : Type}
     apply (access.idealInteraction program decision claim view table initial _).mpr
     rw [success]
     rfl
-
-/-- An output of the ideal decision is an acceptance of the run: the decision is read strictly,
-so a stop and a fault are no output, as a rejection is not. -/
-public theorem decisionResult_accepts (result : Except Ending α)
-    (allows : α → Prop)
-    (observed : ∀ output, allows output ↔ decisionResult result = some output) :
-    accepts result = true ↔ ∃ value, allows value := by
-  cases result with
-  | ok value => simp [observed, decisionResult, accepts, verdict]
-  | error which => cases which <;> simp [observed, decisionResult, accepts, verdict]
 
 end Demonstrandum

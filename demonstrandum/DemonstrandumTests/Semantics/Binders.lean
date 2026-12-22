@@ -101,7 +101,7 @@ theorem listed_related {α : Type} (items : List Bool) (values : List α) :
     (counted ▸ Binders.bound_named values flags) fun slots counted => ?_
   refine .compute (.sequence ?_) fun _ => .ret (Binders.Names.latest _ _)
   rw [← counted]
-  exact Binders.NamesAll.bound _ slots
+  exact Binders.NamesAll.of_paired [] (Binders.bound_named _ slots)
 
 /-- The run at every list: the slots of the items. -/
 theorem listed_run {vocabulary : Vocabulary} (I : Interpretation vocabulary)

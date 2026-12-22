@@ -351,10 +351,15 @@ theorem readsItems (value : El table.library.interpretation.carrier (item.eval [
     readValue table.library.interpretation.formats 0 (item.eval [] [] [])
       (writeValue table.library.interpretation.formats 0 (item.eval [] [] []) value) =
         some (value, []) := by
-  have read :=
-    readValue_writeValue L.formats 0 (byte_readsBack 0) (item.eval [] [] []) rfl value []
-  rw [List.append_nil] at read
-  exact read
+  have read : ∀ byte : Fin 256, (byteFormats.read 0 byteDecl.key
+      (byteFormats.write 0 byteDecl.key byte)).map (fun found => (found.1, found.2.data.toList)) =
+        some (byte, []) := fun byte => by
+    have whole := byte_readsBack 0 byteDecl.key byte ⟨#[]⟩
+    rw [show ∀ bytes : ByteArray, bytes ++ ⟨#[]⟩ = bytes from
+      fun bytes => ByteArray.append_empty] at whole
+    rw [whole]
+    rfl
+  exact read value
 
 /-- **The law of the provider's code at vectors of bytes of a real format**: the format is
 canonical and reads back what it writes, both proved of it. -/

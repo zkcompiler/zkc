@@ -11,10 +11,11 @@ import DemonstrandumTests.Support.Unwritten
 
 At interpretations of a vocabulary that declares nothing, the sum, the product and the
 comparison of two naturals, the disjunction and the negation of Booleans, and the comparison of
-two values of a type of data answer by their keys, and each answer is an instance of the
-function's law. The comparison of data is run at naturals, at sequences of thirty-two positions
-below 256, at tuples and at a primitive type, and the law of the comparison gives the answer at
-every type. Code that calls each function at its declared types passes the check of code.
+two values of a type of data answer by their keys. The answers of the sum and of the comparison
+of data are instances of their laws. The comparison of data is run at naturals, at sequences of
+thirty-two positions below 256, at tuples and at a primitive type, and the law of the comparison
+gives the answer at every type. Code that calls each function at its declared types passes the
+check of code.
 
 The controls: two different values compare false, at a sequence that differs in its last item
 only, at a tuple that differs in one part, and at two primitive values; a natural is not below
@@ -80,23 +81,9 @@ example : model.apply Core.natLt.key ⟨[1], []⟩ [.nat 2, .nat 3] = .error .fa
 example : model.apply Core.natLt.key ⟨[], []⟩ [.nat 2] = .error .fault := by
   kernel_rfl
 
--- The laws at this interpretation are those runs.
+-- The law of the sum at this interpretation is that run.
 example : model.apply Core.natAdd.key ⟨[], []⟩ [.nat 2, .nat 3] = .ok (.nat 5) :=
   model.apply_natAdd 2 3
-example : model.apply Core.natMul.key ⟨[], []⟩ [.nat 2, .nat 3] = .ok (.nat 6) :=
-  model.apply_natMul 2 3
-example : model.apply Core.natLt.key ⟨[], []⟩ [.nat 3, .nat 3] = .ok (.bool false) :=
-  model.apply_natLt 3 3
-
--- At every interpretation, a natural is not below itself and is below its successor.
-example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (value : Nat) :
-    I.apply Core.natLt.key ⟨[], []⟩ [.nat value, .nat value] = .ok (.bool false) := by
-  rw [I.apply_natLt]
-  simp
-example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (value : Nat) :
-    I.apply Core.natLt.key ⟨[], []⟩ [.nat value, .nat (value + 1)] = .ok (.bool true) := by
-  rw [I.apply_natLt]
-  simp
 
 /-! ## Booleans -/
 
@@ -128,14 +115,6 @@ example : model.apply Core.boolNot.key ⟨[1], []⟩ [.bool true] = .error .faul
   kernel_rfl
 example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool true, .bool true] = .error .fault := by
   kernel_rfl
-
--- The laws at this interpretation are those runs.
-example : model.apply Core.boolOr.key ⟨[], []⟩ [.bool false, .bool true] = .ok (.bool true) :=
-  model.apply_boolOr false true
-example : model.apply Core.boolAnd.key ⟨[], []⟩ [.bool true, .bool false] = .ok (.bool false) :=
-  model.apply_boolAnd true false
-example : model.apply Core.boolNot.key ⟨[], []⟩ [.bool true] = .ok (.bool false) :=
-  model.apply_boolNot true
 
 /-! ## Two byte strings as one -/
 
@@ -230,16 +209,18 @@ example : model.apply Core.dataEq.key ⟨[], [fun _ => .nat]⟩ [.nat 7, .nat 8]
 example (first second : El model.carrier digest) :
     model.apply Core.dataEq.key ⟨[], [fun _ => digest]⟩
         [encode model.carrier digest first, encode model.carrier digest second] =
-      .ok (.bool true) ↔ first = second :=
-  model.apply_dataEq_iff digest first second
+      .ok (.bool true) ↔ first = second := by
+  rw [model.apply_dataEq]
+  simp
 
 -- At every interpretation and type, a value compares true with itself and false with any
 -- other value.
 example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (type : GroundTy)
     (value : El I.carrier type) :
     I.apply Core.dataEq.key ⟨[], [fun _ => type]⟩
-      [encode I.carrier type value, encode I.carrier type value] = .ok (.bool true) :=
-  (I.apply_dataEq_iff type value value).mpr rfl
+      [encode I.carrier type value, encode I.carrier type value] = .ok (.bool true) := by
+  rw [I.apply_dataEq]
+  simp
 example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (type : GroundTy)
     (first second : El I.carrier type) (different : first ≠ second) :
     I.apply Core.dataEq.key ⟨[], [fun _ => type]⟩

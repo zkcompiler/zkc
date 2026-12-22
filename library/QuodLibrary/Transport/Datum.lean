@@ -33,7 +33,7 @@ the operation is declared at literal sizes, a function of the two numbers.
 
 The wrapper first checks that the proof is chunks end to end, before any hash, and rejects
 it otherwise. The root is bytes that the wrapper holds: it is computed from the public
-specification of a deployment before it is embedded (`QuodLibrary.Transport.Entry`), and the
+specification of a deployment before it is embedded (`QuodLibrary.Transport.Wrapper`), and the
 wrapper here is the same at every root. Bytes left unread when
 the hearing program ends are a rejection. Code here ends a run only by a rejection; the
 equation of its run with the line reads acceptance, and a stop is no acceptance.

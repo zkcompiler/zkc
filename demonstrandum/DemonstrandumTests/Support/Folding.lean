@@ -53,6 +53,12 @@ section Source
 
 variable {v : Vocabulary} (I : Interpretation v)
 
+/-- The ground type of the claim of a linked description at its naturals (the instance's,
+then the description's own). -/
+def claimType : ResolvedDescription → List Nat → GroundTy
+  | .mk d n families _ _ _ _, sizes =>
+    d.signature.claim.eval (sizes.drop n) (families.map (Ty.family (sizes.take n) [] [])) []
+
 /-- The interaction at names that the source of a linked description gives at naturals: the
 hearing of its hearer over universal values, each message heard at names read as the value
 that the hearer hears; and its decision fold, read as deciding, whose queries are asked at the

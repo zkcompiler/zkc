@@ -11,8 +11,6 @@ of the random function, no player wins: the game is the game of the table's sear
 state that the player leaves is the state of some cache (`OracleTable.advantage`), and there the
 referee never says the player won (`OracleTable.search_never`).
 
-Two caches have the same state only where they are the same (`OracleTable.state_injective`).
-
 SKELETON: real.
 -/
 
@@ -26,13 +24,6 @@ namespace OracleTable
 
 variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
   (a : OracleTable v X Seed)
-
-/-- Two caches of the table's random function have the same state only where they are the same. -/
-theorem state_injective : Function.Injective a.state := by
-  intro first second same
-  simp only [OracleTable.state, Model.state, Ideal.single] at same
-  cases same
-  rfl
 
 /-- **A search game of a table that no player wins**: where the referee, from the state of every
 cache of the table's random function, never says the player won, every player's advantage is

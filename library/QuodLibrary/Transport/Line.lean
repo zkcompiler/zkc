@@ -6,6 +6,7 @@ public import Demonstrandum.Bridge.Goal.Deployed
 public import Demonstrandum.Bridge.Line.Transport
 public import QuodLibrary.Transport.Law
 import Demonstrandum.Bridge.World.RandomOracle
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # The goal of a verifier deployed over the line
@@ -26,9 +27,8 @@ stated over universal values, nothing is asked of how the hearing program ends, 
 is read at acceptance, and the decision asks nothing: projection gives checked code, which the
 restriction keeps the meaning and the signature of, so a decision with an empty interface ends
 with a value or an exit (`Demonstrandum.CheckedScheme.decision_ends`); nothing is stated about
-chunks, a hash or a seed. One hypothesis is about bytes: that the claim is written injectively,
-which formats that read back what they write give at every type of data
-(`Demonstrandum.writeValue_injective`). The bias of a slot of the seed against a uniform coin is
+chunks, a hash or a seed. One hypothesis is about bytes: that the claim is written injectively.
+The bias of a slot of the seed against a uniform coin is
 no hypothesis: it is the ratio of the slot's width at every coin type
 (`Demonstrandum.slotCoin_within`, `Demonstrandum.slotDrawing`).
 

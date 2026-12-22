@@ -492,21 +492,6 @@ theorem meaning_restrict (I : Interpretation vocabulary) {statement : Bool} {cod
     (checked : code.checked v statement = true) : meaning I code.restrict = meaning I code :=
   meaning_restrict_of_linked code (code.linked_of_checked checked)
 
-/-- A checked package in hand restricted installs the handler of the package. -/
-theorem packageMeaning_restrict (I : Interpretation vocabulary) {statement : Bool}
-    {code : ResolvedPackage} (checked : code.checked v statement = true) :
-    packageMeaning I code.restrict = packageMeaning I code :=
-  packageMeaning_restrict_of_linked code (code.linked_of_checked checked)
-
-/-- The program of a role has the meaning of the program that projection gives. -/
-theorem ResolvedDescription.meaning_roleProgram (I : Interpretation vocabulary)
-    {request : Request} {d : ResolvedDescription} {role : Resolved}
-    (found : d.roleProgram? v request = some role) :
-    ∃ full, d.program? v request = some full ∧ meaning I role = meaning I full := by
-  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp found
-  exact ⟨full, projected,
-    meaning_restrict I (ResolvedDescription.program_spec.mp projected).2⟩
-
 end
 
 end Demonstrandum

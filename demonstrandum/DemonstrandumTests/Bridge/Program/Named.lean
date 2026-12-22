@@ -201,12 +201,8 @@ theorem usesEntries (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
   let bit : Bool := I.read two bits ⟨(1 : Fin 2), rfl⟩
   let pos : Fin 3 := if bit then 2 else 0
   have query := (asksTable I ⟨1⟩ pos).query_of_arguments (key := table.key) rfl 1 pos rfl
-  exact ReadsFrom.perform query (payload := values) rfl
-
--- Both queries may be used again later, without re-sending the messages.
-example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
-    ReadsFrom (entries I bits values) (adaptive I >>= fun _ => adaptive I) :=
-  (usesEntries I bits values).bind (fun _ => usesEntries I bits values)
+  change ReadsFrom (entries I bits values) (perform (asksTable I ⟨1⟩ pos) >>= pure)
+  exact .query query (payload := values) rfl (.pure _)
 
 -- Any salts and any later messages are allowed, including a different extension in
 -- the real and the ideal experiment.
@@ -215,15 +211,15 @@ example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) (later : List (Sent I))
     ∃ result,
       (Execution.run (World.none I) (adaptive I)).run ⟨entries I bits values ++ later, ()⟩ =
         pure (result, ⟨entries I bits values ++ later, ()⟩) ∧
-      (accepts result = true ↔ ∃ value,
-        (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
+      ∀ value, (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
           (fun _ _ => adaptive I)).accepts ()
-          ((), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) value) := by
+          ((), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) value ↔
+        decisionResult result = some value := by
   have access := usesEntries I bits values
   have outputs := access.idealInteraction (S := fun _ => Nat)
     (fun _ : Unit => (pure () : Process I Unit)) (fun _ _ => adaptive I) () ()
     (⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) ⟨Sent.ofHandles tail, rfl⟩
-  exact ⟨_, access.run (World.none I) () later, decisionResult_accepts _ _ outputs⟩
+  exact ⟨_, access.run (World.none I) () later, outputs⟩
 
 -- A dangling handle on a path that the table rules out does not matter.
 def conditional : Process I Bool := do

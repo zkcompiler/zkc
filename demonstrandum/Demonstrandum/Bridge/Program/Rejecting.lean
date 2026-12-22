@@ -37,9 +37,6 @@ def rejectingEnds (I : Interpretation vocabulary) : QueryImpl (signature I) (Pro
 def rejecting {α : Type} (process : Process I α) : Process I α :=
   simulateQ (rejectingEnds I) process
 
-@[simp] theorem rejecting_pure {α : Type} (value : α) :
-    rejecting (pure value : Process I α) = pure value := simulateQ_pure _ _
-
 /-- Reading the ends as rejections goes through a sequence. -/
 theorem rejecting_bind {α β : Type} (first : Process I α) (rest : α → Process I β) :
     rejecting (first >>= rest) = rejecting first >>= fun value => rejecting (rest value) :=

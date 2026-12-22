@@ -4,7 +4,6 @@ import Quod.Datum.Check.Code
 import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Kind
-import Demonstrandum.Bridge.Program.Reading
 import Demonstrandum.Bridge.World.Safety
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.KernelRfl
@@ -262,9 +261,12 @@ def tableState (items : Fin 2 → Nat) : Execution.State model.services :=
 theorem afterSend (items : Fin 2 → Nat) (next : Process interpretation Bool) :
     (Execution.run model.services (followedBy items next)).run (Execution.initial model.services) =
       (Execution.run model.services next).run (tableState items) := by
-  obtain ⟨_, _, step⟩ := Execution.run_send (op := sendTable items) model.services
-    (key := table.key) rfl items rfl (fun _ => next) (Execution.initial model.services)
-  exact step
+  obtain ⟨_, _, sent⟩ := Execution.step_send (op := sendTable items) (key := table.key) rfl []
+    items rfl
+  refine (Execution.run_table_bind (op := sendTable items) model.services rfl (fun _ => next)
+    (Execution.initial model.services)).trans ?_
+  rw [show Execution.step (sendTable items) (Execution.initial model.services).sent = _ from sent]
+  rfl
 
 -- The second send would change the table if the continuation ran.
 example (items : Fin 2 → Nat) :

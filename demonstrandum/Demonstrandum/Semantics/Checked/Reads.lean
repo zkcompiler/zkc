@@ -172,13 +172,6 @@ theorem reads_bounded {bound : Nat} {value : Val I.carrier} :
     by_cases below : number < bound <;> simp [below]
   | _ => exact ⟨fun reads => absurd reads Bool.false_ne_true, fun ⟨_, same, _⟩ => (nomatch same)⟩
 
-/-- A value reads at the type of bytes exactly where it is bytes. -/
-theorem reads_bytes {value : Val I.carrier} :
-    Reads I .bytes value ↔ ∃ bytes, value = .bytes bytes := by
-  cases value with
-  | bytes bytes => exact ⟨fun _ => ⟨bytes, rfl⟩, fun _ => rfl⟩
-  | _ => exact ⟨fun reads => absurd reads Bool.false_ne_true, fun ⟨_, same⟩ => (nomatch same)⟩
-
 /-- A value reads at a tuple type exactly where it is a tuple whose items read at the types. -/
 theorem reads_tuple {types : List GroundTy} {value : Val I.carrier} :
     Reads I (.tuple types) value ↔ ∃ items, value = .tuple items ∧ ReadsAll I types items := by

@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Source.Program.View
 public import Demonstrandum.Source.Program.Typed
-public import Demonstrandum.Source.Addresses
+public import Demonstrandum.Source.Meaning
 public import Demonstrandum.Bridge.Program.Positions
 public import Demonstrandum.Bridge.Program.Restrict
 
@@ -35,6 +35,21 @@ theorem protocolViews_getElem? :
   | (_, _) :: _, 0 => by simp [protocolViews]
   | (_, _) :: rest, position + 1 => by
     simpa [protocolViews] using protocolViews_getElem? rest position
+
+/-- What links a child at a position: the child's run, its leading sizes first. -/
+theorem protocolRuns_getElem? (own : List Nat) :
+    (children : List (ResolvedDescription × List Size)) → (position : Nat) →
+    (protocolRuns I own children)[position]? =
+      children[position]?.map fun entry => fun group given values =>
+        match entry.2.mapM (sized own []) with
+        | .ok sizes => entry.1.run I group (sizes ++ given) values
+        | .error which => exit which
+  | [], _ => by simp [protocolRuns]
+  | (_, _) :: _, 0 => by
+    simp [protocolRuns]
+    rfl
+  | (_, _) :: rest, position + 1 => by
+    simpa [protocolRuns] using protocolRuns_getElem? own rest position
 
 /-- **The code that projection generates for a request**: the body of the request, with the
 request's signature and a slot for each call of the body after the description's slots. -/
@@ -259,7 +274,6 @@ theorem level_run (d : Description) (own : Nat) (families : List Ty)
                 List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
                 entryFound, protocolRuns_getElem?, childFound, Option.map_some, Option.map_some,
                 Option.map_some, same, led]
-              rfl
           have key := view_means coded taken.symm linked (view_scoped viewOf) values
             (by rw [view_start_length typed viewed, valueCount])
           rw [← whole] at key

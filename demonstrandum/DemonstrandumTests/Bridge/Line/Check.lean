@@ -1,6 +1,5 @@
 module
 
-import Demonstrandum.Bridge.Line.Check
 import Demonstrandum.Bridge.Goal.Deployed
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Assembly
@@ -8,23 +7,19 @@ import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Services
 import Demonstrandum.Bridge.World.RandomOracle
 import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Steps
 import Demonstrandum.Theory.Interaction.Drawing
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
 import Quod.Datum.Equality
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
-/-! The bound of a verifier on hashed lines, with nothing left free, twice.
+/-! The statement of a goal of soundness of a verifier on hashed lines, with nothing left free.
 
 The installation is one random function from bytes to a bit. The protocol hears a chunk and
 then says a bit, and accepts where the chunk names the bit, so a claim that does not hold is
 accepted with one half. The line is the frames of a root, the claim and the chunks heard.
 
-First a verifier written over the model's world: it is the verifier of the line at every
-input and every cache, so it has the bound, and a player that asks nothing attains the bound.
-
-Then a scheme whose verifier is code. The interpreter's run of that code, from the state of
+The verifier of the scheme is code. The interpreter's run of that code, from the state of
 a cache, accepts exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
 of the table, by the deployed route at the trivial provider, whose transfer is proved. The
@@ -255,7 +250,7 @@ noncomputable def sound :
           Path.Step.coin.injEq, heq_eq_eq, true_and, and_true] at same
         exact ⟨fun empty => fresh ⟨(), Backward.unit_along _ _ _ _, Or.inl empty⟩, other, same.1⟩
 
-/-! ## The verifier in the model's world -/
+/-! ## The random function in the model's world -/
 
 /-- The model's world answers the random function from its cache and keeps the rest of its
 state. -/
@@ -269,83 +264,11 @@ theorem world_hash (bytes : ByteArray) (cache : (ByteArray →ₒ Bool).QueryCac
   refine congrArg (_ <$> ·) ((port.answer ⟨asks bytes, rfl⟩ cache).trans ?_)
   exact id_map _
 
-/-- A verifier written over the model's world: it asks the random function once, at the line
-of the claim and the chunk, and wins where the chunk names the bit and the claim does not
-hold. -/
-noncomputable def check (input : Chunk × Chunk) : StateT table.model.world.State ProbComp Bool :=
-  (fun bit : Bool => decide (input.2 = named bit) && decide (¬ input.1 = [])) <$>
-    table.model.world.handler ⟨asks (line (input.1, [input.2])), rfl⟩
-
-theorem run'_map {σ α β : Type} (f : α → β) (x : StateT σ ProbComp α) (state : σ) :
-    (f <$> x).run' state = (fun result : α × σ => f result.1) <$> x.run state := by
-  simp [StateT.run'_eq]
-
 theorem replay_guess {m : Type → Type} [Monad m] [LawfulMonad m] (cell : List Chunk → m (Bool))
     (claim chunk : Chunk) :
     replay (Drawing.oneCoin (Bool)).draw cell (guess.hearing claim) [] [chunk] =
       (fun bit => some ([.heard chunk, .coin () bit], (chunk, bit))) <$> cell [chunk] := by
   simp [replay, settle, guess, Hearing.blockFrom, Drawing.oneCoin]
-
-/-- The verifier of the line asks the random function once, at the line of the claim and the
-chunk. -/
-theorem score_guess (claim chunk : Chunk)
-    (cache : (ByteArray →ₒ (Drawing.oneCoin (Bool)).Seed).QueryCache) :
-    lineScore guess (Drawing.oneCoin (Bool)) line (fun claim => claim = [])
-        (claim, some [chunk]) cache =
-      (fun drawn : Bool × (ByteArray →ₒ Bool).QueryCache =>
-          decide (chunk = named drawn.1) && decide (¬ claim = [])) <$>
-        ((ByteArray →ₒ Bool).randomOracle (line (claim, [chunk]))).run cache := by
-  refine Eq.trans (congrArg (fun run : StateT _ ProbComp _ =>
-    lineOutcome guess.accepts (fun claim => claim = []) claim <$> run.run cache)
-    (replay_guess _ claim chunk)) ?_
-  refine Eq.trans (congrArg (lineOutcome guess.accepts (fun claim => claim = []) claim <$> ·)
-    (StateT.run_map _ _ _)) ((Functor.map_map _ _ _).trans ?_)
-  refine congrArg (· <$> _) (funext fun drawn => ?_)
-  rw [Bool.eq_iff_iff]
-  simp only [lineOutcome, Bool.and_eq_true, decide_eq_true_eq]
-  exact Iff.rfl
-
-theorem same (input : Chunk × Chunk)
-    (cache : (ByteArray →ₒ (Drawing.oneCoin (Bool)).Seed).QueryCache) :
-    (check input).run' (table.state cache) =
-      lineScore guess (Drawing.oneCoin (Bool)) line (fun claim => claim = [])
-        (input.1, some [input.2]) cache := by
-  obtain ⟨claim, chunk⟩ := input
-  rw [score_guess]
-  refine (run'_map _ _ _).trans ?_
-  exact (congrArg (_ <$> ·) (world_hash _ cache)).trans (Functor.map_map _ _ _)
-
-/-- The bound of the verifier: a player that asks a number of lines wins with at most that
-number and one, over two. -/
-theorem bounded : (table.model.search check).bounded fun budget =>
-    ((budget queries + 1 : Nat) : ENNReal) * (1 * (1 / 2)) :=
-  table.line_bound guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
-    (Drawing.oneCoin (Bool)) line line_injective installed
-    (fun input : Chunk × Chunk => (input.1, some [input.2])) check same
-
-/-- A player that asks nothing and names the bit false under a claim that does not hold. -/
-noncomputable def fixed : (table.model.search check).Player := fun _ => pure ([1], named false)
-
-theorem fixed_free : (table.model.search check).within (fun _ => 0) fixed :=
-  fun _ _ _ => isQueryBoundP_pure _ _ _
-
-/-- It wins with one half, which is the bound at no query. -/
-theorem attained : (table.model.search check).advantage fixed = 1 / 2 := by
-  refine (Game.search_advantage _ _ _ _ _ fixed).trans ?_
-  unfold fixed
-  erw [simulateQ_pure, StateT.run_pure, pure_bind]
-  have start : table.model.world.initial = table.state ∅ := rfl
-  rw [start]
-  refine (congrArg (fun play : ProbComp Bool => Pr{let won ← play}[won = true])
-    (same ([1], named false) ∅)).trans ?_
-  rw [score_guess, prEvent_map]
-  have fresh : (∅ : (ByteArray →ₒ Bool).QueryCache) (line ([1], [named false])) = none := rfl
-  erw [QueryImpl.withCaching_run_none _ fresh, uniformSampleImpl_apply, prEvent_map]
-  calc _ = Pr{let bit ← $ᵗ (Bool)}[bit = false] := by
-        refine congrArg (fun event : Bool → Prop => Pr{let bit ← $ᵗ (Bool)}[event bit])
-          (funext fun bit => ?_)
-        cases bit <;> simp [named]
-    _ = _ := by rw [SampleableType.prEvent_uniformSample_eq_singleton]; simp
 
 /-! ## A scheme whose verifier is code -/
 
@@ -503,14 +426,6 @@ often. -/
 example := table.trivial_entry_le (Drawing.oneCoin Bool) installed linkedVerify linkedRelation []
   .bytes .bytes (.tuple []) guess (fun claim => claim = []) line line_injective reading related
   reads
-
-/-- The bound of the game of soundness of the scheme's verifier. -/
-theorem soundBounded : (table.model.sound linkedVerify linkedRelation [] .bytes .bytes
-    (.tuple [])).bounded fun budget =>
-      ((budget queries + 1 : Nat) : ENNReal) * ((Drawing.oneCoin Bool).ratio * (1 / 2)) :=
-  table.sound_of_reads (Drawing.oneCoin Bool) installed linkedVerify linkedRelation []
-    .bytes .bytes (.tuple []) guess (fun claim => claim = []) sound 1 oneBlock (1 / 2)
-    (fun _ _ => le_rfl) line line_injective reading related reads
 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
 theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ :=

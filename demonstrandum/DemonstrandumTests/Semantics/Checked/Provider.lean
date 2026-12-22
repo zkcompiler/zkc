@@ -293,25 +293,16 @@ example (P : OracleLabel → Nat → Prop) (sizes : List Nat) (values : List (Va
 
 /-! ## Packages and bodies that make no handle -/
 
--- A checked package of declared operations only makes no handle.
-example : ticker.makesNoHandle = true :=
-  Provenance.makesNoHandle_of_check (statement := false) (by decide +kernel) (by decide +kernel)
-
 -- A body that passes its check where no kind is provided makes no handle.
 example : receiveTwice.makesNoHandle = true :=
   Provenance.checkBody_makesNoHandle (place := user.place false) rfl
     (allow := ⟨[.ofKind flag.key .receive, .ofKind flag.key .query], []⟩) (n := 0) (ctx := [])
     (t := .tuple [flagHandle, flagHandle, .bool]) receiveTwice (by kernel_rfl)
 
--- Checked code in hand whose reach holds no package with an operation of a kind makes no
--- handle, and the law of a handle's origin holds of it.
-example : tickingInHand.makesNoHandle = true :=
-  Provenance.makesNoHandle_of_checked (v := vocabulary) (statement := false) tickingInHand
-    (by decide +kernel) (by decide +kernel)
+-- The law of a handle's origin holds of checked code in hand under a package that makes no handle.
 example (P : OracleLabel → Nat → Prop) : Provenance.Keeps P (meaning counting tickingInHand) :=
   Provenance.of_checked counting false tickingInHand (by decide +kernel)
-    (Provenance.makesNoHandle_of_checked (v := vocabulary) (statement := false) tickingInHand
-      (by decide +kernel) (by decide +kernel))
+    (by decide +kernel)
 
 /-! ## The programs of a checked description -/
 

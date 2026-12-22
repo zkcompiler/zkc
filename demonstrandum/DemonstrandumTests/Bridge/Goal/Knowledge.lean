@@ -1,12 +1,12 @@
 module
 
 import Demonstrandum.Bridge.World.Assembly
-import Demonstrandum.Bridge.Goal.Generic
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
+import DemonstrandumTests.Support.Generic
 
 /-!
 The game of knowledge over values of their types, at schemes of code written by hand, read by
@@ -97,7 +97,7 @@ theorem straight_within (extractor : Resolved) (budget : Budget) :
   intro algorithm member
   simp only [knowledgeGoal, Option.mem_def, Option.some.injEq] at member
   subst member
-  exact ⟨.straightLine, genericParts_straightLine, ⟨0, rfl, le_rfl⟩, 1, rfl, le_rfl⟩
+  exact ⟨.straightLine, Generic.genericParts_straightLine, ⟨0, rfl, le_rfl⟩, 1, rfl, le_rfl⟩
 
 /-- A player that asks nothing and gives a tag, a claim and the empty proof. -/
 noncomputable def claiming (stated : Bool) {Index : Type} {oracles : OracleSpec.{0, 0} Index}
@@ -241,7 +241,8 @@ theorem control_game (budget : Budget) :
       some ⟨GenericPart.straightLineKey, witnessing, .natural (.literal 0), .natural (.literal 1)⟩
       from rfl,
     knowledge_of_generated model control control_verifier rfl control_inputs
-      genericParts_straightLine rfl (by decide +kernel) budget, model.extractor_straightLine]
+      Generic.genericParts_straightLine rfl (by decide +kernel) budget,
+    Generic.extractor_straightLine model]
   rfl
 
 /-- No witness is in the relation with the claim false. -/
@@ -437,7 +438,8 @@ theorem proper_game (budget : Budget) :
       some ⟨GenericPart.straightLineKey, witnessing, .natural (.literal 0), .natural (.literal 1)⟩
       from rfl,
     knowledge_of_generated model proper proper_verifier rfl proper_inputs
-      genericParts_straightLine rfl (by decide +kernel) budget, model.extractor_straightLine]
+      Generic.genericParts_straightLine rfl (by decide +kernel) budget,
+    Generic.extractor_straightLine model]
   rfl
 
 open Classical in

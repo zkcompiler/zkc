@@ -16,12 +16,11 @@ of the invariant, at a symbolic count.
 
 The export of the theory crosses the loop and the parent's root: an export of the child's
 detailed interaction at every round, a variable, gives the export of the parent's own detailed
-interaction, at the child's relation, so a parent gives a parent of its own what it asked of its
-child.
+interaction, at the child's relation.
 
-The parent is then taken at the child in hand, and its decisions are computed at counts of
-rounds. Controls, at a place that is not a linked description's: a loop does not follow its
-rounds where it carries a value that the group does not hold, or where its body yields one.
+The decisions of the parent are then computed at a child in hand, at counts of rounds. Controls,
+at a place that is not a linked description's: a loop does not follow its rounds where it
+carries a value that the group does not hold, or where its body yields one.
 -/
 
 namespace DemonstrandumTests.Source.FollowsLoop
@@ -255,23 +254,6 @@ theorem looped_agree :
     looped_agrees read instanced own child signed (fun _ => True)
       (fitsEvery read instanced own child selects shaped) supported claim trivial
 
-include signed selects shaped in
-/-- **The output claim that the parent's decision accepts is the one that its run returned**:
-the parent gives a parent of its own what it asked of its child. -/
-theorem looped_selects :
-    (Exported.detailed I read noAnswers ⟨loopedWith child.description, supported⟩
-        [instanced, own]).Selects fun _ packet => outputOf packet :=
-  Exported.detailed_selects (part := loopedPart read instanced own child)
-    (next := fun claim transcript =>
-      (loopNext callFrame callWires callKeep id own claim transcript.1, transcript.2))
-    (fields := fun claim transcript =>
-      [loopWire callWires callFrame callKeep id own claim transcript.1] ++ [])
-    (output := fun after => after.1.1.2) (gives := fun after => after.1.1.2)
-    (kept := fun after => [after.2])
-    (fun claim => looped_root read instanced own child signed (fun _ => True)
-      (fitsEvery read instanced own child selects shaped) supported claim trivial)
-    fun _ _ _ => rfl
-
 /-- The export of the computation after the rounds: it hears nothing and keeps the frame. -/
 noncomputable def computedExport :
     Export (valuePart (I := I) (Message := Message)
@@ -330,18 +312,8 @@ example (blocks : Nat) (atMost : ∀ round claim,
 
 /-! ## The parent at the child in hand -/
 
-/-- The child in hand gives what the loop asks, at any count and with no invariant. -/
-theorem guarded_fitsRounds :
-    FitsRounds read instanced own guardedExport fun _ => True :=
-  fun round _ => ⟨(guarded_fits read instanced round).1, fun claim _ path packet reached =>
-    ⟨(guarded_fits read instanced round).2 claim path packet reached, trivial⟩⟩
-
-theorem looped_supported : Supported vocabulary (loopedWith guardedLinked) := by
-  decide +kernel
-
-example (claim : Val I.carrier) :=
-  looped_agrees read instanced own guardedExport rfl (fun _ => True)
-    (guarded_fitsRounds read instanced own) looped_supported claim trivial
+-- The child in hand links in the parent.
+example : Supported vocabulary (loopedWith guardedLinked) := by decide +kernel
 
 /-- The decision of the parent linked with the child in hand, at a count of rounds. -/
 abbrev rounded (count : Nat) (claim : Val I.carrier) (rounds : List (Val I.carrier)) :

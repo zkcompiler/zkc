@@ -71,7 +71,8 @@ example : (scheme 2 2).admitted vocabulary assembly.deployments = true ∧
     model.covers assembly.deployments (scheme 2 2) ⟨0, Nat.zero_lt_two⟩ = true := by
   decide +kernel
 -- The registry is read off the library: the statement layer's readers and the line's.
-example : assembly.deployments = lineDeployments 1 1 := rfl
+example : assembly.deployments =
+    .ofReaders [QuodLibrary.Transport.lineReader 1 1] := rfl
 
 /-! ## The scheme deployed over the line -/
 

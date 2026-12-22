@@ -163,16 +163,6 @@ end Written
 
 /-! ## Naturals -/
 
-theorem strict_parameter (naturals indices : List Nat) (position value : Nat)
-    (found : naturals[position]? = some value) :
-    strict naturals indices (.parameter position) = .ok value := by
-  simp [strict, NatExpr.eval?, found]
-
-theorem strict_index (naturals indices : List Nat) (position value : Nat)
-    (found : indices[position]? = some value) :
-    strict naturals indices (.index position) = .ok value := by
-  simp [strict, NatExpr.eval?, found]
-
 theorem strict_literal (naturals indices : List Nat) (value : Nat) :
     strict naturals indices (.literal value) = .ok value := by
   simp [strict, NatExpr.eval?]

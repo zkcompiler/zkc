@@ -25,15 +25,6 @@ theorem TypeScoped.of_scopes {source : Place} {indices : Nat} {type : Ty}
   simp only [Place.scopes, Vocabulary.forms, Bool.and_eq_true] at formed
   exact ⟨indices, formed.1.1⟩
 
-theorem sizes_scoped {source : Place} {indices : Nat} {sizes : List Size}
-    (formed : sizes.all (source.sizes indices) = true) :
-    sizes.all (·.wellScoped source.naturals indices) = true := by
-  rw [List.all_eq_true] at formed ⊢
-  intro size member
-  have here := formed size member
-  simp only [Place.sizes, Bool.and_eq_true] at here
-  exact here.1
-
 /-- Static arguments that pass the rules of a use are written in scope. -/
 theorem StaticsScoped.of_rules {source : Place} {indices : Nat} {signature : StaticSignature}
     {statics : StaticArgs}
@@ -50,7 +41,7 @@ theorem StaticsScoped.of_rules {source : Place} {indices : Nat} {signature : Sta
         entry.1.bound.admitsWritten source.vocabulary.coinType source.classes entry.2,
       .type "static family")
     (by simp [Place.staticRules])
-  refine ⟨sizes_scoped sized, fun type member => ?_⟩
+  refine ⟨Place.wellScoped_of_sizesAll sized, fun type member => ?_⟩
   obtain ⟨position, within, rfl⟩ := List.mem_iff_getElem.mp member
   have inside : position < signature.families.length := by
     have same := beq_iff_eq.mp counted
@@ -94,7 +85,7 @@ theorem call_scoped {source : Place} {allowed : Interface} {indices : Nat} {cont
   · cases passed
   · rename_i signature found
     exact ⟨(List.getElem?_eq_some_iff.mp found).1,
-      sizes_scoped (holds_of_firstRefused _ passed
+      Place.wellScoped_of_sizesAll (holds_of_firstRefused _ passed
         (sizes.all (source.sizes indices), .scope "natural") (by simp [Place.naturalRules]))⟩
 
 /-- An expression that passes its check is written in scope. -/
@@ -184,7 +175,7 @@ theorem invoke_scoped {d : Description} {indices : Nat} {context after : List Bo
   · obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, ruled, _⟩ := ok_of_bind typed
-    exact sizes_scoped (holds_of_firstRefused _ ruled
+    exact Place.wellScoped_of_sizesAll (holds_of_firstRefused _ ruled
       (naturals.all (d.place.sizes indices), .scope "natural") (by simp [Place.naturalRules]))
   · cases typed
 

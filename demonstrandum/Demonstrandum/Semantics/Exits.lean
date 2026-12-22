@@ -36,26 +36,6 @@ lemma withExits_exit_bind {α : Type} (exit : Ending)
   rw [simulateQ_query_bind]
   simp [withExits, exitControl]
 
-/-- A run with exits, in two steps: the exits are taken out over the handler that answers
-nothing, then `pass` answers the operations. -/
-theorem withExits_factor {α : Type} (program : OracleComp (base + control) α) :
-    (simulateQ (withExits pass) program).run =
-      simulateQ pass (simulateQ (withExits (QueryImpl.id' base)) program).run := by
-  induction program using OracleComp.inductionOn with
-  | pure value => simp
-  | query_bind query rest hypothesis =>
-    rcases query with operation | exit
-    · have step := withExits_operation_bind pass operation rest
-      have stepId := withExits_operation_bind (QueryImpl.id' base) operation rest
-      simp only [OracleSpec.query_def] at step stepId ⊢
-      rw [step, stepId]
-      simp [hypothesis]
-    · have step := withExits_exit_bind pass exit rest
-      have stepId := withExits_exit_bind (QueryImpl.id' base) exit rest
-      simp only [OracleSpec.query_def] at step stepId ⊢
-      rw [step, stepId]
-      simp
-
 end
 
 end Demonstrandum

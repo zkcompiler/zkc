@@ -7,7 +7,7 @@ import Demonstrandum.Semantics.Types.Instantiate
 /-!
 # What it means to supply the same static arguments
 
-An instance retains exactly the observations at the declared arities. Evaluation of a
+An instance retains only the observations at the declared arities. Evaluation of a
 well-scoped type factors through this instance. So does a call, including a failure to
 decode or a stop. No hypothesis about the author's implementation is needed.
 -/
@@ -97,33 +97,6 @@ theorem Statics.agree_declared (fits : statics.fits signature = true) :
   have size : xs.length = signature.families[i].arity := by simpa using count
   simp [DeclaredStatics.values, List.getD, raw, pos, TypeFamily.extend_eq _ _ xs size,
     Statics.declared]
-
-/-- Equality of restricted instances loses precisely the off-arity observations. -/
-theorem Statics.declared_eq_iff {first second : Statics}
-    (left : first.fits signature = true) (right : second.fits signature = true) :
-    first.declared signature left = second.declared signature right ↔
-      Statics.Agree signature first second := by
-  refine ⟨fun equal => ?_, declared_eq left right⟩
-  have one := agree_declared left
-  rw [equal] at one
-  have two := agree_declared right
-  exact ⟨one.1.trans two.1.symm, fun i arity found xs count =>
-    (one.2 i arity found xs count).trans (two.2 i arity found xs count).symm⟩
-
-theorem DeclaredStatics.fits (inputs : DeclaredStatics signature) :
-    inputs.values.fits signature = true := by
-  simp [Statics.fits, DeclaredStatics.values, inputs.count]
-
-/-- Every declared instance can be supplied by an ordinary call. -/
-theorem DeclaredStatics.declared_values (inputs : DeclaredStatics signature) :
-    inputs.values.declared signature inputs.fits = inputs := by
-  obtain ⟨naturals, count, family⟩ := inputs
-  unfold Statics.declared
-  congr 1
-  funext position xs length
-  simp only [DeclaredStatics.values]
-  erw [List.getElem_ofFn]
-  exact TypeFamily.extend_eq _ (family position) xs length
 
 theorem Statics.ground_declared (fits : statics.fits signature = true)
     {type : Ty} (closed : type.wellScoped signature.naturals

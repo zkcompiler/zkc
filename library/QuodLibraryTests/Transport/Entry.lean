@@ -1,13 +1,13 @@
 module
 
-import QuodLibrary.Transport.Entry
+import QuodLibrary.Transport.Wrapper
+import Demonstrandum.Bridge.Line.Chunks
 import QuodLibraryTests.Transport.Programs
 import Quod.Datum.Scheme
 import Quod.Datum.Check.Code
 
 /-! The root of a deployment of the wrapper: computed from what the wrapper links, with no
-identity given to it. Its public semantics is the canonical bytes of the wrapper in hand with no
-root, which are read back. Two purposes give two roots. A private edit that declares nothing,
+identity given to it. Two purposes give two roots. A private edit that declares nothing,
 here a prover with a private temporary at two types, leaves the verifier and so the root and
 every cell equal. A changed decision changes the wrapper in hand with no root, and so the
 root; so does a declaration added to the vocabulary of the decision, which no statement
@@ -43,15 +43,10 @@ example : (verifierOf [1] decision).checked (vocabulary 1 1) = true := by decide
 example : (rootOf [1] decision).data.toList =
     chunkFrames.write [[2], (unrooted decision).write, [0], [1, 1, 1, 1, 1, 0], [], [1]] := by
   decide +kernel
--- The public semantics is read back as the wrapper in hand with no root.
-example : Bytes.readWhole Resolved.read (linePublic [1] 0 1 1 hearingR (.mk decision 0 [] [] [] [])
-    0 [.bool, heardType, Core.unit] []).semantics = .ok (unrooted decision) :=
-  Resolved.read_write.readWhole _
 
 /-! ## Two purposes -/
 
-example : rootOf [1] decision ≠ rootOf [2] decision :=
-  lineRoot_purpose (by decide) 0 1 1 hearingR _ 0 _ []
+example : (rootOf [1] decision).data ≠ (rootOf [2] decision).data := by decide +kernel
 
 /-! ## A private edit -/
 
@@ -87,18 +82,7 @@ example : (schemeOf (proverAt .bool (.boolean true))).verify =
 
 /-! ## A changed decision -/
 
-/-- The number of statements of the body of a decision. -/
-def statementCount (code : Def) : Nat :=
-  match code.body with
-  | .mk statements _ => statements.length
-
-theorem decisions : Resolved.mk decision 0 [] [] [] [] ≠ .mk claimDecision 0 [] [] [] [] :=
-  fun same => absurd (congrArg statementCount (Resolved.mk.inj same).1) (by decide)
-
--- The roots differ, with no assumption on the canonical bytes of code.
-example : rootOf [1] decision ≠ rootOf [1] claimDecision :=
-  lineRoot_decision [1] 0 1 1 hearingR decisions 0 _ []
--- The same, computed by the kernel: the two roots are two byte strings.
+-- The roots differ, computed by the kernel: they are two byte strings.
 example : (rootOf [1] decision).data ≠ (rootOf [1] claimDecision).data := by decide +kernel
 
 /-! ## A declaration that no statement uses -/
@@ -110,13 +94,7 @@ example : declaring.body = decision.body := rfl
 example : declaring.signature = decision.signature := rfl
 example : declaring.check = .ok () := by decide +kernel
 
-theorem declared : Resolved.mk decision 0 [] [] [] [] ≠ .mk declaring 0 [] [] [] [] :=
-  fun same => absurd
-    (congrArg (fun code : Def => code.vocabulary.functions.length) (Resolved.mk.inj same).1)
-    (by decide)
-
 -- The linked decision carries its vocabulary, so the root changes though no statement did.
-example : rootOf [1] decision ≠ rootOf [1] declaring :=
-  lineRoot_decision [1] 0 1 1 hearingR declared 0 _ []
+example : (rootOf [1] decision).data ≠ (rootOf [1] declaring).data := by decide +kernel
 
 end QuodLibraryTests.Transport.Entry

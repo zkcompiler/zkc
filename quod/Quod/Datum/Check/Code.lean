@@ -347,9 +347,8 @@ that it was not given, so the law that checked code holds only the handles that 
 is a law of code in which no body makes one. Whether a body writes the expression is read off
 the code: a body that passes its check where it provides no kind writes none
 (`Demonstrandum.Provenance.checkBody_makesNoHandle`), so a package that provides no operation
-of a kind makes none (`Demonstrandum.Provenance.makesNoHandle_of_check`). Code in hand makes
-no handle where no body in its reach makes one (`Resolved.makesNoHandle`, below the check of
-code in hand). -/
+of a kind makes none. Code in hand makes no handle where no body in its reach makes one
+(`Resolved.makesNoHandle`, below the check of code in hand). -/
 
 /-- Whether an expression makes a handle. -/
 def Expression.makesHandle : Expression → Bool

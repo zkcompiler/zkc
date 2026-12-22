@@ -7,11 +7,11 @@ import Demonstrandum.Semantics.Checked.Description
 /-!
 # Public decisions taken from a single resolved description
 
-The selected decision stays within the query interface on *every* path.
-This gives a comparison of returned values even for arbitrary inputs.
+The selected decision stays within the query interface on *every* path, so its run leaves
+the table and the state of the services as they are, even for arbitrary inputs.
 
-For the stronger comparison use a transcript actually returned by the selected
-hearer. It supplies handles from this hearing. The earlier
+A transcript actually returned by the selected hearer supplies handles from this hearing,
+so every read of the decision on it is at a message that the table holds. The earlier
 table may be nonempty. No claim of payload authenticity is needed here.
 -/
 
@@ -83,38 +83,7 @@ theorem run_selected (st : State base) {root : ResolvedDescription} {judge : Res
   run_queries base st _ (selectedDecision_keys coin picked)
     (Effects.of_checked I false judge (ResolvedDescription.program_origin picked).2 sizes args)
 
-/-- Success certifies its own reads. No access premise is required. -/
-theorem accepts_value_iff {S : OracleLabel → Type} {Claim View : Type}
-    (live : Claim → Process I View) (check : Claim → View → Process I α)
-    (claim : Claim) (view : View) (x : α)
-    (t : Handles OracleLabel (Salted S (PayloadOf I))) (initial : base.State)
-    (allowed : ∀ k ∈ permitted, InterfaceBound.queries.admits k = true)
-    (only : Effects.Only permitted (check claim view)) :
-    (idealInteraction I S live check).accepts claim (view, t) x ↔
-      (.ok x, ⟨Sent.ofHandles t, initial⟩) ∈ support
-        ((run base (check claim view)).run ⟨Sent.ofHandles t, initial⟩) := by
-  rw [run_queries base _ _ allowed only, idealInteraction_accepts_value_iff, support_pure]
-  simp [eq_comm]
-
 end Execution
-
-/-- All observations, including the absence of a verdict. The access proof
-may concern just a prefix if more messages arrived after the hearing. -/
-theorem ReadsFrom.accepts_iff {S : OracleLabel → Type} {Claim View α : Type}
-    {sent : List (Sent I)} (base : World I keys) (initial : base.State)
-    (live : Claim → Process I View) (check : Claim → View → Process I α)
-    (claim : Claim) (view : View) (output : α)
-    (access : ReadsFrom sent (check claim view))
-    (table : Handles OracleLabel (Salted S (PayloadOf I)))
-    (included : sent.IsPrefix (Sent.ofHandles table)) :
-    (Demonstrandum.idealInteraction I S live check).accepts claim (view, table) output ↔
-      ∃ result, (result, ⟨Sent.ofHandles table, initial⟩) ∈ support
-        ((Execution.run base (check claim view)).run ⟨Sent.ofHandles table, initial⟩) ∧
-        decisionResult result = some output := by
-  rw [access.idealInteraction live check claim view table included output]
-  obtain ⟨later, appended⟩ := included
-  rw [← appended, access.run base initial later, support_pure]
-  simp
 
 /-- Every query made on the returned transcript uses a matching handle
 issued at or after the end of the prefix. This includes adaptive queries. The

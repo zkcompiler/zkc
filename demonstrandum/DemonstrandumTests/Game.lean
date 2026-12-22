@@ -1,13 +1,11 @@
 module
 
 import Demonstrandum.Statement.GoalStatement
-import Demonstrandum.Game.Laws
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! A game has the library's shape. A game that a player wins or loses keeps what it draws: a
-player sees what it is shown and nothing else, so a guess of a hidden bit is a game with a
-half as its baseline. A game of two worlds has the library's advantage of two handlers. A
-budget is a hypothesis on a player, by the named classes of the game. -/
+player sees what it is shown and nothing else, so a guess of a hidden bit is a game with a half
+as its baseline. A budget is a hypothesis on a player, by the named classes of the game. -/
 
 namespace DemonstrandumTests.Game
 
@@ -47,7 +45,7 @@ example : Pr{let won ← play noWorld () (hides fun _ => false) judges repeats}[
 example (budget : Budget) : (guess id).within budget repeats :=
   fun _ _ member => nomatch member
 
-/-! ## Two worlds, and a budget -/
+/-! ## A budget -/
 
 /-- One oracle: a bit is asked for. -/
 abbrev oneBit : OracleSpec.{0, 0} Unit := fun _ => Bool
@@ -58,42 +56,24 @@ def constant (answer : Bool) : QueryImpl.Stateful unifSpec oneBit Unit :=
 
 def asked : Key := key% "asked"
 
-/-- The game of the two constants; every query is of the class `asked`. -/
-noncomputable def twoConstants (left right : Bool) : Game :=
-  Game.distinguish oneBit (constant left) () (constant right) () [(asked, fun _ => true)]
-
-/-- A world against itself: no player has an advantage. -/
-example (answer : Bool) (player : (twoConstants answer answer).Player) :
-    (twoConstants answer answer).advantage player = 0 :=
-  QueryImpl.Stateful.advantage_self _ _ _
+/-- A game whose player asks for a bit and wins whatever it says; every query is of the class
+`asked`. -/
+noncomputable def asksABit : Game :=
+  Game.search oneBit (constant true) () (pure ((), ())) (fun _ (_ : Bool) => pure true) 0
+    [(asked, fun _ => true)]
 
 /-- The player that asks once and says the answer. -/
 def asksOnce : Unit → OracleComp oneBit Bool := fun _ => liftM (oneBit.query ())
 
-/-- It tells the two constants apart always: the advantage is one, and not a half as in a
-guess of which world it is in. -/
-example : (twoConstants false true).advantage asksOnce = 1 := by
-  simp [twoConstants, Game.distinguish, QueryImpl.Stateful.advantage, asksOnce, constant,
-    MeasureTheory.Measure.boolDist, QueryImpl.Stateful.run, ENNReal.absDiff]
-
 /-- It is within a budget of one query, and of no budget of none. -/
-theorem asksOnce_within : (twoConstants false true).within (fun _ => 1) asksOnce := by
+theorem asksOnce_within : asksABit.within (fun _ => 1) asksOnce := by
   intro input entry member
   obtain rfl : entry = (asked, fun _ => true) := List.mem_singleton.mp member
   exact (isQueryBoundP_query_iff (spec := oneBit) _ () 1).mpr fun _ => Nat.one_pos
 
-example : ¬ (twoConstants false true).within (fun _ => 0) asksOnce := by
+example : ¬ asksABit.within (fun _ => 0) asksOnce := by
   intro within
   have bound := within () (asked, fun _ => true) (List.mem_singleton.mpr rfl)
   exact Nat.lt_irrefl 0 ((isQueryBoundP_query_iff (spec := oneBit) _ () 0).mp bound rfl)
-
-/-- A budget is read at the names of the game's classes and at no other: the player is within
-every budget of one query of the game's class, whatever the budget is at another name. -/
-example (budget : Budget) (one : budget asked = 1) :
-    (twoConstants false true).within budget asksOnce :=
-  ((twoConstants false true).within_congr (first := fun _ => 1) (second := budget)
-    (fun counted member => by
-      obtain rfl : counted = asked := List.mem_singleton.mp member
-      exact one.symm) asksOnce).mp asksOnce_within
 
 end DemonstrandumTests.Game

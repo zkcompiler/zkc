@@ -83,9 +83,7 @@ import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
 import Demonstrandum.Source.Hearing
 import Demonstrandum.Source.Speaks
-import Demonstrandum.Source.Heard
 import Demonstrandum.Source.Decides
-import Demonstrandum.Source.Addresses
 import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
@@ -125,7 +123,6 @@ import Demonstrandum.Bridge.Table.Restoration
 import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Bridge.Program.Appended
 import Demonstrandum.Bridge.Line.Transport
-import Demonstrandum.Bridge.Line.Check
 import Demonstrandum.Bridge.Goal.Deployed
 import Demonstrandum.Bridge.Provider.Entry
 import Demonstrandum.Bridge.Provider.Search
@@ -134,7 +131,6 @@ import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.World.Direct
-import Demonstrandum.Bridge.Goal.Generic
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Ownership

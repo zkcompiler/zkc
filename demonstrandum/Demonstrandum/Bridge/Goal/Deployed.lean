@@ -5,7 +5,6 @@ public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Bridge.Table.OracleTable
 public import Demonstrandum.Theory.Provider.Ideal
 public import Demonstrandum.Theory.Provider.Route
-public import Demonstrandum.Theory.Provider.Tree
 
 /-!
 # From the deployed route of a provider to the statement of a goal
@@ -40,7 +39,7 @@ trivial provider (`Provider.trivialTransfer`) carries the rest. So the statement
 verifier on hashed lines (`OracleTable.goal_of_reads`) is the deployed route at the trivial
 provider, not a route beside it.
 
-SKELETON: real. The bound and the goal of a verifier on hashed lines rest on the bound of the
+SKELETON: real. The goal of a verifier on hashed lines rests on the bound of the
 transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry
 of a provider that is not trivial is stated at a table of two services in
 `Demonstrandum.Bridge.Provider.Entry`, over a hearing of wire messages, from a comparison of the
@@ -146,52 +145,6 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
 end
 
 end Deployed
-
-/-! ## The error of a goal with a provider's loss -/
-
-section Loss
-
-@[expose] public section
-
-/-- The loss of the game of the tree provider at one opening as an error of a goal, at two
-errors for the budget of that game: `hashed`, its queries of the hash, and `declared`, the roots
-it declares. It is the queries of the hash and those a check asks, times three times them and
-the roots noted, over the size of the digests. The budget of the provider's game is the
-player's carried through the routes before it, so `hashed` and `declared` are written with the
-counts of the model's classes that those routes carry there. -/
-def treeLossError (hashed declared : Error) (messages width height size : Nat) : Error :=
-  let asked : Error :=
-    .add hashed (.ratio (.literal (messages * width * (height + 1))) (.literal 1))
-  let noted : Error := .add declared (.ratio (.literal messages) (.literal 1))
-  .mul (.mul asked (.add (.mul (.ratio (.literal 3) (.literal 1)) asked) noted))
-    (.ratio (.literal 1) (.literal size))
-
-end
-
-public section
-
-/-- **The error datum states the tree provider's loss**: where two errors take the values of a
-budget of the provider's game at the hash and at the declared roots, the error of the loss at
-them is the provider's loss at that budget. So a goal's error that bounds the deployed route at
-the tree provider is written with counts of the model's classes and ratios of naturals, with no
-form of error beside them. -/
-theorem treeLoss_errorAt (Digest : Type) [Fintype Digest] [Nonempty Digest]
-    (messages width height : Nat) (naturals : List Nat) (budget : Budget)
-    (advantages : List ENNReal) {hashed declared : Error} (tree : Budget)
-    (hashes : errorAt naturals budget advantages hashed = some (tree treeHashed : ENNReal))
-    (declares : errorAt naturals budget advantages declared =
-      some (tree CommitmentPackage.declared : ENNReal)) :
-    errorAt naturals budget advantages
-        (treeLossError hashed declared messages width height (Fintype.card Digest)) =
-      some (treeLoss Digest messages width height tree) := by
-  have sized : Fintype.card Digest ≠ 0 := Fintype.card_ne_zero
-  simp [treeLossError, errorAt, hashes, declares, ratioTerms, NatExpr.eval?, sized, treeLoss,
-    Hashed.loss]
-  rw [div_eq_mul_inv]
-
-end
-
-end Loss
 
 /-! ## An interaction as one with no oracle message -/
 
@@ -698,42 +651,6 @@ theorem OracleTable.lineDeployed_error (drawing : Drawing CoinType Coin)
     Interaction.plainRoute, OracleTable.trivialEntry, Provider.trivialTransfer,
     Provider.trivialCommittedRoute, Provider.lineRoute, Line.route, Constructions.after,
     Constructions.append, Construction.andThen]
-
-/-- **The bound of the game of soundness of a verifier on hashed lines**, by its deployed route
-at the trivial provider: from the one equation of its run, the run of the verifier at what a
-player gives, from the state of a cache, accepts exactly where the verifier of the line
-accepts what was read of it. -/
-theorem OracleTable.sound_of_reads (drawing : Drawing CoinType Coin)
-    (a : OracleTable v X drawing.Seed) (installed : a.assembly.valid = true)
-    (verify relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
-    (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
-    (valid : Claim → Prop) {error : Claim → Path Message CoinType Coin → ENNReal}
-    (sound : RoundByRound interaction (fun stated (_ : Unit) => valid stated)
-      (fun _ (_ : Unit) => True) (Backward.unit Message CoinType Coin Claim) error)
-    (blocks : Nat) (atMost : ∀ stated, (interaction.hearing stated).blocksAtMost blocks)
-    (largest : ENNReal) (below : ∀ stated path, error stated path ≤ largest)
-    (write : Claim × List Message → X) (canonical : Function.Injective write)
-    (read : ElAll a.model.interpretation.carrier [.bytes, claim, proof] →
-      Claim × Option (List Message))
-    (related : ∀ submitted, valid (read submitted).1 ↔
-      ∃ witnessed : El a.model.interpretation.carrier witness,
-        relates a.model.interpretation relation naturals
-          [encode a.model.interpretation.carrier claim submitted.2.1,
-            encode a.model.interpretation.carrier witness witnessed])
-    (reads : ∀ submitted cache,
-      (accepts <$> a.model.runs verify naturals
-        (encodeAll a.model.interpretation.carrier _ submitted)).run' (a.state cache) =
-      lineAccepts interaction drawing write (read submitted) cache) :
-    (a.model.sound verify relation naturals claim proof witness).bounded fun budget =>
-      ((budget a.charge + blocks : Nat) : ENNReal) * (drawing.ratio * largest) := by
-  intro budget player held
-  show _ ≤ ((budget a.charge + blocks : Nat) : ENNReal) * (drawing.ratio * largest)
-  rw [← OracleTable.lineDeployed_error drawing a installed verify relation naturals claim proof
-    witness interaction valid sound blocks atMost largest below write canonical read related reads
-    budget]
-  exact (OracleTable.lineDeployed drawing a installed verify relation naturals claim proof witness
-    interaction valid sound blocks atMost largest below write canonical read related
-    reads).bound budget player held
 
 /-- **The statement of a goal of a verifier on hashed lines is the deployed route at the
 trivial provider.** A goal of soundness with no reduction and no constructed algorithm, of a

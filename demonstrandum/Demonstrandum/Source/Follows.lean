@@ -29,8 +29,7 @@ later steps owed only at the frames that the earlier part reaches.
 
 The steps of a whole view close (`FollowsAt.view`): the run of the group's view ends with the
 packet of the wire, the output claim and the results, and the decision of the reader's view on
-the wire gives its output exactly where the part accepts. What the run of any view returns has
-these three parts, with as many results as the view yields (`View.run_shaped`).
+the wire gives its output exactly where the part accepts.
 -/
 
 namespace Demonstrandum.Source
@@ -96,13 +95,6 @@ def FollowsAt (site : Site I Message) (first : Frame I Before) (last : Frame I A
     (hearingOfBy I site.read (Local.runs site.place group site.indices (first.live frame)))
     (part.hearing frame)
 
-/-- **Steps follow a part**: at every frame. -/
-def Follows (site : Site I Message) (first : Frame I Before) (last : Frame I After)
-    (group reader : List Local) (part : Part I Message Before Transcript After)
-    (next : Before → Transcript → After) (fields : Before → Transcript → List (Val I.carrier)) :
-    Prop :=
-  ∀ frame, FollowsAt site first last group reader part next fields frame
-
 end
 
 public section
@@ -143,12 +135,6 @@ theorem Local.decidesAll_append (bench : Bench I) (first rest : List Local) (ind
   induction first generalizing entry values with
   | nil => simp [Local.decidesAll]
   | cons step others ih => simp only [List.cons_append, Local.decidesAll, ih, bind_assoc]
-
-/-- The reader takes fields under a condition that holds exactly where another does. -/
-theorem Reads.congr {steps : List Local} {entry fields exit : List (Val I.carrier)}
-    {accepts other : Prop} (reads : Reads site steps entry fields exit accepts)
-    (same : accepts ↔ other) : Reads site steps entry fields exit other :=
-  fun before after result => (reads before after result).trans (and_congr_left' same)
 
 /-- The reader takes the fields of steps in sequence, accepting where both accept. -/
 theorem Reads.seq {first rest : List Local} {entry middle exit fields more : List (Val I.carrier)}
@@ -193,21 +179,6 @@ theorem FollowsAt.seq {first : Frame I Before} {middle : Frame I Middle} {last :
   refine (right path transcript reached).map ?_
   rintro rest further ⟨rfl, alsoTaken⟩
   exact ⟨rfl, taken.seq alsoTaken⟩
-
-/-- Steps in sequence follow the sequence of their parts, where each follows at every frame. -/
-theorem Follows.seq {first : Frame I Before} {middle : Frame I Middle} {last : Frame I After}
-    {group reader others readers : List Local}
-    {part : Part I Message Before Transcript Middle} {later : Part I Message Middle Later After}
-    {next : Before → Transcript → Middle} {after : Middle → Later → After}
-    {fields : Before → Transcript → List (Val I.carrier)}
-    {more : Middle → Later → List (Val I.carrier)}
-    (left : Follows site first middle group reader part next fields)
-    (right : Follows site middle last others readers later after more) :
-    Follows site first last (group ++ others) (reader ++ readers) (part.seq next later)
-      (fun frame transcript => after (next frame transcript.1) transcript.2)
-      (fun frame transcript =>
-        fields frame transcript.1 ++ more (next frame transcript.1) transcript.2) :=
-  fun frame => (left frame).seq fun _ transcript _ => right (next frame transcript)
 
 /-! ## A whole view -/
 
@@ -262,40 +233,6 @@ theorem FollowsAt.view {first : Frame I Before} {last : Frame I After} {group re
     exact ⟨accepted, last.symm⟩
   · rintro ⟨accepted, rfl⟩
     exact ⟨_, (read _).mpr ⟨accepted, rfl⟩, by simp [givesAt, inScope, orEnd]⟩
-
-/-- **What the run of a view returns has three parts**: the fields of its wire, its output claim
-and its results, which are as many as the view yields after the output claim. -/
-theorem View.run_shaped (place : LocalPlace I) (read : Reader I Message) (view : View)
-    (inputs : List (Val I.carrier)) (path : Path Message (CoinTypeOf v) (CoinOf I))
-    (packet : Val I.carrier)
-    (reached : (hearingOfBy I read (view.run place inputs)).advance path = some (.done packet)) :
-    ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧
-      kept.length + 1 = view.body.results.length := by
-  have shaped : Hearing.InStep (fun returned (_ : Val I.carrier) =>
-      ∃ fields given kept, returned = .tuple [fields, given, .tuple kept] ∧
-        kept.length + 1 = view.body.results.length)
-      (hearingOfBy I read (view.run place inputs))
-      (hearingOfBy I read (view.run place inputs)) := by
-    simp only [View.run, hearingOfBy_bind]
-    refine (Hearing.InStep.refl _).bind ?_
-    rintro last _ rfl
-    cases results : view.body.results with
-    | nil => simpa using Hearing.InStep.reject
-    | cons claim rest =>
-      cases kept : valuesAt last.1 rest with
-      | none => simpa [kept, inScope, orEnd, bind, Except.bind] using Hearing.InStep.reject
-      | some values =>
-        cases output : last.1[claim]? with
-        | none =>
-          simpa [kept, output, inScope, orEnd, bind, Except.bind] using Hearing.InStep.reject
-        | some given =>
-          simp only [kept, output, inScope, orEnd, bind, Except.bind, pure, Except.pure]
-          exact Hearing.InStep.done ⟨_, _, _, rfl, by
-            simp [valuesAt_length _ _ _ kept]⟩
-  obtain ⟨returned, same, found⟩ := shaped.endAt path reached
-  rw [reached] at same
-  cases same
-  exact found
 
 end
 

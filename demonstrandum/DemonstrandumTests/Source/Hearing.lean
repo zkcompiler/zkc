@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Source.Heard
+import Demonstrandum.Source.Ties
 import Demonstrandum.Bridge.Line.Transport
 import Quod.Description.Demand
 import DemonstrandumTests.Support.Sources
@@ -171,12 +171,10 @@ example : selected (carrier := I.carrier) .variant (some (.inject 1 (.nat 4))) 2
     some (1, [.nat 4]) := rfl
 example : selected (carrier := I.carrier) .boolean (some (.nat 0)) 2 [] = none := rfl
 
--- The naturals of a linked description and the type of its claim.
+-- The naturals of a linked description.
 example : naturalsOf (alone rounds) = 1 := rfl
 example : naturalsOf (.mk rounds 2 [] [] [] [] []) = 3 := rfl
 example : naturalsOf challengeLinked = 0 := rfl
-example : claimType (alone onClaim) [] = .bool := rfl
-example : claimType challengeLinked [] = .tuple [] := rfl
 
 /-! ### What the hearing reaches -/
 
@@ -354,47 +352,6 @@ example : (heard overLoopLinked [2] (.tuple [])).advance [said (.sequence #[.boo
 example : (heard countedCallerLinked [] (.tuple [])).advance [bit true, bit false] =
     some (.done (.tuple [.tuple [.sequence #[.tuple [.bool true], .tuple [.bool false]]]])) := by
   kernel_rfl
-
-/-! ## The values heard and the labels served
-
-A view whose steps stand in a line has a bound on the values that it hears, and the hearing
-hears at most that many; a loop, a branch and a call have no bound here. Heard at names, every
-hearing serves only the labels that the vocabulary admits. -/
-
--- The one challenge hears two bits, and its hearing no more.
-theorem challenge_bound :
-    heardBound challengeLinked challengeLinked.source.signature.verifiers = some 2 := by
-  decide +kernel
-example (claim : Val I.carrier) :
-    (publicHearing I (decode I.carrier) challengeLinked [] claim).heardAtMost 2 :=
-  publicHearing_heardAtMost (decode I.carrier) challengeLinked [] claim 2 challenge_bound
-
--- The bound is the least: after a first bit and the coin the hearing hears a second bit.
-unseal publicHearing groupHearing in
-example : ¬ (publicHearing I (decode I.carrier) challengeLinked [] (.tuple [])).heardAtMost 1 :=
-  fun bounded => bounded (.bool true) false
-
--- A step of the verifier's own that computes hears nothing; a computation that stops ends the
--- hearing, and the bound counts the steps all the same.
-example : heardBound (alone ownStep) [1] = some 1 := by decide +kernel
-example : heardBound (alone stopping) [1] = some 1 := by decide +kernel
-
--- No bound is known at a loop, a branch or a call, nor of a group that says a value.
-example : heardBound (alone rounds) [1] = none := by decide +kernel
-example : heardBound (alone branches) [1] = none := by decide +kernel
-example : heardBound callerLinked [1] = none := by decide +kernel
-example : heardBound challengeLinked [0] = none := by decide +kernel
-
--- A description with no view of the group hears nothing.
-example : heardBound (alone (coinOf 1 (.bounded (.parameter 0)))) [1] = some 0 := by
-  decide +kernel
-
--- The hearing of a description with a loop and a call, heard at names, serves only the labels
--- that the vocabulary admits, here none.
-example (claim : Val I.carrier) :
-    ((publicHearing I (decode I.carrier) countedCallerLinked [] claim).reading
-      (heardValue I)).ServesOnly fun label => label.admitted vocabulary = true :=
-  publicHearing_servesOnly (I := I) countedCallerLinked [] claim
 
 /-! ## The demand of coins
 

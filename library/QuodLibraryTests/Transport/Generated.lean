@@ -1,6 +1,8 @@
 module
 
+import Demonstrandum.Semantics.Checked.HandleValues
 import QuodLibraryTests.Transport.Table
+import QuodLibraryTests.Transport.Programs
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Complete
 import DemonstrandumTests.Support.KernelRfl
@@ -43,6 +45,7 @@ namespace QuodLibraryTests.Transport.Generated
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Table
+open QuodLibraryTests.Transport.Programs (lineDeployments)
 open DemonstrandumTests (silentStage)
 
 /-! ## The silent protocol
@@ -754,7 +757,12 @@ theorem guess_readable (stated : El L.carrier .bool) :
   simp only [Path.messages, List.mem_singleton] at inside
   subst inside
   rw [← Provenance.reencode _ _ _ reads]
-  exact readsBack_bool 0 guess
+  intro type _ _ decoded
+  cases type with
+  | bool =>
+    cases decoded
+    cases guess <;> rfl
+  | _ => cases decoded
 
 /-- The speaking group's program, against a chooser of coins, says the prover's bit and hears the
 coin that the chooser gives after it. -/

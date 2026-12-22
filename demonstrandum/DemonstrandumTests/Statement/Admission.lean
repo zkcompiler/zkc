@@ -2,13 +2,13 @@ module
 
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.Goal.Generic
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
+import DemonstrandumTests.Support.Generic
 
 /-!
 The checks of admission and coverage at concrete checked schemes of code written by hand. The
@@ -595,8 +595,8 @@ example (budget : Budget) :
           install.model.call (yes [.bytes, .bool, .bool]) [] install.model.universalFace.oracles
             values) := by
   rw [knowledge_of_generated install.model proper (verify := deciding) (by decide +kernel) rfl
-    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) genericParts_straightLine rfl
-    (by decide +kernel) budget, install.model.extractor_straightLine]
+    (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) Generic.genericParts_straightLine rfl
+    (by decide +kernel) budget, Generic.extractor_straightLine install.model]
   rfl
 example : (knowledge (vocabulary := vocabulary)).prepare properAt proper none = none := by
   decide +kernel
@@ -716,9 +716,10 @@ theorem reduced_holds : GoalStatement properAt withProblem reduced ⟨0, Nat.zer
   · exact soundness_of_generated withProblem reduced (verify := deciding) (by decide +kernel) rfl
       (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget
   · obtain ⟨⟨solvedProblem, solvedPlayer⟩, solving, rfl⟩ :=
-      withProblem.solve_identity [] played budget player reducedGoal.reductions[0] rfl rfl rfl
+      Generic.solve_identity withProblem [] played budget player reducedGoal.reductions[0]
+        rfl rfl rfl
     refine ⟨[⟨problem, solvedPlayer⟩], mapM_singleton _ _ _ solving, ?_, ?_⟩
-    · refine .cons ⟨Constructed.within_identity [] budget _ rfl ⟨1, rfl, le_rfl⟩ ⟨0, rfl⟩,
+    · refine .cons ⟨Generic.within_identity [] budget _ rfl ⟨1, rfl, le_rfl⟩ ⟨0, rfl⟩,
         fun _ => 0, rfl, fun _ entry member => nomatch member⟩ .nil
     · refine ⟨1, rfl, ?_⟩
       refine (Game.search_advantage _ _ _ _ _ player).trans_le ?_

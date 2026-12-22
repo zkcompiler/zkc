@@ -20,10 +20,7 @@ wrapper in hand with no root in it (`Quod.Datum.Resolved.write`), the profile of
 the sizes (the frames of the width and the capacity of the seed and of the number of naturals),
 no setup, and the purpose (`lineRoot`). A frame is the canonical bytes of a sequence of bytes,
 its length and then its bytes (`Quod.Datum.Bytes.writeBytes`). The root is built before it is
-embedded, so it is no digest of a verifier that holds it. That it is the root of a public
-specification in the sense of the theory (`Demonstrandum.Public.root`), and so tells two
-purposes and two decisions apart, is proved where the bridges are read
-(`QuodLibrary.Transport.Entry`).
+embedded, so it is no digest of a verifier that holds it.
 
 **The reader.** The reader of the line's unit at a width and a capacity of the seed
 (`lineReader`) reads a deployment over the line at those sizes with no provider
@@ -130,11 +127,6 @@ def lineReader (width capacity : Nat) : DeploymentReader where
       else none
     | _ => none
   decodes := fun _ type => coinReduces width type
-
-/-- The registry of deployments of an assembly whose units supply the reader of the line at a
-width and a capacity, and no other: the statement layer's readers and the line's. -/
-def lineDeployments (width capacity : Nat) : Deployments :=
-  .ofReaders [lineReader width capacity]
 
 end
 

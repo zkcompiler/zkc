@@ -126,23 +126,6 @@ theorem run_table_bind (inside : within (storeKeys vocabulary) op = true)
   simp only [handle, inside, ite_true, ExceptT.run_mk, StateT.run_mk, pure_bind]
   cases step op state.sent <;> rfl
 
-theorem run_send {key : Key} (send : op.declaration.key = .ofKind key .send)
-    (payload : PayloadOf I (op.label key))
-    (args : encodeAll I.carrier _ op.arguments = [encode I.carrier _ payload])
-    (rest : El I.carrier op.reply → Process I α) (state : State services) :
-    ∃ answer : El I.carrier op.reply,
-      encode I.carrier _ answer = .handle key op.naturals op.types state.sent.length ∧
-      (run services (perform op >>= rest)).run state =
-        (run services (rest answer)).run ⟨state.sent ++ [⟨op.label key, payload⟩], state.services⟩ := by
-  obtain ⟨kind, found, _⟩ := op.declared_kind send
-  have inside : within (storeKeys vocabulary) op = true := by
-    have same : kind.key = key := by simpa using List.find?_some found
-    rw [within, send, List.contains_iff_mem]
-    exact List.mem_flatMap.mpr ⟨kind, List.mem_of_find?_eq_some found, by simp [same]⟩
-  obtain ⟨answer, encoded, next⟩ := step_send send state.sent payload args
-  refine ⟨answer, encoded, ?_⟩
-  rw [run_table_bind services inside, next]
-
 theorem run_read (asked : op.query? = some request) {payload : PayloadOf I request.1}
     (held : sent[request.2.1]? = some ⟨request.1, payload⟩)
     (rest : El I.carrier op.reply → Process I α) (state : services.State) :
@@ -150,15 +133,6 @@ theorem run_read (asked : op.query? = some request) {payload : PayloadOf I reque
       (run services (rest (op.storedReply asked payload))).run ⟨sent, state⟩ := by
   rw [run_table_bind services (Operation.within_store asked)]
   simp only [step_read asked held]
-
-theorem run_missing (asked : op.query? = some request)
-    (missing : ¬ ∃ payload : PayloadOf I request.1,
-      sent[request.2.1]? = some ⟨request.1, payload⟩)
-    (rest : El I.carrier op.reply → Process I α) (state : services.State) :
-    (run services (perform op >>= rest)).run ⟨sent, state⟩ =
-      pure (.error .fault, (⟨sent, state⟩ : State services)) := by
-  rw [run_table_bind services (Operation.within_store asked)]
-  simp only [step_missing asked missing]
 
 end Execution
 
