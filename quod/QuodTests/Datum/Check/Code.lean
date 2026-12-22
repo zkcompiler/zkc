@@ -291,7 +291,7 @@ example : (over [.bounded (.literal 3)] .bool [.branch .bool .natural 0 [yes, ye
     .ok () := rfl
 example : (over [.nat] .bool [.branch .bool .natural 0 []]).check = .error (.type "branch") := rfl
 -- A branch on a variant has an arm for each case, and each arm its case's payload in scope.
-def same : Body := .mk [.compute .bool (.function key% "group.eq" noStatics [0, 0])] 0
+def same : Body := .mk [.compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [0, 0])] 0
 example : (over [.variant [group, field]] .bool [.branch .bool .variant 0 [same, yes]]).check =
     .ok () := rfl
 example : (over [.variant [group, field]] .bool [.branch .bool .variant 0 [same]]).check =

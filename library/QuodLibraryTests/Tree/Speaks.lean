@@ -353,8 +353,7 @@ example : endsAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 2 = true 
 /-! ## The law's chooser against the code's coins -/
 
 /-- The seed of the line's hash at a cell under the fixed functions at an offset: the one slot's
-byte is the byte of the cell at the offset (`cellByte`), which tells apart two cells whose bytes
-have the same sum in another order. -/
+byte is the byte of the cell at the offset (`cellByte`), the same at every root. -/
 def fixedSeed (offset : Nat) (cell : ByteArray) : QuodLibrary.Transport.Seed 1 1 :=
   fun _ _ => ⟨cellByte offset cell.data.toList, Nat.mod_lt _ (by decide)⟩
 
@@ -373,9 +372,9 @@ noncomputable def lawCoin (offset : Nat) : Nat :=
     [.heard (.oracle vectorLabel (digestOf 139))] positionCoin : Fin 3).val
 
 -- **The law's chooser draws the code's coins**: at the offsets 0, 1 and 2 the code's
--- proofs open the positions 1, 2 and 0, and the chooser on the compiled path, a commitment's
+-- proofs open the positions 0, 1 and 2, and the chooser on the compiled path, a commitment's
 -- chunk being the format of its digest, gives the same.
-example : lawCoin 0 = 1 ∧ lawCoin 1 = 2 ∧ lawCoin 2 = 0 := by decide +kernel
+example : lawCoin 0 = 0 ∧ lawCoin 1 = 1 ∧ lawCoin 2 = 2 := by decide +kernel
 
 -- The honest stage's program gives the transcript of the hearing at the other two coins too.
 example : givesAt (hearerAt 3) (decisionAt 3 2) (speakerAt 3) [5, 9, 4] 0 = true ∧

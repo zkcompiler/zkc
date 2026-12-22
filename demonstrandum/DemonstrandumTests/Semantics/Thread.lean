@@ -16,7 +16,9 @@ interpretation of the vocabulary over any field and any group, is the process th
 would write by hand over the same operations; and the run of the two programs is the one
 process of both roles, in which the verifier has heard what the prover said. Nothing here is
 proved by reasoning about the protocol: each equation is computed, by the elaborator's
-reflexivity for a meaning and by the kernel's for the run. -/
+reflexivity for a meaning and by the kernel's for the run. Whether the check holds is computed
+by no one at any field and group, so what a decision gives is computed from the check's answer,
+and the check's equation, or its negation, is a hypothesis. -/
 
 namespace DemonstrandumTests.Semantics.Thread
 
@@ -34,7 +36,6 @@ structure Setting where
   mul : F → F → F
   power : G → F → G
   product : G → G → G
-  same : G → G → Bool
   fieldEqual : DecidableEq F
   groupEqual : DecidableEq G
 
@@ -67,9 +68,7 @@ def interpretation (S : Setting) : Interpretation vocabulary where
       · exact ⟨S.generator⟩
       · exact ⟨()⟩
   functions :=
-    ((.total fun _ (left, right, ()) => S.same left right :
-        FunctionMeaning (carrier S.F S.G) (function key% "group.eq" [group, group] .bool)),
-     (.total fun _ (left, right, ()) => S.add left right :
+    ((.total fun _ (left, right, ()) => S.add left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.add" [field, field] field)),
      (.total fun _ (left, right, ()) => S.mul left right :
         FunctionMeaning (carrier S.F S.G) (function key% "field.mul" [field, field] field)),
@@ -171,8 +170,8 @@ example (claim : S.G) (witness : S.F) :
 example (claim commitment : S.G) (coin response : S.F) :
     meaning I linkedCheck []
         [ofGroup S claim, ofGroup S commitment, ofField S coin, ofField S response] =
-      pure (.bool (S.same (S.power S.generator response)
-        (S.product commitment (S.power claim coin)))) := rfl
+      pure (.bool (@decide (S.power S.generator response =
+        S.product commitment (S.power claim coin)) (S.groupEqual _ _))) := rfl
 
 /-- The meaning of the decision that projection gives, of the claim and a transcript. -/
 def decisionOf (claim commitment : S.G) (coin response : S.F) :
@@ -180,15 +179,50 @@ def decisionOf (claim commitment : S.G) (coin response : S.F) :
   (decision schnorr).map fun code => meaning I (linked code) []
     [ofGroup S claim, .tuple [ofGroup S commitment, ofField S coin, ofField S response]]
 
--- The decision is the check on what the transcript holds: where the check is true the
--- decision ends with no value to give, and where it is false with a rejection.
-example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    decisionOf { S with same := fun _ _ => true } claim commitment coin response =
-      .ok (pure (.tuple [])) := by kernel_rfl
+/-- A check in hand that gives one Boolean, whatever it is given. -/
+def answering (told : Bool) : Resolved :=
+  .mk { check with body := .mk [.compute .bool (.boolean told)] 0 } 0 [] [] [] []
 
-example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    (decisionOf { S with same := fun _ _ => false } claim commitment coin response).map exitAt =
-      .ok (some .reject) := by kernel_rfl
+/-- Whether the check holds of the claim and what a transcript holds: `g ^ z = a * h ^ c`, by the
+setting's equality of group elements. -/
+def holdsAt (claim commitment : S.G) (coin response : S.F) : Bool :=
+  @decide (S.power S.generator response = S.product commitment (S.power claim coin))
+    (S.groupEqual _ _)
+
+variable {S} in
+theorem holdsAt_true {claim commitment : S.G} {coin response : S.F}
+    (holds : S.power S.generator response = S.product commitment (S.power claim coin)) :
+    holdsAt S claim commitment coin response = true :=
+  @decide_eq_true _ (S.groupEqual _ _) holds
+
+variable {S} in
+theorem holdsAt_false {claim commitment : S.G} {coin response : S.F}
+    (fails : S.power S.generator response ≠ S.product commitment (S.power claim coin)) :
+    holdsAt S claim commitment coin response = false :=
+  @decide_eq_false _ (S.groupEqual _ _) fails
+
+/-- The decision is one of what the check gives on what the transcript holds. -/
+theorem decisionOf_answering (claim commitment : S.G) (coin response : S.F) :
+    decisionOf S claim commitment coin response =
+      (decision schnorr).map fun code =>
+        meaning I (.mk code 0 [] [] [(answering (holdsAt S claim commitment coin response), [])] [])
+          [] [ofGroup S claim,
+            .tuple [ofGroup S commitment, ofField S coin, ofField S response]] := by
+  kernel_rfl
+
+-- Where the check is true the decision ends with no value to give, and where it is false with a
+-- rejection.
+example (claim commitment : S.G) (coin response : S.F)
+    (holds : S.power S.generator response = S.product commitment (S.power claim coin)) :
+    decisionOf S claim commitment coin response = .ok (pure (.tuple [])) := by
+  rw [decisionOf_answering, holdsAt_true holds]
+  kernel_rfl
+
+example (claim commitment : S.G) (coin response : S.F)
+    (fails : S.power S.generator response ≠ S.product commitment (S.power claim coin)) :
+    (decisionOf S claim commitment coin response).map exitAt = .ok (some .reject) := by
+  rw [decisionOf_answering, holdsAt_false fails]
+  kernel_rfl
 
 /-! ## The protocol as the theory's subject
 
@@ -230,19 +264,35 @@ example (claim commitment : S.G) (coin response : S.F) :
       some (.done (.tuple [ofGroup S commitment, ofField S coin, ofField S response])) := by
   kernel_rfl
 
+/-- The interaction with a check that gives one Boolean. -/
+def protocolAnswering (told : Bool) :=
+  interactionOf I start (meaning I linkedHearer)
+    (meaning I (.mk schnorrDecision 0 [] [] [(answering told, [])] [])) []
+
+/-- The interaction's decision is one of what the check gives on what the transcript holds. -/
+theorem protocol_answering (claim commitment : S.G) (coin response : S.F) :
+    ((protocol S).decision claim
+        (.tuple [ofGroup S commitment, ofField S coin, ofField S response])).run =
+      ((protocolAnswering S (holdsAt S claim commitment coin response)).decision claim
+        (.tuple [ofGroup S commitment, ofField S coin, ofField S response])).run := by
+  kernel_rfl
+
 -- The decision of that transcript asks nothing. Where the check is true its output is the
 -- empty output claim; where it is false it fails.
-example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    ((protocol { S with same := fun _ _ => true }).decision claim
-      (.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
-        .primitive key% "field" response])).run =
-      pure (some (.tuple [])) := by kernel_rfl
+example (claim commitment : S.G) (coin response : S.F)
+    (holds : S.power S.generator response = S.product commitment (S.power claim coin)) :
+    ((protocol S).decision claim
+      (.tuple [ofGroup S commitment, ofField S coin, ofField S response])).run =
+      pure (some (.tuple [])) := by
+  rw [protocol_answering, holdsAt_true holds]
+  kernel_rfl
 
-example (S : Setting) (claim commitment : S.G) (coin response : S.F) :
-    ((protocol { S with same := fun _ _ => false }).decision claim
-      (.tuple [.primitive key% "group" commitment, .primitive key% "field" coin,
-        .primitive key% "field" response])).run =
-      pure none := by kernel_rfl
+example (claim commitment : S.G) (coin response : S.F)
+    (fails : S.power S.generator response ≠ S.product commitment (S.power claim coin)) :
+    ((protocol S).decision claim
+      (.tuple [ofGroup S commitment, ofField S coin, ofField S response])).run = pure none := by
+  rw [protocol_answering, holdsAt_false fails]
+  kernel_rfl
 
 /-! ## A verifier that stops
 
@@ -364,7 +414,7 @@ example : (sampling S).draw fieldTy rfl = ($ᵗ S.F : ProbComp S.F) := by kernel
 
 /-- A setting of bits, where every draw computes: the field and the group are the Booleans. -/
 def bits : Setting :=
-  ⟨Bool, Bool, false, true, xor, and, and, xor, (· == ·), inferInstance, inferInstance⟩
+  ⟨Bool, Bool, false, true, xor, and, and, xor, inferInstance, inferInstance⟩
 
 instance : SampleableType bits.F := inferInstanceAs (SampleableType Bool)
 

@@ -7,6 +7,7 @@ public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
 public import DemonstrandumTests.Support.Unwritten
+public import QuodLibraryTests.Support.Line
 public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Theory.Provider.Tree
 
@@ -25,8 +26,9 @@ the speaking group takes no witness.
 
 The stage is at a kind of three: the tree has depth two, its fourth leaf repeats the third item,
 and the decision asks the position drawn twice. A run with no probability: a handler answers the
-line's hash and the tree's hashes by fixed functions (those of `QuodLibraryTests.Transport.Run`
-and `QuodLibraryTests.Tree.Run`), and an exit ends the run. The prover, at the verifier's root,
+line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do not
+depend on the root of the verifier's code, and the tree's hashes by the fixed functions of
+`QuodLibraryTests.Tree.Run`, and an exit ends the run. The prover, at the verifier's root,
 gives a proof: the frame of the root of the vector's tree, then the frames of the two openings
 that the verifier hears, both at the position asked. The verifier in hand accepts that proof.
 The controls: a proof that opens another leaf, with its path, in place of the position asked is
@@ -192,17 +194,6 @@ def oneByte (byte : Nat) : Val J.carrier := .sequence #[.nat byte]
 def byteSum (offset : Nat) (bytes : List UInt8) : Nat :=
   (bytes.foldl (fun sum byte => sum + byte.toNat) offset) % 256
 
-/-- The byte of a cell of the line at an offset, below 256: the cell's bytes mixed in order, each
-step 31 times what came before and the byte, so that two cells whose bytes have the same sum in
-another order have other bytes, and then the offset added. -/
-def cellByte (offset : Nat) (bytes : List UInt8) : Nat :=
-  (bytes.foldl (fun mixed byte => (31 * mixed + byte.toNat) % 256) 0 + offset) % 256
-
--- Two cells whose bytes have the same sum in another order: the sum does not tell them apart,
--- the cell's byte does.
-example : byteSum 0 [1, 2] = byteSum 0 [2, 1] ∧ cellByte 0 [1, 2] ≠ cellByte 0 [2, 1] := by
-  decide
-
 /-- The fixed functions at an operation, the reply in the universal form: the line's hash at a
 line, of a number of slots of one byte, is the seed whose slot at each place has the byte of the
 cell at the offset and the place (`cellByte`); the hash of a leaf is one more than the sum
@@ -296,19 +287,19 @@ def proofsAt (offsets : List Nat) : List (Option (List UInt8)) :=
       proofOf library.interpretation (some prover) offset [5, 9, 4]
   | none => []
 
-/-- The verdicts of the verifier in hand on proofs, at the offset 1. -/
+/-- The verdicts of the verifier in hand on proofs, at the offset 2. -/
 def verdictsAt (proofs : List (List UInt8)) : List (Option Bool) :=
   match verifyAt 3 2 with
-  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 1)
+  | some verifier => proofs.map (verdictOn library.interpretation (some verifier) 2)
   | none => []
 
--- The proof at the offset 1: the frame of the root's digest, 139, written in two bytes, which is
+-- The proof at the offset 2: the frame of the root's digest, 139, written in two bytes, which is
 -- the node of 35, the node of the leaves' digests 6 and 10 of 5 and 9, and 27, the node of the
 -- leaf's digest 5 of 4 and of its repeat; then the frames of the two openings, each the
 -- position, the leaf and the digests of its path from the leaf up. The coin is the position 2,
--- which the decision asks twice, so both openings are at it. At the offset 2 the slot's byte
+-- which the decision asks twice, so both openings are at it. At the offset 0 the slot's byte
 -- reduces to the position 0, and the proof opens that leaf, 5, with its path: no byte misses.
-example : proofsAt [1, 2] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
+example : proofsAt [2, 0] = [some [2, 139, 1, 4, 2, 4, 5, 35, 4, 2, 4, 5, 35],
     some [2, 139, 1, 4, 0, 5, 10, 27, 4, 0, 5, 10, 27]] := by
   decide +kernel
 

@@ -36,50 +36,13 @@ import QuodSchemes.OpenedEntry.Prover
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
 
-Equal ratio rests on no hole, and neither does the repeated round: its goal of soundness, at
-its statement at the scheme's assembly (`sound_holds`), and its goal of completeness
-(`complete_holds`) are proved from the description. That the live program of a group means the
-run of the group (`ResolvedDescription.program_run`), over which the hearer that the compiler
-gives hears as the description does (`hearing_code`), that the decision that projection gives is
-the decision fold of the description (`decision_code`), the line's draw of slots within a ratio
-and the bias of a slot, which the statement of soundness takes as the goal's hypothesis, are
-proved. So is what the goals read: that the program of the speaking group passes the hearer and
-the decision with no error (`speaker_passes`), the meaning of the speaking group's program
-(`speaker_meaning`), the bound of the blocks of the hearer (`atMost`), the values that it hears
-(`readable`), the coins that it draws (`hearer_permits`, `permitted`), that the decision
-performs nothing (`decision_only`), the record of soundness of a
-round and the export of the protocol, composed round by round, the protocol's hearing and
-decision as its rounds in turn, the installation of the assembly, the admission at every count
-and top value that a slot holds, and the coverage at every count and top value.
-
-The goal of soundness of the opened entry, at its statement at the scheme's assembly
-(`sound_holds`), rests on no hole: the law of the provider's code at the verifier that the
-tree's reader gives (`treeCodeLaw`) is proved, for every commitment
-(`QuodLibrary.Provider.providerCodeLaw`); the bound of the tree provider's game
-(`Provider.tree_bounded`), which the deployed route of the tree provider reads, is proved; that
-the line's slots draw each block within a ratio (`slotsWithin`) rests on none. The record of the
-ideal interaction and its route (`idealSound`, `evidence`), the decision's acceptance at the
-ideal interaction (`ideal_accepts_iff`), the ideal hearing, the kinds of the hearer and its
-bounds rest on none. Neither do the record of knowledge at the ideal interaction and its bound
-(`idealKnows`, `knows_bounded`), the bound at the scheme's table (`knows_at_table`), that the
-ideal interaction accepts a related claim at a payload that answers each entry of the witness
-(`ideal_accepts_related`), and the decision's output there (`ideal_outputs_iff`). The
-meaning of the relation and its witnesses, the installation of the tree unit, the decision as
-one query, the installation of the assembly, the admission and the coverage rest on none.
-
-The goal of completeness of the opened entry, at its statement at the scheme's assembly
-(`complete_holds`), rests on the law of the provider's prover (`providerProverLaw`) and the law of
-`keep` in the tree's share of the prover (`treeKeep_law`), from which the law of acceptance of
-the prover's code at the prover and the verifier that the tree's reader gives (`treeProverLaw`)
-follows, and on no other hole. The law at the scheme (`proverLaw`) rests on those two alone. That
-the speaking group's program at the wire at names passes the hearing at leaf payloads with no error,
-giving first the transcript's view at an end from which the tree provider compiles
-(`speaker_passes`), what an end compiles (`end_compiles`) and its queries (`asked`), the closed
-hearing at leaf payloads (`leaf_hearing`), the coins that the hearing draws (`permits`) and that
-the line's slots permit them (`permitted`) rest on none. The speaking group's program at the wire
-at names written out (`speaker_wire`, with `speaker_meaning`), the program that projection gives
-written out, the leaves of a witness, the generated prover, the error and the coverage of the
-goal rest on none. -/
+The command below reports every declaration of the schemes that rests on an open one, so what
+it does not report rests on none. Which declarations are open, and what each owes, is said in
+`docs/holes.md`. The two goals of equal ratio, the goals of soundness and completeness of the
+repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
+the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
+of completeness of the opened entry (`complete_holds`) is, through the law of the prover's code at
+the scheme (`proverLaw`). -/
 
 /--
 info: [QuodSchemes.OpenedEntry.Prover.completeHolds,

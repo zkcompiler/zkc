@@ -49,9 +49,7 @@ def naturals : Interpretation vocabulary where
       · exact ⟨(0 : Nat)⟩
       · exact ⟨()⟩
   functions :=
-    ((.total fun _ ((left : Nat), (right : Nat), ()) => left == right :
-        FunctionMeaning carrier (function key% "group.eq" [group, group] .bool)),
-     (.total fun _ ((left : Nat), (right : Nat), ()) => left + right :
+    ((.total fun _ ((left : Nat), (right : Nat), ()) => left + right :
         FunctionMeaning carrier (function key% "field.add" [field, field] field)),
      (.total fun _ ((left : Nat), (right : Nat), ()) => left * right :
         FunctionMeaning carrier (function key% "field.mul" [field, field] field)),

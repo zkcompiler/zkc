@@ -27,8 +27,9 @@ with no assumption on any field.
 
 SKELETON: real for fields that are bytes. The public semantics of a deployment is the
 canonical bytes of the code that its verifier links (`Quod.Datum.Resolved.write`), computed
-where the verifier is built. Owed and not stated: the canonical bytes of a profile, sizes and
-a setup from their data.
+where the verifier is built; the line's unit writes the profile and the sizes there from their
+naturals (`QuodLibrary.Transport.lineFields`). Owed and not stated: the canonical bytes of a
+setup from its data.
 -/
 
 namespace Demonstrandum

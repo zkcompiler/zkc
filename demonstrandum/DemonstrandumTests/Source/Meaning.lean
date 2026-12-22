@@ -5,22 +5,26 @@ meta import DemonstrandumTests.Support.Sources
 meta import DemonstrandumTests.Support.Walk
 
 /-!
-The live code of a group against the meaning of the group's local description, by a walk of
-the two processes side by side, which is the proved statement
-(`Quod.Datum.ResolvedDescription.program_run`) at these
-instances: every group of the roles of each description, one out of order and one that names a
-role twice, at values of the declared types and of others, and at naturals and values that are
-one too few and one too many. The descriptions are those of the tests of the source and some
-more: a message in private and a branch among two roles, a branch in a loop, a loop in a loop,
-a call in a loop, in an arm and of a description that calls another, a call whose players are
-not the caller's roles in order, an operation of a role's own, and an oracle message; and,
-since a list in the wrong order is the mistake to expect, a loop that carries two values of two
-types and a branch that yields two, each read afterwards, and a call of a child whose roles
-have witnesses and results of two types, which the caller's roles end with. A linked
-description whose code is not checked is outside the statement: a control has one filler too
-many, and its code calls the filler where the meaning calls the child. The addresses of the
-roles are told apart from the naturals: a role that sends in private runs otherwise at other
-addresses, and a verifier that only hears alike.
+The live code of a group against the meaning of the group's local description. That the two are
+one process is proved of every description, group, naturals and values where projection gives the
+code (`Quod.Datum.ResolvedDescription.program_run`), so a walk of the two processes side by side
+is made at one description, the challenge: at every group of its roles, one out of order and one
+that names a role twice, at values of the declared types and of others, and at naturals and
+values that are one too few and one too many.
+
+The theorem's hypothesis, that projection gives checked code, is evaluated at the same groups of
+each description of the tests of the source and of some more: a message in private and a branch
+among two roles, a branch in a loop, a loop in a loop, a call in a loop, in an arm and of a
+description that calls another, a call whose players are not the caller's roles in order, an
+operation of a role's own, an oracle message, a loop that carries two values of two types, a
+branch that yields two, and a call of a child whose roles have witnesses and results of two
+types, which the caller's roles end with.
+
+The controls are what the theorem does not say. The walk tells two processes apart. A linked
+description whose code is not checked is outside the statement: one has a filler too many, and
+its code calls the filler where the meaning calls the child. The addresses of the roles are told
+apart from the naturals: a role that sends in private runs otherwise at other addresses, and a
+verifier that only hears alike.
 -/
 
 namespace DemonstrandumTests.Source.Meaning
@@ -33,16 +37,20 @@ meta section
 def rolesOf : ResolvedDescription → Nat
   | .mk source .. => source.signature.roles.length
 
+/-- The groups of roles: every sublist of the roles, the roles in reverse, and one that names a
+role twice. -/
+def groupsOf (root : ResolvedDescription) : List (List Nat) :=
+  let roles := List.range (rolesOf root)
+  sublists roles ++ [roles.reverse, [0, 0]]
+
 /-- Walks the live code of every group against the meaning of the description for the group:
 the ends compared, or the first difference. A group at which no end is compared is a
 difference. -/
 def tied {vocabulary : Vocabulary} (I : Interpretation vocabulary) (root : ResolvedDescription)
     (sizes : List Nat) (inputs replies : List (Val I.carrier)) (depth : Nat := 5) :
     Except String Nat :=
-  let roles := rolesOf root
-  let addresses := (List.range roles).map (· + 10)
-  let groups := sublists (List.range roles) ++ [(List.range roles).reverse, [0, 0]]
-  groups.foldlM (init := 0) fun total group =>
+  let addresses := (List.range (rolesOf root)).map (· + 10)
+  (groupsOf root).foldlM (init := 0) fun total group =>
     match root.program? vocabulary (.live group) with
     | none => throw s!"{group}: no program"
     | some program =>
@@ -64,26 +72,19 @@ def values : List (Val I.carrier) :=
   [.tuple [], .bool true, .bool false, .nat 2, .inject 1 (.bool true),
     .sequence #[.bool true, .bool false]]
 
+/-- Whether projection gives checked code for each of those groups. -/
+def projected (vocabulary : Vocabulary) (root : ResolvedDescription) : Bool :=
+  (groupsOf root).all fun group => (root.program? vocabulary (.live group)).isSome
+
 /-! ## The descriptions of the tests of the source -/
 
+-- The walk at one description; the statement is proved of every description with the programs.
 #guard agreed (tied I challengeLinked [] values values)
-#guard agreed (tied I (alone branches) [] values values)
-#guard agreed (tied I (alone twoCoins) [] values values)
-#guard agreed (tied I (alone rounds) [2] values values)
-#guard agreed (tied I (alone rounds) [0] values values)
-#guard agreed (tied I echoLinked [2] values values)
-#guard agreed (tied I (alone onClaim) [] values values)
-#guard agreed (tied I (alone stopping) [] values values)
-#guard agreed (tied I sharedCallLinked [] values values)
-#guard agreed (tied I carriedLoopLinked [2] values values)
-#guard agreed (tied I overLoopLinked [2] values values)
-#guard agreed (tied I yieldingBranchLinked [] values values)
-#guard agreed (tied I (alone naturalBranch) [] values values)
-#guard agreed (tied I countedCallerLinked [] values values)
-#guard agreed (tied I (alone twoVerifiers) [] (values.take 3) values 4)
-#guard agreed (tied I callerLinked [] values values)
-#guard agreed (tied I (alone ownStep) [] values values)
-#guard agreed (tied I (alone computedBranch) [] values values)
+
+#guard [challengeLinked, alone branches, alone twoCoins, alone rounds, echoLinked, alone onClaim,
+  alone stopping, sharedCallLinked, carriedLoopLinked, overLoopLinked, yieldingBranchLinked,
+  alone naturalBranch, countedCallerLinked, alone twoVerifiers, callerLinked, alone ownStep,
+  alone computedBranch].all (projected vocabulary)
 
 /-! ## Controls: the walk tells two processes apart -/
 
@@ -176,8 +177,6 @@ def ownSample : Description :=
     [.perform 0 .bool Core.sample.key ⟨[], [.bool]⟩ [], .send 0 .bool 0, .coin 1 .bool,
       .shared (.compute unit (.tuple []))] [0, 0, 0]
 
-#guard agreed (tied I (alone privateTalk) [] (values.take 3) values 4)
-
 -- The addresses of the roles reach a private send: the prover that sends in private runs
 -- otherwise at other addresses, and the same at its own. The verifier beside it, which only
 -- hears, runs alike at the two lists.
@@ -190,13 +189,11 @@ def ownSample : Description :=
 #guard agreed (agree (fun _ _ _ => false) values 5 ""
   ((alone privateTalk).run I [2] [10, 11, 12] [.tuple [], .tuple []])
   ((alone privateTalk).run I [2] [0, 1, 2] [.tuple [], .tuple []]))
-#guard agreed (tied I (alone loopBranch) [2] values values)
-#guard agreed (tied I (.mk loopCaller 0 [] [] [] [] [(alone child, [])]) [2] values values)
-#guard agreed (tied I (.mk otherCaller 0 [] [] [] [] [(alone child, [])]) [] (values.take 3)
-  values 4)
-#guard agreed (tied I (.mk grandCaller 0 [] [] [] [] [(callerLinked, [])]) [] values values)
-#guard agreed (tied I (.mk branchCaller 0 [] [] [] [] [(alone child, [])]) [] values values)
-#guard agreed (tied I (alone ownSample) [] values values)
+
+#guard [alone privateTalk, alone loopBranch, .mk loopCaller 0 [] [] [] [] [(alone child, [])],
+  .mk otherCaller 0 [] [] [] [] [(alone child, [])],
+  .mk grandCaller 0 [] [] [] [] [(callerLinked, [])],
+  .mk branchCaller 0 [] [] [] [] [(alone child, [])], alone ownSample].all (projected vocabulary)
 
 /-! ## Orders -/
 
@@ -262,12 +259,9 @@ def leadingCaller : ResolvedDescription :=
   .mk countedCaller 1 [] [] [(.mk holds 0 [] [] [] [], [])] []
     [(.mk countedChild 1 [] [] [] [] [], [.parameter 0])]
 
-#guard agreed (tied I (.mk twoCarried 0 [] [] [(.mk equal 0 [] [] [] [], [])] [] []) [2] values
-  values)
-#guard agreed (tied I (alone twoResults) [] values values)
-#guard agreed (tied I (.mk richCaller 0 [] [] [] [] [(alone richChild, [])]) [] values values)
-#guard agreed (tied I (alone nestedLoop) [2, 1] values values)
-#guard agreed (tied I leadingCaller [5] values values)
+#guard [.mk twoCarried 0 [] [] [(.mk equal 0 [] [] [] [], [])] [] [], alone twoResults,
+  .mk richCaller 0 [] [] [] [] [(alone richChild, [])], alone nestedLoop,
+  leadingCaller].all (projected vocabulary)
 
 /-! ## A control: code that is not checked -/
 
@@ -302,15 +296,6 @@ def word : KindDecl where
 /-- The vocabulary with the kind. -/
 abbrev worded : Vocabulary := ⟨[], [], [], [word]⟩
 
-/-- An interpretation of it. -/
-def model : Interpretation worded where
-  checked := rfl
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  functions := ()
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check rfl
-
 /-- The prover says a word of two bits as an oracle message; the verifier draws a bit. -/
 def oracle : Description where
   vocabulary := worded
@@ -333,12 +318,7 @@ def oracle : Description where
     .coin 1 .bool,
     .shared (.compute Core.unit (.tuple []))] [0, 0, 0]
 
-/-- Values that a claim, a witness or a reply may be, with handles of the kind. -/
-def wordValues : List (Val model.carrier) :=
-  [.tuple [], .bool true, .sequence #[.bool true, .bool false], .handle word.key [2] [] 0,
-    .handle word.key [2] [] 1, .handle word.key [3] [] 0]
-
-#guard agreed (tied model (.mk oracle 0 [] [] [] [] []) [] wordValues wordValues)
+#guard projected worded (.mk oracle 0 [] [] [] [] [])
 
 end
 

@@ -57,33 +57,14 @@ import DemonstrandumTests.Support.RestsOn
 
 /-! Check the definitions of the approved units, including their input projections.
 
-Two holes are open in the units: the law of the provider's prover, stated once for every
-commitment at its share of the prover (`providerProverLaw`), and the law of `keep` in the tree's
-share of the prover (`treeKeep_law`). The law of acceptance of the prover's code at the prover and
-the verifier that the tree's reader gives (`treeProverLaw`), an instance of the law stated once
-for every commitment (`ProverAccepts`), follows from the first at the tree's share of the
-verifier's side and its share of the prover (`treeProverShare`), whose law of `keep` is the
-second; every other field of that share is proved. The law of the provider's code at the verifier
-that the reader gives over a commitment's code is proved once for every commitment
-(`providerCodeLaw`), and rests on no hole; neither do the tree's share (`treeShare`) and the
-law at the tree (`treeCodeLaw`). The goal of completeness at the provider of a commitment over
-a hash with no error, at the game (`proverNever`) and at a scheme (`hashedComplete`), takes a
-law of acceptance as a hypothesis and rests on no hole, nor does what an outcome of the honest
-run gives (`proverOutcome`). The
-entry of the provider's verifier (`providerEntry`) and the goal of a scheme deployed at the tree
-provider over the line (`treeGoal`) take a law as a hypothesis and rest on no hole: the bound of
-the tree provider's game, which the goal reads, is proved; the transfer of the tree provider
-(`treeTransfer`) rests on no hole. The error of the deployed route of the tree provider
-(`treeDeployed_error`) names the entry and the provider's theorem, and rests on none; that a
-scheme's generated verifier at the tree provider is the verifier in hand
-(`generated_providerInHand`) rests on none, nor that its generated prover is the prover in hand
-(`generated_proverInHand`), nor that the compiled interaction draws the coins of
-the hearing at payloads, every one at every seed where the line's slots permit the hearing
-(`hashedCompiled_permits`, `hashedCompiled_drawn`). The goal of a
-scheme deployed over the line (`goal_of_line`)
-is the deployed route at the trivial provider, and rests on no hole, and neither does the goal of
-completeness of a scheme deployed over the line
-(`complete_of_line`), nor the cells that an honest run over the line adds (`writer_cells`). -/
+The command below reports every declaration of the units that rests on an open one, so what it
+does not report rests on none. Which declarations are open, and what each owes, is said in
+`docs/holes.md`. The law of the provider's code at the verifier (`providerCodeLaw`), the tree's
+share and its law (`treeShare`, `treeCodeLaw`), the entry of the provider's verifier
+(`providerEntry`), the transfer of the tree provider and the goals of soundness and completeness
+over a law of the provider's code taken as a hypothesis (`treeTransfer`, `treeGoal`,
+`hashedComplete`), and the goals of a scheme deployed over the line (`goal_of_line`,
+`complete_of_line`) are not among those reported. -/
 
 /--
 info: [QuodLibrary.Provider.providerProverLaw,

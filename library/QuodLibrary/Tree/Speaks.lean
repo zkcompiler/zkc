@@ -59,9 +59,9 @@ refuses (the tests carry it); a format of the item that reads back before any by
 (`opened_readsBack`). The check of the prover in hand is asked because the wrapper around a
 checked speaking group is not always checked code: a speaking group may send a payload of another
 kind, which the wrapper answers with no package; the generated prover of a goal of completeness
-that a model covers is checked code (`Model.prover_checked_of_covered`). The law rests on two
-holes: the law of the provider's prover (`provider.prover`), and the law of `keep` in the tree's
-share of the prover (`tree.keep`).
+that a model covers is checked code (`Model.prover_checked_of_covered`). The law is the law of
+the provider's prover (`QuodLibrary.Provider.providerProverLaw`) at the tree's two shares, and
+rests on what those rest on; which of them are open is said in `docs/holes.md`.
 -/
 
 namespace QuodLibrary.Tree

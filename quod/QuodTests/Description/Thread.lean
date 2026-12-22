@@ -28,8 +28,8 @@ def function (key : Key) (parameters : List Ty) (result : Ty) : FunctionDecl :=
 
 def vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
-  functions := [function key% "group.eq" [group, group] .bool,
-    function key% "field.add" [field, field] field, function key% "field.mul" [field, field] field,
+  functions := [function key% "field.add" [field, field] field,
+    function key% "field.mul" [field, field] field,
     function key% "group.exp" [group, field] group, function key% "group.mul" [group, group] group,
     function key% "group.generator" [] group]
   operations := []
@@ -51,7 +51,7 @@ def check : Def where
     .compute group (.function key% "group.exp" noStatics [0, 1]),
     .compute group (.function key% "group.exp" noStatics [5, 3]),
     .compute group (.function key% "group.mul" noStatics [5, 0]),
-    .compute .bool (.function key% "group.eq" noStatics [2, 0])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [2, 0])] 0
 
 def unit : Ty := .tuple []
 

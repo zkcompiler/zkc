@@ -45,10 +45,10 @@ example : operations (linked proverProgram) [0, 1]
 -- equality. The prover exponentiates once, for its commitment, and answers with a product
 -- and a sum.
 example : functions (linked schnorrDecision) [0, 1]
-    [key% "group.exp", key% "group.mul", key% "group.eq", key% "field.add", key% "field.mul"] =
+    [key% "group.exp", key% "group.mul", key% "data.eq", key% "field.add", key% "field.mul"] =
       [2, 1, 1, 0, 0] := by decide +kernel
 example : functions (linked proverProgram) [0, 1]
-    [key% "group.exp", key% "group.mul", key% "group.eq", key% "field.add", key% "field.mul"] =
+    [key% "group.exp", key% "group.mul", key% "data.eq", key% "field.add", key% "field.mul"] =
       [1, 0, 0, 1, 1] := by decide +kernel
 
 /-- The loop of halvings: its step is the slot, called once a round. -/

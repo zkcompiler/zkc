@@ -52,10 +52,12 @@ a condition of its own (`Resolved.makesNoHandle`), which the law of a handle's o
 beside the check and which a checked description supplies for its programs
 (`Demonstrandum.Provenance.program_makesNoHandle`). What a package that makes handles owes for
 the code under it to hold only permitted handles is stated (`Demonstrandum.Provenance.Owes`),
-and a run under a package that owes complies (`Demonstrandum.Provenance.runningOwed`). Owed: a
-provider of a kind in the library, with its proof of what it owes; the law of a handle's origin
-at code in hand that holds such a package, where what the package owes is asked of the state
-that the code starts it from; the printing of the two expressions, which waits on the printer.
+and a run under a package that owes complies (`Demonstrandum.Provenance.runningOwed`). The
+library holds a provider of the kinds of fixed vectors (`QuodLibrary.Provider.receiptPackage`).
+Owed: the proof of what that provider owes at every count of handles, which the tests prove at
+one handle; the law of a handle's origin at code in hand that holds such a package, where what
+the package owes is asked of the state that the code starts it from; the printing of the two
+expressions, which waits on the printer.
 -/
 
 namespace Quod.Datum

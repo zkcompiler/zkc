@@ -14,7 +14,7 @@ verifier's side and opener in the theory, where the commitment supplies its two 
 (`providerProverLaw`); a commitment proves its shares and nothing of the wrapper, the record,
 the line or the world.
 
-SKELETON: the statement is real; its proof is a hole.
+SKELETON: the statement is real; whether its proof is open is said in `docs/holes.md`.
 -/
 
 namespace QuodLibrary.Provider

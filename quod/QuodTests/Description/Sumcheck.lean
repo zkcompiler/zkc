@@ -36,7 +36,6 @@ def send : OperationKey := .ofKind key% "codeword" .send
 def vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩]
   functions := [
-    QuodTests.Description.Thread.function key% "field.eq" [field, field] .bool,
     QuodTests.Description.Thread.function key% "field.add" [field, field] field,
     QuodTests.Description.Thread.function key% "field.mul" [field, field] field,
     QuodTests.Description.Thread.function key% "field.sub" [field, field] field,
@@ -58,7 +57,7 @@ def checkRound : Def where
     .compute field (.function Core.sequenceGet.key ⟨[.literal 0, degree], [field]⟩ [0]),
     .compute field (.function Core.sequenceGet.key ⟨[.literal 1, q], [field]⟩ [1]),
     .compute field (.function key% "field.add" ⟨[], []⟩ [1, 0]),
-    .compute .bool (.function key% "field.eq" ⟨[], []⟩ [0, 4])] 0
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [0, 4])] 0
 
 def num (v : NatExpr) : Statement := .compute .nat (.natural v)
 def toField : Statement := .compute field (.function key% "field.ofNat" ⟨[], []⟩ [0])
@@ -127,7 +126,7 @@ def ask : Def := { checkRound with
   signature := ⟨0, [handle, .bounded two, field], .bool, ⟨[query], []⟩⟩
   body := .mk [
     .op field query ⟨[two], [field]⟩ [2, 1],
-    .compute .bool (.function key% "field.eq" ⟨[], []⟩ [0, 1])] 0 }
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [0, 1])] 0 }
 
 def family (position : Nat) : Ty := .parameter position [n, q]
 def terminalClaim : Ty := .tuple [family 0, .sequence field n, field]
@@ -222,7 +221,7 @@ def evaluate : Def := { checkRound with
       .compute unit (.tuple []),
       .compute (.tuple [field, unit]) (.tuple [1, 0])] 0),
     .compute field (.project 0 0),
-    .compute .bool (.function key% "field.eq" ⟨[], []⟩ [0, 7])] 0 }
+    .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [0, 7])] 0 }
 
 def direct : Description := { terminal false with
   slots := [evaluate.signature]

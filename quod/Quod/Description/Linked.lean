@@ -58,7 +58,7 @@ def ProtocolContract.fills (actual expected : ProtocolContract) : Bool :=
   (actual.roles.zip expected.roles).all fun (haveRole, wantRole) => haveRole.fills wantRole
 
 /-- A finite expansion. Protocols appear once per slot, in the header's order.
-Programs, including their private addresses, have yet to be derived. -/
+Its programs, with their private addresses, are derived from it (`ResolvedDescription.program?`). -/
 inductive ResolvedDescription where
   | mk (source : Description) (naturals : Nat) (families : List Ty)
       (interfaces : List (List OperationKey))
