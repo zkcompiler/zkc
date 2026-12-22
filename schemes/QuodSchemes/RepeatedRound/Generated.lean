@@ -21,7 +21,7 @@ prover's value below the size as the witness (`inputs`).
 Read over universal values, the hearer is the hearing of the protocol's exported interaction
 (`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); its
 interface has only `receive` and `coin` (`hearer_keys`), and it has at most as many blocks as
-rounds (`atMost`, from the shape of the part that the protocol agrees with). The decision
+rounds (`atMost`, from the protocol's tally of blocks). The decision
 performs nothing (`decision_only`), and read as deciding it gives what the decision fold of the
 protocol gives (`decision_answered`, from `decision_code`), which is what the protocol's
 exported interaction accepts. A claim is valid exactly where the relation holds of it and some
@@ -200,12 +200,18 @@ theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
         (encode I.carrier .bool stated) := by
   exact hearing_code (decode I.carrier) hearer_found (sizes := [count, top]) rfl _
 
+/-- The protocol is a checked stage with the scheme's hearer, at every count and top value, so the
+bounds of the hearer are those of the protocol's tallies. -/
+theorem stageHears (count top : Nat) :
+    StageHears vocabulary repeatedLinked hearer [count, top] :=
+  ⟨by decide +kernel, hearer_found, rfl⟩
+
 /-- The hearer has at most as many blocks as rounds. -/
 theorem atMost (count top : Nat) (stated : El I.carrier .bool) :
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).blocksAtMost
       count := by
-  rw [hearing_same]
-  exact Loop.repeated_blocks _ noAnswers count top _
+  obtain ⟨last, same, folded⟩ := Loop.blocks_tally count top
+  exact same ▸ (stageHears count top).blocks _ folded _
 
 /-- Read as deciding, the decision gives what the decision fold of the loop gives, at every
 claim and transcript (`decision_code`). -/

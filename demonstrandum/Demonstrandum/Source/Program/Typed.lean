@@ -9,7 +9,9 @@ Typing checks every step of a description at the description's own place: its na
 families and its slots. The projection of a group only renames positions. So every local step
 of the view of a group is written over the naturals and the families of that place, and calls a
 slot of it where it calls one of the description's own (`view_scoped`): what the tie of the
-live code asks of a view (`StepsScoped`).
+live code asks of a view (`StepsScoped`). A shared step calls only a slot with no operation, and a
+call of a child gives as many naturals as the child has (`view_reads`): what a fold of a view asks
+of it (`StepsRead`). Both are read off one induction over the typed steps (`view_typed`).
 -/
 
 namespace Demonstrandum.Source
@@ -210,6 +212,78 @@ theorem stepsScoped_append {source : Place} {indices : Nat} : (first second : Li
     rw [List.cons_append, StepsScoped]
     exact ⟨here.1, stepsScoped_append rest second here.2 written⟩
 
+/-! ## What the check says of the calls of a view -/
+
+theorem stepsRead_single {d : Description} {has : Nat → Bool} {step : Local}
+    (read : StepReads d has step) : StepsRead d has [step] :=
+  ⟨read, trivial⟩
+
+theorem stepsRead_append {d : Description} {has : Nat → Bool} : (first second : List Local) →
+    StepsRead d has first → StepsRead d has second → StepsRead d has (first ++ second)
+  | [], _, _, read => read
+  | _ :: rest, second, here, read => ⟨here.1, stepsRead_append rest second here.2 read⟩
+
+/-- An interface inside the empty one is empty. -/
+theorem inside_empty {interface : Interface} (inside : interface.inside ⟨[], []⟩ = true) :
+    interface = ⟨[], []⟩ := by
+  obtain ⟨keys, parameters⟩ := interface
+  cases keys <;> cases parameters <;> simp_all [Interface.inside]
+
+/-- A shared action that is typed calls only a slot with no operation. -/
+theorem shared_reads {d : Description} {has : Nat → Bool} {indices : Nat}
+    {context after : List Bound} {readers : Holders} :
+    (task : Action) → Joint.action d indices context readers ⟨[], []⟩ task = .ok after →
+    ∀ {names : GroupLevels} {mine : Action}, task.local names = .ok mine →
+      StepReads d has (.shared mine)
+  | .compute _ _, _, _, _, viewed => by
+    obtain ⟨_, _, rfl⟩ := map_ok viewed
+    trivial
+  | .call _ slot _ _, typed, _, _, viewed => by
+    simp only [Joint.action] at typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, checked, _⟩ := ok_of_bind typed
+    obtain ⟨_, _, rfl⟩ := map_ok viewed
+    simp only [Place.checkStatement] at checked
+    split at checked
+    · cases checked
+    · rename_i declared found
+      exact ⟨declared, found, inside_empty (holds_of_firstRefused _ checked
+        (declared.interface.inside ⟨[], []⟩, .role "interface") (by simp))⟩
+
+/-- A typed call of a child gives as many naturals as the child has. -/
+theorem invoke_reads {d : Description} {indices : Nat} {context after : List Bound}
+    {protocol claim : Nat} {naturals : List Size} {players witnesses : List Nat}
+    {output transcript : Ty} {results : List Ty}
+    (typed : Joint.invoke d indices context protocol naturals players claim
+      witnesses output results transcript = .ok after) :
+    ∃ callee, d.protocols[protocol]? = some callee ∧ naturals.length = callee.naturals := by
+  unfold Joint.invoke at typed
+  split at typed
+  · rename_i callee found
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, ruled, _⟩ := ok_of_bind typed
+    exact ⟨callee, found, beq_iff_eq.mp (holds_of_firstRefused _ ruled
+      (naturals.length == callee.naturals, .scope "naturals") (by simp [Place.naturalRules]))⟩
+  · cases typed
+
+/-! ## Both of the local steps of a typed step -/
+
+theorem stepsTyped_nil {d : Description} {has : Nat → Bool} {indices : Nat} :
+    StepsTyped d has [] indices :=
+  ⟨stepsScoped_nil, trivial⟩
+
+theorem stepsTyped_single {d : Description} {has : Nat → Bool} {indices : Nat} {step : Local}
+    (written : StepScoped d.place step indices) (read : StepReads d has step) :
+    StepsTyped d has [step] indices :=
+  ⟨stepsScoped_single written, stepsRead_single read⟩
+
+theorem stepsTyped_append {d : Description} {has : Nat → Bool} {indices : Nat}
+    {first second : List Local} (here : StepsTyped d has first indices)
+    (later : StepsTyped d has second indices) : StepsTyped d has (first ++ second) indices :=
+  ⟨stepsScoped_append _ _ here.1 later.1, stepsRead_append _ _ here.2 later.2⟩
+
 /-- The view of a block is the views of its nodes and the positions of what it yields. -/
 theorem blockView_ok {has : Nat → Bool} {marks : List Bool} {nodes : List LayoutNode}
     {positions : List Nat} {names : GroupLevels} {block : LocalBlock}
@@ -226,12 +300,12 @@ theorem blockView_ok {has : Nat → Bool} {marks : List Bool} {nodes : List Layo
 
 mutual
 
-/-- **The local steps of a typed step are written in scope.** -/
-theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) →
+/-- **The local steps of a typed step are written in scope, and their calls are so.** -/
+theorem checkStep_typed (d : Description) (has : Nat → Bool) : (step : Step) →
     ∀ (allowed : Holders) (indices : Nat) (context : List Bound) (node : LayoutNode),
       Joint.checkStep d allowed indices step context = .ok node →
       ∀ (names : GroupLevels) (steps : List Local) (after : GroupLevels),
-        node.view has names = .ok (steps, after) → StepsScoped d.place steps indices
+        node.view has names = .ok (steps, after) → StepsTyped d has steps indices
   | .own role task, allowed, indices, context, node, typed, names, steps, after, viewed => by
     simp only [Joint.checkStep] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
@@ -242,11 +316,11 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     split at viewed
     · obtain ⟨mine, localized, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact action_scoped task acted localized
     · cases viewed
-      exact stepsScoped_nil
+      exact stepsTyped_nil
   | .perform role type key statics arguments, allowed, indices, context, node, typed, names,
       steps, after, viewed => by
     simp only [Joint.checkStep] at typed
@@ -261,11 +335,11 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     split at viewed
     · obtain ⟨_, _, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact op_scoped checked
     · cases viewed
-      exact stepsScoped_nil
+      exact stepsTyped_nil
   | .shared task, allowed, indices, context, node, typed, names, steps, after, viewed => by
     simp only [Joint.checkStep] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
@@ -274,7 +348,7 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     simp only [LayoutNode.view] at viewed
     obtain ⟨mine, localized, final⟩ := ok_of_bind viewed
     cases final
-    refine stepsScoped_single ?_
+    refine stepsTyped_single ?_ (shared_reads task acted localized)
     rw [StepScoped]
     exact action_scoped task acted localized
   | .send sender type value, allowed, indices, context, node, typed, names, steps, after,
@@ -290,11 +364,11 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     split at viewed
     · obtain ⟨_, _, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact written
     · cases viewed
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact written
   | .sendTo sender receiver type value, allowed, indices, context, node, typed, names, steps,
@@ -312,20 +386,20 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     split at viewed
     · obtain ⟨_, _, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       trivial
     · obtain ⟨_, _, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact written
     · cases viewed
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact written
     · cases viewed
-      exact stepsScoped_nil
+      exact stepsTyped_nil
   | .sendOracle sender kind statics payload, allowed, indices, context, node, typed, names,
       steps, after, viewed => by
     simp only [Joint.checkStep] at typed
@@ -339,11 +413,11 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     split at viewed
     · obtain ⟨_, _, final⟩ := ok_of_bind viewed
       cases final
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact op_scoped checked
     · cases viewed
-      refine stepsScoped_single ?_
+      refine stepsTyped_single ?_ trivial
       rw [StepScoped]
       exact op_scoped checked
   | .coin verifier type, allowed, indices, context, node, typed, names, steps, after,
@@ -356,7 +430,7 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     cases final
     simp only [LayoutNode.view] at viewed
     cases viewed
-    refine stepsScoped_single ?_
+    refine stepsTyped_single ?_ (by split <;> trivial)
     split <;> (rw [StepScoped]; exact TypeScoped.of_scopes (demand_ok formed))
   | .tell check naturals arguments, allowed, indices, context, node, typed, names, steps,
       after, viewed => by
@@ -368,7 +442,7 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     simp only [LayoutNode.view] at viewed
     obtain ⟨_, _, final⟩ := ok_of_bind viewed
     cases final
-    refine stepsScoped_single ?_
+    refine stepsTyped_single ?_ trivial
     rw [StepScoped]
     exact call_scoped called
   | .branch roles form subject results arms, allowed, indices, context, node, typed, names,
@@ -387,12 +461,13 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
       · obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
         obtain ⟨mine, armsViewed, final⟩ := ok_of_bind viewed
         cases final
-        refine stepsScoped_single ?_
-        rw [StepScoped]
-        exact checkArms_scoped d has arms payloads roles indices results context blocks
+        have below := checkArms_typed d has arms payloads roles indices results context blocks
           armsTyped _ _ mine armsViewed
+        refine stepsTyped_single ?_ below.2
+        rw [StepScoped]
+        exact below.1
       · cases viewed
-        exact stepsScoped_nil
+        exact stepsTyped_nil
     · obtain ⟨_, wrong, _⟩ := ok_of_bind typed
       cases wrong
   | .loop bound carried over (.mk body positions), allowed, indices, context, node, typed,
@@ -411,11 +486,11 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     obtain ⟨block, blockViewed, final⟩ := ok_of_bind viewed
     cases final
     obtain ⟨mine, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
-    refine stepsScoped_single ?_
+    have below := checkSteps_typed d has body .everyone (indices + 2) inner nodes last bodyTyped
+      _ mine _ bodyViewed
+    refine stepsTyped_single ?_ below.2
     rw [StepScoped]
-    exact ⟨enterLoop_scoped entered,
-      checkSteps_scoped d has body .everyone (indices + 2) inner nodes last bodyTyped _ mine _
-        bodyViewed⟩
+    exact ⟨enterLoop_scoped entered, below.1⟩
   | .invoke protocol naturals roles claim witnesses output results transcript, allowed,
       indices, context, node, typed, names, steps, after, viewed => by
     simp only [Joint.checkStep] at typed
@@ -426,24 +501,24 @@ theorem checkStep_scoped (d : Description) (has : Nat → Bool) : (step : Step) 
     obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
     obtain ⟨_, _, final⟩ := ok_of_bind viewed
     cases final
-    refine stepsScoped_single ?_
+    refine stepsTyped_single ?_ ⟨rfl, invoke_reads invoked⟩
     rw [StepScoped]
     exact invoke_scoped invoked
 termination_by structural step => step
 
-/-- The local steps of typed steps are written in scope. -/
-theorem checkSteps_scoped (d : Description) (has : Nat → Bool) : (steps : List Step) →
+/-- The same of the local steps of typed steps. -/
+theorem checkSteps_typed (d : Description) (has : Nat → Bool) : (steps : List Step) →
     ∀ (allowed : Holders) (indices : Nat) (context : List Bound) (nodes : List LayoutNode)
       (last : List Bound),
       Joint.checkSteps d allowed indices steps context = .ok (nodes, last) →
       ∀ (names : GroupLevels) (mine : List Local) (after : GroupLevels),
-        LayoutNode.views has nodes names = .ok (mine, after) → StepsScoped d.place mine indices
+        LayoutNode.views has nodes names = .ok (mine, after) → StepsTyped d has mine indices
   | [], allowed, indices, context, nodes, last, typed, names, mine, after, viewed => by
     simp only [Joint.checkSteps, pure, Except.pure] at typed
     cases typed
     simp only [LayoutNode.views, pure, Except.pure] at viewed
     cases viewed
-    exact stepsScoped_nil
+    exact stepsTyped_nil
   | step :: rest, allowed, indices, context, nodes, last, typed, names, mine, after, viewed => by
     simp only [Joint.checkSteps] at typed
     obtain ⟨node, stepTyped, typed⟩ := ok_of_bind typed
@@ -453,27 +528,28 @@ theorem checkSteps_scoped (d : Description) (has : Nat → Bool) : (steps : List
     obtain ⟨⟨first, middle⟩, firstViewed, viewed⟩ := ok_of_bind viewed
     obtain ⟨⟨later, stand⟩, restViewed, done⟩ := ok_of_bind viewed
     cases done
-    exact stepsScoped_append _ _
-      (checkStep_scoped d has step allowed indices context node stepTyped names first middle
+    exact stepsTyped_append
+      (checkStep_typed d has step allowed indices context node stepTyped names first middle
         firstViewed)
-      (checkSteps_scoped d has rest allowed indices _ others final restTyped middle later stand
+      (checkSteps_typed d has rest allowed indices _ others final restTyped middle later stand
         restViewed)
 termination_by structural steps => steps
 
-/-- The local arms of typed arms are written in scope. -/
-theorem checkArms_scoped (d : Description) (has : Nat → Bool) : (arms : List Protocol) →
+/-- The same of the local arms of typed arms. -/
+theorem checkArms_typed (d : Description) (has : Nat → Bool) : (arms : List Protocol) →
     ∀ (payloads : List (Option Ty)) (roles : Holders) (indices : Nat) (results : List Bound)
       (context : List Bound) (blocks : List LayoutBlock),
       Joint.checkArms d roles indices results context arms payloads = .ok blocks →
       ∀ (marks : List Bool) (names : GroupLevels) (mine : List LocalBlock),
-        LayoutBlock.views has marks names blocks = .ok mine → ArmsScoped d.place mine indices
+        LayoutBlock.views has marks names blocks = .ok mine →
+          ArmsScoped d.place mine indices ∧ ArmsRead d has mine
   | [], [], roles, indices, results, context, blocks, typed, marks, names, mine, viewed => by
     simp only [Joint.checkArms, pure, Except.pure] at typed
     cases typed
     simp only [LayoutBlock.views, pure, Except.pure] at viewed
     cases viewed
     rw [ArmsScoped]
-    trivial
+    exact ⟨trivial, trivial⟩
   | [], _ :: _, roles, indices, results, context, blocks, typed, _, _, _, _ => by
     simp only [Joint.checkArms] at typed
     cases typed
@@ -493,11 +569,12 @@ theorem checkArms_scoped (d : Description) (has : Nat → Bool) : (arms : List P
     obtain ⟨later, restViewed, final⟩ := ok_of_bind viewed
     cases final
     obtain ⟨steps, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
+    have here := checkSteps_typed d has body roles indices _ nodes last bodyTyped names steps _
+      bodyViewed
+    have later := checkArms_typed d has rest payloads roles indices results context others
+      restTyped marks names later restViewed
     rw [ArmsScoped]
-    exact ⟨checkSteps_scoped d has body roles indices _ nodes last bodyTyped names steps _
-        bodyViewed,
-      checkArms_scoped d has rest payloads roles indices results context others restTyped marks
-        names later restViewed⟩
+    exact ⟨⟨here.1, later.1⟩, here.2, later.2⟩
 termination_by structural arms => arms
 
 end
@@ -523,10 +600,10 @@ theorem layout_body {d : Description} {layout : Layout} (typed : d.layout = .ok 
     cases final
     exact ⟨_, _, nodes, last, _, stepsTyped, rfl⟩
 
-/-- **The view of a group of a typed description is written over the description's naturals
-and slots.** -/
-theorem view_scoped {d : Description} {group : List Nat} {view : View}
-    (viewed : d.view group = .ok view) : StepsScoped d.place view.body.steps 0 := by
+/-- The view of a group of a typed description is so. -/
+theorem view_typed {d : Description} {group : List Nat} {view : View}
+    (viewed : d.view group = .ok view) :
+    StepsTyped d group.contains view.body.steps 0 := by
   unfold Description.view at viewed
   obtain ⟨layout, typed, viewed⟩ := ok_of_bind viewed
   cases laidOut : d.layout with
@@ -539,8 +616,20 @@ theorem view_scoped {d : Description} {group : List Nat} {view : View}
     obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
     rw [body] at blockViewed
     obtain ⟨mine, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
-    exact checkSteps_scoped d group.contains steps .everyone 0 start nodes last stepsTyped _ mine
+    exact checkSteps_typed d group.contains steps .everyone 0 start nodes last stepsTyped _ mine
       _ bodyViewed
+
+/-- **The view of a group of a typed description is written over the description's naturals
+and slots.** -/
+theorem view_scoped {d : Description} {group : List Nat} {view : View}
+    (viewed : d.view group = .ok view) : StepsScoped d.place view.body.steps 0 :=
+  (view_typed viewed).1
+
+/-- **The view of a group of a typed description** calls no slot with an operation in a shared
+step, and gives each child that it calls as many naturals as the child has. -/
+theorem view_reads {d : Description} {group : List Nat} {view : View}
+    (viewed : d.view group = .ok view) : StepsRead d group.contains view.body.steps :=
+  (view_typed viewed).2
 
 end
 

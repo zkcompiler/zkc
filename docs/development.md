@@ -51,7 +51,7 @@ The folders of `Quod`, each importing only the ones above it:
 |---|---|
 | `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
-| `Description` | the description of an interaction, what it gives for each role, and its check |
+| `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; a unit of the library imports them to compute the root of a deployment |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
@@ -68,7 +68,7 @@ The folders of `Demonstrandum`:
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, and the statement of a goal |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
-| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory; the schemes and the tests import it |
+| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -86,6 +86,20 @@ ideal one (`Source/Follows/Ideal`); what a step adds to that table is in
 `Source/Follows/Messages`. A decision that asks none is read at answers fixed beforehand, where
 nothing is kept (`Source/Follows/Fixed`). An export is owed of the parts: a call and the rounds of
 a child take it from the part that the child's steps follow (`Source/Follows/Parts`).
+
+A bound of what the public verifiers hear or draw is a fold of the description, at the naturals of
+a run and with no program (`Description/Tally` of `Quod`): a tally keeps something of each value
+heard and each coin drawn, or refuses it. One theorem (`Source/Tally/Tells`) carries what a tally
+says to the hearing of the hearer that projection gives. The blocks, the coins of a block, the
+values heard and their types are such tallies (`Source/Tally/Counts`), and `Source/Tally/Bounds`
+states the bound that each gives of a checked stage. At given sizes a tally is computed; at a
+symbolic count of rounds the author states its value in closed form and proves it from what one
+round does to it. The demand of coins that admission reads is one such tally (`Description/Demand`
+of `Quod`). A checked description whose public verifiers only hear has the value of every tally
+that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of a tally that
+refuses something. A bound that is not here is a tally with the rules of the theorem, not a proof
+about one description. What the kind of an oracle message says is not among them: the bounds of
+handles speak of a provider, and stay with the scheme.
 
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit, which computes the root of its deployment from the canonical bytes of the code that it
@@ -162,8 +176,8 @@ loop of calls follows the rounds of the round by the rule of a
 loop at the rule of a linked call, the protocol follows its part, the rounds, the told check of
 the last claim and the shared output, and its interaction agrees with that part by the rule of
 the root. It carries the round's export across the loop and the root, with the error of a round,
-and gives the shape of the protocol's hearing, at most as many blocks as rounds and a value heard
-first.
+and gives the protocol's tallies from its round's, at every count: as many blocks as rounds, one
+coin a block, and naturals below the size alone heard. It shows that a value is heard first.
 `Speaks` proves that the protocol's prover passes the protocol's detailed interaction with no
 error at a true claim, at every count and top value, from the description alone: a round's
 prover is a value said and a coin awaited at the wire, and the loop of calls passes the rounds
@@ -207,8 +221,8 @@ of the positions, by the core's sum of positions and its equality of data. `Rela
 relation's meaning: a true claim with a vector exactly where every entry is zero, and a false
 claim with none. `Generated` writes out the hearer,
 the decision and the speaking group's program that projection gives, the verifier and the prover
-that the tree's reader gives over them, the kinds of the hearer fixed by place and its bounds of
-handles and blocks. `Evidence` gives the
+that the tree's reader gives over them, the kinds of the hearer fixed by place, its bound of
+handles, and its bound of values heard, which is the opening's tally. `Evidence` gives the
 hearing of the ideal interaction at names in closed form, the decision's acceptance there exactly
 where the answer at the sum is the natural drawn or the claim is true and the answer is zero, the
 record of soundness at one block with the error one in the size, whatever the positions drawn,

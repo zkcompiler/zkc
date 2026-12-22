@@ -286,19 +286,6 @@ theorem roundHearing_atCoin {Message : Type} {top : Nat} {read : Reader I Messag
         · cases found
   · cases found
 
-/-- A round's hearing has one block. -/
-theorem roundHearing_blocks {Message : Type} (top : Nat) (read : Reader I Message) :
-    (roundHearing top read).blocksAtMost 1 := by
-  intro message
-  change (match read (.bounded (challengeSize top)) message with
-    | none => .reject
-    | some value => .coin (challengeCoin top) fun drawn =>
-      .done (.tuple [.nat value.val, .nat drawn.val]) :
-      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)).blocksAtMost 1
-  split
-  · trivial
-  · exact fun _ => trivial
-
 /-- What a round hears at a claim that is no Boolean: a value and a coin, and then a rejection,
 since the check of the round's verifier branches on the claim. -/
 def roundRefusal {Message α : Type} (top : Nat) (read : Reader I Message) :
@@ -577,25 +564,6 @@ theorem roundThen_congr {Message α : Type} (top : Nat) (read : Reader I Message
     | none => rfl
     | some next => exact same said drawn next gives
 
-/-- A round and then its end has one block: it hears before it draws its one coin. -/
-theorem roundThen_blocks {Message α : Type} (top : Nat) (read : Reader I Message)
-    (claim : Val I.carrier) (ended : Val I.carrier → Val I.carrier → α) :
-    (roundThen top read claim fun next transcript => .done (ended next transcript) :
-      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α).blocksAtMost 1 := by
-  intro message
-  change (match read (.bounded (challengeSize top)) message with
-    | none => .reject
-    | some said => .coin (challengeCoin top) fun drawn =>
-      match passed top claim (.nat said.val) (.nat drawn.val) with
-      | some next => .done (ended next (.tuple [.nat said.val, .nat drawn.val]))
-      | none => .reject :
-      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α).blocksAtMost 1
-  split
-  · trivial
-  · intro drawn
-    beta_reduce
-    split <;> trivial
-
 /-- **What the run of a round's verifier hears at any claim**: the round, and then its
 transcript, the value of its check as its output claim, and the empty result of its role. -/
 theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
@@ -610,16 +578,6 @@ theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
     refine congrArg (Hearing.coin (challengeCoin top)) (funext fun drawn => ?_)
     rw [passes_heard]
     cases passed top claim (.nat said.val) (.nat drawn.val) <;> rfl
-
-/-- **The hearing of a round at any claim**: the round, and then its transcript. -/
-theorem round_hearing_passed {Message : Type} (top : Nat) (read : Reader I Message)
-    (claim : Val I.carrier) :
-    publicHearing I read roundLinked [top] claim =
-      roundThen top read claim fun _ transcript => .done transcript := by
-  have run : publicHearing I read roundLinked [top] claim =
-      (hearingOfBy I read (roundRun I top claim)).map wireOf := publicHearing_eq ..
-  rw [run, roundRun_heard, Hearing.map_eq_bind, roundThen_bind]
-  rfl
 
 /-- **At a Boolean claim a round hears the closed form**, at any reader. -/
 theorem round_hearing {Message : Type} (top : Nat)
@@ -724,13 +682,6 @@ theorem round_output (answers : QueryImpl (Asks I) Id) {top : Nat}
 /-- The interaction of a round at a top value, heard over universal values. -/
 def roundInteraction (answers : QueryImpl (Asks I) Id) (top : Nat) :=
   Exported.interaction I (decode I.carrier) answers roundExport [top]
-
-/-- **The interaction of a round at any claim** hears the round and then its transcript. -/
-theorem roundInteraction_heard (answers : QueryImpl (Asks I) Id) (top : Nat)
-    (claim : Val I.carrier) :
-    (roundInteraction answers top).hearing claim =
-      roundThen top (decode I.carrier) claim fun _ transcript => .done transcript :=
-  round_hearing_passed top (decode I.carrier) claim
 
 /-- The interaction of a round hears the closed form at a Boolean claim. -/
 theorem roundInteraction_hearing (answers : QueryImpl (Asks I) Id) (top : Nat) (claim : Bool) :

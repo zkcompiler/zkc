@@ -386,41 +386,51 @@ example : counts ((alone naturalBranch).demand []) = some ([1], 1, 1) := by deci
 example : counts (countedCallerLinked.demand []) = some ([2], 2, 1) := by decide +kernel
 example : counts (callerLinked.demand []) = some ([1], 1, 1) := by decide +kernel
 
-/-- A call of the child at a protocol slot at naturals, as the demand reads it. -/
+/-- A call of the child at a protocol slot at naturals, as the demand reads it: the group plays the
+child's public verifier and not its prover. -/
 def calls (protocol : Nat) (naturals : List Size) : Local :=
-  .invoke protocol naturals [] 0 [] [] unit .bool []
+  .invoke protocol naturals [0, 1] 0 [] [false, true] unit .bool []
+
+/-- The demand after local steps at naturals, where a slot may hold the child of two rounds. -/
+def stepsDemand (naturals : List Nat) (steps : List Local)
+    (children : List (ChildTally Demand) := []) : Option Demand :=
+  Local.tallies demandTally ⟨naturals, [], [1], [], children⟩ steps [] {}
+
+/-- The child of two rounds, as a caller's place holds it. -/
+def countedSlot : ChildTally Demand :=
+  ⟨[1], fun sizes before => (alone countedChild).tally demandTally sizes before⟩
 
 -- A call continues the open run: a coin of the caller and the child's two coins are one run
 -- of three. Heard between them, they are two runs.
-example : counts ((Local.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
-      [.draw .bool, calls 0 [.literal 2]] [] {}).map Demand.close) =
+example : counts ((stepsDemand []
+      [.draw .bool, calls 0 [.literal 2]] [countedSlot]).map Demand.close) =
     some ([3], 3, 1) := by decide +kernel
-example : counts ((Local.demands ⟨[], [], [linkedDemand (alone countedChild)]⟩
-      [.draw .bool, .hear .bool, calls 0 [.literal 2]] [] {}).map Demand.close) =
+example : counts ((stepsDemand []
+      [.draw .bool, .hear .bool, calls 0 [.literal 2]] [countedSlot]).map Demand.close) =
     some ([2], 2, 2) := by decide +kernel
 
 -- The types are those at the naturals: two coins below five and a bit in one run.
-example : ((Local.demands ⟨[5], [], []⟩
-      [.draw (.bounded (.parameter 0)), .draw .bool, .draw (.bounded (.parameter 0))] [] {}).map
+example : ((stepsDemand [5]
+      [.draw (.bounded (.parameter 0)), .draw .bool, .draw (.bounded (.parameter 0))]).map
       fun demand => demand.current.map fun (type, count) =>
         (type.same (.bounded 5), type.same .bool, count)) =
     some [(true, false, 2), (false, true, 1)] := by decide +kernel
 
 -- A branch joins its arms, each count at its most: one arm draws two bits, the other a bit
 -- and, after a heard value, a natural coin.
-example : ((Local.demands ⟨[], [], []⟩
+example : ((stepsDemand []
       [.hear .bool, .branch .boolean 0 true [] [.mk [.draw .bool, .draw .bool] [],
-        .mk [.draw .bool, .hear .bool, .draw (.bounded (.literal 4))] []]] [] {}).map
+        .mk [.draw .bool, .hear .bool, .draw (.bounded (.literal 4))] []]]).map
       fun demand =>
       (demand.current.map (·.2), demand.each.map (·.2), demand.widest, demand.runs)) =
     some ([2, 1], [1], 1, 1) := by decide +kernel
 
 -- Controls: a loop bound out of scope, a slot with no child, a step of the verifier's own and
 -- a description whose verifiers do not only hear have no demand.
-example : counts (Local.demands ⟨[], [], []⟩
-    [.loop (.parameter 0) [] [] (.mk [.draw .bool] [])] [] {}) = none := by decide +kernel
-example : counts (Local.demands ⟨[], [], []⟩ [calls 0 []] [] {}) = none := by decide +kernel
-example : counts (Local.demands ⟨[], [], []⟩ [.own (.compute unit (.tuple []))] [] {}) =
+example : counts (stepsDemand []
+    [.loop (.parameter 0) [] [] (.mk [.draw .bool] [])]) = none := by decide +kernel
+example : counts (stepsDemand [] [calls 0 []]) = none := by decide +kernel
+example : counts (stepsDemand [] [.own (.compute unit (.tuple []))]) =
     none := by decide +kernel
 example : counts ((alone ownStep).demand []) = none := by decide +kernel
 

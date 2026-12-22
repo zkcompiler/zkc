@@ -88,6 +88,40 @@ termination_by structural blocks => blocks
 
 end
 
+/-! ## Steps whose calls are as the description declares -/
+
+mutual
+
+/-- A local step whose shared call is of a slot with no operation, and whose call of a child gives
+as many naturals as the child has and marks the players that the group has. -/
+def StepReads (d : Description) (has : Nat → Bool) : Local → Prop
+  | .shared (.call _ slot _ _) => ∃ declared, d.slots[slot]? = some declared ∧
+      declared.interface = ⟨[], []⟩
+  | .invoke protocol naturals players _ _ played _ _ _ => played = players.map has ∧
+      ∃ callee, d.protocols[protocol]? = some callee ∧ naturals.length = callee.naturals
+  | .branch _ _ _ _ arms => ArmsRead d has arms
+  | .loop _ _ _ (.mk steps _) => StepsRead d has steps
+  | _ => True
+termination_by structural step => step
+
+/-- Local steps of which each reads so. -/
+def StepsRead (d : Description) (has : Nat → Bool) : List Local → Prop
+  | [] => True
+  | step :: rest => StepReads d has step ∧ StepsRead d has rest
+termination_by structural steps => steps
+
+/-- Arms of which each step reads so. -/
+def ArmsRead (d : Description) (has : Nat → Bool) : List LocalBlock → Prop
+  | [] => True
+  | .mk steps _ :: rest => StepsRead d has steps ∧ ArmsRead d has rest
+termination_by structural blocks => blocks
+
+end
+
+/-- Local steps that are written in scope and whose calls are so. -/
+def StepsTyped (d : Description) (has : Nat → Bool) (steps : List Local) (indices : Nat) : Prop :=
+  StepsScoped d.place steps indices ∧ StepsRead d has steps
+
 /-! ## The environment of the code and the place of the run -/
 
 /-- **The environment of the code against the place of the run.** The description has the
