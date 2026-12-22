@@ -156,7 +156,7 @@ example : (over [] unit [nothing] 0 ⟨[], [.direct 0]⟩).check = .error (.scop
 example : (over [] unit [nothing] 0 ⟨[], []⟩ 0 [⟨0, [.bounded (.parameter 0)], field, ⟨[], []⟩⟩]).check =
     .error (.scope "slot") := rfl
 example : (over [] unit [nothing] 0 ⟨[], []⟩ 0 []
-    [⟨0, [], .bounded (.parameter 0), [], ⟨[], []⟩⟩]).check = .error (.scope "package") := rfl
+    [⟨0, [], .bounded (.parameter 0), [], ⟨[], []⟩, []⟩]).check = .error (.scope "package") := rfl
 -- A binder's type is in scope where it is written.
 example : (over [.bool] (.bounded (.parameter 0))
     [.compute (.bounded (.parameter 0)) (.natural (.literal 0))]).check =
@@ -456,7 +456,8 @@ example : (over [] field [.call field 0 [] []] 0 ⟨[], []⟩ 0 [drawing]).check
 Under a package the body may perform what the package provides, beside what the code may
 perform around it. The run gives the body's result and the package's last state. -/
 
-def line : PackageSignature := ⟨1, [.bounded (.parameter 0)], .bytes, [Core.getCoin.key], [Core.send.key]⟩
+def line : PackageSignature := ⟨1, [.bounded (.parameter 0)], .bytes, [Core.getCoin.key],
+  [Core.send.key], []⟩
 def hears : Body := .mk [.op field Core.getCoin.key ⟨[], [field]⟩ []] 0
 def under (statements : List Statement) (interface : Interface := [Core.send.key]) : Def :=
   over [.bounded (.literal 3), .bytes] (.tuple [field, .bytes]) statements 0 interface 0 [] [line]

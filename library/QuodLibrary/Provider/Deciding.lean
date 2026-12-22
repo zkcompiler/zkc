@@ -126,10 +126,10 @@ package is installed as a handler that the typed answers simulate. -/
 theorem providerDecisionCode_run (decide : Meaning I)
     (slot : environment.slots[0]? = some decide)
     (install : PackageMeaning I) (package : environment.packages[0]? = some install)
-    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier))
+    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (PackageState I))
     (installed : install [] [] = .ok handler)
     (law : Simulates (underPackage I handler) (typedAnswers key)
-      (encode I.carrier (stateG comG itemG more handles openings)))
+      (fun state => (encode I.carrier (stateG comG itemG more handles openings) state, [])))
     (transcript output written : Ty) (claim said : Val I.carrier)
     (state : El I.carrier (stateG comG itemG more handles openings)) :
     (providerDecisionCode naturals.length transcript output written claim
@@ -170,7 +170,7 @@ theorem CommitmentShare.deciding_meaning {kind : KindDecl}
     (counted : naturals.length = signature.naturals)
     {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
       (Demonstrandum.operations a.library.interpretation)
-      (Val a.library.interpretation.carrier)}
+      (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (answersOf code vocabulary handles openings kind item length) [] [] = .ok handler)
     (claim said : Val a.library.interpretation.carrier)

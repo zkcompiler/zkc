@@ -269,19 +269,19 @@ theorem providerHearingCode_run (com opening : Ty)
       opening.eval naturals families indices = openedG itemG more) (key : Key)
     (hearer : Meaning I) (slot : environment.slots[0]? = some hearer)
     (install : PackageMeaning I) (package : environment.packages[0]? = some install)
-    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier))
+    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (PackageState I))
     (installed : install [] [] = .ok handler)
     (law : Simulates (underPackage I handler) (typedReceipt (comG := comG) key)
-      (fun state => encode I.carrier (stateG comG itemG more handles openings) state.val))
+      (fun state => (encode I.carrier (stateG comG itemG more handles openings) state.val, [])))
     (transcript : Ty) (claim : Val I.carrier) :
     (providerHearingCode naturals.length transcript com opening handles openings claim).run I
         environment naturals [] =
       heardWritten <$> typedHearing (comG := comG) (itemG := itemG) (more := more)
         (handles := handles) (openings := openings) key (hearer naturals [claim]) := by
   have start : (simulateQ (underPackage I handler) (hearer naturals [claim])).run
-      (encode I.carrier (stateG comG itemG more handles openings) stateStart) =
-        Prod.map id (fun state => encode I.carrier (stateG comG itemG more handles openings)
-          state.val) <$>
+      (encode I.carrier (stateG comG itemG more handles openings) stateStart, []) =
+        Prod.map id (fun state => (encode I.carrier (stateG comG itemG more handles openings)
+          state.val, [])) <$>
           (simulateQ (typedReceipt key) (hearer naturals [claim])).run
             ⟨stateStart, counted_start⟩ :=
     (law.run (hearer naturals [claim]) ⟨stateStart, counted_start⟩).symm
@@ -626,7 +626,7 @@ theorem CommitmentShare.hearing_meaning {kind : KindDecl}
     (counted : naturals.length = signature.naturals)
     {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
       (Demonstrandum.operations a.library.interpretation)
-      (Val a.library.interpretation.carrier)}
+      (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (receiptOf code vocabulary handles openings kind) [] [] = .ok handler)
     (claim : Val a.library.interpretation.carrier) :

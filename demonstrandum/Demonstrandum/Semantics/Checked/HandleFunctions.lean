@@ -299,17 +299,6 @@ theorem WellBound.supplies (ok : WellBound whereAt env)
       List.getElem?_eq_getElem lt, Option.map_some, Option.getD_some]
     exact ok.family ns _ (Bool.and_eq_true_iff.mp rule).2 said
 
-theorem Knows.atPositions (ok : Knows P xs)
-    (found : valuesAt xs args = some ys) : Knows P ys := by
-  induction args generalizing ys with
-  | nil => cases found; trivial
-  | cons i args ih =>
-    simp only [valuesAt] at found
-    split at found <;> try contradiction
-    rename_i a as h h'
-    cases found
-    exact ⟨ok.part h, ih h'⟩
-
 end
 
 end

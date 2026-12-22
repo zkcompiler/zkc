@@ -71,7 +71,8 @@ def Holders.covers (holders : Holders) : Holders → Bool
 /-- The original environment of declarations. A description installs no packages directly,
 and provides no kind. -/
 def Description.place (d : Description) : Place :=
-  ⟨d.vocabulary, d.signature.naturals, d.families, d.slots, [], false, none⟩
+  ⟨d.vocabulary, d.signature.naturals, d.families, d.interfaces, d.slots, [], false,
+    none⟩
 
 namespace Joint
 

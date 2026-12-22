@@ -70,12 +70,12 @@ abbrev Tallied : Type := {state : State // Counted state}
 -- Every program under the answers' package, from a typed state written, is the program under
 -- the typed answers.
 example {α : Type}
-    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
+    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (PackageState L)}
     (installed : evalPackage L ⟨[], [], []⟩ answersAt [] [] = .ok handler)
     (program : Process L α) (state : State) :
-    Prod.map id (encode L.carrier _) <$>
+    Prod.map id (fun state => (encode L.carrier _ state, [])) <$>
         (simulateQ (typedAnswers pair.key) program).run state =
-      (simulateQ (underPackage L handler) program).run (encode L.carrier _ state) :=
+      (simulateQ (underPackage L handler) program).run (encode L.carrier _ state, []) :=
   (answersSimulates _ (digest 1) [] [] [] pair (openedType 1 .nat 1) .nat 2 (fun _ _ _ => rfl)
     pairShaped installed).run program state
 
@@ -159,22 +159,23 @@ example : ∃ handler, packageMeaning L
 
 -- The laws at the tree's share, at those packages.
 example
-    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
+    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (PackageState L)}
     (installed : packageMeaning L
       (receiptOf pairCode (Deployment.codeVocabulary decision) 1 2 pair) [] [] = .ok handler) :
     Simulates (underPackage L handler) (typedReceipt (comG := pairShare.comG) pair.key)
-      (fun state =>
-        encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2) state.val) :=
+      (fun state => (encode L.carrier
+        (stateG pairShare.comG pairShare.itemG pairShare.more 1 2) state.val, [])) :=
   pairShare.receiptSimulates _ 1 2 pair installed
 
 example
-    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (Val L.carrier)}
+    {handler : QueryImpl.Stateful (signature L) (Demonstrandum.operations L) (PackageState L)}
     (installed : packageMeaning L
       (answersOf pairCode (Deployment.codeVocabulary decision) 1 2 pair .nat 2) [] [] =
         .ok handler) :
     Simulates (underPackage L handler)
       (typedAnswers (itemG := pairShare.itemG) pair.key)
-      (encode L.carrier (stateG pairShare.comG pairShare.itemG pairShare.more 1 2)) :=
+      (fun state => (encode L.carrier
+        (stateG pairShare.comG pairShare.itemG pairShare.more 1 2) state, [])) :=
   pairShare.answersSimulates _ 1 2 pair .nat 2 pairShaped installed
 
 end

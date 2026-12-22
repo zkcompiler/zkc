@@ -218,7 +218,7 @@ theorem Interpretation.apply_written_reader (I : Interpretation vocabulary)
   have rules := reads.1.1.2
   have agree := Statics.agree_kind kind sizes families indices written givenSizes
   let place : Place := ⟨vocabulary, kind.statics.naturals, kind.statics.signature.families,
-    [], [], false, none⟩
+    [], [], [], false, none⟩
   have same := Statics.agree_application (place := place) (signature := declaration.statics)
     (indices := 0) (types := kind.readArgs.families) agree.2 rules.2.2.2.1 rules.2.2.1
     givenSizes [] (kind.readArgs.naturals.map (·.eval givenSizes []))

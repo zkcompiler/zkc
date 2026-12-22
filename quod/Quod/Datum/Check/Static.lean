@@ -24,7 +24,7 @@ inductive CheckError where
   /-- A key of the core declarations is declared again. -/
   | core (key : Key)
   /-- The name of a handle is read, or a handle is made, where the body is not that of a
-  package's operation of the handle's kind. -/
+  package's operation of the handle's kind, or is one of a kind that the package holds. -/
   | provider (what : String)
   deriving DecidableEq
 
@@ -44,14 +44,16 @@ structure Place where
   /-- How many natural parameters are in scope. -/
   naturals : Nat
   families : List FamilySignature
+  /-- What each parameter of an interface may be bound to. -/
+  interfaces : List InterfaceBound
   slots : List Signature
   packages : List PackageSignature
   /-- Whether the code is read by a statement only: it may then call a function that nothing
   implements. -/
   statement : Bool
   /-- The kind of oracle message that the body provides: the body of a package's operation of
-  a kind provides that kind, and every other body provides none. Only there may the body
-  read the name of a handle of the kind and make one from a name. -/
+  a kind that the package does not hold provides that kind, and every other body provides none.
+  Only there may the body read the name of a handle of the kind and make one from a name. -/
   provides : Option Key
 
 /-- The kind of an operation of a kind of oracle message; none for a declared operation. -/

@@ -4,7 +4,7 @@ public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Bridge.Line.Address
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Line.LineReader
-public import Demonstrandum.Bridge.World.Simulates
+public import Demonstrandum.Bridge.World.PackageLaw
 public import Demonstrandum.Bridge.World.Units
 public import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Plain
@@ -76,7 +76,7 @@ structure LineInstallation (width capacity : Nat) : Prop where
 
 /-- The package of the line installed at a profile. -/
 def lineHandler (width capacity profile : Nat) :
-    Except Ending (QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)) :=
+    Except Ending (QueryImpl.Stateful (signature I) (operations I) (PackageState I)) :=
   evalPackage I ⟨[], [], []⟩ (linePackage width capacity) [profile] []
 
 /-- The hash asked at the bytes of a line. -/
@@ -142,15 +142,8 @@ variable {v : Vocabulary} {I : Interpretation v} {width capacity : Nat}
 
 /-- An installation installs the package at every profile. -/
 theorem LineInstallation.installed (install : LineInstallation I width capacity)
-    (profile : Nat) : ∃ handler, lineHandler I width capacity profile = .ok handler := by
-  have cond : (v.holds (linePackage width capacity).vocabulary &&
-      [profile].length == (linePackage width capacity).naturals &&
-      ([] : List (Val I.carrier)).length == (linePackage width capacity).parameters.length) =
-        true := by
-    simp [install.holds, linePackage]
-  unfold lineHandler evalPackage
-  simp only [cond, ↓reduceIte]
-  exact ⟨_, rfl⟩
+    (profile : Nat) : ∃ handler, lineHandler I width capacity profile = .ok handler :=
+  evalPackage_installed ⟨[], [], []⟩ install.holds rfl rfl
 
 variable (I) in
 /-- The core read of a format through the interpretation, at a type given as a constant
@@ -274,94 +267,90 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
 
 /-- The reader's step at `receive`, at any type and from any state, is the package's. -/
 theorem receive_step (install : LineInstallation I width capacity) {profile : Nat}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
-    (installed : lineHandler I width capacity profile = .ok handler) (root input : List UInt8)
+    (root input : List UInt8)
     (operation : Operation I) (receives : operation.declaration.key = Core.receive.key)
     (state : ReaderState (Seed width capacity)) :
     Prod.map id (packageState I width capacity root input) <$>
         (lineTheory I profile install.admitted root input (.inl operation)).run state =
-      (underPackage I handler (.inl operation)).run
+      packageStep I ⟨[], [], []⟩ (linePackage width capacity) [profile] [] operation
         (packageState I width capacity root input state) := by
   rw [lineReader_receive profile _ _ operation receives state]
-  unfold lineHandler evalPackage at installed
-  split at installed
-  · cases installed
-    obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-    have same := declaration_of_key Core.receive declaration naturals types admitted rfl
-      (by simp only at receives; simp [receives])
-    subst same
-    have counts := admitted
-    simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-    have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-    have one := length_of_admitsTypes _ _ counts.1.2
-    obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-      match types, one with
-      | [type], _ => exact ⟨type, rfl⟩
-    subst noNaturals
-    have found : (linePackage width capacity).body? Core.receive.key =
-        some (receiveBody width capacity) := by
-      simp [Package.body?, linePackage]
-    simp only [underPackage, QueryImpl.add_apply_inl, StateT.run_mk, found]
-    show _ = (evalBody I ⟨[fun _ => type], [], []⟩ [profile] (receiveBody width capacity) []
-        [packageState I width capacity root input state] >>= fun result => match result with
-          | .tuple [next, reply] =>
-            (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
-          | _ => exit .fault)
-    obtain ⟨before, block, rest⟩ := state
-    simp only [receiveBody, evalBody_mk, evalStatements_cons, evalStatement_compute,
-      evalStatement_branch, evalExpression, packageState, orEnd, inScope,
-      List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, sized_profile, valuesAt,
-      List.map]
-    simp only [Bytes.ok_bind, apply_formatRead_bytes]
-    cases next : chunkFrames.next rest with
+  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
+  have same := declaration_of_key Core.receive declaration naturals types admitted rfl
+    (by simp only at receives; simp [receives])
+  subst same
+  have counts := admitted
+  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
+  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
+  have one := length_of_admitsTypes _ _ counts.1.2
+  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
+    match types, one with
+    | [type], _ => exact ⟨type, rfl⟩
+  subst noNaturals
+  have found : (linePackage width capacity).body? Core.receive.key =
+      some (receiveBody width capacity) := by
+    simp [Package.body?, linePackage]
+  rw [packageStep_body
+    (operation := ⟨Core.receive, [], [type], admitted, arguments⟩) found]
+  show _ = (evalBody I ⟨[fun _ => type], [], []⟩ [profile] (receiveBody width capacity) []
+      [packageState I width capacity root input state] >>= fun result => match result with
+        | .tuple [next, reply] =>
+          (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
+        | _ => exit .fault)
+  obtain ⟨before, block, rest⟩ := state
+  simp only [receiveBody, evalBody_mk, evalStatements_cons, evalStatement_compute,
+    evalStatement_branch, evalExpression, packageState, orEnd, inScope,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, pure_bind, sized_profile, valuesAt,
+    List.map]
+  simp only [Bytes.ok_bind, apply_formatRead_bytes]
+  cases next : chunkFrames.next rest with
+  | none =>
+    simp only [branchMeaning, evalArm_zero, evalArm_succ, ending, evalBody_mk,
+      evalStatements_cons, evalStatement_exit, exit_bind, pure_bind]
+    exact map_exit I _ _
+  | some read =>
+    obtain ⟨chunk, after⟩ := read
+    simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
+      evalStatement_compute, evalStatement_branch, evalExpression, orEnd, inScope, valuesAt,
+      sized_profile, Bytes.ok_bind, apply_formatRead, List.getElem?_cons_zero,
+      List.getElem?_cons_succ, List.map, pure_bind]
+    cases read : readValue I.formats profile type chunk with
     | none =>
-      simp only [branchMeaning, evalArm_zero, evalArm_succ, ending, evalBody_mk,
-        evalStatements_cons, evalStatement_exit, exit_bind, pure_bind]
+      have read' : readValue I.formats profile
+          (Ty.family [profile] [fun _ => type] [] Core.T []) chunk = none := read
+      have readReply : readValue I.formats profile
+          (⟨Core.receive, [], [type], admitted, arguments⟩ : Operation I).reply chunk = none :=
+        read
+      simp only [read', chunkReader, readReply, evalArm_zero, ending, evalBody_mk,
+        evalStatements_cons, evalStatement_exit, exit_bind]
       exact map_exit I _ _
-    | some read =>
-      obtain ⟨chunk, after⟩ := read
-      simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
-        evalStatement_compute, evalStatement_branch, evalExpression, orEnd, inScope, valuesAt,
-        sized_profile, Bytes.ok_bind, apply_formatRead, List.getElem?_cons_zero,
-        List.getElem?_cons_succ, List.map, pure_bind]
-      cases read : readValue I.formats profile type chunk with
-      | none =>
-        have read' : readValue I.formats profile
-            (Ty.family [profile] [fun _ => type] [] Core.T []) chunk = none := read
-        have readReply : readValue I.formats profile
-            (⟨Core.receive, [], [type], admitted, arguments⟩ : Operation I).reply chunk = none :=
-          read
-        simp only [read', chunkReader, readReply, evalArm_zero, ending, evalBody_mk,
-          evalStatements_cons, evalStatement_exit, exit_bind]
+    | some found =>
+      obtain ⟨value, left⟩ := found
+      have read' : readValue I.formats profile
+          (Ty.family [profile] [fun _ => type] [] Core.T []) chunk = some (value, left) := read
+      have readReply : readValue I.formats profile
+          (⟨Core.receive, [], [type], admitted, arguments⟩ : Operation I).reply chunk =
+            some (value, left) := read
+      have decoded : decode I.carrier type (encode I.carrier
+          (Ty.family [profile] [fun _ => type] [] Core.T []) value) = some value :=
+        decode_encode _ _ _
+      have nilMapM : List.mapM (sized [profile] []) [] =
+          (Except.ok [] : Except Ending (List Nat)) := rfl
+      simp only [read', chunkReader, readReply, branchMeaning, evalArm_zero, evalArm_succ,
+        evalBody_mk, evalStatements_cons, evalStatement_compute, evalStatement_branch,
+        evalExpression, orEnd, inScope, valuesAt, sized_profile, Bytes.ok_bind,
+        List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, pure_bind, noStatics,
+        I.apply_dataEq_bytes, nilMapM, apply_formatWrite_bytes, I.apply_bytesConcat,
+        Except.map, Functor.map]
+      cases left with
+      | nil =>
+        simp [evalStatements_nil]
+        simp only [inScope, orEnd, pure_bind, decoded, map_pure]
+        simp only [Prod.map, packageState, blockValue, addressCell_append, id]
+        rfl
+      | cons byte bytes =>
+        simp [ending, evalBody_mk, evalStatements_cons, evalStatement_exit]
         exact map_exit I _ _
-      | some found =>
-        obtain ⟨value, left⟩ := found
-        have read' : readValue I.formats profile
-            (Ty.family [profile] [fun _ => type] [] Core.T []) chunk = some (value, left) := read
-        have readReply : readValue I.formats profile
-            (⟨Core.receive, [], [type], admitted, arguments⟩ : Operation I).reply chunk =
-              some (value, left) := read
-        have decoded : decode I.carrier type (encode I.carrier
-            (Ty.family [profile] [fun _ => type] [] Core.T []) value) = some value :=
-          decode_encode _ _ _
-        have nilMapM : List.mapM (sized [profile] []) [] =
-            (Except.ok [] : Except Ending (List Nat)) := rfl
-        simp only [read', chunkReader, readReply, branchMeaning, evalArm_zero, evalArm_succ,
-          evalBody_mk, evalStatements_cons, evalStatement_compute, evalStatement_branch,
-          evalExpression, orEnd, inScope, valuesAt, sized_profile, Bytes.ok_bind,
-          List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, pure_bind, noStatics,
-          I.apply_dataEq_bytes, nilMapM, apply_formatWrite_bytes, I.apply_bytesConcat,
-          Except.map, Functor.map]
-        cases left with
-        | nil =>
-          simp [evalStatements_nil]
-          simp only [inScope, orEnd, pure_bind, decoded, map_pure]
-          simp only [Prod.map, packageState, blockValue, addressCell_append, id]
-          rfl
-        | cons byte bytes =>
-          simp [ending, evalBody_mk, evalStatements_cons, evalStatement_exit]
-          exact map_exit I _ _
-  · cases installed
 
 /-- The package's hash at the bytes of a line is the reader's: the installation admits it,
 and its one value reads as the bytes. -/
@@ -556,92 +545,74 @@ the block is closed, the package asks the hash at its line and the reader its ce
 heard, which is one operation at the same bytes; then both take the slot of the seed at the
 block's next index and read the coin of the node's type from it (`coinBody_eval`). -/
 theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
-    (installed : lineHandler I width capacity profile = .ok handler) (root input : List UInt8)
+    (root input : List UInt8)
     (operation : Operation I) (draws : operation.declaration.key = Core.coin.key)
     (state : ReaderState (Seed width capacity)) :
     Prod.map id (packageState I width capacity root input) <$>
         (lineTheory I profile install.admitted root input (.inl operation)).run state =
-      (underPackage I handler (.inl operation)).run
+      packageStep I ⟨[], [], []⟩ (linePackage width capacity) [profile] [] operation
         (packageState I width capacity root input state) := by
   rw [lineReader_coin profile _ _ operation draws state]
-  unfold lineHandler evalPackage at installed
-  split at installed
-  · cases installed
-    obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-    have same := declaration_of_key Core.coin declaration naturals types admitted rfl
-      (by simp only at draws; simp [draws])
-    subst same
-    have counts := admitted
-    simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-    have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-    have one := length_of_admitsTypes _ _ counts.1.2
-    obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-      match types, one with
-      | [type], _ => exact ⟨type, rfl⟩
-    subst noNaturals
-    have found : (linePackage width capacity).body? Core.coin.key =
-        some (coinBody width capacity) := by
-      have apart : (Core.receive.key = Core.coin.key) = False := eq_false (by decide)
-      simp [Package.body?, linePackage, apart]
-    simp only [underPackage, QueryImpl.add_apply_inl, StateT.run_mk, found]
-    show _ = (evalBody I ⟨[fun _ => type], [], []⟩ [profile] (coinBody width capacity) []
-        [packageState I width capacity root input state] >>= fun result => match result with
-          | .tuple [next, reply] =>
-            (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
-          | _ => exit .fault)
-    have coin : GroundTy.isCoin v.coinType type = true :=
-      isCoin_coinOf Core.coin [] [type] rfl admitted
-    obtain ⟨before, block, rest⟩ := state
-    rw [packageState, coinBody_eval install profile root input type coin]
-    rw [map_bind, bind_assoc]
-    refine bind_congr fun opened => ?_
-    have decoded : ∀ value, decode I.carrier type (encode I.carrier type value) = some value :=
-      fun value => decode_encode _ _ _
-    split
-    · rename_i drawn
-      have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
-      simp only [drawn', exit_bind]
-      exact map_exit I _ _
-    · rename_i value drawn
-      have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
-        drawn
-      simp only [drawn', pure_bind]
-      erw [decoded]
-      rfl
-  · cases installed
+  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
+  have same := declaration_of_key Core.coin declaration naturals types admitted rfl
+    (by simp only at draws; simp [draws])
+  subst same
+  have counts := admitted
+  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
+  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
+  have one := length_of_admitsTypes _ _ counts.1.2
+  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
+    match types, one with
+    | [type], _ => exact ⟨type, rfl⟩
+  subst noNaturals
+  have found : (linePackage width capacity).body? Core.coin.key =
+      some (coinBody width capacity) := by
+    have apart : (Core.receive.key = Core.coin.key) = False := eq_false (by decide)
+    simp [Package.body?, linePackage, apart]
+  rw [packageStep_body
+    (operation := ⟨Core.coin, [], [type], admitted, arguments⟩) found]
+  show _ = (evalBody I ⟨[fun _ => type], [], []⟩ [profile] (coinBody width capacity) []
+      [packageState I width capacity root input state] >>= fun result => match result with
+        | .tuple [next, reply] =>
+          (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
+        | _ => exit .fault)
+  have coin : GroundTy.isCoin v.coinType type = true :=
+    isCoin_coinOf Core.coin [] [type] rfl admitted
+  obtain ⟨before, block, rest⟩ := state
+  rw [packageState, coinBody_eval install profile root input type coin]
+  rw [map_bind, bind_assoc]
+  refine bind_congr fun opened => ?_
+  have decoded : ∀ value, decode I.carrier type (encode I.carrier type value) = some value :=
+    fun value => decode_encode _ _ _
+  split
+  · rename_i drawn
+    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
+    simp only [drawn', exit_bind]
+    exact map_exit I _ _
+  · rename_i value drawn
+    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
+      drawn
+    simp only [drawn', pure_bind]
+    erw [decoded]
+    rfl
 
 /-- The law of the line package: the reader at a root and an input simulates the package. -/
 theorem lineSimulates (install : LineInstallation I width capacity) {profile : Nat}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+    {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
     (installed : lineHandler I width capacity profile = .ok handler) (root input : List UInt8) :
     Simulates (underPackage I handler) (lineTheory I profile install.admitted root input)
-      (packageState I width capacity root input) where
-  step query state := by
-    rcases query with operation | which
-    · by_cases receives : operation.declaration.key = Core.receive.key
-      · exact receive_step install installed root input operation receives state
-      by_cases draws : operation.declaration.key = Core.coin.key
-      · exact coin_step install installed root input operation draws state
-      have body : (linePackage width capacity).body? operation.declaration.key = none := by
-        simp only [Package.body?, linePackage]
-        simp [Ne.symm receives, Ne.symm draws]
-      unfold lineHandler evalPackage at installed
-      split at installed
-      · cases installed
-        change Prod.map id (packageState I width capacity root input) <$>
-            ((Demonstrandum.lineReader I profile (lineDraw I width capacity)
-              (lineCell I install.admitted root input) (.inl operation)).run state) =
-            (match (linePackage width capacity).body? operation.declaration.key with
-              | none => (·, packageState I width capacity root input state) <$>
-                perform operation
-              | some _ => _)
-        rw [body]
-        simp only [Demonstrandum.lineReader, StateT.run_mk, receives, draws, ite_false]
-        rfl
-      · cases installed
-    · simp only [Demonstrandum.lineReader, underPackage, StateT.run_monadLift, map_bind, map_pure]
-      rfl
+      (fun state => (packageState I width capacity root input state, [])) :=
+  Simulates.ofPackage installed rfl (fun _ => rfl) fun operation state => by
+    by_cases receives : operation.declaration.key = Core.receive.key
+    · exact receive_step install root input operation receives state
+    by_cases draws : operation.declaration.key = Core.coin.key
+    · exact coin_step install root input operation draws state
+    have absent : (linePackage width capacity).body? operation.declaration.key = none := by
+      simp only [Package.body?, linePackage]
+      simp [Ne.symm receives, Ne.symm draws]
+    rw [packageStep_absent absent]
+    simp only [Demonstrandum.lineReader, StateT.run_mk, receives, draws, ite_false]
+    rfl
 
 variable (I) in
 /-- The statements of the frames of the naturals at the positions from `start` on append the

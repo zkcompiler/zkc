@@ -158,8 +158,8 @@ example : nowhere (closed [.loop (.literal 2) [⟨.roles [0], field, 1⟩] [] (.
 A description installs no package: typing refuses one, so no program of a description runs a
 body under a package. Every generated definition has no package (`Request.generate_header`). -/
 
-example : nowhere { schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩⟩] } (.scope "package") =
-    true := by decide +kernel
+example : nowhere { schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩, []⟩] }
+    (.scope "package") = true := by decide +kernel
 
 /-! ## A call is of a description that is called, with a player for each of its roles -/
 

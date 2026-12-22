@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Checked.Safe
-import Demonstrandum.Semantics.Checked.Iteration
+public import Demonstrandum.Semantics.Checked.Iteration
 
 /-!
 # A safe process, through what the interpreter builds a process with
@@ -86,8 +86,7 @@ theorem safe_mono {α : Type} {allowed wider : Operation I → Prop} {good bette
 /-- A handler that answers some keys within some operations answers, within a wider
 allowance, the keys of any list that holds the same ones. -/
 theorem Answers.mono {allowed wider : Operation I → Prop} {provides same : List OperationKey}
-    {goodState : Val I.carrier → Prop}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+    {goodState : PackageState I → Prop} {handler : PackageHandler I}
     (answers : Answers I allowed provides goodState handler)
     (more : ∀ operation, allowed operation → wider operation)
     (keys : ∀ key, key ∈ same ↔ key ∈ provides) :
@@ -108,7 +107,8 @@ theorem safe_orEnd {α : Type} {allowed : Operation I → Prop} {good : α → P
 
 /-! ## The rounds of a loop -/
 
-private def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
+/-- Safety within some operations as a rule of processes. -/
+@[expose] def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
   holds := Safe I allowed
   pure := safe_pure I
   bind := safe_bind I
@@ -145,12 +145,12 @@ theorem safe_search {σ ρ : Type} {allowed : Operation I → Prop} (bound : Nat
 is safe within `allowed` and those keys, the run under the handler is safe within `allowed`,
 and ends in a good state. -/
 theorem safe_underPackage {α : Type} {allowed : Operation I → Prop}
-    {provides : List OperationKey} {goodState : Val I.carrier → Prop} {good : α → Prop}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+    {provides : List OperationKey} {goodState : PackageState I → Prop} {good : α → Prop}
+    {handler : PackageHandler I}
     (answers : Answers I allowed provides goodState handler) (body : Process I α)
     (safe : Safe I (fun operation => allowed operation ∨ operation.declaration.key ∈ provides)
       good body)
-    (start : Val I.carrier) (goodStart : goodState start) :
+    (start : PackageState I) (goodStart : goodState start) :
     Safe I allowed (fun result => good result.1 ∧ goodState result.2)
       ((simulateQ (underPackage I handler) body).run start) := by
   induction body using OracleComp.inductionOn generalizing start with
@@ -172,7 +172,7 @@ theorem safe_underPackage {α : Type} {allowed : Operation I → Prop}
         exact after result.1 (rest result.1) result.2 (same ▸ goodStart)
     | inr which =>
       change Safe I allowed _ ((liftM (liftM ((signature I).query (.inr which)) :
-        Process I (control.Range which)) : StateT (Val I.carrier) (Process I) _).run start >>= _)
+        Process I (control.Range which)) : StateT (PackageState I) (Process I) _).run start >>= _)
       rw [StateT.run_monadLift, bind_assoc]
       exact safe
 

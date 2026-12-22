@@ -473,8 +473,10 @@ theorem operation_safe (place : Place) (bindings : List (List OperationKey))
   · rw [eval_instantiate_node _ statics declaration.statics.types written.1 familyCount]
     exact reads_encode I _ reply
 
-/-- A checked call is safe as what fills the slot is, within what the check allowed. -/
-theorem call_safe (place : Place) (bindings : List (List OperationKey))
+/-- A checked call, at values that read at the types in scope, is the meaning of what fills one of
+the place's slots, at naturals as many as the slot's signature has and values in scope that read at
+its parameters, within what the check allowed. -/
+theorem call_at (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals)
     (allowed : Interface) (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
@@ -482,9 +484,17 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
     (checked : place.checkStatement allowed indices.length context
       (.call type slot sizes arguments) = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
-    Safe I (keyed I (allowed.at bindings).keys)
-      (Reads I (type.eval naturals environment.families indices))
-      (evalStatement I environment naturals (.call type slot sizes arguments) indices values) := by
+    ∃ (signature : Signature) (callee : Meaning I) (found : List (Val I.carrier)),
+      place.slots[slot]? = some signature ∧ environment.slots[slot]? = some callee ∧
+      signature.interface.inside allowed = true ∧
+      (sizes.map (·.eval naturals indices)).length = signature.naturals ∧
+      valuesAt values arguments = some found ∧
+      ReadsAll I (groundAll (sizes.map (·.eval naturals indices)) environment.families []
+        signature.parameters) found ∧
+      type.eval naturals environment.families indices =
+        signature.result.eval (sizes.map (·.eval naturals indices)) environment.families [] ∧
+      evalStatement I environment naturals (.call type slot sizes arguments) indices values =
+        callee (sizes.map (·.eval naturals indices)) found := by
   simp only [Place.checkStatement] at checked
   split at checked
   · exact nomatch checked
@@ -500,9 +510,7 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
   rw [← fits.naturals] at sizesScoped
   have givenAre := mapM_sized_of_wellScoped _ _ sizes sizesScoped
   obtain ⟨found, located, foundReads⟩ := typed.valuesAt I arguments _ argumentRule
-  obtain ⟨callee, filled, calleeSafe⟩ := forall₂_getElem? fits.slots present
-  rw [evalStatement_call]
-  simp only [callMeaning, filled, givenAre, located, inScope, bind, Except.bind]
+  obtain ⟨callee, filled, -⟩ := forall₂_getElem? fits.slots present
   have parametersAre : groundAll naturals environment.families indices
       (signature.parameters.map (Ty.instantiate sizes [])) =
         groundAll (sizes.map (·.eval naturals indices)) environment.families []
@@ -512,10 +520,33 @@ theorem call_safe (place : Place) (bindings : List (List OperationKey))
       eval_instantiate_naturals parameter sizes signature.naturals place.arities
         (signatureScoped.2 parameter member) naturals environment.families indices
   rw [parametersAre] at foundReads
-  have resultIs := eval_instantiate_naturals signature.result sizes signature.naturals
-    place.arities signatureScoped.1 naturals environment.families indices
-  rw [resultIs]
-  exact safe_mono I (calleeSafe _ found (by rw [List.length_map]; exact sizeCount) foundReads)
+  refine ⟨signature, callee, found, present, filled, inside,
+    by rw [List.length_map]; exact sizeCount,
+    located, foundReads, eval_instantiate_naturals signature.result sizes signature.naturals
+      place.arities signatureScoped.1 naturals environment.families indices, ?_⟩
+  rw [evalStatement_call]
+  simp only [callMeaning, filled, givenAre, located, inScope, bind, Except.bind]
+  rfl
+
+/-- A checked call is safe as what fills the slot is, within what the check allowed. -/
+theorem call_safe (place : Place) (bindings : List (List OperationKey))
+    (environment : Environment I) (naturals : List Nat)
+    (fits : Fits I place bindings environment naturals)
+    (allowed : Interface) (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
+    (type : Ty) (slot : Nat) (sizes : List Size) (arguments : List Nat)
+    (checked : place.checkStatement allowed indices.length context
+      (.call type slot sizes arguments) = .ok ())
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
+    Safe I (keyed I (allowed.at bindings).keys)
+      (Reads I (type.eval naturals environment.families indices))
+      (evalStatement I environment naturals (.call type slot sizes arguments) indices values) := by
+  obtain ⟨signature, callee, found, present, filled, inside, count, -, reads, typeIs, meant⟩ :=
+    call_at I place bindings environment naturals fits allowed indices context values type slot
+      sizes arguments checked typed
+  obtain ⟨other, otherAt, calleeSafe⟩ := forall₂_getElem? fits.slots present
+  cases Option.some.inj (otherAt.symm.trans filled)
+  rw [meant, typeIs]
+  exact safe_mono I (calleeSafe _ found count reads)
     (fun _ member => at_keys_of_inside inside member) (fun _ reads => reads)
 
 end

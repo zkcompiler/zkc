@@ -16,9 +16,10 @@ are written and never by their values: a size is one datum however it was built,
 of a use and the type that is written there are one datum where they are one type.
 
 Where a body stands is a *place*: the declarations in scope, how many naturals there are, the
-families with their arities and classes, the signatures of the slots and of the packages,
-and the kind that the body provides, if any: the body of a package's operation of a kind
-provides that kind, and no other body provides one.
+families with their arities and classes, the bounds of the interfaces' parameters, the
+signatures of the slots and of the packages, and the kind that the body provides, if any: the
+body of a package's operation of a kind that the package does not hold provides that kind, and
+no other body provides one.
 Beside it the check carries how many public naturals are in scope, the types of the values in
 scope with the latest first, and the operations that the code may perform here. That last
 one is not the definition's interface: a body under a package may also perform what the
@@ -42,6 +43,29 @@ concerned, and are refused elsewhere with an error of their own (`CheckError.pro
 name of a handle is a natural, and the handle that a name names is at the binder's type, a
 handle type well formed at the place whose kind and static arguments the expression writes,
 as a function's application writes its static arguments.
+
+A package may hold a kind (`Package.holds`): the interpreter then makes the handles of the kind
+and keeps a value for each. The bodies of such a kind have the value held in place of the handle
+and give the value held in place of the reply (`Package.shape`), so none is given a handle that
+the package made, and none provides the kind. A handle's name is then a place in the package's own
+table, and means nothing to any other code. So a handle of a held kind is to be made by the package
+that holds the kind alone, and to reach no operation, package, slot, parameter or result outside it.
+That is a law of checked code (`Demonstrandum.Provenance.code_holdsApart`), and these rules are
+for it.
+
+- No value in scope at a run under the package and no result of the body may hold a handle of a
+  held kind (`Place.keepsHandles`), which is read off the types.
+- Of the operations around the run the body may perform those alone that are of no held kind and
+  take no handle of one: by itself, through a slot or through a parameter of an interface
+  (`Place.under`, `Vocabulary.passes`).
+- The body names no handle of a held kind, and a package that it runs another body under holds
+  those of the held kinds that it serves (`Place.holdsAlone`).
+- The package provides no operation that takes a handle of a held kind but the query, and its
+  state and what it holds are data (`Package.heldRules`).
+
+A package that holds nothing asks none of these. The rules read the code of a body and the
+signatures that it names. The signature of a slot does not show which packages its filler runs
+bodies under, so that is asked where the filler is in hand (`Header.fillersApart`).
 
 The check of a definition and of a package is exposed: the formal side proves the law of
 checked code by going through the same cases.
@@ -126,6 +150,104 @@ def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (t
       (place.scopes indices (.handle kind statics.naturals statics.families), .scope "handle"),
       (type == .handle kind statics.naturals statics.families, .type "handle"),
       (context[name]? == some .nat, .type "named")]
+
+/-! ## A body under a package that holds a kind -/
+
+/-- Whether an operation takes no handle of the kinds `kinds` as an argument: an operation of a kind
+takes data and handles of that kind alone, and a declared operation takes none where no type of a
+parameter may hold one, a type parameter counting as one that may unless its class is data. An
+operation that is not in scope is counted as taking one. -/
+def Vocabulary.takesNone (vocabulary : Vocabulary) (kinds : List Key) (key : OperationKey) : Bool :=
+  match key with
+  | .ofKind _ _ => true
+  | .declared _ =>
+    match vocabulary.operationInScope? key with
+    | none => false
+    | some declaration =>
+      !Ty.mayHoldAny (fun position =>
+        (declaration.statics.types[position]?.map (·.isData)).getD false) kinds
+          declaration.parameters
+
+/-- Whether an operation around a package that holds `kinds` is one that a body under the package
+may still perform: it is no operation of a held kind, and it takes no handle of one. -/
+def Vocabulary.passes (vocabulary : Vocabulary) (kinds : List Key) (key : OperationKey) : Bool :=
+  !(key.kind?.any kinds.contains) && vocabulary.takesNone kinds key
+
+/-- Whether every binding of a parameter of an interface is an operation that makes no handle and
+takes none but at a query of its kind: its bound admits queries alone. -/
+def InterfaceUse.queriesOnly (bounds : List InterfaceBound) : InterfaceUse → Bool
+  | .direct index => bounds[index]? == some .queries
+  | .hear _ => false
+
+/-- What a body under a package may perform, where `allowed` is what is allowed around it: what
+the package provides, and of what is allowed the operations that pass a package that holds its kinds
+(`Vocabulary.passes`). So a body under a package that holds a kind has no maker of a handle of the
+kind but the package's own, and gives a handle of the kind to no operation around the package. A
+parameter that could be bound to another operation is refused. For a package that holds nothing it
+is what is allowed and what the package provides. -/
+def Place.under (place : Place) (signature : PackageSignature) (allowed : Interface) : Interface :=
+  if signature.holds.isEmpty then ⟨allowed.keys ++ signature.provides, allowed.parameters⟩
+  else
+    ⟨allowed.keys.filter (place.vocabulary.passes signature.holds) ++ signature.provides,
+      allowed.parameters.filter (InterfaceUse.queriesOnly place.interfaces)⟩
+
+/-- Under a package that holds nothing, a body may perform what is allowed around it and what
+the package provides. -/
+theorem Place.under_none {signature : PackageSignature} (none : signature.holds = [])
+    (place : Place) (allowed : Interface) :
+    place.under signature allowed =
+      ⟨allowed.keys ++ signature.provides, allowed.parameters⟩ := by
+  simp only [Place.under, none, List.isEmpty_nil, ↓reduceIte]
+
+/-- Whether no handle of the kinds `holds` comes into a body by a value in scope, at the types
+`context`, or leaves it by its result: none of the types may hold one. A family parameter counts
+as holding one unless its class is data. Where nothing is held nothing is asked. -/
+def Place.keepsHandles (place : Place) (holds : List Key) (context : List Ty) (result : Ty) :
+    Bool :=
+  holds.isEmpty || (result :: context).all fun type =>
+    !type.mayHold (fun position => ((place.classes position).map (·.isData)).getD false) holds
+
+mutual
+
+/-- Whether every package that a statement runs a body under, at any depth, holds those of the kinds
+`kinds` that it serves (`PackageSignature.servesApart`). Of a package that is not in scope this says
+nothing, since the check of the run refuses it. -/
+def Statement.servesApart (packages : List PackageSignature) (kinds : List Key) :
+    Statement → Bool
+  | .compute .. | .call .. | .op .. | .exit _ => true
+  | .branch _ _ _ arms => Body.servesApartAll packages kinds arms
+  | .loop _ _ _ _ _ _ body => body.servesApart packages kinds
+  | .search _ _ _ _ _ _ body => body.servesApart packages kinds
+  | .run _ body package _ _ _ =>
+    packages[package]?.all (·.servesApart kinds) && body.servesApart packages kinds
+
+/-- Whether every package that a body runs another under holds those of the kinds that it serves. -/
+def Body.servesApart (packages : List PackageSignature) (kinds : List Key) : Body → Bool
+  | .mk statements _ => Statement.servesApartAll packages kinds statements
+
+/-- Whether every package that statements run a body under holds those of the kinds that it
+serves. -/
+def Statement.servesApartAll (packages : List PackageSignature) (kinds : List Key) :
+    List Statement → Bool
+  | [] => true
+  | statement :: rest =>
+    statement.servesApart packages kinds && Statement.servesApartAll packages kinds rest
+
+/-- Whether every package that bodies run another under holds those of the kinds that it serves. -/
+def Body.servesApartAll (packages : List PackageSignature) (kinds : List Key) :
+    List Body → Bool
+  | [] => true
+  | body :: rest => body.servesApart packages kinds && Body.servesApartAll packages kinds rest
+
+end
+
+/-- Whether a body under a package that holds `holds` meets no other maker of a handle of a held
+kind: the place provides none of the kinds, so the body names no handle, and every package that the
+body runs another under holds those of the kinds that it serves. Where nothing is held nothing is
+asked. -/
+def Place.holdsAlone (place : Place) (holds : List Key) (body : Body) : Bool :=
+  holds.isEmpty ||
+    (!(place.provides.any holds.contains) && body.servesApart place.packages holds)
 
 /-- What the arms of a branch have in scope beyond the branch's, by the form of the branch
 and the type of its subject: none where the subject is not of the form, or the arms are not
@@ -214,10 +336,11 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
             some (signature.parameters.map (Ty.instantiate sizes [])), .type "arguments"),
          (context[state]? == some (Ty.instantiate sizes [] signature.state), .type "state"),
          (signature.uses.inside allowed, .role "interface")])
-      let result ← place.checkBody ⟨allowed.keys ++ signature.provides, allowed.parameters⟩
-        indices context body
+      let result ← place.checkBody (place.under signature allowed) indices context body
       firstRefused [(type == .tuple [result, Ty.instantiate sizes [] signature.state],
-        .type "run")]
+          .type "run"),
+        (place.keepsHandles signature.holds context result, .role "holds"),
+        (place.holdsAlone signature.holds body, .role "serves")]
 termination_by structural statement => statement
 
 /-- Whether a body is one where it stands; the type of its result. -/
@@ -282,8 +405,8 @@ def Header.rules (header : Header) : List (Bool × CheckError) :=
 
 /-- The place of the body of a definition. It provides no kind. -/
 def Def.place (definition : Def) (statement : Bool) : Place :=
-  ⟨definition.vocabulary, definition.signature.naturals, definition.families, definition.slots,
-    definition.packages, statement, none⟩
+  ⟨definition.vocabulary, definition.signature.naturals, definition.families,
+    definition.interfaces, definition.slots, definition.packages, statement, none⟩
 
 /-- Whether a definition is one that the printer prints: its vocabulary is one of a unit, the
 signatures that it holds are in scope, and its body is one at its parameters, the last
@@ -305,38 +428,141 @@ def Ty.inOperation (naturals families : Nat) (type : Ty) : Ty :=
   type.substitute (fun position => Size.parameter (position + naturals))
     (fun position => some (.parameter (position + families) [])) 0
 
+/-- What the check asks of the body of an operation that a package provides, beside the
+package's parameters and its state. -/
+structure BodyShape where
+  /-- The types of the values in scope after the state. -/
+  arguments : List Ty
+  /-- The type of the second part of the result, after the new state. -/
+  second : Ty
+  /-- The kind of oracle message that the body provides, if any. -/
+  provides : Option Key
+
+/-- The shape of the body of an operation that a package provides. The body of a declared
+operation, or of an operation of a kind that the package does not hold, has the operation's
+arguments and gives its reply, and the body of an operation of a kind provides the kind. The
+bodies of a kind that the package holds provide none: `query` has the value held of the handle in
+place of the handle, and `receive` and `send` give the value held of the new handle in place of
+the handle. -/
+def Package.shape (package : Package) (declaration : OperationDecl) : BodyShape :=
+  let read := Ty.inOperation package.naturals package.families.length
+  match declaration.key with
+  | .declared _ => ⟨declaration.parameters.map read, read declaration.reply, none⟩
+  | .ofKind kind action =>
+    match package.held? kind, action with
+    | none, _ => ⟨declaration.parameters.map read, read declaration.reply, some kind⟩
+    | some held, .query =>
+      ⟨held :: (declaration.parameters.drop 1).map read, read declaration.reply, none⟩
+    | some held, _ => ⟨declaration.parameters.map read, held, none⟩
+
+/-- The shape of the body of an operation of a package that does not hold the operation's kind:
+the operation's arguments and its reply, and the operation's kind provided. -/
+theorem Package.shape_unheld {package : Package} {declaration : OperationDecl}
+    (unheld : ∀ kind, declaration.key.kind? = some kind → package.held? kind = none) :
+    package.shape declaration =
+      ⟨declaration.parameters.map (Ty.inOperation package.naturals package.families.length),
+        Ty.inOperation package.naturals package.families.length declaration.reply,
+        declaration.key.kind?⟩ := by
+  unfold Package.shape
+  cases key : declaration.key with
+  | declared _ => rfl
+  | ofKind kind action =>
+    have absent := unheld kind (by rw [key]; rfl)
+    simp only [absent]
+    rfl
+
+/-- The shape of the body of a query of a kind that the package holds: the value held in place
+of the handle, the index, and the answer. -/
+theorem Package.shape_query {package : Package} {declaration : OperationDecl} {kind : Key}
+    {held : Ty} (key : declaration.key = .ofKind kind .query)
+    (here : package.held? kind = some held) :
+    package.shape declaration =
+      ⟨held :: (declaration.parameters.drop 1).map
+          (Ty.inOperation package.naturals package.families.length),
+        Ty.inOperation package.naturals package.families.length declaration.reply, none⟩ := by
+  simp only [Package.shape, key, here]
+
+/-- The shape of the body of a `receive` or a `send` of a kind that the package holds: the
+operation's arguments, and the value held of the new handle in place of the handle. -/
+theorem Package.shape_maker {package : Package} {declaration : OperationDecl} {kind : Key}
+    {action : KindOperation} {held : Ty} (key : declaration.key = .ofKind kind action)
+    (maker : action ≠ .query) (here : package.held? kind = some held) :
+    package.shape declaration =
+      ⟨declaration.parameters.map (Ty.inOperation package.naturals package.families.length),
+        held, none⟩ := by
+  cases action with
+  | query => exact absurd rfl maker
+  | send => simp only [Package.shape, key, here]
+  | receive => simp only [Package.shape, key, here]
+
 /-- The place of the body of an operation that a package provides: the operation's naturals
 follow the package's, and its type parameters the package's families, each with its class.
-The body of an operation of a kind provides that kind; the body of a declared operation
-provides none. -/
+The body of an operation of a kind that the package does not hold provides that kind; every
+other body provides none. -/
 def Package.place (package : Package) (declaration : OperationDecl) (statement : Bool) : Place :=
   ⟨package.vocabulary, package.naturals + declaration.statics.naturals,
-    package.families ++ declaration.statics.signature.families, package.slots, package.packages,
-    statement, declaration.key.kind?⟩
+    package.families ++ declaration.statics.signature.families, package.interfaces,
+    package.slots, package.packages, statement, (package.shape declaration).provides⟩
 
 /-- Whether the body of an operation that a package provides is one: at the package's
-parameters, its state and the operation's arguments, it gives the pair of the state and the
-operation's reply. -/
+parameters, its state and the values of the body's shape, it gives the pair of the state and
+the second part of the shape, which are the operation's arguments and its reply where the
+package does not hold the operation's kind. -/
 def Package.checkOperation (package : Package) (statement : Bool)
     (entry : OperationKey × Body) : Except CheckError Unit :=
   match package.vocabulary.operationInScope? entry.1 with
   | none =>
     .error (.undeclared (match entry.1 with | .declared key => key | .ofKind kind _ => kind))
   | some declaration => do
-    let read := Ty.inOperation package.naturals package.families.length
+    let shape := package.shape declaration
     let result ← (package.place declaration statement).checkBody package.uses 0
-      (package.parameters ++ package.state :: declaration.parameters.map read).reverse entry.2
-    firstRefused [(result == .tuple [package.state, read declaration.reply], .type "reply")]
+      (package.parameters ++ package.state :: shape.arguments).reverse entry.2
+    firstRefused [(result == .tuple [package.state, shape.second], .type "reply")]
+
+/-- Whether the type of the value that a package holds of a handle of a kind is one: the package's
+vocabulary declares the kind, the type is written over the package's static parameters followed by
+the kind's, and it is data at their classes, so that no handle is kept in the value. -/
+def Package.heldScoped (package : Package) (entry : Key × Ty) : List (Bool × CheckError) :=
+  match package.vocabulary.kind? entry.1 with
+  | none => [(false, .undeclared entry.1)]
+  | some kind =>
+    let families := package.families ++ kind.statics.signature.families
+    [(package.vocabulary.forms (package.naturals + kind.statics.naturals) families 0 entry.2,
+        .scope "held"),
+     (entry.2.isData fun position => (families[position]?.map (·.bound.isData)).getD false,
+        .role "held")]
+
+/-- The rules of what a package holds: each kind is held once and is queried by a body of the
+package; no operation that the package provides takes a handle of a held kind but the query; the
+state is data, and so is every value held, at a type in scope (`Package.heldScoped`), so that no
+handle is kept in them. A package that holds nothing has no such rule. -/
+def Package.heldRules (package : Package) : List (Bool × CheckError) :=
+  let kinds := package.holds.map (·.1)
+  if package.holds.isEmpty then []
+  else
+    ([(kinds.Nodup, .order "holds"),
+     (package.holds.all fun entry =>
+        (package.operations.map (·.1)).contains (.ofKind entry.1 .query), .role "queried"),
+     (package.operations.all fun entry => package.vocabulary.takesNone kinds entry.1,
+        .role "taken"),
+     (package.state.isData fun position =>
+        (package.families[position]?.map (·.bound.isData)).getD false, .role "held")] :
+        List (Bool × CheckError)) ++ (package.holds.map package.heldScoped).flatten
+
+/-- A package that holds nothing has no rule of what it holds. -/
+theorem Package.heldRules_none {package : Package} (none : package.holds = []) :
+    package.heldRules = [] := by
+  simp only [Package.heldRules, none, List.isEmpty_nil, ↓reduceIte]
 
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
-signatures that it holds and its own are in scope, each operation is provided once, and the
-body of each is one. -/
+signatures that it holds and its own are in scope, each operation is provided once, it holds
+kinds within the rules of what is held, and the body of each operation is one. -/
 def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
-    [(package.signature.scoped package.vocabulary package.families package.interfaces,
-       .scope "signature"),
-     ((package.operations.map (·.1)).Nodup, .order "operations")])
+    (package.signature.scoped package.vocabulary package.families package.interfaces,
+       .scope "signature") ::
+     ((package.operations.map (·.1)).Nodup, .order "operations") :: package.heldRules)
   package.operations.forM (package.checkOperation statement)
 
 /-! ## Code that makes a handle
@@ -347,7 +573,9 @@ that it was not given, so the law that checked code holds only the handles that 
 is a law of code in which no body makes one. Whether a body writes the expression is read off
 the code: a body that passes its check where it provides no kind writes none
 (`Demonstrandum.Provenance.checkBody_makesNoHandle`), so a package that provides no operation
-of a kind makes none. Code in hand makes no handle where no body in its reach makes one
+of a kind makes none. A package that holds a kind makes a handle of it at each `receive` and
+`send` with no expression for it, since the interpreter makes the handle. Code in hand makes no
+handle where no body in its reach makes one and no package in its reach holds a kind
 (`Resolved.makesNoHandle`, below the check of code in hand). -/
 
 /-- Whether an expression makes a handle. -/
@@ -383,9 +611,9 @@ def Body.makesNoHandleAll : List Body → Bool
 
 end
 
-/-- Whether no body of a package makes a handle. -/
+/-- Whether a package makes no handle: it holds no kind, and no body of it makes one. -/
 def Package.makesNoHandle (package : Package) : Bool :=
-  package.operations.all fun entry => entry.2.makesNoHandle
+  package.holds.isEmpty && package.operations.all fun entry => entry.2.makesNoHandle
 
 /-! ## Code in hand -/
 
@@ -451,8 +679,8 @@ def Resolved.makesNoHandle : Resolved → Bool
   | .mk code _ _ _ slots packages =>
     code.body.makesNoHandle && fillersMakeNoHandle slots && packagesMakeNoHandle packages
 
-/-- Whether a package in hand makes no handle: no body of its operations makes one, and no
-filler of its slots or of its packages does. -/
+/-- Whether a package in hand makes no handle: it holds no kind, no body of its operations
+makes a handle, and no filler of its slots or of its packages does. -/
 def ResolvedPackage.makesNoHandle : ResolvedPackage → Bool
   | .mk code _ _ _ slots packages =>
     code.makesNoHandle && fillersMakeNoHandle slots && packagesMakeNoHandle packages

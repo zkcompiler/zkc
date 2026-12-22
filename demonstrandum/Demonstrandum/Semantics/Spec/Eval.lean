@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Semantics.Spec.Signature
+public import Demonstrandum.Semantics.Spec.Kind
 public import Quod.Datum.Resolved
 
 /-!
@@ -54,21 +54,41 @@ process of a value. -/
 abbrev Meaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) → Process I (Val I.carrier)
 
+/-- The table of a package: a label and a value for each handle that was made of a kind that
+the package holds, in the order in which they were made. The name of such a handle is its
+place in the table, over all the kinds that the package holds. The table is no value of code. -/
+abbrev HeldTable {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
+  List (OracleLabel × Val I.carrier)
+
+/-- The value held at a name for a label; none past the end of the table and none at a handle of
+another label. -/
+def HeldTable.at? {vocabulary : Vocabulary} {I : Interpretation vocabulary} (table : HeldTable I)
+    (label : OracleLabel) (name : Nat) : Option (Val I.carrier) :=
+  match table[name]? with
+  | some (found, value) => if found = label then some value else none
+  | none => none
+
+/-- What the interpreter keeps of a package while a body runs under it: the package's state, a
+value of code, and the table of what the package holds. -/
+abbrev PackageState {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
+  Val I.carrier × HeldTable I
+
 /-- The meaning of a package with its families and slots bound: at naturals and values, a
-handler of the operations with the package's state, which performs operations itself; or the
-end of the run where the package cannot be installed there. The handler answers the
+handler of the operations with the package's state and its table, which performs operations
+itself; or the end of the run where the package cannot be installed there. The handler answers the
 operations that the package provides and passes every other one through. It is no handler of
 an end: a package cannot answer one, so a rejection, a stop or a fault under a package ends
 the run. It is the library's handler with a state, as a world and a peer are. -/
 abbrev PackageMeaning {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
   List Nat → List (Val I.carrier) →
-    Except Ending (QueryImpl.Stateful (signature I) (operations I) (Val I.carrier))
+    Except Ending (QueryImpl.Stateful (signature I) (operations I) (PackageState I))
 
-/-- A handler of the operations on the whole signature: an exit passes through. -/
-def underPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-    (handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)) :
-    QueryImpl.Stateful (signature I) (signature I) (Val I.carrier) :=
-  let exits : QueryImpl control (StateT (Val I.carrier) (Process I)) :=
+/-- A handler of the operations on the whole signature: an exit passes through. The handler may
+have a state of any type. -/
+def underPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary) {σ : Type}
+    (handler : QueryImpl.Stateful (signature I) (operations I) σ) :
+    QueryImpl.Stateful (signature I) (signature I) σ :=
+  let exits : QueryImpl control (StateT σ (Process I)) :=
     ⟨fun exit => liftM (liftM ((signature I).query (.inr exit)) : Process I (control.Range exit))⟩
   handler + exits
 
@@ -270,7 +290,8 @@ def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
 /-- The meaning of a body under a package, of the meaning of the body: the package installed
 at the naturals and the values that the statement gives, the body's operations answered by
-its handler from the initial state; the last state and the body's value. -/
+its handler from the initial state and an empty table; the body's value and the last state. The
+table ends with the run. -/
 def runMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
     (environment : Environment I) (naturals indices : List Nat) (values : List (Val I.carrier))
     (position : Nat) (static : List Size) (arguments : List Nat) (state : Nat)
@@ -283,8 +304,8 @@ def runMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
       let handler ← install sizes found
       pure (handler, start) : Except Ending _) with
   | .ok (handler, start) =>
-    (fun result => Val.tuple [result.1, result.2]) <$>
-      (simulateQ (underPackage I handler) body).run start
+    (fun result => Val.tuple [result.1, result.2.1]) <$>
+      (simulateQ (underPackage I handler) body).run (start, [])
   | .error which => exit which
 
 /-! ## The interpreter -/
@@ -363,11 +384,95 @@ def eval {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment 
       evalBody I environment naturals definition.body [] values.reverse
     else exit .fault
 
-/-- The meaning of a package: a handler with the package's state. An operation that the
-package provides is answered by the body of that operation: its naturals are the package's
-and then the operation's, its families the package's and then the operation's types, and its
-values the package's parameters, the state and the operation's arguments. The body gives the
-new state and the reply; a reply that does not read at the operation's reply type is a fault.
+/-! ## A package
+
+An operation that a package provides is answered by the body of that operation, and every other
+one is passed on. The meaning of a body here is a function `run` of the values after the package's
+parameters: the state, and what the body has in scope after it. Where the package does not hold
+the operation's kind, or the operation is a declared one, the step is of the state alone
+(`stateStep`) and the table stays as it was; where the package holds the kind, the step also
+reads or extends the table (`heldStep`). -/
+
+/-- The step of a package at an operation, from a state, where no value is held: the operation
+performed and the state kept where the package has no body for it; otherwise the body run at the
+state and the operation's arguments, giving the next state and a reply that reads at the
+operation's reply type, and a fault where the body gives anything else. -/
+def stateStep {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (body? : Option Body) (run : Body → List (Val I.carrier) → Process I (Val I.carrier))
+    (operation : Operation I) (state : Val I.carrier) :
+    Process I (El I.carrier operation.reply × Val I.carrier) :=
+  match body? with
+  | none => (·, state) <$> perform operation
+  | some body =>
+    run body (state :: encodeAll I.carrier _ operation.arguments) >>= fun
+      | .tuple [next, reply] =>
+        (·, next) <$> orEnd (inScope (decode I.carrier operation.reply reply))
+      | _ => exit .fault
+
+/-- The step of a package at an operation of a kind that it holds, from a state and a table,
+where `run` is the meaning of the operation's body. A query is answered by its body at the
+state, the value held of the handle asked and the index: the body gives the next state and the
+answer, and the table stays. A query of a handle that is not in the table at the operation's
+label is a rejection. A `receive` or a `send` is answered by its body at the state and the
+arguments: the body gives the next state and the value held of the new handle, which goes to the
+end of the table, and the reply is the handle that names its place. -/
+def heldStep {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (run : List (Val I.carrier) → Process I (Val I.carrier))
+    (kind : Key) (action : KindOperation) (operation : Operation I) (state : PackageState I) :
+    Process I (El I.carrier operation.reply × PackageState I) :=
+  let arguments := encodeAll I.carrier _ operation.arguments
+  match action with
+  | .query =>
+    match arguments with
+    | [.handle _ _ _ name, index] =>
+      match state.2.at? (operation.label kind) name with
+      | none => exit .reject
+      | some found =>
+        run [state.1, found, index] >>= fun
+          | .tuple [next, reply] =>
+            (·, (next, state.2)) <$> orEnd (inScope (decode I.carrier operation.reply reply))
+          | _ => exit .fault
+    | _ => exit .fault
+  | _ =>
+    run (state.1 :: arguments) >>= fun
+      | .tuple [next, found] =>
+        (·, (next, state.2 ++ [(operation.label kind, found)])) <$>
+          orEnd (inScope (decode I.carrier operation.reply
+            (.handle kind operation.naturals operation.types state.2.length)))
+      | _ => exit .fault
+
+/-- The step of a package at an operation, from a state and a table: `heldStep` where the package
+holds the operation's kind and has a body for it, and `stateStep` with the table as it was
+everywhere else. -/
+def tableStep {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (holds : Key → Bool) (body? : Option Body)
+    (run : Body → List (Val I.carrier) → Process I (Val I.carrier))
+    (operation : Operation I) (state : PackageState I) :
+    Process I (El I.carrier operation.reply × PackageState I) :=
+  let unheld := (fun result => (result.1, (result.2, state.2))) <$>
+    stateStep I body? run operation state.1
+  match body? with
+  | none => unheld
+  | some body =>
+    match operation.declaration.key with
+    | .declared _ => unheld
+    | .ofKind kind action =>
+      if holds kind then heldStep I (run body) kind action operation state else unheld
+
+/-- The meaning of the body of an operation that a package provides, at the values after the
+package's parameters: its naturals are the package's and then the operation's, its families the
+package's and then the operation's types, and its values the package's parameters and those. -/
+def operationBody {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (environment : Environment I) (naturals : List Nat) (values : List (Val I.carrier))
+    (operation : Operation I) (body : Body) (scope : List (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  evalBody I { environment with
+      families := environment.families ++ operation.statics.families }
+    (naturals ++ operation.naturals) body [] (values ++ scope).reverse
+
+/-- The meaning of a package: a handler with the package's state and its table. An operation that
+the package provides is answered by the body of that operation (`operationBody`), whose result is
+read as `tableStep` says; a reply that does not read at the operation's reply type is a fault.
 Every other operation is passed on. There is no handler, and a fault, where the vocabulary
 of the interpretation does not hold the package's, or the naturals or the values are not as
 many as the package declares. -/
@@ -377,16 +482,9 @@ def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     if vocabulary.holds package.vocabulary && naturals.length == package.naturals &&
         values.length == package.parameters.length then
       .ok ⟨fun operation => StateT.mk fun state =>
-        match package.body? operation.declaration.key with
-        | none => (·, state) <$> perform operation
-        | some body =>
-          evalBody I { environment with
-              families := environment.families ++ operation.statics.families }
-            (naturals ++ operation.naturals) body []
-            (values ++ state :: encodeAll I.carrier _ operation.arguments).reverse >>= fun
-            | .tuple [next, reply] =>
-              (·, next) <$> orEnd (inScope (decode I.carrier operation.reply reply))
-            | _ => exit .fault⟩
+        tableStep I (fun kind => (package.held? kind).isSome)
+          (package.body? operation.declaration.key)
+          (operationBody I environment naturals values operation) operation state⟩
     else .error .fault
 
 mutual

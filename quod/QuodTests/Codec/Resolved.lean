@@ -39,6 +39,28 @@ meta def readsBack {α : Type} (read : Bytes.Reader α) (write : α → List UIn
 #guard Body.write (.mk [.exit .stop] 0) == [1, 3, 0, 0]
 #guard Signature.write ⟨1, [.bytes], .bool, ⟨[], [.direct 0]⟩⟩ == [1, 1, 3, 0, 0, 1, 0, 0]
 #guard (Vocabulary.write ⟨[], [], [], []⟩) == [0, 0, 0, 0]
+
+/-- A package with no operation whose state is a natural, which says that it holds some kinds. -/
+meta def least (holds : List (Key × Ty)) : Package where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  naturals := 0
+  parameters := []
+  state := .nat
+  uses := ⟨[], []⟩
+  operations := []
+  holds := holds
+
+-- What a package holds comes last in its bytes, each kind with the type of the value, and the kinds
+-- alone come last in those of its signature. The empty list is a byte too.
+#guard (least []).write == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]
+#guard (least [(key% "f", .bool)]).write ==
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 102, 0]
+#guard (least []).signature.write == [0, 0, 1, 0, 0, 0, 0]
+#guard (least [(key% "f", .bool)]).signature.write == [0, 0, 1, 0, 0, 0, 1, 1, 102]
 -- Code in hand: the definition's bytes, then the number of its naturals, its families, its
 -- bindings, and each filler with its leading naturals.
 #guard Resolved.write (.mk Verifier.wrapper 0 [] [] [] []) ==

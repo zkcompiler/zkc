@@ -113,11 +113,11 @@ def reachesCallee : Description :=
 example : reachesCallee.check = .error (.scope "slot") := by decide +kernel
 
 -- A direct package would otherwise disappear from every projection.
-example : ({ schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩⟩] } : Description).check =
+example : ({ schnorr with packages := [⟨0, [], unit, [], ⟨[], []⟩, []⟩] } : Description).check =
     .error (.scope "package") := by decide +kernel
 example : ({ schnorr with
-    packages := [⟨5, [.parameter 9 [.parameter 4]], .bounded (.index 3), [], ⟨[], [.direct 7]⟩⟩] } :
-    Description).check = .error (.scope "package") := by decide +kernel
+    packages := [⟨5, [.parameter 9 [.parameter 4]], .bounded (.index 3), [], ⟨[], [.direct 7]⟩,
+      []⟩] } : Description).check = .error (.scope "package") := by decide +kernel
 
 /-- The actual sender is absent from the public records. Either observer alone could hear
 the message through the other one's record, but the two together have lost that right; typing

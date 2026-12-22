@@ -78,9 +78,9 @@ statement with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw: 4215044192,
-  stated over 2212 declarations: 10407226609224246811
+  stated over 2277 declarations: 14161916229001187300
 QuodLibrary.Tree.treeKeep_law: 1820087353,
-  stated over 1531 declarations: 4406603437955355700
+  stated over 1559 declarations: 12687212034875775121
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law

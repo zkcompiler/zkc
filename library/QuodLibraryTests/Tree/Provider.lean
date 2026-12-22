@@ -487,19 +487,17 @@ passes every other operation on. -/
 theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carrier))
     (handler : PackageHandler interpretation)
     (installed : packageMeaning interpretation receiptInHand sizes values = .ok handler) :
-    Provenance.Owes permitted countsWithin handler := by
-  simp only [receiptInHand, packageMeaning, evalPackage, Nat.zero_le, ↓reduceIte] at installed
-  split at installed
-  case isFalse => cases installed
-  rename_i condition
-  simp only [Bool.and_eq_true, beq_iff_eq, List.length_drop] at condition
-  obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero condition.1.2
-  obtain rfl : values = [] := List.eq_nil_of_length_eq_zero condition.2
-  injection installed with installed
-  subst installed
+    Provenance.Owes permitted (fun state => countsWithin state.1) handler := by
+  simp only [receiptInHand, packageMeaning, Nat.zero_le, ↓reduceIte] at installed
+  obtain ⟨-, counted, valued⟩ := (evalPackage_run installed).1
+  simp only [List.length_drop] at counted
+  obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero counted
+  obtain rfl : values = [] := List.eq_nil_of_length_eq_zero valued
+  refine Provenance.owes_of_step installed rfl ?_
   rintro ⟨declaration, naturals, types, admitted, arguments⟩ known state stateKnown
     ⟨count, roots, table, rfl, atMost⟩
-  dsimp only [StateT.run_mk]
+  unfold packageStep stateStep
+  dsimp only
   split
   · exact Provenance.Complies.map (Provenance.Complies.request known)
       fun reply replyKnown => ⟨replyKnown, stateKnown, count, roots, table, rfl, atMost⟩

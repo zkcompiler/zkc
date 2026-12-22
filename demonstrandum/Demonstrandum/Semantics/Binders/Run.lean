@@ -91,8 +91,8 @@ def underAt (indices : List Nat) (package : Nat) (static : List Size)
       let handler ← install sizes arguments
       pure (handler, state) : Except Ending _) with
   | .ok (handler, start) =>
-    (fun result => Val.tuple [result.1, result.2]) <$>
-      (simulateQ (underPackage I handler) body).run start
+    (fun result => Val.tuple [result.1, result.2.1]) <$>
+      (simulateQ (underPackage I handler) body).run (start, [])
   | .error which => exit which
 
 mutual

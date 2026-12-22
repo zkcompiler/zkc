@@ -45,6 +45,10 @@ place, with an error of their own, and the interpreter gives a fault at a value 
 form. So a kind is committed by the code of the package that provides it, and every other
 body holds only the handles that it was given.
 
+A package may instead hold a kind (`Package.holds`): it says the type of a value that is held
+of each handle, the interpreter makes the handles and keeps the values, and the bodies of the
+kind neither read a name nor make a handle.
+
 SKELETON: the data is real, and so are its canonical bytes and their reader
 (`Quod.Codec.Def`). Code in hand that holds a package that makes handles is checked code, and
 a store binds such a package. Whether no body in the reach of code in hand makes a handle is
@@ -139,13 +143,17 @@ structure Signature where
   interface : Interface
 
 /-- The type of a package, and of a slot for one. A package provides keys: which operations
-a body under it has bound is known where the body is written. -/
+a body under it has bound is known where the body is written. It says as well which kinds of
+oracle message the package holds a value for (`Package.holds`), since what a body under it may
+do with a handle depends on that. -/
 structure PackageSignature where
   naturals : Nat
   parameters : List Ty
   state : Ty
   provides : List OperationKey
   uses : Interface
+  /-- The kinds of whose handles the package holds a value each, in the order of `Package.holds`. -/
+  holds : List Key
 
 /-- A value computed with no operation. The type is the binder's. -/
 inductive Expression where
@@ -287,7 +295,15 @@ operation the naturals are the package's and then the operation's, and the famil
 package's and then the operation's: an operation with a family is provided at every type,
 and its body names that type (a line that absorbs what is sent writes it in the format of its
 type). The values in scope are the package's parameters, the state, and the operation's
-arguments; the result is the pair of the new state and the reply. -/
+arguments; the result is the pair of the new state and the reply.
+
+A package may *hold* a kind of oracle message: a value for each handle of the kind that is made
+under it. The interpreter keeps the values in a table and makes the handles, and gives none to a
+body of the package. The body of `receive` or `send` gives the pair of the new state and the value
+held of the new handle; the body of `query` has the value held of the handle asked where the
+query has the handle, then the index, and gives the new state and the answer. The meaning is
+chosen kind by kind: the bodies of a kind that the package provides and does not hold read
+the names of handles and make handles themselves. -/
 structure Package extends Header where
   naturals : Nat
   parameters : List Ty
@@ -296,15 +312,29 @@ structure Package extends Header where
   /-- Each operation that it provides, with its body. What a package provides is read off
   this list, so no operation is provided without a body. -/
   operations : List (OperationKey × Body)
+  /-- Each kind that it holds, with the type of the value held of a handle of the kind, written
+  over the package's static parameters followed by the kind's. -/
+  holds : List (Key × Ty) := []
 
-/-- The type of a package: it provides the keys of its operations. -/
+/-- The type of a package: it provides the keys of its operations, and says the kinds that it
+holds and not the types held. -/
 def Package.signature (package : Package) : PackageSignature :=
   ⟨package.naturals, package.parameters, package.state, package.operations.map (·.1),
-    package.uses⟩
+    package.uses, package.holds.map (·.1)⟩
 
 /-- The body of an operation that a package provides. -/
 def Package.body? (package : Package) (key : OperationKey) : Option Body :=
   (package.operations.find? (·.1 = key)).map (·.2)
+
+/-- The type of the value that a package holds of a handle of a kind; none for a kind that it
+does not hold. -/
+def Package.held? (package : Package) (kind : Key) : Option Ty :=
+  (package.holds.find? (·.1 = kind)).map (·.2)
+
+/-- A package that holds nothing holds no kind. -/
+theorem Package.held?_none {package : Package} (none : package.holds = []) (kind : Key) :
+    package.held? kind = Option.none := by
+  simp only [Package.held?, none, List.find?_nil, Option.map_none]
 
 end
 

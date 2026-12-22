@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.PackageStep
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package
 public import Quod.Description.Hearer
@@ -432,10 +433,8 @@ theorem handler
     (check : pack.check statement = .ok ()) (plain : pack.makesNoHandle = true) :
     Serves P (evalPackage I env pack) := by
   intro ns vs h inputs ready a params s state
-  unfold evalPackage at ready
-  split at ready
-  case isFalse => cases ready
-  cases ready
+  simp only [Package.makesNoHandle, Bool.and_eq_true, List.isEmpty_iff] at plain
+  rw [evalPackage_none ready plain.1]
   by_cases prov : a.declaration.key ∈ pack.operations.map (·.1)
   · obtain ⟨b, found, mem⟩ := body?_of_provides prov
     obtain ⟨d, seen, body⟩ := checkBody_of_checkOperation (checkOperation_of_check check _ mem)
@@ -444,17 +443,19 @@ theorem handler
     simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted
     rw [admitted.1.1.1] at selected
     cases Option.some.inj selected
-    simp only [StateT.run, found]
+    rw [packageStep_body found]
+    refine Complies.map (post := fun result => Known P (encode I.carrier a.reply result.1) ∧
+      Known P result.2) ?_ (fun _ keep => keep)
     refine (checkedBody (extend ok a) _ body
-      (List.all_eq_true.mp plain _ mem)
-      (inputs.both (show Knows P (s :: _) from ⟨state, params⟩)).mirror).bind ?_
+      (List.all_eq_true.mp plain.2 _ mem)
+      (inputs.both (show Knows P (s.1 :: _) from ⟨state, params⟩)).mirror).bind ?_
     intro result hr
     split
     · refine Complies.map (post := fun y => Known P (encode I.carrier a.reply y)) ?_
         (fun _ keep => ⟨keep, hr.1⟩)
       exact .orEnd (fun _ read => typedReply hr.2.1 read)
     · exact .exit
-  · simp only [StateT.run, body?_of_not_provides prov]
+  · rw [packageStep_absent (body?_of_not_provides prov), Functor.map_map]
     exact (Complies.request params).map (fun _ hx => ⟨hx, state⟩)
 
 end
@@ -501,11 +502,11 @@ theorem prepare {header : Header} {count : Nat} {families : List Ty}
     (fit : header.fits v n families bs rs qs = true)
     (slots : ∀ r ∈ rs, Keeps P (meaning I r.1))
     (packs : ∀ q ∈ qs, Serves P (packageMeaning I q.1)) :
-    Prepared P ⟨header.vocabulary, count, header.families, header.slots, header.packages, statement,
-      none⟩
+    Prepared P ⟨header.vocabulary, count, header.families, header.interfaces, header.slots,
+      header.packages, statement, none⟩
       (I := I) ⟨families.map (Ty.family own [] []), meanings I own rs, packageMeanings I own qs⟩ := by
   simp only [Header.fits, Bool.and_eq_true, beq_iff_eq] at fit
-  obtain ⟨⟨⟨⟨⟨⟨⟨size, classes⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := fit
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_, size⟩, classes⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := fit
   refine ⟨⟨held, by simpa using size, ?_⟩, prepareSlots slots, prepareHandlers packs⟩
   intro i sig found args
   have below : i < families.length := by rw [size]; exact (List.getElem?_eq_some_iff.mp found).1

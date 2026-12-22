@@ -4,6 +4,7 @@ public import Demonstrandum.Semantics.Checked.Body
 public import Demonstrandum.Semantics.Checked.HandleFunctions
 public import Demonstrandum.Semantics.Checked.SafeLaws
 public import Demonstrandum.Semantics.Checked.Iteration
+public import Demonstrandum.Semantics.PackageStep
 
 /-!
 # Handle provenance through processes
@@ -177,26 +178,6 @@ def names (I : Interpretation v) (P : OracleLabel → Nat → Prop) : ProcessRul
   pure := Complies.done
   bind := Complies.bind
 
-theorem Knows.items (ok : Knows P xs) (hit : itemsAt xs i = some ys) : Knows P ys := by
-  induction xs generalizing ys with
-  | nil => cases hit; trivial
-  | cons head xs ih =>
-    cases head <;> simp only [itemsAt, List.mapM_cons, Option.pure_def] at hit
-    all_goals simp at hit
-    rename_i a
-    cases h : a[i]? <;> simp [h] at hit
-    cases hys : itemsAt xs i with
-    | none =>
-      unfold itemsAt at hys
-      simp [hys] at hit
-    | some tail =>
-      have htail := ih ok.2 hys
-      unfold itemsAt at hys
-      simp [hys] at hit
-      cases hit
-      obtain ⟨lt, eq⟩ := Array.getElem?_eq_some_iff.mp h
-      exact ⟨eq ▸ (arrayKnown.mp ok.1 i lt), htail⟩
-
 theorem branch {form : BranchForm} {n : Nat}
     {arms : Nat → List (Val I.carrier) → Process I (Val I.carrier)}
     (ok : Knows P vs)
@@ -282,8 +263,8 @@ variable {f : α → Process I β} {post : α → Prop} {pos st : Nat} {given : 
 
 def Answers (P : OracleLabel → Nat → Prop) (h : PackageHandler I) :=
   ∀ a : Operation I, Knows P (encodeAll I.carrier _ a.arguments) →
-    ∀ s, Known P s → Complies P (fun result =>
-      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2) ((h a).run s)
+    ∀ s : PackageState I, Known P s.1 → Complies P (fun result =>
+      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2.1) ((h a).run s)
 
 def Keeps (P : OracleLabel → Nat → Prop) (f : Meaning I) :=
   ∀ ns vs, Knows P vs → Complies P (Known P) (f ns vs)
@@ -295,9 +276,6 @@ structure Prepared (P : OracleLabel → Nat → Prop) (place : Place) (env : Env
     : Prop extends WellBound place env where
   slots : ∀ f ∈ env.slots, Keeps P f
   packages : ∀ f ∈ env.packages, Serves P f
-
-theorem Knows.mirror (ok : Knows P xs) : Knows P xs.reverse := by
-  simpa only [allKnown, List.mem_reverse] using (show Knows P xs from ok)
 
 theorem invoke (prep : Prepared P whereAt env) (ok : Knows P vs) :
     Complies P (Known P) (callMeaning env ns is vs pos given args) := by
@@ -313,18 +291,18 @@ theorem invoke (prep : Prepared P whereAt env) (ok : Knows P vs) :
   next => exact .exit
 
 /-- What a package's handler owes the code under it, for a predicate of permitted names,
-under an invariant of its state: asked an operation with arguments that hold permitted names
-only, from a state that holds permitted names only and where the invariant holds, its answer
-performs requests that hold permitted names only, and gives a reply and a state that hold
+under an invariant of its state and its table: asked an operation with arguments that hold
+permitted names only, from a state that holds permitted names only and where the invariant holds,
+its answer performs requests that hold permitted names only, and gives a reply and a state that hold
 permitted names only, the state again one where the invariant holds. A package whose bodies
 make handles owes that every name that they make is permitted wherever the invariant holds;
 a unit proves it of its package. A handler that answers within the predicate (`Answers`)
 owes it under no invariant (`Answers.owes`). -/
-def Owes (P : OracleLabel → Nat → Prop) (invariant : Val I.carrier → Prop)
+def Owes (P : OracleLabel → Nat → Prop) (invariant : PackageState I → Prop)
     (h : PackageHandler I) : Prop :=
   ∀ a : Operation I, Knows P (encodeAll I.carrier _ a.arguments) →
-    ∀ s, Known P s → invariant s → Complies P (fun result =>
-      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2 ∧ invariant result.2)
+    ∀ s, Known P s.1 → invariant s → Complies P (fun result =>
+      Known P (encode I.carrier a.reply result.1) ∧ Known P result.2.1 ∧ invariant result.2)
       ((h a).run s)
 
 theorem Answers.owes {h : PackageHandler I} (ready : Answers P h) :
@@ -332,14 +310,29 @@ theorem Answers.owes {h : PackageHandler I} (ready : Answers P h) :
   fun a arguments s state _ => (ready a arguments s state).mono fun _ kept =>
     ⟨kept.1, kept.2, trivial⟩
 
+/-- **An installed package that holds nothing owes the predicate where its step does**, under an
+invariant of its state: its table takes no part. -/
+theorem owes_of_step {environment : Environment I} {package : Package} {naturals : List Nat}
+    {values : List (Val I.carrier)} {h : PackageHandler I} {invariant : Val I.carrier → Prop}
+    (installed : evalPackage I environment package naturals values = .ok h)
+    (none : package.holds = [])
+    (step : ∀ a : Operation I, Knows P (encodeAll I.carrier _ a.arguments) →
+      ∀ s, Known P s → invariant s → Complies P (fun result =>
+        Known P (encode I.carrier a.reply result.1) ∧ Known P result.2 ∧ invariant result.2)
+        (packageStep I environment package naturals values a s)) :
+    Owes P (fun state => invariant state.1) h := by
+  intro a arguments s state holds
+  rw [evalPackage_none installed none]
+  exact (step a arguments s.1 state holds).map fun _ kept => kept
+
 /-- **Code under a package that owes the predicate complies**: run under the package from a
 state that holds permitted names only and where the invariant holds, a process that complies
 gives its value, and a last state that holds permitted names only and where the invariant
 holds; every request that reaches past the package holds permitted names only. -/
-theorem Complies.runOwed {h : PackageHandler I} {invariant : Val I.carrier → Prop}
-    (owes : Owes P invariant h) (used : Complies P post p) (s : Val I.carrier)
-    (state : Known P s) (holds : invariant s) :
-    Complies P (fun result => post result.1 ∧ Known P result.2 ∧ invariant result.2)
+theorem Complies.runOwed {h : PackageHandler I} {invariant : PackageState I → Prop}
+    (owes : Owes P invariant h) (used : Complies P post p) (s : PackageState I)
+    (state : Known P s.1) (holds : invariant s) :
+    Complies P (fun result => post result.1 ∧ Known P result.2.1 ∧ invariant result.2)
       ((simulateQ (underPackage I h) p).run s) := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure => exact Complies.done ⟨used, state, holds⟩
@@ -351,20 +344,21 @@ theorem Complies.runOwed {h : PackageHandler I} {invariant : Val I.carrier → P
         (fun r hr => ih _ (used.2 r.1 hr.1) r.2 hr.2.1 hr.2.2)
     | inr e =>
       change Complies P _ ((liftM (liftM ((signature I).query (.inr e)) :
-        Process I (control.Range e)) : StateT (Val I.carrier) (Process I) _).run s >>= _)
+        Process I (control.Range e)) : StateT (PackageState I) (Process I) _).run s >>= _)
       rw [StateT.run_monadLift, bind_assoc]
       exact trivial
 
 /-- **A body under a package that owes complies**: where the package at the position, installed
 at values that hold permitted names only, owes the predicate under an invariant, and the
-invariant holds of the value that the run starts the package's state from, a body that
+invariant holds of the value that the run starts the package's state from with an empty table, a
+body that
 complies gives, under the package, the pair of its value and the last state, which hold
 permitted names only. The invariant at the start is the caller's: it is no part of the check
 of code. -/
-theorem runningOwed {p : Process I (Val I.carrier)} {invariant : Val I.carrier → Prop}
+theorem runningOwed {p : Process I (Val I.carrier)} {invariant : PackageState I → Prop}
     (owes : ∀ install sizes found h, env.packages[pos]? = some install → Knows P found →
       install sizes found = .ok h → Owes P invariant h)
-    (initial : ∀ s, vs[st]? = some s → invariant s)
+    (initial : ∀ s, vs[st]? = some s → invariant (s, []))
     (ok : Knows P vs) (body : Complies P (Known P) p) :
     Complies P (Known P) (runMeaning env ns is vs pos given args st p) := by
   unfold runMeaning

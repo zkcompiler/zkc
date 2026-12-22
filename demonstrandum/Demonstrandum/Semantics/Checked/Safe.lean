@@ -84,12 +84,12 @@ def SlotSafe (I : Interpretation vocabulary) (bindings : List (List OperationKey
 
 /-- The stateful implementation installed by a package body. -/
 abbrev PackageHandler (I : Interpretation vocabulary) :=
-  QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)
+  QueryImpl.Stateful (signature I) (operations I) (PackageState I)
 
-/-- A handler answers the operations of the keys `provides` safely, from a good state to a
-good state, and passes every other operation on as it is. -/
+/-- A handler answers the operations of the keys `provides` safely, from a good state and table
+to a good state and table, and passes every other operation on as it is. -/
 def Answers (I : Interpretation vocabulary) (allowed : Operation I → Prop)
-    (provides : List OperationKey) (goodState : Val I.carrier → Prop)
+    (provides : List OperationKey) (goodState : PackageState I → Prop)
     (handler : PackageHandler I) : Prop :=
   ∀ operation : Operation I,
     (operation.declaration.key ∈ provides → ∀ state, goodState state →
@@ -100,16 +100,20 @@ def Answers (I : Interpretation vocabulary) (allowed : Operation I → Prop)
 /-- What fills a package is safe at the package's signature: at naturals as many as the
 signature has and values that read at its parameters, it is installed or ends with no fault,
 and where it is installed its handler answers what the signature provides within what the
-signature uses, on states that read at the signature's state. -/
+signature uses, on states that read at the signature's state and tables that are good. Which
+tables are good is the package's own: a signature does not say the types of what is held. The
+empty table is one, which a run starts from, and every step from a good table leaves a good
+one. -/
 def PackageSafe (I : Interpretation vocabulary) (bindings : List (List OperationKey))
     (families : List (List Nat → GroundTy)) (signature : PackageSignature)
     (install : PackageMeaning I) : Prop :=
   ∀ sizes values, sizes.length = signature.naturals →
     ReadsAll I (groundAll sizes families [] signature.parameters) values →
     (∀ which, install sizes values = .error which → which ≠ .fault) ∧
-    ∀ handler, install sizes values = .ok handler →
+    ∀ handler, install sizes values = .ok handler → ∃ goodTable : HeldTable I → Prop, goodTable [] ∧
       Answers I (keyed I (signature.uses.at bindings).keys) signature.provides
-        (Reads I (signature.state.eval sizes families [])) handler
+        (fun state => Reads I (signature.state.eval sizes families []) state.1 ∧
+          goodTable state.2) handler
 
 /-- What an environment owes the place of a body, at naturals: the interpretation's
 vocabulary holds the place's; the naturals and the families are as many as the place has;

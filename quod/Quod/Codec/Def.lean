@@ -9,11 +9,12 @@ public import Quod.Codec.Vocabulary
 
 A definition as bytes: its header (the vocabulary, the families, the bounds of its interfaces'
 parameters, the signatures of its slots and of its packages), its signature and its body. A
-package as bytes: its header, its naturals, parameters, state and interface of uses, and each
-operation that it provides with its body. A constructor is written as its tag, then its fields
-in order; a structure as its fields in order; a list as its count, then its items. Each is
-read back from its bytes (`Def.read_write`, `Package.read_write` and the laws before them), so
-two definitions with the same bytes are the same definition.
+package as bytes: its header, its naturals, parameters, state and interface of uses, each
+operation that it provides with its body, and each kind that it holds with the type held. A
+constructor is written as its tag, then its fields in order; a structure as its fields in order;
+a list as its count, then its items. Each is read back from its bytes (`Def.read_write`,
+`Package.read_write` and the laws before them), so two definitions with the same bytes are the
+same definition.
 -/
 
 namespace Quod.Datum
@@ -49,7 +50,7 @@ def Signature.write (signature : Signature) : List UInt8 :=
 def PackageSignature.write (signature : PackageSignature) : List UInt8 :=
   writeNatural signature.naturals ++ writeList Ty.write signature.parameters ++
     signature.state.write ++ writeList OperationKey.write signature.provides ++
-    signature.uses.write
+    signature.uses.write ++ writeList Key.write signature.holds
 
 /-- The canonical bytes of an expression. -/
 def Expression.write : Expression → List UInt8
@@ -136,12 +137,18 @@ def Def.write (code : Def) : List UInt8 :=
 def Package.writeOperation (operation : OperationKey × Body) : List UInt8 :=
   operation.1.write ++ operation.2.write
 
+/-- The canonical bytes of a kind that a package holds, with the type held. -/
+def Package.writeHeld (held : Key × Ty) : List UInt8 :=
+  held.1.write ++ held.2.write
+
 /-- The canonical bytes of a package: its header, its naturals, parameters, state and
-interface of uses, and each operation that it provides with its body. -/
+interface of uses, each operation that it provides with its body, and each kind that it holds
+with the type held. -/
 def Package.write (package : Package) : List UInt8 :=
   package.toHeader.write ++ writeNatural package.naturals ++
     writeList Ty.write package.parameters ++ package.state.write ++ package.uses.write ++
-    writeList Package.writeOperation package.operations
+    writeList Package.writeOperation package.operations ++
+    writeList Package.writeHeld package.holds
 
 /-! ## Reading -/
 
@@ -180,7 +187,8 @@ def PackageSignature.read : Reader PackageSignature := do
   let parameters ← list Ty.read
   let state ← Ty.read
   let provides ← list OperationKey.read
-  return ⟨naturals, parameters, state, provides, ← Interface.read⟩
+  let uses ← Interface.read
+  return ⟨naturals, parameters, state, provides, uses, ← list Key.read⟩
 
 /-- An expression. -/
 def Expression.read : Reader Expression := do
@@ -306,6 +314,11 @@ def Package.readOperation : Reader (OperationKey × Body) := do
   let key ← OperationKey.read
   return (key, ← Body.read)
 
+/-- A kind that a package holds, with the type held. -/
+def Package.readHeld : Reader (Key × Ty) := do
+  let kind ← Key.read
+  return (kind, ← Ty.read)
+
 /-- A package. -/
 def Package.read : Reader Package := do
   let header ← Header.read
@@ -314,7 +327,7 @@ def Package.read : Reader Package := do
   let state ← Ty.read
   let uses ← Interface.read
   let operations ← list Package.readOperation
-  return ⟨header, naturals, parameters, state, uses, operations⟩
+  return ⟨header, naturals, parameters, state, uses, operations, ← list Package.readHeld⟩
 
 end
 
@@ -366,7 +379,8 @@ theorem PackageSignature.read_write : ReadsBack PackageSignature.read PackageSig
   intro signature rest
   simp [PackageSignature.read, PackageSignature.write, StateT.run_bind, ok_bind, natural_write,
     list_readsBack Ty.read_write Ty.write_ne_nil, Ty.read_write,
-    list_readsBack OperationKey.read_write OperationKey.write_ne_nil, Interface.read_write]
+    list_readsBack OperationKey.read_write OperationKey.write_ne_nil, Interface.read_write,
+    list_readsBack Key.read_write Key.write_ne_nil]
   rfl
 
 theorem Expression.write_ne_nil (value : Expression) : value.write ≠ [] := by
@@ -533,11 +547,21 @@ theorem Package.readOperation_write : ReadsBack Package.readOperation Package.wr
     OperationKey.read_write, Body.read_write]
   rfl
 
+theorem Package.writeHeld_ne_nil (held : Key × Ty) : Package.writeHeld held ≠ [] := by
+  simp [Package.writeHeld, Key.write_ne_nil]
+
+theorem Package.readHeld_write : ReadsBack Package.readHeld Package.writeHeld := by
+  intro held rest
+  simp [Package.readHeld, Package.writeHeld, StateT.run_bind, ok_bind, Key.read_write,
+    Ty.read_write]
+  rfl
+
 theorem Package.read_write : ReadsBack Package.read Package.write := by
   intro package rest
   simp [Package.read, Package.write, StateT.run_bind, ok_bind, Header.read_write, natural_write,
     list_readsBack Ty.read_write Ty.write_ne_nil, Ty.read_write, Interface.read_write,
-    list_readsBack Package.readOperation_write Package.writeOperation_ne_nil]
+    list_readsBack Package.readOperation_write Package.writeOperation_ne_nil,
+    list_readsBack Package.readHeld_write Package.writeHeld_ne_nil]
   rfl
 
 theorem Package.write_injective : Function.Injective Package.write := Package.read_write.injective

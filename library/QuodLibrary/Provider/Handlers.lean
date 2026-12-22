@@ -226,13 +226,13 @@ include evaluated
 package installed, through the writing of a typed state that counts its handles. -/
 theorem receiptSimulates (types : List TypeDecl) (functions : List FunctionDecl)
     (operations : List OperationDecl) (kind : KindDecl) (opening : Ty)
-    {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
+    {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (PackageState I)}
     (installed : evalPackage I environment
       (receiptPackage types functions operations handles openings kind com opening) [] [] =
         .ok handler) :
     Simulates (underPackage I handler) (typedReceipt (comG := comG) kind.key)
-      (fun state => encode I.carrier (stateG comG itemG more handles openings) state.val) :=
-  Simulates.ofPackage installed (fun _ => rfl) fun operation state => by
+      (fun state => (encode I.carrier (stateG comG itemG more handles openings) state.val, [])) :=
+  Simulates.ofPackage installed rfl (fun _ => rfl) fun operation state => by
     by_cases receives : operation.declaration.key = .ofKind kind.key .receive
     · have found : (receiptPackage types functions operations handles openings kind com
           opening).body? operation.declaration.key =
@@ -277,13 +277,13 @@ theorem answersSimulates
     (opened : ∀ naturals families indices,
       opening.eval naturals families indices = openedG itemG more)
     (shaped : vectorKind? kind = some (item, length))
-    {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier)}
+    {handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (PackageState I)}
     (installed : evalPackage I environment
       (answerPackage types functions operations handles openings kind com opening item
         length) [] [] = .ok handler) :
     Simulates (underPackage I handler) (typedAnswers (itemG := itemG) kind.key)
-      (encode I.carrier (stateG comG itemG more handles openings)) :=
-  Simulates.ofPackage installed (fun _ => rfl) fun operation state => by
+      (fun state => (encode I.carrier (stateG comG itemG more handles openings) state, [])) :=
+  Simulates.ofPackage installed rfl (fun _ => rfl) fun operation state => by
     have declared : v.kind? kind.key = some kind :=
       Vocabulary.kind?_of_holds (evalPackage_holds installed)
         (by simp [answerPackage, providerVocabulary])
@@ -369,13 +369,13 @@ installed as its meaning installs it. -/
 theorem CommitmentShare.receiptSimulates (share : CommitmentShare a code C label)
     (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl)
     {handler : QueryImpl.Stateful (signature a.library.interpretation)
-      (Demonstrandum.operations a.library.interpretation) (Val a.library.interpretation.carrier)}
+      (Demonstrandum.operations a.library.interpretation) (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (receiptOf code vocabulary handles openings kind) [] [] = .ok handler) :
     Simulates (underPackage a.library.interpretation handler)
       (typedReceipt (comG := share.comG) kind.key)
-      (fun state => encode a.library.interpretation.carrier
-        (stateG share.comG share.itemG share.more handles openings) state.val) :=
+      (fun state => (encode a.library.interpretation.carrier
+        (stateG share.comG share.itemG share.more handles openings) state.val, [])) :=
   Provider.receiptSimulates ⟨[], [], []⟩ code.com share.com_eval vocabulary.types
     code.vocabulary.functions code.vocabulary.operations kind code.opening installed
 
@@ -387,13 +387,13 @@ theorem CommitmentShare.answersSimulates (share : CommitmentShare a code C label
     (vocabulary : Vocabulary) (handles openings : Nat) (kind : KindDecl) (item : Ty)
     (length : Nat) (shaped : vectorKind? kind = some (item, length))
     {handler : QueryImpl.Stateful (signature a.library.interpretation)
-      (Demonstrandum.operations a.library.interpretation) (Val a.library.interpretation.carrier)}
+      (Demonstrandum.operations a.library.interpretation) (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (answersOf code vocabulary handles openings kind item length) [] [] = .ok handler) :
     Simulates (underPackage a.library.interpretation handler)
       (typedAnswers (itemG := share.itemG) kind.key)
-      (encode a.library.interpretation.carrier
-        (stateG share.comG share.itemG share.more handles openings)) :=
+      (fun state => (encode a.library.interpretation.carrier
+        (stateG share.comG share.itemG share.more handles openings) state, [])) :=
   Provider.answersSimulates ⟨[], [], []⟩ code.com vocabulary.types
     code.vocabulary.functions code.vocabulary.operations kind code.opening item length
     share.opening_eval shaped installed
