@@ -21,8 +21,9 @@ round accepts with a true output claim. The protocol's prover is a loop of calls
 that carries the claim, and then a told check and the output (`speaker_run`). Its loop passes
 the rounds of the round at a symbolic count (`loop_speaks`), by the rule of a loop of a speaking
 group, whose invariant is that the claim carried is true, and the rule of a call. So the prover
-passes the protocol's part (`repeated_speaks`), which is in step with the protocol's detailed
-interaction (`repeated_root`).
+passes the protocol's part (`repeated_speaks`), which is in step with the protocol's interaction
+at what is kept (`repeated_root`), and so with the detailed one, since the decision asks no message
+(`Exported.detailed_agree_fixed`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Speaks
@@ -162,10 +163,10 @@ theorem speaker_run (count top : Nat) (claim witness : Val I.carrier) :
 
 /-- The part of the protocol hears its rounds and nothing more. -/
 theorem repeatedPart_heard (answers : QueryImpl (Asks I) Id) (count top : Nat)
-    (claim : Val I.carrier) :
+    (claim : AtKept I Unit) :
     (repeatedPart (decode I.carrier) answers count top).hearing claim =
       ((roundsPart (decode I.carrier) answers count top).hearing claim).map fun heard =>
-        ((heard, ()), Val.tuple []) := by
+        ((heard, ()), Val.tuple [], ()) := by
   rw [Hearing.map_eq_bind]
   simp only [repeatedPart, Interaction.seq, checkPart, valuePart, givenHearing, Hearing.map,
     Hearing.bind_assoc, Hearing.bind]
@@ -221,24 +222,24 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     (answers : QueryImpl (Asks I) Id) (count top : Nat)
     (known : El I.carrier (.bounded (challengeSize top))) :
     FailsAtMost answer uniformly
-      ((roundsPart (decode I.carrier) answers count top).hearing (.bool true))
+      ((roundsPart (decode I.carrier) answers count top).hearing (.bool true, ()))
       (simulateQ (classify I) (Local.runs (speakerPlace count top)
         [.loop (.parameter 0) [(.bool, 1)] [] (.mk [saidCall] [1])] []
         [encode I.carrier (.bounded (challengeSize top)) known, .bool true]))
       (fun transcript out =>
-        (roundsPart (decode I.carrier) answers count top).accepts (.bool true) transcript
-          (loopNext callFrame callWires callKeep id count (.bool true) transcript) ∧
-        (loopNext callFrame callWires callKeep id count (.bool true) transcript).1.2 =
+        (roundsPart (decode I.carrier) answers count top).accepts (.bool true, ()) transcript
+          (loopNext callFrame callWires callKeep id count (.bool true, ()) transcript) ∧
+        (loopNext callFrame callWires callKeep id count (.bool true, ()) transcript).1.2.1 =
           .bool true ∧
-        out = ([loopWire callWires callFrame callKeep id count (.bool true) transcript,
+        out = ([loopWire callWires callFrame callKeep id count (.bool true, ()) transcript,
             .bool true, encode I.carrier (.bounded (challengeSize top)) known, .bool true],
-          [loopWire callWires callFrame callKeep id count (.bool true) transcript])) 0 := by
+          [loopWire callWires callFrame callKeep id count (.bool true, ()) transcript])) 0 := by
   have whole := speaks_loop (answer := answer) (source := uniformly) (speakerPlace count top) []
     [encode I.carrier (.bounded (challengeSize top)) known, .bool true] (.parameter 0)
     [(.bool, 1)] [saidCall] [1] count
-    (calledRound fun _ => roundExport.detailed I (decode I.carrier) answers [top]) callFrame
-    callWires callKeep id (.bool true)
-    (fun _ frame current => current = [.bool true] ∧ frame.2 = .bool true) [.bool true] 0
+    (calledRound fun _ => roundAt (decode I.carrier) answers top) callFrame
+    callWires callKeep id (.bool true, ())
+    (fun _ frame current => current = [.bool true] ∧ frame.2.1 = .bool true) [.bool true] 0
     (by
       show sized [count, top] [] (Size.parameter 0) = .ok count
       simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
@@ -247,30 +248,32 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     refine whole.mono ?_ le_rfl
     rintro - transcript out - ⟨accepted, finals, ⟨rfl, last⟩, rfl⟩
     exact ⟨accepted, last, rfl⟩
-  · rintro round ⟨frame, claim⟩ current - ⟨rfl, held⟩
+  · rintro round ⟨frame, claim, ⟨⟩⟩ current - ⟨rfl, held⟩
     have same : claim = .bool true := held
     subst same
     refine (speaks_call (speakerPlace count top) _ _ 0 [.parameter 1] [0, 1] 0 [1]
       [true, false] .bool (.tuple [challenge 1, challenge 1]) [unit]
       (fun given values => roundLinked.run I [0] given values) [top] [0, 1]
       [.bool true, encode I.carrier (.bounded (challengeSize top)) known]
-      ((roundExport.detailed I (decode I.carrier) answers [top]).hearing (.bool true))
-      (fun packet fields given kept => packet = .tuple [fields, given, .tuple kept] ∧
+      ((roundAt (decode I.carrier) answers top).hearing (.bool true, ()))
+      (fun packet fields given kept => packet = (.tuple [fields, given, .tuple kept], ()) ∧
         given = .bool true ∧ kept.length = 1 ∧
-        (roundExport.detailed I (decode I.carrier) answers [top]).accepts (.bool true) packet
-          (.bool true)) 0 rfl
+        (roundAt (decode I.carrier) answers top).accepts (.bool true, ()) packet
+          (.bool true, ())) 0 rfl
       (by
         show List.mapM (sized [count, top] [round, count - round - 1]) [Size.parameter 1] =
           .ok [top]
         simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
       rfl rfl ?_).mono ?_ le_rfl
-    · refine (round_speaks answer answers top known).mono ?_ le_rfl
-      rintro path packet mine reached ⟨rfl, given, accepted⟩
-      obtain ⟨said, drawn, next, -, rfl⟩ := round_ends (decode I.carrier) answers reached
-      exact ⟨_, _, _, rfl, rfl, rfl, given, rfl, accepted⟩
+    · refine (FailsAtMost.inStep (Exported.detailed_agree_fixed (decode I.carrier) answers
+        roundExport [top] (.bool true)) (round_speaks answer answers top known)).mono ?_ le_rfl
+      rintro path packet mine reached ⟨heard, ⟨rfl, accepts⟩, rfl, given, accepted⟩
+      obtain ⟨said, drawn, next, -, rfl⟩ := round_ends (decode I.carrier) answers
+        (Exported.reached_fixed (decode I.carrier) answers roundExport [top] reached).1
+      exact ⟨_, _, _, rfl, rfl, rfl, given, rfl, (accepts _).mp accepted⟩
     · rintro - packet out - ⟨fields, given, kept, ⟨rfl, rfl, wide, accepted⟩, rfl⟩
       obtain ⟨only, rfl⟩ := List.length_eq_one_iff.mp wide
-      exact ⟨⟨.bool true, accepted, rfl⟩, ⟨[.bool true], rfl, rfl, rfl⟩, rfl⟩
+      exact ⟨⟨(.bool true, ()), accepted, rfl⟩, ⟨[.bool true], rfl, rfl, rfl⟩, rfl⟩
 
 /-- **The protocol's prover passes the protocol's part** at a true claim, with no error, at a
 symbolic count: it returns the packet that the verifier's run returns, and the part accepts. -/
@@ -278,22 +281,22 @@ theorem repeated_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     (answers : QueryImpl (Asks I) Id) (count top : Nat)
     (known : El I.carrier (.bounded (challengeSize top))) :
     FailsAtMost answer uniformly
-      ((repeatedPart (decode I.carrier) answers count top).hearing (.bool true))
+      ((repeatedPart (decode I.carrier) answers count top).hearing (.bool true, ()))
       (simulateQ (classify I) (repeatedLinked.run I [0] [count, top, 0, 1]
         [.bool true, encode I.carrier (.bounded (challengeSize top)) known]))
       (fun transcript mine =>
-        mine = .tuple [.tuple (([loopWire callWires callFrame callKeep id count (.bool true)
-            transcript.1.1] ++ []) ++ []), transcript.2, .tuple [transcript.2]] ∧
-        (repeatedPart (decode I.carrier) answers count top).accepts (.bool true) transcript
-          (repeatedNext count (.bool true) transcript)) 0 := by
+        mine = .tuple [.tuple (([loopWire callWires callFrame callKeep id count (.bool true, ())
+            transcript.1.1] ++ []) ++ []), transcript.2.1, .tuple [transcript.2.1]] ∧
+        (repeatedPart (decode I.carrier) answers count top).accepts (.bool true, ()) transcript
+          (repeatedNext count (.bool true, ()) transcript)) 0 := by
   rw [speaker_run, simulateQ_bind, repeatedPart_heard]
   refine ((FailsAtMost.andThen (loop_speaks answer answers count top known)
     (better := fun transcript mine =>
-      mine = .tuple [.tuple [loopWire callWires callFrame callKeep id count (.bool true)
+      mine = .tuple [.tuple [loopWire callWires callFrame callKeep id count (.bool true, ())
         transcript], .tuple [], .tuple [.tuple []]] ∧
-      (roundsPart (decode I.carrier) answers count top).accepts (.bool true) transcript
-        (loopNext callFrame callWires callKeep id count (.bool true) transcript) ∧
-      (loopNext callFrame callWires callKeep id count (.bool true) transcript).1.2 =
+      (roundsPart (decode I.carrier) answers count top).accepts (.bool true, ()) transcript
+        (loopNext callFrame callWires callKeep id count (.bool true, ()) transcript) ∧
+      (loopNext callFrame callWires callKeep id count (.bool true, ()) transcript).1.2.1 =
         .bool true) ?_).map _).mono ?_ le_rfl
   · rintro - transcript out - ⟨accepted, last, rfl⟩
     exact ⟨_, simulateQ_pure _ _, rfl, accepted, last⟩
@@ -311,10 +314,13 @@ theorem repeated_speaks_detailed (answer : QueryImpl (signature I) (OptionT Prob
       (fun packet mine => mine = packet ∧
         ∃ result, (repeatedExport.detailed I (decode I.carrier) answers [count, top]).accepts
           (.bool true) packet result) 0 := by
-  refine (FailsAtMost.inStep (repeated_root (decode I.carrier) answers count top
-    (.bool true)).swap (repeated_speaks answer answers count top known)).mono ?_ le_rfl
-  rintro - packet mine - ⟨transcript, ⟨rfl, decides⟩, rfl, accepted⟩
-  exact ⟨rfl, transcript.2, (decides _).mpr ⟨accepted, rfl⟩⟩
+  refine (FailsAtMost.inStep (Exported.detailed_agree_fixed (decode I.carrier) answers
+    repeatedExport [count, top] (.bool true)).swap (FailsAtMost.inStep (repeated_root
+      (decode I.carrier) answers count top (.bool true, ())).swap
+        (repeated_speaks answer answers count top known))).mono ?_ le_rfl
+  rintro - packet mine - ⟨_, ⟨rfl, accepts⟩, transcript, ⟨same, judged⟩, rfl, accepted⟩
+  exact ⟨(congrArg Prod.fst same).symm, transcript.2.1, (accepts _).mpr
+    ((Exported.detailedAt_accepts judged).mpr ⟨accepted, rfl⟩)⟩
 
 end
 

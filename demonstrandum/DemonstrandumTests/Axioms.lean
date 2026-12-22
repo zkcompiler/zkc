@@ -87,12 +87,17 @@ import Demonstrandum.Source.Decides
 import Demonstrandum.Source.Supported
 import Demonstrandum.Source.Ties
 import Demonstrandum.Source.Compose
+import Demonstrandum.Source.Kept
 import Demonstrandum.Source.Follows
 import Demonstrandum.Source.Follows.Root
 import Demonstrandum.Source.Follows.Steps
 import Demonstrandum.Source.Follows.Call
 import Demonstrandum.Source.Follows.Loop
 import Demonstrandum.Source.Follows.CallLoop
+import Demonstrandum.Source.Follows.Parts
+import Demonstrandum.Source.Follows.Ideal
+import Demonstrandum.Source.Follows.Fixed
+import Demonstrandum.Source.Follows.Messages
 import Demonstrandum.Source.Meaning
 import Demonstrandum.Source.Program.Scope
 import Demonstrandum.Source.Program.Means
@@ -274,6 +279,9 @@ import DemonstrandumTests.Theory.Provider.Complete
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
 import DemonstrandumTests.Theory.Compose.Heard
+import DemonstrandumTests.Source.Follows.Controls
+import DemonstrandumTests.Source.Follows.Evidence
+import DemonstrandumTests.Source.FollowsLoop
 
 /-!
 What the two libraries rest on, by the kernel's own account and not read off the sources.
@@ -397,6 +405,14 @@ the way to an end, with their instances and controls: their modules rest on no h
   DemonstrandumTests.Theory.Speaking DemonstrandumTests.Theory.Speaking.Through
   Demonstrandum.Source.Speaks Demonstrandum.Theory.Compose.Heard
   DemonstrandumTests.Theory.Compose.Heard
+
+/-! The rules by which the steps of a description follow an interaction, at descriptions that ask
+oracle messages heard in a loop and through calls that pass a handle, with their runs, evidence and
+controls: their modules rest on no hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes DemonstrandumTests.Source.Follows DemonstrandumTests.Source.FollowsLoop
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

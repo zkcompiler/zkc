@@ -31,26 +31,30 @@ open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-variable {v : Vocabulary} {I : Interpretation v} {Message Before State Transcript Inner : Type}
+variable {v : Vocabulary} {I : Interpretation v} {Heard Message Kept Before State Transcript : Type}
+  {Inner : Type}
 
 /-- **Where a round stands**: the site of the loop with the rounds done and the rounds after
 before the naturals in scope. -/
-def Site.atRound (site : Site I Message) (count round : Nat) : Site I Message :=
+def Site.atRound (site : Site I Heard Message Kept) (count round : Nat) :
+    Site I Heard Message Kept :=
   { site with indices := round :: (count - round - 1) :: site.indices }
 
 /-- **The frame of a round**: the carried values of a state, the last first, before what the
-loop's frame holds. -/
-def Frame.carried (first : Frame I Before) (state : Frame I State) :
-    Frame I (Before × State) where
+loop's frame holds; what is kept is the state's. -/
+def Frame.carried (first : Frame I Kept Before) (state : Frame I Kept State) :
+    Frame I Kept (Before × State) where
   live held := (state.live held.2).reverse ++ first.live held.1
   shown held := (state.shown held.2).reverse ++ first.shown held.1
+  kept held := state.kept held.2
 
 /-- **The frame after a loop**: the sequence of the rounds' fields before the frame of a round
-at the last state. -/
-def Frame.looped (first : Frame I Before) (state : Frame I State) :
-    Frame I ((Before × State) × Val I.carrier) where
+at the last state; what is kept is the last state's. -/
+def Frame.looped (first : Frame I Kept Before) (state : Frame I Kept State) :
+    Frame I Kept ((Before × State) × Val I.carrier) where
   live after := after.2 :: (first.carried state).live after.1
   shown after := after.2 :: (first.carried state).shown after.1
+  kept after := state.kept after.1.2
 
 /-- The fields of rounds from a first one, a tuple a round, each at the claim that the round
 before gives. -/
@@ -98,7 +102,8 @@ def loopNext (next : Nat → Before × State → Transcript → Inner)
 
 end
 
-variable {v : Vocabulary} {I : Interpretation v} {Message Before State Transcript Inner : Type}
+variable {v : Vocabulary} {I : Interpretation v} {Heard Message Kept Before State Transcript : Type}
+  {Inner : Type}
 
 /-- What the group does at one round of a loop that reads no sequence, of the tuple of the
 carried values: the body's steps at the round's indices, and then the tuple of the next carried
@@ -172,7 +177,7 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
 
 /-- The hearing of a round of the group at carried values: the hearing of the body's steps
 before the loop's values, and then the next carried values with the round's fields. -/
-theorem groupRound_hearing (read : Reader I Message) (place : LocalPlace I) (steps : List Local)
+theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I) (steps : List Local)
     (positions indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
     (current : List (Val I.carrier)) :
     hearingOfBy I read (groupRound place steps positions current.length indices held count
@@ -207,54 +212,55 @@ def readerRound (bench : Bench I) (steps : List Local) (results : List Nat) (ind
 /-- **The decision of a loop that reads no sequence**, read with answers, is the rounds of the
 reader from zero on the sequence that is its entry of the transcript, and then that sequence
 before the last carried values. -/
-theorem Local.decides_loop (answers : QueryImpl (Asks I) Id) (bench : Bench I) (bound : Size)
+theorem Local.decides_loop (known : Known I) (bench : Bench I) (bound : Size)
     (shown : List (Ty × Nat)) (steps : List Local) (results indices : List Nat)
     (before after : List (Val I.carrier)) (sequence : Val I.carrier)
     (values initial : List (Val I.carrier)) (count : Nat)
     (sizedHere : sized bench.naturals indices bound = .ok count)
     (found : valuesAt values (shown.map (·.2)) = some initial) :
-    answeredBy I answers (Local.decides bench (.loop bound shown [] (.mk steps results)) indices
+    judgedBy I known (Local.decides bench (.loop bound shown [] (.mk steps results)) indices
         (.tuple (before ++ [sequence] ++ after)) before.length values) =
-      (roundsFrom (fun round state => answeredBy I answers
+      (roundsFrom (fun round state => judgedBy I known
           (readerRound bench steps results indices values count sequence round state)) count 0
-        initial).map fun out => (before.length + 1, sequence :: out.1.reverse ++ values) := by
-  have unrolled := rounds_eq_roundsFrom (m := Option) count (fun round state =>
-    answeredBy I answers (readerRound bench steps results indices values count sequence round
+        initial) >>= fun out =>
+          pure (before.length + 1, sequence :: out.1.reverse ++ values) := by
+  have unrolled := rounds_eq_roundsFrom (m := OptionT Option) count (fun round state =>
+    judgedBy I known (readerRound bench steps results indices values count sequence round
       state)) initial
   rw [← unrolled]
   simp only [Local.decides, entryAt_slice, pure_bind, sizedHere, at?, valuesAt, found, inScope,
-    orEnd, answeredBy_bind]
-  rw [rounds_map (fun {_} => answeredBy I answers) (fun _ => answeredBy_pure _)
-    (fun x f => answeredBy_bind x f)]
-  simp only [readerRound, at?, inScope, orEnd, answeredBy_pure, Option.map_eq_map,
-    Option.map_map]
-  rw [Option.map_eq_bind]
+    orEnd, judgedBy_bind]
+  rw [rounds_map (fun {_} => judgedBy I known) (fun _ => judgedBy_pure _)
+    (fun x f => judgedBy_bind x f)]
+  simp only [readerRound, at?, inScope, orEnd, judgedBy_pure, bind_map_left]
   rfl
 
 /-! ## The rounds of the two folds -/
 
 section Induction
 
-variable (site : Site I Message) (first : Frame I Before) (state : Frame I State)
-  (inner : Frame I Inner) (steps readerSteps : List Local) (positions results : List Nat)
+variable (site : Site I Heard Message Kept) (first : Frame I Kept Before)
+  (state : Frame I Kept State) (inner : Frame I Kept Inner) (steps readerSteps : List Local)
+  (positions results : List Nat)
   (count : Nat) (body : Nat → Part I Message (Before × State) Transcript Inner)
   (next : Nat → Before × State → Transcript → Inner)
   (fields : Nat → Before × State → Transcript → List (Val I.carrier))
   (keep : Inner → Before × State) (holds : Nat → State → Prop) (frame : Before)
 
 /-- What the reader has of rounds from a first one, each at the claim that the round before
-gives: it takes the round's fields as the body's part accepts, its steps yield the carried
-values of the next state, and the next claim is in the loop's frame. -/
-def RoundsRead : (left round : Nat) → Before × State → Rounds Transcript left → Prop
+gives, at what is kept at a point after them: it takes the round's fields as the body's part
+accepts, its steps yield the carried values of the next state, and the next claim is in the
+loop's frame. -/
+def RoundsRead (kept : Kept) : (left round : Nat) → Before × State → Rounds Transcript left → Prop
   | 0, _, _, _ => True
   | left + 1, round, claim, transcript =>
-    Reads (site.atRound count round) readerSteps ((first.carried state).shown claim)
+    Reads (site.atRound count round) kept readerSteps ((first.carried state).shown claim)
         (fields round claim transcript.1) (inner.shown (next round claim transcript.1))
         ((body round).accepts claim transcript.1 (next round claim transcript.1)) ∧
       valuesAt (inner.shown (next round claim transcript.1)) results =
         some (state.shown (loopOutput next keep round claim transcript.1).2) ∧
       (loopOutput next keep round claim transcript.1).1 = claim.1 ∧
-      RoundsRead left (round + 1) (loopOutput next keep round claim transcript.1) transcript.2
+      RoundsRead kept left (round + 1) (loopOutput next keep round claim transcript.1) transcript.2
 
 variable (width : Nat) (wide : positions.length = width)
   (follows : ∀ round held, round < count → holds round held →
@@ -267,38 +273,44 @@ variable (width : Nat) (wide : positions.length = width)
         some (state.live after) ∧
       valuesAt (inner.shown (next round (frame, held) transcript)) results =
         some (state.shown after) ∧
+      state.kept after = inner.kept (next round (frame, held) transcript) ∧
       holds (round + 1) after)
 
 include wide follows keeps in
 /-- **The rounds of the group are in step with the rounds of the body's part**: at each end,
-the group holds the carried values of the last state and the rounds' fields, the last claim is
-in the loop's frame, and the reader has the rounds. -/
+the group holds the carried values of the last state and the rounds' fields, what is kept is the
+last state's, the last claim is in the loop's frame, and the reader has the rounds at what is
+kept there. -/
 theorem rounds_inStep : (left round : Nat) → (held : State) → round + left = count →
     holds round held → (state.live held).length = width →
     Hearing.InStep (fun out transcript =>
-        out.1 = .tuple (state.live (Interaction.iterateOutput (loopOutput next keep) left round
+        out.1.1 = .tuple (state.live (Interaction.iterateOutput (loopOutput next keep) left round
           (frame, held) transcript).2) ∧
         (Interaction.iterateOutput (loopOutput next keep) left round (frame, held)
           transcript).1 = frame ∧
-        out.2 = roundItems fields (loopOutput next keep) left round (frame, held) transcript ∧
-        RoundsRead site first state inner readerSteps results count body next fields keep left
-          round (frame, held) transcript ∧
+        out.1.2 = roundItems fields (loopOutput next keep) left round (frame, held) transcript ∧
+        out.2 = state.kept (Interaction.iterateOutput (loopOutput next keep) left round
+          (frame, held) transcript).2 ∧
+        RoundsRead site first state inner readerSteps results count body next fields keep out.2
+          left round (frame, held) transcript ∧
         (state.live (Interaction.iterateOutput (loopOutput next keep) left round (frame, held)
           transcript).2).length = width)
-      (roundsFrom (fun round value => hearingOfBy I site.read (groupRound site.place steps
-        positions width site.indices (first.live frame) count round value)) left round
-        (.tuple (state.live held)))
+      (site.keeping.hearing (state.kept held)
+        (roundsFrom (fun round value => hearingOfBy I site.read (groupRound site.place steps
+          positions width site.indices (first.live frame) count round value)) left round
+          (.tuple (state.live held))))
       ((Interaction.iterate (fun round => (body round).observed (next round) keep)
         (loopOutput next keep) left round).hearing (frame, held))
-  | 0, _, _, _, _, lengthEq => .done ⟨rfl, rfl, rfl, trivial, lengthEq⟩
+  | 0, _, _, _, _, lengthEq => .done ⟨rfl, rfl, rfl, rfl, trivial, lengthEq⟩
   | left + 1, round, held, total, invariant, lengthEq => by
     have followed := (follows round held (by omega) invariant).reached
     change Hearing.InStep _
-      ((hearingOfBy I site.read (groupRound site.place steps positions width site.indices
-        (first.live frame) count round (.tuple (state.live held)))).bind fun out =>
-          Hearing.bind (roundsFrom (fun round value => hearingOfBy I site.read (groupRound
-            site.place steps positions width site.indices (first.live frame) count round value))
-            left (round + 1) out.1) fun rest => .done (rest.1, out.2 :: rest.2))
+      (site.keeping.hearing (state.kept held)
+        ((hearingOfBy I site.read (groupRound site.place steps positions width site.indices
+          (first.live frame) count round (.tuple (state.live held)))).bind fun out =>
+            Hearing.bind (roundsFrom (fun round value => hearingOfBy I site.read (groupRound
+              site.place steps positions width site.indices (first.live frame) count round value))
+              left (round + 1) out.1) fun rest => .done (rest.1, out.2 :: rest.2)))
       (((body round).hearing (frame, held)).bind fun heard =>
         ((Interaction.iterate (fun round => (body round).observed (next round) keep)
           (loopOutput next keep) left (round + 1)).hearing
@@ -306,71 +318,87 @@ theorem rounds_inStep : (left round : Nat) → (held : State) → round + left =
     have heard := groupRound_hearing site.read site.place steps positions site.indices
       (first.live frame) count round (state.live held)
     rw [lengthEq] at heard
-    rw [heard, Hearing.bind_assoc]
+    rw [heard, Hearing.bind_assoc, Keeping.hearing_bind]
     refine Hearing.InStep.bind followed ?_
     rintro ended transcript ⟨⟨rfl, reads⟩, path, -, reached⟩
-    obtain ⟨after, kept, liveNext, shownNext, invariantNext⟩ :=
+    obtain ⟨after, kept, liveNext, shownNext, keptNext, invariantNext⟩ :=
       keeps round held path transcript (by omega) invariant reached
     have kept' : loopOutput next keep round (frame, held) transcript = (frame, after) := kept
     have lengthNext : (state.live after).length = width := by
       rw [valuesAt_length _ _ _ liveNext, wide]
-    simp only [liveNext, Hearing.bind, kept', Hearing.map_eq_bind]
-    refine (rounds_inStep left (round + 1) after (by omega) invariantNext lengthNext).bind ?_
-    rintro out later ⟨last, inFrame, items, read, wideLast⟩
-    refine .done ⟨?_, ?_, ?_, ?_, ?_⟩
+    rw [← keptNext] at reads ⊢
+    simp only [liveNext, Hearing.bind, kept', Hearing.map_eq_bind, Keeping.hearing_bind]
+    refine ((site.keeping.grows_hearing _ _).trans
+      (rounds_inStep left (round + 1) after (by omega) invariantNext lengthNext)
+      (joined := fun out later => _ ∧ _) fun _ _ _ ⟨same, grown⟩ found =>
+        ⟨same ▸ found, grown⟩).bind ?_
+    rintro out later ⟨⟨last, inFrame, items, keptLast, read, wideLast⟩, grown⟩
+    refine .done ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · simpa only [Interaction.iterateOutput, kept'] using last
     · simpa only [Interaction.iterateOutput, kept'] using inFrame
     · simp only [roundItems, kept', items]
-    · exact ⟨reads, by rw [kept']; exact shownNext, by rw [kept'], by rw [kept']; exact read⟩
+    · simpa only [Interaction.iterateOutput, kept'] using keptLast
+    · exact ⟨reads.mono grown, by rw [kept']; exact shownNext, by rw [kept'],
+        by rw [kept']; exact read⟩
     · simpa only [Interaction.iterateOutput, kept'] using wideLast
 
-/-- **The rounds of the reader accept as the rounds of the body's part**, on the sequence of
-the rounds' fields: from a round on, at the items of the rounds from it, they end with carried
-values exactly where the rounds from it accept, and with those of the last state. -/
-theorem rounds_read (all : List (Val I.carrier)) : (left round : Nat) → (held : State) →
+/-- **The rounds of the reader judge as the rounds of the body's part**, on the sequence of
+the rounds' fields, at what is kept after them: from a round on, at the items of the rounds from
+it, they end with the carried values of the last state where the rounds from it accept, and
+reject where they do not. -/
+theorem rounds_read (kept : Kept) (all : List (Val I.carrier)) :
+    (left round : Nat) → (held : State) →
     (transcript : Rounds Transcript left) → (pre : List (Val I.carrier)) → pre.length = round →
     all = pre ++ roundItems fields (loopOutput next keep) left round (frame, held) transcript →
-    RoundsRead site first state inner readerSteps results count body next fields keep left round
-      (frame, held) transcript →
-    ∀ final,
-      (roundsFrom (fun round shownState => answeredBy I site.answers (readerRound site.bench
-          readerSteps results site.indices (first.shown frame) count (.sequence all.toArray)
-          round shownState)) left round (state.shown held)).map (·.1) = some final ↔
-        (Interaction.iterate (fun round => (body round).observed (next round) keep)
+    RoundsRead site first state inner readerSteps results count body next fields keep kept left
+      round (frame, held) transcript →
+    Judges ((·.1) <$> roundsFrom (fun round shownState => judgedBy I (site.keeping.answers kept)
+          (readerRound site.bench readerSteps results site.indices (first.shown frame) count
+            (.sequence all.toArray) round shownState)) left round (state.shown held))
+        ((Interaction.iterate (fun round => (body round).observed (next round) keep)
             (loopOutput next keep) left round).accepts (frame, held) transcript
           (Interaction.iterateOutput (loopOutput next keep) left round (frame, held)
-            transcript) ∧
-        final = state.shown (Interaction.iterateOutput (loopOutput next keep) left round
-          (frame, held) transcript).2
-  | 0, _, held, _, _, _, _, _ => fun final => by
-    constructor
-    · intro same
-      cases same
-      exact ⟨rfl, rfl⟩
-    · rintro ⟨-, rfl⟩
-      rfl
-  | left + 1, round, held, transcript, pre, lengthPre, whole, read => fun final => by
+            transcript))
+        (state.shown (Interaction.iterateOutput (loopOutput next keep) left round
+          (frame, held) transcript).2)
+  | 0, _, held, _, _, _, _, _ => (Judges.pure _).congr (iff_of_true trivial rfl)
+  | left + 1, round, held, transcript, pre, lengthPre, whole, read => by
     obtain ⟨reads, shownNext, inFrame, rest⟩ := read
-    obtain ⟨after, kept⟩ : ∃ after,
+    obtain ⟨after, kept'⟩ : ∃ after,
         loopOutput next keep round (frame, held) transcript.1 = (frame, after) :=
       ⟨(loopOutput next keep round (frame, held) transcript.1).2, Prod.ext inFrame rfl⟩
-    rw [kept] at shownNext rest
+    rw [kept'] at shownNext rest
     have item : all.toArray[round]? = some (.tuple (fields round (frame, held) transcript.1)) := by
       simp [whole, roundItems, ← lengthPre]
-    have judged : ∀ result, answeredBy I site.answers (Local.decidesAll site.bench readerSteps
-        (round :: (count - round - 1) :: site.indices)
-        (.tuple (fields round (frame, held) transcript.1)) 0
-        ((state.shown held).reverse ++ first.shown frame)) = some result ↔
-        (body round).accepts (frame, held) transcript.1 (next round (frame, held) transcript.1) ∧
-          result = ((fields round (frame, held) transcript.1).length,
-            inner.shown (next round (frame, held) transcript.1)) := fun result => by
-      have taken := reads [] [] result
-      simp only [List.nil_append, List.append_nil, List.length_nil] at taken
-      exact taken
-    have ih := rounds_read all left (round + 1) after transcript.2
+    have taken := reads [] []
+    simp only [List.nil_append, List.append_nil, List.length_nil] at taken
+    have ih := rounds_read kept all left (round + 1) after transcript.2
       (pre ++ [.tuple (fields round (frame, held) transcript.1)]) (by simp [lengthPre])
-      (by rw [whole]; simp [roundItems, kept]) rest final
-    change _ ↔ (((body round).accepts (frame, held) transcript.1
+      (by rw [whole]; simp [roundItems, kept']) rest
+    have last : [Val.tuple (fields round (frame, held) transcript.1)].getLastD
+        (.tuple [] : Val I.carrier) = .tuple (fields round (frame, held) transcript.1) := rfl
+    have none : [(Val.tuple (fields round (frame, held) transcript.1) : Val I.carrier)].dropLast =
+        [] := rfl
+    have step : Judges (judgedBy I (site.keeping.answers kept) (readerRound site.bench readerSteps
+          results site.indices (first.shown frame) count (.sequence all.toArray) round
+          (state.shown held)))
+        ((body round).accepts (frame, held) transcript.1
+          (next round (frame, held) transcript.1)) (state.shown after, ()) := by
+      simp only [readerRound, itemsAt, List.nil_append, List.mapM_cons, List.mapM_nil,
+        item, Option.pure_def, Option.bind_eq_bind, Option.bind_some, last, none,
+        List.reverse_nil, List.append_nil, judgedBy_bind]
+      refine (taken.bind (other := True) fun _ => ?_).congr (iff_of_eq (and_true _))
+      simp only [at?, shownNext, inScope, orEnd, judgedBy_pure, map_pure]
+      exact .pure _
+    simp only [roundsFrom, map_bind]
+    refine ((step.bind (other := (Interaction.iterate (fun round =>
+        (body round).observed (next round) keep) (loopOutput next keep) left
+          (round + 1)).accepts (frame, after) transcript.2
+        (Interaction.iterateOutput (loopOutput next keep) left (round + 1) (frame, after)
+          transcript.2)) fun _ => ?_)).congr ?_
+    · rw [Functor.map_map]
+      simpa only [Interaction.iterateOutput, kept'] using ih
+    · change _ ↔ ((body round).accepts (frame, held) transcript.1
             (next round (frame, held) transcript.1) ∧
           loopOutput next keep round (frame, held) transcript.1 =
             keep (next round (frame, held) transcript.1)) ∧
@@ -378,35 +406,9 @@ theorem rounds_read (all : List (Val I.carrier)) : (left round : Nat) → (held 
             (loopOutput next keep) left (round + 1)).accepts
           (loopOutput next keep round (frame, held) transcript.1) transcript.2
           (Interaction.iterateOutput (loopOutput next keep) left (round + 1)
-            (loopOutput next keep round (frame, held) transcript.1) transcript.2)) ∧
-      final = state.shown (Interaction.iterateOutput (loopOutput next keep) left (round + 1)
-        (loopOutput next keep round (frame, held) transcript.1) transcript.2).2
-    rw [kept, and_assoc, ← ih]
-    have last : [Val.tuple (fields round (frame, held) transcript.1)].getLastD
-        (.tuple [] : Val I.carrier) = .tuple (fields round (frame, held) transcript.1) := rfl
-    have none : [(Val.tuple (fields round (frame, held) transcript.1) : Val I.carrier)].dropLast =
-        [] := rfl
-    simp only [roundsFrom, readerRound, itemsAt, List.nil_append, List.mapM_cons, List.mapM_nil,
-      item, Option.pure_def, Option.bind_eq_bind, Option.bind_some, last, none,
-      List.reverse_nil, List.append_nil, answeredBy_bind]
-    cases decided : answeredBy I site.answers (Local.decidesAll site.bench readerSteps
-        (round :: (count - round - 1) :: site.indices)
-        (.tuple (fields round (frame, held) transcript.1)) 0
-        ((state.shown held).reverse ++ first.shown frame)) with
-    | none =>
-      refine ⟨fun found => (by cases found), fun ⟨⟨accepted, _⟩, _⟩ => ?_⟩
-      have := (judged _).mpr ⟨accepted, rfl⟩
-      rw [decided] at this
-      cases this
-    | some result =>
-      obtain ⟨accepted, rfl⟩ := (judged result).mp decided
-      simp only [Option.bind_some, at?, shownNext, inScope, orEnd, answeredBy_map,
-        answeredBy_pure, Option.map_eq_map, Option.map_some, Option.map_map]
-      refine ⟨fun found => ⟨⟨accepted, kept.symm⟩, ?_⟩, fun found => ?_⟩
-      · rw [← found]
-        cases roundsFrom (m := Option) _ left (round + 1) (state.shown after) <;> rfl
-      · rw [← found.2]
-        cases roundsFrom (m := Option) _ left (round + 1) (state.shown after) <;> rfl
+            (loopOutput next keep round (frame, held) transcript.1) transcript.2)
+      rw [kept']
+      exact and_congr_left' (and_iff_left kept'.symm).symm
 
 end Induction
 
@@ -434,9 +436,12 @@ theorem loopPart_inFrame {Claim Output : Type}
 count of its rounds and the carried values of a first state, where at every round below the
 count and every state of an invariant the body's steps follow the round's part, and at every end
 that a path reaches the claim read off the body's frame is the loop's frame with a state of the
-invariant whose carried values the body's two folds yield. -/
-theorem FollowsAt.loop (site : Site I Message) (first : Frame I Before) (state : Frame I State)
-    (inner : Frame I Inner) (bound : Size) (carried shown : List (Ty × Nat))
+invariant whose carried values the body's two folds yield, and which keeps what the body's frame
+does. What is kept is a part of the state, so the messages of every round are kept after the
+loop, and the invariant says of them what a later decision needs. -/
+theorem FollowsAt.loop (site : Site I Heard Message Kept) (first : Frame I Kept Before)
+    (state : Frame I Kept State) (inner : Frame I Kept Inner) (bound : Size)
+    (carried shown : List (Ty × Nat))
     (steps readerSteps : List Local) (positions results : List Nat) (count : Nat)
     (body : Nat → Part I Message (Before × State) Transcript Inner)
     (next : Nat → Before × State → Transcript → Inner)
@@ -450,6 +455,7 @@ theorem FollowsAt.loop (site : Site I Message) (first : Frame I Before) (state :
       some (state.live (start frame)))
     (startsShown : valuesAt (first.shown frame) (shown.map (·.2)) =
       some (state.shown (start frame)))
+    (startsKept : state.kept (start frame) = first.kept frame)
     (starts : holds 0 (start frame))
     (follows : ∀ round held, round < count → holds round held →
       FollowsAt (site.atRound count round) (first.carried state) inner steps readerSteps
@@ -461,6 +467,7 @@ theorem FollowsAt.loop (site : Site I Message) (first : Frame I Before) (state :
           some (state.live after) ∧
         valuesAt (inner.shown (next round (frame, held) transcript)) results =
           some (state.shown after) ∧
+        state.kept after = inner.kept (next round (frame, held) transcript) ∧
         holds (round + 1) after) :
     FollowsAt site first (first.looped state)
       [.loop bound carried [] (.mk steps positions)]
@@ -479,15 +486,16 @@ theorem FollowsAt.loop (site : Site I Message) (first : Frame I Before) (state :
     (first.live frame) (state.live (start frame)) count sizedLive startsLive, bind_assoc,
     hearingOfBy_bind]
   rw [roundsFrom_map (fun {_} => hearingOfBy I site.read) (fun _ => rfl)
-    (fun x f => hearingOfBy_bind site.read x f)]
-  change Hearing.InStep _ _ ((Interaction.iterate (fun round =>
-    (body round).observed (next round) keep) (loopOutput next keep) count 0).hearing
-      (frame, start frame))
-  rw [← Hearing.bind_done ((Interaction.iterate (fun round =>
+    (fun x f => hearingOfBy_bind site.read x f), ← startsKept]
+  change Hearing.InStep _ (site.keeping.hearing _ (Hearing.bind _ _))
+    ((Interaction.iterate (fun round =>
+      (body round).observed (next round) keep) (loopOutput next keep) count 0).hearing
+        (frame, start frame))
+  rw [Keeping.hearing_bind, ← Hearing.bind_done ((Interaction.iterate (fun round =>
     (body round).observed (next round) keep) (loopOutput next keep) count 0).hearing
       (frame, start frame))]
   refine inStep.bind ?_
-  rintro ⟨last, items⟩ transcript ⟨rfl, inFrame, rfl, read, wideLast⟩
+  rintro ⟨⟨last, items⟩, kept⟩ transcript ⟨rfl, inFrame, rfl, rfl, read, wideLast⟩
   have unpack := partsOf_all (I := I) (state.live (Interaction.iterateOutput
     (loopOutput next keep) count 0 (frame, start frame) transcript).2)
   rw [wideLast] at unpack
@@ -495,48 +503,97 @@ theorem FollowsAt.loop (site : Site I Message) (first : Frame I Before) (state :
   refine .done ⟨?_, ?_⟩
   · simp only [Frame.looped, Frame.carried, loopNext, loopWire, inFrame, List.append_nil]
     rfl
-  · intro before after result
-    have taken : ∀ final, (roundsFrom (fun round shownState => answeredBy I site.answers
-        (readerRound site.bench readerSteps results site.indices (first.shown frame) count
-          (loopWire fields next keep start count frame transcript) round shownState)) count 0
-        (state.shown (start frame))).map (·.1) = some final ↔ _ :=
-      fun final => rounds_read site first state inner readerSteps results count body next fields
-        keep frame (roundItems fields (loopOutput next keep) count 0 (frame, start frame)
-          transcript) count 0 (start frame) transcript [] rfl rfl read final
-    change answeredBy I site.answers (Local.decides site.bench
-        (.loop bound shown [] (.mk readerSteps results)) site.indices
-        (.tuple (before ++ [loopWire fields next keep start count frame transcript] ++ after))
-        before.length (first.shown frame) >>= fun ended =>
-          pure (ended.1, ended.2)) = some result ↔ _
-    rw [answeredBy_bind, Local.decides_loop site.answers site.bench bound shown readerSteps
-      results site.indices before after _ (first.shown frame) (state.shown (start frame)) count
-      sizedShown startsShown]
-    change Option.bind (Option.map _ (roundsFrom (m := Option) _ count 0
-        (state.shown (start frame)))) _ = some result ↔
-      (∃ output, (Interaction.iterate (fun round => (body round).observed (next round) keep)
+  · intro before after
+    have taken := rounds_read site first state inner readerSteps results count body next fields
+      keep frame _ (roundItems fields (loopOutput next keep) count 0 (frame, start frame)
+        transcript) count 0 (start frame) transcript [] rfl rfl read
+    simp only [Local.decidesAll]
+    rw [bind_congr (g := pure) fun _ => rfl, bind_pure]
+    rw [Local.decides_loop _ site.bench bound shown readerSteps results site.indices before
+      after _ (first.shown frame) (state.shown (start frame)) count sizedShown startsShown]
+    have whole := (taken.map fun last => (before.length + 1,
+      loopWire fields next keep start count frame transcript :: last.reverse ++
+        first.shown frame))
+    rw [Functor.map_map, map_eq_bind_pure_comp] at whole
+    have exits : (before.length + 1, loopWire fields next keep start count frame transcript ::
+        (state.shown (Interaction.iterateOutput (loopOutput next keep) count 0
+          (frame, start frame) transcript).2).reverse ++ first.shown frame) =
+        ((before ++ [loopWire fields next keep start count frame transcript]).length,
+          (first.looped state).shown (loopNext next fields keep start count frame transcript)) := by
+      simp only [Frame.looped, Frame.carried, loopNext, inFrame, List.length_append,
+        List.length_cons, List.length_nil]
+      rfl
+    rw [exits] at whole
+    refine whole.congr ?_
+    change _ ↔ ∃ output, (Interaction.iterate (fun round =>
+          (body round).observed (next round) keep)
           (loopOutput next keep) count 0).accepts (frame, start frame) transcript output ∧
         loopNext next fields keep start count frame transcript =
-          (output, loopWire fields next keep start count frame transcript)) ∧ _
-    cases ended : roundsFrom (m := Option) _ count 0 (state.shown (start frame)) with
-    | none =>
-      refine ⟨fun found => (by cases found), fun ⟨⟨output, accepted, _⟩, _⟩ => ?_⟩
-      have same := Interaction.iterate_accepts _ _ count 0 _ transcript output accepted
-      have reached := (taken _).mpr ⟨same ▸ accepted, rfl⟩
-      rw [ended] at reached
-      cases reached
-    | some out =>
-      have reached := (taken out.1).mp (by rw [ended]; rfl)
-      simp only [Option.map_some, Option.bind_some, answeredBy_pure, Option.some.injEq]
-      constructor
-      · rintro rfl
-        refine ⟨⟨_, reached.1, rfl⟩, ?_⟩
-        simp only [Frame.looped, Frame.carried, loopNext, inFrame, reached.2,
-          List.length_append, List.length_cons, List.length_nil]
-        rfl
-      · rintro ⟨-, rfl⟩
-        simp only [Frame.looped, Frame.carried, loopNext, inFrame, reached.2,
-          List.length_append, List.length_cons, List.length_nil]
-        rfl
+          (output, loopWire fields next keep start count frame transcript)
+    refine ⟨fun accepted => ⟨_, accepted, rfl⟩, ?_⟩
+    rintro ⟨output, accepted, -⟩
+    exact Interaction.iterate_accepts _ _ count 0 _ transcript output accepted ▸ accepted
+
+section Ends
+
+variable (body : Nat → Part I Message (Before × State) Transcript Inner)
+  (next : Nat → Before × State → Transcript → Inner)
+  (fields : Nat → Before × State → Transcript → List (Val I.carrier))
+  (keep : Inner → Before × State) (count : Nat) (frame : Before)
+  (holds : Nat → State → List (Val I.carrier) → Prop)
+  (keeps : ∀ round held items path transcript, round < count → holds round held items →
+    ((body round).hearing (frame, held)).advance path = some (.done transcript) →
+    ∃ after, keep (next round (frame, held) transcript) = (frame, after) ∧
+      holds (round + 1) after (items ++ [.tuple (fields round (frame, held) transcript)]))
+
+include keeps in
+/-- What every end of the rounds from one on satisfies, with the items of the rounds before. -/
+theorem rounds_ends : (left round : Nat) → (held : State) → (items : List (Val I.carrier)) →
+    round + left = count → holds round held items →
+    Hearing.InStep (fun transcript other => transcript = other ∧ ∃ last more,
+        Interaction.iterateOutput (loopOutput next keep) left round (frame, held) transcript =
+          (frame, last) ∧
+        roundItems fields (loopOutput next keep) left round (frame, held) transcript = more ∧
+        holds count last (items ++ more))
+      ((Interaction.iterate (fun round => (body round).observed (next round) keep)
+        (loopOutput next keep) left round).hearing (frame, held))
+      ((Interaction.iterate (fun round => (body round).observed (next round) keep)
+        (loopOutput next keep) left round).hearing (frame, held))
+  | 0, round, held, items, total, invariant => .done ⟨rfl, held, [], rfl, rfl, by
+      rw [List.append_nil, ← total]
+      exact invariant⟩
+  | left + 1, round, held, items, total, invariant => by
+    refine Hearing.InStep.bind (Hearing.InStep.refl ((body round).hearing (frame, held))).reached
+      ?_
+    rintro heard _ ⟨rfl, path, -, reached⟩
+    obtain ⟨after, kept, invariantNext⟩ :=
+      keeps round held items path heard (by omega) invariant reached
+    have kept' : loopOutput next keep round (frame, held) heard = (frame, after) := kept
+    rw [kept']
+    refine (rounds_ends left (round + 1) after _ (by omega) invariantNext).map ?_
+    rintro later _ ⟨rfl, last, more, ended, wires, holdsLast⟩
+    refine ⟨rfl, last, .tuple (fields round (frame, held) heard) :: more, ?_, ?_, ?_⟩
+    · simpa only [Interaction.iterateOutput, kept'] using ended
+    · simp only [roundItems, kept', wires]
+    · simpa using holdsLast
+
+include keeps in
+/-- **What a loop keeps of its rounds.** Where a condition of the rounds done, the state and the
+items on the wire holds at the start and is kept along every round that a path reaches, every end
+of the loop has a last state in the loop's frame and a sequence of items of which it holds. So a
+later decision that asks a message of each round finds it kept, at the handle in the sequence. -/
+theorem loopPart_ends (start : Before → State) (starts : holds 0 (start frame) []) :
+    Hearing.InStep (fun transcript other => transcript = other ∧ ∃ last items,
+        loopNext next fields keep start count frame transcript =
+          ((frame, last), .sequence items.toArray) ∧ holds count last items)
+      ((loopPart body next fields keep start count).hearing frame)
+      ((loopPart body next fields keep start count).hearing frame) := by
+  refine (rounds_ends body next fields keep count frame holds keeps count 0 (start frame) []
+    (by omega) starts).weaken ?_
+  rintro transcript _ ⟨rfl, last, more, ended, wires, holdsLast⟩
+  exact ⟨rfl, last, more, by simp only [loopNext, loopWire, ended, wires], by simpa using holdsLast⟩
+
+end Ends
 
 end
 

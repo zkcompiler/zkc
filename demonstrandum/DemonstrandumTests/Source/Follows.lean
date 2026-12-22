@@ -1,17 +1,20 @@
 module
 
 public import Demonstrandum.Source.Follows.Call
+public import Demonstrandum.Source.Follows.Fixed
 public import Demonstrandum.Source.Follows.Steps
-public import Demonstrandum.Source.Compose
+public import DemonstrandumTests.Support.Claims
 public import DemonstrandumTests.Support.Sources
 
 /-!
 Steps that follow a part, on descriptions written by hand.
 
-A parent of children that are variables, of which the rules ask the signature, that the output
-claim accepted is the one that the run returned, and that one result is returned: it has two
-children in two slots, the second called at the output claim of the first, each linked at a
-leading size and called at a size.
+A parent of children that are variables, at any reader and whatever is kept of what is heard: it
+has two children in two slots, the second called at the output claim of the first, each linked at
+a leading size and called at a size. The rules ask of a child its signature, and at the claims
+that it is called at (`Fits`) that the output claim accepted is the one that the run returned,
+that its decision asks only what is kept, and that one result is returned. At answers fixed
+beforehand the middle one holds of every child (`fits_fixed`).
 
 The decisions of two parents are then computed at a child in hand, on wires that they accept and
 refuse: of the parent of two children, with a second child that checks nothing in either slot,
@@ -53,11 +56,8 @@ def equalCode : Resolved := .mk equal 0 [] [] [] []
 def guardedLinked : ResolvedDescription :=
   .mk guarded 1 [] [] [(holdsCode, []), (equalCode, [])] [] []
 
-variable {Message : Type} (read : Reader I Message) (instanced own : Nat)
-
-/-- The frame of a description at its start: the verifier holds its witness and the claim, the
-reader the claim. -/
-def start : Frame I (Val I.carrier) := ⟨fun claim => [.tuple [], claim], fun claim => [claim]⟩
+variable {Inner Message Kept : Type} (read : Reader I Inner)
+  (keeping : Keeping I Inner Message Kept) (instanced own : Nat)
 
 /-! ## Two children in two slots -/
 
@@ -93,13 +93,14 @@ theorem twice_reader : twice.view [] = .ok twiceReader := rfl
 
 /-- The part of the parent, of any two children: the first at the claim, the second at the
 output claim that the first run returned, and nothing more. -/
-def twicePart (first second : Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier)) :
-    Part I Message (Val I.carrier) (Val I.carrier × Val I.carrier × Val I.carrier)
-      (((Val I.carrier × Val I.carrier) × Val I.carrier) × Val I.carrier) :=
+def twicePart
+    (first second : Part I Message (AtKept I Kept) (AtKept I Kept) (AtKept I Kept)) :
+    Part I Message (AtKept I Kept) (AtKept I Kept × AtKept I Kept × AtKept I Kept)
+      (((AtKept I Kept × AtKept I Kept) × AtKept I Kept) × AtKept I Kept) :=
   (first.inFrame id fun frame packet _ => (frame, packet)).seq (fun frame packet => (frame, packet))
-    ((second.inFrame (fun frame => outputOf frame.2) fun frame packet _ => (frame, packet)).seq
+    ((second.inFrame (fun frame => claimAfter frame.2) fun frame packet _ => (frame, packet)).seq
       (fun frame packet => (frame, packet))
-      (valuePart fun _ => givenHearing (some (.tuple []))))
+      (valuePart fun frame => givenHearing (some (.tuple [], frame.2.2))))
 
 /-! ## A call and then a coin -/
 
@@ -119,13 +120,34 @@ def delayedWith (child : ResolvedDescription) : ResolvedDescription :=
 
 section Opaque
 
-/-- What the rules ask of a child at its sizes: that the output claim accepted is the one that
-its run returned, and that one result is returned. -/
-def Fits (child : Exported vocabulary) (sizes : List Nat) : Prop :=
-  ((child.detailed I read noAnswers sizes).Selects fun _ packet => outputOf packet) ∧
-    ∀ claim path packet,
-      ((child.detailed I read noAnswers sizes).hearing claim).advance path = some (.done packet) →
-      ∃ fields given kept, packet = .tuple [fields, given, .tuple kept] ∧ kept.length = 1
+/-- What the rules ask of a child at its sizes and a claim: that the output claim accepted is the
+one that its run returned, that its decision asks only what is kept, and that one result is
+returned. -/
+structure Fits (child : Exported vocabulary) (sizes : List Nat) (claim : AtKept I Kept) :
+    Prop where
+  /-- The output claim accepted is the run's. -/
+  selected : Selecting (child.detailedAt I read keeping sizes) claimAfter claim
+  /-- The decision asks only what is kept. -/
+  settled : child.SettledAt I read keeping sizes claim
+  /-- One result is returned. -/
+  shaped : ∀ path packet, ((child.detailedAt I read keeping sizes).hearing claim).advance path =
+      some (.done packet) →
+    ∃ fields returned kept, packet.1 = .tuple [fields, returned, .tuple kept] ∧ kept.length = 1
+
+/-- **At answers fixed beforehand a child fits by what its interaction at values does**: that its
+decision asks only what is kept is nothing to show. -/
+theorem fits_fixed {child : Exported vocabulary} {sizes : List Nat} {claim : AtKept I Unit}
+    (answers : QueryImpl (Asks I) Id) (values : Reader I Message)
+    (selected : (child.detailed I values answers sizes).Selects fun _ packet => outputOf packet)
+    (shaped : ∀ path packet, ((child.detailed I values answers sizes).hearing claim.1).advance
+        path = some (.done packet) →
+      ∃ fields returned kept, packet = .tuple [fields, returned, .tuple kept] ∧
+        kept.length = 1) :
+    Fits values (fixedAnswers Message answers) child sizes claim where
+  selected := Exported.selects_fixed values answers child sizes selected claim
+  settled := Exported.settledAt_fixed values answers child sizes claim
+  shaped path packet reached :=
+    shaped path packet.1 (Exported.reached_fixed values answers child sizes reached).1
 
 variable (first second : Exported vocabulary)
   (signedFirst : first.description.source.signature = guarded.signature)
@@ -134,77 +156,88 @@ variable (first second : Exported vocabulary)
 include signedFirst signedSecond in
 /-- **The steps of the parent of two children follow its part, with the children variables.**
 The first is taken at the size three and the parent's own natural, the second at the parent's
-two naturals. -/
-theorem twice_follows (fitsFirst : Fits read first [3, own])
-    (fitsSecond : Fits read second [instanced, own]) (claim : Val I.carrier) :
-    FollowsAt (siteOf I read noAnswers (twiceWith first.description second.description)
+two naturals. The second is asked to fit at the claims alone that a run of the first gives. -/
+theorem twice_follows (claim : AtKept I Kept) (fitsFirst : Fits read keeping first [3, own] claim)
+    (fitsSecond : ∀ path packet, ((first.detailedAt I read keeping [3, own]).hearing
+        claim).advance path = some (.done packet) →
+      Fits read keeping second [instanced, own] (claimAfter packet)) :
+    FollowsAt (siteOf I read keeping (twiceWith first.description second.description)
         [instanced, own]) start
       ((start.called 1).called 1).with twiceView.body.steps twiceReader.body.steps
-      (twicePart (first.detailed I read noAnswers [3, own])
-        (second.detailed I read noAnswers [instanced, own]))
+      (twicePart (first.detailedAt I read keeping [3, own])
+        (second.detailedAt I read keeping [instanced, own]))
       (fun claim transcript => (((claim, transcript.1), transcript.2.1), transcript.2.2))
-      (fun _ transcript => [wireOf transcript.1] ++ ([wireOf transcript.2.1] ++ [])) claim := by
+      (fun _ transcript => [wireOf transcript.1.1] ++ ([wireOf transcript.2.1.1] ++ [])) claim := by
   have one := FollowsAt.linked
-    (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
+    (siteOf I read keeping (twiceWith first.description second.description) [instanced, own])
     start twice 1 [] [] [] []
     [(first.description, [.literal 3]), (second.description, [.parameter 0])] [instanced, own]
     rfl rfl rfl
     0 [.parameter 0] [0, 1] 1 [0] [false, true] .bool (.tuple [.bool, .bool]) [unit]
-    [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] first [.literal 3] [3] [own] id
+    [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] first [.literal 3] [3] [own]
+    Prod.fst
     claim rfl (sized_literals _ _ [3]) (sized_parameters [own]) rfl
     (by rw [signedFirst]; rfl) (by rw [signedFirst]; rfl)
-    (by rw [signedFirst]; rfl) rfl fitsFirst.1 (fitsFirst.2 claim)
-  have two : ∀ packet, FollowsAt
-      (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
+    (by rw [signedFirst]; rfl) rfl fitsFirst.selected fitsFirst.settled fitsFirst.shaped
+  have two : ∀ packet, Fits read keeping second [instanced, own] (claimAfter packet) → FollowsAt
+      (siteOf I read keeping (twiceWith first.description second.description) [instanced, own])
       (start.called 1) ((start.called 1).called 1)
       [.invoke 1 [.parameter 0] [0, 1] 1 [3] [false, true] .bool (.tuple [.bool, .bool]) [unit]]
       [.invoke 1 [.parameter 0] [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) []]
-      ((second.detailed I read noAnswers [instanced, own]).inFrame (fun frame => outputOf frame.2)
-        fun frame packet _ => (frame, packet))
-      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) (claim, packet) :=
-    fun packet => FollowsAt.linked
-      (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
+      ((second.detailedAt I read keeping [instanced, own]).inFrame
+        (fun frame => claimAfter frame.2) fun frame packet _ => (frame, packet))
+      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet.1]) (claim, packet) :=
+    fun packet fits => FollowsAt.linked
+      (siteOf I read keeping (twiceWith first.description second.description) [instanced, own])
       (start.called 1) twice 1 [] [] [] []
       [(first.description, [.literal 3]), (second.description, [.parameter 0])] [instanced, own]
       rfl rfl rfl
       1 [.parameter 0] [0, 1] 1 [3] [false, true] .bool (.tuple [.bool, .bool]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [] second [.parameter 0]
-      [instanced] [own] (fun frame => outputOf frame.2) (claim, packet) rfl
+      [instanced] [own] (fun frame => outputOf frame.2.1) (claim, packet) rfl
       (sized_parameters [instanced]) (sized_parameters [own]) rfl
       (by rw [signedSecond]; rfl) (by rw [signedSecond]; rfl) (by rw [signedSecond]; rfl) rfl
-      fitsSecond.1 (fitsSecond.2 _)
+      fits.selected fits.settled fits.shaped
   have computed : ∀ frame, FollowsAt
-      (siteOf I read noAnswers (twiceWith first.description second.description) [instanced, own])
+      (siteOf I read keeping (twiceWith first.description second.description) [instanced, own])
       ((start.called 1).called 1) ((start.called 1).called 1).with
       [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
-      (valuePart fun _ => givenHearing (some (.tuple []))) (fun frame value => (frame, value))
-      (fun _ _ => []) frame :=
+      (valuePart fun frame => givenHearing (some (.tuple [], frame.2.2)))
+      (fun frame value => (frame, value)) (fun _ _ => []) frame :=
     fun frame => FollowsAt.shared _ ((start.called 1).called 1) (.compute unit (.tuple []))
       (.compute unit (.tuple [])) (fun _ => some (.tuple [])) frame rfl rfl
-  exact one.seq fun _ packet _ => (two packet).seq fun _ _ _ => computed _
+  exact one.seq fun path packet reached =>
+    (two packet (fitsSecond path packet reached)).seq fun _ _ _ => computed _
 
 include signedFirst signedSecond in
-/-- **The parent's detailed interaction agrees with its part**, the children variables: it
-accepts where the first child accepts at the claim and the second accepts at the output claim
-that the first run returned, and its output claim is the one that the second run returned. -/
-theorem twice_agrees (fitsFirst : Fits read first [3, own])
-    (fitsSecond : Fits read second [instanced, own])
-    (supported : Supported vocabulary (twiceWith first.description second.description))
-    (claim : Val I.carrier) :
-    (Exported.detailed I read noAnswers
+/-- **The parent's interaction agrees with its part**, the children variables: it accepts where
+the first child accepts at the claim and the second accepts at the output claim that the first
+run returned, and its output claim is the one that the second run returned, with what is kept
+there. -/
+theorem twice_agrees (claim : AtKept I Kept) (fitsFirst : Fits read keeping first [3, own] claim)
+    (fitsSecond : ∀ path packet, ((first.detailedAt I read keeping [3, own]).hearing
+        claim).advance path = some (.done packet) →
+      Fits read keeping second [instanced, own] (claimAfter packet))
+    (supported : Supported vocabulary (twiceWith first.description second.description)) :
+    (Exported.detailedAt I read keeping
         ⟨twiceWith first.description second.description, supported⟩ [instanced, own]).AgreeAt
-      claim ((twicePart (first.detailed I read noAnswers [3, own])
-          (second.detailed I read noAnswers [instanced, own])).observed
+      claim ((twicePart (first.detailedAt I read keeping [3, own])
+          (second.detailedAt I read keeping [instanced, own])).observed
         (fun claim transcript => (((claim, transcript.1), transcript.2.1), transcript.2.2))
-        fun after => outputOf after.1.2) :=
-  Exported.detailed_agreeAt (FollowsAt.exported
+        fun after => (outputOf after.1.2.1, after.2.2)) :=
+  Exported.detailedAt_agreeAt
+    (next := fun claim (transcript : AtKept I Kept × AtKept I Kept × AtKept I Kept) =>
+      (((claim, transcript.1), transcript.2.1), transcript.2.2))
+    (keepsAt := fun after => after.2.2) (givesAt := fun after => outputOf after.1.2.1)
+    (by rintro _ _ rfl; rfl)
+    (FollowsAt.exported
     (exported := ⟨twiceWith first.description second.description, supported⟩)
     (sizes := [instanced, own]) twice_view twice_reader rfl
-    (twice_follows read instanced own first second signedFirst signedSecond fitsFirst fitsSecond
-      claim) rfl rfl rfl
-    (output := fun after => outputOf after.1.2)
-    (kept := fun after => [after.2]) (fun _ => rfl) (fun _ => rfl) rfl
-    (gives := fun after => outputOf after.1.2) (fun _ => rfl))
+    (twice_follows read keeping instanced own first second signedFirst signedSecond claim
+      fitsFirst fitsSecond) rfl rfl rfl rfl
+    (output := fun after => outputOf after.1.2.1)
+    (kept := fun after => [after.2.1]) (fun _ => rfl) (fun _ => rfl) rfl
+    (gives := fun after => outputOf after.1.2.1) (fun _ => rfl))
 
 end Opaque
 
@@ -267,7 +300,7 @@ example : decided (delayedWith guardedLinked) (.bool false)
 
 /-- A place and a bench that are no linked description's: what fills the place of the child
 returns one value at once, and the reader's child gives one output claim. -/
-def stubSite (returned selected : Val I.carrier) : Site I Message where
+def stubSite (returned selected : Val I.carrier) : Site I Inner Message Kept where
   place :=
     { environment := ⟨[], [], []⟩
       child := fun _ _ => some fun _ _ => pure returned
@@ -276,18 +309,18 @@ def stubSite (returned selected : Val I.carrier) : Site I Message where
   bench := ⟨[], ⟨[], [], []⟩, [fun _ _ _ => pure selected]⟩
   indices := []
   read := read
-  answers := noAnswers
+  keeping := keeping
 
 /-- The part of that child: nothing is heard, its transcript is the value returned, and it
-accepts with one output claim. -/
+accepts with one output claim. What is kept stays. -/
 def stubPart (returned selected : Val I.carrier) :
-    Part I Message (Val I.carrier) (Val I.carrier) (Val I.carrier) where
-  hearing _ := .done returned
-  accepts _ _ output := output = selected
+    Part I Message (AtKept I Kept) (AtKept I Kept) (AtKept I Kept) where
+  hearing claim := .done (returned, claim.2)
+  accepts _ packet output := output = (selected, packet.2)
 
 -- A call that names a player that is no role of the description faults.
 example (returned selected : Val I.carrier) :
-    (stubSite read returned selected).place.call [] [] 0 [] [0] [] = exit .fault := rfl
+    (stubSite read keeping returned selected).place.call [] [] 0 [] [0] [] = exit .fault := rfl
 
 /-- A call that keeps no result, in the view of a group and of no role. -/
 def stubCall : Local := .invoke 0 [] [] 0 [] [] .bool unit []
@@ -295,33 +328,32 @@ def stubCall : Local := .invoke 0 [] [] 0 [] [] .bool unit []
 /-- **Without the output claim selected, a call does not follow its child**: where the child's
 decision gives another output claim than its run returned, the reader holds the decision's and
 the group the run's, which no one frame after the call is. -/
-example (claim : Val I.carrier) :
-    ¬ FollowsAt (stubSite read (.tuple [.tuple [], .bool true, .tuple []]) (.bool false))
+example (claim : AtKept I Kept) :
+    ¬ FollowsAt (stubSite read keeping (.tuple [.tuple [], .bool true, .tuple []]) (.bool false))
       start (start.called 0) [stubCall] [stubCall]
       ((stubPart (.tuple [.tuple [], .bool true, .tuple []]) (.bool false)).inFrame id
         fun frame packet _ => (frame, packet))
-      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) claim := by
+      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet.1]) claim := by
   intro follows
   obtain ⟨_, -, -, reads⟩ := Hearing.InStep.endAt follows [] rfl
-  have taken := (reads [] [] (1, [.bool false, .tuple [], claim])).mp rfl
+  have taken := ((reads [] []).iff (1, [.bool false, .tuple [], claim.1])).mp rfl
   exact absurd taken.2 (by simp [Frame.called, start, outputOf, wireOf])
 
 /-- **Without the shape of the packet, a call does not follow its child**: where what fills the
 place of the child returns a value that is no packet, the group's run ends with no value while
 the child's hearing ends with one. -/
-example (claim : Val I.carrier) :
-    ¬ FollowsAt (stubSite read (.tuple []) (.bool true)) start (start.called 0) [stubCall]
+example (claim : AtKept I Kept) :
+    ¬ FollowsAt (stubSite read keeping (.tuple []) (.bool true)) start (start.called 0) [stubCall]
       [stubCall]
       ((stubPart (.tuple []) (.bool true)).inFrame id fun frame packet _ => (frame, packet))
-      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet]) claim := by
+      (fun frame packet => (frame, packet)) (fun _ packet => [wireOf packet.1]) claim := by
   intro follows
   obtain ⟨_, reached, -⟩ := Hearing.InStep.endAt follows [] rfl
   have rejected : hearingOfBy I read (Local.runs
-      (stubSite read (.tuple []) (.bool true)).place [stubCall] [] (start.live claim)) =
+      (stubSite read keeping (.tuple []) (.bool true)).place [stubCall] [] (start.live claim)) =
       .reject := hearingOfBy_exit read .fault
-  have ended : (Hearing.reject : Hearing Message (CoinTypeOf vocabulary) (CoinOf I)
-      (List (Val I.carrier) × List (Val I.carrier))).advance [] = some (.done _) :=
-    rejected ▸ reached
+  have ended := (congrArg (fun hearing => (keeping.hearing claim.2 hearing).advance [])
+    rejected).symm.trans reached
   cases ended
 
 end

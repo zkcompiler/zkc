@@ -112,14 +112,15 @@ theorem readable (count top : Nat) (stated : El I.carrier .bool) :
   rw [hearing_same]
   refine Hearing.HearsOnly.of_inStep ((Loop.repeated_agree _ noAnswers count top).1 _) ?_
   have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
-      (encode I.carrier .bool stated)).HearsOnly (ReadsBack (I := I) 0) := by
+      (encode I.carrier .bool stated, ())).HearsOnly (ReadsBack (I := I) 0) := by
     unfold Loop.roundsPart
     rw [calledRounds_eq]
     exact Interaction.iterate_hearsOnly
-      (fun _ (held : Val I.carrier × Val I.carrier) => round_readable noAnswers top held.2)
-      count 0 _
+      (fun _ (held : AtKept I Unit × AtKept I Unit) =>
+        Hearing.HearsOnly.of_inStep (Exported.detailed_agree_fixed (decode I.carrier) noAnswers
+          roundExport [top] held.2.1).swap (round_readable noAnswers top held.2.1)) count 0 _
   exact (rounds.bind fun _ => (Hearing.HearsOnly.done ()).map _).bind fun _ =>
-    (Hearing.HearsOnly.done (Val.tuple [])).map _
+    (Hearing.HearsOnly.done (Val.tuple [], ())).map _
 
 /-- A round hears before it draws, and draws one coin below the size. -/
 theorem round_permits (top : Nat) (claim : Val I.carrier) :
@@ -147,16 +148,21 @@ theorem hearer_permits (count top : Nat) (stated : El I.carrier .bool) :
       (· = challengeCoin top) 1 0 := by
   rw [hearing_same]
   refine ((Loop.repeated_agree _ noAnswers count top).1 _).permitsWithin ?_
+  have called (claim : AtKept I Unit) : ((Loop.roundAt (decode I.carrier) noAnswers top).hearing
+      claim).permitsWithin (· = challengeCoin top) 1 0 := by
+    have detailed := ((Exported.interaction_agree_detailed (decode I.carrier) noAnswers
+      roundExport [top]).2 claim.1).permitsWithin (round_permits top claim.1)
+    exact (Exported.detailed_agree_fixed (decode I.carrier) noAnswers roundExport [top]
+      claim.1).swap.permitsWithin detailed
   have rounds : ((Loop.roundsPart (decode I.carrier) noAnswers count top).hearing
-      (encode I.carrier .bool stated)).permitsWithin (· = challengeCoin top) 1 0 := by
+      (encode I.carrier .bool stated, ())).permitsWithin (· = challengeCoin top) 1 0 := by
     unfold Loop.roundsPart
+    generalize Loop.roundAt (decode I.carrier) noAnswers top = child at called
     rw [calledRounds_eq]
     exact Interaction.iterate_permitsWithin
-      (fun _ (held : Val I.carrier × Val I.carrier) =>
-        ((Exported.interaction_agree_detailed (decode I.carrier) noAnswers roundExport
-          [top]).2 held.2).permitsWithin (round_permits top held.2)) count 0 _
+      (fun _ (held : AtKept I Unit × AtKept I Unit) => called held.2) count 0 _
   exact Hearing.permitsWithin_bind
-    (fun _ => Hearing.permitsWithin_map _ (Hearing.done (Val.tuple [])) trivial) _
+    (fun _ => Hearing.permitsWithin_map _ (Hearing.done (Val.tuple [], ())) trivial) _
     (Hearing.permitsWithin_bind
       (fun _ => Hearing.permitsWithin_map _ (Hearing.done ()) trivial) _ rounds)
 
