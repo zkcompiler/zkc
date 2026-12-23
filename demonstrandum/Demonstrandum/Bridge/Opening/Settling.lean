@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Bridge.Opening.CheckedDecision
 public import Demonstrandum.Bridge.Line.Speaker
-import all Demonstrandum.Bridge.Program.Rejecting
+import Demonstrandum.Bridge.Program.Rejecting
 
 /-!
 # Fixed functions through the line reader, and the stream at fixed seeds
@@ -187,7 +187,7 @@ theorem returned {P : Type} (s : Option (P × (A × B))) (out : A) :
       ∃ path table, s = some (path,out,table) := by
   rcases s with _ | ⟨path,a,b⟩
   · simp [streamEnd, exit_ne_pure]
-  · simp [streamEnd, rejecting]
+  · simp [streamEnd]
 
 end Demonstrandum.Opening.LineProof
 

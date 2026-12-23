@@ -203,9 +203,7 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 }
 
 # The modules that open another privately, each with what it opens.
-PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
-    "Demonstrandum.Bridge.Opening.Settling": frozenset({"Demonstrandum.Bridge.Program.Rejecting"}),
-}
+PRIVATE_OPENINGS: dict[str, frozenset[str]] = {}
 
 # An approved typed goal reads the generic games and its own inputs. A
 # generated challenge for a stored release is a separate endpoint.

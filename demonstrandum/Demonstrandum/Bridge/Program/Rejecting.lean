@@ -10,12 +10,13 @@ A run that ends with a stop or a fault is no acceptance, and neither is one that
 rejection. So where a statement observes acceptance, the kind of an end does not matter, and two
 processes that differ only there are observed alike.
 
-`rejecting` is the process with every end made a rejection: each operation is performed as it
-was, and an end of any kind is the end `reject`. It is a map of monads, so it goes through a
-sequence (`rejecting_bind`). The run of a process in a world accepts exactly as the run of the
-process with its ends rejected does, from every state and to the same state
-(`Execution.run_rejecting`). An equation between two processes after `rejecting` is therefore an
-equation of what any game of acceptance reads of them, and it asks nothing of how either ends.
+`rejecting` is the process with every end made a rejection: each operation is performed as it was,
+and an end of any kind is the end `reject`. It is a map of monads, so it goes through a sequence
+(`rejecting_bind`) and returns a value as it was (`rejecting_pure`). The run of a process in a world
+accepts exactly as the run of the process with its ends rejected does, from every state and to the
+same state (`Execution.run_rejecting`). An equation between two processes after `rejecting` is
+therefore an equation of what any game of acceptance reads of them, and it asks nothing of how
+either ends.
 -/
 
 namespace Demonstrandum
@@ -41,6 +42,12 @@ def rejecting {α : Type} (process : Process I α) : Process I α :=
 theorem rejecting_bind {α β : Type} (first : Process I α) (rest : α → Process I β) :
     rejecting (first >>= rest) = rejecting first >>= fun value => rejecting (rest value) :=
   simulateQ_bind _ _ _
+
+/-- A value is returned as it was. -/
+@[simp] theorem rejecting_pure {α : Type} (value : α) :
+    rejecting (pure value : Process I α) = pure value := by
+  unfold rejecting
+  exact simulateQ_pure _ _
 
 /-- Every end is the rejection. -/
 @[simp] theorem rejecting_exit {α : Type} (which : Ending) :
