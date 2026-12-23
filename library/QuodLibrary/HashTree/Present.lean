@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.HashTree.Loops
 public import QuodLibrary.Commitment.Interfaces
+import Quod.Bytes.Natural.Laws
 
 /-!
 # The tree's present is the siblings of the theory's tree
@@ -18,6 +19,9 @@ A round of the present's loop (`siblingRound`) at a row and a position gives hal
 the digest at the other position of its pair (`follow_one`), so the rounds over complete rows give
 the siblings selected (`follows_rows`), and so do the run of the present's code (`presentRun`) and
 its body (`presentBody`).
+
+A digest is read back from its bytes followed by any bytes, under every formats
+(`digest_readsBefore`).
 
 SKELETON: real.
 -/
@@ -170,6 +174,21 @@ theorem selects (zero : α) {d : Nat} (tree : DigestTree α d) (p : Nat) (lt : p
       rw [List.reverse_cons, ← ihr _ ok]
       simpa only [joined, Commitment.rowsOf, Nat.add_sub_of_le (Nat.le_of_not_lt high)] using
         selected_right zero (complete left) (complete right) left.digest right.digest (p - 2 ^ d) ok
+
+/-! ## The chunk of a digest -/
+
+/-- A digest is read back from its bytes, followed by any bytes, under every formats: it is a
+sequence of bounded naturals, which no format of a primitive type reads. -/
+theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
+    (profile width : Nat) :
+    ∀ (value : El carrier (digestType width)) (rest : List UInt8),
+      readValue formats profile (digestType width)
+        (writeValue formats profile (digestType width) value ++ rest) = some (value, rest) := by
+  simp only [digestType, digest, Ty.eval]
+  refine readValue_writeValue_sequence formats profile fun _ byte rest => ?_
+  simp only [writeValue, readValue, Quod.Datum.Bytes.readNatural_writeNatural, byte.isLt,
+    dite_true]
+  rfl
 
 end QuodLibrary.HashTree
 

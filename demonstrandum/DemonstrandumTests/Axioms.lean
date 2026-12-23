@@ -20,6 +20,8 @@ import Demonstrandum.Bridge.Opening.Grounds
 import Demonstrandum.Bridge.Opening.Names
 import Demonstrandum.Bridge.Opening.Settling
 import Demonstrandum.Bridge.Opening.Budget
+import Demonstrandum.Bridge.Opening.Services
+import Demonstrandum.Bridge.Opening.Charges
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Goal.Generated
 import Demonstrandum.Theory.Line.Route

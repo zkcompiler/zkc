@@ -92,6 +92,16 @@ def groundsOf (uses : List Use) : Grounds :=
 /-- Where there is a commitment, the label is served. -/
 def Grounds.Only (g : Grounds) : Prop := ∀ label, ComOf I g label → g.serves label = true
 
+/-- The ground types of a list of uses have a commitment only at a label that a use serves. -/
+theorem groundsOf_only (uses : List Use) : (groundsOf uses).Only I := by
+  intro label com
+  unfold ComOf groundsOf at com
+  unfold groundsOf
+  dsimp only at com ⊢
+  cases found : useAt? uses label with
+  | some use => rfl
+  | none => rw [found] at com; exact nomatch com
+
 /-- **The rules of the verifier's side, at the payloads that are committed**: the same check and the
 same reads. So one commitment has one record of rules, over all payloads for soundness and over the
 committed ones for the prover. -/
