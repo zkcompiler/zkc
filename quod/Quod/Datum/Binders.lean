@@ -26,6 +26,9 @@ latest back: the carried value, then the items from the last sequence to the fir
 
 Code that a generator writes has one statement for each item of a list, each binding a variable.
 It is a function into the same code (`Binders.Code.each`), so it adds no form to the readings.
+
+Code that rejects is code of any type (`rejected`): the exit, and under it a branch on a value
+of the empty type with no arm.
 -/
 
 namespace Quod.Datum
@@ -187,6 +190,10 @@ def Code.body (code : Code Nat) (depth : Nat) : Body :=
   .mk (code.statements depth).1 (code.statements depth).2
 
 end Binders
+
+/-- Code that rejects, of any type: the exit, and the value of no case read at no arm. -/
+def rejected (type : Ty) {V : Type} : Binders.Code V :=
+  .exit .reject fun never => .cases type never [] .ret
 
 end
 

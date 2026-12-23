@@ -8,6 +8,10 @@ import QuodLibrary.Group.Datum
 import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
+import QuodLibrary.Clear.Datum
+import QuodLibrary.Commitment.Datum
+import QuodLibrary.Flat.Datum
+import QuodLibrary.HashTree.Datum
 import QuodLibrary.Provider.Compiled
 import QuodLibrary.Provider.Answers
 import QuodLibrary.Provider.Checks
@@ -33,6 +37,7 @@ import QuodLibrary.Provider.Prover.Share
 import QuodLibrary.Provider.Prover.Wrapper
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
+import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
 import QuodLibrary.Transport.Line
@@ -78,9 +83,9 @@ statement with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw: 4215044192,
-  stated over 2278 declarations: 9088486311081729982
-QuodLibrary.Tree.treeKeep_law: 1820087353,
-  stated over 1560 declarations: 14094813261146118879
+  stated over 2278 declarations: 1350734427672187040
+QuodLibrary.Tree.treeKeep_law: 370675112,
+  stated over 1560 declarations: 12288559155995309071
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law

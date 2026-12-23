@@ -301,6 +301,7 @@ import Quod.Description.Description
 import Quod.Datum.Resolved
 import Quod.Datum.Selection
 import Quod.Datum.Binders
+import Quod.Datum.Commitment
 import Quod.Datum.Scheme
 import Quod.Datum.Size
 import Quod.Datum.Ty

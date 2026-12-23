@@ -117,7 +117,7 @@ example : depthOf 1 = 0 ∧ depthOf 2 = 1 ∧ depthOf 3 = 2 ∧ depthOf 4 = 2 �
   decide
 
 /-- The tree's code at digests of one byte, at natural items and the length of the pair. -/
-abbrev pairCode : CommitmentCode := treeCode 0 1 .nat 2
+abbrev pairCode : QuodLibrary.Provider.CommitmentCode := treeCode 0 1 .nat 2
 
 /-- The receipt of the provider at the tree's code and the pair. -/
 abbrev pairReceipt (types : List TypeDecl) (handles openings : Nat) : Package :=
