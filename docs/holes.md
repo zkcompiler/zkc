@@ -55,9 +55,9 @@ only from a build, and the axiom audits report the axioms that the
 elaborator recorded, which a declaration added with the kernel's check turned off does not
 have. Such a declaration is refused by `just check-sandbox`, which replays every declaration
 of the libraries and of their tests through the kernel; that check also refuses a hole, so it
-passes only while the table below is empty. The continuous integration runs `just check` and
-builds no Lean, so a build, that test and the sandboxed check are run by whoever changes the
-libraries.
+passes only while the table below is empty. The continuous integration runs these source checks
+and builds no Lean, so a build, that test and the sandboxed check are run by whoever changes
+the libraries.
 
 ## What a hole means for a theorem
 

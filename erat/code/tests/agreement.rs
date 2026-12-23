@@ -1,0 +1,253 @@
+//! The reader and the writer against what Lean's do on the same bytes.
+
+mod support;
+
+use erat_code::{ReadError, Resolved, Words as _, decode, encode};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+use support::{Words, file, programs};
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn words_of(code: &Resolved) -> String {
+    let mut words = String::new();
+    code.words(&mut words);
+    words
+}
+
+/// The first place at which two texts differ, with the words around it.
+fn difference(ours: &str, leans: &str) -> String {
+    let (ours, leans): (Vec<_>, Vec<_>) = (ours.split(' ').collect(), leans.split(' ').collect());
+    let at = ours
+        .iter()
+        .zip(&leans)
+        .take_while(|(ours, leans)| ours == leans)
+        .count();
+    let around = |words: &[&str]| words[at.saturating_sub(6)..words.len().min(at + 6)].join(" ");
+    format!(
+        "at word {at}\n  here: … {}\n  Lean: … {}",
+        around(&ours),
+        around(&leans)
+    )
+}
+
+#[test]
+fn every_program_is_written_back() {
+    for program in programs() {
+        let code: Resolved =
+            decode(&program.bytes).unwrap_or_else(|why| panic!("{}: {why}", program.name));
+        assert!(
+            encode(&code) == program.bytes,
+            "{}: other bytes",
+            program.name
+        );
+    }
+}
+
+#[test]
+fn every_tree_has_the_words_of_lean() {
+    for program in programs() {
+        let ours = words_of(&decode(&program.bytes).expect("a program of the cases"));
+        match program.words {
+            Words::InFull(leans) => {
+                assert!(
+                    ours == leans,
+                    "{}: {}",
+                    program.name,
+                    difference(&ours, &leans)
+                );
+            }
+            Words::Sha256(leans) => {
+                assert_eq!(
+                    hex(&Sha256::digest(&ours)),
+                    leans,
+                    "{}: other words",
+                    program.name
+                );
+            }
+        }
+    }
+}
+
+/// The answer to some bytes as `read.txt` writes it.
+fn answer(bytes: &[u8]) -> String {
+    match decode::<Resolved>(bytes) {
+        Ok(code) if encode(&code) == bytes => {
+            format!("read {}", &hex(&Sha256::digest(words_of(&code)))[..16])
+        }
+        Ok(_) => "read, and written as other bytes".into(),
+        Err(ReadError::Truncated) => "truncated".into(),
+        Err(ReadError::LongNatural) => "longNatural".into(),
+        Err(ReadError::UnknownTag { kind, tag }) => {
+            format!("unknownTag {} {tag}", kind.replace(' ', "_"))
+        }
+        Err(ReadError::Version(found)) => format!("version {found}"),
+        Err(ReadError::Trailing(left)) => format!("trailing {left}"),
+        Err(ReadError::TooDeep) => "not read: too deep".into(),
+    }
+}
+
+fn damage(whole: &[u8], what: &str, place: usize) -> Vec<u8> {
+    let mut bytes = whole.to_vec();
+    match (what, what.strip_prefix("turned:")) {
+        (_, Some(mask)) => bytes[place] ^= mask.parse::<u8>().expect("a mask"),
+        ("dropped", _) => drop(bytes.remove(place)),
+        ("cut", _) => bytes.truncate(place),
+        _ => panic!("no damage is named {what}"),
+    }
+    bytes
+}
+
+#[test]
+fn every_damaged_copy_has_the_answer_of_lean() {
+    let whole: BTreeMap<String, Vec<u8>> = programs()
+        .into_iter()
+        .map(|program| (program.name, program.bytes))
+        .collect();
+    let mut damaged = BTreeSet::new();
+    let mut answers: BTreeMap<String, usize> = BTreeMap::new();
+    let mut wrong = vec![];
+    let mut name = "";
+    let text = file("read.txt");
+    for line in text.lines() {
+        if let Some(program) = line.strip_prefix("program ") {
+            name = program;
+            continue;
+        }
+        let mut parts = line.splitn(3, ' ');
+        let (Some(what), Some(place), Some(leans)) = (parts.next(), parts.next(), parts.next())
+        else {
+            panic!("not a case: {line}");
+        };
+        let ours = answer(&damage(&whole[name], what, place.parse().expect("a place")));
+        if ours != leans {
+            wrong.push(format!(
+                "{name}, {what} at {place}\n  here: {ours}\n  Lean: {leans}"
+            ));
+        }
+        damaged.insert(name);
+        *answers
+            .entry(leans.split(' ').next().unwrap_or_default().into())
+            .or_default() += 1;
+    }
+    println!("damaged copies by answer: {answers:?}");
+    assert!(
+        wrong.is_empty(),
+        "{} of {} answers differ:\n{}",
+        wrong.len(),
+        answers.values().sum::<usize>(),
+        wrong[..wrong.len().min(5)].join("\n")
+    );
+    assert!(
+        whole
+            .keys()
+            .all(|program| damaged.contains(program.as_str())),
+        "a program undamaged"
+    );
+    for kind in [
+        "read",
+        "truncated",
+        "longNatural",
+        "unknownTag",
+        "version",
+        "trailing",
+    ] {
+        assert!(
+            answers.contains_key(kind),
+            "no damaged copy is answered `{kind}`"
+        );
+    }
+}
+
+/// The forms of the language as the tables have them, each its name and then those of its parts.
+fn forms() -> Vec<String> {
+    use erat_code as code;
+    let tables = [
+        code::Atom::forms(),
+        code::Body::forms(),
+        code::BranchForm::forms(),
+        code::Def::forms(),
+        code::Exit::forms(),
+        code::Expression::forms(),
+        code::FamilySignature::forms(),
+        code::FunctionDecl::forms(),
+        code::Header::forms(),
+        code::Interface::forms(),
+        code::InterfaceBound::forms(),
+        code::InterfaceUse::forms(),
+        code::KindDecl::forms(),
+        code::KindOperation::forms(),
+        code::NatExpr::forms(),
+        code::OperationDecl::forms(),
+        code::OperationKey::forms(),
+        code::OperationStatics::forms(),
+        code::Package::forms(),
+        code::PackageSignature::forms(),
+        code::Resolved::forms(),
+        code::ResolvedPackage::forms(),
+        code::Signature::forms(),
+        code::Size::forms(),
+        code::Statement::forms(),
+        code::StaticArgs::forms(),
+        code::StaticSignature::forms(),
+        code::Term::forms(),
+        code::Ty::forms(),
+        code::TypeClass::forms(),
+        code::TypeDecl::forms(),
+        code::Vocabulary::forms(),
+    ];
+    let mut forms = tables.concat();
+    forms.sort();
+    forms
+}
+
+/// The names of the forms and of their parts are Lean's, each in its order: a part that has the
+/// name of its neighbour is found here and in no tree, since a tree names no part of a case.
+#[test]
+fn every_form_has_the_parts_of_lean() {
+    let text = file("forms.txt");
+    let mut leans: Vec<&str> = text.lines().collect();
+    leans.sort();
+    assert_eq!(forms(), leans);
+}
+
+/// In how many programs of the cases each form occurs. A case is a word of the tree; a structure
+/// is known by the names of its fields.
+#[test]
+fn every_form_occurs_in_a_program() {
+    let mut found: BTreeMap<String, usize> = BTreeMap::new();
+    for program in programs() {
+        let words = words_of(&decode(&program.bytes).expect("a program of the cases"));
+        let words: Vec<&str> = words.split(' ').collect();
+        let mut open: Vec<Vec<&str>> = vec![];
+        let mut here = BTreeSet::new();
+        for (at, word) in words.iter().enumerate() {
+            match *word {
+                "{" => open.push(vec![]),
+                "}" => drop(here.insert(open.pop().expect("an open structure").join(" "))),
+                ":=" => open
+                    .last_mut()
+                    .expect("an open structure")
+                    .push(words[at - 1]),
+                form => drop(here.insert(form.to_owned())),
+            }
+        }
+        for form in here {
+            *found.entry(form).or_default() += 1;
+        }
+    }
+    let mut missing = vec![];
+    for form in forms() {
+        let (name, parts) = form.split_once(' ').unwrap_or((&form, ""));
+        let count = found
+            .get(if name.contains('.') { name } else { parts })
+            .copied();
+        println!("{:3} {name}", count.unwrap_or_default());
+        if count.is_none() {
+            missing.push(name.to_owned());
+        }
+    }
+    assert!(missing.is_empty(), "no program holds {missing:?}");
+}

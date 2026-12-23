@@ -31,6 +31,11 @@ Each has its tests beside it. Which folder may import which is a table in
 `scripts/check_layers.py`, checked by `just check`: a module takes the layer of its folder, and
 an import outside the table is refused.
 
+Beside them stands `erat`, a Cargo workspace with no Lean in it. It
+reads and writes the canonical bytes of code in hand (`erat-code`). Nothing of it is proved:
+it is a second implementation, and [its tests](development.md#tests-of-the-native-reader) compare it
+with Lean's on cases that Lean writes.
+
 ## The layers of `Demonstrandum`
 
 | Folder | Question it answers |

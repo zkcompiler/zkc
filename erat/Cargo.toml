@@ -1,0 +1,21 @@
+[workspace]
+members = ["code"]
+resolver = "3"
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+# Exact versions. A dependency is added with the reason for it.
+[workspace.dependencies]
+# Naturals without a bound: a literal of code has none.
+num-bigint = { version = "=0.4.8", default-features = false }
+# SHA-256, by which a case names a long text. Tests alone use it.
+sha2 = { version = "=0.10.9", default-features = false }
+
+# The tests read some hundred thousand byte strings. The crates here stay as a build without
+# optimisation has them, since a test measures the stack that they use.
+[profile.dev.package."*"]
+opt-level = 2

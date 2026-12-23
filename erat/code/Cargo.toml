@@ -1,0 +1,19 @@
+[package]
+name = "erat-code"
+description = "The canonical bytes of code in hand, read and written"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+num-bigint.workspace = true
+
+[features]
+# The names of what a tree holds and of the forms of the language, which the tests compare with
+# Lean's. No program needs them.
+words = []
+
+[dev-dependencies]
+erat-code = { path = ".", features = ["words"] }
+sha2.workspace = true

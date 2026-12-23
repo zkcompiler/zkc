@@ -1,6 +1,9 @@
 # Lake build outputs and dependencies.
 .lake/
 
+# Cargo build outputs.
+/erat/target/
+
 # Python caches of the repository's scripts.
 __pycache__/
 
