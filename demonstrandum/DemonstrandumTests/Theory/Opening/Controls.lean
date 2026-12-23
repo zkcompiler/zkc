@@ -1,0 +1,267 @@
+module
+
+public import DemonstrandumTests.Theory.Opening.Repeated
+
+/-!
+# Controls of formats, checks, budgets, hearing bounds and notes
+
+A format exists for all rules and every interaction at names: the carrier of a plain value or a
+reply with its evidence at a label (`Envelope`), the interaction that reads plain values of the
+carrier (`expand`), its format (`envelope`) and the compiled interaction at it (`universal`).
+`Setup` is the record of a primitive whose public setup and state are drawn once, with the
+rules and the prover at each public value; no statement here uses it.
+
+Controls of the check, at a primitive with one answer (`Occurrences.OneAnswer`): rules that check
+each occurrence apart (`Occurrences.individual`) pass two different replies, and rules whose
+check refuses a batch of more than one (`Occurrences.joint`) pass one and refuse two. The joint
+check is no conjunction of tests of each occurrence (`Occurrences.joint_not_separate`), and
+though every single opening of a prover passes it (`Occurrences.every_singleton_passes`), the
+prover does not open it (`Occurrences.singletons_not_enough`). Binding rules
+(`Occurrences.binding`) have no extractor (`Occurrences.no_extraction`); two openings of one
+commitment at one position with two values break them (`Occurrences.binding_conflict`), and two
+with one value do not (`Occurrences.binding_consistent`).
+
+Controls of the budget and of the opening phase: a decision that asks twice fits a count of two
+and a work of two, and fits neither a count of one nor a work of one (`Occurrences.two_fits`,
+`Occurrences.one_short`, `Occurrences.underpaid`). The run of the opening phase rejects a handle
+in the place of a reply, and is no path at a third value or at a coin and has no end at one value
+(`Occurrences.no_extra_value`, `Occurrences.no_added_coin`, `Occurrences.missing_value`). A
+query at a wrong label or at a name with no handle opens nothing (`byPosition`).
+
+Controls of the hearing bounds, at the folding protocol: a coin can change the parent asked at
+one place (`Folding.parent`); the hearing at one round hears more than two values
+(`Occurrences.initial_bound_needed`), at zero rounds has more than one block
+(`Occurrences.block_bound_needed`), and is neither within a width of zero
+(`Occurrences.width_needed`) nor within a width of one where no coin type is allowed
+(`Occurrences.allowed_coin_needed`). A reader that reads two words alike is not one-to-one, and
+`Tree.layout` gives the length and the depth of a tree at lengths zero, one and three.
+
+Controls of the notes: a commitment noted at its declaration keeps the log of that declaration
+when it is noted again later (`Occurrences.declaration_frozen`), and a commitment first seen in
+the final answer is noted at the log at the check (`Occurrences.undeclared_noted`).
+-/
+
+namespace DemonstrandumTests.Theory.Opening
+
+open Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
+
+@[expose] public section
+
+section Envelope
+
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
+  {Plain Label CoinType : Type} {Coin : CoinType → Type}
+  {Position Reply Com Payload Evidence : Label → Type} {Claim View Output : Type}
+
+/-- A carrier always exists, including for interactions with no plain messages.
+The injection is a mathematical representation. A deployment can use untagged
+chunks instead, as in Folding.format. -/
+abbrev Envelope (Plain : Type) (Reply Evidence : Label → Type) :=
+  Plain ⊕ ((l : Label) × Reply l × Evidence l)
+
+/-- The interaction at names that hears plain values of the carrier: a plain value as itself, a
+reply with its evidence as a rejection; its decision is the interaction's. -/
+def expand (Evidence : Label → Type)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output) :
+    NamedInteraction (Envelope Plain Reply Evidence) Label CoinType Coin
+      Position Reply Claim View Output where
+  hearing claim := (names.hearing claim).reading fun
+    | .plain (.inl x) => some (.plain x)
+    | .plain (.inr _) => none
+    | .oracle l n => some (.oracle l n)
+  decision := names.decision
+
+/-- The format of the carrier: a reply with its evidence at a label, read at that label only. -/
+def envelope [DecidableEq Label] : Format (Envelope Plain Reply Evidence) Reply Evidence where
+  read l
+    | .inl _ => none
+    | .inr ⟨k, x⟩ => if h : k = l then some (h ▸ x) else none
+  write l x := .inr ⟨l, x⟩
+  roundtrip := by intros; simp
+
+/-- The compiled interaction of any rules and any interaction at names, at the format of the
+carrier. -/
+def universal [DecidableEq Label] (P : Rules prim Com Payload Position Reply Evidence)
+    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output) :=
+  P.compile envelope (expand Evidence names)
+
+/-- A primitive with setup sampled once and held across the whole experiment. -/
+structure Setup (prim : OracleSpec.{0, 0} ι)
+    (Com Payload Position Reply Evidence : Label → Type) where
+  Public : Type
+  State : Type
+  draw : ProbComp (Public × State)
+  world : QueryImpl prim (StateT State ProbComp)
+  verifier : Public → Rules prim Com Payload Position Reply Evidence
+  prover : Public → Prover prim Com Payload Position Evidence
+
+end Envelope
+
+namespace Occurrences
+
+/-- A primitive with one query and one answer. -/
+abbrev OneAnswer : OracleSpec.{0, 0} Unit := fun _ => Unit
+
+/-- Rules that read the payload as the reply, extract a constant, and check each occurrence
+apart by a test that always passes. -/
+def individual : Rules OneAnswer One BoolValue One BoolValue One where
+  read _ payload _ := payload
+  holding _ := .extracts fun _ _ => false
+  check := checkEach fun _ => pure ⟨⟩
+
+/-- The rules `individual` with commitments that bind only. -/
+def binding : Rules OneAnswer One BoolValue One BoolValue One :=
+  { individual with holding := fun _ => .binds }
+
+/-- A batch can be refused even though each singleton passes. -/
+def joint : Rules OneAnswer One BoolValue One BoolValue One :=
+  { individual with check := fun xs => pure (if xs.length ≤ 1 then .pass else .fail []) }
+
+/-- The one function that answers the primitive `OneAnswer`. -/
+def fixed : QueryImpl OneAnswer Id := ⟨fun _ => ()⟩
+
+example : (simulateQ fixed (individual.check [offer true, offer false])).run = .pass := rfl
+example : (simulateQ fixed (joint.check [offer true])).run = .pass := rfl
+example : (simulateQ fixed (joint.check [offer true, offer false])).run = .fail [] := rfl
+
+/-- Two openings of one commitment at one position with two values break the binding rules. -/
+theorem binding_conflict : binding.Broken [] [offer false, offer true] := by
+  right
+  refine ⟨(), (), rfl, ⟨(), false, (), by simp [offer]⟩, ?_⟩
+  rintro (_ | _)
+  · exact ⟨(), true, (), by simp [offer], by decide⟩
+  · exact ⟨(), false, (), by simp [offer], by decide⟩
+
+/-- Two openings of one commitment at one position with one value do not break the binding
+rules. -/
+theorem binding_consistent : ¬binding.Broken [] [offer false, offer false] := by
+  rintro (⟨_, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, noPayload⟩)
+  · cases h
+  · obtain ⟨pos, val, proof, member, ne⟩ := noPayload false
+    simp [offer] at member
+    exact ne member
+
+/-- The decision that asks twice fits a count of two and a work of two at a tariff of one. -/
+theorem two_fits : Fits (fun _ => 1) two 2 2 := by
+  exact ⟨by decide, by decide, fun _ => ⟨by decide, by decide, fun _ => trivial⟩⟩
+
+/-- The decision that asks twice does not fit a count of one. -/
+theorem one_short : ¬ Fits (fun _ => 1) two 1 2 := by
+  intro h
+  exact (Nat.lt_irrefl 0) (h.2.2 false).1
+
+/-- The decision that asks twice does not fit a work of one. -/
+theorem underpaid : ¬ Fits (fun _ => 1) two 2 1 := by
+  intro h
+  exact (by decide : ¬ 1 ≤ 0) (h.2.2 false).2.1
+
+/-- Reject a handle in place of a reply. -/
+example : (driveDecision (Coin := fun _ : Unit => Unit) chunks two).advance
+    [.heard (.oracle () ())] = some .reject := rfl
+
+/-- A wrong label and an absent name cannot trigger an opening. -/
+example : (byPosition (Position := fun _ : Bool => Unit) (Reply := fun _ => Bool)
+    (Handle := fun _ => Unit) [⟨true, ()⟩] ⟨false, 0, ()⟩).run = pure none := rfl
+example : (byPosition (Position := One) (Reply := BoolValue) (Handle := One)
+    [] ⟨(), 3, ()⟩).run = pure none := rfl
+
+/-- A coin can change the opening position at a fixed place. -/
+example : Folding.parent 3 (0 : Fin 2) 0 ≠ Folding.parent 3 (0 : Fin 2) 6 := by decide
+
+/-- A decoder that identifies two wire words cannot give the required reading. -/
+example : ¬ (∀ a b : Bool, (some () : Option Unit) = some () →
+    (some () : Option Unit) = some () → a = b) := fun h => by
+  cases h true false rfl rfl
+
+example : (Tree.layout (fun _ : Unit => 0)).length () = 0 := rfl
+example : (Tree.layout (fun _ : Unit => 3)).depth () = 2 := by decide
+example : (Tree.layout (fun _ : Unit => 1)).depth () = 0 := by decide
+
+/-- The joint check is no conjunction of tests of each occurrence (`Separate`). -/
+theorem joint_not_separate : ¬ ∃ good, Separate joint fixed good := by
+  rintro ⟨good, separate⟩
+  have one : good (offer true) := (separate [offer true]).mp rfl _ List.mem_cons_self
+  have two := (separate [offer true, offer true]).mpr (by simpa using one)
+  cases two
+
+/-- A prover that keeps nothing, commits every payload to the one commitment and presents no
+evidence. -/
+def sender : Prover OneAnswer One BoolValue One One where
+  Kept _ := Unit
+  commit _ _ := pure ((), ())
+  present _ _ _ _ := pure ()
+
+/-- Every single honest opening of `sender` passes the joint check. -/
+theorem every_singleton_passes (v : Bool) :
+    (simulateQ fixed (joint.check [honestAssertion joint sender fixed () v ()])).run = .pass := rfl
+
+/-- The prover `sender` does not open the joint rules: two honest openings are refused. -/
+theorem singletons_not_enough : ¬ Opens joint sender := by
+  intro all
+  have invalid := all fixed [offer true, offer true] (by
+    intro x h
+    simp at h
+    subst x
+    exact ⟨(), true, (), rfl⟩)
+  cases invalid
+
+/-- The binding rules have no extractor. -/
+theorem no_extraction : ¬ ∃ ex : Unit → Unit → QueryLog OneAnswer → Bool,
+    ∀ l, binding.holding l = .extracts (ex l) := by
+  rintro ⟨_, h⟩
+  cases h ()
+
+/-- The hearing of the folding protocol at one round hears more than two values. -/
+theorem initial_bound_needed :
+    ¬ (Folding.hear 3 1 2).heardAtMost 2 := by
+  intro h
+  have after := h (.oracle (.inl ()) 0) (0, fun _ => 0) (.oracle (.inr 0) 1)
+  exact after (0, fun _ => 0)
+
+/-- The hearing of the folding protocol at zero rounds has more than one block. -/
+theorem block_bound_needed : ¬ (Folding.hear 3 0 2).blocksAtMost 1 := by
+  intro h
+  exact h (.oracle (.inl ()) 0) (0, fun _ => 0) (.plain 0)
+
+/-- The hearing of the folding protocol at one round is not within a width of zero. -/
+theorem width_needed : ¬ (Folding.hear 3 1 2).permitsWithin (fun _ => True) 0 0 :=
+  fun h => h (.oracle (.inl ()) 0)
+
+/-- The hearing of the folding protocol at one round is not within a width of one where no coin
+type is allowed. -/
+theorem allowed_coin_needed : ¬ (Folding.hear 3 1 2).permitsWithin (fun _ => False) 1 1 :=
+  fun h => (h (.oracle (.inl ()) 0)).1
+
+/-- The decision that asks twice, driven, is no path at a third value. -/
+theorem no_extra_value (x y z : Bool) :
+    (driveDecision (Coin := fun _ : Unit => Unit) chunks two).advance
+      [.heard (.plain x), .heard (.plain y), .heard (.plain z)] = none := rfl
+
+/-- The decision that asks twice, driven, is no path at a coin. -/
+theorem no_added_coin :
+    (driveDecision (Coin := fun _ : Unit => Unit) chunks two).advance [.coin () ()] = none := rfl
+
+/-- The decision that asks twice, driven, has no end at one value. -/
+theorem missing_value (x : Bool) :
+    ¬ ∃ result,
+      (driveDecision (Coin := fun _ : Unit => Unit) chunks two).advance [.heard (.plain x)] =
+      some (.done result) := by
+  rintro ⟨result, h⟩
+  cases h
+
+/-- A commitment noted at its declaration keeps the log of that declaration when it is noted
+again later. -/
+theorem declaration_frozen :
+    let early : Seen OneAnswer Unit One := Seen.note [] [] [⟨(), ()⟩]
+    (early.note [⟨(), ()⟩] [⟨(), ()⟩]).logOf ⟨(), ()⟩ = [] := rfl
+
+/-- A commitment first seen in the final answer is noted at the log at the check. -/
+theorem undeclared_noted :
+    let late : Seen OneAnswer Unit One := Seen.note [] [⟨(), ()⟩] (roots [offer true])
+    late.logOf ⟨(), ()⟩ = [⟨(), ()⟩] := rfl
+
+end Occurrences
+
+end
+
+end DemonstrandumTests.Theory.Opening
