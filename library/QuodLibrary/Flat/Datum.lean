@@ -11,7 +11,7 @@ evidence of an occurrence is the payload itself: the check asks the hash of the 
 evidence, compares it with the commitment, and compares the answer with the kind's own read of
 the payload at the index (`checkCode`). `code` is the flat hash as the code of a commitment, and
 `commitmentUnit` the flat hash as a unit that a deployment chooses, its argument the bytes of a
-digest.
+digest. The hash is declared under the key of the use (`Key.within`), as `mask/flat.hash`.
 
 SKELETON: real.
 -/
@@ -23,42 +23,44 @@ open QuodLibrary.HashTree (digest noStatics)
 
 @[expose] public section
 
-/-- The hash of the bytes of a whole payload. -/
-def payloadHash (width : Nat) : OperationDecl :=
-  ⟨.declared key% "flat.hash", ⟨0, []⟩, [.bytes], digest width⟩
+/-- The hash of the bytes of a whole payload, under the key of the use. -/
+def payloadHash (use : Key) (width : Nat) : OperationDecl :=
+  ⟨.declared (Key.within use key% "flat.hash"), ⟨0, []⟩, [.bytes], digest width⟩
 
 /-- The declarations of the unit: the hash, and the types and functions that a payload needs. -/
-def vocabulary (width : Nat) (types : List TypeDecl) (functions : List FunctionDecl) : Vocabulary :=
-  ⟨types, functions, [payloadHash width], []⟩
+def vocabulary (use : Key) (width : Nat) (types : List TypeDecl) (functions : List FunctionDecl) :
+    Vocabulary :=
+  ⟨types, functions, [payloadHash use width], []⟩
 
 /-- The hash of a payload's bytes in the format of its type at a profile, given to the rest. -/
-def hashCode (profile width : Nat) (payloadType : Ty) {V : Type} (payload : V)
+def hashCode (use : Key) (profile width : Nat) (payloadType : Ty) {V : Type} (payload : V)
     (rest : V → Binders.Code V) : Binders.Code V :=
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [payloadType]⟩ [payload])
-    fun bytes => .op (digest width) (payloadHash width).key noStatics [bytes] rest
+    fun bytes => .op (digest width) (payloadHash use width).key noStatics [bytes] rest
 
 /-- The check: the root is the hash of the payload in the evidence, and the answer is the kind's
 own read of it at the index. -/
-def checkCode (profile width : Nat) (kind : KindDecl) {V : Type}
+def checkCode (use : Key) (profile width : Nat) (kind : KindDecl) {V : Type}
     (root index answer payload : V) : Binders.Code V :=
-  hashCode profile width kind.payload payload fun found =>
+  hashCode use profile width kind.payload payload fun found =>
   .compute .bool (.function Core.dataEq.key ⟨[], [digest width]⟩ [found, root]) fun rooted =>
   .compute kind.answer (.function kind.read kind.readArgs [payload, index]) fun held =>
   .compute .bool (.function Core.dataEq.key ⟨[], [kind.answer]⟩ [held, answer]) fun read =>
   .compute .bool (.function Core.boolAnd.key noStatics [rooted, read]) .ret
 
 /-- The commitment of a payload: its hash, and nothing kept. -/
-def commitCode (profile width : Nat) (kind : KindDecl) {V : Type} (payload : V) : Binders.Code V :=
-  hashCode profile width kind.payload payload fun root =>
+def commitCode (use : Key) (profile width : Nat) (kind : KindDecl) {V : Type} (payload : V) :
+    Binders.Code V :=
+  hashCode use profile width kind.payload payload fun root =>
   .compute Core.unit (.tuple []) fun nothing =>
   .compute (.tuple [digest width, Core.unit]) (.tuple [root, nothing]) .ret
 
 /-- **The flat hash as a commitment to any kind with no type parameter.** -/
-def code (profile width : Nat) (types : List TypeDecl) (functions : List FunctionDecl)
+def code (use : Key) (profile width : Nat) (types : List TypeDecl) (functions : List FunctionDecl)
     (kind : KindDecl) : CommitmentCode :=
-  let vocabulary := vocabulary width types functions
+  let vocabulary := vocabulary use width types functions
   let naturals := kind.statics.naturals
-  let asks : Interface := ⟨[(payloadHash width).key], []⟩
+  let asks : Interface := ⟨[(payloadHash use width).key], []⟩
   { vocabulary
     setup := Core.unit
     com := digest width
@@ -66,9 +68,10 @@ def code (profile width : Nat) (types : List TypeDecl) (functions : List Functio
     kept := Core.unit
     check := Resolved.closed vocabulary naturals
       [Core.unit, digest width, kind.index, kind.answer, kind.payload] .bool asks
-      ((checkCode profile width kind (V := Nat) 1 2 3 4).body 5)
+      ((checkCode use profile width kind (V := Nat) 1 2 3 4).body 5)
     commit := Resolved.closed vocabulary naturals [Core.unit, kind.payload]
-      (.tuple [digest width, Core.unit]) asks ((commitCode profile width kind (V := Nat) 1).body 2)
+      (.tuple [digest width, Core.unit]) asks
+      ((commitCode use profile width kind (V := Nat) 1).body 2)
     present := Resolved.closed vocabulary naturals
       [Core.unit, kind.payload, Core.unit, kind.index] kind.payload
       ⟨[], []⟩ ((Binders.Code.ret (V := Nat) 1).body 4) }
@@ -76,10 +79,10 @@ def code (profile width : Nat) (types : List TypeDecl) (functions : List Functio
 /-- The flat hash as a unit of the deployment, its argument the bytes of a digest. -/
 def commitmentUnit : CommitmentUnit where
   name := key% "flat"
-  code? profile arguments types functions kind :=
+  code? use profile arguments types functions kind :=
     match arguments with
     | [width] => if kind.statics.types.isEmpty then
-        some (code profile width types functions kind) else none
+        some (code use profile width types functions kind) else none
     | _ => none
 
 end

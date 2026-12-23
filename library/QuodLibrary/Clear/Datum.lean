@@ -50,7 +50,7 @@ def code (types : List TypeDecl) (functions : List FunctionDecl) (kind : KindDec
 /-- The payload in the clear as a unit of the deployment, with no argument. -/
 def commitmentUnit : CommitmentUnit where
   name := key% "clear"
-  code? _ arguments types functions kind :=
+  code? _ _ arguments types functions kind :=
     match arguments with
     | [] => if kind.statics.types.isEmpty then some (code types functions kind) else none
     | _ => none

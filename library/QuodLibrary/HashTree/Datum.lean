@@ -7,9 +7,11 @@ public import Quod.Datum.Commitment
 
 A digest is `width` bytes, each a natural below 256 (`digest`). The hash of a leaf is asked at
 the bytes of the leaf (`leafHash`), and the hash of a node at its two children's digests
-(`nodeHash`); the unit declares the two operations and no function (`vocabulary`). One round of
-the climb from a leaf asks the node of what was computed and the sibling, in the order that the
-side says (`climbCode`).
+(`nodeHash`); the unit declares the two operations and no function (`vocabulary`). Both are
+declared under the key of the use (`Key.within`), as `codeword/tree.leaf` for the use `codeword`,
+so two trees of two widths are two uses in one vocabulary. One round of the climb from a leaf
+asks the node of what was computed and the sibling, in the order that the side says
+(`climbCode`).
 
 The tree commits to a kind of vectors whose length is `c * 2 ^ e` over the kind's naturals: its
 layout (`layout?`) is the depth `clog c + e` and the leaves past the length. Everything is
@@ -20,8 +22,8 @@ levels; what is kept is every level but the root. The evidence of an occurrence 
 of its index, from the leaf up (`presentCode`), and its check climbs from the hash of the answer
 to the root (`checkCode`); the position is the index asked, so no position is read. `code` is the
 tree as the code of a commitment at a layout, `shape?` the layout of a kind that the tree serves,
-and `commitmentUnit` the tree as a unit that a deployment chooses, its argument the bytes of a
-digest.
+and `commitmentUnit` the tree as a unit that a deployment chooses at the key of the use, its
+argument the bytes of a digest.
 
 SKELETON: real.
 -/
@@ -40,17 +42,18 @@ def noStatics : StaticArgs := ⟨[], []⟩
 /-- A digest: `width` bytes, each a natural below 256. -/
 def digest (width : Nat) : Ty := .sequence (.bounded (.literal 256)) (.literal width)
 
-/-- The hash of a leaf, asked at its bytes. -/
-def leafHash (width : Nat) : OperationDecl :=
-  ⟨.declared key% "tree.leaf", ⟨0, []⟩, [.bytes], digest width⟩
+/-- The hash of a leaf, asked at its bytes, under the key of the use. -/
+def leafHash (use : Key) (width : Nat) : OperationDecl :=
+  ⟨.declared (Key.within use key% "tree.leaf"), ⟨0, []⟩, [.bytes], digest width⟩
 
-/-- The hash of a node, asked at the digests of its two children, the left first. -/
-def nodeHash (width : Nat) : OperationDecl :=
-  ⟨.declared key% "tree.node", ⟨0, []⟩, [digest width, digest width], digest width⟩
+/-- The hash of a node, asked at the digests of its two children, the left first, under the key
+of the use. -/
+def nodeHash (use : Key) (width : Nat) : OperationDecl :=
+  ⟨.declared (Key.within use key% "tree.node"), ⟨0, []⟩, [digest width, digest width], digest width⟩
 
 /-- The declarations of the unit, in increasing order of keys. -/
-def vocabulary (width : Nat) : Vocabulary :=
-  ⟨[], [], [leafHash width, nodeHash width], []⟩
+def vocabulary (use : Key) (width : Nat) : Vocabulary :=
+  ⟨[], [], [leafHash use width, nodeHash use width], []⟩
 
 /-- The digests of the siblings along a path, from the leaf up: a sequence of `depth`
 digests. -/
@@ -66,10 +69,10 @@ def sidesType (depth : Size) : Ty := .sequence .bool depth
 /-- One round of the climb from the leaf, over the digest computed, the sibling at the level
 and the side there: the side says whether what was computed is the right child, and the node of
 the two children is asked. -/
-def climbCode (width : Nat) {V : Type} (computed sibling side : V) : Binders.Code V :=
+def climbCode (use : Key) (width : Nat) {V : Type} (computed sibling side : V) : Binders.Code V :=
   .branch (digest width) side
-    (.op (digest width) (nodeHash width).key noStatics [computed, sibling] .ret)
-    (.op (digest width) (nodeHash width).key noStatics [sibling, computed] .ret) fun next =>
+    (.op (digest width) (nodeHash use width).key noStatics [computed, sibling] .ret)
+    (.op (digest width) (nodeHash use width).key noStatics [sibling, computed] .ret) fun next =>
   .compute Core.unit (.tuple []) fun nothing =>
   .compute (climbItem width) (.tuple [next, nothing]) .ret
 
@@ -117,19 +120,19 @@ def keptType (width : Nat) (layout : Layout) : Ty := .sequence (rowType width) l
 def rowRound (width : Nat) : Ty := .tuple [Core.unit, digest width]
 
 /-- The leaves: each item hashed, and one empty leaf hashed once and repeated past the length. -/
-def leavesCode (profile width : Nat) (item : Ty) (layout : Layout) {V : Type} (payload : V)
-    (rest : V → Binders.Code V) : Binders.Code V :=
+def leavesCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
+    (payload : V) (rest : V → Binders.Code V) : Binders.Code V :=
   .compute Core.unit (.tuple []) fun nothing =>
   .loop (.tuple [Core.unit, .sequence (digest width) layout.length]) layout.length Core.unit
     nothing [payload] (digest width)
     (fun carried => .item fun entry => .code (
       .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [item.lift 2 0]⟩ [entry])
         fun bytes =>
-      .op (digest width) (leafHash width).key noStatics [bytes] fun leaf =>
+      .op (digest width) (leafHash use width).key noStatics [bytes] fun leaf =>
       .compute (rowRound width) (.tuple [carried, leaf]) .ret)) fun hashed =>
   .compute (.sequence (digest width) layout.length) (.project hashed 1) fun own =>
   .compute .bytes (.bytes ByteArray.empty) fun empty =>
-  .op (digest width) (leafHash width).key noStatics [empty] fun blank =>
+  .op (digest width) (leafHash use width).key noStatics [empty] fun blank =>
   .loop (.tuple [Core.unit, .sequence (digest width) layout.pad]) layout.pad Core.unit nothing []
     (digest width)
     (fun carried => .code (.compute (rowRound width) (.tuple [carried, blank]) .ret)) fun padded =>
@@ -139,7 +142,7 @@ def leavesCode (profile width : Nat) (item : Ty) (layout : Layout) {V : Type} (p
     rest
 
 /-- One level: the level below as pairs, a node of each pair, the left first. -/
-def levelCode (width : Nat) {V : Type} (below : V) : Binders.Code V :=
+def levelCode (use : Key) (width : Nat) {V : Type} (below : V) : Binders.Code V :=
   let half := Size.two (.index 1)
   .compute (.sequence (.sequence (digest width) (.literal 2)) half)
     (.function Core.sequenceChunks.key ⟨[half, .literal 2], [digest width]⟩ [below]) fun pairs =>
@@ -153,18 +156,18 @@ def levelCode (width : Nat) {V : Type} (below : V) : Binders.Code V :=
       .compute (digest width)
         (.function Core.sequenceGet.key ⟨[.literal 1, .literal 0], [digest width]⟩ [pair])
         fun right =>
-      .op (digest width) (nodeHash width).key noStatics [left, right] fun node =>
+      .op (digest width) (nodeHash use width).key noStatics [left, right] fun node =>
       .compute (rowRound width) (.tuple [carried, node]) .ret)) fun built =>
   .compute (.sequence (digest width) half) (.project built 1) fun level =>
   .compute (.tuple [.sequence (digest width) half, rowType width]) (.tuple [level, below]) .ret
 
 /-- The commitment of a payload: the leaves, one loop over the levels, the root. -/
-def commitCode (profile width : Nat) (item : Ty) (layout : Layout) {V : Type} (payload : V) :
-    Binders.Code V :=
-  leavesCode profile width item layout payload fun leaves =>
+def commitCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
+    (payload : V) : Binders.Code V :=
+  leavesCode use profile width item layout payload fun leaves =>
   .loop (.tuple [.sequence (digest width) (.literal 1), keptType width layout]) layout.depth
     (.sequence (digest width) (Size.two (.index 1))) leaves [] (rowType width)
-    (fun below => .code (levelCode width below)) fun climbed =>
+    (fun below => .code (levelCode use width below)) fun climbed =>
   .compute (.sequence (digest width) (.literal 1)) (.project climbed 0) fun top =>
   .compute (keptType width layout) (.project climbed 1) fun rows =>
   .compute (digest width)
@@ -195,7 +198,7 @@ def presentCode (width : Nat) (layout : Layout) {V : Type} (kept index : V) : Bi
   .compute (siblingsType width layout.depth) (.project climbed 1) .ret
 
 /-- The check of one occurrence: the position is the index asked, so no position is read. -/
-def checkCode (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
+def checkCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
     (root index answer siblings : V) : Binders.Code V :=
   .compute (.bounded (Size.two layout.depth))
     (.function Core.boundedLeft.key ⟨[layout.length, layout.pad], []⟩ [index]) fun leaf =>
@@ -203,22 +206,23 @@ def checkCode (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
     fun sides =>
   .compute .bytes (.function Core.formatWrite.key ⟨[.literal profile], [item]⟩ [answer])
     fun bytes =>
-  .op (digest width) (leafHash width).key noStatics [bytes] fun start =>
+  .op (digest width) (leafHash use width).key noStatics [bytes] fun start =>
   .loop (.tuple [digest width, .sequence Core.unit layout.depth]) layout.depth (digest width)
     start [siblings, sides] Core.unit
     (fun computed => .item fun sibling => .item fun side =>
-      .code (climbCode width computed sibling side)) fun climbed =>
+      .code (climbCode use width computed sibling side)) fun climbed =>
   .compute (digest width) (.project climbed 0) fun top =>
   .compute .bool (.function Core.dataEq.key ⟨[], [digest width]⟩ [top, root]) .ret
 
 /-- What the tree's programs ask: the hash of a leaf and the hash of a node. -/
-def asks (width : Nat) : Interface := ⟨[(leafHash width).key, (nodeHash width).key], []⟩
+def asks (use : Key) (width : Nat) : Interface :=
+  ⟨[(leafHash use width).key, (nodeHash use width).key], []⟩
 
 /-- **The tree as a commitment to a kind of vectors**, at a layout of its length. `types` are the
 primitive types that the item names. -/
-def code (profile width : Nat) (types : List TypeDecl) (kind : KindDecl) (layout : Layout) :
-    CommitmentCode :=
-  let vocabulary : Vocabulary := { HashTree.vocabulary width with types }
+def code (use : Key) (profile width : Nat) (types : List TypeDecl) (kind : KindDecl)
+    (layout : Layout) : CommitmentCode :=
+  let vocabulary : Vocabulary := { HashTree.vocabulary use width with types }
   let naturals := kind.statics.naturals
   { vocabulary
     setup := Core.unit
@@ -227,11 +231,11 @@ def code (profile width : Nat) (types : List TypeDecl) (kind : KindDecl) (layout
     kept := keptType width layout
     check := Resolved.closed vocabulary naturals
       [Core.unit, digest width, kind.index, kind.answer, siblingsType width layout.depth] .bool
-      (asks width)
-      ((checkCode profile width kind.answer layout (V := Nat) 1 2 3 4).body 5)
+      (asks use width)
+      ((checkCode use profile width kind.answer layout (V := Nat) 1 2 3 4).body 5)
     commit := Resolved.closed vocabulary naturals [Core.unit, kind.payload]
-      (.tuple [digest width, keptType width layout]) (asks width)
-      ((commitCode profile width kind.answer layout (V := Nat) 1).body 2)
+      (.tuple [digest width, keptType width layout]) (asks use width)
+      ((commitCode use profile width kind.answer layout (V := Nat) 1).body 2)
     present := Resolved.closed vocabulary naturals
       [Core.unit, kind.payload, keptType width layout, kind.index]
       (siblingsType width layout.depth) ⟨[], []⟩
@@ -252,9 +256,9 @@ def shape? (kind : KindDecl) : Option Layout :=
 /-- The tree as a unit of the deployment, its argument the bytes of a digest. -/
 def commitmentUnit : CommitmentUnit where
   name := key% "tree"
-  code? profile arguments types _ kind :=
+  code? use profile arguments types _ kind :=
     match arguments, shape? kind with
-    | [width], some layout => if layout.fits then some (code profile width types kind layout)
+    | [width], some layout => if layout.fits then some (code use profile width types kind layout)
       else none
     | _, _ => none
 

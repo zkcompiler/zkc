@@ -48,8 +48,30 @@ open Quod.Datum
 
 @[expose] public section
 
-export QuodLibrary.HashTree (noStatics digest leafHash nodeHash vocabulary siblingsType climbItem
-  sidesType climbCode)
+export QuodLibrary.HashTree (noStatics digest siblingsType climbItem sidesType)
+
+/-- The hash of a leaf, asked at its bytes, under the unit's own key `tree.leaf`. -/
+def leafHash (width : Nat) : OperationDecl :=
+  ⟨.declared key% "tree.leaf", ⟨0, []⟩, [.bytes], digest width⟩
+
+/-- The hash of a node, asked at the digests of its two children, the left first, under the
+unit's own key `tree.node`. -/
+def nodeHash (width : Nat) : OperationDecl :=
+  ⟨.declared key% "tree.node", ⟨0, []⟩, [digest width, digest width], digest width⟩
+
+/-- The declarations of the unit, in increasing order of keys. -/
+def vocabulary (width : Nat) : Vocabulary :=
+  ⟨[], [], [leafHash width, nodeHash width], []⟩
+
+/-- One round of the climb from the leaf, over the digest computed, the sibling at the level
+and the side there: the side says whether what was computed is the right child, and the node of
+the two children is asked. -/
+def climbCode (width : Nat) {V : Type} (computed sibling side : V) : Binders.Code V :=
+  .branch (digest width) side
+    (.op (digest width) (nodeHash width).key noStatics [computed, sibling] .ret)
+    (.op (digest width) (nodeHash width).key noStatics [sibling, computed] .ret) fun next =>
+  .compute Core.unit (.tuple []) fun nothing =>
+  .compute (climbItem width) (.tuple [next, nothing]) .ret
 
 /-- The record of the unit's declarations: its name and version, and the unit's declarations
 (`vocabulary`) as its fragment and as what it owns. -/
