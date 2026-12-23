@@ -104,15 +104,16 @@ def Use.occurrence (use : Use) : Ty := .tuple [use.kind.answer, use.code.evidenc
 /-- What the prover holds of a handle: the payload and what the commitment keeps. -/
 def Use.kept (use : Use) : Ty := .tuple [use.kind.payload, use.code.kept]
 
-/-- **What a unit that implements a kind gives**: at the deployment's profile, the use's arguments
-and the vocabulary that the kind's types need, the code of the commitment, or none where the unit
-does not serve the kind (a length without a layout, a type parameter, a bad number of
-arguments). -/
+/-- **What a unit that implements a kind gives**: at the key of the use, the deployment's profile,
+the use's arguments and the vocabulary that the kind's types need, the code of the commitment, or
+none where the unit does not serve the kind (a length without a layout, a type parameter, a bad
+number of arguments). The unit's declarations carry the key of the use (`Key.within`), so two
+uses of one unit declare apart. -/
 structure CommitmentUnit where
   /-- The name by which a deployment chooses the unit. -/
   name : Key
   /-- The code at a kind, or none where the unit does not serve it. -/
-  code? : (profile : Nat) → (arguments : List Nat) → (types : List TypeDecl) →
+  code? : (use : Key) → (profile : Nat) → (arguments : List Nat) → (types : List TypeDecl) →
     (functions : List FunctionDecl) → KindDecl → Option CommitmentCode
 
 /-- One line of the deployment: a kind, the unit that implements it, the unit's arguments. -/
@@ -125,14 +126,15 @@ structure Choice where
   arguments : List Nat
 
 /-- **The uses of a deployment**: for each kind of the protocol, in order, the code that the
-deployment's choice gives; none where a kind has no choice or its unit does not serve it. The
-result is `serves`-checked, so no wrapper is made of code that does not fit. -/
+deployment's choice gives under the kind's key, which is the key of its use; none where a kind
+has no choice or its unit does not serve it. The result is `serves`-checked, so no wrapper is
+made of code that does not fit. -/
 def uses? (units : List CommitmentUnit) (vocabulary : Vocabulary) (profile : Nat)
     (choices : List Choice) : Option (List Use) :=
   vocabulary.kinds.mapM fun kind => do
     let choice ← choices.find? (·.kind = kind.key)
     let unit ← units.find? (·.name = choice.unit)
-    let code ← unit.code? profile choice.arguments vocabulary.types vocabulary.functions kind
+    let code ← unit.code? kind.key profile choice.arguments vocabulary.types vocabulary.functions kind
     if code.serves vocabulary kind then some ⟨kind, code⟩ else none
 
 end

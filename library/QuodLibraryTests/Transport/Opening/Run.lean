@@ -40,7 +40,7 @@ def kind : KindDecl := vectorOf 3
 
 /-- The use of the kind by the tree, at the layout of its length. -/
 def uses : List Use := (HashTree.shape? kind).toList.map fun layout =>
-  ⟨kind, HashTree.code 0 1 [] kind layout⟩
+  ⟨kind, HashTree.code kind.key 0 1 [] kind layout⟩
 
 /-- The interpretation of the run. -/
 abbrev J := library.interpretation

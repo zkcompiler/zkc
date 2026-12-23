@@ -11,18 +11,19 @@ public import QuodLibraryTests.Support.Line
 /-! A stage at a kind of vectors, and a run of a process with no probability.
 
 The stage is at a kind of vectors of naturals of a length (`vectorOf`), in the vocabulary of the
-line's unit, the tree's unit at one byte and the kind (`jointAt`): a hearer that hears the handle
-of a vector and draws a position (`hearerAt`), a decision that asks the vector at the position
-drawn a number of times (`decisionAt`), and a speaking group, written by hand, that says its
-witness, a vector, as the kind's oracle message, hears the coin and gives the transcript
-(`speakerAt`).
+line's unit, the tree's unit at one byte and the kind (`jointAt`); the tree's hashes are declared
+under the tree's own keys and under the key of the use of the kind (`vectorUse`). Its programs
+are a hearer that hears the handle of a vector and draws a position (`hearerAt`), a decision that
+asks the vector at the position drawn a number of times (`decisionAt`), and a speaking group,
+written by hand, that says its witness, a vector, as the kind's oracle message, hears the coin and
+gives the transcript (`speakerAt`).
 
 A run with no probability (`runFixed`, from what earlier runs left `runCached`): a handler answers
-the line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do
-not depend on the root of the verifier's code; the hash of a leaf by one more than the sum of its
-bytes, and of a node by three times the left byte, the right byte and seven; an exit ends the run.
-The library of the run (`library`, at the kind of three) is that of the line's unit and of the
-tree's unit with its reader. -/
+the line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do not
+depend on the root of the verifier's code; the hash of a leaf by one more than the sum of its bytes,
+and of a node by three times the left byte, the right byte and seven, under either key (`isLeaf`,
+`isNode`); an exit ends the run. The library of the run (`library`, at the kind of three) is that of
+the line's unit and of the tree's unit with its reader. -/
 
 namespace QuodLibraryTests.VectorStage
 
@@ -42,10 +43,23 @@ def vectorOf (length : Nat) : KindDecl where
   read := Core.sequenceItem.key
   readArgs := ⟨[.literal length], [.nat]⟩
 
-/-- The declarations of the line's unit and of the tree's unit at one byte, and the kind. -/
+/-- The key of the use of the kind: the kind's. -/
+def vectorUse : Key := key% "vector"
+
+/-- Whether an operation is a hash of a leaf: under the tree's own key or under the use's. -/
+abbrev isLeaf (key : OperationKey) : Prop :=
+  key = (QuodLibrary.Tree.leafHash 1).key ∨ key = (leafHash vectorUse 1).key
+
+/-- Whether an operation is a hash of a node: under the tree's own key or under the use's. -/
+abbrev isNode (key : OperationKey) : Prop :=
+  key = (QuodLibrary.Tree.nodeHash 1).key ∨ key = (nodeHash vectorUse 1).key
+
+/-- The declarations of the line's unit, of the tree's unit at one byte under its own keys and
+under the key of the use of the kind, and the kind. -/
 def jointAt (length : Nat) : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
-    [QuodLibrary.Transport.hash 1 1, leafHash 1, nodeHash 1], [vectorOf length]⟩
+    [QuodLibrary.Transport.hash 1 1, QuodLibrary.Tree.leafHash 1, QuodLibrary.Tree.nodeHash 1,
+      leafHash vectorUse 1, nodeHash vectorUse 1], [vectorOf length]⟩
 
 /-- A handle of the kind. -/
 def vectorHandle : Ty := .handle (key% "vector") [] []
@@ -144,11 +158,11 @@ def answer (offset : Nat) (operation : Operation J) (capacity : Nat := 1) :
         (.sequence (Array.ofFn (n := capacity) fun place =>
           .sequence #[.nat (cellByte (offset + place.val) line.data.toList)]))
     | _ => none
-  else if operation.declaration.key = (leafHash 1).key then
+  else if isLeaf operation.declaration.key then
     match encodeAll J.carrier _ operation.arguments with
     | [.bytes bytes] => decode J.carrier operation.reply (oneByte J (byteSum 1 bytes.data.toList))
     | _ => none
-  else if operation.declaration.key = (nodeHash 1).key then
+  else if isNode operation.declaration.key then
     match encodeAll J.carrier _ operation.arguments with
     | [.sequence left, .sequence right] =>
       match left.toList, right.toList with
@@ -183,7 +197,7 @@ def runCached (offset : Nat) {α : Type} (p : Process J α) (start : Caches)
                 else (caches.1 ++ [(cell, cellByte offset cell)], caches.2)
               | _ => caches
             else
-              let tag := if operation.declaration.key = (leafHash 1).key then "leaf" else "node"
+              let tag := if isLeaf operation.declaration.key then "leaf" else "node"
               (caches.1, caches.2 ++ [tag])
           after reply caches'
         | none => (.error .fault, caches)

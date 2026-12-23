@@ -49,6 +49,12 @@ def digits : (fuel : Nat) → (code : Nat) → (done : List UInt8) → List UInt
 def bytes (key : Key) : ByteArray :=
   ⟨(digits (key.code.log2 / 8 + 1) key.code []).toArray⟩
 
+/-- The key of a declaration of a use: the bytes of the use's key, a slash and the bytes of the
+declaration's key, as `codeword/tree.leaf` of the hash of a leaf in the use `codeword`. Two uses
+of one unit then declare its declarations under two keys. -/
+def within (use key : Key) : Key :=
+  ofBytes ⟨use.bytes.data ++ "/".toUTF8.data ++ key.bytes.data⟩
+
 end Key
 
 end
