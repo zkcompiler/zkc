@@ -11,6 +11,12 @@ import Demonstrandum.Theory.Commitment.Notes
 import Demonstrandum.Theory.Commitment.Players
 import Demonstrandum.Theory.Commitment.Referee
 import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Bridge.Opening.CheckedDecision
+import Demonstrandum.Bridge.Opening.CheckedHearer
+import Demonstrandum.Bridge.Opening.CheckedStage
+import Demonstrandum.Bridge.Opening.Grounds
+import Demonstrandum.Bridge.Opening.Names
+import Demonstrandum.Bridge.Opening.Settling
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Goal.Generated
 import Demonstrandum.Theory.Line.Route

@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Provider.StateAsTheory
 public import Demonstrandum.Bridge.Line.HeardValues
+public import Demonstrandum.Bridge.Opening.Names
 
 /-!
 # The reader of a chunk at a place
@@ -38,6 +39,8 @@ open Quod.Datum Quod.Datum.Binders Demonstrandum Demonstrandum.Provider OracleSp
   QuodLibrary.Transport
 
 @[expose] public section
+
+export Demonstrandum (chunkReader_injective)
 
 /-- What is heard at names over chunks. -/
 abbrev NamedChunk := Heard (List UInt8) OracleLabel (Name OracleLabel)
@@ -111,24 +114,6 @@ theorem readerAt_ended (place : List (List UInt8))
       ((chunkReader I profile (openedG itemG more) said).map readOpened).map .plain := by
   rw [readerAt, namedPlace_ended kindAt place ended later, ended, Option.map_map]
   rfl
-
-/-- Where the formats at the profile accept nothing but what they write, two chunks that are
-exactly one value of a type are one chunk. -/
-theorem chunkReader_injective (canonical : I.formats.canonical profile) (type : GroundTy)
-    (first second : List UInt8) (value : El I.carrier type)
-    (readFirst : chunkReader I profile type first = some value)
-    (readSecond : chunkReader I profile type second = some value) : first = second := by
-  have whole : ∀ chunk, chunkReader I profile type chunk = some value →
-      readValue I.formats profile type chunk = some (value, []) := by
-    intro chunk read
-    unfold chunkReader at read
-    split at read
-    · rename_i found same
-      obtain rfl := Option.some.inj read
-      exact same
-    · exact nomatch read
-  exact readValue_injective I.formats profile canonical type first second value []
-    (whole first readFirst) (whole second readSecond)
 
 /-- **The reader of a place reads one to one**, where the formats at the profile accept nothing
 but what they write and the share reads a commitment and an opening one to one. -/

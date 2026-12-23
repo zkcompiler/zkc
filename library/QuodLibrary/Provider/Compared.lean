@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Provider.InHand
 public import QuodLibrary.Provider.StateAsTheory
+public import Demonstrandum.Bridge.Opening.Names
 import Demonstrandum.Bridge.Line.Speaker
 
 /-!
@@ -57,46 +58,9 @@ open Quod.Datum Quod.Datum.Binders Demonstrandum OracleSpec OracleComp QuodLibra
 
 public section
 
+export Demonstrandum (decideWith_pure decideWith_query_bind decideWith_failure)
+
 /-! ## Decisions with a handler -/
-
-/-- A value, decided with any handler, is the value. -/
-theorem decideWith_pure {ι κ : Type} {asks : OracleSpec.{0, 0} ι} {into : OracleSpec.{0, 0} κ}
-    {α : Type} (handler : QueryImpl asks (OptionT (OracleComp into))) (value : α) :
-    decideWith handler (pure value) = pure value := by
-  apply OptionT.ext
-  simp [decideWith]
-
-/-- A query and then a decision, decided with a handler, is the handler's answer and then the
-rest decided with the handler. -/
-theorem decideWith_query_bind {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
-    {into : OracleSpec.{0, 0} κ} {α : Type}
-    (handler : QueryImpl asks (OptionT (OracleComp into))) (asked : ι)
-    (next : asks.Range asked → OptionT (OracleComp asks) α) :
-    decideWith handler (OptionT.lift (liftM (asks.query asked)) >>= next) =
-      handler asked >>= fun answer => decideWith handler (next answer) := by
-  apply OptionT.ext
-  have left : (OptionT.lift (liftM (asks.query asked)) >>= next).run =
-      liftM (asks.query asked) >>= fun answer => (next answer).run := by
-    rw [OptionT.run_bind, OptionT.run_lift]
-    simp only [Option.elimM, bind_assoc, pure_bind, Option.elim_some]
-  have stepped : simulateQ handler
-        (liftM (asks.query asked) >>= fun answer => (next answer).run) =
-      handler asked >>= fun answer => simulateQ handler (next answer).run := by
-    rw [simulateQ_query_bind]
-    rfl
-  simp only [decideWith, OptionT.run_mk]
-  rw [left, stepped, OptionT.run_bind, OptionT.run_bind]
-  simp only [Option.elimM, map_bind]
-  refine bind_congr fun outcome => ?_
-  cases outcome <;> simp
-
-/-- A failure, decided with any handler, is a failure. -/
-theorem decideWith_failure {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
-    {into : OracleSpec.{0, 0} κ} {α : Type}
-    (handler : QueryImpl asks (OptionT (OracleComp into))) :
-    decideWith handler (failure : OptionT (OracleComp asks) α) = failure := by
-  apply OptionT.ext
-  simp [decideWith]
 
 /-- The typed lookup answers only at a name below the count of a filled state, which holds
 openings at no other name. -/
