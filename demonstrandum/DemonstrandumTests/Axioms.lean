@@ -14,6 +14,8 @@ import Demonstrandum.Theory.Commitment.Replay
 import Demonstrandum.Bridge.Opening.CheckedDecision
 import Demonstrandum.Bridge.Opening.CheckedHearer
 import Demonstrandum.Bridge.Opening.CheckedStage
+import Demonstrandum.Bridge.Opening.Committing
+import Demonstrandum.Bridge.Opening.CommittingStage
 import Demonstrandum.Bridge.Opening.Grounds
 import Demonstrandum.Bridge.Opening.Names
 import Demonstrandum.Bridge.Opening.Settling
