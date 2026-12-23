@@ -21,8 +21,7 @@ reads the scheme's deployment into at the programs of its description.
   so the verifier accepts exactly where it returns a value.
 - The prover is the program of the claim's speaking group (its roles that are not the public
   verifier), under the sender that the registry reads the deployment into, which is given the
-  hearer and the decision as well (the line's sender computes the root of the wrapper from
-  them).
+  hearer and the decision as well (a provider's sender runs the decision).
 - The keys are the program of the setup stage's roles together: its public output is what the
   verifier and the prover are given as their context, and the claim's stage reads it as the
   first of the pair that is its claim (the second is the statement that a player chooses), so

@@ -27,14 +27,13 @@ before a setup and after one, and the reader of the channel (`DeploymentReader.c
 verifier runs the hearer and then the decision. Their registry alone is
 `Deployments.transcriptAndChannel`. Units supply more: the record of a unit holds the readers
 that it supplies (`Demonstrandum.UnitSpec`), as the line's unit supplies the reader of the line,
-whose wrapper and sender compute the root of the deployment from the canonical bytes of the code
-that the wrapper links. The registry of an assembly is the statement layer's readers first and
-then those of its units (`Deployments.ofReaders`), so a reader that a unit supplies does not
-change what the statement layer's read (`Deployments.reader?_ofReaders`). A reader says which
-kinds of oracle message it serves (`DeploymentReader.serves`), and the registry reads a
-deployment into a verifier only where its reader serves each kind that the deployment gives a
-provider (`Deployments.verifier`); a reader that reads no provider serves no kind.
--/
+whose wrapper and sender start the line from the deployment's purpose. The registry of an
+assembly is the statement layer's readers first and then those of its units
+(`Deployments.ofReaders`), so a reader that a unit supplies does not change what the statement
+layer's read (`Deployments.reader?_ofReaders`). A reader says which kinds of oracle message it
+serves (`DeploymentReader.serves`), and the registry reads a deployment into a verifier only
+where its reader serves each kind that the deployment gives a provider (`Deployments.verifier`);
+a reader that reads no provider serves no kind. -/
 
 namespace Demonstrandum
 
@@ -221,8 +220,8 @@ structure DeploymentReader where
     (hearer decision : Resolved) → Option Resolved
   /-- The prover: the speaking group's program under the sender, at the types of the setup's
   public output and the stage's signature, given also the hearer and the decision of the claim's
-  stage, from which a sender may compute what the verifier holds (the line's computes the root
-  of the wrapper); none where the reader has no sender for it. The prover takes a tag as bytes,
+  stage, which a sender may run (a provider's sender runs the decision to learn what it asks);
+  none where the reader has no sender for it. The prover takes a tag as bytes,
   the context, the claim and a witness, and gives a proof. -/
   prover : Deployment → (context : List Ty) → DescriptionSignature →
     (hearer decision speaker : Resolved) → Option Resolved

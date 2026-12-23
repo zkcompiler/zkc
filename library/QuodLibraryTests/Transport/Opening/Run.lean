@@ -45,7 +45,7 @@ def uses : List Use := (HashTree.shape? kind).toList.map fun layout =>
 /-- The interpretation of the run. -/
 abbrev J := library.interpretation
 
-/-- The root of the verifier's code that the line starts with. -/
+/-- The root that the line starts with. -/
 def root : ByteArray := ⟨#[7]⟩
 
 /-- The meaning of the code that reads the naturals of the input. -/

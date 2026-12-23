@@ -146,9 +146,7 @@ theorem inputs (count top : Nat) {deployments : Deployments}
   rfl
 
 /-- The root of the scheme's line: that of its verifier, at which its sender starts the line. -/
-def root : ByteArray :=
-  lineRoot purpose 0 1 1 hearer decision 2
-    [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
+def root : ByteArray := lineRoot purpose
 
 /-- The scheme's prover, at a registry that reads its deployment with the line's reader, is the
 sender of the line at the root of its verifier, around the program of its speaking group. -/
@@ -159,7 +157,7 @@ theorem proved (count top : Nat) {deployments : Deployments}
   unfold CheckedScheme.prover Deployments.prover
   rw [heard, decided, spoke]
   simp only [show (scheme count top).deployment = lineDeployment purpose 0 1 1 from rfl, read]
-  show lineProver purpose 0 1 1 repeated.signature hearer decision speaker = _
+  show lineProver purpose 0 1 1 repeated.signature speaker = _
   unfold lineProver
   rw [speaker_shape.2.1, speaker_shape.2.2]
   rfl

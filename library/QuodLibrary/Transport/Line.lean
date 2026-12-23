@@ -521,21 +521,18 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
           claim).comap Prod.snd)
         ⟨Seed width capacity, lineDraw a.model.interpretation width capacity, ratio, within⟩
         (taggedLine a.model.interpretation
-          (lineRoot purpose profile width capacity hearing decision naturals.length
-            [claimType, transcriptType, outputType] [])
+          (lineRoot purpose)
           profile naturals claim)
         (taggedRead a.model.interpretation claim given) cache := by
   classical
   rw [show lineEntry purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose profile
-        width capacity hearing decision naturals.length [claimType, transcriptType, outputType] [])
+      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose)
         profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType] [] from rfl,
     lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
       claimType transcriptType outputType [] claim typed given
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
-        ⟨(addressCell (lineRoot purpose profile width capacity hearing decision
-          naturals.length [claimType, transcriptType, outputType] []).data.toList
+        ⟨(addressCell (lineRoot purpose).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)
           before).toArray⟩)
       (fun before state => table.answers _ _ before state) (only given.2.1) cache]
@@ -615,9 +612,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     blocks (fun tagged => (reads tagged.2).blocksAtMost (atMost tagged.2))
     largest (fun tagged path => readingError_le reads below tagged.2 path)
     (taggedLine a.model.interpretation
-      (lineRoot purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) profile scheme.naturals claim)
+      (lineRoot purpose) profile scheme.naturals claim)
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache

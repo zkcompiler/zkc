@@ -20,7 +20,7 @@ gives the transcript (`speakerAt`).
 
 A run with no probability (`runFixed`, from what earlier runs left `runCached`): a handler answers
 the line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do not
-depend on the root of the verifier's code; the hash of a leaf by one more than the sum of its bytes,
+depend on the root; the hash of a leaf by one more than the sum of its bytes,
 and of a node by three times the left byte, the right byte and seven, under either key (`isLeaf`,
 `isNode`); an exit ends the run. The library of the run (`library`, at the kind of three) is that of
 the line's unit and of the tree's unit with its reader. -/

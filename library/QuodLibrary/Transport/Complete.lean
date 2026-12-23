@@ -358,23 +358,20 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     a.model.honest
       (lineEntry purpose profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType] [])
-      (senderInstance (lineRoot purpose profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] []) profile width capacity speaker
+      (senderInstance (lineRoot purpose) profile width capacity speaker
         naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
       naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
         encode a.model.interpretation.carrier claim given.2.1]
       (encode a.model.interpretation.carrier witness given.2.2.1) =
     accepts <$> Execution.run a.model.services
       ((simulateQ (senderTheory a.model.interpretation profile table.installation.admitted
-          (lineRoot purpose profile width capacity hearing decision naturals.length
-            [claimType, transcriptType, outputType] []).data.toList
+          (lineRoot purpose).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1))
           (meaning a.model.interpretation speaker (naturals ++ List.range roles)
             [encode a.model.interpretation.carrier claim given.2.1,
               encode a.model.interpretation.carrier witness given.2.2.1])).run ⟨[], none⟩ >>=
         fun ended => lineProcess a.model.interpretation profile table.installation.admitted
-          (lineRoot purpose profile width capacity hearing decision naturals.length
-            [claimType, transcriptType, outputType] []).data.toList
+          (lineRoot purpose).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)
           (meaning a.model.interpretation hearing naturals
             [encode a.model.interpretation.carrier claim given.2.1])
@@ -382,8 +379,7 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
             [encode a.model.interpretation.carrier claim given.2.1, transcript])
           ended.2.proof) := by
   have sender := senderInstance_process table.installation
-    (lineRoot purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] []) profile speaker naturals roles claimType
+    (lineRoot purpose) profile speaker naturals roles claimType
     witnessType speaker.signature.result keys claim witness typed given
   unfold Model.honest Model.runsAt Model.runs
   erw [sender]
@@ -399,8 +395,7 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
   · dsimp only
     erw [Function.comp_apply, Execution.run_pure, pure_bind]
     have world := lineInstance_world a.model table.installation
-      (lineRoot purpose profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] []) profile hearing decision naturals claimType
+      (lineRoot purpose) profile hearing decision naturals claimType
       transcriptType outputType [] claim typed (given.1, given.2.1, ⟨ended.2.proof.toArray⟩, ())
     unfold Model.runs at world
     exact congrArg (accepts <$> ·) world
@@ -439,8 +434,7 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     ∀ ended ∈ support ((a.model.honest
         (lineEntry purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] [])
-        (senderInstance (lineRoot purpose profile width capacity hearing decision naturals.length
-          [claimType, transcriptType, outputType] []) profile width capacity speaker
+        (senderInstance (lineRoot purpose) profile width capacity speaker
           naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
@@ -448,8 +442,7 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
       ∃ last, ended.2 = a.state last ∧ ∀ answer, Agrees answer last →
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         sidesAt a.model.interpretation profile
-            (lineRoot purpose profile width capacity hearing decision naturals.length
-              [claimType, transcriptType, outputType] []).data.toList
+            (lineRoot purpose).data.toList
             (lineInput a.model.interpretation profile naturals claim given.1 given.2.1) answer
             (meaning a.model.interpretation speaker (naturals ++ List.range roles)
               [encode a.model.interpretation.carrier claim given.2.1,
@@ -616,8 +609,7 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
     ∀ ended ∈ support ((a.model.honest
         (lineEntry purpose profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType] [])
-        (senderInstance (lineRoot purpose profile width capacity hearing decision naturals.length
-          [claimType, transcriptType, outputType] []) profile width capacity speaker
+        (senderInstance (lineRoot purpose) profile width capacity speaker
           naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
@@ -672,9 +664,7 @@ sender of the line around the speaking group's program, at the root of the schem
 theorem proving (line : LineProved a scheme purpose profile stage hearing decision speaker
     claimSlot witnessSlot claim witness) :
     scheme.prover v a.assembly.deployments =
-      some (senderInstance (lineRoot purpose profile width capacity hearing decision
-        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) profile width capacity speaker
+      some (senderInstance (lineRoot purpose) profile width capacity speaker
         scheme.naturals.length stage.source.signature.roles.length
         [stage.source.signature.claim, witnessSlot, speaker.signature.result]
         (speaker.signature.interface.keys.filter (!Core.isInteraction ·))) := by
@@ -691,9 +681,7 @@ theorem prover (line : LineProved a scheme purpose profile stage hearing decisio
       (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] [])
-      (senderInstance (lineRoot purpose profile width capacity hearing decision
-        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) profile width capacity speaker
+      (senderInstance (lineRoot purpose) profile width capacity speaker
         scheme.naturals.length stage.source.signature.roles.length
         [stage.source.signature.claim, witnessSlot, speaker.signature.result]
         (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))

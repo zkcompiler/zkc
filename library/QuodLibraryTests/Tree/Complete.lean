@@ -21,6 +21,7 @@ namespace QuodLibraryTests.Tree.Complete
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 open QuodLibraryTests.Tree.Provider
 
 attribute [local instance] lawCoins statedEquality
@@ -53,11 +54,11 @@ def pairSpeaker : Resolved :=
 
 /-- The prover in hand at the kind, as the reader gives it. -/
 def proveInHand : Resolved :=
-  (proverInHand [] 0 1 1 1 1 2 stage hearer decision pairSpeaker pair .nat 2).get
+  (proverInHand [] 0 1 1 1 1 2 stage decision pairSpeaker pair .nat 2).get
     (by decide +kernel)
 
 theorem proveInHand_some :
-    proverInHand [] 0 1 1 1 1 2 stage hearer decision pairSpeaker pair .nat 2 =
+    proverInHand [] 0 1 1 1 1 2 stage decision pairSpeaker pair .nat 2 =
       some proveInHand :=
   (Option.some_get _).symm
 
@@ -80,7 +81,7 @@ installation of the tree's unit. -/
 theorem pairProverLaw :
     ProverAccepts lawTable (chunkChecking L 0 1) (chunkOpener L 0 1) ⟨pair.key, [], []⟩
       (vectorLeaves L 0 2 ⟨pair.key, [], []⟩) (digestChunk L 0 1)
-      (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer decision pair .nat 2) 0
+      (lineRoot []) 0
       (openingsAt ⟨pair.key, [], []⟩ 2) 0 hearer decision pairSpeaker inHand proveInHand []
       stated witnessType :=
   treeProverLaw lawTable lawTableValid lawHash rfl (List.Mem.head _) lawInstalled lawLeaf lawNode

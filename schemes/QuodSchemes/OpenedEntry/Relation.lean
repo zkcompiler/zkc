@@ -3,6 +3,7 @@ module
 public import QuodSchemes.OpenedEntry.Protocol
 public import QuodSchemes.OpenedEntry.Spec
 public import QuodLibrary.Tree.Compiled
+import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Value

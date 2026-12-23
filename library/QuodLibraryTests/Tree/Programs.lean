@@ -162,8 +162,8 @@ def pairProver (length : Nat) : Option Resolved :=
 
 -- The reader's prover is the prover in hand of the tree, and it and the verifier are checked
 -- code.
-example : pairProver 5 = proverInHand [] 0 1 1 1 2 2 (pairStage 5) (pairHearer 5)
-    (pairDecision 5) (pairSpeaker 5) (vectorOf 5) .nat 5 := by
+example : pairProver 5 = proverInHand [] 0 1 1 1 2 2 (pairStage 5) (pairDecision 5)
+    (pairSpeaker 5) (vectorOf 5) .nat 5 := by
   kernel_rfl
 example : (pairProver 5).map (·.checked (jointAt 5)) = some true ∧
     (pairVerifier 5).map (·.checked (jointAt 5)) = some true := by

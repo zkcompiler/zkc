@@ -16,6 +16,7 @@ namespace QuodLibraryTests.Tree.TwoHandles
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 open QuodLibraryTests.Tree.Provider
 
 attribute [local instance] lawCoins statedEquality
@@ -270,8 +271,7 @@ theorem twoInHand_some : providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 2 2 twoSt
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def twoLine : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray :=
-  Line.ofInjective (taggedLine L (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 2 2 twoStage twoHearer
-      twoDecision pair .nat 2)
+  Line.ofInjective (taggedLine L (lineRoot [])
     0 [] stated) (taggedLine_injective L _ 0 [] stated stated_written)
 
 /-- **The law at a hearer of a plain value and two commitments, at two handles.** -/

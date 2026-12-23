@@ -5,8 +5,8 @@ public import Demonstrandum.Bridge.Line.Address
 /-! The fixed function that the tests put in place of the line's hash.
 
 A line is the frame of a root, the frame of the input (the tag, the naturals and the bytes of the
-claim) and the frames of the chunks heard. The root is a digest of the verifier's code, so a
-function of the whole line gives other coins whenever that code changes. The function of the tests
+claim) and the frames of the chunks heard. The root is a purpose, so a function of the whole line
+gives other coins at another purpose. The function of the tests
 (`cellByte`) reads what comes after the frame of the root, so its coins depend on the tag, the
 naturals, the claim and the chunks heard and on nothing else (`cellByte_root`).
 

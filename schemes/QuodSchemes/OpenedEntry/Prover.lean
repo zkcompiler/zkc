@@ -5,6 +5,7 @@ public import QuodLibrary.Provider.Prover.Complete
 public import QuodLibrary.Tree.Speaks
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Equality
+import Quod.Bytes.Frame
 import Quod.Bytes.Natural.Laws
 
 /-!

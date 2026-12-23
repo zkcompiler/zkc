@@ -23,6 +23,7 @@ namespace QuodLibraryTests.Tree.OpeningFormat
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 
 @[expose] public section
 
@@ -225,11 +226,11 @@ def inHand : Resolved :=
 
 /-- The prover in hand at the kind, as the reader gives it. -/
 def proveInHand : Resolved :=
-  (proverInHand [] 0 1 1 1 1 1 stage hearer decision speaker pair item 2).get
+  (proverInHand [] 0 1 1 1 1 1 stage decision speaker pair item 2).get
     (by decide +kernel)
 
 /-- The root of the verifier's line. -/
-def root := providerRoot (treeCode 0 1 item 2) [] 0 1 1 1 1 stage hearer decision pair item 2
+def root := lineRoot []
 
 theorem inHand_checked : inHand.checked joint = true := by decide +kernel
 

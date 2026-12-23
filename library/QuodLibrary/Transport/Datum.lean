@@ -32,11 +32,10 @@ rejections. The seed has a type of fixed width, so that a random function over i
 the operation is declared at literal sizes, a function of the two numbers.
 
 The wrapper first checks that the proof is chunks end to end, before any hash, and rejects
-it otherwise. The root is bytes that the wrapper holds: it is computed from the public
-specification of a deployment before it is embedded (`QuodLibrary.Transport.Wrapper`), and the
-wrapper here is the same at every root. Bytes left unread when
-the hearing program ends are a rejection. Code here ends a run only by a rejection; the
-equation of its run with the line reads acceptance, and a stop is no acceptance.
+it otherwise. The root is bytes that the wrapper holds: the purpose of a
+deployment (`QuodLibrary.Transport.Wrapper`), and the wrapper here is the same at every root.
+Bytes left unread when the hearing program ends are a rejection. Code here ends a run only by a
+rejection; the equation of its run with the line reads acceptance, and a stop is no acceptance.
 
 The sender (`lineSender`) is the prover of the line, of a tag, a claim and a witness: it starts
 the line with the wrapper's own statements (`lineStart`), runs the speaking group's program

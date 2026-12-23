@@ -51,8 +51,7 @@ noncomputable example
       (QueryPosition lawTable.library.interpretation) _
       (CoinOf lawTable.library.interpretation))
     (line : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray)
-    (writes : line.write = taggedLine L (providerRoot pairCode [] 0 1 1 1 2 stage hearer
-      QuodLibraryTests.Tree.Provider.decision pair .nat 2) 0 [] stated)
+    (writes : line.write = taggedLine L (lineRoot []) 0 [] stated)
     (most : OracleLabel → Nat) (ratio : ENNReal) (within : SlotsWithin lawTable ratio)
     (submitted : ElAll L.carrier [.bytes, stated, .bytes])
     (lineCache : (ByteArray →ₒ Seed 1 1).QueryCache)
@@ -85,8 +84,7 @@ noncomputable example
       (QueryPosition lawTable.library.interpretation) _
       (CoinOf lawTable.library.interpretation))
     (line : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray)
-    (writes : line.write = taggedLine L (providerRoot pairCode [] 0 1 1 1 2 stage hearer
-      QuodLibraryTests.Tree.Provider.decision pair .nat 2) 0 [] stated)
+    (writes : line.write = taggedLine L (lineRoot []) 0 [] stated)
     (reading : PositionalReading
       (wireHearing lawTable
         ((treeChecking (chunkOpenings 1) (treeLayout L 0)).provider prover)

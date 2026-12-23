@@ -59,7 +59,7 @@ def relation : Def where
 /-- The relation in hand. -/
 def relationR : Resolved := .mk relation 0 [] [] [] []
 
-/-- The purpose of the scheme, in the root of its line. -/
+/-- The purpose of the scheme, the root of its line. -/
 def purpose : List UInt8 := [2]
 
 /-- The class of the queries of the hash. -/

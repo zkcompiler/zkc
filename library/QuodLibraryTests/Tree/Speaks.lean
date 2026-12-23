@@ -33,6 +33,7 @@ namespace QuodLibraryTests.Tree.Speaks
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 open QuodLibraryTests.Tree.Prover
 
 @[expose] public section
@@ -358,9 +359,7 @@ def fixedSeed (offset : Nat) (cell : ByteArray) : QuodLibrary.Transport.Seed 1 1
   fun _ _ => ⟨cellByte offset cell.data.toList, Nat.mod_lt _ (by decide)⟩
 
 /-- The root of the line of the verifier in hand at the stage. -/
-def stageRoot : ByteArray :=
-  providerRoot (treeCode 0 1 .nat 3) [] 0 1 1 1 2 (stageAt 3) (hearerAt 3) (decisionAt 3 2)
-      (vectorOf 3) .nat 3
+def stageRoot : ByteArray := lineRoot []
 
 /-- The coin that the law's chooser gives after the commitment of the root 139, at the cells of
 the line at the root of the verifier in hand, the empty tag and the claim, under the fixed

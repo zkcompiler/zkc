@@ -306,8 +306,7 @@ noncomputable abbrev lineWith (count : Nat) (hears decides : Resolved) (bytes : 
     ProbComp Bool :=
   lineAccepts ((chunkInteraction L 0 hears decides [count, 3] .bool).comap Prod.snd)
     ⟨Seed 1 1, lineDraw L 1 1, ⊤, fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing⟩
-    (taggedLine L (lineRoot purpose 0 1 1 hears decides 2 [repeated.signature.claim,
-      repeated.signature.transcript, repeated.signature.output] []) 0 [count, 3] .bool)
+    (taggedLine L (lineRoot purpose) 0 [count, 3] .bool)
     (taggedRead L .bool (givenWith bytes)) ∅
 
 /-- A hearer that the line takes at a count of rounds: it asks only `receive` and `coin`. -/

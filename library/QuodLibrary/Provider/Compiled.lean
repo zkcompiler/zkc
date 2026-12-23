@@ -284,31 +284,15 @@ structure ProviderCodeLaw [∀ type, SampleableType (CoinOf a.library.interpreta
 
 end Law
 
-/-! ## The root of the verifier in hand -/
+/-! ## The line of the verifier in hand -/
 
-section Root
+section Line
 
 variable (code : CommitmentCode)
 
-/-- **The root of the line of the verifier in hand**: the root that the line's reader computes
-around the hearing under the receipt and the decision under the answers, at the stage's naturals
-and the types of the claim, the heard transcript and the decided output. -/
-def providerRoot (purpose : List UInt8) (profile lineWidth lineCapacity handles openings : Nat)
-    (signature : DescriptionSignature) (hearer decision : Resolved) (kind : KindDecl) (item : Ty)
-    (length : Nat) : ByteArray :=
-  let vocabulary := Deployment.codeVocabulary decision
-  let state := stateOf code handles openings
-  QuodLibrary.Transport.lineRoot purpose profile lineWidth lineCapacity
-    (hearingUnder code vocabulary signature hearer
-      (receiptOf code vocabulary handles openings kind) handles openings)
-    (decidingUnder code vocabulary signature decision
-      (answersOf code vocabulary handles openings kind item length) handles openings)
-    signature.naturals
-    [signature.claim, heardType signature.transcript state, decidedType signature.output state] []
-
-/-- The verifier in hand is the provider's wrapper around the line's verifier at the root above
-and the commitment's check: the line that the tagged line of the law writes at is the line of
-the verifier in hand. -/
+/-- The verifier in hand is the provider's wrapper around the line's verifier at the root of
+the purpose and the commitment's check: the line that the tagged line of the law writes at is
+the line of the verifier in hand. -/
 theorem providerInHand_root (purpose : List UInt8) (profile lineWidth lineCapacity handles
       openings : Nat) (signature : DescriptionSignature) (hearer decision : Resolved)
     (kind : KindDecl) (item : Ty) (length : Nat) :
@@ -317,8 +301,7 @@ theorem providerInHand_root (purpose : List UInt8) (profile lineWidth lineCapaci
       let vocabulary := Deployment.codeVocabulary decision
       let state := stateOf code handles openings
       let line := QuodLibrary.Transport.lineInstance
-        (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-          hearer decision kind item length) profile lineWidth lineCapacity
+        (QuodLibrary.Transport.lineRoot purpose) profile lineWidth lineCapacity
         (hearingUnder code vocabulary signature hearer
           (receiptOf code vocabulary handles openings kind) handles openings)
         (decidingUnder code vocabulary signature decision
@@ -331,7 +314,7 @@ theorem providerInHand_root (purpose : List UInt8) (profile lineWidth lineCapaci
         openings) 0 [] [] [(line, []), (code.check, [])] []) :=
   rfl
 
-end Root
+end Line
 
 /-! ## The route over the law -/
 

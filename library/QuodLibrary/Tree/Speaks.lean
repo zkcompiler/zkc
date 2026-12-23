@@ -68,6 +68,7 @@ namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 
 public section
 
@@ -129,14 +130,14 @@ theorem opened_readsBack {carrier : Carriers} (formats : Formats carrier) (profi
 /-- **The law of the prover's code at the prover and the verifier that the reader gives.** At a
 view of an assembly whose first service is the line's hash at the deployment's sizes, supplied by
 the line's unit, and whose second is the tree's hash, installed; at a kind of fixed vectors of an
-item and a length; where the tree's reader gives a verifier of the stage's hearer and decision that is checked and cannot
-stop, and a prover of them and a speaking group that takes the claim and a witness, at naturals
-of the stage's count, its claim's type and the witness's type; where the stage's interaction at
-names hears at most as many commitments as the commitment and the receipt keep handles; where the
-formats at the profile accept nothing but what they write; where the format of an item at the
-profile reads back what it writes; where the chunk of an opening at the kind's depth, as the
-prover's code writes it, reads back what it writes; and where the prover in hand is checked code:
-the prover and the verifier in hand obey the law of acceptance
+item and a length; where the tree's reader gives a verifier of the stage's hearer and decision
+that is checked and cannot stop, and a prover of them and a speaking group that takes the claim
+and a witness, at naturals of the stage's count, its claim's type and the witness's type; where
+the stage's interaction at names hears at most as many commitments as the commitment and the
+receipt keep handles; where the formats at the profile accept nothing but what they write; where
+the format of an item at the profile reads back what it writes; where the chunk of an opening at
+the kind's depth, as the prover's code writes it, reads back what it writes; and where the prover
+in hand is checked code: the prover and the verifier in hand obey the law of acceptance
 (`QuodLibrary.Provider.ProverAccepts`), at the tree's verifier's side and opener at chunks, the
 leaves of a vector, the chunk of a digest, the root of the verifier's line, the kind's label and
 openings, and the stage's roles.
@@ -187,7 +188,7 @@ theorem treeProverLaw
     (inHand : providerInHand (treeCode profile width item length) purpose profile lineWidth
       lineCapacity handles openings signature hearer decision kind item length = some verify)
     (proved : proverInHand purpose profile lineWidth lineCapacity width handles openings
-      signature hearer decision speaker kind item length = some prove)
+      signature decision speaker kind item length = some prove)
     (checked : verify.checked v = true) (stops : verify.stopFree = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
@@ -209,8 +210,7 @@ theorem treeProverLaw
       (chunkOpener a.library.interpretation profile width) ⟨kind.key, [], []⟩
       (vectorLeaves a.library.interpretation profile length ⟨kind.key, [], []⟩)
       (digestChunk a.library.interpretation profile width)
-      (providerRoot (treeCode profile width item length) purpose profile lineWidth lineCapacity
-        handles openings signature hearer decision kind item length)
+      (lineRoot purpose)
       profile (openingsAt ⟨kind.key, [], []⟩ openings) signature.roles.length hearer decision
       speaker verify prove naturals claim witness :=
   have declared := providerInHand_declared (treeCode profile width item length) purpose profile

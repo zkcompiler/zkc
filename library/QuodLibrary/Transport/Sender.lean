@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Law
+import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature

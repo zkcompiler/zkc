@@ -502,8 +502,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     (fun tagged => tagged.2 = true) (record.comap Prod.snd)
     1 (fun tagged => (reads tagged.2).blocksAtMost (atMost tagged.2))
     (1 / 2) (fun tagged path => readingError_le reads (fun _ _ => le_rfl) tagged.2 path)
-    (taggedLine L (lineRoot purpose 0 1 1 hearingR decisionR 0
-      [.bool, heardType, Core.unit] []) 0 [] .bool)
+    (taggedLine L (lineRoot purpose) 0 [] .bool)
     (taggedLine_injective L _ 0 [] .bool written)
     (taggedRead L .bool) (fun given => related given.2.1) ?_ stated
   intro given cache

@@ -1,7 +1,6 @@
 module
 
 public import QuodLibrary.Transport.Datum
-public import Quod.Codec.Resolved
 public import Demonstrandum.Statement.Deployment
 public import Demonstrandum.Semantics.Spec.Format
 
@@ -9,18 +8,16 @@ public import Demonstrandum.Semantics.Spec.Format
 # The wrapper of the line at the root of its deployment, and the reader of the line
 
 This module holds what a statement over the line reads of the line's unit beyond its meanings:
-the wrapper in hand at the root of its deployment and the reader of the deployment. The wrapper
-computes its root from the canonical bytes of the code that it links, so the module imports the
-writer of canonical bytes (`Quod.Codec`); it imports nothing of the laws, the theory or the
-bridges.
+the wrapper in hand at the root of its deployment and the reader of the deployment. It imports
+no writer of canonical bytes, and nothing of the laws, the theory or the bridges.
 
-**The root.** The root of a deployment of the wrapper is the frames of the fields of its public
-specification, in order (`lineFields`): the version of the encoding, the canonical bytes of the
-wrapper in hand with no root in it (`Quod.Datum.Resolved.write`), the profile of the formats,
-the sizes (the frames of the width and the capacity of the seed and of the number of naturals),
-no setup, and the purpose (`lineRoot`). A frame is the canonical bytes of a sequence of bytes,
-its length and then its bytes (`Quod.Datum.Bytes.writeBytes`). The root is built before it is
-embedded, so it is no digest of a verifier that holds it.
+**The root.** The root of a deployment of the wrapper is its purpose, the bytes that its author
+chooses (`lineRoot`), and holds nothing of the code, the profile or the sizes. So two
+deployments at one purpose start their lines from the same root. What tells two verifiers apart
+on the line is the tag, which whoever runs the code passes: the line holds the frame of the tag
+after the root, and the games let the player choose it.
+Owed and not stated: that a purpose belongs to one scheme, which nothing here checks, and a tag
+that is derived from the code of the deployment.
 
 **The reader.** The reader of the line's unit at a width and a capacity of the seed
 (`lineReader`) reads a deployment over the line at those sizes with no provider
@@ -35,59 +32,31 @@ hears; and its decoder draws the coin types that a slot of its width reduces to
 namespace QuodLibrary.Transport
 
 open Quod.Datum Demonstrandum
-open Quod.Datum.Bytes (writeNatural writeBytes)
 
 @[expose] public section
 
 /-! ## The root and the wrapper in hand -/
 
-/-- The version of the encoding of the line. -/
-def lineVersion : List UInt8 := [2]
+/-- The root of a deployment of the wrapper: the bytes of its purpose. -/
+def lineRoot (purpose : List UInt8) : ByteArray :=
+  ⟨purpose.toArray⟩
 
-/-- The sizes of a deployment of the wrapper: the frames of the width and the capacity of the
-seed and of the number of naturals. -/
-def lineSizes (width capacity naturals : Nat) : List UInt8 :=
-  [writeNatural width, writeNatural capacity, writeNatural naturals].flatMap writeBytes
-
-/-- The fields of the public specification of a deployment of the wrapper, in order: the
-version, the canonical bytes of the wrapper in hand with no root in it, the profile, the sizes,
-no setup, and the purpose. -/
-def lineFields (purpose : List UInt8)
-    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) (queries : List OperationKey) : List (List UInt8) :=
-  [lineVersion,
-    (lineInstance ByteArray.empty profile width capacity hearing decision naturals families
-      queries).write,
-    writeNatural profile, lineSizes width capacity naturals, [], purpose]
-
-/-- The root of a deployment of the wrapper: the frames of the fields of its public
-specification. -/
-def lineRoot (purpose : List UInt8)
-    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) (queries : List OperationKey) : ByteArray :=
-  ⟨((lineFields purpose profile width capacity hearing decision naturals families
-    queries).flatMap writeBytes).toArray⟩
-
-/-- The verifier in hand: the wrapper at the root that it computes from what it links. -/
+/-- The verifier in hand: the wrapper at the root of its purpose. -/
 def lineEntry (purpose : List UInt8)
     (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
     (families : List Ty) (queries : List OperationKey) : Resolved :=
-  lineInstance
-    (lineRoot purpose profile width capacity hearing decision naturals families queries)
-    profile width capacity hearing decision naturals families queries
+  lineInstance (lineRoot purpose) profile width capacity hearing decision naturals families queries
 
-/-- The sender in hand: the sender at the root of the verifier that the deployment gives around
-the hearer and the decision, with the speaking group's program, of the claim and one witness.
+/-- The sender in hand: the sender at the root of the purpose, where the verifier starts its line
+too, with the speaking group's program, of the claim and one witness.
 The speaking group's operations that are no interaction are left to the sender's caller. None
 where the program takes other than the claim and one witness. -/
 def lineProver (purpose : List UInt8) (profile width capacity : Nat)
-    (signature : DescriptionSignature) (hearing decision speaker : Resolved) : Option Resolved :=
+    (signature : DescriptionSignature) (speaker : Resolved) : Option Resolved :=
   match speaker.signature.parameters with
   | [_, witnessType] =>
-    some (senderInstance
-      (lineRoot purpose profile width capacity hearing decision signature.naturals
-        [signature.claim, signature.transcript, signature.output] [])
-      profile width capacity speaker signature.naturals signature.roles.length
+    some (senderInstance (lineRoot purpose) profile width capacity speaker signature.naturals
+      signature.roles.length
       [signature.claim, witnessType, speaker.signature.result]
       (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
   | _ => none
@@ -119,11 +88,11 @@ def lineReader (width capacity : Nat) : DeploymentReader where
           [signature.claim, signature.transcript, signature.output] [])
       else none
     | _ => none
-  prover := fun deployment context signature hearing decision speaker =>
+  prover := fun deployment context signature _ _ speaker =>
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, []⟩ =>
       if context.isEmpty then
-        lineProver purpose profile width capacity signature hearing decision speaker
+        lineProver purpose profile width capacity signature speaker
       else none
     | _ => none
   decodes := fun _ type => coinReduces width type

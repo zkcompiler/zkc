@@ -97,3 +97,10 @@ rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/
 /-- info: [] -/
 #guard_msgs in
 #declared_twice QuodSchemes QuodLibrary Demonstrandum Quod
+
+/-! ## The purposes of the schemes over the line
+
+A deployment over the line starts its line from its purpose alone, so two schemes with one
+purpose would share every input of the hash. The purposes of the schemes here are distinct. -/
+
+example : [QuodSchemes.RepeatedRound.purpose, QuodSchemes.OpenedEntry.purpose].Nodup := by decide

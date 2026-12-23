@@ -1,17 +1,16 @@
 module
 
 import QuodLibrary.Transport.Wrapper
-import Demonstrandum.Bridge.Line.Chunks
 import QuodLibraryTests.Transport.Programs
+import Demonstrandum.Bridge.Line.Address
 import Quod.Datum.Scheme
 import Quod.Datum.Check.Code
 
-/-! The root of a deployment of the wrapper: computed from what the wrapper links, with no
-identity given to it. Two purposes give two roots. A private edit that declares nothing,
-here a prover with a private temporary at two types, leaves the verifier and so the root and
-every cell equal. A changed decision changes the wrapper in hand with no root, and so the
-root; so does a declaration added to the vocabulary of the decision, which no statement
-uses. -/
+/-! The root of a deployment of the wrapper: the purpose, and nothing of the code. Two purposes
+give two roots. Two decisions at one purpose give one root and two verifiers, so what tells them
+apart on the line is the tag: at one root, two tags give two cells. The sender starts from the
+verifier's root. A private edit that declares nothing, here a prover with a private temporary at
+two types, leaves the verifier equal. -/
 
 namespace QuodLibraryTests.Transport.Entry
 
@@ -24,29 +23,65 @@ def hearingR : Resolved := .mk hearing 0 [] [] [] []
 def verifierOf (purpose : List UInt8) (verdict : Def) : Resolved :=
   lineEntry purpose 0 1 1 hearingR (.mk verdict 0 [] [] [] []) 0 [.bool, heardType, Core.unit] []
 
-/-- The root of a decision, at a purpose. -/
-def rootOf (purpose : List UInt8) (verdict : Def) : ByteArray :=
-  lineRoot purpose 0 1 1 hearingR (.mk verdict 0 [] [] [] []) 0 [.bool, heardType, Core.unit] []
-
-/-- The wrapper in hand of a decision with no root in it. -/
-def unrooted (verdict : Def) : Resolved :=
-  lineInstance ByteArray.empty 0 1 1 hearingR (.mk verdict 0 [] [] [] []) 0
-    [.bool, heardType, Core.unit] []
-
--- The verifier embeds the root that it computes; it is checked as code.
-example : verifierOf [1] decision = lineInstance (rootOf [1] decision) 0 1 1
+-- The verifier holds the purpose as its root; it is checked as code.
+example : verifierOf [1] decision = lineInstance ⟨#[1]⟩ 0 1 1
     hearingR (.mk decision 0 [] [] [] []) 0 [.bool, heardType, Core.unit] [] := rfl
 example : (verifierOf [1] decision).checked (vocabulary 1 1) = true := by decide +kernel
 
--- The root is the frames of the version, the canonical bytes of the wrapper in hand with no
--- root, the profile, the sizes, the setup and the purpose.
-example : (rootOf [1] decision).data.toList =
-    chunkFrames.write [[2], (unrooted decision).write, [0], [1, 1, 1, 1, 1, 0], [], [1]] := by
-  decide +kernel
+/-! ## Two purposes, two decisions, two tags -/
 
-/-! ## Two purposes -/
+/-- The constant sequence of bytes that statements compute first. -/
+def firstBytes : List Statement → Option (List UInt8)
+  | .compute _ (.bytes value) :: _ => some value.data.toList
+  | _ => none
 
-example : (rootOf [1] decision).data ≠ (rootOf [2] decision).data := by decide +kernel
+/-- The root that a verifier starts its line with, in the arm of a proof that is chunks. -/
+def rootIn (verifier : Resolved) : Option (List UInt8) :=
+  match verifier.source.body with
+  | .mk [_, .branch _ _ _ [_, .mk statements _]] _ => firstBytes statements
+  | _ => none
+
+/-- The root that a sender starts its line with. -/
+def rootSent (sender : Resolved) : Option (List UInt8) :=
+  match sender.source.body with
+  | .mk statements _ => firstBytes statements
+
+-- The root of a verifier is the purpose: of either decision, and no other at
+-- another purpose.
+example : rootIn (verifierOf [1, 2] decision) = some [1, 2] := by decide +kernel
+example : rootIn (verifierOf [1, 2] claimDecision) = some [1, 2] := by decide +kernel
+example : rootIn (verifierOf [3] decision) = some [3] := by decide +kernel
+
+/-- How many statements the decision that fills the second slot of a verifier has. -/
+def decisionLength : Resolved → Option Nat
+  | .mk _ _ _ _ (_ :: (decided, _) :: _) _ =>
+    match decided.source.body with
+    | .mk statements _ => some statements.length
+  | _ => none
+
+-- The verifiers of the two decisions are two codes at that one root.
+example : verifierOf [1, 2] decision ≠ verifierOf [1, 2] claimDecision := fun same =>
+  absurd (congrArg decisionLength same) (by decide +kernel)
+
+-- The cell of the first block at the one root differs where the tag does.
+example : addressCell (lineRoot [1, 2]).data.toList (taggedInput [7] [] [1]) [] ≠
+    addressCell (lineRoot [1, 2]).data.toList (taggedInput [8] [] [1]) [] := by decide +kernel
+
+/-! ## The sender -/
+
+/-- A speaking group's program that takes a claim and a witness and says nothing. -/
+def silent : Resolved := .mk {
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, Core.unit], Core.unit, ⟨[], []⟩⟩
+  body := .mk [.compute Core.unit (.tuple [])] 0 } 0 [] [] [] []
+
+-- The sender at a purpose has the same root.
+example (signature : DescriptionSignature) :
+    (lineProver [1, 2] 0 1 1 signature silent).bind rootSent = some [1, 2] := rfl
 
 /-! ## A private edit -/
 
@@ -76,25 +111,8 @@ example : (proverAt .nat (.natural (.literal 0))).check = .ok () := by decide +k
 example : proverAt .bool (.boolean true) ≠ proverAt .nat (.natural (.literal 0)) :=
   fun same => absurd (congrArg temporaryOf same) (by decide)
 
--- The verifier, and so its root and every cell, is equal.
+-- The verifier is equal.
 example : (schemeOf (proverAt .bool (.boolean true))).verify =
     (schemeOf (proverAt .nat (.natural (.literal 0)))).verify := rfl
-
-/-! ## A changed decision -/
-
--- The roots differ, computed by the kernel: they are two byte strings.
-example : (rootOf [1] decision).data ≠ (rootOf [1] claimDecision).data := by decide +kernel
-
-/-! ## A declaration that no statement uses -/
-
-/-- The decision with one more declaration in its vocabulary, and the same statements. -/
-def declaring : Def := { Programs.decision with vocabulary := ⟨[], [chunked], [], []⟩ }
-
-example : declaring.body = decision.body := rfl
-example : declaring.signature = decision.signature := rfl
-example : declaring.check = .ok () := by decide +kernel
-
--- The linked decision carries its vocabulary, so the root changes though no statement did.
-example : (rootOf [1] decision).data ≠ (rootOf [1] declaring).data := by decide +kernel
 
 end QuodLibraryTests.Transport.Entry
