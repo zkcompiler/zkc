@@ -333,16 +333,6 @@ def part : Reader Part := do
   if found.tok = .symbol key% "_" then advance; return .dropped found.position
   else return .named (← newName)
 
-/-- The names that a part of a pattern gives. -/
-def Part.names : Part → List Name
-  | .named name => [name]
-  | .dropped _ => []
-
-/-- The names that a pattern gives. -/
-def Pattern.names : Pattern → List Name
-  | .whole name => [name]
-  | .parts _ list => list.flatMap Part.names
-
 /-- What a value is bound to: a name, or the parts of a tuple of two or more. -/
 def pattern (fuel : Nat) : Reader Pattern := do
   let found ← next

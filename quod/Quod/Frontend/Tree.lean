@@ -102,6 +102,16 @@ def Pattern.position : Pattern → Position
   | .whole name => name.position
   | .parts position _ => position
 
+/-- The names that a part of a pattern gives. -/
+def Part.names : Part → List Name
+  | .named name => [name]
+  | .dropped _ => []
+
+/-- The names that a pattern gives. -/
+def Pattern.names : Pattern → List Name
+  | .whole name => [name]
+  | .parts _ list => list.flatMap Part.names
+
 /-- A name with its type: `x: t`. -/
 structure Typed where
   name : Name

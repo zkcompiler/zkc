@@ -1,0 +1,177 @@
+module
+
+public import Quod.Datum.Core
+public import Quod.Datum.Resolved
+public import Quod.Frontend.Size
+
+/-!
+# Types in a text, and what is declared around it
+
+A type is written with the types of the language (`bool`, `nat`, `bytes`, `index<n>`, tuples,
+sequences and handles `Oracle<k>`), with the primitive types that the vocabulary declares, and
+with the names that the file gives to types. A name that the file gives is a type over its
+static naturals: it is elaborated once, where it is declared, and a use puts sizes for them. So
+two names of one type are one type.
+
+The vocabulary holds what the units that are in use declare. A text declares nothing of the
+kind: it reads the declarations by their names.
+-/
+
+namespace Quod.Frontend
+
+open Quod.Datum
+
+@[expose] public section
+
+/-- A name that the file gives to a type. -/
+structure NamedType where
+  name : Key
+  /-- Whether the declaration is marked with `pub`. -/
+  exported : Bool
+  /-- The names of its static naturals. -/
+  naturals : List Key
+  type : Ty
+
+/-- A definition of the file. Everything that its head says is here, the names too. Its code
+speaks of what it calls by the number of a slot, so what fills the slots is here beside it. -/
+structure Definition where
+  name : Key
+  /-- Whether the declaration is marked with `pub`. -/
+  exported : Bool
+  /-- The names of its static naturals. -/
+  naturals : List Key
+  /-- The names of its parameters. -/
+  parameters : List Key
+  signature : Signature
+  /-- The code, where the file gives the body. -/
+  code : Option Def
+  /-- The definition of the file that fills each slot of the code. -/
+  calls : List Key
+  /-- The code with everything that it calls, where the file gives all of the bodies. -/
+  linked : Option Resolved
+
+/-- What a declaration of a file may speak of: the declarations of the units, and those of the
+file that stand before it. -/
+structure Environment where
+  vocabulary : Vocabulary
+  types : List NamedType := []
+  definitions : List Definition := []
+
+/-- The key of the query of a kind: its name, a dot and `query`. -/
+def queryName (kind : Key) : Key :=
+  -- `.query`, as six digits of a key after those of the kind's name.
+  ⟨kind.code * 256 ^ 6 + (key% ".query").code⟩
+
+/-- The names of what a vocabulary declares. -/
+def namesOf (vocabulary : Vocabulary) : List Key :=
+  vocabulary.types.map (·.key) ++ vocabulary.functions.map (·.key) ++
+    vocabulary.operations.filterMap (fun operation => match operation.key with
+      | .declared key => some key
+      | _ => none) ++
+    vocabulary.kinds.map (·.key)
+
+/-- The names of the declarations that a text can speak of: those of the language, of the units
+and of the file. -/
+def Environment.names (environment : Environment) : List Key :=
+  namesOf Core.vocabulary ++ namesOf environment.vocabulary ++ environment.types.map (·.name) ++
+    environment.definitions.map (·.name)
+
+/-- The scope of a declaration with this name and these static naturals. A name stands for one
+thing, so none of the naturals has the name of a declaration. -/
+def Environment.scope (environment : Environment) (name : Name) (naturals : List Name) :
+    Except Refusal Scope :=
+  let taken := name.key :: environment.names
+  match naturals.find? fun natural => taken.contains natural.key with
+  | some natural => refuse natural.position .used
+  | none => .ok { Scope.of naturals with taken }
+
+mutual
+
+/-- **The type that an expression is**, in a scope. -/
+def typeOf (environment : Environment) : (scope : Scope) → Exp → Except Refusal Ty
+  | scope, .group _ inner => typeOf environment scope inner
+  | scope, .tuple _ parts => return .tuple (← typesFrom environment scope 0 parts)
+  | scope, .sequence _ item length => do
+    let length ← sizeOf scope length
+    return .sequence ((← typeOf environment scope item).lift 2 0) length
+  | scope, .family _ item index length => do
+    if scope.uses index.key then refuse index.position .used
+    let length ← sizeOf scope length
+    return .sequence (← typeOf environment (scope.under index.key length true) item) length
+  | scope, .use name [.use kind statics none] none => do
+    if name.key = key% "Oracle" then
+      match environment.vocabulary.kind? kind.key with
+      | none => refuse kind.position (.unknown .kind)
+      | some declaration =>
+        let naturals := declaration.statics.naturals
+        let count := naturals + declaration.statics.types.length
+        if statics.length ≠ count then refuse kind.position (.statics count)
+        return .handle kind.key (← sizesOf scope (statics.take naturals))
+          (← typesFrom environment scope naturals statics)
+    else named scope name [.use kind statics none]
+  | scope, .use name statics none => named scope name statics
+  | _, other => refuse other.position .type
+where
+  /-- The type of a name at static naturals. -/
+  named (scope : Scope) (name : Name) (statics : List Exp) : Except Refusal Ty := do
+    let plain (type : Ty) : Except Refusal Ty :=
+      if statics.isEmpty then .ok type else refuse name.position (.statics 0)
+    if name.key = key% "bool" then plain .bool
+    else if name.key = key% "nat" then plain .nat
+    else if name.key = key% "bytes" then plain .bytes
+    else if name.key = key% "index" then match statics with
+      | [bound] => return .bounded (← sizeOf scope bound)
+      | _ => refuse name.position (.statics 1)
+    else if name.key = key% "Oracle" then refuse name.position .kind
+    else match environment.types.find? (·.name = name.key) with
+      | some found =>
+        let count := found.naturals.length
+        if statics.length ≠ count then refuse name.position (.statics count)
+        else return found.type.instantiate (← sizesOf scope statics) []
+      | none =>
+        if (environment.vocabulary.type? name.key).isSome then plain (.primitive name.key)
+        else refuse name.position (.unknown .type)
+
+/-- The types that expressions are, after the first `skip` of them. -/
+def typesFrom (environment : Environment) :
+    (scope : Scope) → (skip : Nat) → List Exp → Except Refusal (List Ty)
+  | _, _, [] => .ok []
+  | scope, skip + 1, _ :: rest => typesFrom environment scope skip rest
+  | scope, 0, first :: rest => do
+    return (← typeOf environment scope first) :: (← typesFrom environment scope 0 rest)
+
+end
+
+/-- The type that a head writes, over `naturals` static naturals: it is well formed. -/
+def headType (environment : Environment) (scope : Scope) (naturals : Nat) (written : Exp) :
+    Except Refusal Ty := do
+  let type ← typeOf environment scope written
+  if environment.vocabulary.forms naturals [] 0 type then return type
+  else refuse written.position (.check (.scope "type"))
+
+/-- The static arguments of a declaration that takes `naturals` sizes and then types, each of
+which is written over as many public naturals as `arities` says. A text writes one type, so the
+type is the same at all of them. -/
+def staticsOf (environment : Environment) (scope : Scope) (position : Position)
+    (naturals : Nat) (arities : List Nat) (statics : List Exp) : Except Refusal StaticArgs := do
+  let count := naturals + arities.length
+  if statics.length ≠ count then refuse position (.statics count)
+  let sizes ← sizesOf scope (statics.take naturals)
+  let types ← typesFrom environment scope naturals statics
+  return ⟨sizes, (types.zip arities).map fun (type, arity) => type.lift arity 0⟩
+
+/-- Whether a type depends on the static natural at a position. -/
+def dependsOn (type : Ty) (position : Nat) : Bool :=
+  type.replace (fun other => if other = position then .zero else .parameter other) .index 0 ≠ type
+
+/-- The type that a declaration names. Each of its static naturals makes a difference to it. -/
+def namedType (environment : Environment) (item : TypeItem) : Except Refusal NamedType := do
+  let scope ← environment.scope item.name item.naturals
+  let type ← headType environment scope item.naturals.length item.type
+  match item.naturals.zipIdx.find? fun (_, place) => !dependsOn type place with
+  | some (name, _) => refuse name.position .constant
+  | none => return ⟨item.name.key, item.exported, item.naturals.map (·.key), type⟩
+
+end
+
+end Quod.Frontend

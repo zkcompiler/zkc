@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Check.Static
 public import Quod.Frontend.Token
 
 /-!
@@ -22,6 +23,22 @@ inductive Stage where
   | text
   /-- Tokens to a tree. -/
   | tree
+  /-- What a name stands for. -/
+  | name
+  | size
+  | type
+  /-- The statements of a definition. -/
+  | code
+  deriving DecidableEq
+
+/-- What a name may be the name of. -/
+inductive Noun where
+  | natural
+  | type
+  | kind
+  | function
+  | operation
+  | value
   deriving DecidableEq
 
 /-- A rule of the language that a text breaks. -/
@@ -66,12 +83,92 @@ inductive Rule where
   | unread
   /-- The reading needs more calls than a text of its length is given (`treeOf`). -/
   | depth
+  /-- The name stands for nothing of this kind here. -/
+  | unknown (noun : Noun)
+  /-- A new name is the name of nothing else that is in scope, or that the file or a unit
+  declares. -/
+  | used
+  /-- An operation and the query of a kind have this name. -/
+  | twoOperations
+  /-- `:=` is of a name that is declared with `mut`. -/
+  | fixed
+  /-- A name is declared with `mut` and never updated. -/
+  | neverUpdated
+  /-- A name is given to a value that has one or to a part of a value, and nothing reads it: no
+  part of the result would say so. -/
+  | idle
+  /-- `asks` lists other operations than the body asks. -/
+  | asks
+  /-- A size is a number, a static natural, or made of sizes by `+`, `-`, `*` and `2 ^`. -/
+  | size
+  /-- A difference that is not known to be a natural. -/
+  | difference
+  /-- A power whose base is not two. -/
+  | base
+  /-- An index that is not known to be below the length. -/
+  | below
+  | type
+  /-- The number of static arguments that stand here. -/
+  | statics (count : Nat)
+  /-- The number of arguments that stand here. -/
+  | arguments (count : Nat)
+  /-- An argument of another type than the parameter's. -/
+  | argument
+  /-- `Oracle` stands before a kind of oracle message. -/
+  | kind
+  /-- A type does not depend on one of its static naturals. -/
+  | constant
+  | value
+  /-- No declaration gives this operator a meaning on values. -/
+  | operator
+  /-- The two sides of `==`, the two branches of a choice or the items of a list have two
+  types. -/
+  | alike
+  | truth
+  | tuple
+  /-- The number of parts that the tuple has. -/
+  | parts (count : Nat)
+  | sequence
+  /-- The index of an item is made of static naturals. -/
+  | staticIndex
+  /-- The body gives another type than the head says. -/
+  | gives
+  /-- A statement of a protocol in a definition. -/
+  | ofProtocol
+  /-- `@` in a definition, which has no roles. -/
+  | noRoles
+  /-- `return` ends the body of a definition and stands nowhere else. -/
+  | returnLast
+  | noReturn
+  /-- A loop carries the `mut` names that its body updates. -/
+  | notCarried
+  /-- A loop of a definition collects one name. -/
+  | oneCollected
+  /-- A loop that updates and collects nothing. -/
+  | idleLoop
+  /-- The sequence that a loop reads at its round is not updated by the loop. -/
+  | changing
+  /-- A carried name has another type before the first round, or after a round, than the one that
+  it has between two rounds. -/
+  | between
+  /-- The check of the datum refuses what is made here. -/
+  | check (why : CheckError)
+  /-- Protocols have no elaboration. -/
+  | noProtocols
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
 def Rule.stage : Rule → Stage
   | .character | .hiddenCharacter | .indentation | .leadingZero | .closing | .opening => .text
-  | _ => .tree
+  | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
+  | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
+  | .depth => .tree
+  | .unknown _ | .used | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .size | .difference | .base | .below => .size
+  | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
+  | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
+  | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
+  | .changing | .between | .check _ | .noProtocols => .code
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -113,6 +210,29 @@ def Tok.shown : Tok → String
 def Stage.shown : Stage → String
   | .text => "text"
   | .tree => "tree"
+  | .name => "name"
+  | .size => "size"
+  | .type => "type"
+  | .code => "code"
+
+/-- What a name may be the name of, in words. -/
+def Noun.shown : Noun → String
+  | .natural => "static natural"
+  | .type => "type"
+  | .kind => "kind of oracle message"
+  | .function => "function"
+  | .operation => "operation"
+  | .value => "value"
+
+/-- What the check of the datum says. -/
+def checkShown : CheckError → String
+  | .scope what => s!"out of scope, {what}"
+  | .type what => s!"another type, {what}"
+  | .undeclared key => s!"not declared, {written key}"
+  | .order what => s!"out of order, {what}"
+  | .role what => s!"not for this role, {what}"
+  | .core key => s!"declared by the language, {written key}"
+  | .provider what => s!"for the provider of a kind only, {what}"
 
 /-- What a rule says to the author of a text that breaks it. -/
 def Rule.message : Rule → String
@@ -139,6 +259,47 @@ def Rule.message : Rule → String
   | .eventHeld => "the event says who holds this, and `@` does not"
   | .unread => "the tree of the text does not hold this token"
   | .depth => "the text nests too deep"
+  | .unknown noun => s!"no {noun.shown} has this name here"
+  | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
+      another name"
+  | .twoOperations => "an operation and the query of a kind have this name"
+  | .fixed => "only a name that is declared with `mut` is updated"
+  | .neverUpdated => "this name is never updated, so it is not `mut`"
+  | .idle => "nothing reads this name, and the value has another name or is a part: " ++
+      "write `_` for a part, or leave the line out"
+  | .asks => "the body asks other operations than `asks` says"
+  | .size => "a size is expected: a number, a static natural, or `+`, `-`, `*` and `2 ^` of sizes"
+  | .difference => "this difference is not known to be a natural"
+  | .base => "a power in a size has the base 2"
+  | .below => "the index is not known to be below the length"
+  | .type => "a type is expected"
+  | .statics count => s!"static arguments are expected, {count} of them"
+  | .arguments count => s!"arguments are expected, {count} of them"
+  | .argument => "the parameter has another type than this argument"
+  | .kind => "a kind of oracle message is expected"
+  | .constant => "the type does not depend on this natural"
+  | .value => "a value is expected"
+  | .operator => "this operator has no meaning on values: a function is called by its name"
+  | .alike => "this has another type than what stands before it"
+  | .truth => "this is not true or false"
+  | .tuple => "this is no tuple"
+  | .parts count => s!"the tuple has {count} parts"
+  | .sequence => "this is no sequence"
+  | .staticIndex => "an item is read at an index made of static naturals; at a value, with \
+      `sequence::item`"
+  | .gives => "the head says that another type is given"
+  | .ofProtocol => "this stands in a protocol, and not in a definition"
+  | .noRoles => "a definition has no roles"
+  | .returnLast => "`return` ends the body of a definition and stands nowhere else"
+  | .noReturn => "the body of a definition ends with `return`"
+  | .notCarried => "this is no `mut` name that the loop updates, so the loop does not carry it"
+  | .oneCollected => "a loop of a definition collects one name"
+  | .idleLoop => "a loop updates or collects something"
+  | .changing => "the loop updates this sequence, so its item at a round is not one value"
+  | .between => "a carried name has the type between two rounds, which `carry` writes where it " ++
+      "depends on the round, also before the first round and after each"
+  | .check why => s!"the check of the code refuses this: {checkShown why}"
+  | .noProtocols => "a protocol has no elaboration"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=
