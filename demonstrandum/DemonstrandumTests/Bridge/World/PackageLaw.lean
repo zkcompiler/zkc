@@ -24,8 +24,8 @@ a program run under the shelf is the program run under the notebook.
 
 Two controls, one for each premise of the law. The notebook that notes the opposite of each Boolean
 sent replies the same handle and leaves the same length, and differs in the table alone, at that one
-operation. The notebook that ends with a fault where a run ends with a rejection answers every
-operation as the shelf does and differs at that end alone. Neither simulates the shelf.
+operation. The notebook that ends with a fault where the program itself exits with a rejection answers
+every operation as the shelf does and differs at that end alone. Neither simulates the shelf.
 -/
 
 namespace DemonstrandumTests.Bridge.World.PackageLaw
@@ -496,8 +496,8 @@ example (mine : Bool) (which : Ending) (other : which ≠ .reject) :
     notebook mine id faulting (.inr which) = notebook mine id id (.inr which) := by
   cases which <;> first | rfl | exact absurd rfl other
 
--- It does not simulate the shelf: a run that ends with a rejection under the shelf ends with a
--- fault under it. So the premise of the law that speaks of the ends is not met by the operations.
+-- It does not simulate the shelf: where the program itself exits with a rejection, the run under
+-- the shelf ends with a rejection and the run under it with a fault. So the premise of the law that speaks of the ends is not met by the operations.
 example {handler : Handler} (mine : Bool) :
     ¬ Simulates (underPackage reading handler) (notebook mine id faulting) kept := fun law => by
   have ends := congrArg exitAt (law.step (.inr .reject) ⟨0, []⟩)

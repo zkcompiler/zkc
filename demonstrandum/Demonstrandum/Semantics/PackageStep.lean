@@ -28,7 +28,8 @@ of them applies:
 - the operation is a declared one, or of a kind that the package does not hold: the step is of the
   state alone and the table stays (`packageTableStep_unheld`).
 
-The run of a body is written in each case as the interpreter's meaning of that body (`evalBody`), at
+The run of a body is written in the cases of a held kind as the interpreter's meaning of that body
+(`evalBody`), and in the last case by the step of the state alone (`packageStep_body`), at
 the package's naturals and then the operation's, the package's families and then the operation's
 types, and the package's values and then the ones named above, the latest first. So a law of a body
 is used in the same form at every case. `HeldTable.at?_eq_some` says what a table has at a name, and
@@ -97,7 +98,7 @@ theorem packageStep_body {environment : Environment I} {package : Package}
 
 /-- Where a package is installed, the interpretation's vocabulary holds the package's, and the
 naturals and the values are as many as it declares. -/
-theorem evalPackage_run {environment : Environment I} {package : Package}
+theorem evalPackage_counted {environment : Environment I} {package : Package}
     {naturals : List Nat} {values : List (Val I.carrier)}
     {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
     (installed : evalPackage I environment package naturals values = .ok handler) :
@@ -142,7 +143,7 @@ theorem evalPackage_holds {environment : Environment I} {package : Package}
     {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
     (installed : evalPackage I environment package naturals values = .ok handler) :
     v.holds package.vocabulary = true :=
-  (evalPackage_run installed).1
+  (evalPackage_counted installed).1
 
 /-- The step reads a body by its run alone: with each body changed and run as the first one was,
 the step is the same. -/
@@ -302,8 +303,8 @@ private theorem readPair_noStop {ρ σ : Type} (read : Val I.carrier → Option 
   · exact nofun
 
 /-- **The step of a package is one of three**: the operation performed with the state and the table
-as they were; a rejection; or the operation's body run once, at some values in scope, whose value is
-read as a reply and what is kept next or as an end that is no stop. What holds of the three holds of
+as they were; a rejection; or the operation's body run once, at the package's values and then
+some others in scope, whose value is read as a reply and what is kept next or as an end that is no stop. What holds of the three holds of
 every step, whatever the package holds. -/
 theorem packageTableStep_cases {environment : Environment I} {package : Package}
     {naturals : List Nat} {values : List (Val I.carrier)} {operation : Operation I}
@@ -318,7 +319,8 @@ theorem packageTableStep_cases {environment : Environment I} {package : Package}
       (∀ value, read value ≠ .error .stop) →
         motive (evalBody I { environment with
             families := environment.families ++ operation.statics.families }
-          (naturals ++ operation.naturals) body [] scope >>= fun value => orEnd (read value))) :
+          (naturals ++ operation.naturals) body [] (values ++ scope).reverse >>= fun value =>
+            orEnd (read value))) :
     motive (packageTableStep I environment package naturals values operation state) := by
   cases found : package.body? operation.declaration.key with
   | none => rw [packageTableStep_absent found]; exact passed found

@@ -70,7 +70,7 @@ theorem counter_owes (low : Nat) (sizes : List Nat) (values : List (Val carrier)
     (installed : packageMeaning counting counterInHand sizes values = .ok handler) :
     Provenance.Owes (permitted low) (fun state => countsFrom low state.1) handler := by
   simp only [counterInHand, packageMeaning, Nat.zero_le, ↓reduceIte] at installed
-  obtain ⟨-, counted, valued⟩ := evalPackage_run installed
+  obtain ⟨-, counted, valued⟩ := evalPackage_counted installed
   simp only [List.length_drop] at counted
   obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero counted
   obtain rfl : values = [] := List.eq_nil_of_length_eq_zero valued
