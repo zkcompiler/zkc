@@ -9,11 +9,15 @@ import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
 import QuodLibrary.Clear.Datum
+import QuodLibrary.Clear.Law
 import QuodLibrary.Commitment.Datum
 import QuodLibrary.Commitment.Interfaces
 import QuodLibrary.Commitment.Law
+import QuodLibrary.Commitment.Presentation
 import QuodLibrary.Commitment.Prover.Law
+import QuodLibrary.Commitment.Reader
 import QuodLibrary.Flat.Datum
+import QuodLibrary.Flat.Law
 import QuodLibrary.HashTree.Datum
 import QuodLibrary.HashTree.Check
 import QuodLibrary.HashTree.Law
