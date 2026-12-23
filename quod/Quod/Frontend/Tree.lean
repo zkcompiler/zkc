@@ -1,0 +1,222 @@
+module
+
+public import Quod.Frontend.Token
+
+/-!
+# The tree of a text
+
+The tree holds what the text says and in the order in which the text says it. Brackets around
+an expression, the form of a body (a line or a suite), and the word `pub` are in the tree, so
+the tokens of the text are read back from it (`Quod.Frontend.Tokens`).
+
+Sizes, types and values are written with one form of expression. What an expression is, is said
+by the place in which it stands.
+-/
+
+namespace Quod.Frontend
+
+open Quod.Datum
+
+@[expose] public section
+
+/-- A name where it is written. -/
+structure Name where
+  position : Position
+  key : Key
+  /-- Whether it is written as a path, `a::b`. -/
+  path : Bool := false
+
+/-- An operator between two expressions. -/
+inductive Operator where
+  | or
+  | and
+  | equal
+  | plus
+  | minus
+  | times
+  | power
+  deriving DecidableEq
+
+/-- A size, a type or a value. -/
+inductive Exp where
+  | number (position : Position) (value : Nat)
+  | truth (position : Position) (value : Bool)
+  /-- A name, its static arguments (`f<n, field>`; none where there are no brackets) and its
+  arguments, if it is applied. -/
+  | use (name : Name) (statics : List Exp) (arguments : Option (List Exp))
+  /-- `(e)`. -/
+  | group (position : Position) (inner : Exp)
+  /-- `()`, `(a,)`, `(a, b)`, … -/
+  | tuple (position : Position) (parts : List Exp)
+  /-- `[a, b]`. -/
+  | list (position : Position) (items : List Exp)
+  /-- `e.0`; `place` is that of the dot. -/
+  | part (tuple : Exp) (place : Position) (index : Nat)
+  /-- `e[i]`; `place` is that of the bracket. -/
+  | item (sequence : Exp) (place : Position) (index : Exp)
+  /-- `place` is that of the operator. -/
+  | binary (operator : Operator) (place : Position) (left right : Exp)
+  | negation (position : Position) (inner : Exp)
+  /-- `if c then a else b`. -/
+  | choose (position : Position) (condition yes no : Exp)
+  /-- `[t; n]`, the type of the sequences of `n` items. -/
+  | sequence (position : Position) (item length : Exp)
+  /-- `[t for i in 0..n]`, whose item at `i` has a type written over `i`. -/
+  | family (position : Position) (item : Exp) (index : Name) (length : Exp)
+
+/-- Where an expression starts. -/
+def Exp.position : Exp → Position
+  | .number position _ | .truth position _ | .group position _ | .tuple position _
+  | .list position _ | .negation position _ | .choose position _ _ _ | .sequence position _ _
+  | .family position _ _ _ => position
+  | .use name _ _ => name.position
+  | .part inner _ _ | .item inner _ _ | .binary _ _ inner _ => inner.position
+
+/-- Who holds a value, or who hears one. -/
+inductive Roles where
+  /-- `all`. -/
+  | all (position : Position)
+  | one (role : Name)
+  /-- `(P, V)`. -/
+  | several (position : Position) (roles : List Name)
+
+/-- Where the roles are written. -/
+def Roles.position : Roles → Position
+  | .all position | .several position _ => position
+  | .one role => role.position
+
+/-- What stands for one part of a tuple that is taken apart. -/
+inductive Part where
+  | named (name : Name)
+  /-- `_`. -/
+  | dropped (position : Position)
+
+/-- What a value is bound to. -/
+inductive Pattern where
+  | whole (name : Name)
+  /-- `(a, _, b)`. -/
+  | parts (position : Position) (parts : List Part)
+
+/-- Where a pattern starts. -/
+def Pattern.position : Pattern → Position
+  | .whole name => name.position
+  | .parts position _ => position
+
+/-- A name with its type: `x: t`. -/
+structure Typed where
+  name : Name
+  type : Exp
+
+/-- A statement of a definition or of a protocol. -/
+inductive Stmt where
+  /-- `x = e`, `mut x = e`. -/
+  | bind (position : Position) (mutable : Bool) (pattern : Pattern) (held : Option Roles)
+      (value : Exp)
+  /-- `x := e`. -/
+  | update (name : Name) (value : Exp)
+  /-- `x <- sample t`. -/
+  | sample (name : Name) (held : Option Roles) (type : Exp)
+  /-- `x <- ask q(a, b)`. -/
+  | ask (pattern : Pattern) (held : Option Roles) (operation : Name) (statics arguments : List Exp)
+  /-- `x <- send e from P to V`, and `as oracle k` for an oracle message of the kind `k`. -/
+  | send (pattern : Pattern) (value : Exp) (sender : Option Name) (privately : Bool) (to : Roles)
+      (oracle : Option Exp)
+  /-- `x <- draw t from V to P`. -/
+  | draw (pattern : Pattern) (type : Exp) (sender : Name) (to : Roles)
+  /-- `x <- S<n>(a, b) roles (A = P)`; the pattern is absent for `()`. -/
+  | call (position : Position) (pattern : Option Pattern) (protocol : Name)
+      (statics arguments : List Exp) (players : List (Name × Name))
+  /-- `guard @V e`. -/
+  | guard (position : Position) (role : Name) (value : Exp)
+  /-- `guard @V:` and a suite that ends with `return`. -/
+  | check (position : Position) (role : Name) (body : List Stmt)
+  /-- `P:` and a suite. -/
+  | block (role : Name) (body : List Stmt)
+  /-- `for i in 0..n carry (a: t) collect (b = a):` and a suite. -/
+  | loop (position : Position) (index : Name) (bound : Exp) (carried : List Typed)
+      (collected : List (Name × Name)) (body : List Stmt)
+  /-- `return e`. -/
+  | result (position : Position) (value : Exp)
+
+/-- Where a statement starts. -/
+def Stmt.position : Stmt → Position
+  | .bind position _ _ _ _ | .call position _ _ _ _ _ | .guard position _ _ | .check position _ _
+  | .loop position _ _ _ _ _ | .result position _ => position
+  | .update name _ | .sample name _ _ | .block name _ => name.position
+  | .ask pattern _ _ _ _ | .send pattern _ _ _ _ _ | .draw pattern _ _ _ => pattern.position
+
+/-- The body of a definition. -/
+inductive Code where
+  /-- `= given`: the definition has a signature here, and its body is elsewhere. -/
+  | given
+  /-- `: e`. -/
+  | line (value : Exp)
+  | suite (body : List Stmt)
+
+/-- `type T<n: nat> = t`. -/
+structure TypeItem where
+  position : Position
+  exported : Bool
+  name : Name
+  naturals : List Name
+  type : Exp
+
+/-- `def f<n: nat>(x: t) -> t asks (q)`, and a body. -/
+structure DefItem where
+  position : Position
+  exported : Bool
+  name : Name
+  naturals : List Name
+  parameters : List Typed
+  result : Exp
+  asks : List Name
+  code : Code
+
+/-- A role of a protocol: `P`, `public V`. -/
+structure RoleItem where
+  isPublic : Bool
+  name : Name
+
+/-- A port of a protocol, of its inputs or its results: `x: t @P`. -/
+structure Port where
+  name : Name
+  type : Exp
+  held : Roles
+
+/-- What a protocol yields. -/
+inductive Results where
+  | none
+  | one (port : Port)
+  | several (ports : List Port)
+
+/-- `protocol S<n: nat> roles(P, public V)(x: t @P) -> y: t @V`, and a suite. -/
+structure ProtocolItem where
+  position : Position
+  exported : Bool
+  name : Name
+  naturals : List Name
+  roles : List RoleItem
+  ports : List Port
+  results : Results
+  body : List Stmt
+
+/-- A declaration of a text. -/
+inductive Item where
+  | type (item : TypeItem)
+  | definition (item : DefItem)
+  | protocol (item : ProtocolItem)
+
+/-- The name that a declaration gives. -/
+def Item.name : Item → Name
+  | .type item => item.name
+  | .definition item => item.name
+  | .protocol item => item.name
+
+/-- A text: its name and its declarations in order. -/
+structure File where
+  name : Name
+  items : List Item
+
+end
+
+end Quod.Frontend

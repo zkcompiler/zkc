@@ -22,7 +22,7 @@ that is written by hand in a library.
 
 | Library | Holds | Imports |
 |---|---|---|
-| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, the store | nothing of the others |
+| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, the store; and the frontend, which reads a text | nothing of the others |
 | [`Demonstrandum`](../demonstrandum/Demonstrandum) | what is proved for every protocol: the meaning of code, the statements, the theory, and what joins code to the theory | `Quod` |
 | [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
 | [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |
@@ -79,8 +79,9 @@ library.
 
 ## What has no code yet
 
-The surface language and its frontend, the printer of the programs that run, the command line,
-and the gate of a release have layers in the table and no module. Of the properties, the two
+The printer of the programs that run, the command line, and the gate of a release have layers in
+the table and no module. The frontend reads a text of [the language](language.md) to its tree, and
+nothing gives a definition or a description of the tree. Of the properties, the two
 of zero knowledge and strong unforgeability have no template. Of the protocols, the library holds no sumcheck
 and no proximity test: the schemes are small ones that exercise the parts. The
 [list of holes](holes.md) names the parts that have no declaration.
