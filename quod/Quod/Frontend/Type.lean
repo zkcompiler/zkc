@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Core
 public import Quod.Datum.Resolved
+public import Quod.Description.Linked
 public import Quod.Frontend.Size
 
 /-!
@@ -50,12 +51,53 @@ structure Definition where
   /-- The code with everything that it calls, where the file gives all of the bodies. -/
   linked : Option Resolved
 
+/-- What fills a slot. -/
+inductive Called where
+  /-- A definition of the file. -/
+  | named (name : Key)
+  /-- A definition that the text writes in place and that has no name, with the definitions of the
+  file that fill its slots: a check or a choice, or the one that takes a collected name out of
+  the transcripts of a loop. -/
+  | made (code : Def) (calls : List Key)
+
+/-- The name of the definition of the file that fills a slot. -/
+def Called.name? : Called → Option Key
+  | .named name => some name
+  | .made _ _ => none
+
+/-- A port of a protocol, or a result: its name, who holds it, a role by its position or
+everyone, and its type. -/
+structure HeldPort where
+  name : Key
+  who : Option Nat
+  type : Ty
+
+/-- A protocol of the file. Everything that its head says is here or in the signature of its
+description, and what fills the slots of the description is beside it, as for a definition. -/
+structure ProtocolDefinition where
+  name : Key
+  /-- Whether the declaration is marked with `pub`. -/
+  exported : Bool
+  /-- The names of its static naturals. -/
+  naturals : List Key
+  roles : List Key
+  ports : List HeldPort
+  results : List HeldPort
+  code : Description
+  /-- What fills each slot of the description. -/
+  slots : List Called
+  /-- The protocol of the file that fills each place for a protocol that is called. -/
+  calls : List Key
+  /-- The description with everything that it calls, where the file gives all of the bodies. -/
+  linked : Option ResolvedDescription
+
 /-- What a declaration of a file may speak of: the declarations of the units, and those of the
 file that stand before it. -/
 structure Environment where
   vocabulary : Vocabulary
   types : List NamedType := []
   definitions : List Definition := []
+  protocols : List ProtocolDefinition := []
 
 /-- The key of the query of a kind: its name, a dot and `query`. -/
 def queryName (kind : Key) : Key :=
@@ -74,7 +116,7 @@ def namesOf (vocabulary : Vocabulary) : List Key :=
 and of the file. -/
 def Environment.names (environment : Environment) : List Key :=
   namesOf Core.vocabulary ++ namesOf environment.vocabulary ++ environment.types.map (·.name) ++
-    environment.definitions.map (·.name)
+    environment.definitions.map (·.name) ++ environment.protocols.map (·.name)
 
 /-- The scope of a declaration with this name and these static naturals. A name stands for one
 thing, so none of the naturals has the name of a declaration. -/

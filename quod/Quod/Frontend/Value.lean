@@ -1,6 +1,6 @@
 module
 
-public import Quod.Frontend.State
+public import Quod.Frontend.Site
 
 /-!
 # Values in a text
@@ -22,16 +22,6 @@ namespace Quod.Frontend
 open Quod.Datum
 
 @[expose] public section
-
-/-- What an expression is computed in: the declarations around, and the number of static
-parameters of the item. -/
-structure Site where
-  environment : Environment
-  naturals : Nat
-
-/-- One more statement, checked where it stands. -/
-def Site.make (site : Site) (position : Position) (statement : Statement) : Elab Nat :=
-  Frontend.make site.environment site.naturals position statement
 
 /-- One more value computed with no operation. -/
 def Site.compute (site : Site) (position : Position) (type : Ty) (value : Expression) : Elab Nat :=
@@ -62,6 +52,7 @@ def Site.follow (site : Site) (position : Position) : List Nat → (level : Nat)
 /-- The value of a name. -/
 def Site.named (site : Site) (name : Name) : Elab Nat := do
   let binding ← lookup name
+  site.mayRead name.position binding
   site.follow name.position binding.path binding.level
 
 /-- A body of its own over the values in scope: an arm of a choice. What `value` computes stands
@@ -93,24 +84,27 @@ def matched : List Exp → List Nat → List Ty → Elab Unit
 def counted (name : Name) (arguments : List Exp) (types : List Ty) : Elab Unit := do
   if arguments.length ≠ types.length then reject name.position (.arguments types.length)
 
+/-- A definition of the file at arguments that are computed: its slot, the static arguments, the
+levels of the arguments and the type of the result. -/
+def callee (name : Name) (found : Definition) (statics arguments : List Exp)
+    (values : Elab (List Nat)) : Elab (Nat × List Size × List Nat × Ty) := do
+  let signature := found.signature
+  if statics.length ≠ signature.naturals then reject name.position (.statics signature.naturals)
+  let sizes ← static (sizesOf · statics)
+  let types := signature.parameters.map (Ty.instantiate sizes [])
+  counted name arguments types
+  let levels ← values
+  matched arguments levels types
+  return (← slotOf found, sizes, levels, signature.result.instantiate sizes [])
+
 /-- A name applied to values that are computed: a definition of the file, or a function that a
 unit declares. -/
 def Site.apply (site : Site) (name : Name) (statics arguments : List Exp)
     (values : Elab (List Nat)) : Elab Nat := do
   match site.environment.definitions.find? (·.name = name.key) with
   | some found =>
-    let signature := found.signature
-    if statics.length ≠ signature.naturals then
-      reject name.position (.statics signature.naturals)
-    let sizes ← static (sizesOf · statics)
-    let types := signature.parameters.map (Ty.instantiate sizes [])
-    counted name arguments types
-    let levels ← values
-    matched arguments levels types
-    let slot ← slotOf found
-    asks signature.interface.keys
-    site.make name.position
-      (.call (signature.result.instantiate sizes []) slot sizes (← placesOf levels))
+    let (slot, sizes, levels, type) ← callee name found statics arguments values
+    site.make name.position (.call type slot sizes (← placesOf levels))
   | none =>
     match site.environment.vocabulary.functionInScope? name.key with
     | none => reject name.position (.unknown .function)
@@ -145,15 +139,6 @@ def isStatic (scope : Scope) : Exp → Bool
   | .group _ inner => isStatic scope inner
   | .binary _ _ left right => isStatic scope left && isStatic scope right
   | _ => false
-
-/-- The item at the round, where an expression reads the item of a named sequence at the index of
-a loop around that reads it. -/
-def roundItem? (sequence index : Exp) : Elab (Option Nat) := do
-  match sequence, index with
-  | .use name [] none, .use place [] none =>
-    let read := (← get).items.find? fun entry => entry.1 = name.key && entry.2.1 = place.key
-    return read.map (·.2.2)
-  | _, _ => return none
 
 /-- A value that is true or false. -/
 def isTruth (expression : Exp) (level : Nat) : Elab Unit := do
@@ -190,18 +175,20 @@ def Site.value (site : Site) : Exp → Elab Nat
         (.sequence (← placesOf levels))
   | .part tuple place part => do site.part place (← site.value tuple) part
   | .item sequence place index => do
-    match ← roundItem? sequence index with
-    | some level => return level
+    match (← get).roundItem? sequence index with
+    | some (name, binding) =>
+      site.mayRead name.position binding
+      return binding.level
     | none =>
       if !isStatic (← get).scope index then reject index.position .staticIndex
       site.item place (← site.value sequence) index
-  | .negation position inner => do
+  | .negation position inner => site.inCode (.negation position inner) fun site => do
     let subject ← site.value inner
     isTruth inner subject
     site.choose position subject .bool (truth true) (truth false)
   | .binary operator place left right => do
     match operator with
-    | .and | .or =>
+    | .and | .or => site.inCode (.binary operator place left right) fun site => do
       let first ← site.value left
       isTruth left first
       let (type, second) ← arm (site.value right)
@@ -217,7 +204,8 @@ def Site.value (site : Site) : Exp → Elab Nat
       site.compute place .bool
         (.function Core.dataEq.key ⟨[], [type]⟩ [← placeOf first, ← placeOf second])
     | _ => reject place .operator
-  | .choose position condition yes no => do
+  | .choose position condition yes no =>
+    site.inCode (.choose position condition yes no) fun site => do
     let subject ← site.value condition
     isTruth condition subject
     let (type, first) ← arm (site.value yes)
@@ -255,7 +243,6 @@ def Site.ask (site : Site) (name : Name) (statics arguments : List Exp) : Elab N
   counted name arguments types
   let levels ← site.values arguments
   matched arguments levels types
-  asks [found.key]
   site.make name.position (.op (found.reply.instantiate given.naturals given.families) found.key
     given (← placesOf levels))
 

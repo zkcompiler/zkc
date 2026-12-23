@@ -459,9 +459,6 @@ example : refused .code (.check (.scope "type"))
 example : refused .code (.check (.scope "type"))
     (characters% "type T = ¶Oracle<codeword<2, Oracle<codeword<2, field>>>>") := by kernel_rfl
 
-example : refused .code .noProtocols (characters% "¶protocol T roles(P, public V)(x: field @P):
-    a <- send x to V") := by kernel_rfl
-
 -- A unit that declares an operation under the name of a kind's query leaves the name with two
 -- meanings.
 example : refusedIn (elaborate { vocabulary with operations :=

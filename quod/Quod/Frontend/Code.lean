@@ -66,18 +66,18 @@ end
 
 mutual
 
-/-- The names of the sequences that a statement reads at an index, at any depth. -/
-def Stmt.readAt (index : Key) : Stmt → List Name
+/-- The expressions that a statement computes with, at any depth. -/
+def Stmt.expressions : Stmt → List Exp
   | .bind _ _ _ _ value | .update _ value | .send _ value _ _ _ _ | .guard _ _ value
-  | .result _ value => value.readAt index
-  | .ask _ _ _ _ arguments | .call _ _ _ _ arguments _ => Exp.readAtOf index arguments
-  | .check _ _ body | .block _ body | .loop _ _ _ _ _ body => Stmt.readAtOf index body
+  | .result _ value => [value]
+  | .ask _ _ _ _ arguments | .call _ _ _ _ arguments _ => arguments
+  | .check _ _ body | .block _ body | .loop _ _ _ _ _ body => Stmt.expressionsOf body
   | .sample _ _ _ | .draw _ _ _ _ => []
 
 /-- The same for statements in order. -/
-def Stmt.readAtOf (index : Key) : List Stmt → List Name
+def Stmt.expressionsOf : List Stmt → List Exp
   | [] => []
-  | first :: rest => first.readAt index ++ Stmt.readAtOf index rest
+  | first :: rest => first.expressions ++ Stmt.expressionsOf rest
 
 end
 
@@ -131,14 +131,22 @@ def Exp.bare : Exp → Exp
   | other => other
 
 /-- What an expression gives a name to: what the name stands for where it is the name of a value,
-and the value that it computes where it is not. The answer says which. -/
+and the value that it computes where it is not. The answer says which. The item that a round is
+given has a name, that of the sequence at the index. In a protocol the new name is of the role
+that computes here. -/
 def Site.source (site : Site) (value : Exp) : Elab (Binding × Bool) := do
-  match value.bare with
-  | .use name [] none =>
-    match ← lookup? name.key with
-    | some binding => return (binding, true)
-    | none => return (⟨← site.value value, []⟩, false)
-  | _ => return (⟨← site.value value, []⟩, false)
+  let role := site.frame.bind (·.who)
+  let state : State ← get
+  let found : Option (Name × Binding) := match value.bare with
+    | .use name [] none => (state.names.find? (·.1 = name.key)).map fun entry => (name, entry.2)
+    | .item sequence _ index => state.roundItem? sequence index
+    | _ => none
+  match found with
+  | some (name, binding) =>
+    site.mayRead name.position binding
+    read name.key
+    return ({ binding with role }, true)
+  | none => return ({ level := ← site.value value, role }, false)
 
 /-- The state where a `mut` name is updated. -/
 def State.updating (state : State) (key : Key) : State :=
@@ -173,12 +181,20 @@ def Site.together (site : Site) (position : Position) : List Nat → Elab Nat
 /-- What the carried names stand for, where the state is the part `path` of a value. -/
 def carriedNames (keys : List Key) (level : Nat) (path : List Nat) : List (Key × Binding) :=
   match keys with
-  | [key] => [(key, ⟨level, path⟩)]
-  | keys => keys.zipIdx.map fun (key, place) => (key, ⟨level, path ++ [place]⟩)
+  | [key] => [(key, { level, path })]
+  | keys => keys.zipIdx.map fun (key, place) => (key, { level, path := path ++ [place] })
 
 /-- The items that a round is given, of the sequences of these names, from the level `base` on. -/
-def roundItems (index : Key) (base : Nat) (keys : List Key) : List (Key × Key × Nat) :=
-  keys.zipIdx.map fun (key, place) => (key, index, base + place)
+def roundItems (index : Key) (base : Nat) (sequences : List (Key × Binding)) :
+    List (Key × Key × Binding) :=
+  sequences.zipIdx.map fun ((key, binding), place) =>
+    (key, index, { binding with level := base + place })
+
+/-- The value of what a name stands for, computed by whoever holds it. -/
+def Site.settled (site : Site) (position : Position) (key : Key) : Elab Nat := do
+  let binding ← lookup ⟨position, key, false⟩
+  if binding.path.isEmpty then return binding.level
+  (← site.holder position binding).follow position binding.path binding.level
 
 /-- The type of a carried name between two rounds: the one that the text writes, or the one that
 the name has before the loop. -/
@@ -200,7 +216,7 @@ def Site.starts (site : Site) (position : Position) (inside : Scope) (bound : Si
     (carried : List Typed) : List Key → Elab (List Nat × List Ty)
   | [] => return ([], [])
   | key :: rest => do
-    let level ← site.named ⟨position, key, false⟩
+    let level ← site.settled position key
     let before ← typeAt level
     let type ← site.betweenRounds inside carried key before
     if type.atRound (.literal 0) bound ≠ before then
@@ -212,15 +228,16 @@ def Site.starts (site : Site) (position : Position) (inside : Scope) (bound : Si
 def Site.ends (site : Site) (position : Position) (carried : List Typed) :
     List Key → List Ty → Elab (List Nat)
   | key :: keys, type :: types => do
-    let level ← site.named ⟨position, key, false⟩
+    let level ← site.settled position key
     if (← typeAt level) ≠ type.atNext then reject (carriedPlace position carried key) .between
     return level :: (← site.ends position carried keys types)
   | _, _ => return []
 
 /-- The sequences that a loop gives to its rounds item by item: those of the names that have a
-value before the loop and as many items as the loop has rounds. -/
+value before the loop and as many items as the loop has rounds. Each is with what the name stands
+for and the type of the items. -/
 def Site.over (site : Site) (bound : Size) (changed : List Key) :
-    List Name → Elab (List (Key × Nat × Ty))
+    List Name → Elab (List (Key × Binding × Ty))
   | [] => return []
   | name :: rest => do
     if changed.contains name.key then reject name.position .changing
@@ -230,10 +247,24 @@ def Site.over (site : Site) (bound : Size) (changed : List Key) :
       match typeOfPart (← typeAt binding.level) binding.path with
       | some (.sequence item length) =>
         if length = bound then
-          let level ← site.named name
-          return (name.key, level, item) :: (← site.over bound changed rest)
+          let level ← site.settled name.position name.key
+          return (name.key, { level, role := binding.role }, item) ::
+            (← site.over bound changed rest)
         else site.over bound changed rest
       | _ => site.over bound changed rest
+
+/-- The `mut` names that the body of a loop updates, in the order in which they are declared. What
+`carry` lists is among them. -/
+def carriedKeys (carried : List Typed) (body : List Stmt) : Elab (List Key) := do
+  let updated := Stmt.updatesOf body
+  let changed := ((← get).mutables.map (·.name.key)).filter updated.contains
+  match carried.find? fun typed => !changed.contains typed.name.key with
+  | some typed => reject typed.name.position .notCarried
+  | none => return changed
+
+/-- The names of the sequences that the body of a loop reads at its index, each once. -/
+def readInRounds (index : Key) (body : List Stmt) : List Name :=
+  firstOfEach [] ((Stmt.expressionsOf body).flatMap (Exp.readAt index))
 
 /-- A loop, whose body is elaborated by `run`. -/
 def Site.loop (site : Site) (position : Position) (index : Name) (bound : Exp)
@@ -242,10 +273,7 @@ def Site.loop (site : Site) (position : Position) (index : Name) (bound : Exp)
   fresh index
   let before ← get
   let count ← static (sizeOf · bound)
-  let updated := Stmt.updatesOf body
-  let changed := (before.mutables.map (·.name.key)).filter updated.contains
-  if let some typed := carried.find? fun typed => !changed.contains typed.name.key then
-    reject typed.name.position .notCarried
+  let changed ← carriedKeys carried body
   if changed.isEmpty && collected.isEmpty then reject position .idleLoop
   if let _ :: (second, _) :: _ := collected then reject second.position .oneCollected
   -- The state before the first round, and the sequences that are given item by item.
@@ -255,15 +283,14 @@ def Site.loop (site : Site) (position : Position) (index : Name) (bound : Exp)
   let state := match types with
     | [type] => type
     | types => .tuple types
-  let over : List (Key × Nat × Ty) ←
-    site.over count changed (firstOfEach [] (Stmt.readAtOf index.key body))
+  let over : List (Key × Binding × Ty) ← site.over count changed (readInRounds index.key body)
   let outer ← get
   let start ← placeOf initial
-  let places ← placesOf (over.map (·.2.1))
+  let places ← placesOf (over.map (·.2.1.level))
   -- The round: the items, and the state nearest.
   let base := outer.context.length
   let given := base + over.length
-  let sequences : List Key := over.map (·.1)
+  let sequences : List (Key × Binding) := over.map fun (key, binding, _) => (key, binding)
   let items : List Ty := (over.map (·.2.2)).reverse
   set { outer with
     scope := outer.scope.under index.key count true
@@ -294,7 +321,7 @@ def Site.loop (site : Site) (position : Position) (index : Name) (bound : Exp)
   modify fun state => { state with names := carriedNames changed level [0] ++ state.names }
   if let (target, _) :: _ := collected then
     fresh target
-    bindName target.key ⟨level, [1]⟩
+    bindName target.key { level, path := [1] }
 
 /-! ## Statements -/
 
@@ -317,7 +344,7 @@ def Site.statement (site : Site) : Stmt → Elab Unit
   | .update name value => site.update name value
   | .ask pattern held operation statics arguments => do
     noRoles held
-    give pattern ⟨← site.ask operation statics arguments, []⟩ false
+    give pattern { level := ← site.ask operation statics arguments } false
   | .loop position index bound carried collected body =>
     site.loop position index bound carried collected body (site.statements body)
   | .result position _ => reject position .returnLast
@@ -332,19 +359,19 @@ def Site.statements (site : Site) : List Stmt → Elab Unit
 
 end
 
-/-- The value that a body gives. It has the type that the head says. -/
+/-- The value of an expression, which has the type that the head says. -/
 def Site.gives (site : Site) (result : Ty) (value : Exp) : Elab Nat := do
   let level ← site.value value
   if (← typeAt level) ≠ result then reject value.position .gives
   return level
 
-/-- The value that the suite of a definition gives. -/
-def Site.body (site : Site) (position : Position) (result : Ty) (body : List Stmt) :
-    Elab Nat := do
+/-- The value that a suite gives, whose last statement is `return`. -/
+def Site.suite (site : Site) (position : Position) (body : List Stmt)
+    (last : Exp → Elab Nat := site.value) : Elab Nat := do
   match body.getLast? with
   | some (.result _ value) =>
     site.statements body.dropLast
-    site.gives result value
+    last value
   | some other => reject other.position .noReturn
   | none => reject position .noReturn
 
@@ -366,23 +393,6 @@ def Environment.operationsOf (environment : Environment) :
   | [] => .ok []
   | name :: rest => do
     return (← environment.operation name).key :: (← environment.operationsOf rest)
-
-/-- The state at the start of a body: the parameters, the last nearest. -/
-def State.start (scope : Scope) (parameters : List (Key × Ty)) : State where
-  scope := scope
-  context := (parameters.map (·.2)).reverse
-  names := parameters.zipIdx.map fun ((key, _), place) => (key, ⟨place, []⟩)
-
-/-- The code of a body that has been elaborated, whose result is the value at `level`. -/
-def State.code (state : State) (vocabulary : Vocabulary) (signature : Signature) (level : Nat) :
-    Def where
-  vocabulary := vocabulary
-  families := []
-  interfaces := []
-  slots := state.slots.map (·.2)
-  packages := []
-  signature := signature
-  body := .mk state.statements.reverse (state.context.length - 1 - level)
 
 /-- The operations of a body that asks `asked` under a head that lists `keys`: the listed ones in
 their order, which are then what the body asks, and with no list what the body asks. -/
@@ -429,7 +439,7 @@ def define (environment : Environment) (item : DefItem) : Except Refusal Definit
   let parameters ← parameterTypes environment scope naturals item.parameters
   let result ← headType environment scope naturals item.result
   let keys ← environment.operationsOf item.asks
-  let site : Site := ⟨environment, naturals⟩
+  let site : Site := ⟨environment, naturals, none⟩
   let start := State.start scope ((item.parameters.map (·.name.key)).zip parameters)
   let signature (asked : List OperationKey) : Signature :=
     ⟨naturals, parameters, result, ⟨asked, []⟩⟩
@@ -438,11 +448,13 @@ def define (environment : Environment) (item : DefItem) : Except Refusal Definit
     let _ ← (leave start).run state
     let asked ← interfaceOf item.name item.asks keys state.asked
     let code := state.code environment.vocabulary (signature asked) level
-    checkedDefinition environment item code (state.slots.map (·.1))
+    match calledNames (state.slots.map (·.1)) with
+    | some calls => checkedDefinition environment item code calls
+    | none => refuse item.name.position (.check (.type "what is called"))
   match item.code with
   | .given => return givenDefinition item (signature keys)
   | .line value => finish (site.gives result value)
-  | .suite body => finish (site.body item.name.position result body)
+  | .suite body => finish (site.suite item.name.position body (site.gives result))
 
 end
 
