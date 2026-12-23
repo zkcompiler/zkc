@@ -40,47 +40,8 @@ open Quod.Datum Quod.Datum.Binders Demonstrandum Demonstrandum.Provider OracleSp
 
 @[expose] public section
 
-export Demonstrandum (chunkReader_injective)
-
-/-- What is heard at names over chunks. -/
-abbrev NamedChunk := Heard (List UInt8) OracleLabel (Name OracleLabel)
-
-section Places
-
-variable (kindAt : List NamedChunk → Option (Option OracleLabel))
-
-/-- The named values heard after one more chunk: where the interaction at names still hears,
-the chunk as a plain value or as a handle of the kind at the place, named by the handles
-before it; where it has ended, no more. -/
-def namedStep (seen : List NamedChunk) (said : List UInt8) : List NamedChunk :=
-  match kindAt seen with
-  | none => seen
-  | some none => seen ++ [.plain said]
-  | some (some label) => seen ++ [.oracle label (Heard.handles seen).length]
-
-/-- **The named values that chunks at a place are heard as**, by the kind that the interaction
-at names hears at each place. -/
-def namedPlace (place : List (List UInt8)) : List NamedChunk :=
-  place.foldl (namedStep kindAt) []
-
-/-- The named values of a place with one more chunk. -/
-theorem namedPlace_snoc (place : List (List UInt8)) (said : List UInt8) :
-    namedPlace kindAt (place ++ [said]) = namedStep kindAt (namedPlace kindAt place) said := by
-  simp only [namedPlace, List.foldl_append, List.foldl_cons, List.foldl_nil]
-
-/-- Where the interaction at names has ended at a place, the named values of every later place
-are the same. -/
-theorem namedPlace_ended (place : List (List UInt8))
-    (ended : kindAt (namedPlace kindAt place) = none) :
-    ∀ later : List (List UInt8), namedPlace kindAt (place ++ later) = namedPlace kindAt place
-  | [] => by rw [List.append_nil]
-  | said :: later => by
-    have step : namedPlace kindAt (place ++ [said]) = namedPlace kindAt place := by
-      rw [namedPlace_snoc, namedStep, ended]
-    rw [show place ++ said :: later = (place ++ [said]) ++ later by simp,
-      namedPlace_ended (place ++ [said]) (by rw [step]; exact ended) later, step]
-
-end Places
+export Demonstrandum (chunkReader_injective NamedChunk namedStep namedPlace namedPlace_snoc
+  namedPlace_ended)
 
 section Reader
 

@@ -119,6 +119,14 @@ def admits (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : L
     admitsTypes vocabulary.coinType declaration.statics.types types &&
     GroundTy.hasValue ((Statics.ofTypes naturals types).ground declaration.reply)
 
+/-- A declaration admitted at no static value is the one in scope of the vocabulary for its
+key. -/
+theorem found_of_admits {vocabulary : Vocabulary} {declaration : OperationDecl}
+    (admitted : admits vocabulary declaration [] [] = true) :
+    vocabulary.operationInScope? declaration.key = some declaration := by
+  simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted
+  exact admitted.1.1.1
+
 variable {vocabulary : Vocabulary}
 
 /-- An operation: a node of a process. -/
