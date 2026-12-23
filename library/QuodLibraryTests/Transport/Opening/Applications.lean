@@ -7,7 +7,8 @@ public import QuodLibrary.HashTree.Law
 public import QuodLibraryTests.Transport.Opening.Stage
 public import QuodLibraryTests.Flat.Case
 public import Demonstrandum.Bridge.Opening.CommittingStage
-import DemonstrandumTests.Support.KernelRfl
+public import Demonstrandum.Bridge.Opening.Entry
+public import QuodLibraryTests.HashTree.Reads
 
 /-! The laws of the packages, the stage's reader and the tree, applied in full at the test library's
 tree and at its payload in the clear: every hypothesis is given at the stage of the two uses.
@@ -16,7 +17,8 @@ At each use, the package of checks simulates the checking handler and the packag
 the committing handler, at every operation of the use's kind but the send and the receive
 (`checking_simulated`, `committing_simulated`), and the stage's reader reads the stage's hearing at
 names off the wire (`wire_read`). At the tree, the check of a path at the fixed functions is the
-theory's check (`check_path`), the commit of three entries is the root and the rows of the
+theory's check (`check_path`), and it is false at a wrong sibling or a wrong answer
+(`refuse_sibling`, `refuse_answer`); the commit of three entries is the root and the rows of the
 theory's tree (`commit_rows`), and the presentation of a built tree at a position is its siblings
 from the leaf up (`present_siblings`). At the payload's hash in the clear, the check of a root, a
 position, an answer and a payload is whether the hash of the payload is the root and its entry at
@@ -25,7 +27,11 @@ the position is the answer (`FlatCase.check_payload`).
 The laws of the checking and the committing handlers at a stage, and of the verifier's and the
 sender's processes, are applied at both uses with every hypothesis given and checked for
 elaboration (`checked_decision`, `checked_hearer`, `checked_stage`, `verifierDef_process`,
-`committing_speaker`, `committing_decision`, `committing_stage`, `senderDef_process`). -/
+`committing_speaker`, `committing_decision`, `committing_stage`, `senderDef_process`). At the
+tree's table, the line's hash of the bytes `[1, 2, 3]` from empty caches is the line's random
+oracle at those bytes (`line_answered`), and the entry of the deployed verifier holds at the tree's
+use with every hypothesis given (`entered`) and gives a route with no added loss (`entryRoute`);
+`entry_le` is applied at both uses and checked for elaboration. -/
 
 @[expose] public section
 
@@ -106,6 +112,56 @@ theorem check_path :
   HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped fixed
     functions (agrees functions) holding counted scope (digestOf 135) 2 (by decide +kernel)
     (4 : Nat) [digestOf 1, digestOf 35] rfl
+
+/-- **The tree's check refuses a wrong sibling**: at the root `digestOf 135`, the position 2 and the
+entry 4, with the first sibling `digestOf 2` for `digestOf 1`, the check's meaning at the fixed
+functions is false. By `treeCheck_law` it is the theory's check of that opening, which fails at the
+equality of digests that the values decide. -/
+theorem refuse_sibling :
+    simulateQ (fixedAll J fixed)
+        (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).check []
+          [.tuple [], encode J.carrier (HashTree.digestType 1) (digestOf 135), .nat 2,
+            encode J.carrier (Run.kind.answer.eval [] [] []) (4 : Nat),
+            .sequence ([digestOf 2, digestOf 35].map
+              (encode J.carrier (HashTree.digestType 1))).toArray]) =
+      some (.bool false) := by
+  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1)
+    shaped fixed functions (agrees functions) holding counted scope (digestOf 135) 2
+    (by decide +kernel) (4 : Nat) [digestOf 2, digestOf 35] rfl).trans ?_
+  let _ : DecidableEq (El J.carrier (HashTree.digestType 1)) := El.decEq J.carrier J.equal _
+  have fails : (simulateQ functions (checkOpening
+      (OpeningFormat.self (List UInt8) (El J.carrier (HashTree.digestType 1)))
+      (sizes.depth.eval [] []) (digestOf 135)
+      ⟨2, writeValue J.formats 0 (Run.kind.answer.eval [] [] []) (4 : Nat),
+        [digestOf 2, digestOf 35].reverse⟩).run).run.isSome = false := by decide +kernel
+  rw [← fails]
+  congr
+  exact Subsingleton.elim _ _
+
+/-- **The tree's check refuses a wrong answer**: at the root `digestOf 135`, the position 2 and the
+siblings `digestOf 1` and `digestOf 35`, with the entry 5 for 4, the check's meaning at the fixed
+functions is false. By `treeCheck_law` it is the theory's check of that opening, which fails at the
+equality of digests that the values decide. -/
+theorem refuse_answer :
+    simulateQ (fixedAll J fixed)
+        (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).check []
+          [.tuple [], encode J.carrier (HashTree.digestType 1) (digestOf 135), .nat 2,
+            encode J.carrier (Run.kind.answer.eval [] [] []) (5 : Nat),
+            .sequence ([digestOf 1, digestOf 35].map
+              (encode J.carrier (HashTree.digestType 1))).toArray]) =
+      some (.bool false) := by
+  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1)
+    shaped fixed functions (agrees functions) holding counted scope (digestOf 135) 2
+    (by decide +kernel) (5 : Nat) [digestOf 1, digestOf 35] rfl).trans ?_
+  let _ : DecidableEq (El J.carrier (HashTree.digestType 1)) := El.decEq J.carrier J.equal _
+  have fails : (simulateQ functions (checkOpening
+      (OpeningFormat.self (List UInt8) (El J.carrier (HashTree.digestType 1)))
+      (sizes.depth.eval [] []) (digestOf 135)
+      ⟨2, writeValue J.formats 0 (Run.kind.answer.eval [] [] []) (5 : Nat),
+        [digestOf 1, digestOf 35].reverse⟩).run).run.isSome = false := by decide +kernel
+  rw [← fails]
+  congr
+  exact Subsingleton.elim _ _
 
 /-- **The tree's commit at the fixed functions is the root and the rows of the theory's tree**: the
 commit of the entries 5, 9 and 4 is the digest of the theory's tree of their leaves and its rows. -/
@@ -218,6 +274,59 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 
+#guard_msgs (drop info) in
+#check entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.tree)
+  Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
+  Finite.related Finite.tree_reads
+
+/-- **The line's hash at the tree's table is the line's random oracle**: at the table of the tree,
+from empty caches, the run of the line's hash of the bytes `[1, 2, 3]` is the line's random oracle
+at those bytes, with the cache of the tree's hash left empty. -/
+theorem line_answered :
+    (Execution.run services.model.services
+        ((fun reply => cast (QuodLibrary.Transport.seed_values J.carrier 1 1 [] []).symm reply) <$>
+          perform (QuodLibrary.Transport.hashAt J install.admitted [1, 2, 3]))).run
+        (services.state ∅ ∅) =
+      (fun answer => (Except.ok answer.1, services.state answer.2 ∅)) <$>
+        ((ByteArray →ₒ QuodLibrary.Transport.Seed 1 1).randomOracle
+          ⟨[1, 2, 3].toArray⟩).run ∅ :=
+  QuodLibrary.Transport.ServiceTable.line_answer services serviceInstalled install.admitted
+    [1, 2, 3] rfl rfl ∅ ∅
+
+/-- **The entry at the tree**: at the table of the tree, the verifier `verify` at the tree's use,
+the relation of the finite stage and the tree's provider over the tagged wire, a player of the game
+of soundness within a budget gives one of the game over wire messages within the budget counted,
+with an advantage no larger. -/
+theorem entered :
+    (∀ budget player,
+      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+        witness).within budget player →
+      (provider.overWire drawing services.prim.randomOracle ∅
+        (HashService.classes services.hashes) ok taggedWire written).within
+          (services.counts budget) (services.toPlayer Premises.read player)) ∧
+    ∀ budget player,
+      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+        witness).within budget player →
+      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+        witness).advantage player ≤
+      (provider.overWire drawing services.prim.randomOracle ∅
+        (HashService.classes services.hashes) ok taggedWire written).advantage
+          (services.toPlayer Premises.read player) :=
+  entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.tree)
+    Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
+    Finite.related Finite.tree_reads
+
+/-- **The entry at the tree as a route**: at the table of the tree, from the game of soundness of
+the verifier `verify` at the tree's use to the game over wire messages of the tree's provider, with
+no added loss. -/
+noncomputable def entryRoute :
+    Route (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes witness)
+      [provider.overWire drawing services.prim.randomOracle ∅ (HashService.classes services.hashes)
+        ok taggedWire written] :=
+  services.entry drawing serviceApart serviceInstalled (Finite.verify Finite.tree)
+    Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
+    Finite.related Finite.tree_reads
+
 end Tree
 
 /-! ## The handlers' and the processes' laws at the payload in the clear, elaborated -/
@@ -276,6 +385,11 @@ def endStage : Wire := [.heard [5], .heard [5]]
   serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
+
+#guard_msgs (drop info) in
+#check entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.clear)
+  Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
+  Finite.related Finite.clear_reads
 
 end Clear
 

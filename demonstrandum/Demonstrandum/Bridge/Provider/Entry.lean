@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Bridge.Opening.Entry
 import Demonstrandum.Bridge.World.RandomOracle
 import Demonstrandum.Theory.Commitment.Players
 import Demonstrandum.Theory.Interaction.Positional
@@ -415,30 +416,6 @@ theorem handler_isQueryBoundP (counted : (ℕ ⊕ A) ⊕ X → Prop) [DecidableP
 
 end ProviderTable
 
-/-- The replay of a hearing at the cells of a table in a world that keeps another state beside
-the table, at keys of the values heard: the replay at the table alone, with the other state kept
-as it was. -/
-theorem replay_tableWorld_at {κ σ K Seed Message CoinType Transcript : Type}
-    {Coin : CoinType → Type} [DecidableEq K] [SampleableType Seed]
-    {others : OracleSpec.{0, 0} κ} (world : QueryImpl others (StateT σ ProbComp))
-    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (key : List Message → K)
-    (hearing : Hearing Message CoinType Coin Transcript) (before said : List Message)
-    (state : σ) (table : (Table K Seed).QueryCache) :
-    (replay draw (fun heard => tableWorld world (fun _ (state : σ) => state) (.inr (key heard)))
-        hearing before said).run (state, table) =
-      (fun result => (result.1, (state, result.2))) <$>
-        (replay draw (fun heard => (Table K Seed).randomOracle (key heard)) hearing before
-          said).run table := by
-  rw [replay_eq_simulateQ (m := StateT (σ × (Table K Seed).QueryCache) ProbComp),
-    replay_eq_simulateQ (m := StateT (Table K Seed).QueryCache ProbComp)
-      (cell := fun heard => (Table K Seed).randomOracle (key heard))]
-  refine (map_run_simulateQ_eq_of_query_map_eq (m := ProbComp) _ _
-    (fun table => (state, table)) (fun heard table => ?_) _ table).symm
-  change Prod.map id _ <$> ((Table K Seed).randomOracle (key heard)).run table =
-    (tableWorld world (fun _ (state : σ) => state) (.inr (key heard))).run (state, table)
-  rw [tableWorld_run_inr]
-  rfl
-
 /-- The verdict of a compiled interaction at a claim that is not valid is its verdict where no
 claim is valid. -/
 theorem Provider.verdict_of_invalid {ι τ : Type} {prim : OracleSpec.{0, 0} ι}
@@ -527,10 +504,10 @@ at the entry at a table of one service (`OracleTable.trivial_entry_le`), with th
 acceptance: the game of soundness is won only where the verifier accepts; the built player's
 handler carries the model's world at the two caches onto the world of the non-interactive game,
 each operation by the step of its service (`ProviderTable.step`, whose step of the primitive's
-service is `ProviderTable.hash_step`); and at each proof and pair of caches that both games reach, by `reads` and
-`related`, the first game is won at most as often as the second, whose referee replays the
-hearing of wire messages at the cells of the line, which leave the primitive's cache as it was,
-and reads the compiled verdict there. -/
+service is `ProviderTable.hash_step`); and at each proof and pair of caches that both games
+reach, by `reads` and `related`, the first game is won at most as often as the second, whose
+referee replays the hearing of wire messages at the cells of the line, which leave the
+primitive's cache as it was, and reads the compiled verdict there. -/
 theorem ProviderTable.provider_entry_le
     (drawing : Drawing CoinType Coin) (hashed : Key) (apart : hashed ≠ cells)
     (a : ProviderTable v X drawing.Seed A D) (installed : a.assembly.valid = true)

@@ -18,7 +18,13 @@ proof where the coin is chosen, and nothing where no coin is (`Tree.runs`, `Tree
 cell of a block with the seed of its bytes (`cells`), whose coins are the positions on the path
 (`treeCoin`, `clearCoin`); each test decides validity there as well (`Tree.tested`,
 `Clear.tested`), and the hearing and the decision, through checking and settling, perform only the
-coin and `receive` (`Tree.answered`, `Clear.answered`). -/
+coin and `receive` (`Tree.answered`, `Clear.answered`).
+
+With every end read as a rejection, the verifier's process under settling returns the statement at
+the proof bytes (`Tree.accepts`, `Clear.accepts`, from `accepts_settled`) and does not at bytes with
+a frame missing (`Tree.missing_frame`, `Clear.missing_frame`, from `missing_frame_settled` and
+`rejected_at`); by `verifierProcess_stream`, that acceptance is the stream's (`Tree.streamed`,
+`Clear.streamed`). -/
 
 @[expose] public section
 
@@ -306,6 +312,16 @@ open QuodLibrary.Transport (lineDraw)
 open CheckedEffects (remaining allowed keys)
 open scoped Classical
 
+/-- A process whose first node is an end is, with every end read as a rejection, the rejection. -/
+theorem rejected_at {α : Type} {process : Process J α} {which : Ending}
+    (stands : exitAt process = some which) : rejecting process = exit .reject := by
+  induction process using OracleComp.inductionOn with
+  | pure value => cases stands
+  | query_bind asked next _ =>
+    cases asked with
+    | inl operation => cases stands
+    | inr ending => exact rejecting_end_bind ending next
+
 /-- The hearing and then the decision perform only what a stage of the kind `Tag` may perform. -/
 theorem program : Effects.Only (allowed [Tag]) (hear >>= ask) := by
   apply Effects.Only.bind
@@ -321,6 +337,47 @@ theorem answered : Effects.Only keys
     (simulateQ (settling J (withLine fixed)) ((simulateQ (checking J g test)
       (hear >>= ask)).run [])) := remaining _ tested _ program _
 
+/-- The verifier's process at a proof at the tree: the line's draw at the width 1 and the capacity
+1, the cell `cell`, the grounds `g`, the test `test`, then the hearing and the decision. -/
+abbrev process (proof : List UInt8) :=
+  QuodLibrary.Transport.verifierProcess J 0 (lineDraw J 1 1) cell g test hear ask proof
+
+/-- Settled at `withLine fixed`, the process at the tree's proof bytes returns the statement. -/
+theorem accepts_settled : simulateQ (settling J (withLine fixed))
+    (process proofBytes) = pure stated := by kernel_rfl
+
+/-- **The verifier accepts the proof bytes**: under settling at `withLine fixed` and with every
+end read as a rejection, the process at the tree's proof bytes returns the statement. -/
+theorem accepts : rejecting (simulateQ (settling J (withLine fixed))
+    (process proofBytes)) = pure stated := by
+  rw [accepts_settled, rejecting_pure]
+
+/-- Under settling at `withLine fixed`, the process at the bytes `[2,135,1,3,4,1,35]` stands at the
+rejection. -/
+theorem missing_frame_settled : exitAt (simulateQ (settling J (withLine fixed))
+    (process [2,135,1,3,4,1,35])) = some .reject := by kernel_rfl
+
+/-- **The verifier refuses a proof with a frame missing**: under settling at `withLine fixed` and
+with every end read as a rejection, the process at the bytes `[2,135,1,3,4,1,35]` does not return
+the statement. -/
+theorem missing_frame : rejecting (simulateQ (settling J (withLine fixed))
+    (process [2,135,1,3,4,1,35])) ≠ pure stated := by
+  rw [rejected_at missing_frame_settled]
+  intro returned
+  cases congrArg exitAt returned
+
+
+/-- **The verifier's acceptance at the tree's proof bytes is the stream's**: by
+`verifierProcess_stream` at `accepts`, the stream of the line's draw at the cells `seeds`, reading
+frames of chunks, through the checked hearing and the decision, returns the statement at the proof
+bytes with some path and some table. -/
+theorem streamed : ∃ path table, stream (m := Id) (lineDraw J 1 1) seeds chunkFrames.next
+    (checkedHearing J 0 g test (withLine fixed) (hear >>= ask) []) [] none proofBytes =
+      some (path, (stated, table)) :=
+  (QuodLibrary.Transport.verifierProcess_stream J 0 (lineDraw J 1 1) cell seeds g test
+    (withLine fixed) (cells fixed) hear ask proofBytes (by decide +kernel) answered stated).mp
+    accepts
+
 end Tree
 
 namespace Clear
@@ -331,6 +388,49 @@ the empty table and under settling at `withLine fixed`, perform only the coin an
 theorem answered : Effects.Only keys
     (simulateQ (settling J (withLine fixed)) ((simulateQ (checking J g test)
       (hear >>= ask)).run [])) := remaining _ tested _ program _
+
+/-- The verifier's process at a proof at the payload in the clear: the line's draw at the width 1
+and the capacity 1, the cell `cell`, the grounds `g`, the test `test`, then the hearing and the
+decision. -/
+abbrev process (proof : List UInt8) :=
+  QuodLibrary.Transport.verifierProcess J 0 (lineDraw J 1 1) cell g test hear ask proof
+
+/-- Under settling at `withLine fixed`, the process at the proof bytes in the clear returns the
+statement. -/
+theorem accepts_settled : simulateQ (settling J (withLine fixed))
+    (process proofBytes) = pure stated := by kernel_rfl
+
+/-- **The verifier accepts the proof bytes**: under settling at `withLine fixed` and with every
+end read as a rejection, the process at the proof bytes in the clear returns the statement. -/
+theorem accepts : rejecting (simulateQ (settling J (withLine fixed))
+    (process proofBytes)) = pure stated := by
+  rw [accepts_settled, rejecting_pure]
+
+/-- Under settling at `withLine fixed`, the process at the bytes `[3,5,9,4,1,5]` stands at the
+rejection. -/
+theorem missing_frame_settled : exitAt (simulateQ (settling J (withLine fixed))
+    (process [3,5,9,4,1,5])) = some .reject := by kernel_rfl
+
+/-- **The verifier refuses a proof with a frame missing**: under settling at `withLine fixed` and
+with every end read as a rejection, the process at the bytes `[3,5,9,4,1,5]` does not return the
+statement. -/
+theorem missing_frame : rejecting (simulateQ (settling J (withLine fixed))
+    (process [3,5,9,4,1,5])) ≠ pure stated := by
+  rw [rejected_at missing_frame_settled]
+  intro returned
+  cases congrArg exitAt returned
+
+
+/-- **The verifier's acceptance at the proof bytes in the clear is the stream's**: by
+`verifierProcess_stream` at `accepts`, the stream of the line's draw at the cells `seeds`, reading
+frames of chunks, through the checked hearing and the decision, returns the statement at the proof
+bytes with some path and some table. -/
+theorem streamed : ∃ path table, stream (m := Id) (lineDraw J 1 1) seeds chunkFrames.next
+    (checkedHearing J 0 g test (withLine fixed) (hear >>= ask) []) [] none proofBytes =
+      some (path, (stated, table)) :=
+  (QuodLibrary.Transport.verifierProcess_stream J 0 (lineDraw J 1 1) cell seeds g test
+    (withLine fixed) (cells fixed) hear ask proofBytes (by decide +kernel) answered stated).mp
+    accepts
 
 end Clear
 
