@@ -18,7 +18,7 @@
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
-| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers and the list of modules |
+| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests and the list of modules |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -49,10 +49,10 @@ The folders of `Quod`, each importing only the ones above it:
 
 | Folder | Content |
 |---|---|
-| `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
+| `Bytes` | the bytes of a natural, the frame of canonical bytes, the digest, and the same bytes and digest as the kernel computes them, each a natural and proved equal; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
-| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame |
+| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
 ### The library `Demonstrandum`
@@ -290,10 +290,25 @@ module of them.
 | `just test-library` | builds `QuodLibrary` and its tests |
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers`. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers` and the hashes of `just check-digests`. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
+| `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
+
+## When a program changes
+
+A change to the code of a scheme's verifier or prover changes its digest, and then
+`just test-schemes` refuses the pin of `QuodSchemesTests.<scheme>.Digest` without saying the
+new digest. In this order:
+
+1. Run `python3 scripts/check_digests.py --write`. It builds the modules
+   `QuodSchemesTests.<scheme>.Programs`, which name the programs and pin nothing, writes every
+   `digest-items.txt`, and prints the digest of each verifier and prover. It then checks the
+   items against the pins and exits with an error, since these are not moved yet.
+2. Put the printed digests in `QuodSchemesTests.<scheme>.Digest`, and run
+   `just check-digests` and `just test-schemes`: the script and the kernel each compute them
+   again.
 
 ## Tests
 

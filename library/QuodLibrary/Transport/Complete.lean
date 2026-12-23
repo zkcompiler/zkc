@@ -670,7 +670,7 @@ theorem proving (line : LineProved a scheme purpose profile stage hearing decisi
         (speaker.signature.interface.keys.filter (!Core.isInteraction ·))) := by
   unfold CheckedScheme.prover Deployments.prover
   rw [line.read]
-  simp [line.last, line.heard, line.decided, line.spoke, line.deployed, CheckedScheme.context,
+  simp [line.last, line.decided, line.spoke, line.deployed, CheckedScheme.context,
     line.bare, lineReader, lineDeployment, line.counted, lineProver, line.shaped]
 
 /-- **The generated verifier and prover of a scheme deployed over the line**, as the game of

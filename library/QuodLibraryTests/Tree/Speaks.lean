@@ -298,7 +298,7 @@ the line's hash, and the verdict of the reader's verifier on it at the same offs
 def codeRun (handles : Nat) (hearer decision speaker : Resolved) (offset : Nat)
     (vector : List Nat) : Option (List UInt8) × Option Bool :=
   let reader := providerReader 1 1 1 handles 2
-  let proof := proofOf I (reader.prover deployment [] (stageAt 3) hearer decision speaker) offset
+  let proof := proofOf I (reader.prover deployment [] (stageAt 3) decision speaker) offset
     vector
   (proof, proof.bind (verdictOn I (reader.verifier deployment [] (stageAt 3) hearer decision)
     offset))

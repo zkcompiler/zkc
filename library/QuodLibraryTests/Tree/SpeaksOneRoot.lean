@@ -190,7 +190,7 @@ it. -/
 def runWith (decision : Resolved) (openings offset : Nat) (vector : List Nat) :
     Option (List UInt8) × Option Bool :=
   let reader := providerReader 1 1 1 2 openings
-  let proof := proofOf I (reader.prover deployment [] stageBoth hearerBoth decision
+  let proof := proofOf I (reader.prover deployment [] stageBoth decision
     speakerBoth) offset vector
   (proof, proof.bind (verdictOn I (reader.verifier deployment [] stageBoth hearerBoth
     decision) offset))
@@ -208,7 +208,7 @@ def shapeBoth : Val I.carrier → List Nat
 -- The verifier and the prover that the reader gives are checked code.
 example : ((providerReader 1 1 1 2 2).verifier deployment [] stageBoth hearerBoth
       decisionBoth).map (·.checked (jointAt 3)) = some true ∧
-    ((providerReader 1 1 1 2 2).prover deployment [] stageBoth hearerBoth decisionBoth
+    ((providerReader 1 1 1 2 2).prover deployment [] stageBoth decisionBoth
       speakerBoth).map (·.checked (jointAt 3)) = some true := by
   decide +kernel
 

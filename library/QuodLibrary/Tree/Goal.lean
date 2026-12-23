@@ -94,8 +94,8 @@ theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
       some (providerReader lineWidth lineCapacity width handles openings))
     (bare : scheme.setupStage = none)
     {stage : ResolvedDescription} (last : scheme.claimStage = some stage)
-    {hearer decision speaker : Resolved} (heard : scheme.hearer v = some hearer)
-    (decided : scheme.decision v = some decision) (spoke : scheme.speaker v = some speaker)
+    {decision speaker : Resolved} (decided : scheme.decision v = some decision)
+    (spoke : scheme.speaker v = some speaker)
     {kind : KindDecl} {item : Ty} {length : Nat}
     (declared : (Deployment.codeVocabulary decision).kind? kindKey = some kind)
     (shaped : vectorKind? kind = some (item, length)) :
@@ -107,7 +107,7 @@ theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
   have notChannel : scheme.deployment ≠ Deployment.channel := by
     rw [deployed]; simp [providerDeployment, Deployment.channel]
   have empty : scheme.context = [] := by simp [CheckedScheme.context, bare]
-  simp only [CheckedScheme.prover, last, heard, decided, spoke, Option.bind_eq_bind,
+  simp only [CheckedScheme.prover, last, decided, spoke, Option.bind_eq_bind,
     Option.bind_some, Deployments.prover,
     Deployments.reader?_ofReaders _ _ notDirect notChannel, found, empty]
   rw [deployed]

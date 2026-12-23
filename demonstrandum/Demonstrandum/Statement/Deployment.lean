@@ -219,12 +219,12 @@ structure DeploymentReader where
   verifier : Deployment → (context : List Ty) → DescriptionSignature →
     (hearer decision : Resolved) → Option Resolved
   /-- The prover: the speaking group's program under the sender, at the types of the setup's
-  public output and the stage's signature, given also the hearer and the decision of the claim's
-  stage, which a sender may run (a provider's sender runs the decision to learn what it asks);
-  none where the reader has no sender for it. The prover takes a tag as bytes,
-  the context, the claim and a witness, and gives a proof. -/
+  public output and the stage's signature, given also the decision of the claim's stage, which a
+  sender may run (a provider's sender runs it to learn what it asks); none where the reader has no
+  sender for it. The prover takes a tag as bytes, the context, the claim and a witness, and gives
+  a proof. -/
   prover : Deployment → (context : List Ty) → DescriptionSignature →
-    (hearer decision speaker : Resolved) → Option Resolved
+    (decision speaker : Resolved) → Option Resolved
   /-- Whether the reader's decoder draws a coin of a type from what the deployment has. -/
   decodes : Deployment → GroundTy → Bool
   /-- Whether the reader serves a kind of oracle message, as a vocabulary declares it, that a
@@ -250,7 +250,7 @@ def transcript : DeploymentReader where
       | [output] => (Deployment.statementAfter output signature.claim).map fun statement =>
         Deployment.directVerifierAfter output statement decision
       | _ => none
-  prover := fun _ context signature _ _ speaker =>
+  prover := fun _ context signature _ speaker =>
     match context with
     | [] => Deployment.directProver signature speaker
     | [output] => (Deployment.statementAfter output signature.claim).bind fun statement =>
@@ -268,7 +268,7 @@ def channel : DeploymentReader where
   reads := (· == Deployment.channel)
   verifier := fun _ context _ hearer decision =>
     if context.isEmpty then some (Deployment.channelVerifier hearer decision) else none
-  prover := fun _ context signature _ _ speaker =>
+  prover := fun _ context signature _ speaker =>
     if context.isEmpty then Deployment.directProver signature speaker else none
   decodes := fun _ _ => true
 
@@ -327,9 +327,9 @@ def verifier (context : List Ty) (signature : DescriptionSignature) (hearer deci
 
 /-- The prover that the registry reads a deployment into. -/
 def prover (context : List Ty) (signature : DescriptionSignature)
-    (hearer decision speaker : Resolved) : Option Resolved :=
+    (decision speaker : Resolved) : Option Resolved :=
   (registry.reader? deployment).bind fun reader =>
-    reader.prover deployment context signature hearer decision speaker
+    reader.prover deployment context signature decision speaker
 
 /-- Whether the registry's reader of a deployment decodes a coin of a type. -/
 def decodes (type : GroundTy) : Bool :=

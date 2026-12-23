@@ -153,7 +153,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "unit, read": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper", "unit, read",
         "requirement"}) | BASE,
-    "unit": FORMAL | {"codec", "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit"},
+    "unit": FORMAL | {"metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
     "scheme, read": frozenset({
         "datum", "description", "meaning, read", "statements", "unit, data", "unit, wrapper",
@@ -168,7 +168,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "codec", "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
         "scheme, data", "scheme, read", "challenge", "scheme", "tests of the formal library",
         "tests of the units", "tests of the schemes"},
 }
@@ -195,7 +195,9 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 }
 
 # The modules that open another privately, each with what it opens.
-PRIVATE_OPENINGS: dict[str, frozenset[str]] = {}
+PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
+    "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
+}
 
 # An approved typed goal reads the generic games and its own inputs. A
 # generated challenge for a stored release is a separate endpoint.

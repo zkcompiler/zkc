@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Scheme
 public import Quod.Datum.Check.Code
+public import Quod.Datum.Check.Total
 public import Quod.Description.Role
 public import Quod.Description.Demand
 public import Demonstrandum.Statement.Deployment
@@ -21,7 +22,7 @@ reads the scheme's deployment into at the programs of its description.
   so the verifier accepts exactly where it returns a value.
 - The prover is the program of the claim's speaking group (its roles that are not the public
   verifier), under the sender that the registry reads the deployment into, which is given the
-  hearer and the decision as well (a provider's sender runs the decision).
+  decision as well (a provider's sender runs it).
 - The keys are the program of the setup stage's roles together: its public output is what the
   verifier and the prover are given as their context, and the claim's stage reads it as the
   first of the pair that is its claim (the second is the statement that a player chooses), so
@@ -55,9 +56,11 @@ naturals and the addresses of its roles, taking the empty tuple as the claim and
 role's witness and giving a public output of the type of the context, which is how the games
 run them (`CheckedScheme.keysShape`, which the setup of the games reads too);
 the relation checked, of the claim and a witness to a Boolean, asking nothing; and the verifier
-generated. What depends on a model (that the model's services answer the operations of the
-verifier, the prover and the relation, and that the goal's error has a value) is the model's
-coverage of a goal (`Demonstrandum.Statement.Registry`).
+generated, checked code with nothing in its reach that stops a run
+(`Quod.Datum.Resolved.stopFree`), and so the prover, where the registry gives one. What depends on
+a model (that the model's services answer the operations of the verifier, the prover and the
+relation, and that the goal's error has a value) is the model's coverage of a goal
+(`Demonstrandum.Statement.Registry`).
 -/
 
 namespace Demonstrandum
@@ -123,11 +126,11 @@ def verifier (deployments : Deployments) : Option Resolved := do
     (← scheme.hearer v) (← scheme.decision v)
 
 /-- **The generated prover**: the claim's speaking group under the sender that the registry
-reads the deployment into, given the hearer and the decision of the claim's stage. -/
+reads the deployment into, given the decision of the claim's stage. -/
 def prover (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
   deployments.prover scheme.deployment scheme.context stage.source.signature
-    (← scheme.hearer v) (← scheme.decision v) (← scheme.speaker v)
+    (← scheme.decision v) (← scheme.speaker v)
 
 /-- **The generated keys**: the program of the setup stage's roles together. Its naturals are
 the scheme's and then the addresses of the roles. -/
@@ -264,18 +267,25 @@ def relationShaped : Bool :=
       (scheme.relation.signature.result.eval scheme.naturals [] []).same .bool
   | _, _ => false
 
+/-- Whether a generated program is checked code at the vocabulary and cannot stop. -/
+def programAdmitted (code : Resolved) : Bool :=
+  code.checked v && code.stopFree
+
 /-- **Admission** of a checked scheme at a registry of deployments: one or two stages, each
 checked, erasing and taking no argument of an instance; the providers of the deployment chosen
 for exactly the declared kinds of oracle message; the
 widest block of its hearer within the capacity of the deployment's source of coins, and every
 coin type of it decoded by the registry's reader of the deployment; the claim's stage, the setup and
-the relation of their shapes; and a verifier generated and checked. -/
+the relation of their shapes; and a verifier generated, checked code that cannot stop, and so is
+the prover where the registry gives one. Where it gives none, a goal that runs the prover has no
+game, and a goal of soundness reads none. -/
 def admitted (deployments : Deployments) : Bool :=
   (scheme.stages.length == 1 || scheme.stages.length == 2) &&
     scheme.stages.all (stageAdmitted v) &&
     scheme.kindsProvided && scheme.coinsPermitted deployments &&
     scheme.claimShaped && scheme.setupShaped v && scheme.relationShaped v &&
-    (scheme.verifier v deployments).any (·.checked v)
+    (scheme.prover v deployments).all (programAdmitted v) &&
+    (scheme.verifier v deployments).any (programAdmitted v)
 
 /-- **Admission serves the kinds given a provider**: an admitted scheme has a verifier, which the
 registry gives only where its reader serves each kind that the deployment gives a provider. -/

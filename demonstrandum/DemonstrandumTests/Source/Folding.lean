@@ -616,7 +616,7 @@ its verifier runs the decision on the transcript. -/
 def servingReader (served : Key) : DeploymentReader where
   reads := fun deployment => deployment.coins == .transcript
   verifier := fun _ _ _ _ decision => some (Deployment.directVerifier decision)
-  prover := fun _ _ _ _ _ _ => none
+  prover := fun _ _ _ _ _ => none
   decodes := fun _ _ => true
   serves := fun _ kind => kind.key == served
 

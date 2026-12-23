@@ -61,7 +61,7 @@ example : stopping.map Resolved.stopFree = some false := by decide +kernel
 
 -- The prover gives no proof where the decision stops: it runs the decision to find what to
 -- open.
-example : (reader.prover deployment [] (stageAt 3) (hearerAt 3) stoppingDecision
+example : (reader.prover deployment [] (stageAt 3) stoppingDecision
     (speakerAt 3)).map (fun prover => proofOf library.interpretation (some prover) 2 [5, 9, 4]) =
     some none := by
   decide +kernel

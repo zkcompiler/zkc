@@ -33,8 +33,9 @@ them in sequence (`ReadsBack`); then the writer is injective (`ReadsBack.injecti
 
 The version of this form is written in one place: the encoding of an item that is stored or
 digested (`encode`), which puts the version first, and read by its `decode`, which checks it
-and that nothing is left. The canonical bytes of a datum hold no version, and neither do the
-pieces.
+and that nothing is left. What is hashed for each part of code in hand is such an encoding too,
+of a byte that says what the part is and then its canonical bytes (`Quod.Datum.partInput`). The
+canonical bytes of a datum hold no version, and neither do the pieces.
 
 A reader is for bytes of any origin and bounds its work by them: a length or a count above the
 bytes that are left is refused before anything is read, and a datum nested in itself is read

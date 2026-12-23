@@ -1,6 +1,6 @@
 module
 
-public import Quod.Bytes.Frame
+public import Quod.Bytes.Packed
 
 /-!
 # The digest
@@ -8,7 +8,13 @@ public import Quod.Bytes.Frame
 A definition is identified by the digest of its canonical bytes. The digest is SHA-256
 (FIPS 180-4), of the name of a domain and then the bytes: the domain says what the bytes are
 the canonical bytes of, so the bytes of one kind of thing are never digested as the bytes of
-another. It is computed by compiled code and never by the kernel.
+another. The parts of code in hand are digested with no domain (`Digest.ofBytes`), since they
+begin with the version and then say which part they are (`Quod.Codec.Digest`).
+
+`Sha256.hash` is run as compiled code, and it is the definition to read. The kernel computes the
+same function of packed bytes (`Sha256.packed` in `Quod.Bytes.Digest.Packed`, and
+`Sha256.packed_of` in `Quod.Bytes.Digest.Laws`), where a digest is one natural
+(`Digest.number`).
 
 The words of the state, of the schedule and of the constants are in vectors of a fixed size and
 every index is shown to be in range, so no access can fail.
@@ -131,6 +137,10 @@ theorem size_hash (message : ByteArray) : (hash message).size = 32 := by
     simp [List.range']
     omega
 
+/-- **Two different sequences of bytes with one SHA-256.** -/
+@[expose] def Collide (first second : List UInt8) : Prop :=
+  first ≠ second ∧ hash ⟨first.toArray⟩ = hash ⟨second.toArray⟩
+
 end Sha256
 
 /-! ## Digests -/
@@ -161,6 +171,11 @@ as the input of the hash. -/
 def of (domain : String) (canonical : List UInt8) : Digest :=
   ⟨Sha256.hash ⟨(Bytes.writeText domain ++ canonical).toArray⟩, Sha256.size_hash _⟩
 
+/-- The digest of bytes with no domain, their SHA-256 alone: for bytes that say themselves what
+they are the bytes of. -/
+def ofBytes (bytes : List UInt8) : Digest :=
+  ⟨Sha256.hash ⟨bytes.toArray⟩, Sha256.size_hash _⟩
+
 /-- The digest in hexadecimal, 64 digits in lower case. -/
 def hex (digest : Digest) : String :=
   Bytes.hex digest.bytes
@@ -168,6 +183,11 @@ def hex (digest : Digest) : String :=
 /-- The bytes of a digest: its 32 bytes, with no length. -/
 @[expose] def write (digest : Digest) : List UInt8 :=
   digest.bytes.data.toList
+
+/-- The digest as one natural, the first byte highest: the number that its hexadecimal digits
+write. -/
+@[expose] def number (digest : Digest) : Nat :=
+  Bytes.number digest.write
 
 /-- A digest: the next 32 bytes. -/
 def read : Bytes.Reader Digest :=

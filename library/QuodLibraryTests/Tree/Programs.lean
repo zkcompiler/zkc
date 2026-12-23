@@ -157,7 +157,7 @@ def pairVerifier (length : Nat) : Option Resolved :=
 
 /-- The prover that the reader gives at the stage of a length: the prover in hand. -/
 def pairProver (length : Nat) : Option Resolved :=
-  pairReader.prover deployment [] (pairStage length) (pairHearer length) (pairDecision length)
+  pairReader.prover deployment [] (pairStage length) (pairDecision length)
     (pairSpeaker length)
 
 -- The reader's prover is the prover in hand of the tree, and it and the verifier are checked
