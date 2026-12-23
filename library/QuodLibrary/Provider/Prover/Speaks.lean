@@ -48,6 +48,8 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 @[expose] public section
 
+export Demonstrandum (givenView)
+
 section Speaker
 
 variable {v : Vocabulary} (I : Interpretation v)
@@ -105,11 +107,6 @@ def namesSpeaking {Payload : OracleLabel → Type} (profile : Nat) (label : Orac
 /-- A path of the compiled interaction of a provider whose commitments are `D`. -/
 abbrev CompiledPath (D : Type) :=
   Path (Heard (List UInt8) OracleLabel fun _ => D) (CoinTypeOf v) (CoinOf I)
-
-/-- The view that a result of the speaking group gives: its first item. -/
-def givenView : Val I.carrier → Val I.carrier
-  | .tuple (first :: _) => first
-  | other => other
 
 end Speaker
 

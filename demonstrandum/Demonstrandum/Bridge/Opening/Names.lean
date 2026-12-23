@@ -12,7 +12,8 @@ value that the format at the profile reads, where it holds no handle, and a comm
 handle of its label (`heardChunk`); at the type of a handle of one label nothing else is read
 (`heardChunk_handle`). A hearer and a decision of code at chunks are an interaction at names: the
 hearer's values are read from chunks inside its hearing, and the decision reads the claim and the
-view (`namesOf`). Where the formats accept nothing but what they write, two chunks that read as
+view (`namesOf`); the view that a result of a speaking group gives is its first item
+(`givenView`). Where the formats accept nothing but what they write, two chunks that read as
 one value of a type are one chunk (`chunkReader_injective`).
 
 A decision with a handler (`decideWith`) is a map of the monad: a value stays a value
@@ -76,6 +77,11 @@ noncomputable def namesOf (profile : Nat) (hearer decision : Resolved) (naturals
     (meaning I hearer naturals [encode I.carrier claim stated])
   decision stated view :=
     decidingOf I (meaning I decision naturals [encode I.carrier claim stated, view])
+
+/-- The view that a result of the speaking group gives: its first item. -/
+def givenView : Val I.carrier → Val I.carrier
+  | .tuple (first :: _) => first
+  | other => other
 
 end Values
 
