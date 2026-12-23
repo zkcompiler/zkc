@@ -186,6 +186,29 @@ theorem Vocabulary.isData_of_check {vocabulary : Vocabulary} (checked : vocabula
     (by simp [Vocabulary.formRules])
   exact List.all_eq_true.mp rule kind (List.mem_of_find?_eq_some found)
 
+/-- A declared operation of a part that a checked vocabulary holds is the one in scope of the
+vocabulary for its key: the vocabulary lists it under its key, and no core declaration has that
+key. -/
+theorem Vocabulary.operationInScope?_of_check {vocabulary part : Vocabulary}
+    (checked : vocabulary.check = .ok ()) (held : vocabulary.holds part = true) {key : Key}
+    {declaration : OperationDecl} (member : declaration ∈ part.operations)
+    (declared : declaration.key = .declared key) :
+    vocabulary.operationInScope? declaration.key = some declaration := by
+  have own : vocabulary.operations.find? (·.key = declaration.key) = some declaration := by
+    simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+    exact held.1.2 declaration member
+  have listed : declaration ∈ vocabulary.operations := List.mem_of_find?_eq_some own
+  have core : (Core.vocabulary.operation? declaration.key).isNone = true :=
+    holds_of_firstRefused _ checked
+      ((Core.vocabulary.operation? declaration.key).isNone,
+        .core (declaration.key.listed?.getD ⟨0⟩))
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _
+        (List.mem_append_right _ (List.mem_map.mpr ⟨declaration, listed, rfl⟩)))))
+  unfold Vocabulary.operationInScope?
+  rw [Option.isNone_iff_eq_none.mp core, Option.none_or, declared]
+  rw [declared] at own
+  exact own
+
 end
 
 end Quod.Datum
