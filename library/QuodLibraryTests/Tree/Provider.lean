@@ -489,7 +489,7 @@ theorem receipt_owes (sizes : List Nat) (values : List (Val interpretation.carri
     (installed : packageMeaning interpretation receiptInHand sizes values = .ok handler) :
     Provenance.Owes permitted (fun state => countsWithin state.1) handler := by
   simp only [receiptInHand, packageMeaning, Nat.zero_le, ↓reduceIte] at installed
-  obtain ⟨-, counted, valued⟩ := (evalPackage_run installed).1
+  obtain ⟨-, counted, valued⟩ := evalPackage_run installed
   simp only [List.length_drop] at counted
   obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero counted
   obtain rfl : values = [] := List.eq_nil_of_length_eq_zero valued

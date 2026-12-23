@@ -5,7 +5,7 @@ import Demonstrandum.Semantics.Checked.EffectBound
 import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.PackageStep
 import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Kinds
 import QuodTests.Datum.Check.Provider
 
 /-!
@@ -28,22 +28,7 @@ declared operations only, and every program of a checked description.
 namespace DemonstrandumTests.Semantics.Checked.Provider
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Check.Provider
-
-/-- No primitive type. -/
-def carrier : Carriers := fun _ => Unit
-
-/-- The read of the kind gives the payload; the next count is one more. -/
-def counting : Interpretation vocabulary where
-  checked := by decide +kernel
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  equal := fun _ => (inferInstance : DecidableEq Unit)
-  functions :=
-    ((.total fun _ ((payload : Bool), _, ()) => payload : FunctionMeaning carrier flagRead),
-     (.total fun _ ((count : Nat), ()) => count + 1 : FunctionMeaning carrier countNext), ())
+open DemonstrandumTests.Kinds QuodTests.Datum.Check.Provider
 
 /-- The value of the handle of the kind that a natural names. -/
 def named (name : Nat) : Val carrier := .handle flag.key [] [] name
@@ -85,7 +70,7 @@ theorem counter_owes (low : Nat) (sizes : List Nat) (values : List (Val carrier)
     (installed : packageMeaning counting counterInHand sizes values = .ok handler) :
     Provenance.Owes (permitted low) (fun state => countsFrom low state.1) handler := by
   simp only [counterInHand, packageMeaning, Nat.zero_le, ↓reduceIte] at installed
-  obtain ⟨-, counted, valued⟩ := (evalPackage_run installed).1
+  obtain ⟨-, counted, valued⟩ := evalPackage_run installed
   simp only [List.length_drop] at counted
   obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero counted
   obtain rfl : values = [] := List.eq_nil_of_length_eq_zero valued

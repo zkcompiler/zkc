@@ -325,7 +325,7 @@ theorem evalPackage_restrict {code : Package} {left right : Environment I}
       code.reached left right) :
     evalPackage I right code.restrict = evalPackage I left code := by
   funext naturals values
-  simp only [evalPackage]
+  simp only [evalPackage, packageTableStep]
   have header : (vocabulary.holds code.restrict.vocabulary &&
       naturals.length == code.restrict.naturals &&
       values.length == code.restrict.parameters.length) =

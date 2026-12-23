@@ -147,7 +147,7 @@ theorem send_step (install : LineInstallation I width capacity) {profile : Nat}
       (⟨Core.send, [], [type], admitted, (value, PUnit.unit)⟩ : Operation I).reply
       (Val.tuple []) with
   | none =>
-    exact (map_exit I _ _).trans (map_exit I _ _).symm
+    exact (map_exit _ _).trans (map_exit _ _).symm
   | some reply =>
     have written : senderState I width capacity root input
         ⟨said ++ [writeValue I.formats profile type value], none⟩ =
@@ -209,7 +209,7 @@ theorem getCoin_step (install : LineInstallation I width capacity) {profile : Na
   · rename_i drawn
     have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
     simp only [drawn', exit_bind]
-    exact map_exit I _ _
+    exact map_exit _ _
   · rename_i value drawn
     have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
       drawn

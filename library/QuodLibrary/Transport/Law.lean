@@ -217,12 +217,6 @@ private theorem apply_formatRead_bytes (profile : Nat) (naturals : List Nat)
   | some found => rfl
 
 variable (I) in
-/-- An exit mapped is the exit. -/
-theorem map_exit {α β : Type} (f : α → β) (which : Ending) :
-    f <$> (exit which : Process I α) = exit which := by
-  rw [map_eq_bind_pure_comp, exit_bind]
-
-variable (I) in
 /-- The core write at `bytes` is the frame of a chunk. -/
 theorem apply_formatWrite_bytes (profile : Nat) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (indices : List Nat) (chunk : ByteArray) :
@@ -307,7 +301,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
   | none =>
     simp only [branchMeaning, evalArm_zero, evalArm_succ, ending, evalBody_mk,
       evalStatements_cons, evalStatement_exit, exit_bind, pure_bind]
-    exact map_exit I _ _
+    exact map_exit _ _
   | some read =>
     obtain ⟨chunk, after⟩ := read
     simp only [branchMeaning, evalArm_zero, evalArm_succ, evalBody_mk, evalStatements_cons,
@@ -323,7 +317,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
         read
       simp only [read', chunkReader, readReply, evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
-      exact map_exit I _ _
+      exact map_exit _ _
     | some found =>
       obtain ⟨value, left⟩ := found
       have read' : readValue I.formats profile
@@ -350,7 +344,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
         rfl
       | cons byte bytes =>
         simp [ending, evalBody_mk, evalStatements_cons, evalStatement_exit]
-        exact map_exit I _ _
+        exact map_exit _ _
 
 /-- The package's hash at the bytes of a line is the reader's: the installation admits it,
 and its one value reads as the bytes. -/
@@ -588,7 +582,7 @@ theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
   · rename_i drawn
     have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
     simp only [drawn', exit_bind]
-    exact map_exit I _ _
+    exact map_exit _ _
   · rename_i value drawn
     have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
       drawn

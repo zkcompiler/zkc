@@ -6,7 +6,7 @@ import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Signature
 import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Kinds
 import QuodTests.Datum.Check.Holding
 
 /-!
@@ -29,22 +29,7 @@ answers by the step of its state, from any table, which it leaves as it was.
 namespace DemonstrandumTests.Semantics.Checked.Holding
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Check.Provider QuodTests.Datum.Check.Holding
-
-/-- No primitive type. -/
-def carrier : Carriers := fun _ => Unit
-
-/-- The next count is one more. -/
-def counting : Interpretation vocabulary where
-  checked := by decide +kernel
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  equal := fun _ => (inferInstance : DecidableEq Unit)
-  functions :=
-    ((.total fun _ ((payload : Bool), _, ()) => payload : FunctionMeaning carrier flagRead),
-     (.total fun _ ((count : Nat), ()) => count + 1 : FunctionMeaning carrier countNext), ())
+open DemonstrandumTests.Kinds QuodTests.Datum.Check.Provider QuodTests.Datum.Check.Holding
 
 /-- The meaning of code whose packages have no package and no slot of their own. -/
 def run (code : Def) (packages : List Package) (values : List (Val carrier)) :
@@ -171,28 +156,6 @@ example : asksBoth.check = .ok () := by decide +kernel
 example : [0, 3].map (fun count => run asksBoth [mixed] [.nat count]) =
     [pure (.tuple [.tuple [.bool false, .bool true], .nat 0]),
       pure (.tuple [.tuple [.bool false, .bool true], .nat 3])] := by kernel_rfl
-
-/-- The type of a row of Booleans, of the length that is the parameter at a position. -/
-def rowType (position : Nat) : Ty := .sequence .bool (.parameter position)
-
-/-- A kind with a natural of its own, whose payload is a row of that length. -/
-def row : KindDecl :=
-  ⟨key% "row", ⟨1, []⟩, rowType 0, .tuple [], rowType 0, key% "row.read", ⟨[.parameter 0], []⟩⟩
-
-def rowRead : FunctionDecl :=
-  ⟨key% "row.read", ⟨1, []⟩, [rowType 0, .tuple []], rowType 0, false, false⟩
-
-def rows : Vocabulary := ⟨[], [rowRead], [], [row]⟩
-
-/-- A row is read as it is. -/
-def reading : Interpretation rows where
-  checked := by decide +kernel
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  equal := fun _ => (inferInstance : DecidableEq Unit)
-  functions := ((.total fun _ (payload, _, ()) => payload : FunctionMeaning carrier rowRead), ())
 
 /-- A package with a natural, the bound of its state, that holds a row for each handle. The type
 held is over the package's natural and then the kind's, so the row is as long as the parameter at a

@@ -600,10 +600,10 @@ theorem evalPackage_neverStops (I : Interpretation vocabulary) {environment : En
   refine ⟨?_, fun handler installed operation state => ?_⟩
   · unfold evalPackage
     split <;> exact nofun
-  · obtain ⟨⟨held, -⟩, runs⟩ := evalPackage_run installed
-    rw [runs]
-    refine tableStep_cases (fun _ => neverStops_map _ (neverStops_perform operation))
-      (fun _ noStop => neverStops_exit noStop) fun body scope read found noStop => ?_
+  · have held := evalPackage_holds installed
+    rw [evalPackage_tableStep installed]
+    refine packageTableStep_cases (fun _ => neverStops_map _ (neverStops_perform operation))
+      (neverStops_exit nofun) fun body scope read found noStop => ?_
     have member : body ∈ package.operations.map (·.2) := by
       unfold Package.body? at found
       obtain ⟨entry, at_, rfl⟩ := Option.map_eq_some_iff.mp found

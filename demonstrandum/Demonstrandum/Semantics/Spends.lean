@@ -571,11 +571,11 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
     rw [packageMeaning_mk] at installed
     split at installed
     · intro operation state
-      rw [(evalPackage_run installed).2]
+      rw [evalPackage_tableStep installed]
       dsimp only
       rw [packageCostIn_mk]
-      refine tableStep_cases (motive := fun process => Within I performing process _)
-        (fun absent => ?_) (fun which _ => within_exit performing _ _)
+      refine packageTableStep_cases (motive := fun process => Within I performing process _)
+        (fun absent => ?_) (within_exit performing _ _)
         fun body scope read found _ => ?_
       · simp only [absent]
         exact within_map _ (within_perform performing operation)

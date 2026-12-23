@@ -179,7 +179,6 @@ theorem installed
     (check : package.check statement = .ok ()) :
     Regulates bs package.signature (evalPackage I env package) := by
   intro ns vs h ready a
-  have runs := (evalPackage_run ready).2 a
   by_cases prov : a.declaration.key ∈ package.operations.map (·.1)
   · obtain ⟨b, found, mem⟩ := body?_of_provides prov
     obtain ⟨d, _, body⟩ := checkBody_of_checkOperation (checkOperation_of_check check _ mem)
@@ -187,15 +186,15 @@ theorem installed
     have ok' : Supports bs (package.place d statement) localEnv := ⟨ok.slots, ok.packages⟩
     left
     intro s
-    rw [runs]
-    refine tableStep_cases (motive := Only (package.signature.uses.at bs).keys)
-      (fun absent => nomatch found.symm.trans absent) (fun _ _ => .exit)
+    rw [evalPackage_tableStep ready]
+    refine packageTableStep_cases (motive := Only (package.signature.uses.at bs).keys)
+      (fun absent => nomatch found.symm.trans absent) .exit
       fun other scope _ here _ => ?_
     cases Option.some.inj (found.symm.trans here)
     exact (checkedBody ok' _ body).bind fun _ => .orEnd
   · right
     refine ⟨prov, fun s => ?_⟩
-    rw [runs, body?_of_not_provides prov, tableStep_absent]
+    rw [evalPackage_tableStep ready, packageTableStep_absent (body?_of_not_provides prov)]
 
 /-- The signature bounds the actual operations, even at malformed arguments. -/
 def BoundMeaning (I : Interpretation v) (r : Resolved) :=

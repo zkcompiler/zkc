@@ -68,6 +68,29 @@ def HeldTable.at? {vocabulary : Vocabulary} {I : Interpretation vocabulary} (tab
   | some (found, value) => if found = label then some value else none
   | none => none
 
+/-- What is held at a name for a label is the value of the table's entry there, where that entry is
+of the label. -/
+theorem HeldTable.at?_eq_some {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    {table : HeldTable I} {label : OracleLabel} {name : Nat} {value : Val I.carrier} :
+    table.at? label name = some value ↔ table[name]? = some (label, value) := by
+  unfold HeldTable.at?
+  split
+  · rename_i found held here
+    rw [here]
+    by_cases same : found = label <;> simp [same]
+  · rename_i here
+    simp [here]
+
+/-- What is held at a name in a table that is written item by item: the value written of the item
+there, where its label is the one asked. -/
+theorem HeldTable.at?_map {vocabulary : Vocabulary} {I : Interpretation vocabulary} {α : Type}
+    (entry : α → OracleLabel × Val I.carrier) (items : List α) (label : OracleLabel) (name : Nat) :
+    HeldTable.at? (items.map entry) label name = (items[name]?).bind fun item =>
+      if (entry item).1 = label then some (entry item).2 else none := by
+  unfold HeldTable.at?
+  rw [List.getElem?_map]
+  cases items[name]? <;> rfl
+
 /-- What the interpreter keeps of a package while a body runs under it: the package's state, a
 value of code, and the table of what the package holds. -/
 abbrev PackageState {vocabulary : Vocabulary} (I : Interpretation vocabulary) :=
@@ -470,21 +493,29 @@ def operationBody {vocabulary : Vocabulary} (I : Interpretation vocabulary)
       families := environment.families ++ operation.statics.families }
     (naturals ++ operation.naturals) body [] (values ++ scope).reverse
 
-/-- The meaning of a package: a handler with the package's state and its table. An operation that
-the package provides is answered by the body of that operation (`operationBody`), whose result is
-read as `tableStep` says; a reply that does not read at the operation's reply type is a fault.
-Every other operation is passed on. There is no handler, and a fault, where the vocabulary
-of the interpretation does not hold the package's, or the naturals or the values are not as
-many as the package declares. -/
+/-- **The step of a package of code at an operation, from a state and a table**, whatever the
+package holds: `tableStep` at the kinds that the package holds, at its body for the operation and at
+the meaning of that body at the package's naturals and values. -/
+def packageTableStep {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+    (environment : Environment I) (package : Package) (naturals : List Nat)
+    (values : List (Val I.carrier)) (operation : Operation I) (state : PackageState I) :
+    Process I (El I.carrier operation.reply × PackageState I) :=
+  tableStep I (fun kind => (package.held? kind).isSome) (package.body? operation.declaration.key)
+    (operationBody I environment naturals values operation) operation state
+
+/-- The meaning of a package: the handler with the package's state and its table that answers each
+operation by the package's step (`packageTableStep`). An operation that the package provides is
+answered by the body of that operation, whose result is read as `tableStep` says; a reply that does
+not read at the operation's reply type is a fault. Every other operation is passed on. There is no
+handler, and a fault, where the vocabulary of the interpretation does not hold the package's, or the
+naturals or the values are not as many as the package declares. -/
 def evalPackage {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (environment : Environment I) (package : Package) : PackageMeaning I :=
   fun naturals values =>
     if vocabulary.holds package.vocabulary && naturals.length == package.naturals &&
         values.length == package.parameters.length then
       .ok ⟨fun operation => StateT.mk fun state =>
-        tableStep I (fun kind => (package.held? kind).isSome)
-          (package.body? operation.declaration.key)
-          (operationBody I environment naturals values operation) operation state⟩
+        packageTableStep I environment package naturals values operation state⟩
     else .error .fault
 
 mutual

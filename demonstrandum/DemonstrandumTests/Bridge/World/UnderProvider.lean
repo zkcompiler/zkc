@@ -3,7 +3,7 @@ module
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.World.Total
 import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Kinds
 import QuodTests.Datum.Check.Provider
 
 /-!
@@ -26,22 +26,7 @@ table rightly, and from the empty table its run ends with a fault.
 namespace DemonstrandumTests.Bridge.World.UnderProvider
 
 open Demonstrandum Quod.Datum OracleComp
-open QuodTests.Datum.Check.Provider
-
-/-- No primitive type. -/
-def carrier : Carriers := fun _ => Unit
-
-/-- The read of the kind gives the payload; the next count is one more. -/
-def counting : Interpretation vocabulary where
-  checked := by decide +kernel
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  equal := fun _ => (inferInstance : DecidableEq Unit)
-  functions :=
-    ((.total fun _ ((payload : Bool), _, ()) => payload : FunctionMeaning carrier flagRead),
-     (.total fun _ ((count : Nat), ()) => count + 1 : FunctionMeaning carrier countNext), ())
+open DemonstrandumTests.Kinds QuodTests.Datum.Check.Provider
 
 /-- The stage under the provider, from the count 0 and the table that holds false at 0 and true
 at 1: the two handles that it received, the answer at the second, and the provider's last

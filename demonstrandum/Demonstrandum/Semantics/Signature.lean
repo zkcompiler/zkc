@@ -126,6 +126,11 @@ value of the empty type reaches it. -/
   simp only [exit, bind_assoc]
   exact congrArg _ (funext fun impossible => nomatch impossible)
 
+/-- An exit mapped is the exit. -/
+theorem map_exit {I : Interpretation vocabulary} {α β : Type} (change : α → β) (which : Ending) :
+    change <$> (exit which : Process I α) = exit which := by
+  rw [map_eq_bind_pure_comp, exit_bind]
+
 /-- An exit gives no value. -/
 theorem support_exit {I : Interpretation vocabulary} (which : Ending) {α : Type} :
     support (exit which : Process I α) = ∅ := by

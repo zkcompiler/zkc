@@ -333,36 +333,6 @@ def goodTable (package : Package) (naturals : List Nat)
 theorem goodTable_nil (package : Package) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) : goodTable I package naturals families [] := nofun
 
-/-- A value taken from a good table at a label reads at the type held there. -/
-private theorem reads_of_at? {package : Package} {naturals : List Nat}
-    {families : List (List Nat → GroundTy)} {table : HeldTable I}
-    (good : goodTable I package naturals families table) {label : OracleLabel} {name : Nat}
-    {value : Val I.carrier} (found : table.at? label name = some value) :
-    Reads I (heldType package naturals families label) value := by
-  unfold HeldTable.at? at found
-  split at found
-  · rename_i other here at_
-    split at found
-    · rename_i same
-      cases found
-      exact same ▸ good _ (List.mem_of_getElem? at_)
-    · cases found
-  · cases found
-
-/-- A value taken from a table is a value of an entry of it. -/
-private theorem mem_of_at? {table : HeldTable I} {label : OracleLabel} {name : Nat}
-    {value : Val I.carrier} (found : table.at? label name = some value) :
-        (label, value) ∈ table := by
-  unfold HeldTable.at? at found
-  split at found
-  · rename_i other here at_
-    split at found
-    · rename_i same
-      cases found
-      exact same ▸ List.mem_of_getElem? at_
-    · cases found
-  · cases found
-
 /-- **The step of a checked package at an operation that it provides**, by a rule of processes and
 for two predicates of permitted names, `P` at the package and `W` at the code under it: from a state
 that reads at the package's state and a good table, both of permitted names at the package, the step
@@ -466,7 +436,9 @@ theorem evalPackage_step (rule : ProcessRule I)
           Reads I ((package.shape operation.declaration).second.eval
             (sizes ++ operation.naturals)
             (environment.families ++ operation.statics.families) []) second ∧ Known P second)
-        (operationBody I environment sizes values operation code (start :: scope)) := by
+        (evalBody I { environment with
+            families := environment.families ++ operation.statics.families }
+          (sizes ++ operation.naturals) code [] (values ++ start :: scope).reverse) := by
     intro start scope startReads startKnown scopeReads scopeKnown
     have contextReads : ReadsAll I
         (groundAll (sizes ++ operation.naturals)
@@ -482,7 +454,6 @@ theorem evalPackage_step (rule : ProcessRule I)
           own type (List.mem_cons_of_mem _ member))]
       · rw [readsAll_cons, own _ List.mem_cons_self]
         exact ⟨startReads, scopeReads⟩
-    unfold operationBody
     rw [← bind_pure (evalBody I _ _ code _ _)]
     refine rule.bind (body code _ _ _ entry bodyChecked contextReads
       (known.both (show Knows P (start :: scope) from ⟨startKnown, scopeKnown⟩)).mirror) ?_
@@ -524,13 +495,12 @@ theorem evalPackage_step (rule : ProcessRule I)
     have law := readsAll_encodeAll I _ operation.arguments
     generalize encodeAll I.carrier _ operation.arguments = arguments at law ⊢
     rwa [Ty.evalAll_eq_map] at law
-  rw [(evalPackage_run installed).2, found]
+  rw [evalPackage_tableStep installed]
   by_cases unheld : ∀ kind, operation.declaration.key.kind? = some kind →
       package.held? kind = none
-  · rw [tableStep_unheld fun kind here => by rw [unheld kind here]; rfl]
+  · rw [packageTableStep_unheld unheld, packageStep_body found, map_bind]
     rw [Package.shape_unheld unheld] at ran
     simp only [readAll, read] at ran
-    simp only [stateStep, map_bind]
     refine rule.bind (ran _ _ stateReads stateKnown argumentsRead (given unheld)) ?_
     rintro _ ⟨next, reply, rfl, nextReads, nextKnown, replyReads, replyKnown⟩
     rw [Functor.map_map]
@@ -547,9 +517,6 @@ theorem evalPackage_step (rule : ProcessRule I)
         type.eval (sizes ++ operation.naturals)
           (environment.families ++ operation.statics.families) [] := by
       simp only [heldType, here]
-    rw [tableStep_held key (by rw [here]; rfl)]
-    unfold heldStep
-    dsimp only
     by_cases query : action = .query
     · subst query
       obtain ⟨-, name, index, encoded⟩ := operation.query_shape key
@@ -560,12 +527,13 @@ theorem evalPackage_step (rule : ProcessRule I)
           operation.statics.ground) [encode I.carrier _ index] := by
         rw [isQuery] at argumentsRead ⊢
         exact ((readsAll_cons I).mp argumentsRead).2
-      simp only [encoded]
+      rw [packageTableStep_query key here found encoded]
       split
       · exact stops _ _ _ nofun
       · rename_i value at_
-        have valueReads := reads_of_at? I tableGood at_
-        have valueKnown := tableKnown _ (mem_of_at? I at_)
+        have member := List.mem_of_getElem? (HeldTable.at?_eq_some.mp at_)
+        have valueReads := tableGood _ member
+        have valueKnown := tableKnown _ member
         rw [atLabel] at valueReads
         refine rule.bind (ran _ [value, encode I.carrier _ index] stateReads stateKnown ?_
           ⟨valueKnown, Operation.index_known P operation key index, trivial⟩) ?_
@@ -580,30 +548,24 @@ theorem evalPackage_step (rule : ProcessRule I)
             ⟨⟨nextReads, nextKnown⟩, tableGood, tableKnown⟩
     · rw [Package.shape_maker key query here] at ran
       simp only [readAll] at ran
-      have maker : operation.reply = .handle kind operation.naturals operation.types := by
-        cases action with
-        | query => exact absurd rfl query
-        | send => exact (operation.send_shape key).1
-        | receive => exact operation.receive_shape key
-      split
-      · exact absurd rfl query
-      · refine rule.bind (ran _ _ stateReads stateKnown argumentsRead
-          (Operation.maker_known P operation key query)) ?_
-        rintro _ ⟨next, value, rfl, nextReads, nextKnown, valueReads, valueKnown⟩
-        refine replied _ (next, state.2 ++ [(operation.label kind, value)]) ?_
-          (made kind ofKind (by rw [here]; rfl) _ _ rfl) ⟨⟨nextReads, nextKnown⟩, ?_, ?_⟩
-        · exact (congrArg (Reads I · _) maker).mpr ((reads_handle I).mpr ⟨_, rfl⟩)
-        · intro entry member
-          rcases List.mem_append.mp member with before | last
-          · exact tableGood entry before
-          · cases List.mem_singleton.mp last
-            rw [atLabel]
-            exact valueReads
-        · intro entry member
-          rcases List.mem_append.mp member with before | last
-          · exact tableKnown entry before
-          · cases List.mem_singleton.mp last
-            exact valueKnown
+      rw [packageTableStep_maker key query here found]
+      refine rule.bind (ran _ _ stateReads stateKnown argumentsRead
+        (Operation.maker_known P operation key query)) ?_
+      rintro _ ⟨next, value, rfl, nextReads, nextKnown, valueReads, valueKnown⟩
+      refine rule.pure ⟨?_, ⟨nextReads, nextKnown⟩, ?_, ?_⟩
+      · rw [operation.encode_made]
+        exact made kind ofKind (by rw [here]; rfl) _ _ rfl
+      · intro entry member
+        rcases List.mem_append.mp member with before | last
+        · exact tableGood entry before
+        · cases List.mem_singleton.mp last
+          rw [atLabel]
+          exact valueReads
+      · intro entry member
+        rcases List.mem_append.mp member with before | last
+        · exact tableKnown entry before
+        · cases List.mem_singleton.mp last
+          exact valueKnown
 
 /-- A checked package, in an environment that fits its place at every naturals, is safe at
 its own signature, whatever it holds. -/
@@ -642,7 +604,8 @@ theorem evalPackage_safe (package : Package) (statement : Bool)
         state goodState.1 (known_all (fun _ _ => trivial) _) goodState.2
         fun _ _ => known_all (fun _ _ => trivial) _) (fun _ allowed => allowed) ?_
       exact fun _ kept => ⟨kept.2.1.1, kept.2.2.1⟩
-    · rw [(evalPackage_run installed).2, body?_of_not_provides member, tableStep_absent]
+    · rw [evalPackage_tableStep installed,
+        packageTableStep_absent (body?_of_not_provides member)]
 
 end
 

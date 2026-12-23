@@ -1,18 +1,19 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
+public import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
 
 /-!
 # One operation under a package
 
-The handler of an installed package answers an operation by one step from its state and its table
-(`evalPackage_run`). This module says what that step is, in the readings that the laws of a
+The handler of an installed package answers an operation by one step from its state and its table,
+which is one function of the package's bodies, whatever the package holds (`packageTableStep`,
+`evalPackage_tableStep`). This module says what that step is, in the readings that the laws of a
 package use.
 
-**The step from a state and a table** (`packageTableStep`) is one function of the package's bodies,
-whatever the package holds, and an installed package's handler is this function at every operation
-(`evalPackage_tableStep`). What it does is said in four cases:
+**The four cases.** What the step does at an operation is one of these, and at every operation one
+of them applies:
 
 - the package has no body for the operation: the operation is performed, and the state and the
   table stay (`packageTableStep_absent`);
@@ -27,16 +28,21 @@ whatever the package holds, and an installed package's handler is this function 
 - the operation is a declared one, or of a kind that the package does not hold: the step is of the
   state alone and the table stays (`packageTableStep_unheld`).
 
-A step of the state alone is named (`packageStep`): it is the step of an operation whose kind the
-package does not hold. There the package answers as this step does and the table stays as it was
-(`evalPackage_unheld`), so a package that holds nothing takes this step at every operation, from
+The run of a body is written in each case as the interpreter's meaning of that body (`evalBody`), at
+the package's naturals and then the operation's, the package's families and then the operation's
+types, and the package's values and then the ones named above, the latest first. So a law of a body
+is used in the same form at every case. `HeldTable.at?_eq_some` says what a table has at a name, and
+`HeldTable.at?_map` says it of a table that is written item by item.
+
+**The step of the state alone** is named (`packageStep`): it is the step of an operation whose kind
+the package does not hold. A package that holds nothing takes this step at every operation, from
 every table (`packageTableStep_none`, `evalPackage_none`).
 
-At any operation of any package, the step is one of three: the operation performed with nothing
-changed, a rejection or a fault, or the run of the operation's body once, whose value is read as a
-reply and what the package keeps next, or as an end that is no stop (`tableStep_cases`). A law of
-a process that does not speak of the state follows from its three cases there, with no word of the
-table.
+**The three forms.** At any operation of any package, the step is one of three: the operation
+performed with nothing changed, a rejection, or the run of the operation's body once, whose value is
+read as a reply and what the package keeps next, or as an end that is no stop
+(`packageTableStep_cases`). A law of a process that does not speak of the state follows from its
+three forms there, with no word of the table.
 -/
 
 namespace Demonstrandum
@@ -56,15 +62,6 @@ def packageStep (environment : Environment I) (package : Package) (naturals : Li
     (values : List (Val I.carrier)) (operation : Operation I) (state : Val I.carrier) :
     Process I (El I.carrier operation.reply × Val I.carrier) :=
   stateStep I (package.body? operation.declaration.key)
-    (operationBody I environment naturals values operation) operation state
-
-/-- **The step of a package of code at an operation, from a state and a table**, whatever the
-package holds: `tableStep` at the kinds that the package holds, at its body for the operation and at
-the meaning of that body at the package's naturals and values. -/
-def packageTableStep (environment : Environment I) (package : Package) (naturals : List Nat)
-    (values : List (Val I.carrier)) (operation : Operation I) (state : PackageState I) :
-    Process I (El I.carrier operation.reply × PackageState I) :=
-  tableStep I (fun kind => (package.held? kind).isSome) (package.body? operation.declaration.key)
     (operationBody I environment naturals values operation) operation state
 
 end
@@ -98,25 +95,19 @@ theorem packageStep_body {environment : Environment I} {package : Package}
 
 /-! ## An installed package -/
 
-/-- Where a package is installed, the interpretation's vocabulary holds the package's, the
-naturals and the values are as many as it declares, and its handler answers each operation by its
-step from the state and the table. -/
+/-- Where a package is installed, the interpretation's vocabulary holds the package's, and the
+naturals and the values are as many as it declares. -/
 theorem evalPackage_run {environment : Environment I} {package : Package}
     {naturals : List Nat} {values : List (Val I.carrier)}
     {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
     (installed : evalPackage I environment package naturals values = .ok handler) :
-    (v.holds package.vocabulary = true ∧ naturals.length = package.naturals ∧
-      values.length = package.parameters.length) ∧
-    ∀ operation state, (handler operation).run state =
-      tableStep I (fun kind => (package.held? kind).isSome)
-        (package.body? operation.declaration.key)
-        (operationBody I environment naturals values operation) operation state := by
+    v.holds package.vocabulary = true ∧ naturals.length = package.naturals ∧
+      values.length = package.parameters.length := by
   unfold evalPackage at installed
   split at installed
   · rename_i held
     simp only [Bool.and_eq_true, beq_iff_eq] at held
-    cases installed
-    exact ⟨⟨held.1.1, held.1.2, held.2⟩, fun _ _ => rfl⟩
+    exact ⟨held.1.1, held.1.2, held.2⟩
   · cases installed
 
 /-- **The handler of an installed package is the step of the package from the state and the
@@ -127,8 +118,12 @@ theorem evalPackage_tableStep {environment : Environment I} {package : Package}
     (installed : evalPackage I environment package naturals values = .ok handler)
     (operation : Operation I) (state : PackageState I) :
     (handler operation).run state =
-      packageTableStep I environment package naturals values operation state :=
-  (evalPackage_run installed).2 operation state
+      packageTableStep I environment package naturals values operation state := by
+  unfold evalPackage at installed
+  split at installed
+  · cases installed
+    rfl
+  · cases installed
 
 /-- A package is installed where the interpretation's vocabulary holds its vocabulary and the
 naturals and the values are as many as it declares. -/
@@ -147,46 +142,7 @@ theorem evalPackage_holds {environment : Environment I} {package : Package}
     {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
     (installed : evalPackage I environment package naturals values = .ok handler) :
     v.holds package.vocabulary = true :=
-  (evalPackage_run installed).1.1
-
-/-! ## A kind that is not held -/
-
-/-- At an operation of a kind that is not held, and at a declared operation, the step is the step
-of the state, and the table stays as it was. -/
-theorem tableStep_unheld {holds : Key → Bool} {body? : Option Body}
-    {run : Body → List (Val I.carrier) → Process I (Val I.carrier)} {operation : Operation I}
-    (unheld : ∀ kind, operation.declaration.key.kind? = some kind → holds kind = false)
-    (state : PackageState I) :
-    tableStep I holds body? run operation state =
-      (fun result => (result.1, (result.2, state.2))) <$>
-        stateStep I body? run operation state.1 := by
-  unfold tableStep
-  dsimp only
-  split
-  · rfl
-  · split
-    · rfl
-    · rename_i kind action key
-      rw [unheld kind (by rw [key]; rfl)]
-      rfl
-
-/-- At an operation of a kind that is held, with a body, the step is the one that reads or
-extends the table. -/
-theorem tableStep_held {holds : Key → Bool} {body : Body}
-    {run : Body → List (Val I.carrier) → Process I (Val I.carrier)} {operation : Operation I}
-    {kind : Key} {action : KindOperation} (key : operation.declaration.key = .ofKind kind action)
-    (held : holds kind = true) (state : PackageState I) :
-    tableStep I holds (some body) run operation state =
-      heldStep I (run body) kind action operation state := by
-  unfold tableStep
-  simp only [key, held, ↓reduceIte]
-
-/-- At an operation with no body the step is the operation performed, whatever is held. -/
-theorem tableStep_absent {holds : Key → Bool}
-    {run : Body → List (Val I.carrier) → Process I (Val I.carrier)} {operation : Operation I}
-    (state : PackageState I) :
-    tableStep I holds none run operation state = (·, state) <$> perform operation := by
-  simp only [tableStep, stateStep, Functor.map_map]
+  (evalPackage_run installed).1
 
 /-- The step reads a body by its run alone: with each body changed and run as the first one was,
 the step is the same. -/
@@ -197,11 +153,11 @@ theorem tableStep_map {holds : Key → Bool} {body? : Option Body} (change : Bod
     tableStep I holds (body?.map change) changed operation state =
       tableStep I holds body? run operation state := by
   cases body? with
-  | none => rw [Option.map_none, tableStep_absent, tableStep_absent]
+  | none => rfl
   | some body =>
     simp only [Option.map_some, tableStep, stateStep, heldStep, same body rfl]
 
-/-! ## The cases of the step of a package -/
+/-! ## The four cases of the step -/
 
 section Cases
 
@@ -214,7 +170,7 @@ theorem packageTableStep_absent (absent : package.body? operation.declaration.ke
     (state : PackageState I) :
     packageTableStep I environment package naturals values operation state =
       (·, state) <$> perform operation := by
-  rw [packageTableStep, absent, tableStep_absent]
+  simp only [packageTableStep, tableStep, absent, stateStep, Functor.map_map]
 
 /-- At a declared operation and at an operation of a kind that the package does not hold, the step
 is the step of the state alone, and the table stays as it was. -/
@@ -223,8 +179,16 @@ theorem packageTableStep_unheld
     (state : PackageState I) :
     packageTableStep I environment package naturals values operation state =
       (fun result => (result.1, (result.2, state.2))) <$>
-        packageStep I environment package naturals values operation state.1 :=
-  tableStep_unheld (fun kind here => by rw [unheld kind here]; rfl) state
+        packageStep I environment package naturals values operation state.1 := by
+  unfold packageTableStep tableStep
+  dsimp only
+  split
+  · rfl
+  · split
+    · rfl
+    · rename_i kind action key
+      simp only [unheld kind (by rw [key]; rfl), Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+      rfl
 
 /-- The step of a package that holds nothing is the step of the state alone, at every operation. -/
 theorem packageTableStep_none (none : package.holds = []) (state : PackageState I) :
@@ -232,6 +196,18 @@ theorem packageTableStep_none (none : package.holds = []) (state : PackageState 
       (fun result => (result.1, (result.2, state.2))) <$>
         packageStep I environment package naturals values operation state.1 :=
   packageTableStep_unheld (fun kind _ => Package.held?_none none kind) state
+
+/-- At an operation of a kind that the package holds, with a body, the step is the one that reads
+or extends the table. -/
+private theorem packageTableStep_held {kind : Key} {action : KindOperation} {type : Ty}
+    {body : Body} (key : operation.declaration.key = .ofKind kind action)
+    (held : package.held? kind = some type)
+    (found : package.body? operation.declaration.key = some body) (state : PackageState I) :
+    packageTableStep I environment package naturals values operation state =
+      heldStep I (operationBody I environment naturals values operation body) kind action operation
+        state := by
+  rw [packageTableStep, found]
+  simp only [tableStep, key, held, Option.isSome_some, ↓reduceIte]
 
 /-- At a query of a kind that the package holds, with a body, the step reads the table at the name
 of the handle asked, under the operation's label. Where the table has no value there, past its end
@@ -251,51 +227,43 @@ theorem packageTableStep_query {kind : Key} {type : Ty} {body : Body}
       match state.2.at? (operation.label kind) name with
       | none => exit .reject
       | some value =>
-        operationBody I environment naturals values operation body [state.1, value, index] >>= fun
+        evalBody I { environment with
+            families := environment.families ++ operation.statics.families }
+          (naturals ++ operation.naturals) body []
+          (values ++ [state.1, value, index]).reverse >>= fun
           | .tuple [next, reply] =>
             (·, (next, state.2)) <$> orEnd (inScope (decode I.carrier operation.reply reply))
           | _ => exit .fault := by
-  rw [packageTableStep, found, tableStep_held key (by rw [held]; rfl)]
+  rw [packageTableStep_held key held found]
   simp only [heldStep, arguments]
   rfl
 
 /-- At a `receive` or a `send` of a kind that the package holds, with a body, the body is run at the
 state and the operation's arguments, and gives the next state and the value held of the new
 handle; anything else is a fault. The value goes to the end of the table under the operation's
-label, and the reply is the handle of that label whose name is its place there. -/
+label, and the reply is the handle of that label whose name is its place there
+(`Operation.made`). -/
 theorem packageTableStep_maker {kind : Key} {action : KindOperation} {type : Ty} {body : Body}
     (key : operation.declaration.key = .ofKind kind action) (maker : action ≠ .query)
     (held : package.held? kind = some type)
     (found : package.body? operation.declaration.key = some body) (state : PackageState I) :
     packageTableStep I environment package naturals values operation state =
-      operationBody I environment naturals values operation body
-          (state.1 :: encodeAll I.carrier _ operation.arguments) >>= fun
+      evalBody I { environment with
+          families := environment.families ++ operation.statics.families }
+        (naturals ++ operation.naturals) body []
+        (values ++ state.1 :: encodeAll I.carrier _ operation.arguments).reverse >>= fun
         | .tuple [next, value] =>
-          (·, (next, state.2 ++ [(operation.label kind, value)])) <$>
-            orEnd (inScope (decode I.carrier operation.reply
-              (.handle kind operation.naturals operation.types state.2.length)))
+          pure (operation.made key maker state.2.length,
+            (next, state.2 ++ [(operation.label kind, value)]))
         | _ => exit .fault := by
-  rw [packageTableStep, found, tableStep_held key (by rw [held]; rfl)]
+  have reads := operation.decode_made key maker state.2.length
+  rw [packageTableStep_held key held found]
   cases action with
   | query => exact absurd rfl maker
-  | receive => rfl
-  | send => rfl
+  | receive => simp only [heldStep, reads, inScope, orEnd, map_pure]; rfl
+  | send => simp only [heldStep, reads, inScope, orEnd, map_pure]; rfl
 
 end Cases
-
-/-- **An operation of a kind that an installed package does not hold is answered by the step of
-the state alone**, from every state and every table, and the table stays as it was. -/
-theorem evalPackage_unheld {environment : Environment I} {package : Package}
-    {naturals : List Nat} {values : List (Val I.carrier)}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)}
-    (installed : evalPackage I environment package naturals values = .ok handler)
-    {operation : Operation I}
-    (unheld : ∀ kind, operation.declaration.key.kind? = some kind → package.held? kind = none)
-    (state : PackageState I) :
-    (handler operation).run state =
-      (fun result => (result.1, (result.2, state.2))) <$>
-        packageStep I environment package naturals values operation state.1 :=
-  (evalPackage_tableStep installed operation state).trans (packageTableStep_unheld unheld state)
 
 /-- **An installed package that holds nothing answers every operation by the step of the state
 alone**, from every state and every table, and the table stays as it was. -/
@@ -315,8 +283,7 @@ private theorem map_orEnd {α β : Type} (change : α → β) (outcome : Except 
     (change <$> orEnd outcome : Process I β) = orEnd (outcome.map change) := by
   cases outcome with
   | ok value => exact map_pure change value
-  | error which =>
-    simp only [orEnd, Except.map, map_eq_bind_pure_comp, exit_bind]
+  | error which => exact map_exit change which
 
 /-- What a pair that a body gives is read as: a reply, by `read` of the second part, and what is
 kept next, by `keep` of the two; a fault where it is no pair or the reply does not read. -/
@@ -335,26 +302,30 @@ private theorem readPair_noStop {ρ σ : Type} (read : Val I.carrier → Option 
   · exact nofun
 
 /-- **The step of a package is one of three**: the operation performed with the state and the table
-as they were; an end that is no stop; or the operation's body run once, at some values after the
-package's parameters, whose value is read as a reply and what is kept next or as an end that is no
-stop. What holds of the three holds of every step, whatever the package holds. -/
-theorem tableStep_cases {holds : Key → Bool} {body? : Option Body}
-    {run : Body → List (Val I.carrier) → Process I (Val I.carrier)} {operation : Operation I}
+as they were; a rejection; or the operation's body run once, at some values in scope, whose value is
+read as a reply and what is kept next or as an end that is no stop. What holds of the three holds of
+every step, whatever the package holds. -/
+theorem packageTableStep_cases {environment : Environment I} {package : Package}
+    {naturals : List Nat} {values : List (Val I.carrier)} {operation : Operation I}
     {state : PackageState I}
     {motive : Process I (El I.carrier operation.reply × PackageState I) → Prop}
-    (passed : body? = none → motive ((·, state) <$> perform operation))
-    (ended : ∀ which, which ≠ .stop → motive (exit which))
+    (passed : package.body? operation.declaration.key = none →
+      motive ((·, state) <$> perform operation))
+    (rejected : motive (exit .reject))
     (answered : ∀ body scope
       (read : Val I.carrier → Except Ending (El I.carrier operation.reply × PackageState I)),
-      body? = some body → (∀ value, read value ≠ .error .stop) →
-        motive (run body scope >>= fun value => orEnd (read value))) :
-    motive (tableStep I holds body? run operation state) := by
-  cases found : body? with
-  | none => rw [tableStep_absent]; exact passed found
+      package.body? operation.declaration.key = some body →
+      (∀ value, read value ≠ .error .stop) →
+        motive (evalBody I { environment with
+            families := environment.families ++ operation.statics.families }
+          (naturals ++ operation.naturals) body [] scope >>= fun value => orEnd (read value))) :
+    motive (packageTableStep I environment package naturals values operation state) := by
+  cases found : package.body? operation.declaration.key with
+  | none => rw [packageTableStep_absent found]; exact passed found
   | some body =>
-    have alone : motive ((fun result => (result.1, (result.2, state.2))) <$>
-        stateStep I (some body) run operation state.1) := by
-      simp only [stateStep, map_bind]
+    by_cases unheld : ∀ kind, operation.declaration.key.kind? = some kind →
+        package.held? kind = none
+    · rw [packageTableStep_unheld unheld, packageStep_body found, map_bind]
       refine Eq.mpr (congrArg motive (bind_congr fun value => ?_))
         (answered body _ (readPair (decode I.carrier operation.reply)
           fun next _ => (next, state.2)) found (readPair_noStop _ _))
@@ -365,36 +336,23 @@ theorem tableStep_cases {holds : Key → Bool} {body? : Option Body}
       · rename_i other
         split
         · exact absurd rfl (other _ _)
-        · simp only [exit, orEnd, map_bind]
-          exact bind_congr fun impossible => nomatch impossible
-    unfold tableStep
-    dsimp only
-    split
-    · exact alone
-    · rename_i kind action _
-      split
-      · unfold heldStep
-        dsimp only
+        · exact map_exit _ _
+    · simp only [not_forall] at unheld
+      obtain ⟨kind, ofKind, isHeld⟩ := unheld
+      obtain ⟨type, held⟩ := Option.ne_none_iff_exists'.mp isHeld
+      obtain ⟨action, key⟩ : ∃ action, operation.declaration.key = .ofKind kind action := by
+        cases key : operation.declaration.key with
+        | declared _ => rw [key] at ofKind; cases ofKind
+        | ofKind other action => rw [key] at ofKind; cases ofKind; exact ⟨action, rfl⟩
+      by_cases query : action = .query
+      · subst query
+        obtain ⟨-, name, index, arguments⟩ := operation.query_shape key
+        rw [packageTableStep_query key held found arguments]
         split
-        · split
-          · split
-            · exact ended _ nofun
-            · refine Eq.mpr (congrArg motive (bind_congr fun value => ?_))
-                (answered body _ (readPair (decode I.carrier operation.reply)
-                  fun next _ => (next, state.2)) found (readPair_noStop _ _))
-              unfold readPair
-              split
-              · exact map_orEnd _ _
-              · rename_i other
-                split
-                · exact absurd rfl (other _ _)
-                · rfl
-          · exact ended _ nofun
+        · exact rejected
         · refine Eq.mpr (congrArg motive (bind_congr fun value => ?_))
-            (answered body _ (readPair (fun _ => decode I.carrier operation.reply
-              (.handle kind operation.naturals operation.types state.2.length))
-              fun next second => (next, state.2 ++ [(operation.label kind, second)]))
-              found (readPair_noStop _ _))
+            (answered body _ (readPair (decode I.carrier operation.reply)
+              fun next _ => (next, state.2)) found (readPair_noStop _ _))
           unfold readPair
           split
           · exact map_orEnd _ _
@@ -402,7 +360,18 @@ theorem tableStep_cases {holds : Key → Bool} {body? : Option Body}
             split
             · exact absurd rfl (other _ _)
             · rfl
-      · exact alone
+      · rw [packageTableStep_maker key query held found]
+        refine Eq.mpr (congrArg motive (bind_congr fun value => ?_))
+          (answered body _ (readPair (fun _ => some (operation.made key query state.2.length))
+            fun next second => (next, state.2 ++ [(operation.label kind, second)]))
+            found (readPair_noStop _ _))
+        unfold readPair
+        split
+        · rfl
+        · rename_i other
+          split
+          · exact absurd rfl (other _ _)
+          · rfl
 
 end
 
