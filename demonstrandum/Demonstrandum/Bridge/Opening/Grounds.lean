@@ -31,7 +31,8 @@ at names says payloads as oracle messages (`speakingNames`).
 
 Settling leaves an end, a result and the line's operations as they are
 (`CheckedEffects.settles_line`), and a `receive` heard from chunks reads one value
-(`Checking.receive_ends`).
+(`Checking.receive_ends`). A process that performs only what a stage of kinds may perform settles,
+after checking, to the line's operations alone (`CheckedEffects.remaining`).
 
 SKELETON: real.
 -/
@@ -495,6 +496,70 @@ theorem receives (t : GroundTy) :
       · apply Effects.Only.map; exact ⟨mem, fun _ => trivial⟩
       · exact fun _ => .orEnd
   next => exact ⟨settles_end fixed _, .exit⟩
+
+variable {g : Grounds} {test : Occurrence I g → Process I Bool} {valid : Occurrence I g → Prop}
+  [DecidablePred valid] (tests : Tests I g test fixed valid)
+  {ks : List Key}
+
+include tests in
+/-- **A checked operation that a stage of kinds may perform settles to the line's operations**: at
+a table, the checking handler's step at an operation of the line, or at the `receive` or the
+`query` of a kind, performs under settling only the coin and the line's `receive`. -/
+theorem response (op : Operation I) (mem : op.declaration.key ∈ allowed ks)
+    (table : Handles OracleLabel (ComOf I g)) :
+    Effects.Only keys (simulateQ (settling I fixed)
+      ((checking I g test (.inl op)).run table)) := by
+  simp only [checking, StateT.run_mk]
+  simp only [allowed, List.mem_append, List.mem_map] at mem
+  rcases mem with (h | ⟨k, _, h⟩) | ⟨k, _, h⟩
+  · have eq : op.declaration.key = Core.coin.key ∨ op.declaration.key = Core.receive.key := by
+      simpa only [keys, List.mem_cons, List.not_mem_nil, or_false] using h
+    have bound : Effects.Only keys
+        (simulateQ (settling I fixed) ((·,table) <$> perform op)) := by
+      rw [simulateQ_map, settles_line fixed op h]
+      apply Effects.Only.map
+      exact ⟨h, fun _ => trivial⟩
+    rcases eq with eq | eq <;> rw [eq] <;> exact bound
+  · rw [← h]
+    simp only [simulateQ_bind, (receives fixed _).1, settles_result, simulateQ_pure]
+    exact (receives fixed _).2.bind fun _ => Effects.Only.orEnd.bind fun _ => .done
+  · rw [← h]
+    dsimp only
+    split
+    · rw [settles_end]; exact .exit
+    · split
+      · rw [settles_end]; exact .exit
+      · split
+        · simp only [simulateQ_bind, (receives fixed _).1, tests _, pure_bind]
+          apply (receives fixed _).2.bind
+          intro pair
+          split
+          · simp only [simulateQ_bind, settles_result, simulateQ_pure]
+            exact Effects.Only.orEnd.bind fun _ => .done
+          · rw [settles_end]; exact .exit
+        · rw [settles_end]; exact .exit
+
+include tests in
+/-- **A process of a stage of kinds settles, after checking, to the line's operations**: where a
+process performs only what a stage of the kinds may perform, its run through the checking handler
+at any table performs under settling only the coin and the line's `receive`. -/
+theorem remaining (p : Process I α) (only : Effects.Only (allowed ks) p)
+    (table : Handles OracleLabel (ComOf I g)) :
+    Effects.Only keys (simulateQ (settling I fixed)
+      ((simulateQ (checking I g test) p).run table)) := by
+  induction p using OracleComp.inductionOn generalizing table with
+  | pure => simp only [simulateQ_pure, StateT.run_pure]; exact .done
+  | query_bind q k ih =>
+    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, simulateQ_bind]
+    cases q with
+    | inl op =>
+      exact (response fixed tests op only.1 table).bind fun out =>
+        ih out.1 (only.2 out.1) out.2
+    | inr e =>
+      change Effects.Only keys (simulateQ _ ((liftM (liftM ((signature I).query (.inr e)) :
+        Process I (control.Range e)) : StateT _ (Process I) _).run table) >>= _)
+      rw [StateT.run_monadLift, simulateQ_bind, bind_assoc]
+      exact trivial
 
 end Demonstrandum.Opening.CheckedEffects
 

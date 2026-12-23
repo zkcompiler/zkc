@@ -4,6 +4,9 @@ public import QuodLibraryTests.HashTree.Shares
 public import QuodLibraryTests.Clear.At
 public import QuodLibrary.Commitment.Reader
 public import QuodLibrary.HashTree.Law
+public import QuodLibraryTests.Transport.Opening.Stage
+public import QuodLibraryTests.Flat.Case
+public import Demonstrandum.Bridge.Opening.CommittingStage
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The laws of the packages, the stage's reader and the tree, applied in full at the test library's
@@ -13,8 +16,16 @@ At each use, the package of checks simulates the checking handler and the packag
 the committing handler, at every operation of the use's kind but the send and the receive
 (`checking_simulated`, `committing_simulated`), and the stage's reader reads the stage's hearing at
 names off the wire (`wire_read`). At the tree, the check of a path at the fixed functions is the
-theory's check (`check_path`), and the commit of three entries is the root and the rows of the
-theory's tree (`commit_rows`). -/
+theory's check (`check_path`), the commit of three entries is the root and the rows of the
+theory's tree (`commit_rows`), and the presentation of a built tree at a position is its siblings
+from the leaf up (`present_siblings`). At the payload's hash in the clear, the check of a root, a
+position, an answer and a payload is whether the hash of the payload is the root and its entry at
+the position is the answer (`FlatCase.check_payload`).
+
+The laws of the checking and the committing handlers at a stage, and of the verifier's and the
+sender's processes, are applied at both uses with every hypothesis given and checked for
+elaboration (`checked_decision`, `checked_hearer`, `checked_stage`, `verifierDef_process`,
+`committing_speaker`, `committing_decision`, `committing_stage`, `senderDef_process`). -/
 
 @[expose] public section
 
@@ -22,9 +33,11 @@ namespace QuodLibraryTests.Commitment.Premises
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt vectorUse digestOf)
+open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse digestOf)
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served clearPrograms)
+open QuodLibraryTests.Transport.Opening.Refused (served only_served clearPrograms)
+open Demonstrandum.Opening.Saying
+open QuodLibrary.Transport (lineDraw verifierDef_process senderDef_process)
 open scoped Classical
 
 /-! ## At the tree -/
@@ -110,7 +123,161 @@ theorem commit_rows :
   HashTree.treeCommit_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped fixed
     functions (agrees functions) holding counted scope ([5, 9, 4] : List Nat) rfl
 
+/-- A tree of depth two over one-byte digests: the root, the two nodes below it and the four
+leaves. -/
+def witnessTree : Full := built (digestOf 135) (digestOf 35) (digestOf 23)
+  (digestOf 6) (digestOf 10) (digestOf 5) (digestOf 1)
+
+/-- **The tree's presentation of a built tree is its siblings from the leaf up**: at the payload of
+the stage's witness, the rows of `witnessTree` and the position 2, the presentation is the siblings
+of the position in the theory's tree, turned round. -/
+theorem present_siblings :
+    meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).present []
+        [.tuple [], encode J.carrier witness known, .sequence ((rowsOf witnessTree).map fun row =>
+          .sequence (row.map (encode J.carrier (HashTree.digestType 1))).toArray).toArray,
+          .nat 2] =
+      pure (.sequence ((witnessTree.siblings 2).reverse.map
+        (encode J.carrier (HashTree.digestType 1))).toArray) :=
+  HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped
+    holding counted scope rfl (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
+
 end Tree
+
+/-! ## At the payload's hash in the clear -/
+
+namespace FlatCase
+
+/-- **The flat check at the fixed functions is the decision of the payload's two facts**: at the
+root `root`, the position `p`, the answer 4 and the payload `payload`, the check's meaning under the
+fixed functions is the decision of `4 = 4`. -/
+theorem check_payload :
+    simulateQ (fixedAll model fixed)
+        (meaning model spec.check []
+          [.tuple [], encode model.carrier (HashTree.digestType 1) root,
+            encode model.carrier _ p.val, encode model.carrier _ (answer 4),
+            encode model.carrier _ payload]) =
+      some (.bool (decide ((4 : Nat) = 4))) :=
+  QuodLibrary.Flat.flatCheck_law model vectorUse 0 1 [] [] Run.kind declared fixed
+    (HashTree.digestType 1) rfl answers hashes holds [] root p (answer 4) payload ((4 : Nat) = 4)
+    (means 4)
+
+end FlatCase
+
+/-! ## The handlers' and the processes' laws at the tree, elaborated -/
+
+namespace Tree
+
+/-- The prover's saved tree at the served label, from the stage's witness at the world `worldAt`. -/
+noncomputable def saved : prover.Saved served :=
+  prover.save worldAt served ((), ⟨known, by decide +kernel⟩)
+
+/-- The transcript of the stage: the handle of the kind and the position 2. -/
+def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 2]
+
+/-- The wire of the stage's start: the commitment heard, then the coin drawn at 2. -/
+def beginStage : Wire := [.heard [135,1], .coin draw (show Fin 3 from 2)]
+
+/-- The wire of the stage's end: the opening heard twice. -/
+def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
+
+#guard_msgs (drop info) in
+#check checked_decision J 0 g Premises.Tree.exact said test (withLine fixed) (valid worldAt)
+  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
+
+#guard_msgs (drop info) in
+#check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
+  [] [⟨served,saved.1⟩] beginStage transcript
+
+#guard_msgs (drop info) in
+#check checked_stage J provider worldAt 0 Premises.Tree.exact test (withLine fixed) (valid worldAt)
+  tested (separate worldAt) canonical said (hearerAt 3) (decisionAt 3 2) [] claim () [Tag]
+  (hears _) (decision_only _) wire stated
+
+#guard_msgs (drop info) in
+#check verifierDef_process J install (jointAt 3) holds Run.uses test serves declared
+  setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
+  hears decision_only (toVerify proofBytes) reader (carried ())
+
+#guard_msgs (drop info) in
+#check committing_speaker J prover keptAs 0 said programs fixed worldAt commits (choose 2)
+  [Tag] [] local_ say view_only [] []
+
+#guard_msgs (drop info) in
+#check committing_decision J provider prover keptAs 0 Premises.Tree.exact said programs
+  fixed worldAt reads commits (choose 2) [Tag] (ask transcript) (decision_only _ _)
+  [⟨served,saved⟩] [] stated endStage
+
+#guard_msgs (drop info) in
+#check committing_stage J provider prover keptAs 0 Premises.Tree.exact said programs
+  fixed worldAt reads commits (choose 2) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
+  [] local_ view_only (decision_only _) stated recorded wire runs
+
+#guard_msgs (drop info) in
+#check senderDef_process J install (jointAt 3) holds Run.uses programs
+  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
+  reader (carried ())
+
+end Tree
+
+/-! ## The handlers' and the processes' laws at the payload in the clear, elaborated -/
+
+namespace Clear
+
+open Premises.Tree (holds)
+
+/-- The prover's saved tree at the served label, from the stage's witness at the world `answers`. -/
+noncomputable def saved : prover.Saved served :=
+  prover.save answers served ((), ⟨known, by decide +kernel⟩)
+
+/-- The transcript of the stage: the handle of the kind and the position 0. -/
+def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 0]
+
+/-- The wire of the stage's start: the commitment heard, then the coin drawn at 0. -/
+def beginStage : Wire := [.heard [5,9,4], .coin draw (show Fin 3 from 0)]
+
+/-- The wire of the stage's end: the opening heard twice. -/
+def endStage : Wire := [.heard [5], .heard [5]]
+
+#guard_msgs (drop info) in
+#check checked_decision J 0 g Premises.Clear.exact said test (withLine fixed) valid
+  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
+
+#guard_msgs (drop info) in
+#check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
+  [] [⟨served,saved.1⟩] beginStage transcript
+
+#guard_msgs (drop info) in
+#check checked_stage J provider answers 0 Premises.Clear.exact test (withLine fixed) valid
+  tested separate canonical said (hearerAt 3) (decisionAt 3 2) [] claim () [Tag]
+  (hears _) (decision_only _) wire stated
+
+#guard_msgs (drop info) in
+#check verifierDef_process J install (jointAt 3) holds Run.clear test serves declared
+  setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
+  hears decision_only (toVerify proofBytes) reader (carried ())
+
+#guard_msgs (drop info) in
+#check committing_speaker J prover keptAs 0 said clearPrograms fixed answers commits (choose 0)
+  [Tag] [] local_ say view_only [] []
+
+#guard_msgs (drop info) in
+#check committing_decision J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
+  fixed answers reads commits (choose 0) [Tag] (ask transcript) (decision_only _ _)
+  [⟨served,saved⟩] [] stated endStage
+
+#guard_msgs (drop info) in
+#check committing_stage J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
+  fixed answers reads commits (choose 0) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
+  [] local_ view_only (decision_only _) stated recorded wire runs
+
+#guard_msgs (drop info) in
+#check senderDef_process J install (jointAt 3) holds Run.clear clearPrograms
+  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
+  reader (carried ())
+
+end Clear
 
 /-! ## At the payload in the clear -/
 

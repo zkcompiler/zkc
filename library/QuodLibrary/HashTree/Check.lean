@@ -17,8 +17,9 @@ siblings as many as the depth is `checkPath`: the theory's path (`Demonstrandum.
 bytes of the answer in the format of the profile and the siblings turned round, its hashes asked as
 the unit's two operations (`treeAnswer`), compared with the root.
 
-The unit is installed where its vocabulary holds and its two operations are admitted
-(`TreeInstallation`, `installed`). The theory's path from the root down is a climb from the leaf up
+The unit is installed where its two operations are admitted (`TreeInstallation`), as they are
+wherever the vocabulary of the tree's code holds (`installed`). The theory's path from the root
+down is a climb from the leaf up
 (`climb`, `pathRoot_reverse`). A round of the check's loop is one level of the climb
 (`climbCode_run`), and the rounds over the siblings are the climb (`roundsOver_climb`). The run of
 the check's code is the path (`stepPath`), and so are its body (`checkBody`) and, by the meaning of
@@ -177,13 +178,11 @@ end Answer
 
 /-! ## The functions at a library that holds the unit -/
 
-/-- What an installation of the unit gives the check: the unit's vocabulary holds in the
-interpretation's, and its two operations are admitted at no static value. The functions that
-the check calls are the core's, whose laws hold at every interpretation. -/
+/-- What an installation of the unit gives the check: its two operations are admitted at no static
+value. The functions that the check calls are the core's, whose laws hold at every
+interpretation. -/
 structure TreeInstallation {v : Vocabulary} (I : Interpretation v) (use : Key) (width : Nat) :
     Prop where
-  /-- The unit's vocabulary holds in the interpretation's. -/
-  holds : v.holds (vocabulary use width) = true
   /-- The hash of a leaf is admitted at no static value. -/
   leafAdmitted : admits v (leafHash use width) [] [] = true
   /-- The hash of a node is admitted at no static value. -/
@@ -376,7 +375,7 @@ theorem installed (holds : v.holds (space use width types) = true) : TreeInstall
     Vocabulary.operationInScope?_of_check I.checked whole (by simp [vocabulary]) rfl
   have node : v.operationInScope? (nodeHash use width).key = some (nodeHash use width) :=
     Vocabulary.operationInScope?_of_check I.checked whole (by simp [vocabulary]) rfl
-  refine ⟨whole, ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · rw [admits, leaf, beq_self_eq_true]
     exact value
   · rw [admits, node, beq_self_eq_true]
