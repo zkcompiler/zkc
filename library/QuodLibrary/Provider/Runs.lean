@@ -28,11 +28,9 @@ open Quod.Datum Quod.Datum.Binders Demonstrandum
 
 public section
 
-/-! ## The two readings of each piece of code -/
+export Quod.Datum.Binders (rejected_related rejected_run)
 
-theorem rejected_related {α : Type} (type : Ty) (values : List α) :
-    Code.Related values (rejected type) (rejected type) :=
-  .exit fun _ => .cases (Names.latest _ _) .nil fun _ => .ret (Names.latest _ _)
+/-! ## The two readings of each piece of code -/
 
 theorem receiveCode_related {α : Type} (com opening : Ty) (handles openings : Nat)
     (kind : KindDecl) (held : α) :
@@ -163,11 +161,6 @@ theorem providerVerifier_run (vocabulary : Vocabulary) (count : Nat) (claim outp
   Code.adequate_body I environment naturals
     (providerVerifierCode_related count output com opening statics handles openings tag stated
       proof) indices
-
-/-- The run of the code that rejects is the rejection. -/
-theorem rejected_run (type : Ty) :
-    (rejected type (V := Val I.carrier)).run I environment naturals indices = exit .reject := by
-  simp only [rejected, Code.run_exit, Ending.ofExit]
 
 end Runs
 

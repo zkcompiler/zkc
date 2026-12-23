@@ -526,6 +526,26 @@ theorem Code.runArm_generated {β : Type} (arm : β → Code (Val I.carrier)) (l
 
 end Constructs
 
+/-! ## The code that rejects -/
+
+section Rejected
+
+variable {v : Vocabulary} (I : Interpretation v) (environment : Environment I)
+  (naturals indices : List Nat)
+
+/-- The code that rejects is related to itself at any values. -/
+theorem rejected_related {α : Type} (type : Ty) (values : List α) :
+    Code.Related values (rejected type) (rejected type) :=
+  .exit fun _ => .cases (Names.latest _ _) .nil fun _ => .ret (Names.latest _ _)
+
+/-- The run of the code that rejects is the rejection. -/
+theorem rejected_run (type : Ty) :
+    (rejected type (V := Val I.carrier)).run I environment naturals indices =
+      Demonstrandum.exit .reject := by
+  simp only [rejected, Code.run_exit, Ending.ofExit]
+
+end Rejected
+
 /-! ## An operation whose node is read off the values -/
 
 section Operation
