@@ -47,7 +47,8 @@ open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
 @[expose] public section
 
 export QuodLibraryTests.VectorStage (vectorOf jointAt vectorHandle transcriptAt hearerAt
-  decisionAt vectorAt spokenAt speakerAt library oneByte byteSum answer Caches runCached runFixed)
+  decisionAt vectorAt spokenAt speakerAt library oneByte byteSum digestOf fixedHash answer Caches
+  runCached runFixed)
 
 /-! ## The stage -/
 
@@ -179,16 +180,6 @@ noncomputable def servingLeaves (payload : Fin 3 → Nat) :
 def leafBytes : Val library.interpretation.carrier → ByteArray
   | .nat item => ⟨(writeValue library.interpretation.formats 0 .nat item).toArray⟩
   | _ => ⟨#[]⟩
-
-/-- A digest of one byte. -/
-def digestOf (byte : Nat) : Digest 1 := fun _ => ⟨byte % 256, Nat.mod_lt _ (by decide)⟩
-
-/-- The fixed functions as the theory's hash: of a leaf, one more than the sum of its bytes; of
-a node, three times the left byte, the right byte and seven. -/
-def fixedHash : QueryImpl (TreeHash ByteArray (Digest 1)) Id := ⟨fun asked =>
-  match asked with
-  | .inl bytes => digestOf (byteSum 1 bytes.data.toList)
-  | .inr (left, right) => digestOf (3 * (left 0).val + (right 0).val + 7)⟩
 
 /-- The theory's tree of a vector of leaves of depth two. -/
 def theoryTree (leaves : Fin (2 ^ 2) → Val library.interpretation.carrier) :

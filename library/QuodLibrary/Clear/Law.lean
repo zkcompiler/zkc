@@ -13,7 +13,7 @@ assertions are correct (`ClearRules.checked`). A list of correct assertions does
 (`ClearRules.referee`).
 
 The prover of the payload in the clear (`ClearRules.prover`) commits the payload as itself, keeps
-nothing and presents no evidence.
+nothing and presents no evidence; the check passes on what it issues (`ClearRules.opens`).
 
 SKELETON: real.
 -/
@@ -58,6 +58,15 @@ def prover : Prover prim Y Y N (fun _ => Unit) where
   Kept _ := Unit
   commit _ y := pure (y, ())
   present _ _ _ _ := pure ()
+
+/-- **The prover of the payload in the clear opens its rules**: at every answer of the primitive,
+the check of a list of assertions that the prover issues passes. -/
+theorem opens : Opens (clearRules prim read) (prover prim) := by
+  intro answers items issued
+  apply (separate prim read answers items).mpr
+  intro a member
+  obtain ⟨_, _, _, rfl⟩ := issued a member
+  rfl
 
 /-- The check of a list is a report returned with no query, and every assertion that the report
 accepts is correct. -/

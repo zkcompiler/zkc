@@ -1,6 +1,8 @@
 module
 
 public import QuodLibrary.Tree.Spec
+public import QuodLibrary.HashTree.Check
+public import Demonstrandum.Theory.Provider.Tree
 public import QuodLibrary.Transport.Spec
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Eval
@@ -144,6 +146,16 @@ def oneByte (byte : Nat) : Val J.carrier := .sequence #[.nat byte]
 /-- The sum of bytes from an offset, below 256. -/
 def byteSum (offset : Nat) (bytes : List UInt8) : Nat :=
   (bytes.foldl (fun sum byte => sum + byte.toNat) offset) % 256
+
+/-- A digest of one byte. -/
+def digestOf (byte : Nat) : Digest 1 := fun _ => ⟨byte % 256, Nat.mod_lt _ (by decide)⟩
+
+/-- The fixed functions as the theory's hash: of a leaf, one more than the sum of its bytes; of
+a node, three times the left byte, the right byte and seven. -/
+def fixedHash : QueryImpl (TreeHash ByteArray (Digest 1)) Id := ⟨fun asked =>
+  match asked with
+  | .inl bytes => digestOf (byteSum 1 bytes.data.toList)
+  | .inr (left, right) => digestOf (3 * (left 0).val + (right 0).val + 7)⟩
 
 /-- The fixed functions at an operation, the reply in the universal form: the line's hash at a
 line, of a number of slots of one byte, is the seed whose slot at each place has the byte of the
