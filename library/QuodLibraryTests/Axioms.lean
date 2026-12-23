@@ -10,6 +10,8 @@ import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Commitment.Datum
+import QuodLibrary.Commitment.Law
+import QuodLibrary.Commitment.Prover.Law
 import QuodLibrary.Flat.Datum
 import QuodLibrary.HashTree.Datum
 import QuodLibrary.Provider.Compiled
