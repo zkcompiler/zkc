@@ -5,6 +5,8 @@
 - [elan](https://github.com/leanprover/elan), which installs the Lean toolchain that
   `lean-toolchain` names.
 - [just](https://github.com/casey/just), which runs the commands below.
+- [rustup](https://rustup.rs), for the native part alone, which installs the Rust toolchain
+  that `erat/rust-toolchain.toml` names.
 - Python 3.11 or newer and git for the checks. The layer check uses `tomllib` from the
   Python standard library.
 
@@ -17,8 +19,9 @@
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
+| `erat/` | the native part, a Cargo workspace: the crate `erat-code` in `code/`, which reads and writes the canonical bytes of code in hand, and in `cases/` the cases that Lean writes for its tests |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
-| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests and the list of modules |
+| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the list of modules, the check of the index of the native cases and the check that the native tests find a wrong reader |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -264,6 +267,26 @@ tree provider's loss, the honest proof of the generated prover accepted by the g
 verifier at fixed functions, and, at a speaking group that swaps the first position for the
 second in the view that it gives, the bound failing and that prover's proof refused.
 
+### The native reader
+
+`erat/` is a workspace for the native side, whose first crate is `erat-code`. It holds code in
+hand as data and gives it from its canonical bytes and back (`decode`, `encode`). Each type is
+one table (`code/src/code.rs`) with the order of its fields and the tags of its cases, from
+which the type, the reader, the writer and the names come. The crate uses no standard library
+and no `unsafe`, and depends on `num-bigint`, since a natural of code has no bound; its tests
+depend on `sha2` as well, an implementation of the digest that is not Lean's, and ask for the
+feature `words`, which gives the names of what a tree holds and is off for a user of the crate.
+
+The crate gives the answer of Lean's reader on all bytes but one kind: it refuses code that is
+nested deeper than `DEPTH`, 128 levels, which bounds its stack. Each record and each case that
+stands in another counts as one level, so 61 branches in each other are read, each a statement
+in a body, and 124 fillers in each other; the programs of the schemes are at most 22 levels
+deep. Lean reads deeper code. Here such code is refused, with a reason of its own (`TooDeep`),
+and is never read as other code.
+
+A change of the canonical bytes in `Quod.Codec` is made in the table too, and the cases are
+written again with it (`just cases`).
+
 ### Open declarations
 
 A declaration of a library may be a hole. In that case its body is still open. [The list of
@@ -291,7 +314,9 @@ module of them.
 | `just test-library` | builds `QuodLibrary` and its tests |
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, and runs the import and package checks of `just check-layers` and the hashes of `just check-digests`. These are source checks. The kernel checks the proofs |
+| `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on readers with a seeded mistake. It builds no Lean and is run by hand |
+| `just cases` | builds the module that writes the cases of the native reader, writes them to `erat/cases/` and then their index. It builds the schemes |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, and compares the Lean definitions that the native cases rest on with [their index](#tests-of-the-native-reader). These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -344,12 +369,41 @@ final goal theorems. The source checks require the `module` header, a directory
 per name component above the file, direct audit imports, and a `#rests_on_holes`
 command naming each library root. The commands run when the suites build.
 
+### Tests of the native reader
+
+`QuodSchemesTests.Support.ReaderCases` writes what Lean's reader and writer do, and the tests
+of `erat-code` compare the native ones with it. `erat/cases/` holds a file of text for each kind
+of case, with bytes in hexadecimal:
+
+| File | Holds | Compared |
+|---|---|---|
+| `tree.txt` | programs: eight small ones that together hold every form of the language (`QuodTests.Codec.Forms`), and programs of the schemes | the bytes written back, and the words of the tree |
+| `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by a digest of its words, or the refusal with its reason |
+| `forms.txt` | each constructor and structure of the data, with the names of its parts | the tables of the crate |
+
+The words of a tree are the names of its constructors and fields and what they hold, in the text
+that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
+for another of the same shape writes every program back as it was; its words are others.
+Other tests of the crate ask that bytes that Lean gave no answer for are answered with no panic,
+that nesting is refused beyond the limit within the stack of a thread, that a length that the
+bytes claim allocates nothing, and that a refusal is printed in a line. `scripts/check_native_tests.py` seeds mistakes in a copy of the
+crate and asks that a test fails on each; with `--every` it exchanges each two neighbouring tags
+of every table and each two neighbouring parts of one type.
+
+The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
+of the definitions of each module that an answer rests on, without its theorems and comments, and
+one of `lean-toolchain`, since Lean derives the words. `just check` and `just test-native` refuse
+a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written without
+the cases passes it. The bytes of a scheme's program are input here, so a change of a scheme
+leaves the cases right, and the next `just cases` brings its programs up to date.
+
 ## CI
 
-The workflow `Check` runs the source checks of `just check`, including the import layers,
-on a self-hosted runner for a pull request into `main` or `next` and for a push to either.
-The workflow builds nothing. Run the affected libraries and tests locally. A change to
-shared semantics should include all four test suites and, when the sandbox is available and
-the hole list is empty, `just check-sandbox`. Report the checks and any missing validation
-in the pull request. The build audits recorded axioms. The sandbox check also replays
-declarations through the kernel.
+The workflow `Check` runs the source checks of `just check`, including the import layers but
+not the index of the native cases, on a self-hosted runner for a pull request into `main` or
+`next` and for a push to either. The workflow builds nothing and runs no native test. Run the
+affected libraries and tests locally, and `just check` and `just test-native` for a change of
+the canonical bytes or of `erat/`. A change to shared semantics should include all four test
+suites and, when the sandbox is available and the hole list is empty, `just check-sandbox`.
+Report the checks and any missing validation in the pull request. The build audits recorded
+axioms. The sandbox check also replays declarations through the kernel.

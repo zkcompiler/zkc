@@ -1,5 +1,6 @@
-# Development commands. The Lean toolchain comes from lean-toolchain through elan. The
-# repository is one Lake package; each recipe builds libraries of it from the root.
+# Development commands. The Lean toolchain comes from lean-toolchain through elan, and the Rust
+# one from erat/rust-toolchain.toml through rustup. The Lean sources are one Lake package, whose
+# recipes run from the root; the native part is the Cargo workspace erat/.
 set shell := ["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c"]
 
 # List the recipes.
@@ -38,7 +39,22 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
-# Check the public tree, documents, Lean sources, holes, import layers and digests without a build.
+# Check the index of the native cases, then lint and test the native reader. It builds no Lean.
+test-native:
+    python3 scripts/check_native_cases.py
+    cd erat && cargo fmt --check
+    cd erat && cargo clippy --locked -- -D warnings
+    cd erat && cargo clippy --all-targets --locked -- -D warnings
+    cd erat && cargo test --locked
+    python3 scripts/check_native_tests.py
+
+# Write the cases of the native reader and their index again. It builds the schemes.
+cases:
+    lake build --iofail QuodSchemesTests.Support.WriteReaderCases
+    lake env lean --run schemes/QuodSchemesTests/Support/WriteReaderCases.lean erat/cases
+    python3 scripts/check_native_cases.py --write
+
+# Check the public tree, documents, Lean sources, holes, layers, digests and native cases without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
@@ -46,6 +62,7 @@ check:
     python3 scripts/check_holes.py
     python3 scripts/check_layers.py
     python3 scripts/check_digests.py
+    python3 scripts/check_native_cases.py
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:

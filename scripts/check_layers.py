@@ -169,8 +169,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
-        "scheme, data", "scheme, read", "challenge", "scheme", "tests of the formal library",
-        "tests of the units", "tests of the schemes"},
+        "scheme, data", "scheme, read", "challenge", "scheme", "tests of the compiler",
+        "tests of the formal library", "tests of the units", "tests of the schemes"},
 }
 
 # The layer of the wrapper of a unit and the reader of its deployments.
@@ -661,6 +661,7 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Source.Supported": [
         ("Demonstrandum.Source.Decides", False), ("Quod.Description.Typing", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],
+    "QuodSchemesTests.Support.ReaderCases": [("QuodTests.Codec.Forms", False)],
     "QuodLibrary.Example.Wrapper": [
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
     "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],
