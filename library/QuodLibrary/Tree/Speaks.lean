@@ -7,6 +7,7 @@ import QuodLibrary.Provider.Prover.Law
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Types.Size
 import Quod.Bytes.Natural.Laws
+import QuodLibrary.HashTree.Present
 
 /-!
 # The law of acceptance of the prover's code at the tree provider
@@ -68,6 +69,7 @@ namespace QuodLibrary.Tree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.HashTree (digest_readsBefore)
 open QuodLibrary.Transport (lineRoot)
 
 public section
@@ -75,19 +77,6 @@ public section
 variable {v : Vocabulary} {width lineWidth lineCapacity : Nat}
 
 /-! ## The chunk of an opening -/
-
-/-- A digest is read back from its bytes, followed by any bytes, under every formats: it is a
-sequence of bounded naturals, which no format of a primitive type reads. -/
-theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
-    (profile width : Nat) :
-    ∀ (value : El carrier (digestType width)) (rest : List UInt8),
-      readValue formats profile (digestType width)
-        (writeValue formats profile (digestType width) value ++ rest) = some (value, rest) := by
-  simp only [digestType, QuodLibrary.Tree.digest, Ty.eval]
-  refine readValue_writeValue_sequence formats profile fun _ byte rest => ?_
-  simp only [writeValue, readValue, Quod.Datum.Bytes.readNatural_writeNatural, byte.isLt,
-    dite_true]
-  rfl
 
 /-- A position, an item and what follows them, said as one chunk, read back what they write
 where the item is read back before any bytes and what follows reads back what it writes. -/

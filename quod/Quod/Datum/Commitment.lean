@@ -91,6 +91,15 @@ def CommitmentCode.serves (code : CommitmentCode) (whole : Vocabulary) (kind : K
     code.commit.signature.fills (code.commitSlot kind) &&
     code.present.signature.fills (code.presentSlot kind)
 
+/-- Where a code serves a kind in a vocabulary, every vocabulary that holds that one declares the
+kind at its key. -/
+theorem CommitmentCode.serves_declared {code : CommitmentCode} {whole larger : Vocabulary}
+    {kind : KindDecl} (serves : code.serves whole kind = true) (holds : larger.holds whole = true) :
+    larger.kind? kind.key = some kind := by
+  unfold CommitmentCode.serves at serves
+  simp only [Bool.and_eq_true, beq_iff_eq] at serves
+  exact Vocabulary.kind?_of_holds holds (List.mem_of_find?_eq_some serves.1.1.1.1.1.1.1.1.1.1.1)
+
 /-- A kind and the code of the commitment that serves it: a use of the deployment. -/
 structure Use where
   /-- The kind used. -/
