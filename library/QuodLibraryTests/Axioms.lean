@@ -40,6 +40,8 @@ import QuodLibrary.Provider.Prover.Wrapper
 import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Opening.Datum
+import QuodLibrary.Transport.Opening.Law
+import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
 import QuodLibrary.Transport.Line
@@ -85,7 +87,7 @@ statement with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw: 1952976629,
-  stated over 2278 declarations: 6246213373290406256
+  stated over 2278 declarations: 5271493359371398683
 QuodLibrary.Tree.treeKeep_law: 370675112,
   stated over 1560 declarations: 12288559155995309071
 -/
