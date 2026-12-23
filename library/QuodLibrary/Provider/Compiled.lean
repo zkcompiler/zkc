@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Provider.Wrapper
 public import QuodLibrary.Transport.Spec
+public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Bridge.Program.Positions
 public import Demonstrandum.Bridge.Provider.Entry
 public import Demonstrandum.Bridge.Line.Transport
@@ -70,54 +71,13 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 @[expose] public section
 
+export Demonstrandum (heardChunk heardChunk_handle namesOf)
+
 /-! ## The stage at chunks -/
 
 section Values
 
 variable {v : Vocabulary} (I : Interpretation v)
-
-/-- A heard value at chunks read at a type: a plain chunk by the format at the profile, where
-what it reads as holds no handle, and a commitment as a handle of its label. -/
-def heardChunk (profile : Nat) : Reader I (Heard (List UInt8) OracleLabel (Name OracleLabel)) :=
-  fun type heard =>
-    match heard with
-    | .plain chunk => (chunkReader I profile type chunk).filter fun value =>
-        !(encode I.carrier type value).holdsHandle
-    | .oracle label name =>
-      decode I.carrier type (.handle label.kind label.naturals label.types name)
-
-/-- At the type of a handle of a label, a plain chunk reads as nothing, and so does a commitment
-of another label. -/
-theorem heardChunk_handle (profile : Nat) (label : OracleLabel)
-    (heard : Heard (List UInt8) OracleLabel (Name OracleLabel))
-    (other : heard.kind ≠ some label) :
-    heardChunk I profile (.handle label.kind label.naturals label.types) heard = none := by
-  cases heard with
-  | plain chunk => simp [heardChunk, chunkReader, readValue]
-  | oracle found name =>
-    show decode I.carrier _ (.handle found.kind found.naturals found.types name) = none
-    cases read : decode I.carrier (.handle label.kind label.naturals label.types)
-        (.handle found.kind found.naturals found.types name) with
-    | none => rfl
-    | some value =>
-      have same := decode_handle (carrier := I.carrier) _ (by rw [read]; rfl)
-      refine absurd ?_ other
-      obtain ⟨kind, naturals, types⟩ := found
-      obtain ⟨kind', naturals', types'⟩ := label
-      simp only [GroundTy.handle.injEq] at same
-      obtain ⟨rfl, rfl, rfl⟩ := same
-      rfl
-
-/-- **The interaction at names of a hearer and a decision of code, at chunks**: the hearer's
-values read from chunks inside its hearing, as the line's interaction reads them. -/
-noncomputable def namesOf (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
-    (claim : GroundTy) :
-    NamedInteraction (List UInt8) OracleLabel (CoinTypeOf v) (CoinOf I) (QueryPosition I)
-      (AnswerOf I) (El I.carrier claim) (Val I.carrier) (Val I.carrier) where
-  hearing stated := hearingOfBy I (heardChunk I profile)
-    (meaning I hearer naturals [encode I.carrier claim stated])
-  decision stated view :=
-    decidingOf I (meaning I decision naturals [encode I.carrier claim stated, view])
 
 /-- The openings of each handle: as many as the receipt keeps at the kind's label, and none at
 another. -/

@@ -82,8 +82,8 @@ info: [QuodLibrary.Provider.providerProverLaw,
 statement with every declaration of the libraries that it is stated over. -/
 
 /--
-info: QuodLibrary.Provider.providerProverLaw: 4215044192,
-  stated over 2278 declarations: 1350734427672187040
+info: QuodLibrary.Provider.providerProverLaw: 1952976629,
+  stated over 2278 declarations: 6246213373290406256
 QuodLibrary.Tree.treeKeep_law: 370675112,
   stated over 1560 declarations: 12288559155995309071
 -/
