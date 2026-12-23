@@ -54,7 +54,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
-| `Frontend` | the readings of [a text](language.md): its tokens, its tree, and the places and rules at which a text is refused |
+| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the types and the code that it declares, and the places and rules at which a text is refused |
 
 ### The library `Demonstrandum`
 

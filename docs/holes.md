@@ -168,7 +168,7 @@ form above, and the table does not list it. One such body makes statements false
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
 descriptions, linked items and schemes; the derivation of readable definitions;
-the gate of a release; the printer; what the frontend gives of a tree; the generic part that forks an adversary at
+the gate of a release; the printer; what the frontend gives of a protocol in a text; the generic part that forks an adversary at
 a query, whose key a reduction may name (a goal with such a reduction is not covered, and its
 statement is false); a decoder of a primitive coin type, of a sequence and of a tuple from a
 slot, with the bias of a slot stated for it (until then the line refuses those coin types, and
