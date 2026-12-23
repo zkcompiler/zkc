@@ -399,11 +399,12 @@ leaves the cases right, and the next `just cases` brings its programs up to date
 
 ## CI
 
-The workflow `Check` runs the source checks of `just check`, including the import layers but
-not the index of the native cases, on a self-hosted runner for a pull request into `main` or
-`next` and for a push to either. The workflow builds nothing and runs no native test. Run the
-affected libraries and tests locally, and `just check` and `just test-native` for a change of
-the canonical bytes or of `erat/`. A change to shared semantics should include all four test
+The workflow `Check` runs these source checks of `just check`: the public tree guard, the
+documents, the Lean sources, the holes and the import layers. It runs neither the digests of the
+schemes' programs nor the index of the native cases, which `just check` runs locally. It runs on
+a self-hosted runner for a pull request into `main` or `next` and for a push to either, builds
+nothing and runs no native test. Run the affected libraries and tests locally, `just check`
+for every change, and `just test-native` for a change of the canonical bytes or of `erat/`. A change to shared semantics should include all four test
 suites and, when the sandbox is available and the hole list is empty, `just check-sandbox`.
 Report the checks and any missing validation in the pull request. The build audits recorded
 axioms. The sandbox check also replays declarations through the kernel.
