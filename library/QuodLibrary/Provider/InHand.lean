@@ -324,7 +324,7 @@ theorem CommitmentShare.decided_checked {kind : KindDecl}
     (counted : naturals.length = signature.naturals)
     {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
       (Demonstrandum.operations a.library.interpretation)
-      (Val a.library.interpretation.carrier)}
+      (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (answersOf code vocabulary handles openings kind item length) [] [] = .ok handler)
     (first : Resolved × List Size) (claim said : Val a.library.interpretation.carrier)
@@ -609,7 +609,7 @@ theorem CommitmentShare.inHand_wire {kind : KindDecl}
     (counted : naturals.length = signature.naturals)
     {handler : QueryImpl.Stateful (Demonstrandum.signature a.library.interpretation)
       (Demonstrandum.operations a.library.interpretation)
-      (Val a.library.interpretation.carrier)}
+      (PackageState a.library.interpretation)}
     (installed : packageMeaning a.library.interpretation
       (receiptOf code vocabulary handles openings kind) [] [] = .ok handler)
     (claim : GroundTy) (stated : El a.library.interpretation.carrier claim)

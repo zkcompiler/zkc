@@ -1,6 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.PackageStep
 public import Demonstrandum.Semantics.Checked.Effects
 public import Demonstrandum.Semantics.Checked.Operation
 public import Demonstrandum.Semantics.Checked.Package
@@ -104,7 +105,7 @@ theorem checkedStatement (ok : Supports bs whereAt env) {allow : Interface} {n :
         holds_of_firstRefused _ rules (pkg.uses.inside allow, .role "interface") (by simp)
       obtain ⟨f, found, limit⟩ := forall₂_getElem? ok.packages present
       exact .running found limit (fun _ hk => at_keys_of_inside uses hk)
-        ((checkedBody ok body part).mono fun _ hk => List.mem_append.mpr (mem_at_keys_append hk))
+        ((checkedBody ok body part).mono fun _ hk => List.mem_append.mpr (mem_at_keys_under hk))
 termination_by structural a
 
 theorem checkedBody (ok : Supports bs whereAt env) {allow : Interface} {n : Nat} {ctx : List Ty} {t : Ty}
@@ -178,10 +179,6 @@ theorem installed
     (check : package.check statement = .ok ()) :
     Regulates bs package.signature (evalPackage I env package) := by
   intro ns vs h ready a
-  unfold evalPackage at ready
-  split at ready
-  case isFalse => cases ready
-  cases ready
   by_cases prov : a.declaration.key ∈ package.operations.map (·.1)
   · obtain ⟨b, found, mem⟩ := body?_of_provides prov
     obtain ⟨d, _, body⟩ := checkBody_of_checkOperation (checkOperation_of_check check _ mem)
@@ -189,16 +186,15 @@ theorem installed
     have ok' : Supports bs (package.place d statement) localEnv := ⟨ok.slots, ok.packages⟩
     left
     intro s
-    simp only [StateT.run, found]
-    apply (checkedBody ok' _ body).bind
-    intro result
-    split
-    · exact Only.map .orEnd _
-    · exact .exit
+    rw [evalPackage_tableStep ready]
+    refine packageTableStep_cases (motive := Only (package.signature.uses.at bs).keys)
+      (fun absent => nomatch found.symm.trans absent) .exit
+      fun other scope _ here _ => ?_
+    cases Option.some.inj (found.symm.trans here)
+    exact (checkedBody ok' _ body).bind fun _ => .orEnd
   · right
     refine ⟨prov, fun s => ?_⟩
-    simp only [StateT.run, body?_of_not_provides prov]
-    rfl
+    rw [evalPackage_tableStep ready, packageTableStep_absent (body?_of_not_provides prov)]
 
 /-- The signature bounds the actual operations, even at malformed arguments. -/
 def BoundMeaning (I : Interpretation v) (r : Resolved) :=
@@ -228,8 +224,8 @@ theorem packageLift {r : ResolvedPackage} {arg : List Size}
   simp only [PackageSignature.fills, Bool.and_eq_true_iff] at fits
   intro ns vs h ready
   obtain ⟨vals, _, ready⟩ := ok_of_bind ready
-  exact (ok _ _ _ ready).mono (ofWithin fits.2)
-    (fun _ hk => List.contains_iff_mem.mp (List.all_eq_true.mp fits.1.2 _ hk))
+  exact (ok _ _ _ ready).mono (ofWithin fits.1.2)
+    (fun _ hk => List.contains_iff_mem.mp (List.all_eq_true.mp fits.1.1.2 _ hk))
 
 theorem slotLift {r : Resolved} {arg : List Size}
     (ok : BoundMeaning I r) (fits :

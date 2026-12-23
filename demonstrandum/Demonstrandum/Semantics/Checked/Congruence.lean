@@ -5,6 +5,7 @@ public import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Package
+import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Types.Instantiate
 
 /-!
@@ -310,8 +311,18 @@ theorem evalPackage_congr {package : Package} {statement : Bool}
     have held := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp passed).1).1
     congr 2
     funext operation state
-    by_cases provides : operation.declaration.key ∈ package.operations.map (·.1)
-    · obtain ⟨body, found, entry⟩ := body?_of_provides provides
+    have run := tableStep_map (I := I) (holds := fun kind => (package.held? kind).isSome)
+      (body? := package.body? operation.declaration.key) id
+      (run := operationBody I right sizes values operation)
+      (changed := operationBody I left sizes values operation) (fun body found => ?_)
+      operation state
+    · rw [Option.map_id] at run
+      exact run
+    · have provides : operation.declaration.key ∈ package.operations.map (·.1) := by
+        by_contra absent
+        exact nomatch found.symm.trans (body?_of_not_provides absent)
+      obtain ⟨other, here, entry⟩ := body?_of_provides provides
+      cases Option.some.inj (here.symm.trans found)
       obtain ⟨declaration, declared, bodyChecked⟩ :=
         checkBody_of_checkOperation (checkOperation_of_check checked _ entry)
       have admitted := operation.admitted
@@ -328,8 +339,8 @@ theorem evalPackage_congr {package : Package} {statement : Bool}
       have extended := agree.append _ _ counted
       have equal := Environment.Agree.body (place := package.place operation.declaration statement)
         extended held (sizes ++ operation.naturals) body bodyChecked
-      simp only [found, equal]
-    · simp only [body?_of_not_provides provides]
+      funext scope
+      exact equal [] _
   · rfl
 
 /-! ## Substitution of fillings in code in hand -/

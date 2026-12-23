@@ -127,7 +127,8 @@ def longer : Description :=
 
 #guard passed switched.check && fails (sharedStore uses switched) (.bindings entry)
 #guard passed longer.check && fails (sharedStore uses longer) (.bindings entry)
-#guard fails (sharedStore uses (caller := { parent with packages := [⟨0, [], .bool, [], quiet⟩] }))
+#guard fails (sharedStore uses
+    (caller := { parent with packages := [⟨0, [], .bool, [], quiet, []⟩] }))
   (.code (raw "main") (.scope "package"))
 
 -- A self-send, which every view erases, is refused by the joint check. Projection types the

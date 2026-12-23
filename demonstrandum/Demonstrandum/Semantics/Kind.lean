@@ -11,6 +11,11 @@ import Demonstrandum.Semantics.Types.Instantiate
 
 The read of a kind of oracle message is the function that the kind's key names: what code
 computes by that key, on a payload and a position as they are written, is the read written.
+
+An operation of a kind has the shape that the kind says (`Operation.send_shape`,
+`Operation.receive_shape`, `Operation.query_shape`). A `receive` and a `send` make a handle: the
+handle that a name makes there is a reply of the operation (`Operation.made`), and as it is written
+it reads at the operation's reply type (`Operation.decode_made`).
 -/
 
 namespace Demonstrandum
@@ -218,7 +223,7 @@ theorem Interpretation.apply_written_reader (I : Interpretation vocabulary)
   have rules := reads.1.1.2
   have agree := Statics.agree_kind kind sizes families indices written givenSizes
   let place : Place := ⟨vocabulary, kind.statics.naturals, kind.statics.signature.families,
-    [], [], false, none⟩
+    [], [], [], false, none⟩
   have same := Statics.agree_application (place := place) (signature := declaration.statics)
     (indices := 0) (types := kind.readArgs.families) agree.2 rules.2.2.2.1 rules.2.2.1
     givenSizes [] (kind.readArgs.naturals.map (·.eval givenSizes []))
@@ -256,6 +261,39 @@ theorem Operation.receive_shape (operation : Operation I) {key : Key}
   obtain ⟨_, found, declared⟩ := operation.declared_kind receive
   rw [Operation.reply, declared]
   exact OracleLabel.ground_handle found (operation.label_admitted receive)
+
+/-- The reply type of a `receive` or a `send`, which are the operations of a kind that make a
+handle, is that of a handle of the operation's own label. -/
+theorem Operation.maker_shape (operation : Operation I) {key : Key} {action : KindOperation}
+    (ofKind : operation.declaration.key = .ofKind key action) (maker : action ≠ .query) :
+    operation.reply = .handle key operation.naturals operation.types := by
+  cases action with
+  | query => exact absurd rfl maker
+  | send => exact (operation.send_shape ofKind).1
+  | receive => exact operation.receive_shape ofKind
+
+/-- The handle that a name makes at a `receive` or a `send`, as a reply of the operation. -/
+@[expose] def Operation.made (operation : Operation I) {key : Key} {action : KindOperation}
+    (ofKind : operation.declaration.key = .ofKind key action) (maker : action ≠ .query)
+    (name : Nat) : El I.carrier operation.reply :=
+  cast (congrArg (El I.carrier) (operation.maker_shape ofKind maker).symm)
+    (⟨name⟩ : Handle key operation.naturals operation.types)
+
+/-- The handle made is written as the handle of that name at the operation's own label. -/
+theorem Operation.encode_made (operation : Operation I) {key : Key} {action : KindOperation}
+    (ofKind : operation.declaration.key = .ofKind key action) (maker : action ≠ .query)
+    (name : Nat) :
+    encode I.carrier operation.reply (operation.made ofKind maker name) =
+      .handle key operation.naturals operation.types name :=
+  encode_cast (operation.maker_shape ofKind maker).symm _
+
+/-- **The handle of a name at a maker's own label reads at its reply type**, as the handle made. -/
+theorem Operation.decode_made (operation : Operation I) {key : Key} {action : KindOperation}
+    (ofKind : operation.declaration.key = .ofKind key action) (maker : action ≠ .query)
+    (name : Nat) :
+    decode I.carrier operation.reply (.handle key operation.naturals operation.types name) =
+      some (operation.made ofKind maker name) := by
+  rw [← operation.encode_made ofKind maker, decode_encode]
 
 /-- The name and index carried by an admitted query agree with its own label. -/
 theorem Operation.query_shape (operation : Operation I) {key : Key}

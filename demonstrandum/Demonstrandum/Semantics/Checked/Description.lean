@@ -21,10 +21,12 @@ open Quod.Datum
 
 public section
 
-private def Honors (bs : List InterfaceBound) (bindings : List (List OperationKey)) : Prop :=
+/-- Whether every key that the parameters of an interface are bound to is within its bound. -/
+@[expose] def Honors (bs : List InterfaceBound) (bindings : List (List OperationKey)) : Prop :=
   ∀ p bound, bs[p]? = some bound → ∀ key ∈ bindings.getD p [], bound.admits key = true
 
-private theorem honors_of_zip (bs : List InterfaceBound) (bindings : List (List OperationKey))
+/-- Bindings that the check of an instance admits are within their bounds. -/
+theorem honors_of_zip (bs : List InterfaceBound) (bindings : List (List OperationKey))
     (count : bindings.length = bs.length)
     (checked : (bs.zip bindings).all (fun b => b.2.all b.1.admits) = true) :
     Honors bs bindings := by

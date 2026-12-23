@@ -388,13 +388,15 @@ def universal {σ : Type} (operation : Operation W) (answer : El W.carrier opera
     Val W.carrier × σ :=
   (encode W.carrier operation.reply answer.1, answer.2)
 
-/-- The package's step, from the state that a reader's state stands for. -/
+/-- The package's step, from the state that a reader's state stands for and the empty table of a
+package that holds nothing. -/
 def packageStep (operation : Operation W) (claim : Bool) (state : ReaderState (Seed 1 1)) :
     Logged (Except Ending (Val W.carrier × Val W.carrier)) :=
   match lineHandler W 1 1 0 with
-  | .ok handler => runFixed W 0 1 (universal operation <$>
-      (underPackage W handler (.inl operation)).run
-        (packageState W 1 1 root.data.toList (inputOf claim) state))
+  | .ok handler => runFixed W 0 1
+      ((fun answer => universal operation (answer.1, answer.2.1)) <$>
+        (underPackage W handler (.inl operation)).run
+          (packageState W 1 1 root.data.toList (inputOf claim) state, []))
   | .error which => pure (.error which)
 
 /-- The reader's step, at a root, projected to the package's state. -/

@@ -109,6 +109,76 @@ A difference of two naturals and a division of a natural with no bound are not d
 each comes with its first use, in a form whose result type says where it has no answer. A
 position that is already below a product divides by `bounded.split`.
 
+## Keeping a value for each handle
+
+A package answers operations by code with a state. An operation of a kind of oracle message
+makes a handle or is asked through one, and a package gives a kind one of two meanings.
+
+- It *serves* the kind. Its bodies read the name of a handle and make the handle that a natural
+  names, and its state keeps whatever a name stands for.
+- It *holds* the kind: `Package.holds` lists the kind with the type of the value that is kept of
+  each handle. The interpreter makes the handles and keeps the values in a table beside the
+  state. It gives none of these handles to a body of the package, so none can read, count or
+  compare their names.
+
+| Body of | In scope after the state | What it gives with the next state, where the kind is held |
+|---|---|---|
+| `receive` | nothing | the value kept of the new handle |
+| `send` | the payload | the value kept of the new handle |
+| `query` | the value kept, then the index | the answer |
+
+The name of a handle is its place in the table, over all the kinds that the package holds. A
+query at a name past the end or at a handle of another label ends with a rejection. The table
+starts empty where a body is run under the package and is gone at the end of the run, whose value
+is the body's result and the last state. The choice is made kind by kind. A declared operation and
+a kind that is not held are answered from the state and leave the table as it is, so for a package
+that holds nothing the table takes no part
+([`evalPackage_none`](../demonstrandum/Demonstrandum/Semantics/PackageStep.lean)).
+
+A name there means a place in that package's table and nothing to any other code. So checked code
+has one property, whatever it is composed of: **a handle of a kind that a package holds is made by
+that package alone, and reaches no operation, package, slot, parameter or result outside it.** It is
+[proved](../demonstrandum/Demonstrandum/Semantics/Checked/HeldHandles.lean) of every run in the
+instance of a definition (`code_holdsApart`) and of a package (`package_holdsApart`), where the
+code in hand is checked (`Resolved.checked`). The rules of the
+[check](../quod/Quod/Datum/Check/Code.lean) are for it.
+
+Of a package that holds a kind:
+
+- Each kind is held once, is declared, and has a body for `query`. The type of the value kept is in
+  scope over the package's static parameters followed by the kind's.
+- The state and every value kept are data. A type parameter is data where its class is, the kind's
+  own parameters included.
+- The package provides no declared operation with a parameter whose type may hold a handle of a held
+  kind.
+
+Of a body under such a package:
+
+- No value in scope at the run and no result of the body may hold a handle of a held kind. A type
+  parameter counts as holding one unless its class is data.
+- Of the operations around the run it may perform only those that are of no held kind and that take
+  no handle of one. That goes for what the body performs by itself, through a slot and through a
+  parameter of an interface, which may be used there only directly, where its bound is `queries`. An
+  operation with a parameter at a type parameter that is not data is refused at every type.
+- It stands in no body that makes handles of a held kind, and a package that it runs another body
+  under holds those of the held kinds that it serves. A package that relays the queries of a held
+  kind serves it and is refused.
+
+The signature of a package shows the keys of the held kinds, and a package fills a slot only where
+the two signatures show the same keys in the same order. The signature of a slot for a definition
+does not show which packages its filler runs bodies under. So an instance is checked for that:
+where one of its packages holds a kind, no filler of the instance reaches a package that serves
+the kind and does not hold it (`Header.fillersApart`). The condition is asked of all the fillers of
+the instance, whether they are called under the package or beside it.
+
+The check tests refuse one case for each rule
+([the package](../quod/QuodTests/Datum/Check/Holding.lean),
+[where its handles may not go](../quod/QuodTests/Datum/Check/Confined.lean)), and the
+[runs](../demonstrandum/DemonstrandumTests/Semantics/Checked/Holding.lean) show the names, the
+rejections and what refused code would do. Checked code under any checked package is safe,
+whatever the package holds, by the
+[law of a checked package](../demonstrandum/Demonstrandum/Semantics/Checked/Package.lean).
+
 ## Replacing a filler
 
 Use [`Environment.Agree`](../demonstrandum/Demonstrandum/Semantics/Checked/Congruence.lean)
@@ -193,12 +263,12 @@ More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/Wo
 rules out a fault in the support of any checked entry that reads the world's table rightly
 (`Execution.readsRightly`), run with the right number of static arguments, well-typed
 inputs without handles and the interface coverage checked by `Execution.covers`. Checked
-code may hold a package that makes handles of its kind from names, and then a name that it
-asks the table at need not have been issued. The entry reads the table rightly where it
-makes no handle (`Resolved.makesNoHandle`), so every name that it asks at was issued, or where
-the operations of its interface hold no query of a kind, so it asks the table at no name,
-whatever handles it makes. The programs of a checked description make no handle. This leaves
-rejection and stopping possible.
+code may have a package that makes handles of a kind, from names or for the values that it
+keeps, and then a name that it asks the table at need not have been issued. The entry reads the
+table rightly where it makes no handle (`Resolved.makesNoHandle`), so every name that it asks at
+was issued, or where the operations of its interface hold no query of a kind, so it asks the
+table at no name, whatever handles it makes. The programs of a checked description make no
+handle. This leaves rejection and stopping possible.
 Every successful return also reads at the declared result type.
 [Selected goals](selected-goals.md) supply the other hypotheses of the theorem
 for the entries the game runs, including a proof returned by the prover; that the

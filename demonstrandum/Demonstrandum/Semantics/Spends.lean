@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Semantics.PackageStep
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Steps
@@ -200,10 +201,10 @@ theorem within_simulateQ {α σ : Type} {outer inner : Performing}
 
 /-- A run under a package: where the package's handler answers within `inner`, a process
 within a budget as `inner` measures it runs within the budget as `outer` measures it. -/
-theorem within_underPackage {α : Type} {outer inner : Performing}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+theorem within_underPackage {α σ : Type} {outer inner : Performing}
+    {handler : QueryImpl.Stateful (signature I) (operations I) σ}
     (answers : AnswersWithin I outer inner handler) {process : Process I α} {budget : Cost}
-    (within : Within I inner process budget) (state : Val I.carrier) :
+    (within : Within I inner process budget) (state : σ) :
     Within I outer ((simulateQ (underPackage I handler) process).run state) budget := by
   refine within_simulateQ _ (fun operation state => answers operation state)
     (fun which state => ?_) within state
@@ -479,7 +480,7 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
               exact within_map _ (within_underPackage
                 (installWithin performing sizes found handler installedAt)
                 (within_evalBody environment slots packages slotsWithin packagesWithin naturals
-                  body _ indices values) start)
+                  body _ indices values) (start, []))
 termination_by structural statement => statement
 
 /-- A body performs at most what its cost counts where it stands, at any values. -/
@@ -561,7 +562,7 @@ says that answering it costs there; an operation that it does not provide, withi
 performing it costs there. -/
 theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Performing) →
     (given : List Nat) → (values : List (Val I.carrier)) →
-    (handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)) →
+    (handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)) →
     packageMeaning I code given values = .ok handler →
       AnswersWithin I performing
         (fun key own => (packageCostIn code performing given key own).getD (performing key own))
@@ -569,23 +570,20 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
   | .mk code naturals _ _ slots packages, performing, given, values, handler, installed => by
     rw [packageMeaning_mk] at installed
     split at installed
-    · unfold evalPackage at installed
-      split at installed
-      · cases installed
-        intro operation state
-        dsimp only [StateT.run, StateT.mk]
-        rw [packageCostIn_mk]
-        cases code.body? operation.declaration.key with
-        | none => exact within_map _ (within_perform performing operation)
-        | some body =>
-          refine within_bind_nothing (within_evalBody _ _ _
-            (slotsWithin_meanings (given.take naturals) slots)
-            (packagesWithin_packageMeanings (given.take naturals) packages) _ body performing [] _)
-            fun result => ?_
-          split
-          · exact within_map _ (within_orEnd performing _ _)
-          · exact within_exit performing _ _
-      · cases installed
+    · intro operation state
+      rw [evalPackage_tableStep installed]
+      dsimp only
+      rw [packageCostIn_mk]
+      refine packageTableStep_cases (motive := fun process => Within I performing process _)
+        (fun absent => ?_) (within_exit performing _ _)
+        fun body scope read found _ => ?_
+      · simp only [absent]
+        exact within_map _ (within_perform performing operation)
+      · simp only [found]
+        exact within_bind_nothing (within_evalBody _ _ _
+          (slotsWithin_meanings (given.take naturals) slots)
+          (packagesWithin_packageMeanings (given.take naturals) packages) _ body performing [] _)
+          fun value => within_orEnd performing _ _
     · cases installed
 
 /-- What fills the slots of an instance performs within its cost. -/

@@ -3,6 +3,7 @@ module
 public import Quod.Description.Role
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.PackageStep
 
 /-!
 # The meaning of a program restricted to what it reaches
@@ -324,7 +325,7 @@ theorem evalPackage_restrict {code : Package} {left right : Environment I}
       code.reached left right) :
     evalPackage I right code.restrict = evalPackage I left code := by
   funext naturals values
-  simp only [evalPackage]
+  simp only [evalPackage, packageTableStep]
   have header : (vocabulary.holds code.restrict.vocabulary &&
       naturals.length == code.restrict.naturals &&
       values.length == code.restrict.parameters.length) =
@@ -337,17 +338,15 @@ theorem evalPackage_restrict {code : Package} {left right : Environment I}
     congr 1
     funext state
     rw [Package.body?_restrict]
-    cases found : code.body? operation.declaration.key with
-    | none => rfl
-    | some inner =>
-      have mem : inner ∈ code.operations.map (·.2) := by
-        simp only [Package.body?, Option.map_eq_some_iff, List.find?_eq_some_iff_append] at found
-        obtain ⟨entry, ⟨_, before, after, split, _⟩, rfl⟩ := found
-        exact List.mem_map.mpr ⟨entry, by simp [split], rfl⟩
-      obtain ⟨slots, packages⟩ := Body.reached_subset_reachedAll mem
-      have part := (renamed.withFamilies operation.statics.families).part slots packages
-      simp only [Option.map_some]
-      rw [part.body (naturals ++ operation.naturals) inner]
+    refine tableStep_map _ (fun inner found => ?_) operation state
+    have mem : inner ∈ code.operations.map (·.2) := by
+      simp only [Package.body?, Option.map_eq_some_iff, List.find?_eq_some_iff_append] at found
+      obtain ⟨entry, ⟨_, before, after, split, _⟩, rfl⟩ := found
+      exact List.mem_map.mpr ⟨entry, by simp [split], rfl⟩
+    obtain ⟨slots, packages⟩ := Body.reached_subset_reachedAll mem
+    have part := (renamed.withFamilies operation.statics.families).part slots packages
+    funext scope
+    exact part.body (naturals ++ operation.naturals) inner _ _
   · rfl
 
 /-! ## Code in hand restricted -/

@@ -3,8 +3,9 @@ module
 import Demonstrandum.Semantics.Checked.HandleOrigin
 import Demonstrandum.Semantics.Checked.EffectBound
 import Demonstrandum.Semantics.Checked.Law
+import Demonstrandum.Semantics.PackageStep
 import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Kinds
 import QuodTests.Datum.Check.Provider
 
 /-!
@@ -27,22 +28,7 @@ declared operations only, and every program of a checked description.
 namespace DemonstrandumTests.Semantics.Checked.Provider
 
 open Demonstrandum Quod.Datum
-open QuodTests.Datum.Check.Provider
-
-/-- No primitive type. -/
-def carrier : Carriers := fun _ => Unit
-
-/-- The read of the kind gives the payload; the next count is one more. -/
-def counting : Interpretation vocabulary where
-  checked := by decide +kernel
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  carrier := carrier
-  inhabited := fun _ => ⟨()⟩
-  equal := fun _ => (inferInstance : DecidableEq Unit)
-  functions :=
-    ((.total fun _ ((payload : Bool), _, ()) => payload : FunctionMeaning carrier flagRead),
-     (.total fun _ ((count : Nat), ()) => count + 1 : FunctionMeaning carrier countNext), ())
+open DemonstrandumTests.Kinds QuodTests.Datum.Check.Provider
 
 /-- The value of the handle of the kind that a natural names. -/
 def named (name : Nat) : Val carrier := .handle flag.key [] [] name
@@ -82,19 +68,17 @@ operation on. -/
 theorem counter_owes (low : Nat) (sizes : List Nat) (values : List (Val carrier))
     (handler : PackageHandler counting)
     (installed : packageMeaning counting counterInHand sizes values = .ok handler) :
-    Provenance.Owes (permitted low) (countsFrom low) handler := by
-  simp only [counterInHand, packageMeaning, evalPackage, Nat.zero_le, ↓reduceIte] at installed
-  split at installed
-  case isFalse => cases installed
-  rename_i condition
-  simp only [Bool.and_eq_true, beq_iff_eq, List.length_drop] at condition
-  obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero condition.1.2
-  obtain rfl : values = [] := List.eq_nil_of_length_eq_zero condition.2
-  injection installed with installed
-  subst installed
+    Provenance.Owes (permitted low) (fun state => countsFrom low state.1) handler := by
+  simp only [counterInHand, packageMeaning, Nat.zero_le, ↓reduceIte] at installed
+  obtain ⟨-, counted, valued⟩ := evalPackage_counted installed
+  simp only [List.length_drop] at counted
+  obtain rfl : sizes = [] := List.eq_nil_of_length_eq_zero counted
+  obtain rfl : values = [] := List.eq_nil_of_length_eq_zero valued
+  refine Provenance.owes_of_step installed rfl ?_
   rintro ⟨declaration, naturals, types, admitted, arguments⟩ known state stateKnown
     ⟨count, first, second, rfl, atLeast⟩
-  dsimp only [StateT.run_mk]
+  unfold packageStep stateStep
+  dsimp only
   split
   · exact Provenance.Complies.map (Provenance.Complies.request known)
       fun reply replyKnown => ⟨replyKnown, stateKnown, count, first, second, rfl, atLeast⟩
@@ -172,9 +156,9 @@ theorem underCounter_runs (low count : Nat) (first second : Bool) (atLeast : low
     (installed : packageMeaning counting counterInHand [] [] = .ok handler) :
     Provenance.Complies (permitted low)
       (fun result => Provenance.Known (permitted low) result.1 ∧
-        Provenance.Known (permitted low) result.2 ∧ countsFrom low result.2)
+        Provenance.Known (permitted low) result.2.1 ∧ countsFrom low result.2.1)
       ((simulateQ (underPackage counting handler) (underCounter [])).run
-        (start count first second)) :=
+        (start count first second, [])) :=
   Provenance.Complies.runOwed (counter_owes low [] [] handler installed)
     (underCounter_complies (permitted low) [] trivial) _
     ⟨trivial, ⟨trivial, trivial, trivial⟩, trivial⟩ ⟨count, first, second, rfl, atLeast⟩
@@ -183,8 +167,8 @@ theorem underCounter_runs (low count : Nat) (first second : Bool) (atLeast : low
 -- name from 1 on.
 example (handler : PackageHandler counting)
     (installed : packageMeaning counting counterInHand [] [] = .ok handler) :
-    (simulateQ (underPackage counting handler) (underCounter [])).run (start 5 false true) =
-      pure (.tuple [named 5, named 6, .bool true], start 7 false true) := by
+    (simulateQ (underPackage counting handler) (underCounter [])).run (start 5 false true, []) =
+      pure (.tuple [named 5, named 6, .bool true], (start 7 false true, [])) := by
   simp only [counterInHand, packageMeaning, evalPackage, Nat.zero_le, ↓reduceIte] at installed
   injection installed with installed
   subst installed
@@ -226,7 +210,7 @@ theorem user_complies :
     ⟨⟨trivial, ⟨trivial, trivial, trivial⟩, trivial⟩, ⟨trivial, trivial, trivial⟩, trivial, trivial,
       trivial, trivial⟩
   rw [unfolds, sameBody]
-  refine (Provenance.runningOwed (invariant := countsFrom 0) ?_ ?_ startKnown
+  refine (Provenance.runningOwed (invariant := fun state => countsFrom 0 state.1) ?_ ?_ startKnown
     (underCounter_complies _ startValues startKnown)).bind fun value known => ?_
   · intro install sizes found handler here _ installed
     simp only [userEnvironment, packageMeanings, List.getElem?_cons_zero, Option.some.injEq] at here

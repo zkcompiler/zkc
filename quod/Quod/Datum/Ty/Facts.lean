@@ -45,6 +45,27 @@ end
 
 mutual
 
+/-- Whether a value of a written type may hold a handle of one of some kinds, where `data` says
+which family parameters are data. A family of any other class can be bound to the type of a
+handle, so a parameter that is not data counts as holding one. -/
+def Ty.mayHold (data : Nat → Bool) (kinds : List Key) : Ty → Bool
+  | .bool | .nat | .bytes | .bounded _ | .primitive _ => false
+  | .sequence item _ => item.mayHold data kinds
+  | .tuple items | .variant items => Ty.mayHoldAny data kinds items
+  | .handle kind _ types => kinds.contains kind || Ty.mayHoldAny data kinds types
+  | .parameter position _ => !data position
+termination_by structural type => type
+
+/-- Whether a value of a type of a list may hold a handle of one of some kinds. -/
+def Ty.mayHoldAny (data : Nat → Bool) (kinds : List Key) : List Ty → Bool
+  | [] => false
+  | type :: rest => type.mayHold data kinds || Ty.mayHoldAny data kinds rest
+termination_by structural types => types
+
+end
+
+mutual
+
 /-- Whether a written type is a coin type, whose values can be drawn uniformly: a Boolean, a
 natural below a bound that is positive by its form, a primitive type that `coin` says is one
 (what the vocabulary declares), a family parameter that `parameters` says is of the class of

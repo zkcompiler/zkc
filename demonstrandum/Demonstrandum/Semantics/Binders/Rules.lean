@@ -417,17 +417,18 @@ theorem Code.run_under (type : Ty) (body : Code (Val I.carrier)) (package : Nat)
   rw [Code.run]
 
 /-- **A body under a package that is installed, at static sizes that have values, is the body
-run under the package's handler from the state**: its value and the last state. -/
+run under the package's handler from the state and an empty table**: its value and the last
+state. -/
 theorem underAt_known (indices : List Nat) (package : Nat) (static : List Size)
     (arguments : List (Val I.carrier)) (state : Val I.carrier)
     (body : Process I (Val I.carrier)) (install : PackageMeaning I) (sizes : List Nat)
-    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (Val I.carrier))
+    (handler : QueryImpl.Stateful (signature I) (Demonstrandum.operations I) (PackageState I))
     (found : environment.packages[package]? = some install)
     (counted : static.mapM (sized naturals indices) = .ok sizes)
     (installed : install sizes arguments = .ok handler) :
     underAt I environment naturals indices package static arguments state body =
-      (fun result => Val.tuple [result.1, result.2]) <$>
-        (simulateQ (underPackage I handler) body).run state := by
+      (fun result => Val.tuple [result.1, result.2.1]) <$>
+        (simulateQ (underPackage I handler) body).run (state, []) := by
   unfold underAt
   simp only [found, counted, installed, inScope, except_bind_ok, except_pure_ok]
 

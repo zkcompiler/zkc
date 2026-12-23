@@ -38,7 +38,7 @@ example : W.apply chunked.key ⟨[], []⟩ [.bytes ⟨#[1, 7, 0]⟩] = .ok (.boo
 -- The law of the package: at every root and input, the reader simulates the package.
 example (root input : List UInt8) : ∃ handler, lineHandler W 1 1 0 = .ok handler ∧
     Simulates (underPackage W handler) (lineTheory W 0 install.admitted root input)
-      (packageState W 1 1 root input) := by
+      (fun state => (packageState W 1 1 root input state, [])) := by
   obtain ⟨handler, installed⟩ := install.installed 0
   exact ⟨handler, installed, lineSimulates install installed root input⟩
 

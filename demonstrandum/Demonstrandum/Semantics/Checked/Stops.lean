@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Semantics.PackageStep
 public import Demonstrandum.Semantics.Checked.Safe
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Total
@@ -140,10 +141,10 @@ theorem neverStops_search {σ ρ : Type} (bound : Nat) (body : Nat → σ → Pr
 
 /-- A body under a handler never stops where the body and every answer of the handler never
 stop. -/
-theorem neverStops_underPackage {α : Type}
-    {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier)}
+theorem neverStops_underPackage {α σ : Type}
+    {handler : QueryImpl.Stateful (signature I) (operations I) σ}
     (answers : ∀ operation state, NeverStops ((handler operation).run state))
-    (body : Process I α) (never : NeverStops body) (start : Val I.carrier) :
+    (body : Process I α) (never : NeverStops body) (start : σ) :
     NeverStops ((simulateQ (underPackage I handler) body).run start) := by
   induction body using OracleComp.inductionOn generalizing start with
   | pure value => trivial
@@ -156,7 +157,7 @@ theorem neverStops_underPackage {α : Type}
         after result.1 (never result.1) result.2
     | inr which =>
       change NeverStops ((liftM (liftM ((signature I).query (.inr which)) :
-        Process I (control.Range which)) : StateT (Val I.carrier) (Process I) _).run start >>= _)
+        Process I (control.Range which)) : StateT σ (Process I) _).run start >>= _)
       rw [StateT.run_monadLift, bind_assoc]
       exact never
 
@@ -446,7 +447,7 @@ theorem runMeaning_neverStops {environment : Environment I} (fillers : environme
             rw [installed]
             exact neverStops_map _ (neverStops_underPackage
               (fillers.handlers position install package sizes found handler installed) body
-              never start)
+              never (start, []))
 
 /-! ## The induction over the code -/
 
@@ -596,32 +597,24 @@ theorem evalPackage_neverStops (I : Interpretation vocabulary) {environment : En
     evalPackage I environment package naturals values ≠ .error .stop ∧
       ∀ handler, evalPackage I environment package naturals values = .ok handler →
         ∀ operation state, NeverStops ((handler operation).run state) := by
-  unfold evalPackage
-  split
-  · rename_i given
-    simp only [Bool.and_eq_true] at given
-    refine ⟨nofun, fun handler installed operation state => ?_⟩
-    cases installed
-    change NeverStops (match package.body? operation.declaration.key with
-      | none => _
-      | some body => _)
-    cases found : package.body? operation.declaration.key with
-    | none => exact neverStops_map _ (neverStops_perform operation)
-    | some body =>
-      have member : body ∈ package.operations.map (·.2) := by
-        unfold Package.body? at found
-        obtain ⟨entry, at_, rfl⟩ := Option.map_eq_some_iff.mp found
-        exact List.mem_map.mpr ⟨entry, List.mem_of_find?_eq_some at_, rfl⟩
-      have widened : Environment.NeverStops { environment with
-          families := environment.families ++ operation.statics.families } :=
-        ⟨fillers.slots, fillers.installs, fillers.handlers⟩
-      refine neverStops_bind (evalBody_neverStops I _
-        (fun key total => I.apply_noStop given.1.1 total) _ widened _ body
-        (Body.stopFree_of_stopFreeAll _ _ free body member) _ _) fun result => ?_
-      split
-      · exact neverStops_map _ (neverStops_orEnd (inScope_noStop _))
-      · exact neverStops_exit nofun
-  · exact ⟨nofun, nofun⟩
+  refine ⟨?_, fun handler installed operation state => ?_⟩
+  · unfold evalPackage
+    split <;> exact nofun
+  · have held := evalPackage_holds installed
+    rw [evalPackage_tableStep installed]
+    refine packageTableStep_cases (fun _ => neverStops_map _ (neverStops_perform operation))
+      (neverStops_exit nofun) fun body scope read found noStop => ?_
+    have member : body ∈ package.operations.map (·.2) := by
+      unfold Package.body? at found
+      obtain ⟨entry, at_, rfl⟩ := Option.map_eq_some_iff.mp found
+      exact List.mem_map.mpr ⟨entry, List.mem_of_find?_eq_some at_, rfl⟩
+    have widened : Environment.NeverStops { environment with
+        families := environment.families ++ operation.statics.families } :=
+      ⟨fillers.slots, fillers.installs, fillers.handlers⟩
+    exact neverStops_bind (evalBody_neverStops I _
+      (fun key total => I.apply_noStop held total) _ widened _ body
+      (Body.stopFree_of_stopFreeAll _ _ free body member) _ _) fun value =>
+        neverStops_orEnd (noStop value)
 
 /-! ## Code in hand -/
 

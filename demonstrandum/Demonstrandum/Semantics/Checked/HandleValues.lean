@@ -192,10 +192,100 @@ theorem arrayKnown {a : Array (Val c)} : Known P (.sequence a) ↔
   simp [Known, allKnown, List.mem_iff_getElem]
   exact ⟨fun h j e => h _ j e rfl, fun h _ j e he => he ▸ h j e⟩
 
+theorem Knows.atPositions {args : List Nat} (ok : Knows P xs)
+    (found : valuesAt xs args = some ys) : Knows P ys := by
+  induction args generalizing ys with
+  | nil => cases found; trivial
+  | cons i args ih =>
+    simp only [valuesAt] at found
+    split at found <;> try contradiction
+    rename_i a as h h'
+    cases found
+    exact ⟨ok.part h, ih h'⟩
+
+theorem Knows.items (ok : Knows P xs) (hit : itemsAt xs i = some ys) : Knows P ys := by
+  induction xs generalizing ys with
+  | nil => cases hit; trivial
+  | cons head xs ih =>
+    cases head <;> simp only [itemsAt, List.mapM_cons, Option.pure_def] at hit
+    all_goals simp at hit
+    rename_i a
+    cases h : a[i]? <;> simp [h] at hit
+    cases hys : itemsAt xs i with
+    | none =>
+      unfold itemsAt at hys
+      simp [hys] at hit
+    | some tail =>
+      have htail := ih ok.2 hys
+      unfold itemsAt at hys
+      simp [hys] at hit
+      cases hit
+      obtain ⟨lt, eq⟩ := Array.getElem?_eq_some_iff.mp h
+      exact ⟨eq ▸ (arrayKnown.mp ok.1 i lt), htail⟩
+
+theorem Knows.mirror (ok : Knows P xs) : Knows P xs.reverse := by
+  simpa only [allKnown, List.mem_reverse] using (show Knows P xs from ok)
+
 theorem knownOfFn {a : Fin n → Val c} :
     Known P (.sequence (Array.ofFn a)) ↔ ∀ j, Known P (a j) := by
   rw [arrayKnown]
   simp [Fin.forall_iff]
+
+end
+
+section
+
+variable {c : Carriers} {P Q R : OracleLabel → Nat → Prop}
+
+mutual
+
+/-- Names that are permitted twice over are permitted by what follows from both. -/
+theorem Known.combine (both : ∀ label name, P label name → Q label name → R label name) :
+    (value : Val c) → Known P value → Known Q value → Known R value
+  | .handle .., first, second => both _ _ first second
+  | .sequence ⟨items⟩, first, second | .tuple items, first, second =>
+    Knows.combine both items first second
+  | .inject _ payload, first, second => Known.combine both payload first second
+  | .bool _, _, _ | .nat _, _, _ | .bytes _, _, _ | .primitive _ _, _, _ => trivial
+termination_by structural value => value
+
+/-- `Known.combine`, of a list of values. -/
+theorem Knows.combine (both : ∀ label name, P label name → Q label name → R label name) :
+    (values : List (Val c)) → Knows P values → Knows Q values → Knows R values
+  | [], _, _ => trivial
+  | value :: rest, first, second =>
+    ⟨Known.combine both value first.1 second.1, Knows.combine both rest first.2 second.2⟩
+termination_by structural values => values
+
+end
+
+/-- Names that are permitted are permitted by a wider predicate. -/
+theorem Known.wider {value : Val c} (held : Known P value)
+    (more : ∀ label name, P label name → Q label name) : Known Q value :=
+  Known.combine (fun label name first _ => more label name first) value held held
+
+/-- `Known.wider`, of a list of values. -/
+theorem Knows.wider {values : List (Val c)} (held : Knows P values)
+    (more : ∀ label name, P label name → Q label name) : Knows Q values :=
+  Knows.combine (fun label name first _ => more label name first) values held held
+
+mutual
+
+/-- Every value holds permitted names only where every name is permitted. -/
+theorem known_all (all : ∀ label name, P label name) : (value : Val c) → Known P value
+  | .handle .. => all _ _
+  | .sequence ⟨items⟩ | .tuple items => knows_all all items
+  | .inject _ payload => known_all all payload
+  | .bool _ | .nat _ | .bytes _ | .primitive _ _ => trivial
+termination_by structural value => value
+
+/-- `known_all`, of a list of values. -/
+theorem knows_all (all : ∀ label name, P label name) : (values : List (Val c)) → Knows P values
+  | [] => trivial
+  | value :: rest => ⟨known_all all value, knows_all all rest⟩
+termination_by structural values => values
+
+end
 
 end
 

@@ -33,7 +33,9 @@ item's own parameter, and each instance binds its own.
 its families are well formed there and of their classes, each
 parameter of an interface is bound within its bound, and each filler at its leading naturals
 has the type of its slot as the instance reads it. A filler may leave unbound less than its
-slot says: an interface is read as a set. `Resolved.linked` is that check of an instance and
+slot says: an interface is read as a set. Where a package of the item holds a kind of oracle
+message, no filler reaches a package that serves the kind and does not hold it
+(`Header.fillersApart`). `Resolved.linked` is that check of an instance and
 of every filler under it.
 -/
 
@@ -104,6 +106,7 @@ def PackageSignature.atInstance (naturals : Nat) (families : List Ty)
   state := signature.state.atInstance naturals families
   provides := signature.provides
   uses := signature.uses.at interfaces
+  holds := signature.holds
 
 /-- A signature of a package at leading naturals, in a place of `outer` naturals. -/
 def PackageSignature.atLeading (outer : Nat) (leading : List Size)
@@ -113,16 +116,18 @@ def PackageSignature.atLeading (outer : Nat) (leading : List Size)
   state := signature.state.atLeading outer leading
   provides := signature.provides
   uses := signature.uses
+  holds := signature.holds
 
 /-- Whether a signature of a package fills a slot's: the same naturals, parameters and state;
 the operations that the slot says are provided, and no other, since an operation that a
-filler provided beyond them would be taken from the body that runs under it; and no operation
-used that the slot does not list. -/
+filler provided beyond them would be taken from the body that runs under it; no operation
+used that the slot does not list; and the kinds that the slot says are held, in the slot's
+order, since the body that runs under it was checked against them. -/
 def PackageSignature.fills (filler slot : PackageSignature) : Bool :=
   filler.naturals == slot.naturals && decide (filler.parameters = slot.parameters) &&
     decide (filler.state = slot.state) &&
     filler.provides.all slot.provides.contains && slot.provides.all filler.provides.contains &&
-    filler.uses.within slot.uses
+    filler.uses.within slot.uses && decide (filler.holds = slot.holds)
 
 /-- The open definition of a resolved instance, before applying any bindings. -/
 def Resolved.source : Resolved → Def
@@ -145,11 +150,71 @@ naturals: no more than the filler has, each written over the place's. -/
 def leadingInScope (outer has : Nat) (leading : List Size) : Bool :=
   leading.length ≤ has && leading.all fun size => size.wellScoped outer 0 && size.normal
 
+/-! ## Which packages serve a kind that another holds -/
+
+/-- Whether a package holds those of the kinds `kinds` that it serves: every operation of one of
+them that it provides is of a kind that it holds. A package that serves a kind and does not hold it
+makes the handles of the kind itself or passes on those of others. -/
+def PackageSignature.servesApart (kinds : List Key) (signature : PackageSignature) : Bool :=
+  signature.provides.all fun key => match key with
+    | .declared _ => true
+    | .ofKind kind _ => !kinds.contains kind || signature.holds.contains kind
+
+mutual
+
+/-- Whether every package in the reach of a definition in hand holds those of the kinds that it
+serves. -/
+def Resolved.servesApart (kinds : List Key) : Resolved → Bool
+  | .mk _ _ _ _ slots packages =>
+    fillersServeApart kinds slots && packagesServeApart kinds packages
+
+/-- Whether a package in hand, and every package in the reach of its fillers, holds those of the
+kinds that it serves. -/
+def ResolvedPackage.servesApart (kinds : List Key) : ResolvedPackage → Bool
+  | .mk code _ _ _ slots packages =>
+    code.signature.servesApart kinds &&
+      (fillersServeApart kinds slots && packagesServeApart kinds packages)
+
+/-- Whether every package in the reach of the fillers of a list of slots holds those of the kinds
+that it serves. -/
+def fillersServeApart (kinds : List Key) : List (Resolved × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.servesApart kinds && fillersServeApart kinds rest
+
+/-- Whether every package of a list, and in the reach of its fillers, holds those of the kinds that
+it serves. -/
+def packagesServeApart (kinds : List Key) : List (ResolvedPackage × List Size) → Bool
+  | [] => true
+  | (filler, _) :: rest => filler.servesApart kinds && packagesServeApart kinds rest
+
+end
+
+/-- Whether every package in the reach of the fillers of a package in hand holds those of the kinds
+that it serves. It says nothing of the package itself, whose signature a body under it shows. -/
+def ResolvedPackage.reachServesApart (kinds : List Key) : ResolvedPackage → Bool
+  | .mk _ _ _ _ slots packages =>
+    fillersServeApart kinds slots && packagesServeApart kinds packages
+
+/-- The kinds that the packages of a header hold. -/
+def Header.heldKinds (header : Header) : List Key :=
+  (header.packages.map (·.holds)).flatten
+
+/-- Whether what fills the slots and the packages of a header meets the kinds that the header's
+packages hold in no package that serves one and does not hold it. A signature of a slot does not
+show which packages the filler runs bodies under, so this is asked where the filler is in hand. Of a
+header with no package that holds a kind nothing is asked. -/
+def Header.fillersApart (header : Header) (slots : List (Resolved × List Size))
+    (packages : List (ResolvedPackage × List Size)) : Bool :=
+  header.heldKinds.isEmpty || (fillersServeApart header.heldKinds slots &&
+    packages.all (·.1.reachServesApart header.heldKinds))
+
 /-- Whether an instance of a header fits in a vocabulary, that of whoever uses the instance:
 as many families as the header has, each well formed there over the instance's naturals and
 the family's own arguments, and of the family's class as that vocabulary declares its
 primitive types; each parameter of an interface bound to keys within its bound; and each
-filler, at leading naturals in scope, with the type of its slot as the instance reads it.
+filler, at leading naturals in scope, with the type of its slot as the instance reads it. Where a
+package of the header holds a kind, no filler reaches a package that serves the kind and does not
+hold it (`Header.fillersApart`).
 Each filler is an instance, and is checked as one on its own.
 
 A family is judged where it is supplied and not in the header's own vocabulary: the item is
@@ -159,6 +224,7 @@ def Header.fits (vocabulary : Vocabulary) (header : Header) (naturals : Nat)
     (families : List Ty) (interfaces : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size)) :
     Bool :=
+  header.fillersApart slots packages &&
   families.length == header.families.length &&
   (header.families.zip families).all
     (fun entry => vocabulary.forms naturals [] entry.1.arity entry.2 &&

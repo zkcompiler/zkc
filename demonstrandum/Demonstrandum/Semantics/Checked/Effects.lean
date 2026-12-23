@@ -206,7 +206,8 @@ def Regulates (bs : List (List OperationKey)) (pkg : PackageSignature) (f : Pack
   ∀ ns vs h, f ns vs = .ok h → HandlerBound (pkg.uses.at bs).keys pkg.provides h
 
 theorem Only.run {p : Process I α} {h : PackageHandler I}
-    (covers : HandlerBound keys more h) (used : Only (keys ++ more) p) (s : Val I.carrier) :
+    (covers : HandlerBound keys more h) (used : Only (keys ++ more) p)
+    (s : PackageState I) :
     Only keys ((simulateQ (underPackage I h) p).run s) := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure => exact .done
@@ -223,7 +224,7 @@ theorem Only.run {p : Process I α} {h : PackageHandler I}
       exact allowed.bind (fun result => ih _ (used.2 result.1) result.2)
     | inr e =>
       change Only keys ((liftM (liftM ((signature I).query (.inr e)) :
-        Process I (control.Range e)) : StateT (Val I.carrier) (Process I) _).run s >>= _)
+        Process I (control.Range e)) : StateT (PackageState I) (Process I) _).run s >>= _)
       rw [StateT.run_monadLift, bind_assoc]
       exact trivial
 

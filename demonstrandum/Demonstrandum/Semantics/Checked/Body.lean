@@ -8,6 +8,8 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Size
+public import Demonstrandum.Semantics.Checked.HandleValues
+public import Demonstrandum.Semantics.Checked.Iteration
 public import Demonstrandum.Semantics.Checked.Safe
 
 /-!
@@ -22,12 +24,14 @@ the types in scope, and each statement adds one of each.
 
 A statement that holds a body (a branch, a loop, a search, a body under a package) is proved
 safe here from what its check says and from the law of the bodies that it holds, which the
-induction gives. The law of a definition is the law of its body at its parameters.
+induction gives. What a branch, a loop and a search keep is proved once for a rule of processes
+(`ProcessRule`), with a predicate of permitted names beside the types, and safety is one of its
+cases. The law of a definition is the law of its body at its parameters.
 -/
 
 namespace Demonstrandum
 
-open Quod.Datum OracleSpec OracleComp
+open Quod.Datum OracleSpec OracleComp Provenance
 
 public section
 
@@ -57,6 +61,23 @@ theorem mem_at_keys_append {allowed : Interface} {more : List OperationKey}
   · exact Or.inl (Or.inl inKeys)
   · exact Or.inr inMore
   · exact Or.inl (Or.inr bound)
+
+/-- A key that a body under a package may use is one that is allowed around the package or one that
+the package provides, whatever the package holds. -/
+theorem mem_at_keys_under {place : Place} {signature : PackageSignature}
+    {allowed : Interface} {bindings : List (List OperationKey)} {key : OperationKey}
+    (member : key ∈ ((place.under signature allowed).at bindings).keys) :
+    key ∈ (allowed.at bindings).keys ∨ key ∈ signature.provides := by
+  refine mem_at_keys_append ?_
+  unfold Place.under at member
+  split at member
+  · exact member
+  · simp only [Interface.at, List.mem_eraseDups, List.mem_append, List.mem_flatten,
+      List.mem_map, List.mem_filter] at member ⊢
+    rcases member with (inKeys | provided) | ⟨read, ⟨use, inUses, same⟩, here⟩
+    · exact Or.inl (Or.inl inKeys.1)
+    · exact Or.inl (Or.inr provided)
+    · exact Or.inr ⟨read, ⟨use, inUses.1, same⟩, here⟩
 
 /-! ## The values in scope of a round
 
@@ -144,6 +165,103 @@ theorem itemsOver_reads (naturals : List Nat) (families : List (List Nat → Gro
 
 /-! ## A statement that holds a body -/
 
+/-- A checked loop, where its body gives by a rule of processes a value of its type that holds
+permitted names only, at what each round has in scope, gives by the rule the pair of the last state
+and the items, which hold permitted names only. -/
+theorem loop_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
+    (place : Place) (bindings : List (List OperationKey))
+    (environment : Environment I) (naturals : List Nat)
+    (fits : Fits I place bindings environment naturals) (allowed : Interface)
+    (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
+    (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat) (item : Ty)
+    (body : Body)
+    (checked : place.checkStatement allowed indices.length context
+      (.loop type bound state initial over item body) = .ok ())
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
+    (known : Knows P values)
+    (round : ∀ (items : List Ty), itemsOver context bound over = some items →
+      ∀ (done after : Nat) (carried : Val I.carrier) (itemValues : List (Val I.carrier))
+        (found : Ty),
+      place.checkBody allowed (done :: after :: indices).length
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body = .ok found →
+      ReadsAll I (groundAll naturals environment.families (done :: after :: indices)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)))
+        (carried :: itemValues.reverse ++ values) →
+      Knows P (carried :: itemValues.reverse ++ values) →
+      rule.holds (fun value => Reads I (found.eval naturals environment.families
+        (done :: after :: indices)) value ∧ Known P value)
+        (evalBody I environment naturals body (done :: after :: indices)
+          (carried :: itemValues.reverse ++ values))) :
+    rule.holds
+      (fun value => Reads I (type.eval naturals environment.families indices) value ∧ Known P value)
+      (evalStatement I environment naturals (.loop type bound state initial over item body)
+        indices values) := by
+  simp only [Place.checkStatement] at checked
+  obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
+  split at checked
+  · cases checked
+  rename_i items overIs
+  obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
+  have rules := holds_of_firstRefused _ rules
+  have roundRule := holds_of_firstRefused _ roundRule
+  simp at rules roundRule
+  obtain ⟨boundWritten, -, -, initialRule, typeRule⟩ := rules
+  subst roundRule typeRule
+  obtain ⟨start, startAt, startReads⟩ := typed.at I initial
+    ((state.atRound (.literal 0) bound).eval naturals environment.families indices)
+    (by simp [groundAll, initialRule])
+  have startKnown := known.part startAt
+  rw [Ty.eval_atRound, Size.eval_literal] at startReads
+  have counted := sized_of_wellScoped naturals indices bound
+    (by rw [fits.naturals]; exact Place.wellScoped_of_sizes boundWritten)
+  obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
+    context values bound typed over items overIs
+  have readKnown := known.atPositions readAt
+  rw [evalStatement_loop]
+  simp only [loopMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
+    Except.pure]
+  simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
+  generalize bound.eval naturals indices = count at roundsRead startReads ⊢
+  refine rule.map (p := fun result =>
+      (Reads I (state.eval naturals environment.families (count :: (count - count) :: indices))
+        result.1 ∧ Known P result.1) ∧
+      ∀ position : Fin count, Reads I (item.eval naturals environment.families
+        (position.val :: (count - position.val - 1) :: indices)) (result.2 position) ∧
+          Known P (result.2 position)) ?_ ?_
+  · refine rule.rounds_hold count _
+      (fun done carried => Reads I
+        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried ∧
+          Known P carried)
+      (fun done produced => Reads I (item.eval naturals environment.families
+        (done.val :: (count - done.val - 1) :: indices)) produced ∧ Known P produced)
+      ?_ start ⟨by simpa using startReads, startKnown⟩
+    intro done carried good
+    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done.val done.isLt
+    have below := done.isLt
+    simp only [foundAt]
+    refine rule.bind (round items overIs done.val (count - done.val - 1) carried found _
+      bodyChecked (readsAll_round I naturals environment.families indices context values state
+        items done.val (count - done.val - 1) carried found
+        (by rw [show count - done.val - 1 + 1 = count - done.val by omega]; exact good.1)
+        foundReads typed)
+      ⟨good.2, (readKnown.items foundAt).mirror.both known⟩) ?_
+    rintro value ⟨reads, held⟩
+    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext] at reads
+    obtain ⟨parts, rfl, partsRead⟩ := (reads_tuple I).mp reads
+    have partsCount := partsRead.length_eq I
+    rcases parts with _ | ⟨next, _ | ⟨produced, _ | ⟨_, _⟩⟩⟩ <;> simp at partsCount
+    obtain ⟨nextReads, rest⟩ := (readsAll_cons I).mp partsRead
+    obtain ⟨producedReads, -⟩ := (readsAll_cons I).mp rest
+    refine rule.pure ⟨⟨?_, held.1⟩, producedReads, held.2.1⟩
+    rwa [show count - done.val - 1 = count - (done.val + 1) by omega] at nextReads
+  · rintro ⟨last, produced⟩ ⟨⟨lastReads, lastKnown⟩, producedGood⟩
+    rw [Nat.sub_self] at lastReads
+    refine ⟨?_, lastKnown, knownOfFn.mpr fun position => (producedGood position).2, trivial⟩
+    refine (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨lastReads,
+      (readsAll_cons I).mpr ⟨(reads_sequence I).mpr ⟨_, rfl, Array.size_ofFn,
+        fun position => ?_⟩, readsAll_nil I⟩⟩⟩
+    simpa [Array.getElem_ofFn] using (producedGood position).1
+
 /-- A checked loop, where its body is safe at what each round has in scope, is safe and gives
 the pair of the last state and the items. -/
 theorem loop_safe (place : Place) (bindings : List (List OperationKey))
@@ -170,6 +288,46 @@ theorem loop_safe (place : Place) (bindings : List (List OperationKey))
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
       (evalStatement I environment naturals (.loop type bound state initial over item body)
+        indices values) :=
+  safe_mono I (loop_holds I (safetyRule I _) (P := fun _ _ => True) place bindings environment
+    naturals fits allowed indices context values type bound state initial over item body checked
+        typed
+    (knows_all (fun _ _ => trivial) _) fun items over done after carried itemValues found held reads
+        _ =>
+      safe_mono I (round items over done after carried itemValues found held reads)
+        (fun _ allowed => allowed) fun value reads => ⟨reads, known_all (fun _ _ => trivial) value⟩)
+    (fun _ allowed => allowed) fun _ good => good.1
+
+/-- A checked search, where its body gives by a rule of processes a value of its type that holds
+permitted names only, at what each round has in scope, gives by the rule the last state or the
+result, which holds permitted names only. -/
+theorem search_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
+    (place : Place) (bindings : List (List OperationKey))
+    (environment : Environment I) (naturals : List Nat)
+    (fits : Fits I place bindings environment naturals) (allowed : Interface)
+    (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
+    (type : Ty) (bound : Size) (state : Ty) (initial : Nat) (over : List Nat) (result : Ty)
+    (body : Body)
+    (checked : place.checkStatement allowed indices.length context
+      (.search type bound state initial over result body) = .ok ())
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
+    (known : Knows P values)
+    (round : ∀ (items : List Ty), itemsOver context bound over = some items →
+      ∀ (done after : Nat) (carried : Val I.carrier) (itemValues : List (Val I.carrier))
+        (found : Ty),
+      place.checkBody allowed (done :: after :: indices).length
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)) body = .ok found →
+      ReadsAll I (groundAll naturals environment.families (done :: after :: indices)
+        (state.atCarried :: items.reverse ++ context.map (·.lift 2 0)))
+        (carried :: itemValues.reverse ++ values) →
+      Knows P (carried :: itemValues.reverse ++ values) →
+      rule.holds (fun value => Reads I (found.eval naturals environment.families
+        (done :: after :: indices)) value ∧ Known P value)
+        (evalBody I environment naturals body (done :: after :: indices)
+          (carried :: itemValues.reverse ++ values))) :
+    rule.holds
+      (fun value => Reads I (type.eval naturals environment.families indices) value ∧ Known P value)
+      (evalStatement I environment naturals (.search type bound state initial over result body)
         indices values) := by
   simp only [Place.checkStatement] at checked
   obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
@@ -185,51 +343,58 @@ theorem loop_safe (place : Place) (bindings : List (List OperationKey))
   obtain ⟨start, startAt, startReads⟩ := typed.at I initial
     ((state.atRound (.literal 0) bound).eval naturals environment.families indices)
     (by simp [groundAll, initialRule])
+  have startKnown := known.part startAt
   rw [Ty.eval_atRound, Size.eval_literal] at startReads
   have counted := sized_of_wellScoped naturals indices bound
     (by rw [fits.naturals]; exact Place.wellScoped_of_sizes boundWritten)
   obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
     context values bound typed over items overIs
-  rw [evalStatement_loop]
-  simp only [loopMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
+  have readKnown := known.atPositions readAt
+  rw [evalStatement_search]
+  simp only [searchMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
     Except.pure]
   simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
   generalize bound.eval naturals indices = count at roundsRead startReads ⊢
-  refine safe_map I (mid := fun result =>
-      Reads I (state.eval naturals environment.families (count :: (count - count) :: indices))
-        result.1 ∧
-      ∀ position : Fin count, Reads I (item.eval naturals environment.families
-        (position.val :: (count - position.val - 1) :: indices)) (result.2 position)) ?_ ?_
-  · refine safe_rounds I count _
+  refine rule.map (p := Sum.elim
+      (fun last => Reads I (state.eval naturals environment.families
+        (count :: (count - count) :: indices)) last ∧ Known P last)
+      (fun given => Reads I (result.eval naturals environment.families indices) given ∧
+        Known P given)) ?_ ?_
+  · refine rule.search_hold count _
       (fun done carried => Reads I
-        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried)
-      (fun done produced => Reads I (item.eval naturals environment.families
-        (done.val :: (count - done.val - 1) :: indices)) produced)
-      ?_ start (by simpa using startReads)
-    intro done carried good
-    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done.val done.isLt
-    have below := done.isLt
+        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried ∧
+          Known P carried)
+      (fun given => Reads I (result.eval naturals environment.families indices) given ∧
+        Known P given) ?_ start ⟨by simpa using startReads, startKnown⟩
+    intro done carried below good
+    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done below
     simp only [foundAt]
-    refine safe_bind I (round items overIs done.val (count - done.val - 1) carried found _
-      bodyChecked (readsAll_round I naturals environment.families indices context values state
-        items done.val (count - done.val - 1) carried found
-        (by rw [show count - done.val - 1 + 1 = count - done.val by omega]; exact good)
-        foundReads typed)) ?_
-    intro value reads
-    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext] at reads
-    obtain ⟨parts, rfl, partsRead⟩ := (reads_tuple I).mp reads
-    have partsCount := partsRead.length_eq I
-    rcases parts with _ | ⟨next, _ | ⟨produced, _ | ⟨_, _⟩⟩⟩ <;> simp at partsCount
-    obtain ⟨nextReads, rest⟩ := (readsAll_cons I).mp partsRead
-    obtain ⟨producedReads, -⟩ := (readsAll_cons I).mp rest
-    refine safe_pure I ⟨?_, producedReads⟩
-    rwa [show count - done.val - 1 = count - (done.val + 1) by omega] at nextReads
-  · rintro ⟨last, produced⟩ ⟨lastReads, producedRead⟩
-    rw [Nat.sub_self] at lastReads
-    refine (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨lastReads,
-      (readsAll_cons I).mpr ⟨(reads_sequence I).mpr ⟨_, rfl, Array.size_ofFn,
-        fun position => ?_⟩, readsAll_nil I⟩⟩⟩
-    simpa [Array.getElem_ofFn] using producedRead position
+    refine rule.bind (round items overIs done (count - done - 1) carried found _ bodyChecked
+      (readsAll_round I naturals environment.families indices context values state items
+        done (count - done - 1) carried found
+        (by rw [show count - done - 1 + 1 = count - done by omega]; exact good.1)
+        foundReads typed)
+      ⟨good.2, (readKnown.items foundAt).mirror.both known⟩) ?_
+    rintro value ⟨reads, held⟩
+    have lifted : (result.lift 2 0).eval naturals environment.families
+        (done :: (count - done - 1) :: indices) =
+          result.eval naturals environment.families indices :=
+      Ty.eval_lift naturals environment.families 2 [done, count - done - 1] indices rfl result 0
+        [] rfl
+    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext, lifted] at reads
+    obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
+      (reads_variant I).mp reads
+    rcases position with _ | _ | position <;> simp at caseAt
+    · subst caseAt
+      refine rule.pure ?_
+      refine ⟨?_, held⟩
+      rwa [show count - done - 1 = count - (done + 1) by omega] at payloadReads
+    · subst caseAt
+      exact rule.pure ⟨payloadReads, held⟩
+  · rintro (last | given) good
+    · rw [Sum.elim_inl, Nat.sub_self] at good
+      exact ⟨(reads_variant I).mpr ⟨0, last, _, rfl, rfl, good.1⟩, good.2⟩
+    · exact ⟨(reads_variant I).mpr ⟨1, given, _, rfl, rfl, good.1⟩, good.2⟩
 
 /-- A checked search, where its body is safe at what each round has in scope, is safe and
 gives the last state or the result. -/
@@ -257,68 +422,68 @@ theorem search_safe (place : Place) (bindings : List (List OperationKey))
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
       (evalStatement I environment naturals (.search type bound state initial over result body)
-        indices values) := by
+        indices values) :=
+  safe_mono I (search_holds I (safetyRule I _) (P := fun _ _ => True) place bindings environment
+    naturals fits allowed indices context values type bound state initial over result body checked
+        typed
+    (knows_all (fun _ _ => trivial) _) fun items over done after carried itemValues found held reads
+        _ =>
+      safe_mono I (round items over done after carried itemValues found held reads)
+        (fun _ allowed => allowed) fun value reads => ⟨reads, known_all (fun _ _ => trivial) value⟩)
+    (fun _ allowed => allowed) fun _ good => good.1
+
+/-- A checked branch, where each arm gives by a rule of processes a value of the branch's type that
+holds permitted names only, with the payload of its case in scope, does so. -/
+theorem branch_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop} (place : Place)
+    (environment : Environment I) (naturals : List Nat) (allowed : Interface)
+    (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
+    (type : Ty) (form : BranchForm) (subject : Nat) (arms : List Body)
+    (checked : place.checkStatement allowed indices.length context
+      (.branch type form subject arms) = .ok ())
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
+    (known : Knows P values)
+    (arm : ∀ (payloads : List (Option Ty)) (position : Nat) (payload : Option Ty),
+      place.checkArms allowed indices.length context type arms payloads = .ok () →
+      payloads[position]? = some payload →
+      ∀ values : List (Val I.carrier),
+        ReadsAll I (groundAll naturals environment.families indices (payload.toList ++ context))
+          values → Knows P values →
+        rule.holds (fun value =>
+            Reads I (type.eval naturals environment.families indices) value ∧ Known P value)
+          (evalArm I environment naturals arms position indices values)) :
+    rule.holds (fun value =>
+        Reads I (type.eval naturals environment.families indices) value ∧ Known P value)
+      (evalStatement I environment naturals (.branch type form subject arms) indices values) := by
   simp only [Place.checkStatement] at checked
-  obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
   split at checked
   · cases checked
-  rename_i items overIs
-  obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
-  have rules := holds_of_firstRefused _ rules
-  have roundRule := holds_of_firstRefused _ roundRule
-  simp at rules roundRule
-  obtain ⟨boundWritten, -, -, initialRule, typeRule⟩ := rules
-  subst roundRule typeRule
-  obtain ⟨start, startAt, startReads⟩ := typed.at I initial
-    ((state.atRound (.literal 0) bound).eval naturals environment.families indices)
-    (by simp [groundAll, initialRule])
-  rw [Ty.eval_atRound, Size.eval_literal] at startReads
-  have counted := sized_of_wellScoped naturals indices bound
-    (by rw [fits.naturals]; exact Place.wellScoped_of_sizes boundWritten)
-  obtain ⟨read, readAt, roundsRead⟩ := itemsOver_reads I naturals environment.families indices
-    context values bound typed over items overIs
-  rw [evalStatement_search]
-  simp only [searchMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
-    Except.pure]
-  simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
-  generalize bound.eval naturals indices = count at roundsRead startReads ⊢
-  refine safe_map I (mid := Sum.elim
-      (Reads I (state.eval naturals environment.families
-        (count :: (count - count) :: indices)))
-      (Reads I (result.eval naturals environment.families indices))) ?_ ?_
-  · refine safe_search I count _
-      (fun done carried => Reads I
-        (state.eval naturals environment.families (done :: (count - done) :: indices)) carried)
-      (Reads I (result.eval naturals environment.families indices)) ?_ start
-      (by simpa using startReads)
-    intro done carried below good
-    obtain ⟨found, foundAt, foundReads⟩ := roundsRead done below
-    simp only [foundAt]
-    refine safe_bind I (round items overIs done (count - done - 1) carried found _ bodyChecked
-      (readsAll_round I naturals environment.families indices context values state items
-        done (count - done - 1) carried found
-        (by rw [show count - done - 1 + 1 = count - done by omega]; exact good)
-        foundReads typed)) ?_
-    intro value reads
-    have lifted : (result.lift 2 0).eval naturals environment.families
-        (done :: (count - done - 1) :: indices) =
-          result.eval naturals environment.families indices :=
-      Ty.eval_lift naturals environment.families 2 [done, count - done - 1] indices rfl result 0
-        [] rfl
-    simp only [Ty.eval, Ty.evalAll, Ty.eval_atNext, lifted] at reads
-    obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
-      (reads_variant I).mp reads
-    rcases position with _ | _ | position <;> simp at caseAt
-    · subst caseAt
-      refine safe_pure I ?_
-      show Reads I _ payload
-      rwa [show count - done - 1 = count - (done + 1) by omega] at payloadReads
-    · subst caseAt
-      exact safe_pure I payloadReads
-  · rintro (last | given) good
-    · rw [Sum.elim_inl, Nat.sub_self] at good
-      exact (reads_variant I).mpr ⟨0, last, _, rfl, rfl, good⟩
-    · exact (reads_variant I).mpr ⟨1, given, _, rfl, rfl, good⟩
+  next payloads formed =>
+    obtain ⟨subjectType, subjectAt, formed⟩ := Option.bind_eq_some_iff.mp formed
+    obtain ⟨subjectValue, valueAt, valueReads⟩ := typed.at I subject
+      (subjectType.eval naturals environment.families indices) (by simp [groundAll, subjectAt])
+    rw [evalStatement_branch]
+    simp only [branchMeaning, valueAt]
+    cases form <;> cases subjectType <;> simp only [BranchForm.payloads, reduceCtorEq] at formed
+      <;> split_ifs at formed with holds <;> cases formed <;> simp only [Ty.eval] at valueReads
+    · obtain ⟨bit, rfl⟩ := (reads_bool I).mp valueReads
+      cases bit
+      · exact arm _ 0 none checked rfl values typed known
+      · exact arm _ 1 none checked rfl values typed known
+    · obtain ⟨number, rfl⟩ := (reads_nat I).mp valueReads
+      exact arm _ (min number (arms.length - 1)) none checked
+        (by simp only [List.getElem?_replicate]; split_ifs <;> first | rfl | omega) values typed
+            known
+    · obtain ⟨number, rfl, -⟩ := (reads_bounded I).mp valueReads
+      exact arm _ (min number (arms.length - 1)) none checked
+        (by simp only [List.getElem?_replicate]; split_ifs <;> first | rfl | omega) values typed
+            known
+    · obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
+        (reads_variant I).mp valueReads
+      rw [Ty.evalAll_eq_map, List.getElem?_map, Option.map_eq_some_iff] at caseAt
+      obtain ⟨case, caseAt, rfl⟩ := caseAt
+      have held : Known P (.inject position payload) := known.part valueAt
+      exact arm _ position (some case) checked (by simp [caseAt]) (payload :: values)
+        ((readsAll_cons I).mpr ⟨payloadReads, typed⟩) ⟨held, known⟩
 
 /-- A checked branch, where each arm is safe with the payload of its case in scope, is safe. -/
 theorem branch_safe (place : Place) (bindings : List (List OperationKey))
@@ -339,39 +504,19 @@ theorem branch_safe (place : Place) (bindings : List (List OperationKey))
           (evalArm I environment naturals arms position indices values)) :
     Safe I (keyed I (allowed.at bindings).keys)
       (Reads I (type.eval naturals environment.families indices))
-      (evalStatement I environment naturals (.branch type form subject arms) indices values) := by
-  simp only [Place.checkStatement] at checked
-  split at checked
-  · cases checked
-  next payloads formed =>
-    obtain ⟨subjectType, subjectAt, formed⟩ := Option.bind_eq_some_iff.mp formed
-    obtain ⟨subjectValue, valueAt, valueReads⟩ := typed.at I subject
-      (subjectType.eval naturals environment.families indices) (by simp [groundAll, subjectAt])
-    rw [evalStatement_branch]
-    simp only [branchMeaning, valueAt]
-    cases form <;> cases subjectType <;> simp only [BranchForm.payloads, reduceCtorEq] at formed
-      <;> split_ifs at formed with holds <;> cases formed <;> simp only [Ty.eval] at valueReads
-    · obtain ⟨bit, rfl⟩ := (reads_bool I).mp valueReads
-      cases bit
-      · exact arm _ 0 none checked rfl values typed
-      · exact arm _ 1 none checked rfl values typed
-    · obtain ⟨number, rfl⟩ := (reads_nat I).mp valueReads
-      exact arm _ (min number (arms.length - 1)) none checked
-        (by simp only [List.getElem?_replicate]; split_ifs <;> first | rfl | omega) values typed
-    · obtain ⟨number, rfl, -⟩ := (reads_bounded I).mp valueReads
-      exact arm _ (min number (arms.length - 1)) none checked
-        (by simp only [List.getElem?_replicate]; split_ifs <;> first | rfl | omega) values typed
-    · obtain ⟨position, payload, caseType, rfl, caseAt, payloadReads⟩ :=
-        (reads_variant I).mp valueReads
-      rw [Ty.evalAll_eq_map, List.getElem?_map, Option.map_eq_some_iff] at caseAt
-      obtain ⟨case, caseAt, rfl⟩ := caseAt
-      exact arm _ position (some case) checked (by simp [caseAt]) (payload :: values)
-        ((readsAll_cons I).mpr ⟨payloadReads, typed⟩)
+      (evalStatement I environment naturals (.branch type form subject arms) indices values) :=
+  safe_mono I (branch_holds I (safetyRule I _) (P := fun _ _ => True) place environment naturals
+    allowed indices context values type form subject arms checked typed
+    (knows_all (fun _ _ => trivial) _) fun payloads position payload held present values reads _ =>
+      safe_mono I (arm payloads position payload held present values reads)
+        (fun _ allowed => allowed) fun value reads => ⟨reads, known_all (fun _ _ => trivial) value⟩)
+    (fun _ allowed => allowed) fun _ good => good.1
 
-/-- A checked body under a package, where the body is safe within what the check allowed and
-what the package provides, is safe and gives the pair of the body's result and the package's
-last state. -/
-theorem run_safe (place : Place) (bindings : List (List OperationKey))
+/-- A checked body under a package, at values that read at the types in scope: the package is one of
+the place, installed at values that read at its parameters, and the run starts from a state that
+reads at its state and an empty table; the body passes its check within what the check allows it
+there, and the statement gives the pair of the body's result and the last state. -/
+theorem run_at (place : Place) (bindings : List (List OperationKey))
     (environment : Environment I) (naturals : List Nat)
     (fits : Fits I place bindings environment naturals) (allowed : Interface)
     (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
@@ -379,18 +524,31 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
     (state : Nat)
     (checked : place.checkStatement allowed indices.length context
       (.run type body package sizes arguments state) = .ok ())
-    (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
-    (inner : ∀ (provides : List OperationKey) (found : Ty),
-      place.checkBody ⟨allowed.keys ++ provides, allowed.parameters⟩ indices.length context body =
-        .ok found →
-      Safe I (keyed I ((Interface.mk (allowed.keys ++ provides) allowed.parameters).at
-          bindings).keys)
-        (Reads I (found.eval naturals environment.families indices))
-        (evalBody I environment naturals body indices values)) :
-    Safe I (keyed I (allowed.at bindings).keys)
-      (Reads I (type.eval naturals environment.families indices))
-      (evalStatement I environment naturals (.run type body package sizes arguments state)
-        indices values) := by
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
+    ∃ (signature : PackageSignature) (install : PackageMeaning I) (found : List (Val I.carrier))
+      (start : Val I.carrier) (result : Ty),
+      place.packages[package]? = some signature ∧ environment.packages[package]? = some install ∧
+      signature.uses.inside allowed = true ∧
+      (sizes.map (·.eval naturals indices)).length = signature.naturals ∧
+      valuesAt values arguments = some found ∧
+      ReadsAll I (groundAll (sizes.map (·.eval naturals indices)) environment.families []
+        signature.parameters) found ∧
+      values[state]? = some start ∧
+      Reads I (signature.state.eval (sizes.map (·.eval naturals indices))
+        environment.families []) start ∧
+      place.checkBody (place.under signature allowed) indices.length context body = .ok result ∧
+      place.keepsHandles signature.holds context result = true ∧
+      place.holdsAlone signature.holds body = true ∧
+      type.eval naturals environment.families indices =
+        .tuple [result.eval naturals environment.families indices,
+          signature.state.eval (sizes.map (·.eval naturals indices)) environment.families []] ∧
+      evalStatement I environment naturals (.run type body package sizes arguments state)
+          indices values =
+        match install (sizes.map (·.eval naturals indices)) found with
+        | .error which => exit which
+        | .ok handler => (fun result => Val.tuple [result.1, result.2.1]) <$>
+            (simulateQ (underPackage I handler)
+              (evalBody I environment naturals body indices values)).run (start, []) := by
   simp only [Place.checkStatement] at checked
   split at checked
   · cases checked
@@ -400,9 +558,10 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
     have rules := holds_of_firstRefused _ rules
     have typeRule := holds_of_firstRefused _ typeRule
     simp [Place.naturalRules] at rules typeRule
+    obtain ⟨typeRule, keeps, alone⟩ := typeRule
     obtain ⟨count, sizesWritten, argumentsRule, stateRule, usesInside⟩ := rules
     subst typeRule
-    obtain ⟨install, installAt, installSafe⟩ := forall₂_getElem? fits.packages signatureAt
+    obtain ⟨install, installAt, -⟩ := forall₂_getElem? fits.packages signatureAt
     have written := fits.packagesScoped signature (List.mem_of_getElem? signatureAt)
     simp only [List.all_cons, Bool.and_eq_true] at written
     obtain ⟨found, foundAt, foundReads⟩ := typed.valuesAt I arguments _ argumentsRule
@@ -424,28 +583,61 @@ theorem run_safe (place : Place) (bindings : List (List OperationKey))
       rw [fits.naturals]
       exact Place.wellScoped_of_sizesAll (List.all_eq_true.mpr sizesWritten)
     have counted := mapM_sized_of_wellScoped naturals indices sizes sizesWritten'
-    obtain ⟨noFault, answers⟩ := installSafe _ found (by simp [count]) parametersRead
-    rw [evalStatement_run]
-    simp only [runMeaning, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
-      pure, Except.pure]
-    cases installed : install (sizes.map (·.eval naturals indices)) found with
-    | error which =>
-      exact safe_exit I (noFault which installed)
-    | ok handler =>
-      refine safe_map I (mid := fun outcome =>
-          Reads I (result.eval naturals environment.families indices) outcome.1 ∧
-          Reads I (signature.state.eval (sizes.map (·.eval naturals indices))
-            environment.families []) outcome.2) ?_ ?_
-      · refine safe_underPackage I ((answers handler installed).mono I (fun _ held => ?_)
-          fun _ => Iff.rfl) _ ?_ start startReads
-        · exact at_keys_of_inside usesInside held
-        · exact safe_mono I (inner signature.provides result bodyChecked)
-            (fun _ held => mem_at_keys_append held) fun _ reads => reads
-      · rintro ⟨first, last⟩ ⟨firstReads, lastReads⟩
-        simp only [Ty.eval, Ty.evalAll,
-          eval_instantiate_naturals _ sizes signature.naturals place.arities written.1]
-        exact (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨firstReads,
-          (readsAll_cons I).mpr ⟨lastReads, readsAll_nil I⟩⟩⟩
+    refine ⟨signature, install, found, start, result, signatureAt, installAt, usesInside,
+      by simp [count], foundAt, parametersRead, startAt, startReads, bodyChecked, keeps, alone, ?_,
+          ?_⟩
+    · simp only [Ty.eval, Ty.evalAll,
+        eval_instantiate_naturals _ sizes signature.naturals place.arities written.1]
+    · rw [evalStatement_run]
+      simp only [runMeaning, installAt, counted, foundAt, startAt, inScope, bind, Except.bind,
+        pure, Except.pure]
+      cases install (sizes.map (·.eval naturals indices)) found <;> rfl
+
+/-- A checked body under a package, where the body is safe within what the check allowed and
+what the package provides, is safe and gives the pair of the body's result and the package's
+last state. -/
+theorem run_safe (place : Place) (bindings : List (List OperationKey))
+    (environment : Environment I) (naturals : List Nat)
+    (fits : Fits I place bindings environment naturals) (allowed : Interface)
+    (indices : List Nat) (context : List Ty) (values : List (Val I.carrier))
+    (type : Ty) (body : Body) (package : Nat) (sizes : List Size) (arguments : List Nat)
+    (state : Nat)
+    (checked : place.checkStatement allowed indices.length context
+      (.run type body package sizes arguments state) = .ok ())
+    (typed : ReadsAll I (groundAll naturals environment.families indices context) values)
+    (inner : ∀ (within : Interface) (found : Ty),
+      place.checkBody within indices.length context body = .ok found →
+      Safe I (keyed I (within.at bindings).keys)
+        (Reads I (found.eval naturals environment.families indices))
+        (evalBody I environment naturals body indices values)) :
+    Safe I (keyed I (allowed.at bindings).keys)
+      (Reads I (type.eval naturals environment.families indices))
+      (evalStatement I environment naturals (.run type body package sizes arguments state)
+        indices values) := by
+  obtain ⟨signature, install, found, start, result, signatureAt, installAt, usesInside, count, -,
+    parametersRead, -, startReads, bodyChecked, -, -, typeIs, meant⟩ := run_at I place bindings
+      environment naturals fits allowed indices context values type body package sizes arguments
+      state checked typed
+  obtain ⟨other, otherAt, installSafe⟩ := forall₂_getElem? fits.packages signatureAt
+  cases Option.some.inj (otherAt.symm.trans installAt)
+  obtain ⟨noFault, answers⟩ := installSafe _ found count parametersRead
+  rw [meant, typeIs]
+  cases installed : install (sizes.map (·.eval naturals indices)) found with
+  | error which => exact safe_exit I (noFault which installed)
+  | ok handler =>
+    obtain ⟨goodTable, empty, answers⟩ := answers handler installed
+    refine safe_map I (mid := fun outcome =>
+        Reads I (result.eval naturals environment.families indices) outcome.1 ∧
+        Reads I (signature.state.eval (sizes.map (·.eval naturals indices))
+          environment.families []) outcome.2.1 ∧ goodTable outcome.2.2) ?_ ?_
+    · refine safe_underPackage I (answers.mono I (fun _ held => ?_)
+        fun _ => Iff.rfl) _ ?_ (start, []) ⟨startReads, empty⟩
+      · exact at_keys_of_inside usesInside held
+      · exact safe_mono I (inner _ result bodyChecked)
+          (fun _ held => mem_at_keys_under held) fun _ reads => reads
+    · rintro ⟨first, last, table⟩ ⟨firstReads, lastReads, -⟩
+      exact (reads_tuple I).mpr ⟨_, rfl, (readsAll_cons I).mpr ⟨firstReads,
+        (readsAll_cons I).mpr ⟨lastReads, readsAll_nil I⟩⟩⟩
 
 /-! ## The induction over the code -/
 
@@ -501,9 +693,9 @@ theorem checkStatement_safe (place : Place) (bindings : List (List OperationKey)
   | .run type body package sizes arguments state, allowed, indices, context, values, checked,
       typed =>
     run_safe I place bindings environment naturals fits allowed indices context values type body
-      package sizes arguments state checked typed fun provides found held =>
-        checkBody_safe place bindings environment naturals fits body
-          ⟨allowed.keys ++ provides, allowed.parameters⟩ indices context values found held typed
+      package sizes arguments state checked typed fun within found held =>
+        checkBody_safe place bindings environment naturals fits body within indices context values
+          found held typed
 termination_by structural statement => statement
 
 /-- A checked body, at values that read at the types in scope: it is safe within what the
