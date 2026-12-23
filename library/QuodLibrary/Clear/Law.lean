@@ -10,7 +10,7 @@ is correct (`ClearRules.correct`): the read of its commitment, the payload, at i
 reply (`ClearRules.separate`). Their check returns, with no query, a report whose accepted
 assertions are correct (`ClearRules.checked`). A list of correct assertions does not break the rules
 (`ClearRules.unbroken`), so the referee of their game returns false at every state and list
-(`ClearRules.referee`).
+(`ClearRules.referee`), and no player wins the game (`ClearRules.bound`).
 
 The prover of the payload in the clear (`ClearRules.prover`) commits the payload as itself, keeps
 nothing and presents no evidence; the check passes on what it issues (`ClearRules.opens`).
@@ -110,6 +110,13 @@ theorem referee (state : CommitmentPackage.Trace τ prim L Y) (items : List (Ite
   · obtain ⟨report, done, ok⟩ := checked prim read items
     simp [done, unbroken prim read _ _ ok]
   · rfl
+
+/-- **No player wins the game of the payload in the clear**: the game of its rules is bounded by
+zero at every tariff, count, work, world, start and classes. -/
+theorem bound : Unbeaten (τ := τ) prim read := by
+  intro tariff count work world start classes budget player _
+  simp only [Rules.game]
+  simp [referee]
 
 end QuodLibrary.Commitment.ClearRules
 

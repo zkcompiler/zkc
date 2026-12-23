@@ -216,7 +216,7 @@ theorem install : QuodLibrary.Transport.LineInstallation J 1 1 :=
 
 /-- The tree's installation at the use of the stage, at the width 1. -/
 theorem tree_installed : HashTree.TreeInstallation J vectorUse 1 :=
-  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+  ⟨by decide +kernel, by decide +kernel⟩
 
 /-! ## The programs of the stage: what they perform -/
 
