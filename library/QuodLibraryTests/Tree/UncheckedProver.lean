@@ -29,6 +29,7 @@ namespace QuodLibraryTests.Tree.UncheckedProver
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 
 @[expose] public section
 
@@ -180,11 +181,11 @@ def inHand : Resolved :=
 
 /-- The prover in hand at the kind of vectors, as the reader gives it. -/
 def proveInHand : Resolved :=
-  (proverInHand [] 0 1 1 1 1 1 stage hearer decision speaker single item 1).get
+  (proverInHand [] 0 1 1 1 1 1 stage decision speaker single item 1).get
     (by decide +kernel)
 
 /-- The root of the verifier's line. -/
-def root := providerRoot (treeCode 0 1 item 1) [] 0 1 1 1 1 stage hearer decision single item 1
+def root := lineRoot []
 
 theorem inHand_checked : inHand.checked joint = true := by decide +kernel
 

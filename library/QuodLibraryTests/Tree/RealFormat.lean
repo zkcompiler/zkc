@@ -25,6 +25,7 @@ namespace QuodLibraryTests.Tree.RealFormat
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 
 /-! ## A format of real bytes, and its control -/
 
@@ -343,8 +344,8 @@ theorem stated_written : Function.Injective (writeValue L.formats 0 stated) := f
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def line : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray :=
-  Line.ofInjective (taggedLine L (providerRoot (treeCode 0 32 item 2) [] 0 32 4 2 4 stage hearer
-      decision bytes2 item 2) 0 [] stated) (taggedLine_injective L _ 0 [] stated stated_written)
+  Line.ofInjective (taggedLine L (lineRoot []) 0 [] stated)
+    (taggedLine_injective L _ 0 [] stated stated_written)
 
 /-- The format of the item reads back what it writes, from the one law of the byte format. -/
 theorem readsItems (value : El table.library.interpretation.carrier (item.eval [] [] [])) :
@@ -518,8 +519,7 @@ theorem longHearer_handlesAtMost (claim : El L.carrier stated) :
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def longLine : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray :=
-  Line.ofInjective (taggedLine L (providerRoot (treeCode 0 32 item 1048576) [] 0 32 4 2 4
-      longStage longHearer longDecision bytesLong item 1048576) 0 [] stated)
+  Line.ofInjective (taggedLine L (lineRoot []) 0 [] stated)
     (taggedLine_injective L _ 0 [] stated stated_written)
 
 /-- **The law of the provider's code at vectors of 2^20 bytes of a real format.** -/

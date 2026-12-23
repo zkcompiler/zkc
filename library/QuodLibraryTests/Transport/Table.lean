@@ -92,7 +92,7 @@ theorem related (stated : El L.carrier .bool) :
     rw [relation_meaning, OracleComp.pure_inj] at same
     exact Val.bool.inj same
 
-/-- The purpose of the scheme, in the root of its line. -/
+/-- The purpose of the scheme, the root of its line. -/
 def purpose : List UInt8 := [1]
 
 /-- The coin type of a Boolean. -/

@@ -126,8 +126,7 @@ variable {v : Vocabulary} {I : Interpretation v} {lineWidth lineCapacity : Nat}
     (hearer decision : Resolved) (kind : KindDecl) (item : Ty)
     (length : Nat) : Resolved :=
   lineInstance
-    (providerRoot code purpose profile lineWidth lineCapacity handles openings signature hearer
-      decision kind item length) profile lineWidth lineCapacity
+    (lineRoot purpose) profile lineWidth lineCapacity
     (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
       (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
       openings)
@@ -163,8 +162,7 @@ theorem providerInHand_process (install : LineInstallation I lineWidth lineCapac
     (given : ElAll I.carrier [.bytes, claim, .bytes]) :
     meaning I verify naturals (encodeAll I.carrier _ given) =
       lineProcess I profile install.admitted
-          (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-            hearer decision kind item length).data.toList
+          (lineRoot purpose).data.toList
           (lineInput I profile naturals claim given.1 given.2.1)
           (meaning I (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
             (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
@@ -194,8 +192,7 @@ theorem providerInHand_process (install : LineInstallation I lineWidth lineCapac
     lineWidth lineCapacity handles openings signature hearer decision kind item length)) rfl
     signature.naturals counted _ _ _ _ _ _ _ _ _).trans ?_
   have line := lineInstance_process install
-    (providerRoot code purpose profile lineWidth lineCapacity handles openings signature hearer
-      decision kind item length) profile
+    (lineRoot purpose) profile
     (hearingUnder code (Deployment.codeVocabulary decision) signature hearer
       (receiptOf code (Deployment.codeVocabulary decision) handles openings kind) handles
       openings)
@@ -395,8 +392,7 @@ theorem providerInHand_accepts
         (replay (lineDraw a.model.interpretation lineWidth lineCapacity)
           (fun before => (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth
             lineCapacity).randomOracle
-            ⟨(addressCell (providerRoot code purpose profile lineWidth lineCapacity handles
-              openings signature hearer decision kind item length).data.toList
+            ⟨(addressCell (lineRoot purpose).data.toList
               (lineInput a.model.interpretation profile naturals claim submitted.1
                 submitted.2.1) before).toArray⟩)
           (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
@@ -532,8 +528,7 @@ theorem CommitmentShare.inHand_accepts {kind : KindDecl}
         (replay (lineDraw a.model.interpretation lineWidth lineCapacity)
           (fun before => (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth
             lineCapacity).randomOracle
-            ⟨(addressCell (providerRoot code purpose profile lineWidth lineCapacity handles
-              openings signature hearer decision kind item length).data.toList
+            ⟨(addressCell (lineRoot purpose).data.toList
               (lineInput a.model.interpretation profile naturals claim submitted.1
                 submitted.2.1) before).toArray⟩)
           (hearingOfBy a.model.interpretation (chunkReader a.model.interpretation profile)
@@ -676,8 +671,7 @@ theorem CommitmentShare.inHand_reads {kind : KindDecl}
     (typed : claim = signature.claim.eval naturals [] [])
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
-      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-        hearer decision kind item length) profile naturals claim)
+      (lineRoot purpose) profile naturals claim)
     (most : OracleLabel → Nat) (ratio : ENNReal) (within : SlotsWithin a ratio)
     (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (named : ∀ heard ∈ support (typedHearing (comG := share.comG) (itemG := share.itemG)

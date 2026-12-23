@@ -52,7 +52,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Bytes` | the bytes of a natural, the frame of canonical bytes and the digest; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
-| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; a unit of the library imports them to compute the root of a deployment |
+| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 
 ### The library `Demonstrandum`
@@ -102,14 +102,11 @@ about one description. What the kind of an oracle message says is not among them
 handles speak of a provider, and stay with the scheme.
 
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
-unit, which computes the root of its deployment from the canonical bytes of the code that it
-links. So the module that holds a unit's wrapper and reader, named `Wrapper`, has a layer of
-its own: it imports the writer of canonical bytes of code (`Quod.Codec`), and of the bytes the
-frame and the natural, not the digest; of the formal library it imports what a statement does.
-The read layer of a unit and a scheme's statement import it, and a statement reaches the codec
-only through a wrapper that it lists: a scheme's statement over the line reaches the line's
-wrapper and reader, and through them the writer of canonical bytes, and nothing of the laws, the
-theory or the bridges.
+unit at the root of its deployment, which is the deployment's purpose. The module that holds a
+unit's wrapper and reader, named `Wrapper`, has a layer of its own: it imports what a statement
+does and no writer of canonical bytes. The read layer of a unit and a scheme's statement import
+it: a scheme's statement over the line reaches the line's wrapper and reader, and nothing of the
+codec, the laws, the theory or the bridges.
 
 ### The library `QuodLibrary`
 

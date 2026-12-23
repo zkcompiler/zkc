@@ -40,15 +40,14 @@ def providerDeployment (purpose : List UInt8) (profile lineWidth lineCapacity : 
     providers := [⟨kind, providerKey, hashKey⟩] }
 
 /-- **The prover in hand at a kind of fixed vectors**: the provider's prover in hand at the tree's
-programs (`treeProverPrograms`), the line's sender around the prover of the provider, over the
-hearing under the receipt and the decision under the answers that the verifier in hand has, so
-that the line starts from the verifier's root. None where the speaking group's program does not
-take a claim and a witness. -/
+programs (`treeProverPrograms`), the line's sender around the prover of the provider, at the
+purpose of the verifier in hand, so that the line starts from the verifier's root. None where the
+speaking group's program does not take a claim and a witness. -/
 def proverInHand (purpose : List UInt8) (profile lineWidth lineCapacity width handles
-      openings : Nat) (signature : DescriptionSignature) (hearer decision speaker : Resolved)
+      openings : Nat) (signature : DescriptionSignature) (decision speaker : Resolved)
     (kind : KindDecl) (item : Ty) (length : Nat) : Option Resolved :=
   Provider.proverInHand (treeProverPrograms profile width item length openings) purpose profile
-    lineWidth lineCapacity handles openings signature hearer decision speaker kind item length
+    lineWidth lineCapacity handles openings signature decision speaker kind item length
 
 /-- Whether a deployment is over the line at the sizes with the tree provider chosen for one
 kind. -/
@@ -75,14 +74,14 @@ def providerReader (lineWidth lineCapacity width handles openings : Nat) : Deplo
               lineCapacity handles openings signature hearer decision kind shape.1 shape.2
       else none
     | _ => none
-  prover := fun deployment context signature hearer decision speaker =>
+  prover := fun deployment context signature _ decision speaker =>
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, [choice]⟩ =>
       if context.isEmpty then
         ((Deployment.codeVocabulary decision).kind? choice.kind).bind fun kind =>
           (vectorKind? kind).bind fun shape =>
             proverInHand purpose profile lineWidth lineCapacity width handles openings
-              signature hearer decision speaker kind shape.1 shape.2
+              signature decision speaker kind shape.1 shape.2
       else none
     | _ => none
   decodes := fun _ type => coinReduces lineWidth type

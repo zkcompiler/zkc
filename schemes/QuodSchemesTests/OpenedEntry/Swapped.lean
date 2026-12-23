@@ -58,7 +58,7 @@ def speakerSwapped : Resolved :=
 
 /-- The prover in hand around the swapped speaking group. -/
 def proverSwapped : Option Resolved :=
-  proverInHand purpose 0 1 3 1 1 1 opening.signature hearer decision speakerSwapped entries .nat
+  proverInHand purpose 0 1 3 1 1 1 opening.signature decision speakerSwapped entries .nat
     length
 
 -- The prover in hand around it is checked code, and the verifier in hand refuses its proof at

@@ -83,7 +83,7 @@ scheme's deployment is over the line with the tree provider chosen for one kind,
 registry's readers past the statement layer's that reads it is the tree's reader at the line's
 sizes, the scheme has no setup stage, and the vocabulary of the projected decision declares the
 kind as a kind of fixed vectors: the scheme's generated prover is the prover in hand at the claim
-stage's signature, the projected hearer, decision and speaking group, and the kind's item and
+stage's signature, the projected decision and speaking group, and the kind's item and
 length. -/
 theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
     (readers : List DeploymentReader) {purpose : List UInt8}
@@ -101,7 +101,7 @@ theorem generated_proverInHand {v : Vocabulary} (scheme : CheckedScheme)
     (shaped : vectorKind? kind = some (item, length)) :
     scheme.prover v (.ofReaders readers) =
       proverInHand purpose profile lineWidth lineCapacity width handles openings
-        stage.source.signature hearer decision speaker kind item length := by
+        stage.source.signature decision speaker kind item length := by
   have notDirect : scheme.deployment ≠ Deployment.direct := by
     rw [deployed]; simp [providerDeployment, Deployment.direct]
   have notChannel : scheme.deployment ≠ Deployment.channel := by

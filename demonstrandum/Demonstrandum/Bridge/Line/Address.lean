@@ -17,11 +17,8 @@ to the cell (`addressCell_append`). Every part of an input is bytes under a fram
 the input of one tag, one list of naturals and one claim's bytes (`taggedInput_injective`), with
 no assumption on any of them.
 
-SKELETON: real. The root of a deployment is bytes here. The line's unit computes it where the
-verifier is built, from the canonical bytes of the code that its verifier links
-(`Quod.Datum.Resolved.write`) and from the profile and the sizes, written there from their
-naturals (`QuodLibrary.Transport.lineFields`). Owed and not stated: the canonical bytes of a
-setup from its data.
+SKELETON: real. The root of a deployment is bytes here. The line's unit gives the bytes of the
+deployment's purpose (`QuodLibrary.Transport.lineRoot`).
 -/
 
 namespace Demonstrandum

@@ -643,9 +643,7 @@ example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).map
     (parametersAt · guessed.naturals) = some [.bytes, .bool, .bool] := by decide +kernel
 
 /-- The root of the guess's verifier, at which its sender starts the line. -/
-def guessRoot : ByteArray :=
-  lineRoot purpose 0 1 1 guessHearerR guessDecisionR 0
-    [.bool, .tuple [.bool, .bool], .tuple []] []
+def guessRoot : ByteArray := lineRoot purpose
 
 -- The law of the sender at the installation of the table's unit and the root of the guess.
 example (speaker : Resolved) (spokenType : Ty)
@@ -662,8 +660,8 @@ example (speaker : Resolved) (spokenType : Ty)
 
 -- The controls: a speaking group that takes no witness, or two, has no sender, and a stage over
 -- a context has none.
-example (purpose : List UInt8) (signature : DescriptionSignature) (hearing decision : Resolved) :
-    lineProver purpose 0 1 1 signature hearing decision guessHearerR = none := rfl
+example (purpose : List UInt8) (signature : DescriptionSignature) :
+    lineProver purpose 0 1 1 signature guessHearerR = none := rfl
 example : (lineReader 1 1).prover (lineDeployment purpose 0 1 1) [.bool]
     guessingLinked.source.signature guessHearerR guessDecisionR guessHearerR = none := rfl
 

@@ -20,6 +20,7 @@ namespace QuodLibraryTests.Tree.CoinFirst
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 open QuodLibraryTests.Tree.Provider
 
 attribute [local instance] lawCoins statedEquality
@@ -159,8 +160,7 @@ theorem coinFirstInHand_some : providerInHand (treeCode 0 1 .nat 2) [] 0 1 1 1 2
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def coinFirstLine :
     Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray :=
-  Line.ofInjective (taggedLine L (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage coinFirst
-      decision pair .nat 2)
+  Line.ofInjective (taggedLine L (lineRoot [])
     0 [] stated) (taggedLine_injective L _ 0 [] stated stated_written)
 
 /-- **The law of the provider's code holds at the hearer that draws first**, with its own

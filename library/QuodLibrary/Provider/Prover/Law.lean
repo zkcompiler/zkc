@@ -77,7 +77,7 @@ theorem providerProverLaw
     (inHand : providerInHand code.toCommitmentCode purpose profile lineWidth lineCapacity handles
       openings signature hearer decision kind item length = some verify)
     (proved : proverInHand code purpose profile lineWidth lineCapacity handles openings signature
-      hearer decision speaker kind item length = some prove)
+      decision speaker kind item length = some prove)
     (checked : verify.checked v = true) (stops : verify.stopFree = true)
     (naturals : List Nat) (counted : naturals.length = signature.naturals) (claim : GroundTy)
     (typed : signature.claim.eval naturals [] [] = claim)
@@ -96,8 +96,7 @@ theorem providerProverLaw
         (writeValue a.library.interpretation.formats profile _ opening) = some (opening, []))
     (checkedProver : prove.checked v = true) :
     ProverAccepts a C opener ⟨kind.key, [], []⟩ proverShare.payloadOf proverShare.chunkOf
-      (providerRoot code.toCommitmentCode purpose profile lineWidth lineCapacity handles openings
-        signature hearer decision kind item length)
+      (lineRoot purpose)
       profile (openingsAt ⟨kind.key, [], []⟩ openings) signature.roles.length hearer decision
       speaker verify prove naturals claim witness := sorry
 

@@ -13,10 +13,9 @@ bytes left over).
 
 Bytes are a list. A writer gives the list of a value, and a reader reads a value off the front
 of a list and gives the bytes after it (`Reader`). Both are structural recursions with published
-bodies, so that the kernel computes canonical bytes, as the root of a deployment holds them,
-and a proof unfolds a reader. An array of bytes appears only where bytes enter or leave the
-frame: the input and the output of the hash (`Quod.Bytes.Digest`), the UTF-8 of text, and the
-bytes of the name of a key (`Quod.Datum.Key`).
+bodies, so that the kernel computes canonical bytes and a proof unfolds a reader. An array of
+bytes appears only where bytes enter or leave the frame: the input and the output of the hash
+(`Quod.Bytes.Digest`), the UTF-8 of text, and the bytes of the name of a key (`Quod.Datum.Key`).
 
 The pieces:
 
@@ -35,7 +34,7 @@ them in sequence (`ReadsBack`); then the writer is injective (`ReadsBack.injecti
 The version of this form is written in one place: the encoding of an item that is stored or
 digested (`encode`), which puts the version first, and read by its `decode`, which checks it
 and that nothing is left. The canonical bytes of a datum hold no version, and neither do the
-pieces; the root of a deployment has a version field of its own.
+pieces.
 
 A reader is for bytes of any origin and bounds its work by them: a length or a count above the
 bytes that are left is refused before anything is read, and a datum nested in itself is read

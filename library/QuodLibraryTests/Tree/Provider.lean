@@ -83,6 +83,7 @@ namespace QuodLibraryTests.Tree.Provider
 
 open Quod.Datum QuodLibrary.Tree Demonstrandum
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 
 @[expose] public section
 
@@ -754,8 +755,7 @@ theorem stated_written : Function.Injective (writeValue L.formats 0 stated) :=
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def lawLine : Line (List UInt8 × El L.carrier stated) (List UInt8) ByteArray :=
-  Line.ofInjective (taggedLine L (providerRoot (treeCode 0 1 .nat 2) [] 0 1 1 1 2 stage hearer
-      decision pair .nat 2)
+  Line.ofInjective (taggedLine L (lineRoot [])
     0 [] stated) (taggedLine_injective L _ 0 [] stated stated_written)
 
 /-- **The law at the verifier that the reader gives.** -/

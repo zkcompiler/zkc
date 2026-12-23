@@ -425,8 +425,7 @@ noncomputable def treeCodeLaw
     (hearerPlain : hearer.makesNoHandle = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
-      (providerRoot (treeCode profile width item length) purpose profile lineWidth lineCapacity
-        handles openings signature hearer decision kind item length) profile naturals claim)
+      (lineRoot purpose) profile naturals claim)
     (kindAt : El a.library.interpretation.carrier claim →
       List (Heard (List UInt8) OracleLabel (Name OracleLabel)) → Option (Option OracleLabel))
     (kinds : (namesOf a.library.interpretation profile hearer decision naturals

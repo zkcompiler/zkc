@@ -69,8 +69,7 @@ theorem inHand_accepts (submitted : ElAll L.carrier [.bytes, stated, .bytes])
       | some heard =>
         (replay (lineDraw L 1 1)
           (fun before => (ByteArray →ₒ Seed 1 1).randomOracle
-            ⟨(addressCell (providerRoot pairCode [] 0 1 1 1 2 stage hearer
-              QuodLibraryTests.Tree.Provider.decision pair .nat 2).data.toList
+            ⟨(addressCell (lineRoot []).data.toList
               (lineInput L 0 [] stated submitted.1 submitted.2.1) before).toArray⟩)
           (hearingOfBy L (chunkReader L 0)
             (meaning L under [] [encode L.carrier stated submitted.2.1])) [] heard).run
@@ -127,8 +126,7 @@ theorem inHand_typed (submitted : ElAll L.carrier [.bytes, stated, .bytes])
       | some heard =>
         (replay (lineDraw L 1 1)
           (fun before => (ByteArray →ₒ Seed 1 1).randomOracle
-            ⟨(addressCell (providerRoot pairCode [] 0 1 1 1 2 stage hearer
-              QuodLibraryTests.Tree.Provider.decision pair .nat 2).data.toList
+            ⟨(addressCell (lineRoot []).data.toList
               (lineInput L 0 [] stated submitted.1 submitted.2.1) before).toArray⟩)
           (hearingOfBy L (chunkReader L 0)
             (namedHearing pair.key (meaning L hearer [] [encode L.carrier stated submitted.2.1])

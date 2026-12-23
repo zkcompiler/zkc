@@ -7,6 +7,7 @@ public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.World.PackageLaw
 public import Demonstrandum.Bridge.World.Units
 public import Demonstrandum.Statement.Games
+import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature

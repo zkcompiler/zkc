@@ -45,6 +45,7 @@ namespace QuodSchemes.OpenedEntry.Soundness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
 open QuodLibrary.Provider
+open QuodLibrary.Transport (lineRoot)
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
@@ -92,9 +93,7 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
   cases first <;> cases second <;> first | rfl | simp [writeValue] at same
 
 /-- The root of the verifier in hand. -/
-abbrev root : ByteArray :=
-  providerRoot (treeCode 0 1 .nat length) purpose 0 1 3 1 1 opening.signature hearer decision
-      entries .nat length
+abbrev root : ByteArray := lineRoot purpose
 
 /-- The line of tagged claims and chunks at the root of the verifier in hand. -/
 noncomputable def line : Line (List UInt8 × El L.carrier .bool) (List UInt8) ByteArray :=

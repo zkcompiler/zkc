@@ -146,13 +146,13 @@ theorem inputs {readers : List DeploymentReader}
   decide +kernel
 
 /-- The prover in hand of the scheme: the tree provider's, at the sizes of the verifier in hand,
-around the hearer, the decision and the program of the speaking group. -/
+around the decision and the program of the speaking group. -/
 def proverCode : Resolved :=
-  (proverInHand purpose 0 1 3 1 1 1 opening.signature hearer decision speaker entries .nat
+  (proverInHand purpose 0 1 3 1 1 1 opening.signature decision speaker entries .nat
     length).get (by decide +kernel)
 
 theorem proverCode_inHand :
-    proverInHand purpose 0 1 3 1 1 1 opening.signature hearer decision speaker entries .nat
+    proverInHand purpose 0 1 3 1 1 1 opening.signature decision speaker entries .nat
       length = some proverCode :=
   (Option.some_get _).symm
 

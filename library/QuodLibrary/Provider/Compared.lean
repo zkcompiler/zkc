@@ -526,8 +526,7 @@ theorem CommitmentShare.reads {kind : KindDecl}
     (claimData : claim.isData = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
-      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-        hearer decision kind item length) profile naturals claim)
+      (lineRoot purpose) profile naturals claim)
     (most : OracleLabel → Nat) (ratio : ENNReal) (within : SlotsWithin a ratio)
     (submitted : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (lineCache : (ByteArray →ₒ QuodLibrary.Transport.Seed lineWidth lineCapacity).QueryCache)
@@ -607,8 +606,7 @@ noncomputable def CommitmentShare.lawOfReading {kind : KindDecl}
     (claimData : claim.isData = true)
     (line : Line (List UInt8 × El a.library.interpretation.carrier claim) (List UInt8) ByteArray)
     (writes : line.write = taggedLine a.library.interpretation
-      (providerRoot code purpose profile lineWidth lineCapacity handles openings signature
-        hearer decision kind item length) profile naturals claim)
+      (lineRoot purpose) profile naturals claim)
     (reading : PositionalReading
       (wireHearing a (C.provider prover)
         (heardBack a.library.interpretation share.comBack share.openedBack ⟨kind.key, [], []⟩)

@@ -18,13 +18,11 @@ and operations; the hearing under the receipt and the decision under the answers
 (`providerHearing`, `providerDecision`); the verifier that the line's reader reads a deployment
 over the line with no provider into, around those two at the types of what they give; and the
 wrapper of the provider around that verifier and the commitment's check (`providerVerifier`).
-The root of the line is computed from the canonical bytes of what the line's wrapper links, so
-it binds the stage's hearer and decision and the packages; the check of the openings, after the
-line, is the commitment's fixed code. The verifier is checked code in the vocabulary of the
-line's unit, the commitment's unit and the kind, so the store binds it; it makes handles,
-through the receipt, and its operations hold no query of the kind, so it reads the world's table
-rightly and the safety of a covered verifier and its totality are stated of it.
--/
+The root of the line is the purpose (`QuodLibrary.Transport.lineRoot`). The verifier is checked
+code in the vocabulary of the line's unit, the commitment's unit and the kind, so the store binds
+it; it makes handles, through the receipt, and its operations hold no query of the kind, so it
+reads the world's table rightly and the safety of a covered verifier and its totality are stated
+of it. -/
 
 namespace QuodLibrary.Provider
 
