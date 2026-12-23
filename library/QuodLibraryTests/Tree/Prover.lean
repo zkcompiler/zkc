@@ -68,7 +68,7 @@ def verifyAt (length asks : Nat) : Option Resolved :=
 
 /-- The prover that the reader gives. -/
 def proveAt (length asks : Nat) : Option Resolved :=
-  reader.prover deployment [] (stageAt length) (hearerAt length) (decisionAt length asks)
+  reader.prover deployment [] (stageAt length) (decisionAt length asks)
     (speakerAt length)
 
 /-! ## The packages and the prover, checked -/
@@ -90,7 +90,7 @@ example : (QuodLibrary.Provider.recordPackage programs [] 1 2 (vectorOf 3) .nat 
 
 example : (proveAt 3 2).any (·.checked (jointAt 3)) = true := by decide +kernel
 -- Refused: a speaking group that takes no witness.
-example : (reader.prover deployment [] (stageAt 3) (hearerAt 3) (decisionAt 3 2)
+example : (reader.prover deployment [] (stageAt 3) (decisionAt 3 2)
     (.mk { (match speakerAt 3 with | .mk code .. => code) with
       signature := ⟨0, [Core.unit], spokenAt 3,
         ⟨[.ofKind (key% "vector") .send, Core.getCoin.key], []⟩⟩ } 0 [] [] [] [])).isSome =

@@ -74,7 +74,7 @@ def providerReader (lineWidth lineCapacity width handles openings : Nat) : Deplo
               lineCapacity handles openings signature hearer decision kind shape.1 shape.2
       else none
     | _ => none
-  prover := fun deployment context signature _ decision speaker =>
+  prover := fun deployment context signature decision speaker =>
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, [choice]⟩ =>
       if context.isEmpty then

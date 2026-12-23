@@ -164,7 +164,7 @@ handle and one opening, it is the prover in hand. -/
 theorem proved {readers : List DeploymentReader}
     (found : readers.find? (·.reads scheme.deployment) = some (providerReader 1 3 1 1 1)) :
     scheme.prover vocabulary (.ofReaders readers) = some proverCode :=
-  (generated_proverInHand scheme readers rfl found rfl rfl heard decided spoke
+  (generated_proverInHand scheme readers rfl found rfl rfl decided spoke
     (by decide +kernel) (by decide)).trans proverCode_inHand
 
 /-- The prover of the scheme takes a Boolean claim and the vector as the witness and gives bytes,

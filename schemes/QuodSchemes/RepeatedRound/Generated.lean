@@ -155,7 +155,7 @@ theorem proved (count top : Nat) {deployments : Deployments}
     (scheme count top).prover vocabulary deployments = some (senderInstance root 0 1 1 speaker 2 2
       [.bool, challenge 1, speaker.signature.result] []) := by
   unfold CheckedScheme.prover Deployments.prover
-  rw [heard, decided, spoke]
+  rw [decided, spoke]
   simp only [show (scheme count top).deployment = lineDeployment purpose 0 1 1 from rfl, read]
   show lineProver purpose 0 1 1 repeated.signature speaker = _
   unfold lineProver

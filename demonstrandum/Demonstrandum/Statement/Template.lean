@@ -135,7 +135,7 @@ that the setup is built from. -/
 theorem staging_of_admitted {deployments : Deployments}
     (admits : scheme.admitted v deployments = true) : (scheme.staging v).isSome = true := by
   simp only [admitted, Bool.and_eq_true] at admits
-  have shaped := admits.1.1.2
+  have shaped := admits.1.1.1.2
   unfold setupShaped at shaped
   unfold staging
   split

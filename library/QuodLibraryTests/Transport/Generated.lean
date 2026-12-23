@@ -663,7 +663,7 @@ example (speaker : Resolved) (spokenType : Ty)
 example (purpose : List UInt8) (signature : DescriptionSignature) :
     lineProver purpose 0 1 1 signature guessHearerR = none := rfl
 example : (lineReader 1 1).prover (lineDeployment purpose 0 1 1) [.bool]
-    guessingLinked.source.signature guessHearerR guessDecisionR guessHearerR = none := rfl
+    guessingLinked.source.signature guessDecisionR guessHearerR = none := rfl
 
 /-! ## The goal of completeness
 

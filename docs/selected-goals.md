@@ -74,7 +74,8 @@ an oracle handler as a parameter.
    give them (the empty tuple as the claim and as every role's witness, at the
    scheme's naturals and the addresses of the roles; the setup of the games
    reads the same shape, so a scheme whose keys are of another has no game and
-   is not admitted), and a verifier generated. A
+   is not admitted), and a verifier generated, which is checked code that
+   cannot stop, as the prover is where the registry gives one. A
    model covers a goal position when the
    [template](../demonstrandum/Demonstrandum/Statement/Template.lean) of its
    property prepares what its

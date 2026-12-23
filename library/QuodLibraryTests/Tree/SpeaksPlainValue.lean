@@ -86,7 +86,7 @@ def flaggedRun (speaker : Resolved) (offset : Nat) (vector : List Nat) :
     Option (List UInt8) × Option Bool :=
   let reader := providerReader 1 1 1 1 2
   let proof := proofOf I
-    (reader.prover deployment [] flaggedStage flaggedHearer flaggedDecision speaker) offset vector
+    (reader.prover deployment [] flaggedStage flaggedDecision speaker) offset vector
   (proof, proof.bind
     (verdictOn I (reader.verifier deployment [] flaggedStage flaggedHearer flaggedDecision)
       offset))

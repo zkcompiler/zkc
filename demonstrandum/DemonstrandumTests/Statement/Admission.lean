@@ -94,6 +94,14 @@ def yes (args : List Ty) : Resolved := returning true args
 def reject : Body := .mk [.exit .reject, .compute Core.unit (.tuple [])] 0
 def accept : Body := .mk [.compute Core.unit (.tuple [])] 0
 
+/-- Bodies that stop, giving the empty tuple and a Boolean. -/
+def stops : Body := .mk [.exit .stop, .compute Core.unit (.tuple [])] 0
+def stopsGiving : Body := .mk [.exit .stop, .compute .bool (.boolean true)] 0
+
+/-- Code whose body gives a Boolean and whose signature says bytes. -/
+def unchecked : Resolved :=
+  code [.bytes, .bool, .bool] .bytes (.mk [.compute .bool (.boolean true)] 0)
+
 /-- A verifier that accepts every input. -/
 def accepting (args : List Ty) : Resolved := code args Core.unit accept
 
@@ -161,6 +169,19 @@ example : install.model.covers wrongProof (sample .bool .bool) first = true := b
 example : { proper with stages := [] }.admitted vocabulary properAt = false := by decide +kernel
 example : { proper with stages := proper.stages ++ proper.stages ++ proper.stages }.admitted
     vocabulary properAt = false := by decide +kernel
+-- The generated verifier and the generated prover are each checked code that cannot stop: a
+-- verifier or a prover that stops is checked code and is refused, and so is a prover that is no
+-- checked code, whose body gives a Boolean where its signature says bytes.
+example : (code [.bytes, .bool, .bool] Core.unit stops).checked vocabulary = true ∧
+    (code [.bytes, .bool, .bool] Core.unit stops).stopFree = false := by decide +kernel
+example : proper.admitted vocabulary (verifying (code [.bytes, .bool, .bool] Core.unit stops)) =
+    false := by decide +kernel
+example : (code [.bytes, .bool, .bool] .bool stopsGiving).checked vocabulary = true := by
+  decide +kernel
+example : proper.admitted vocabulary (fixedDeployments deciding
+    (code [.bytes, .bool, .bool] .bool stopsGiving)) = false := by decide +kernel
+example : proper.admitted vocabulary (fixedDeployments deciding unchecked) = false := by
+  decide +kernel
 -- The claim's stage is at the scheme's naturals.
 example : { proper with naturals := [2] }.admitted vocabulary properAt = false := by
   decide +kernel
@@ -616,7 +637,7 @@ example : install.model.covers (setupBy afterSetup) { withSetup with goals := [k
 /-- The registry whose reader gives the verifier and no prover. -/
 def noProver : Deployments :=
   .ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
-    prover := fun _ _ _ _ _ _ => none }]
+    prover := fun _ _ _ _ _ => none }]
 
 example : proper.admitted vocabulary noProver = true := by decide +kernel
 example : ((completeness (vocabulary := vocabulary)).prepare noProver proper none).isNone =

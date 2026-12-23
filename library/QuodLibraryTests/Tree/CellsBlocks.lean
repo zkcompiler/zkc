@@ -56,7 +56,7 @@ def speakerTwoBlocks : Resolved :=
 def twoVerify : Option Resolved :=
   reader.verifier deployment [] (stageAt 3) hearerTwoBlocks (decisionAt 3 2)
 def twoProve : Option Resolved :=
-  reader.prover deployment [] (stageAt 3) hearerTwoBlocks (decisionAt 3 2) speakerTwoBlocks
+  reader.prover deployment [] (stageAt 3) (decisionAt 3 2) speakerTwoBlocks
 
 /-! ## Two blocks -/
 

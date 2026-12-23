@@ -128,12 +128,17 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challenge
   have related : (scheme count top).relationShaped vocabulary = true :=
     (by decide +kernel : (scheme 0 0).relationShaped vocabulary = true)
   have checked :
-      ((scheme count top).verifier vocabulary assembly.deployments).any (·.checked vocabulary) =
-        true := by
+      ((scheme count top).verifier vocabulary assembly.deployments).any
+        (CheckedScheme.programAdmitted vocabulary) = true := by
     rw [generated count top read]
     decide +kernel
+  have proving :
+      ((scheme count top).prover vocabulary assembly.deployments).all
+        (CheckedScheme.programAdmitted vocabulary) = true := by
+    rw [proved count top read]
+    decide +kernel
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted count fits, claimed, setup,
-    related, checked, Bool.and_self]
+    related, proving, checked, Bool.and_self]
 
 /-! ## Coverage at every count and top value -/
 

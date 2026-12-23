@@ -38,17 +38,22 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
-# Check the public tree, documents, Lean sources, holes and import layers without a build.
+# Check the public tree, documents, Lean sources, holes, import layers and digests without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
     python3 scripts/check_lean_hygiene.py
     python3 scripts/check_holes.py
     python3 scripts/check_layers.py
+    python3 scripts/check_digests.py
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:
     python3 scripts/check_layers.py
+
+# Hash the bytes of the schemes' programs outside Lean and compare with the digests that the tests pin, with no build.
+check-digests:
+    python3 scripts/check_digests.py
 
 # Print every module with the first line of its module text, by folder.
 modules:

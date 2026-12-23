@@ -272,8 +272,10 @@ import Demonstrandum.Theory.Opening.Transfer
 import Demonstrandum.Theory.Opening.Trim
 import Demonstrandum.Theory.Opening.Verdict
 import Quod.Codec.Def
+import Quod.Codec.Digest
 import Quod.Codec.Key
 import Quod.Codec.NatExpr
+import Quod.Codec.Packed
 import Quod.Codec.Resolved
 import Quod.Codec.Ty
 import Quod.Codec.Vocabulary
@@ -290,6 +292,9 @@ import Quod.Datum.Core
 import Quod.Datum.Def
 import Quod.Datum.Equality
 import Quod.Bytes.Digest
+import Quod.Bytes.Digest.Laws
+import Quod.Bytes.Digest.Packed
+import Quod.Bytes.Packed
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
 import Quod.Datum.Key

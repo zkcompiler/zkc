@@ -106,7 +106,7 @@ end
 public section
 
 /-- The bytes of a filler with its leading naturals. -/
-def writeFiller {α : Type} (write : α → List UInt8) (slot : α × List Size) : List UInt8 :=
+@[expose] def writeFiller {α : Type} (write : α → List UInt8) (slot : α × List Size) : List UInt8 :=
   write slot.1 ++ writeList Size.write slot.2
 
 theorem Resolved.writeSlots_eq (slots : List (Resolved × List Size)) :
