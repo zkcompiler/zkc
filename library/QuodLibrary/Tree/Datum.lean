@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Binders
+public import QuodLibrary.HashTree.Datum
 public import QuodLibrary.Provider.Datum
 
 /-!
@@ -47,23 +48,8 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- No static argument. -/
-def noStatics : StaticArgs := ⟨[], []⟩
-
-/-- A digest: `width` bytes, each a natural below 256. -/
-def digest (width : Nat) : Ty := .sequence (.bounded (.literal 256)) (.literal width)
-
-/-- The hash of a leaf, asked at its bytes. -/
-def leafHash (width : Nat) : OperationDecl :=
-  ⟨.declared key% "tree.leaf", ⟨0, []⟩, [.bytes], digest width⟩
-
-/-- The hash of a node, asked at the digests of its two children, the left first. -/
-def nodeHash (width : Nat) : OperationDecl :=
-  ⟨.declared key% "tree.node", ⟨0, []⟩, [digest width, digest width], digest width⟩
-
-/-- The declarations of the unit, in increasing order of keys. -/
-def vocabulary (width : Nat) : Vocabulary :=
-  ⟨[], [], [leafHash width, nodeHash width], []⟩
+export QuodLibrary.HashTree (noStatics digest leafHash nodeHash vocabulary siblingsType climbItem
+  sidesType climbCode)
 
 /-- The record of the unit's declarations: its name and version, and the unit's declarations
 (`vocabulary`) as its fragment and as what it owns. -/
@@ -80,10 +66,6 @@ def nodePort (width : Nat) : PortName :=
 
 /-! ## An opening, and the check of a path -/
 
-/-- The digests of the siblings along a path, from the leaf up: a sequence of `depth`
-digests. -/
-def siblingsType (width : Nat) (depth : Size) : Ty := .sequence (digest width) depth
-
 /-- An opening of a position of a tree of a depth with leaves of a type: the position, the
 leaf, and the digests of the siblings along its path, from the leaf up. -/
 def openingType (width : Nat) (leaf : Ty) (depth : Size) : Ty :=
@@ -95,25 +77,8 @@ def leafType : Ty := .parameter 0 []
 /-- The depth in the check of a path: its one natural. -/
 def depthSize : Size := .parameter 0
 
-/-- What a round of the climb gives: the digest one level up, and no item. -/
-def climbItem (width : Nat) : Ty := .tuple [digest width, Core.unit]
-
-/-- The sides of a path, from the leaf up: at each level, whether what was computed below is
-the right child. They are the bits of the position, the lowest first. -/
-def sidesType (depth : Size) : Ty := .sequence .bool depth
-
 /-- A position among the leaves of a tree of a depth: below two to the depth. -/
 def placeType (depth : Size) : Ty := .bounded (Size.two depth)
-
-/-- One round of the climb from the leaf, over the digest computed, the sibling at the level
-and the side there: the side says whether what was computed is the right child, and the node of
-the two children is asked. -/
-def climbCode (width : Nat) {V : Type} (computed sibling side : V) : Binders.Code V :=
-  .branch (digest width) side
-    (.op (digest width) (nodeHash width).key noStatics [computed, sibling] .ret)
-    (.op (digest width) (nodeHash width).key noStatics [sibling, computed] .ret) fun next =>
-  .compute Core.unit (.tuple []) fun nothing =>
-  .compute (climbItem width) (.tuple [next, nothing]) .ret
 
 /-- The code of the check of a path, over a root and an opening: where the position is a
 position among the leaves (`Core.boundedOf`), the hash of the leaf's bytes, the climb over the

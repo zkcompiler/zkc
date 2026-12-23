@@ -131,10 +131,6 @@ def tableType (opening : Ty) (handles openings : Nat) : Ty :=
 def providerState (com opening : Ty) (handles openings : Nat) : Ty :=
   .tuple [.nat, commitmentsType com handles, tableType opening handles openings]
 
-/-- Code that rejects, of any type: the exit, and the value of no case read at no arm. -/
-def rejected (type : Ty) {V : Type} : Binders.Code V :=
-  .exit .reject fun never => .cases type never [] .ret
-
 /-! ## The store
 
 A provider keeps what it has made in sequences of a bound, a slot for each handle. The code
