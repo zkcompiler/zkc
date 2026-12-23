@@ -315,6 +315,12 @@ import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
 import Quod.Description.Description
+import Quod.Frontend.Parse
+import Quod.Frontend.Refusal
+import Quod.Frontend.Text
+import Quod.Frontend.Token
+import Quod.Frontend.Tokens
+import Quod.Frontend.Tree
 import Quod.Datum.Resolved
 import Quod.Datum.Selection
 import Quod.Datum.Binders

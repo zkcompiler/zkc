@@ -144,7 +144,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "store", "metaprogram", "gate", "sources", "tests of the compiler",
+        "codec", "store", "frontend", "metaprogram", "gate", "sources", "tests of the compiler",
         "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({

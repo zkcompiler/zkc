@@ -4,6 +4,7 @@
 |---|---|
 | [Architecture](architecture.md) | the libraries, their layers, where each component lives and what of it is proved |
 | [Development](development.md) | prerequisites, layout, commands and CI |
+| [The language](language.md) | the text that an author writes, its grammar and how a text is refused |
 | [Descriptions](descriptions.md) | joint typing, role programs, linking a protocol root and comparing runs |
 | [Composing checked code](composing-code.md) | primitive meanings, slot replacement, linking, stored messages and verdicts |
 | [Selected goals](selected-goals.md) | how a goal fixes its interpretation, services, players and error, with the equal-ratio proofs |

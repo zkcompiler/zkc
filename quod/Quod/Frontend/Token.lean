@@ -1,0 +1,65 @@
+module
+
+public import Quod.Datum.Key
+
+/-!
+# Tokens
+
+A text is read as a list of tokens, each with the place at which it starts: a word of the
+language, a name, a path, a number, a symbol, the end of a line, and the start and the end of an
+indented suite. Names, words and symbols are held as keys, so that two of them are compared as
+two numbers. A path `a::b` is the name of a declaration that a unit gives, and its key is the
+key of `a.b`; a text gives such a name to nothing of its own.
+-/
+
+namespace Quod.Frontend
+
+open Quod.Datum
+
+@[expose] public section
+
+/-- A place in a text: the line and the column, both counted from one. -/
+structure Position where
+  line : Nat
+  column : Nat
+  deriving DecidableEq
+
+/-- What a token is, without its place. -/
+inductive Tok where
+  /-- A word that has a meaning of its own (`words`). -/
+  | word (key : Key)
+  | name (key : Key)
+  /-- `a::b`, under the key of `a.b`. -/
+  | path (key : Key)
+  | number (value : Nat)
+  /-- A symbol, under the key of its characters. -/
+  | symbol (key : Key)
+  /-- The end of a line that is outside every bracket. -/
+  | newline
+  /-- A line starts one suite further in than the line before it. -/
+  | indent
+  /-- A suite ends. -/
+  | dedent
+  | finish
+  deriving DecidableEq
+
+/-- A token and the place at which it starts. -/
+structure Token where
+  position : Position
+  tok : Tok
+
+/-- The words that have a meaning of their own, and so are the name of nothing. -/
+def words : List Key := [
+  key% "module", key% "pub", key% "type", key% "def", key% "protocol", key% "roles",
+  key% "public", key% "given", key% "asks", key% "return", key% "guard", key% "mut", key% "if",
+  key% "then", key% "else", key% "for", key% "in", key% "carry", key% "collect", key% "and",
+  key% "or", key% "not", key% "true", key% "false", key% "sample", key% "send", key% "privately",
+  key% "to", key% "from", key% "as", key% "draw", key% "ask", key% "all"]
+
+/-- The names of the types of the language itself. A text gives none of them to anything. -/
+def typeWords : List Key := [
+  key% "bool", key% "nat", key% "bytes", key% "index", key% "Oracle"]
+
+end
+
+end Quod.Frontend
