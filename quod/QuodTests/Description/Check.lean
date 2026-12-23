@@ -256,7 +256,7 @@ example : (privateResponse.signature.interface (RoleSet.of privateResponse.signa
 /-- A dealer gives the prover a bit in private, as a setup that gives a key does; the prover
 says it, and the public verifier draws a coin. With `toVerifier` the dealer gives the bit to
 the verifier too. -/
-def dealt (toVerifier : Bool) : Description where
+@[expose] public def dealt (toVerifier : Bool) : Description where
   vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []

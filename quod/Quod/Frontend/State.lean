@@ -24,10 +24,11 @@ open Quod.Datum
 @[expose] public section
 
 /-- What a name stands for: a value, by its distance from the start of the scope, or the part of
-it at a path. -/
+it at a path. In a protocol a name may be of one role, also where others hold the value. -/
 structure Binding where
   level : Nat
   path : List Nat := []
+  role : Option Nat := none
 
 /-- A name that is declared with `mut`. -/
 structure Mutable where
@@ -42,19 +43,36 @@ structure State where
   /-- The type of each value in scope, the latest first. -/
   context : List Ty
   names : List (Key × Binding)
+  /-- Names in use that stand for no value here: the roles, and what is around a check. -/
+  reserved : List Key := []
   /-- The names declared with `mut`, the first declared first. -/
   mutables : List Mutable := []
   /-- The names that are given with no statement and that nothing has read. -/
   unread : List Name := []
   /-- The items at the round of the sequences that the loops around read: the sequence, the index
   of the loop, and the value. -/
-  items : List (Key × Key × Nat) := []
+  items : List (Key × Key × Binding) := []
   /-- The statements made, the latest first. -/
   statements : List Statement := []
-  /-- What fills each slot: the name of the definition that is called, and its signature. -/
-  slots : List (Key × Signature) := []
+  /-- What fills each slot, and its signature. -/
+  slots : List (Called × Signature) := []
   /-- The operations that are asked, in the order of their first use. -/
   asked : List OperationKey := []
+  /-- Who holds each value in scope, in a protocol, the latest first. -/
+  holders : List Holders := []
+  /-- The steps of the block of a protocol, the latest first. -/
+  steps : List Step := []
+  /-- What the block says and draws, in order: the types of its transcript. -/
+  wires : List Ty := []
+  /-- The values that are entries of the block's transcript, each with its position there. -/
+  heard : List (Nat × Nat) := []
+  /-- The protocols that are called, in the order in which their first calls are made. -/
+  protocols : List ProtocolDefinition := []
+  /-- What each role does alone, and what each says and draws, in the order of the first use. -/
+  own : List (Nat × OperationKey) := []
+  says : List (Nat × OperationKey) := []
+  /-- Which role sends to which in private. -/
+  tells : List (Nat × Nat) := []
 
 /-- A step of an elaboration. -/
 abbrev Elab (α : Type) := StateT State (Except Refusal) α
@@ -63,9 +81,9 @@ abbrev Elab (α : Type) := StateT State (Except Refusal) α
 def reject {α : Type} (position : Position) (rule : Rule) : Elab α := fun _ =>
   refuse position rule
 
-/-- The static naturals in scope, where the names of the values are in use. -/
+/-- The static naturals in scope, where the names of the values are in use, and the reserved. -/
 def State.statics (state : State) : Scope :=
-  { state.scope with taken := state.names.map (·.1) ++ state.scope.taken }
+  { state.scope with taken := state.names.map (·.1) ++ state.reserved ++ state.scope.taken }
 
 /-- What is read of a text without the values in scope. -/
 def static {α : Type} (read : Scope → Except Refusal α) : Elab α := do
@@ -149,16 +167,20 @@ def lookup (name : Name) : Elab Binding := do
 /-- The slot of a definition that the body calls. The first call gives it. -/
 def slotOf (definition : Definition) : Elab Nat := do
   let state ← get
-  match state.slots.findIdx? (·.1 = definition.name) with
+  match state.slots.findIdx? (·.1.name? = some definition.name) with
   | some slot => return slot
   | none =>
-    set { state with slots := state.slots ++ [(definition.name, definition.signature)] }
+    let made := (Called.named definition.name, definition.signature)
+    set { state with slots := state.slots ++ [made] }
     return state.slots.length
+
+/-- A list and what of another is not in it. -/
+def joined {α : Type} [BEq α] (first second : List α) : List α :=
+  first ++ second.filter fun entry => !first.contains entry
 
 /-- Say that the body asks operations. -/
 def asks (keys : List OperationKey) : Elab Unit :=
-  modify fun state => { state with
-    asked := state.asked ++ keys.filter fun key => !state.asked.contains key }
+  modify fun state => { state with asked := joined state.asked keys }
 
 /-- The end of a scope that started in the state `outer`: each name that was given in it with no
 statement is read, and each that was declared with `mut` is updated. -/
@@ -170,6 +192,31 @@ def leave (outer : State) : Elab Unit := do
     match (state.mutables.drop outer.mutables.length).find? fun entry => !entry.updated with
     | some entry => reject entry.name.position .neverUpdated
     | none => return ()
+
+/-! ## The code of a body -/
+
+/-- The definitions of the file that fill slots, where no slot is filled by one with no name. -/
+def calledNames : List Called → Option (List Key)
+  | [] => some []
+  | .named name :: rest => (calledNames rest).map (name :: ·)
+  | .made _ _ :: _ => none
+
+/-- The state at the start of a body: the parameters, the last nearest. -/
+def State.start (scope : Scope) (parameters : List (Key × Ty)) : State where
+  scope := scope
+  context := (parameters.map (·.2)).reverse
+  names := parameters.zipIdx.map fun ((key, _), place) => (key, { level := place })
+
+/-- The code of a body that has been elaborated, whose result is the value at `level`. -/
+def State.code (state : State) (vocabulary : Vocabulary) (signature : Signature) (level : Nat) :
+    Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := state.slots.map (·.2)
+  packages := []
+  signature := signature
+  body := .mk state.statements.reverse (state.context.length - 1 - level)
 
 end
 

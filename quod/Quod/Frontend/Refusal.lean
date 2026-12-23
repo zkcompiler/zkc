@@ -29,6 +29,8 @@ inductive Stage where
   | type
   /-- The statements of a definition. -/
   | code
+  /-- Who holds and who says what in a protocol. -/
+  | protocol
   deriving DecidableEq
 
 /-- What a name may be the name of. -/
@@ -39,6 +41,8 @@ inductive Noun where
   | function
   | operation
   | value
+  | protocol
+  | role
   deriving DecidableEq
 
 /-- A rule of the language that a text breaks. -/
@@ -137,9 +141,11 @@ inductive Rule where
   | ofProtocol
   /-- `@` in a definition, which has no roles. -/
   | noRoles
-  /-- `return` ends the body of a definition and stands nowhere else. -/
+  /-- `return` ends a body and stands nowhere else. -/
   | returnLast
   | noReturn
+  /-- What a protocol returns for one result has the name of another result. -/
+  | otherResult
   /-- A loop carries the `mut` names that its body updates. -/
   | notCarried
   /-- A loop of a definition collects one name. -/
@@ -153,8 +159,40 @@ inductive Rule where
   | between
   /-- The check of the datum refuses what is made here. -/
   | check (why : CheckError)
-  /-- Protocols have no elaboration. -/
-  | noProtocols
+  /-- Everyone computes, and not everyone holds what is read. -/
+  | notPublic
+  /-- The role that computes does not hold what is read. -/
+  | notHeld
+  /-- `@` names one role or everyone. -/
+  | someHold
+  /-- What one role does is in its block or has `@`. -/
+  | actor
+  /-- Who computes or sends is not said, and several roles could, or everyone. -/
+  | whose
+  /-- A receiver is another role than the sender. -/
+  | receiver
+  /-- What stands here is computed by who holds it, and two roles hold it. -/
+  | twoHolders
+  /-- A message that is not private is to everyone else. -/
+  | someHear
+  /-- A private message is to one role, and neither from nor to a public verifier. -/
+  | privateTo
+  /-- An oracle message is to everyone. -/
+  | privateOracle
+  /-- A public verifier draws the coins. -/
+  | drawer
+  /-- The one public verifier checks. -/
+  | checker
+  /-- A name of one role is updated in the block of the role, and a public one outside. -/
+  | updater
+  /-- A role of the protocol that is called has no player. -/
+  | player
+  /-- The number of results of the protocol. -/
+  | results (count : Nat)
+  /-- A loop of a protocol collects what its rounds say or draw. -/
+  | unsaid
+  /-- A loop of a protocol carries nothing, and nothing in it is said, drawn, checked or called. -/
+  | quietLoop
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
@@ -168,7 +206,10 @@ def Rule.stage : Rule → Stage
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
   | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
-  | .changing | .between | .check _ | .noProtocols => .code
+  | .changing | .between | .check _ => .code
+  | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
+  | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
+  | .player | .results _ | .unsaid | .quietLoop => .protocol
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -214,6 +255,7 @@ def Stage.shown : Stage → String
   | .size => "size"
   | .type => "type"
   | .code => "code"
+  | .protocol => "protocol"
 
 /-- What a name may be the name of, in words. -/
 def Noun.shown : Noun → String
@@ -223,6 +265,8 @@ def Noun.shown : Noun → String
   | .function => "function"
   | .operation => "operation"
   | .value => "value"
+  | .protocol => "protocol"
+  | .role => "role"
 
 /-- What the check of the datum says. -/
 def checkShown : CheckError → String
@@ -290,8 +334,9 @@ def Rule.message : Rule → String
   | .gives => "the head says that another type is given"
   | .ofProtocol => "this stands in a protocol, and not in a definition"
   | .noRoles => "a definition has no roles"
-  | .returnLast => "`return` ends the body of a definition and stands nowhere else"
-  | .noReturn => "the body of a definition ends with `return`"
+  | .returnLast => "`return` ends a body and stands nowhere else"
+  | .noReturn => "the body ends with `return`"
+  | .otherResult => "this is returned for another result than the one of its name"
   | .notCarried => "this is no `mut` name that the loop updates, so the loop does not carry it"
   | .oneCollected => "a loop of a definition collects one name"
   | .idleLoop => "a loop updates or collects something"
@@ -299,7 +344,28 @@ def Rule.message : Rule → String
   | .between => "a carried name has the type between two rounds, which `carry` writes where it " ++
       "depends on the round, also before the first round and after each"
   | .check why => s!"the check of the code refuses this: {checkShown why}"
-  | .noProtocols => "a protocol has no elaboration"
+  | .notPublic => "not everyone holds this: write whose the new value is, with `@` or in the " ++
+      "block of the role"
+  | .notHeld => "the role that computes here does not hold this"
+  | .someHold => "a value is of one role or of `all`, and this names some of the roles"
+  | .actor => "one role does this: write `@` and the role, or let it stand in the block of the role"
+  | .whose => "the text does not say which role this is from"
+  | .twoHolders => "two roles hold this and one of them computes a part of it: " ++
+      "`x @P = …` before this gives it to one"
+  | .receiver => "this role is the sender"
+  | .someHear => "everyone else hears a message, and the text names only some: name them all, " ++
+      "or send `privately` to one role"
+  | .privateTo => "a private message is to one role, and neither from nor to the public verifier"
+  | .privateOracle => "an oracle message is to everyone"
+  | .drawer => "the public verifier draws the coins that others see; another role samples"
+  | .checker => "a check is of the one public verifier"
+  | .updater => "a name of one role is updated in the block of that role, and a public one outside"
+  | .player => "a role of this protocol has no player: write who plays it with " ++
+      "`roles (theirs = ours)`"
+  | .results count => s!"the protocol has {count} results"
+  | .unsaid => "a loop of a protocol collects what its rounds say or draw: carry another value " ++
+      "in a `mut` name"
+  | .quietLoop => "the rounds of this loop carry nothing, and say, draw and check nothing"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=

@@ -22,10 +22,10 @@ written code over a finite field with a named ideal random oracle. The account o
 [checked code](docs/composing-code.md) explains the separate results on generated
 roles, stored messages and decisions.
 
-These results concern typed execution in Lean. The frontend turns the types and the
-definitions of a [text of the language](docs/language.md) into code. Protocols in a
-text, general deployment from a description, release checking and native execution
-are still ahead on this branch.
+These results concern typed execution in Lean. The frontend turns the definitions and
+the protocols of a [text of the language](docs/language.md) into code and
+descriptions. Schemes in a text, general deployment from a description, release
+checking and native execution are still ahead on this branch.
 The [table of holes](docs/holes.md) lists the proofs that are still open; the
 equal-ratio results rest on none of them. The [development guide](docs/development.md)
 lists the current libraries and their tests. The earlier implementation remains on

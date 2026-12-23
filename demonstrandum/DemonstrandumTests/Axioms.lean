@@ -319,7 +319,9 @@ import Quod.Frontend.Code
 import Quod.Frontend.File
 import Quod.Frontend.Linked
 import Quod.Frontend.Parse
+import Quod.Frontend.Protocol
 import Quod.Frontend.Refusal
+import Quod.Frontend.Site
 import Quod.Frontend.Size
 import Quod.Frontend.State
 import Quod.Frontend.Text

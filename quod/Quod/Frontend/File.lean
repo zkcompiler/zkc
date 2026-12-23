@@ -2,20 +2,23 @@ module
 
 public import Quod.Frontend.Code
 public import Quod.Frontend.Parse
+public import Quod.Frontend.Protocol
 
 /-!
 # From a text to its declarations
 
 `elaborate` reads a text at a vocabulary, which holds what the units in use declare, and gives the
-types and the definitions that the text declares, or the first place at which the text is refused.
-A declaration speaks of the declarations that stand before it. Two declarations have two names,
-and neither is the name of a declaration of a unit.
+types, the definitions and the protocols that the text declares, or the first place at which the
+text is refused. A declaration speaks of the declarations that stand before it. Two declarations
+have two names, and neither is the name of a declaration of a unit.
 
-The code of a definition holds the whole vocabulary that the text is read at.
+The code of a definition and the description of a protocol hold the whole vocabulary that the text
+is read at.
 
 **What an accepted text gives is checked** (`checked_of_elaborate`): the code of a definition has
-passed `Def.check`, and where it is linked with everything that it calls, the whole passes
-`Resolved.checked`, which is what the store asks of a definition that it links.
+passed `Def.check` and the description of a protocol `Description.check`, and where one is linked
+with everything that it calls, the whole passes `Resolved.checked` or `ResolvedDescription.checked`,
+which is what the store asks of what it links.
 -/
 
 namespace Quod.Frontend
@@ -29,6 +32,7 @@ structure Module where
   name : Key
   types : List NamedType
   definitions : List Definition
+  protocols : List ProtocolDefinition
 
 /-- The declarations after one more. -/
 def declare (environment : Environment) (item : Item) : Except Refusal Environment :=
@@ -40,7 +44,9 @@ def declare (environment : Environment) (item : Item) : Except Refusal Environme
   | .definition item => do
     let made ← define environment item
     return { environment with definitions := environment.definitions ++ [made] }
-  | .protocol item => refuse item.position .noProtocols
+  | .protocol item => do
+    let made ← performing environment item
+    return { environment with protocols := environment.protocols ++ [made] }
 
 /-- The declarations after a list of them. -/
 def declareAll : Environment → List Item → Except Refusal Environment
@@ -49,8 +55,8 @@ def declareAll : Environment → List Item → Except Refusal Environment
 
 /-- What a tree declares, at a vocabulary. -/
 def elaborateFile (vocabulary : Vocabulary) (file : File) : Except Refusal Module := do
-  let made ← declareAll ⟨vocabulary, [], []⟩ file.items
-  return ⟨file.name.key, made.types, made.definitions⟩
+  let made ← declareAll ⟨vocabulary, [], [], []⟩ file.items
+  return ⟨file.name.key, made.types, made.definitions, made.protocols⟩
 
 /-- **What a text declares**, at a vocabulary, or the place at which the text is refused. -/
 def elaborate (vocabulary : Vocabulary) (text : List Nat) : Except Refusal Module := do
@@ -66,10 +72,12 @@ theorem of_bind {α β : Type} {first : Except Refusal α} {next : α → Except
   | error => nomatch accepted
   | ok value => exact ⟨value, rfl, accepted⟩
 
-/-- Whether every definition of the declarations is checked, in the vocabulary around them. -/
+/-- Whether every definition and every protocol of the declarations is checked, in the vocabulary
+around them. -/
 structure Environment.Checked (environment : Environment) : Prop where
   definitions : ∀ definition ∈ environment.definitions,
     definition.Checked environment.vocabulary
+  protocols : ∀ protocol ∈ environment.protocols, protocol.Checked environment.vocabulary
 
 theorem checked_of_checkedDefinition {environment : Environment} {item : DefItem} {code : Def}
     {calls : List Key} {made : Definition} (before : environment.Checked)
@@ -106,7 +114,40 @@ theorem checked_of_define {environment : Environment} {item : DefItem} {made : D
     obtain ⟨⟨level, state⟩, -, accepted⟩ := of_bind accepted
     obtain ⟨left, -, accepted⟩ := of_bind accepted
     obtain ⟨same, -, accepted⟩ := of_bind accepted
-    exact checked_of_checkedDefinition before accepted
+    split at accepted
+    · exact checked_of_checkedDefinition before accepted
+    · nomatch accepted
+
+theorem checked_of_checkedProtocol {environment : Environment} {item : ProtocolItem}
+    {body : Performed} {made : ProtocolDefinition} (before : environment.Checked)
+    (accepted : checkedProtocol environment item body = .ok made) :
+    made.Checked environment.vocabulary := by
+  unfold checkedProtocol at accepted
+  split at accepted
+  · nomatch accepted
+  · nomatch accepted
+  next passes written =>
+    have inPlace := check_of_passes written
+    cases linking : environment.linkProtocol item.name.position body.code body.slots body.calls with
+    | error => rw [linking] at accepted; nomatch accepted
+    | ok linked =>
+      rw [linking] at accepted
+      cases accepted
+      have whole := Environment.checked_of_linkProtocol passes inPlace before.definitions
+        before.protocols linking
+      exact {
+        code := passes
+        made := inPlace
+        source := fun other same => (whole other same).1
+        linked := fun other same => (whole other same).2 }
+
+theorem checked_of_performing {environment : Environment} {item : ProtocolItem}
+    {made : ProtocolDefinition} (before : environment.Checked)
+    (accepted : performing environment item = .ok made) :
+    made.Checked environment.vocabulary := by
+  obtain ⟨scope, -, accepted⟩ := of_bind accepted
+  obtain ⟨⟨body, state⟩, -, accepted⟩ := of_bind accepted
+  exact checked_of_checkedProtocol before accepted
 
 theorem of_mem_append {α : Type} {holds : α → Prop} {entries : List α} {last : α}
     (before : ∀ entry ∈ entries, holds entry) (here : holds last) :
@@ -127,12 +168,15 @@ theorem checked_of_declare {environment made : Environment} {item : Item}
   split at accepted
   · obtain ⟨type, -, accepted⟩ := of_bind accepted
     cases accepted
-    exact ⟨⟨before.definitions⟩, rfl⟩
+    exact ⟨⟨before.definitions, before.protocols⟩, rfl⟩
   · obtain ⟨definition, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_define before given
-    exact ⟨⟨of_mem_append before.definitions here⟩, rfl⟩
-  · nomatch accepted
+    exact ⟨⟨of_mem_append before.definitions here, before.protocols⟩, rfl⟩
+  · obtain ⟨protocol, given, accepted⟩ := of_bind accepted
+    cases accepted
+    have here := checked_of_performing before given
+    exact ⟨⟨before.definitions, of_mem_append before.protocols here⟩, rfl⟩
 
 theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Environment},
     declareAll environment items = .ok made → environment.Checked →
@@ -144,24 +188,30 @@ theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Envi
     obtain ⟨last, others⟩ := checked_of_declareAll accepted checked
     exact ⟨last, others.trans same⟩
 
-/-- **What an accepted text gives is checked** (`Definition.Checked`):
+/-- **What an accepted text gives is checked** (`Definition.Checked`,
+`ProtocolDefinition.Checked`):
 
 - the code of a definition whose body the text gives has passed `Def.check`;
-- where the text gives the code of everything that a definition calls, `linked` is that code with
-  what fills its slots, and it passes `Resolved.checked` in the vocabulary of the text.
+- the description of a protocol has passed `Description.check`, and the code of each check and
+  choice that the protocol writes in place `Def.check`;
+- where the text gives the code of everything that a definition or a protocol calls, `linked` is
+  that code or description with what it calls, and it passes `Resolved.checked` or
+  `ResolvedDescription.checked` in the vocabulary of the text.
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/
 theorem checked_of_elaborate {vocabulary : Vocabulary} {text : List Nat} {made : Module}
     (accepted : elaborate vocabulary text = .ok made) :
-    ∀ definition ∈ made.definitions, definition.Checked vocabulary := by
+    (∀ definition ∈ made.definitions, definition.Checked vocabulary) ∧
+      ∀ protocol ∈ made.protocols, protocol.Checked vocabulary := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
-  obtain ⟨checked, same⟩ := checked_of_declareAll declared ⟨fun _ member => nomatch member⟩
+  obtain ⟨checked, same⟩ := checked_of_declareAll declared
+    ⟨fun _ member => (nomatch member), fun _ member => (nomatch member)⟩
   cases environment
   cases same
-  exact checked.definitions
+  exact ⟨checked.definitions, checked.protocols⟩
 
 end
 
