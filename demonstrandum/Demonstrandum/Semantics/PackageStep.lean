@@ -304,8 +304,8 @@ private theorem readPair_noStop {ρ σ : Type} (read : Val I.carrier → Option 
 
 /-- **The step of a package is one of three**: the operation performed with the state and the table
 as they were; a rejection; or the operation's body run once, at the package's values and then
-some others in scope, whose value is read as a reply and what is kept next or as an end that is no stop. What holds of the three holds of
-every step, whatever the package holds. -/
+some others in scope, whose value is read as a reply and what is kept next or as an end that is no
+stop. What holds of the three holds of every step, whatever the package holds. -/
 theorem packageTableStep_cases {environment : Environment I} {package : Package}
     {naturals : List Nat} {values : List (Val I.carrier)} {operation : Operation I}
     {state : PackageState I}
