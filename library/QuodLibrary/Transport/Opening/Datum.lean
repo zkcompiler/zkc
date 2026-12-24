@@ -17,6 +17,12 @@ proof is what was said (`senderCode`). The hearer's slot asks the receive of eac
 decision's slot the query of each kind (`keysOf`). The root is bytes that the wrapper holds, the
 same text at every root.
 
+**In hand** (`verifierInHand`, `senderInHand`): each wrapper as an instance with naturals of its
+own, which its families are written over and which each filler of a slot is given (`ownNaturals`;
+the speaking group's program then the addresses of the roles), with the line's package or the
+line's sender first and the package that checks or commits second, in hand over the code of the
+uses (`checkingInHand`, `committingInHand`).
+
 SKELETON: real.
 -/
 
@@ -177,6 +183,54 @@ def senderDef (vocabulary : Vocabulary) (kinds : List KindDecl) (setups : Ty)
   signature := ⟨0, [.bytes, claim, witness], .bytes,
     ⟨(hash width capacity).key :: keeper.uses.keys.filter (!Core.isInteraction ·) ++ local_, []⟩⟩
   body := (senderCode root setups profile width capacity (V := Nat) 0 1 2).body 3
+
+/-! ## The two wrappers in hand -/
+
+/-- The leading naturals of a filler that is given every natural of the instance, in order. -/
+def ownNaturals (count : Nat) : List Size := (List.range count).map Size.parameter
+
+/-- The package that checks the commitments, in hand: the checks of the uses fill its slots. -/
+def checkingInHand (vocabulary : Vocabulary) (uses : List Use) : ResolvedPackage :=
+  .mk (checkingPackage vocabulary uses) 0 [] [] (uses.map fun use => (use.code.check, [])) []
+
+/-- The package that commits, in hand: the commitment and the presentation of each use fill its
+slots. -/
+def committingInHand (vocabulary : Vocabulary) (uses : List Use) : ResolvedPackage :=
+  .mk (committingPackage vocabulary uses) 0 [] []
+    (uses.flatMap fun use => [(use.code.commit, []), (use.code.present, [])]) []
+
+/-- **The verifier in hand**: the verifier's wrapper at the uses, with `naturals` of its own and
+the claim's, the transcript's and the output's types over them, the hearer, the decision, the
+code of the naturals and the reader of the setups each given those naturals, and the line's
+package and the package that checks the commitments in hand. -/
+def verifierInHand (vocabulary : Vocabulary) (uses : List Use) (root : ByteArray)
+    (profile width capacity : Nat) (hearer decision reader : Resolved) (naturals : Nat)
+    (families : List Ty) : Resolved :=
+  .mk (verifierDef vocabulary (uses.map (·.kind)) (setupsType uses)
+      (checkingPackage vocabulary uses).signature root profile width capacity)
+    naturals families []
+    [(hearer, ownNaturals naturals), (decision, ownNaturals naturals),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals),
+      (reader, ownNaturals naturals)]
+    [(.mk (linePackage width capacity) 0 [] [] [] [], []), (checkingInHand vocabulary uses, [])]
+
+/-- **The sender in hand**: the sender's wrapper at the uses, with `naturals` of its own and the
+claim's, the witness's, the transcript's, the output's and the results' types over them; the
+speaking group's program given those naturals and then the addresses `roles` of the roles, the
+decision, the code of the naturals and the reader of the setups given those naturals; and the
+line's sender and the package that commits in hand. `local_` is what the speaking group performs
+that is no interaction. -/
+def senderInHand (vocabulary : Vocabulary) (uses : List Use) (local_ : List OperationKey)
+    (root : ByteArray) (profile width capacity : Nat) (speaker decision reader : Resolved)
+    (naturals : Nat) (roles : List Nat) (families : List Ty) : Resolved :=
+  .mk (senderDef vocabulary (uses.map (·.kind)) (setupsType uses) local_
+      (committingPackage vocabulary uses).signature root profile width capacity)
+    naturals families []
+    [(speaker, ownNaturals naturals ++ roles.map Size.literal), (decision, ownNaturals naturals),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals),
+      (reader, ownNaturals naturals)]
+    [(.mk (senderPackage width capacity) 0 [] [] [] [], []),
+      (committingInHand vocabulary uses, [])]
 
 end
 
