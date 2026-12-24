@@ -184,6 +184,22 @@ theorem packageMeanings_cons (own : List Nat) (filler : ResolvedPackage)
         packageMeanings I own rest := by
   rfl
 
+/-- Fillers with no leading natural mean what they mean. -/
+theorem meanings_unled (own : List Nat) : (fillers : List Resolved) →
+    meanings I own (fillers.map (·, [])) = fillers.map (meaning I)
+  | [] => rfl
+  | filler :: rest => by
+    rw [List.map_cons, meanings_cons, meanings_unled own rest, List.map_cons]
+    rfl
+
+/-- Packages with no leading natural mean what they mean. -/
+theorem packageMeanings_unled (own : List Nat) : (fillers : List ResolvedPackage) →
+    packageMeanings I own (fillers.map (·, [])) = fillers.map (packageMeaning I)
+  | [] => rfl
+  | filler :: rest => by
+    rw [List.map_cons, packageMeanings_cons, packageMeanings_unled own rest, List.map_cons]
+    rfl
+
 /-- The value of a size that code gives, as a condition on its scope. -/
 theorem sized_eq (naturals indices : List Nat) (size : Size) :
     sized naturals indices size =

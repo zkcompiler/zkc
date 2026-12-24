@@ -215,6 +215,7 @@ import Demonstrandum.Semantics.Checked.HeldBody
 import Demonstrandum.Semantics.Checked.HeldHandles
 import Demonstrandum.Semantics.Spends
 import Demonstrandum.Semantics.Steps
+import Demonstrandum.Semantics.Calls
 import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Binders.Run
 import Demonstrandum.Semantics.Binders.Related
