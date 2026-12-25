@@ -29,12 +29,15 @@ bound, a position that is no case, and bytes that end inside a value. A read sto
 and never fails otherwise: it is a function of the bytes.
 
 A coin is reduced from bytes, which is what a transcript line does with a slot of the output of
-a hash: all of the bytes are one natural, the low byte first; a Boolean is whether it is odd,
-and a natural below a positive bound is its residue modulo the bound. The bytes give a coin
-only where the size of the type divides the number of their values, so that the residues are
-equally many, or is at most the number of values of half of their bits, so that a residue has
-at most its share and that share of a value of those bits more (`reduces`). Every other type
-has no coin: a declared coin type, a sequence and a tuple are not drawn from bytes here.
+a hash: all of the bytes are one natural, the low byte first, and the coin is the value of the
+type at the residue of that natural modulo the number of the type's values (`reducedCoin`). So a
+type has a coin from bytes where its values are ranked (`Ranked`): a Boolean, which is whether
+the natural is odd; a natural below a positive bound, which is the residue; and a primitive type
+whose values the interpretation ranks (`Ranks`). The bytes give a coin only where the size of
+the type divides the number of their values, so that the residues are equally many, or is at most
+the number of values of half of their bits, so that a residue has at most its share and that
+share of a value of those bits more (`reduces`). No other type has a coin: a primitive type that
+the interpretation does not rank, a sequence and a tuple are not drawn from bytes here.
 
 The bytes are a list here, and an array of bytes only where a value is one and at the
 formats of the primitive types: the functions are structural recursions, which the kernel
@@ -200,27 +203,81 @@ and that share of a value of those bits. -/
 def reduces (bytes size : Nat) : Bool :=
   decide (0 < size) && (256 ^ bytes % size == 0 || decide (size ≤ 16 ^ bytes))
 
-/-- Whether a coin of a ground type is reduced from a number of bytes: a Boolean and a natural
-below a bound, at a size that the bytes reduce to. -/
-def coinReduces (bytes : Nat) : GroundTy → Bool
+/-- **The values of a type, ranked**: how many there are, the value at each natural below that
+number, and the natural of each value, each the inverse of the other. So each value is at
+exactly one natural. -/
+structure Ranked (α : Type) where
+  size : Nat
+  value : Fin size → α
+  rank : α → Fin size
+  value_rank : ∀ a, value (rank a) = a
+  rank_value : ∀ n, rank (value n) = n
+
+/-- The Booleans ranked: false at zero and true at one. -/
+def Ranked.bool : Ranked Bool where
+  size := 2
+  value n := n.val == 1
+  rank b := if b then 1 else 0
+  value_rank := by decide
+  rank_value := by decide
+
+/-- The naturals below a bound ranked: each at itself. -/
+def Ranked.bounded (bound : Nat) : Ranked (Fin bound) where
+  size := bound
+  value n := n
+  rank n := n
+  value_rank _ := rfl
+  rank_value _ := rfl
+
+/-- The primitive types whose values an interpretation ranks, so that a coin of them is
+reduced from bytes: nothing at a type whose coins no bytes give. -/
+abbrev Ranks (carrier : Carriers) := (key : Key) → Option (Ranked (carrier key))
+
+/-- No primitive type is ranked. -/
+def Ranks.none (carrier : Carriers) : Ranks carrier := fun _ => Option.none
+
+/-- The number of values of each primitive type that is ranked. -/
+def Ranks.sizes {carrier : Carriers} (ranks : Ranks carrier) (key : Key) : Option Nat :=
+  (ranks key).map (·.size)
+
+/-- **The ground types whose coins are reduced from bytes**, each with its values ranked: a
+Boolean, a natural below a bound, and a primitive type that the interpretation ranks. Nothing
+at every other type: a sequence and a tuple have no coin from one slot. -/
+def rankedCoin (carrier : Carriers) (ranks : Ranks carrier) :
+    (type : GroundTy) → Option (Ranked (El carrier type))
+  | .bool => some .bool
+  | .bounded bound => some (.bounded bound)
+  | .primitive key => ranks key
+  | _ => none
+
+/-- Whether a coin of a ground type is reduced from a number of bytes, given the number of
+values of each primitive type that is ranked: a Boolean, a natural below a bound and a ranked
+primitive type, at a size that the bytes reduce to. -/
+def coinReduces (sizes : Key → Option Nat) (bytes : Nat) : GroundTy → Bool
   | .bool => reduces bytes 2
   | .bounded bound => reduces bytes bound
+  | .primitive key => (sizes key).any (reduces bytes)
   | _ => false
 
-/-- **The coin that bytes reduce to**: all of the bytes are one natural, the low byte first; a
-Boolean is whether it is odd, and a natural below a bound is its residue modulo the bound. The
-value depends on how many bytes there are. Nothing where the bytes do not reduce to the size of
-the type, and at every other type. -/
-def reducedCoin (carrier : Carriers) : (type : GroundTy) → List UInt8 → Option (El carrier type)
-  | .bool, bytes =>
-    if reduces bytes.length 2 then some (bytesNatural bytes % 2 == 1) else none
-  | .bounded bound, bytes =>
-    if fits : reduces bytes.length bound = true then
-      some (⟨bytesNatural bytes % bound, Nat.mod_lt _ (by
-        simp only [reduces, Bool.and_eq_true, decide_eq_true_eq] at fits
-        exact fits.1)⟩ : Fin bound)
+/-- A size that bytes reduce to is positive. -/
+theorem pos_of_reduces {bytes size : Nat} (fits : reduces bytes size = true) : 0 < size := by
+  simp only [reduces, Bool.and_eq_true, decide_eq_true_eq] at fits
+  exact fits.1
+
+/-- **The coin that bytes reduce to**: all of the bytes are one natural, the low byte first, and
+the coin is the value of the type at its residue modulo the number of the type's values: a
+Boolean is whether the residue is one, a natural below a bound is the residue, and a value of a
+ranked primitive type is the one that the interpretation ranks at the residue. The value
+depends on how many bytes there are. Nothing where the bytes do not reduce to the number of
+values, and at every type whose values are not ranked. -/
+def reducedCoin (carrier : Carriers) (ranks : Ranks carrier) (type : GroundTy)
+    (bytes : List UInt8) : Option (El carrier type) :=
+  match rankedCoin carrier ranks type with
+  | some ranked =>
+    if fits : reduces bytes.length ranked.size = true then
+      some (ranked.value ⟨bytesNatural bytes % ranked.size, Nat.mod_lt _ (pos_of_reduces fits)⟩)
     else none
-  | _, _ => none
+  | none => none
 
 end
 

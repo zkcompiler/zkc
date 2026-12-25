@@ -225,8 +225,9 @@ structure DeploymentReader where
   a proof. -/
   prover : Deployment → (context : List Ty) → DescriptionSignature →
     (decision speaker : Resolved) → Option Resolved
-  /-- Whether the reader's decoder draws a coin of a type from what the deployment has. -/
-  decodes : Deployment → GroundTy → Bool
+  /-- Whether the reader's decoder draws a coin of a type from what the deployment has, given
+  the number of values of each primitive type that the interpretation ranks. -/
+  decodes : Deployment → (Key → Option Nat) → GroundTy → Bool
   /-- Whether the reader serves a kind of oracle message, as a vocabulary declares it, that a
   deployment that it reads gives a provider: every label of the kind that the vocabulary admits
   is one that the provider serves. A reader that reads no provider serves no kind. -/
@@ -256,7 +257,7 @@ def transcript : DeploymentReader where
     | [output] => (Deployment.statementAfter output signature.claim).bind fun statement =>
       Deployment.directProverAfter output statement signature speaker
     | _ => none
-  decodes := fun _ _ => false
+  decodes := fun _ _ _ => false
 
 /-- **The reader of the channel**: it reads the deployment over a channel with no provider. Its
 verifier takes no proof: of a tag and the claim, it runs the hearer of the claim's stage, which
@@ -270,7 +271,7 @@ def channel : DeploymentReader where
     if context.isEmpty then some (Deployment.channelVerifier hearer decision) else none
   prover := fun _ context signature _ speaker =>
     if context.isEmpty then Deployment.directProver signature speaker else none
-  decodes := fun _ _ => true
+  decodes := fun _ _ _ => true
 
 /-- The reader of the transcript reads the deployment with no coin and no provider, and no
 other. -/
@@ -290,13 +291,16 @@ end DeploymentReader
 it. -/
 structure Deployments where
   readers : List DeploymentReader
+  /-- The number of values of each primitive type that the interpretation ranks. -/
+  sizes : Key → Option Nat := fun _ => none
 
 namespace Deployments
 
 /-- The registry of the statement layer's readers, the transcript's and the channel's, and then
 the readers given. -/
-def ofReaders (readers : List DeploymentReader) : Deployments :=
-  ⟨DeploymentReader.transcript :: DeploymentReader.channel :: readers⟩
+def ofReaders (readers : List DeploymentReader) (sizes : Key → Option Nat := fun _ => none) :
+    Deployments :=
+  ⟨DeploymentReader.transcript :: DeploymentReader.channel :: readers, sizes⟩
 
 /-- The registry of the statement layer: it reads the transcript and the channel. -/
 def transcriptAndChannel : Deployments := ofReaders []
@@ -333,7 +337,8 @@ def prover (context : List Ty) (signature : DescriptionSignature)
 
 /-- Whether the registry's reader of a deployment decodes a coin of a type. -/
 def decodes (type : GroundTy) : Bool :=
-  (registry.reader? deployment).any fun reader => reader.decodes deployment type
+  (registry.reader? deployment).any fun reader =>
+    reader.decodes deployment registry.sizes type
 
 /-- A registry of the statement layer's readers and others reads a deployment that neither of
 the statement layer's readers reads with the first of the others that reads it. -/

@@ -49,7 +49,8 @@ def model : Model v where
 
 /-- The registry of deployments of the assembly: the statement layer's readers, and then those
 that its units supply. -/
-def deployments : Deployments := .ofReaders a.library.deploymentReaders
+def deployments : Deployments :=
+  .ofReaders a.library.deploymentReaders a.library.interpretation.ranks.sizes
 
 def names : ModelRequest where
   units := a.library.declarations.map (·.name)

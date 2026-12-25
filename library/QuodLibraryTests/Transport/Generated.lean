@@ -808,7 +808,7 @@ example (known : Bool) :
 which a slot of one byte reduces to. -/
 theorem guess_permitted (stated : El L.carrier .bool) :
     ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).permits
-      (fun type => slotSupports 1 type = true) 1 := by
+      (fun type => slotSupports L 1 type = true) 1 := by
   rw [guess_hearing]
   intro first
   change (match decode L.carrier .bool first with

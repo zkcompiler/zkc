@@ -105,6 +105,8 @@ structure Library (v : Vocabulary) where
   /-- Whether two values of a primitive type are equal is decided; any two decisions agree. -/
   equal : (key : Key) → DecidableEq (carrier key) := by intro key; infer_instance
   formats : Formats carrier
+  /-- The primitive types whose values are counted. -/
+  ranks : Ranks carrier := Ranks.none carrier
   readers : ReadersAligned v
   supplied : (FunctionMeanings.ofUnits (units.map UnitSpec.meanings) v.functions).isSome = true
 
@@ -116,6 +118,7 @@ def Library.interpretation (library : Library v) : Interpretation v where
     library.supplied
   equal := library.equal
   formats := library.formats
+  ranks := library.ranks
   readers := library.readers
 
 def Library.declarations (library : Library v) : List UnitData :=

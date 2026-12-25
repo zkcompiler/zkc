@@ -15,12 +15,12 @@ equality), when code cannot write it or can write it only through a check that c
 through control whose only purpose is plain data, and when it is total. A composition of core
 functions is code, and a unit declares no function that the core has.
 
-Owed, each with its first use: the decoders of a primitive coin type, of a sequence and of a
-tuple (`coinDecode` reduces bytes to a Boolean and to a position), a difference and a division
-of naturals, the right half of a sum of positions, positions from bits and from digits, a
-sequence split at a position, rows joined into one sequence, a sequence reversed and a sequence
-of its own positions, and the functions of bytes (a sequence of byte strings as one, bytes of a
-length, their length).
+Owed, each with its first use: the decoders of a sequence and of a tuple (`coinDecode` reduces
+bytes to a Boolean, to a position and to a value of a primitive type whose values an
+interpretation ranks), a difference and a division of naturals, the right half of a sum of
+positions, positions from bits and from digits, a sequence split at a position, rows joined into
+one sequence, a sequence reversed and a sequence of its own positions, and the functions of bytes
+(a sequence of byte strings as one, bytes of a length, their length).
 -/
 
 namespace Quod.Datum.Core

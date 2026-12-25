@@ -40,7 +40,7 @@ def fixedReader (verify prove : Resolved) : DeploymentReader where
   reads := (· == fixedDeployment)
   verifier := fun _ _ _ _ _ => some verify
   prover := fun _ _ _ _ _ => some prove
-  decodes := fun _ _ => false
+  decodes := fun _ _ _ => false
 
 /-- The name of the unit of the tests. -/
 def fixedUnitName : UnitName := ⟨key% "fixed", 1⟩

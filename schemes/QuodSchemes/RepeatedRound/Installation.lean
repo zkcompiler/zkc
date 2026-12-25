@@ -89,7 +89,7 @@ theorem repeated_demand (count top : Nat) : repeatedLinked.demand [count, top] =
 /-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
 divides 256 or is at most 16. -/
 theorem supports {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
-    coinReduces 1 (.bounded (Protocol.challengeSize top)) = true := fits
+    coinReduces (fun _ => none) 1 (.bounded (Protocol.challengeSize top)) = true := fits
 
 /-- The line permits the coins of the scheme's hearer at every count and every top value that a
 slot holds: its widest block fits the capacity of one coin, and its one coin type, below the

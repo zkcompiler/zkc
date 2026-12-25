@@ -617,25 +617,28 @@ def servingReader (served : Key) : DeploymentReader where
   reads := fun deployment => deployment.coins == .transcript
   verifier := fun _ _ _ _ decision => some (Deployment.directVerifier decision)
   prover := fun _ _ _ _ _ => none
-  decodes := fun _ _ => true
+  decodes := fun _ _ _ => true
   serves := fun _ kind => kind.key == served
+
+/-- The registry of that reader alone, with no primitive type ranked. -/
+def serving (served : Key) : Deployments := { readers := [servingReader served] }
 
 -- A registry whose reader serves the description's kind gives a verifier, and then the reader
 -- serves every kind that the deployment gives a provider.
-example : (foldingScheme.verifier vocabulary ⟨[servingReader (key% "codeword")]⟩).isSome =
+example : (foldingScheme.verifier vocabulary (serving (key% "codeword"))).isSome =
     true := by
   decide +kernel
-example : foldingScheme.kindsServed vocabulary ⟨[servingReader (key% "codeword")]⟩ = true :=
+example : foldingScheme.kindsServed vocabulary (serving (key% "codeword")) = true :=
   CheckedScheme.kindsServed_of_verifier vocabulary foldingScheme
     (Option.some_get (by decide +kernel :
-      (foldingScheme.verifier vocabulary ⟨[servingReader (key% "codeword")]⟩).isSome = true)).symm
+      (foldingScheme.verifier vocabulary (serving (key% "codeword"))).isSome = true)).symm
 -- Refused: a registry whose reader does not serve the description's kind gives no verifier,
 -- does not serve the kind, and does not admit the scheme.
-example : foldingScheme.verifier vocabulary ⟨[servingReader (key% "word")]⟩ = none := by
+example : foldingScheme.verifier vocabulary (serving (key% "word")) = none := by
   decide +kernel
-example : foldingScheme.kindsServed vocabulary ⟨[servingReader (key% "word")]⟩ = false := by
+example : foldingScheme.kindsServed vocabulary (serving (key% "word")) = false := by
   decide +kernel
-example : foldingScheme.admitted vocabulary ⟨[servingReader (key% "word")]⟩ = false := by
+example : foldingScheme.admitted vocabulary (serving (key% "word")) = false := by
   decide +kernel
 
 end DemonstrandumTests.Source.Folding
