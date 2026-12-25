@@ -107,7 +107,8 @@ example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeploymen
 def misplaced : DeploymentChoices := beside [] [treeUse, kindUse]
 
 theorem misplaced_means (capacity : Nat) :
-    catalogue.assembly misplaced capacity = catalogue.assembly choices capacity := rfl
+    catalogue.assembly misplaced capacity = catalogue.assembly choices capacity :=
+  Catalogue.assembly_of_all rfl capacity
 
 example : closable misplaced = false := by decide +kernel
 
