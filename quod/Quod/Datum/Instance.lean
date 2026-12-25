@@ -1,0 +1,37 @@
+module
+
+public import Quod.Datum.Deployment
+public import Quod.Datum.Resolved
+
+/-!
+# An instance of a scheme
+
+An instance (`Instance`) is all that a verdict depends on: the language that its code is read in,
+the closed deployment, the naturals and the verifier. It has one digest (`Quod.Codec.Instance`),
+which a published theorem names and a user of a verifier pins.
+
+The prover, the relation, the goals and their bounds are not in it. A theorem says them, and
+another prover or a better bound leaves the instance and its accepted proofs as they are.
+
+Owed: the generation of keys of a scheme with a setup. Such a scheme has no instance here.
+-/
+
+namespace Quod.Datum
+
+@[expose] public section
+
+/-- The number of the language: which meaning code has. A change of the meaning takes another
+number. -/
+def languageVersion : Nat := 0
+
+/-- **All that a verdict depends on.** -/
+structure Instance where
+  /-- The number of the language that the code is read in. -/
+  language : Nat
+  deployment : ClosedDeployment
+  naturals : List Nat
+  verifier : Resolved
+
+end
+
+end Quod.Datum

@@ -2,6 +2,8 @@ module
 
 public import Lean.Elab.Command
 public meta import Lean.Elab.Command
+public meta import Lean.Elab.Term
+public meta import Lean.Meta.WHNF
 public meta import Lean.Util.CollectAxioms
 
 /-!
@@ -56,10 +58,10 @@ private meta def said : ConstantInfo → List Expr × List Name
   | .inductInfo value => ([value.type], value.ctors)
   | other => ([other.type], [])
 
-/-- The declarations of the libraries that a statement names, and those that they name in
+/-- The declarations of the given libraries that a statement names, and those that they name in
 turn, each with a hash of what it says. -/
-private meta def statedOver (environment : Environment) (statement : Expr) :
-    Array (Name × UInt64) := Id.run do
+private meta def statedOver (environment : Environment) (libraries : Array Name)
+    (statement : Expr) : Array (Name × UInt64) := Id.run do
   let mut seen : Std.HashSet Name := {}
   let mut pending := statement.getUsedConstants.toList
   let mut found : Array (Name × UInt64) := #[]
@@ -79,6 +81,11 @@ private meta def statedOver (environment : Environment) (statement : Expr) :
         parts.foldl (fun names part => part.getUsedConstants.toList ++ names) pending
   return found
 
+/-- A hash of a statement together with declarations that it is stated over. -/
+private meta def hashOver (statement : Expr) (over : Array (Name × UInt64)) : UInt64 :=
+  (over.qsort fun one other => Name.lt one.1 other.1).foldl
+    (fun sum (part, parts) => mixHash sum (mixHash (hash part) parts)) statement.hash
+
 /-- Reports, for each of the given holes, a hash of its statement and a hash of the statement
 together with every declaration of the libraries that it is stated over, as the module of the
 command sees them. The first changes where the hole is restated. The second changes also where
@@ -92,13 +99,54 @@ elab "#hole_statements " holes:ident+ : command => do
     let name := hole.getId
     let some info := environment.find? name | throwError "no declaration {name}"
     unless (← collectAxioms name).contains ``sorryAx do throwError "{name} rests on no hole"
-    let over := (statedOver environment info.type).qsort (fun one other => Name.lt one.1 other.1)
-    let whole := over.foldl (fun sum (part, parts) => mixHash sum (mixHash (hash part) parts))
-      info.type.hash
+    let over := statedOver environment libraries info.type
+    let whole := hashOver info.type over
     lines := lines.push (name, m!"{name}: {info.type.hash.toNat}, stated over {over.size} \
       declarations: {whole.toNat}")
   let ordered := lines.qsort (fun one other => Name.lt one.1 other.1)
   logInfo (MessageData.joinSep (ordered.map (·.2)).toList "\n")
+
+/-- The libraries of units, whose declarations the hash of a unit's meaning covers. It stops at
+the language and the semantics, which the number of the language names
+(`Quod.Datum.languageVersion`). -/
+private meta def unitLibraries : Array Name :=
+  #[`QuodLibrary, `QuodSchemes, `DemonstrandumTests, `QuodLibraryTests, `QuodSchemesTests]
+
+/-- Refuses a catalogue (`Demonstrandum.Catalogue`) where the hash that the record of a unit has
+(`Quod.Datum.UnitRecord.meaning`) is not the hash of the unit's meaning with every declaration of
+the libraries of units that it is stated over, and says the hash that belongs there. The kernel
+does not tie the two: the hash is of terms, has 64 bits, and shows a change and no more. A
+declaration that is no theorem and shows no body here is refused, and so is a meaning that names a
+declaration of the module of the command: a change of it would not be seen. -/
+elab "#meanings_recorded " catalogue:ident : command => do
+  let environment ← getEnv
+  let wrong ← liftTermElabM do
+    let mut wrong : Array MessageData := #[]
+    let mut rest ← Meta.whnfD (← Term.elabTerm catalogue none)
+    let mut found := false
+    while rest.isAppOfArity ``List.cons 3 do
+      found := true
+      let unit := rest.appFn!.appArg!
+      let whole ← Meta.whnfD unit
+      unless whole.getAppNumArgs == 3 do throwError "no unit of a catalogue: {unit}"
+      let meaning := whole.getArg! 1
+      let record ← Meta.whnfD (whole.getArg! 0)
+      let some recorded ← (Meta.evalNat (← Meta.whnfD record.appArg!)).run
+        | throwError "the record of {unit} has no numeral as the hash of its meaning"
+      if let some name := meaning.getUsedConstants.find?
+          (environment.getModuleIdxFor? · |>.isNone) then
+        throwError "{unit}: {name} is of this module, and a meaning is read from another"
+      let over := statedOver environment unitLibraries meaning
+      for (name, _) in over do
+        if let some (.axiomInfo value) := environment.find? name then
+          unless ← Meta.isProp value.type do throwError "{unit}: the body of {name} is not seen"
+      let computed := hashOver meaning over
+      unless recorded == computed.toNat do
+        wrong := wrong.push m!"{unit}: recorded {recorded}, and its meaning has {computed.toNat}"
+      rest ← Meta.whnfD rest.appArg!
+    unless found && rest.isAppOf ``List.nil do throwError "no list of units"
+    return wrong
+  unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
 
 /-- Lists the modules, other than the one that declares it, whose published part holds a
 declaration below the name of one of the given functions: an equation of the function that

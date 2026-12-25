@@ -8,6 +8,7 @@ import QuodLibrary.Group.Datum
 import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
+import QuodLibrary.Catalogue
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Clear.Law
 import QuodLibrary.Commitment.Datum
@@ -60,6 +61,7 @@ import QuodLibrary.Transport.Complete
 import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
+import QuodLibrary.Transport.Unit
 import QuodLibrary.Transport.Wrapper
 import QuodLibrary.Tree.Compiled
 import QuodLibrary.Tree.Datum
@@ -106,6 +108,12 @@ QuodLibrary.Tree.treeKeep_law: 1820087353,
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law
+
+/-! The hash that the record of each unit has is the hash of the unit's meaning. Where a meaning
+changes, the unit takes another version, or, where the change says the same in other words, the
+record takes the hash that the command says. -/
+
+#meanings_recorded QuodLibrary.catalogue
 
 /-- info: [] -/
 #guard_msgs in
