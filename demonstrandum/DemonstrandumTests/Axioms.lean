@@ -307,8 +307,13 @@ import Quod.Bytes.Natural.Laws
 import Quod.Datum.Check.Static
 import Quod.Datum.Check.Vocabulary
 import Quod.Datum.Check.Code
+import Quod.Datum.Check.Header
+import Quod.Datum.Check.Held
+import Quod.Datum.Check.Least
+import Quod.Datum.Check.Mentions
 import Quod.Datum.Check.Total
 import Quod.Description.Check
+import Quod.Description.Check.Least
 import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def
