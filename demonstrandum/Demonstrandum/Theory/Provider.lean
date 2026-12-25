@@ -63,13 +63,12 @@ route (`Provider.deployed`) composes a transfer from the non-interactive game to
 and the provider's game, the evidence and the provider's theorem into a route from the
 non-interactive game to the targets of the evidence and the problems of the provider.
 
-SKELETON: real for the structure, the operations and the games. The transfer of a provider all
-of whose labels extract is proved (`Provider.extractingTransfer`), and the transfer at the
-provider of a commitment package is that one, at it (`Provider.packageTransfer`). Owed, unstated:
-the binding transfer of a provider with labels that bind only (a player run ahead several
-times to find a payload that every accepted opening agrees with), and the route of the game of
-a sum to the games of its two parts. Each is an argument of the deployed route until it is
-built.
+SKELETON: real for the structure, the operations and the games. The transfer of a provider and
+its theorem are arguments of the deployed route; at the trivial provider both are proved
+(`Provider.trivialTransfer`, `Provider.trivialTheorem`). For commitments that extract, the
+transfer and the bound of the game are at rules (`Demonstrandum.Opening.Rules.transfer`,
+`Demonstrandum.Opening.Hash.bounded`). Owed, unstated: the transfer of commitments that bind only
+(a player run ahead several times to find a payload that every accepted opening agrees with).
 -/
 
 namespace Demonstrandum

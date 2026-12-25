@@ -5,16 +5,16 @@ public import Demonstrandum.Theory.Compose.Seq
 public import Demonstrandum.Theory.Transport.Slots
 
 /-!
-# The coins of an interaction compiled at the tree provider
+# The coins of an interaction compiled at a provider
 
-The coins of an interaction compiled at a provider are those of the interaction: the opening phase
-of the tree provider hears openings and draws no coin.
+The coins of an interaction compiled at a provider whose opening phase hears lists of values and
+draws no coin are those of the interaction.
 
 The coins that a hearing draws, each of a type that is ok and at most a width of them in a block
 (`Hearing.permitsWithin`), are carried from the hearing at names to the compiled hearing: a
 hearing at names, positioned, permits the same at every representation of handles
 (`Hearing.positioned_permitsWithin`), and a hearing that draws no coin permits every type
-(`Hearing.permitsWithin_of_blocksAtMost_zero`), as the opening phase does
+(`Hearing.permitsWithin_of_blocksAtMost_zero`), as such an opening phase does
 (`Hearing.reading_blocksAtMost_zero`, `hearEach_blocksAtMost_zero`).
 -/
 
@@ -82,7 +82,7 @@ theorem Hearing.permitsWithin_of_blocksAtMost_zero {Message CoinType Transcript 
     Hearing.permitsWithin_of_blocksAtMost_zero (next message) (coinless message)
   | .coin _ _, coinless, _ => coinless.elim
 
-/-! ## The opening phase of the tree provider -/
+/-! ## An opening phase of lists of values -/
 
 section Opening
 
