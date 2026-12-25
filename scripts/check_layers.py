@@ -202,8 +202,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 }
 
 # The modules that open another privately, each with what it opens. An opening shows the whole of a
-# module, so a row stands for a module and for no declaration of it, and the whole of what that module
-# opens, so a row has that too.
+# module, so a row stands for a module and for no declaration of it. It shows the whole of what that
+# module opens too, so a row has both.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
 }
