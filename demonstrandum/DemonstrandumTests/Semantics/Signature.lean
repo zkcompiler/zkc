@@ -194,7 +194,7 @@ def callAtWhole (units : List (Meanings (carrier F G))) (key : Key)
     Interpretation.apply (vocabulary := whole)
       ⟨rfl, carrier F G, (interpretation F G power inverse).inhabited, functions,
         (interpretation F G power inverse).equal, DemonstrandumTests.unwritten _,
-        ReadersAligned.of_check rfl⟩
+        Ranks.none _, ReadersAligned.of_check rfl⟩
       key ⟨[], []⟩ arguments
 
 example (base : G) (exponent : F) :

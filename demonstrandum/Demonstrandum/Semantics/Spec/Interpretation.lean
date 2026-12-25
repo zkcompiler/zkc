@@ -22,8 +22,10 @@ a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a c
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and
 none can replace them. Each has a typed meaning here, as a unit's functions have: those of
 the formats and of a coin are made from the interpretation's formats of its primitive types
-(`Demonstrandum.Semantics.Spec.Format`), and a coin of a primitive type is read only where the
-vocabulary declares a coin type. A call finds a typed meaning in one way
+(`Demonstrandum.Semantics.Spec.Format`), and a coin of a primitive type is reduced from bytes
+where the interpretation ranks the type's values (`Interpretation.ranks`). Whether a type is a
+coin type is the vocabulary's, which the check reads: checked code calls the function from bytes
+and draws a coin at a coin type only. A call finds a typed meaning in one way
 (`Interpretation.typed?`), and a key with none is a fault. Where the formats of the primitive
 types at a profile read back what they write (`Formats.readsBack`, a hypothesis that an
 interpretation does not carry), so does the format of every type of data
@@ -95,6 +97,9 @@ structure Interpretation (vocabulary : Vocabulary) where
   equal : (key : Key) → DecidableEq (carrier key) := by intro key; infer_instance
   /-- The primitive types as bytes. -/
   formats : Formats carrier
+  /-- The primitive types whose values are counted, so that a coin of them is reduced from
+  bytes. -/
+  ranks : Ranks carrier := Ranks.none carrier
   readers : ReadersAligned vocabulary
 
 /-- The function of a key: its declaration in the vocabulary, with its meaning. -/
@@ -396,11 +401,11 @@ def formatRead (carrier : Carriers) (formats : Formats carrier) :
 /-- The coin of a type that the bytes reduce to: the second case. The first case where the
 bytes do not reduce to the size of the type, or the type is not one that is reduced
 (`reducedCoin`). -/
-def coinDecode (carrier : Carriers) :
+def coinDecode (carrier : Carriers) (ranks : Ranks carrier) :
     (statics : Statics) → Arguments carrier statics Core.coinDecode.parameters →
       Result carrier statics Core.coinDecode.result :=
   fun _ arguments =>
-    match reducedCoin carrier _ arguments.1.data.toList with
+    match reducedCoin carrier ranks _ arguments.1.data.toList with
     | some value => .inr (.inl value)
     | none => .inl ()
 
@@ -415,10 +420,11 @@ abbrev typedCore : List FunctionDecl :=
 
 /-- Their meanings, from the equality and the formats of the primitive types. -/
 def typedCoreMeanings (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key))
-    (formats : Formats carrier) : FunctionMeanings carrier typedCore :=
+    (formats : Formats carrier) (ranks : Ranks carrier) :
+    FunctionMeanings carrier typedCore :=
   (natLt carrier, boolOr carrier, dataEq carrier equal, natAdd carrier, natMul carrier,
     boolAnd carrier, boolNot carrier, boundedIs carrier, boundedOf carrier, boundedAdd carrier,
-    .total fun inputs => coinDecode carrier inputs.values,
+    .total fun inputs => coinDecode carrier ranks inputs.values,
     .total fun inputs => formatRead carrier formats inputs.values,
     boundedBits carrier, boundedLeft carrier, boundedPair carrier, bytesConcat carrier,
     .total fun inputs => formatWrite carrier formats inputs.values,
@@ -430,7 +436,7 @@ def typedCoreMeanings (carrier : Carriers) (equal : (key : Key) → DecidableEq 
 vocabulary. A vocabulary declares no key of the core, so the order decides nothing. -/
 def Interpretation.typed? {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     (key : Key) : Option ((declaration : FunctionDecl) × FunctionMeaning I.carrier declaration) :=
-  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.equal I.formats)
+  (FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.equal I.formats I.ranks)
     key).or (I.function? key)
 
 /-- A function on universal values, which is how the interpreter calls it. A function with a
@@ -455,13 +461,13 @@ interpretation's vocabulary. -/
 theorem Interpretation.typed?_declaration (key : Key) :
     (I.typed? key).map (·.1) = vocabulary.functionInScope? key := by
   have core := FunctionMeanings.find_declaration typedCore
-    (typedCoreMeanings I.carrier I.equal I.formats) key
+    (typedCoreMeanings I.carrier I.equal I.formats I.ranks) key
   have own := FunctionMeanings.find_declaration vocabulary.functions I.functions key
   unfold Interpretation.typed? Vocabulary.functionInScope? Interpretation.function?
   unfold Vocabulary.function?
   rw [← typedCore_eq_core, ← core, ← own]
   cases FunctionMeanings.find typedCore
-    (typedCoreMeanings I.carrier I.equal I.formats) key <;> rfl
+    (typedCoreMeanings I.carrier I.equal I.formats I.ranks) key <;> rfl
 
 /-- A function in scope of the interpretation's vocabulary has a typed meaning, with that
 declaration. -/

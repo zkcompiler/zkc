@@ -724,7 +724,7 @@ index in its block reduces to, whatever the seed. -/
 theorem Hearing.slotDraw_isSome {vocabulary : Vocabulary} (I : Interpretation vocabulary)
     {Message Transcript : Type} {width capacity : Nat}
     {hearing : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) Transcript}
-    (permits : hearing.permits (fun type => slotSupports width type = true) capacity)
+    (permits : hearing.permits (fun type => slotSupports I width type = true) capacity)
     {before rest : Path Message (CoinTypeOf vocabulary) (CoinOf I)}
     {type : CoinTypeOf vocabulary} {value : CoinOf I type}
     {after : Hearing Message (CoinTypeOf vocabulary) (CoinOf I) Transcript}

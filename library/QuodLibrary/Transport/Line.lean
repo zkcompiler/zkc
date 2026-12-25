@@ -21,8 +21,9 @@ round-by-round record of soundness of the two programs heard over universal valu
 (`goal_of_line`). Admission at that registry compares what the claim's hearer needs, read off
 its demand of coins, with the profile: its widest block within the capacity of the seed, and
 each coin type that it draws one that a slot reduces to (`Demonstrandum.coinReduces`): a
-Boolean and a natural below a bound, at a size that divides the number of values of a slot or
-is at most the number of values of half of its bits. The record and the bound on the blocks are
+Boolean, a natural below a bound and a primitive type whose values the library ranks, at a size
+that divides the number of values of a slot or is at most the number of values of half of its
+bits. The record and the bound on the blocks are
 stated over universal values, nothing is asked of how the hearing program ends, since the run
 is read at acceptance, and the decision asks nothing: projection gives checked code, which the
 restriction keeps the meaning and the signature of, so a decision with an empty interface ends
@@ -59,8 +60,8 @@ equation of the verifier's run by the deployed route at the trivial provider
 the provider of no oracle message, not a route beside it.
 
 SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`. Owed and not
-stated: a coin of a primitive coin type, of a sequence and of a tuple from the line, which the
-line refuses; and a format of proofs other than chunks by length.
+stated: a coin of a sequence and of a tuple from the line, which the line refuses; and a format of
+proofs other than chunks by length.
 -/
 
 namespace QuodLibrary.Transport

@@ -69,9 +69,9 @@ example : proverSwapped.bind (fun prover => (honestRun prover 0 [0, 0, 0, 0]).2)
 
 -- A slot of one byte reduces to a position below four, a natural below the size and a position
 -- below three, and not to a natural below 255.
-example : slotSupports 1 positionCoin = true ∧ slotSupports 1 targetCoin = true ∧
-    slotSupports 1 (⟨.bounded 3, by decide⟩ : CoinTypeOf vocabulary) = true ∧
-    slotSupports 1 (⟨.bounded 255, by decide⟩ : CoinTypeOf vocabulary) = false := by
+example : slotSupports L 1 positionCoin = true ∧ slotSupports L 1 targetCoin = true ∧
+    slotSupports L 1 (⟨.bounded 3, by decide⟩ : CoinTypeOf vocabulary) = true ∧
+    slotSupports L 1 (⟨.bounded 255, by decide⟩ : CoinTypeOf vocabulary) = false := by
   decide +kernel
 
 /-- A chooser that gives, as a position, the length of the path so far below the vector's

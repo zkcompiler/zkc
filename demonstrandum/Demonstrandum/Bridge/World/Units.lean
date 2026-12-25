@@ -121,13 +121,14 @@ theorem Library.apply_of_valid (library : Library v)
     (arguments : List (Val library.carrier)) :
     library.interpretation.apply key statics arguments = found.2.call statics arguments := by
   have core : FunctionMeanings.find typedCore (typedCoreMeanings library.interpretation.carrier
-      library.interpretation.equal library.interpretation.formats) key = none := by
+      library.interpretation.equal library.interpretation.formats
+      library.interpretation.ranks) key = none := by
     have listed := FunctionMeanings.find_declaration typedCore
       (typedCoreMeanings library.interpretation.carrier library.interpretation.equal
-        library.interpretation.formats) key
+        library.interpretation.formats library.interpretation.ranks) key
     cases found' : FunctionMeanings.find typedCore (typedCoreMeanings
         library.interpretation.carrier library.interpretation.equal
-        library.interpretation.formats) key with
+        library.interpretation.formats library.interpretation.ranks) key with
     | none => rfl
     | some entry =>
       rw [found', Option.map_some] at listed

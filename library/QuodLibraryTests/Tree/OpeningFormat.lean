@@ -277,7 +277,7 @@ abbrev Tagged := List UInt8 × El L.carrier stated
 /-- The hearing at leaf payloads draws no coin, so the slots permit it. -/
 theorem permitted (tagged : Tagged) :
     (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] stated tagged).permits
-      (fun type => slotSupports 1 type = true) 1 := by
+      (fun type => slotSupports L 1 type = true) 1 := by
   change ((namesOf L 0 hearer decision [] stated).hearing tagged.2).positioned
     (Handle := Provider.Unsalted (TreePayload L 0)) [] |>.permits _ 1
   rw [hearing_eq]
