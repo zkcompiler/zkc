@@ -310,7 +310,9 @@ import Quod.Datum.Check.Least
 import Quod.Datum.Check.Mentions
 import Quod.Datum.Check.Total
 import Quod.Description.Check
+import Quod.Description.Check.Header
 import Quod.Description.Check.Least
+import Quod.Description.Check.Mentions
 import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def

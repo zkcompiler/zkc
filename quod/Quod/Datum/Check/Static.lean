@@ -17,7 +17,8 @@ namespace Quod.Datum
 inductive CheckError where
   | scope (what : String)
   | type (what : String)
-  | undeclared (key : Key)
+  /-- A key has no declaration in scope where it stands: in code, or listed in an interface. -/
+  | undeclared (key : Key) (place : String)
   | order (what : String)
   /-- A role may not do this here. -/
   | role (what : String)
@@ -60,6 +61,11 @@ structure Place where
 def OperationKey.kind? : OperationKey → Option Key
   | .ofKind kind _ => some kind
   | .declared _ => none
+
+/-- The key under which a vocabulary declares an operation: its own, or that of its kind. -/
+def OperationKey.declaration : OperationKey → Key
+  | .declared key => key
+  | .ofKind kind _ => kind
 
 /-- The arities of the families of a place. -/
 def Place.arities (place : Place) : List Nat := place.families.map (·.arity)
