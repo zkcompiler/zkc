@@ -23,7 +23,8 @@ over the cells at a table is the process settled at the fixed functions that the
 where no served operation is an interaction.
 
 **The acceptance on the line as one program** (`wireProgram`, `wireAccepts_lazily`,
-`wireProgram_atTable`): the replay asks the cells and the check asks the primitive; at a table it
+`wireProgram_atTable`): the replay asks the cells and the check asks the primitive. The acceptance
+on the line is the lazy run of that program from the two caches joined. At a table the program
 gives `true` where the replay at the table's seeds ends at a transcript whose assertions pass the
 check at the table's primitive.
 

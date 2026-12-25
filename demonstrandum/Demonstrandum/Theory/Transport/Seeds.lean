@@ -10,11 +10,14 @@ The reader of a proof asks one cell for a seed at the first coin of each block
 messages is known before the reader starts, and the reader is a computation with no cell at all.
 
 `openedAt` is the block that a coin is drawn from at such seeds: the open one, or the one that the
-seed of the messages heard so far opens. At seeds given at once, a coin of the stream is the draw
-from that block (`stream_coin_id`) and a message heard closes the block (`stream_hear_id`). One
-step of the stream therefore advances the pair of the bytes left and the open block as a function
-of the hearing alone (`stream_advance`), and a whole reading is the hearing run along the frames
-of the bytes at those seeds (`stream_along`).
+seed of the messages heard so far opens. At a coin the stream draws from that block and goes on
+with the block's next index (`stream_coin_id`); at a message heard it reads one frame and goes on
+with no block open (`stream_hear_id`).
+
+What such a stream returns is a path of the hearing to its end (`stream_advance`). A second hearing
+over the same messages and coins that ends along that path has the stream that returns the path
+with the second's end (`stream_along`): so a reader of one hearing is a reader of every hearing
+that its path is a path of.
 
 SKELETON: real.
 -/

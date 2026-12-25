@@ -15,10 +15,12 @@ The verifier's wrapper in hand, run under a table of services, accepts at most a
 proof is accepted on the line of wire messages. The theorems give the premise `reads` of the entry
 of soundness (`Demonstrandum.Opening.ServiceTable.entry`) for the code that a scheme deploys.
 
-**At a table** (`settles_fixed`, `lineCell_settles`, `verifier_at_table`): at fixed functions the
-wrapper's process reads the proof as the stream at the table's seeds, hears and decides as the
-names of its hearer and decision say (`taggedNames`), and passes only where every occurrence
-passes its test.
+**At a table** (`settles_fixed`, `lineCell_settles`, `verifier_at_table`): an operation with a
+fixed answer settles to it, and the cell of a block settles to the table's seed at its address.
+Where the wrapper's process, settled at a table's fixed functions, ends in an acceptance, the
+program of the proof on the line gives `true` at that table, at the interaction of the hearer's and
+the decision's names (`taggedNames`), given a condition that the test decides there and that the
+rules check.
 
 **The comparison** (`reads_of_wrapper`, `reads_of_verifier`): for the wrapper's process, then for
 any checked code that means that process, with its interface served by the table. The conclusion
