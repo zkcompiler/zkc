@@ -7,10 +7,15 @@ import Demonstrandum.Semantics.Value
 /-!
 # The laws of the formats
 
-Where the formats of the primitive types at a profile accept nothing but what they write
-(`Formats.canonical`), so does the read of every ground type, data or not: bytes from which a
-value is read are the bytes of that value, followed by the bytes that are left
-(`readValue_canonical`). So a value has one sequence of bytes (`readValue_injective`).
+Where the formats of the primitive types at a profile read back what they write
+(`Formats.readsBack`), so does the read of every type of data: a value is read from its bytes,
+whatever bytes follow them (`readValue_writeValue`). So two values of a type of data have two
+sequences of bytes (`writeValue_injective`). A handle has no bytes, so the law is about data.
+
+Where those formats accept nothing but what they write (`Formats.canonical`), so does the read of
+every ground type, data or not: bytes from which a value is read are the bytes of that value,
+followed by the bytes that are left (`readValue_canonical`). So a value has one sequence of bytes
+(`readValue_injective`).
 
 A natural is read back as it is written, by the one writer and reader of a natural, which
 the canonical bytes of the datum use too; that law is a law of bytes
@@ -195,6 +200,84 @@ theorem readValue_writeValue_sequence (formats : Formats carrier) (profile : Nat
   rw [writeValue, readValue]
   exact whole
 
+/-! ## What is written reads back -/
+
+mutual
+
+/-- **What is written reads back**: where the formats of the primitive types at a profile read back
+what they write, so does the read of a value of every type of data, whatever bytes follow it. -/
+theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
+    (readsBack : formats.readsBack profile) :
+    (type : GroundTy) → type.isData = true → (value : El carrier type) → (rest : List UInt8) →
+      readValue formats profile type (writeValue formats profile type value ++ rest) =
+        some (value, rest)
+  | .bool, _, value, _ => by cases value <;> rfl
+  | .nat, _, value, rest => readNatural_writeNatural value rest
+  | .bounded _, _, value, rest => by
+    simp only [writeValue, readValue, readNatural_writeNatural, value.isLt, ↓reduceDIte]
+    rfl
+  | .bytes, _, value, rest => by
+    have long : value.size = value.data.toList.length := by
+      rw [Array.length_toList]
+      rfl
+    simp only [writeValue, readValue, List.append_assoc, readNatural_writeNatural]
+    rw [ite_eq_left (by simp [long]), long, List.take_left, List.drop_left]
+    rfl
+  | .primitive key, _, value, rest => by
+    have reads := readsBack key value ⟨rest.toArray⟩
+    have bytes : (⟨((formats.write profile key value).data.toList ++ rest).toArray⟩ : ByteArray) =
+        formats.write profile key value ++ ⟨rest.toArray⟩ := by
+      apply ByteArray.ext
+      simp [ByteArray.data_append, ← Array.toList_inj]
+    simp only [writeValue, readValue, bytes, reads, Option.map_some]
+  | .sequence _ item, data, value, rest =>
+    readValue_writeValue_sequence formats profile (fun position =>
+      readValue_writeValue formats profile readsBack (item position)
+        (everyPosition_eq_true.mp data position)) value rest
+  | .tuple items, data, values, rest =>
+    readAll_writeAll formats profile readsBack items data values rest
+  | .variant cases, data, value, rest => by
+    simp only [writeValue, readValue, List.append_assoc, readNatural_writeNatural]
+    exact readAny_writeAny formats profile readsBack cases data value rest
+  | .handle _ _ _, data, _, _ => nomatch data
+termination_by structural type => type
+
+/-- The values of a tuple of data read back from their bytes, whatever bytes follow them. -/
+theorem readAll_writeAll (formats : Formats carrier) (profile : Nat)
+    (readsBack : formats.readsBack profile) :
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (values : ElAll carrier types) →
+    (rest : List UInt8) →
+      readAll formats profile types (writeAll formats profile types values ++ rest) =
+        some (values, rest)
+  | [], _, _, _ => rfl
+  | type :: others, data, (first, remaining), rest => by
+    obtain ⟨here, after⟩ := Bool.and_eq_true_iff.mp data
+    simp only [writeAll, readAll, List.append_assoc,
+      readValue_writeValue formats profile readsBack type here,
+      readAll_writeAll formats profile readsBack others after]
+termination_by structural types => types
+
+/-- The payload of a value of a variant of data reads back from its bytes at the position of its
+case, whatever bytes follow it. -/
+theorem readAny_writeAny (formats : Formats carrier) (profile : Nat)
+    (readsBack : formats.readsBack profile) :
+    (types : List GroundTy) → GroundTy.isDataAll types = true → (value : ElAny carrier types) →
+    (rest : List UInt8) →
+      readAny formats profile types (writeAny formats profile types value).1
+        ((writeAny formats profile types value).2 ++ rest) = some (value, rest)
+  | [], _, value, _ => nomatch value
+  | type :: _, data, .inl value, rest => by
+    simp only [writeAny, readAny,
+      readValue_writeValue formats profile readsBack type (Bool.and_eq_true_iff.mp data).1,
+      Option.map_some]
+  | _ :: others, data, .inr value, rest => by
+    simp only [writeAny, readAny,
+      readAny_writeAny formats profile readsBack others (Bool.and_eq_true_iff.mp data).2,
+      Option.map_some]
+termination_by structural types => types
+
+end
+
 /-! ## What a read accepts -/
 
 mutual
@@ -349,6 +432,16 @@ theorem readValue_injective (formats : Formats carrier) (profile : Nat)
 /-! ## The core's functions of formats, found
 
 Each is found by computation, whatever keys the core lists before it. -/
+
+/-- Where the formats of the primitive types at a profile read back what they write, two values of
+a type of data are not written as the same bytes. -/
+theorem writeValue_injective (formats : Formats carrier) (profile : Nat)
+    (readsBack : formats.readsBack profile) {type : GroundTy} (data : type.isData = true) :
+    Function.Injective (writeValue formats profile type) := by
+  intro first second same
+  have reads := readValue_writeValue formats profile readsBack type data first []
+  rw [same, readValue_writeValue formats profile readsBack type data second []] at reads
+  exact (Prod.mk.inj (Option.some.inj reads)).1.symm
 
 /-- The core's write of a format has its typed meaning at every interpretation. -/
 theorem Interpretation.typed?_formatWrite {vocabulary : Vocabulary}
