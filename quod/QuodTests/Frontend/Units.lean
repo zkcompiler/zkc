@@ -147,6 +147,18 @@ def f(x: field, y: field) -> field: x ¶* y") := by kernel_rfl
 example : refused .type .operator (characters% "use arithmetic 1
 def f(x: field, y: field) -> field: x ¶^ y") := by kernel_rfl
 
+-- `^` of two values is the function that a unit gives, and of two sizes a size.
+example : valueOf (·.definitions.map fun made => made.code.map fun code =>
+      (code.signature.parameters, code.body)) (elaborateWith [
+    single key% "powers" (function key% "field.pow" [field, field] field)
+      [(.power, key% "field.pow")]] (characters% "module m
+use powers 1
+
+def f<k: nat>(x: field, y: field, xs: [bool; 2 ^ k]) -> field: x ^ y ^ x
+")) = some [some ([field, field, .sequence .bool (Size.two (.parameter 0))], .mk [
+      .compute field (.function key% "field.pow" ⟨[], []⟩ [1, 2]),
+      .compute field (.function key% "field.pow" ⟨[], []⟩ [3, 0])] 0)] := by kernel_rfl
+
 /-! ## Lines with `use` -/
 
 example : refused .name (.unknown .unit) (characters% "use ¶fields 1") := by kernel_rfl
@@ -171,10 +183,11 @@ example : refused .tree .declaration (characters% "type T = bool
 example : refusedIn (elaborate fields) .name (.unknown .unit)
     (characters% "use ¶arithmetic 1") := by kernel_rfl
 
--- `use`, `relation` and `of` have their meaning where a line or a head begins, and are names
+-- `use`, `relation`, `of` and `oracle` have their meaning where the grammar has them, and are names
 -- elsewhere.
 example : valueOf (·.definitions.length) (elaborateWith [] (characters% "module use
-def relation(use: bool, of: bool) -> bool: use and of")) = some 1 := by kernel_rfl
+def relation(use: bool, of: bool, oracle: bool) -> bool: use and of and oracle")) = some 1 := by
+  kernel_rfl
 
 /-! ## Units beside each other -/
 
@@ -240,6 +253,31 @@ example : refused .name (.operatorOf key% "field.eq") (characters% "use ¶equali
 example : refused .name (.operatorOf key% "field.add") (characters% "use arithmetic 1
 use ¶borrowed 1") := by kernel_rfl
 
+/-! ## A unit by itself -/
+
+-- A unit declares the types that its functions name, whatever a unit before it declares.
 example : refused .code (.check (.scope "function")) (characters% "use ¶open 1") := by kernel_rfl
+
+example : refused .code (.check (.scope "function")) (characters% "use group 2
+use ¶open 1") := by kernel_rfl
+
+-- Two units are given under one name and version, and under one name and two versions.
+example : refusedIn (elaborateWith [arithmetic, groups, arithmetic]) .name .twoUnits
+    (characters% "use group 2
+use ¶arithmetic 1") := by kernel_rfl
+
+example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith [arithmetic,
+      { groups with declarations := { groups.declarations with name := ⟨key% "arithmetic", 2⟩ } }]
+    (characters% "module m
+use arithmetic 2
+")) = some ([⟨key% "arithmetic", 2⟩], groups.declarations.fragment) := by kernel_rfl
+
+-- What a unit declares and does not own is there for the text, whether its owner is in use or not.
+example : valueOf (·.definitions.map (·.signature.parameters))
+    (elaborateWith units (characters% "module m
+use group 2
+
+def f(x: field) -> field: x
+")) = some [[field]] := by kernel_rfl
 
 end QuodTests.Frontend.Units
