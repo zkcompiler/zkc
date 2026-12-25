@@ -112,9 +112,9 @@ def record : UnitRecord where
   classes := [hashClass]
   declares := fun _ arguments capacity =>
     match arguments with
-    | [width] => some (declarations width capacity)
+    | [width] => if width = 0 then none else some (declarations width capacity)
     | _ => none
-  meaning := 0x5b0f2ec90af46104bf17ce2463ffd68cd0d8636c0093cb5251aca13db242f020
+  meaning := 0xe2df1ad5389c40217c047f7f837fab0d0b43ae70dfdf15f3216a9281b8cdc110
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
 def port (width capacity : Nat) : PortName :=

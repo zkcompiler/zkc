@@ -47,54 +47,54 @@ public section
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f := by
+    0x450c6edeb7b56132bc11a24374e8ca838197385fdc2a9978e813e4dbd1fb5ccd := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0 := by
+    0x6a6752876cecb181441d0f854cd2cd50356821d852344dab688a8a445d57b67d := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9 := by
+    0x34e5c3d39784322bbc4e3b1eff8a22cbe448c29b0fd8de85a1b332aac5544b5c := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f
+    0x450c6edeb7b56132bc11a24374e8ca838197385fdc2a9978e813e4dbd1fb5ccd
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0
+    0x6a6752876cecb181441d0f854cd2cd50356821d852344dab688a8a445d57b67d
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9
+    0x34e5c3d39784322bbc4e3b1eff8a22cbe448c29b0fd8de85a1b332aac5544b5c
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f
+    0x450c6edeb7b56132bc11a24374e8ca838197385fdc2a9978e813e4dbd1fb5ccd
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0
+    0x6a6752876cecb181441d0f854cd2cd50356821d852344dab688a8a445d57b67d
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9
+    0x34e5c3d39784322bbc4e3b1eff8a22cbe448c29b0fd8de85a1b332aac5544b5c
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
@@ -163,13 +163,14 @@ example : (under elsewhere).digest ≠ (deployed 2 255).digest := by
     verifier_number]
   decide +kernel
 
-/-- The deployment in another format, closed. -/
-def reformatted : ClosedDeployment := closing { choices with format := 1 }
+/-- The deployment in another format. Closing takes no choices in it. -/
+def reformatted : ClosedDeployment := { deployment with choices := { choices with format := 1 } }
 
--- Another format in the deployment alone, and in the verifier alone.
-example : reformatted.closed QuodLibrary.catalogue.records = true := by decide +kernel
+-- Another format in the deployment alone, in the verifier alone, and in both.
 example : Unpublished (under reformatted) := unpublished (by decide +kernel)
 example : Unpublished (running (lined [2] 1 1)) := unpublished (by decide +kernel)
+example : Unpublished { running (lined [2] 1 1) with deployment := reformatted } :=
+  unpublished (by decide +kernel)
 
 /-- The deployment at slots of two bytes, closed. -/
 def widened : ClosedDeployment :=

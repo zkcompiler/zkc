@@ -36,6 +36,10 @@ def UnitData.vocabulary (units : List UnitData) : Vocabulary where
     (units.flatMap (·.owned.operations))
   kinds := orderBy (·.key.code) (units.flatMap (·.owned.kinds))
 
+/-- Whether what units declare together passes the check of a vocabulary. -/
+def UnitData.together (units : List UnitData) : Bool :=
+  (UnitData.vocabulary units).check matches .ok _
+
 end
 
 public section

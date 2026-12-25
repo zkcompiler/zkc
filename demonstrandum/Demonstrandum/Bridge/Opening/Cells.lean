@@ -20,7 +20,8 @@ the cells. A run under a valid assembly is that program under the random oracles
 
 **At a table** (`fixedAt`, `settled_overCells`): a table gives every cell its answer. The program
 over the cells at a table is the process settled at the fixed functions that the table gives,
-where no served operation is an interaction.
+where no served operation is an interaction. Those functions then answer no operation of the
+interaction (`fixedAt_quiet`).
 
 **The acceptance on the line as one program** (`wireProgram`, `wireAccepts_lazily`,
 `wireProgram_atTable`): the replay asks the cells and the check asks the primitive. The acceptance
@@ -220,6 +221,28 @@ noncomputable def fixedAt (table : (index : X ⊕ HashService.Asked a.hashes) �
     some (cast (HashService.project a.hashes ⟨op, hashed⟩).property
       (table (.inr (HashService.project a.hashes ⟨op, hashed⟩).val)))
   else none
+
+/-- **A table answers no operation of the interaction**, where no served operation is one. -/
+theorem fixedAt_quiet (apart : ∀ key ∈ a.served, Core.isInteraction key = false)
+    (table : (index : X ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
+    (op : Operation a.model.interpretation)
+    (is : Core.isInteraction op.declaration.key = true) : a.fixedAt table op = none := by
+  unfold fixedAt
+  split
+  · rename_i paid
+    have member : op.declaration.key ∈ a.served := by
+      simp only [within, served, List.mem_append, List.contains_iff_mem] at paid ⊢
+      exact .inl paid
+    rw [apart _ member] at is
+    cases is
+  · split
+    · rename_i hashed
+      have member : op.declaration.key ∈ a.served := by
+        simp only [within, served, List.mem_append, List.contains_iff_mem] at hashed ⊢
+        exact .inr hashed
+      rw [apart _ member] at is
+      cases is
+    · rfl
 
 /-- **At a table, the program over the cells is the process with its operations answered by the
 table**: a process that asks only served operations, none of them an interaction, with each

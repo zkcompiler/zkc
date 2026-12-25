@@ -150,9 +150,8 @@ theorem Catalogue.found_place {use : UnitUse} {capacity : Nat} {part : UnitPart}
     exact congrArg (Option.map _) here
   rw [UnitUse.find, record, Option.bind_some] at finds
   split at finds
-  · obtain ⟨data, kept, rfl⟩ := Option.map_eq_some_iff.mp finds
-    exact Option.some.inj ((Option.filter_eq_some_iff.mp kept).1.symm.trans
-      (entry.declared use capacity placed means))
+  · obtain ⟨data, declares, rfl⟩ := Option.map_eq_some_iff.mp finds
+    exact Option.some.inj (declares.symm.trans (entry.declared use capacity placed means))
   · cases finds
 
 /-- What closing finds of the uses is what the catalogue places at them, in their order. -/

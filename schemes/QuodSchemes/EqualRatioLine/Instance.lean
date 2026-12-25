@@ -22,7 +22,8 @@ field of the integers modulo the prime, where a coin of the field is the element
 residue (`model_eq`).
 
 What a published statement asks of an instance, of a prover and of a relation holds here at every
-slot whose premises are decided, every prime and every number of bytes that holds its residues
+slot of some bytes whose premises are decided, every prime and every number of bytes that holds its
+residues
 (`runsAt`, `proves`, `computes`). This module names no digest, so it builds where a program is
 another than the one whose digest is published.
 -/
@@ -65,9 +66,14 @@ public section
 
 variable {width modulus bytes : Nat}
 
+/-- The use of the transport places it, at slots of some bytes. -/
+theorem line_placed (wide : 0 < width) : QuodLibrary.catalogue.place 1 (lineUse width) =
+    some (QuodLibrary.Transport.placed width 1 lineService) :=
+  ite_eq_right wide.ne'
+
 /-- **The choices close** at the library's catalogue, where the arithmetic unit takes the two
-numbers. -/
-theorem closes (takes : Takes modulus bytes) :
+numbers, at a slot of some bytes whose premises are decided. -/
+theorem closes (decided : Decided width) (wide : 0 < width) (takes : Takes modulus bytes) :
     (choices width modulus bytes).close QuodLibrary.catalogue.records 1 =
       some (closed width modulus bytes) := by
   have found : (choices width modulus bytes).found QuodLibrary.catalogue.records 1 =
@@ -75,30 +81,45 @@ theorem closes (takes : Takes modulus bytes) :
         (QuodLibrary.Arithmetic.record, QuodLibrary.Arithmetic.declarations)] := by
     have field : (fieldUse modulus bytes).find QuodLibrary.catalogue.records 1 .protocol =
         some (QuodLibrary.Arithmetic.record, QuodLibrary.Arithmetic.declarations) := by
-      change ((if Takes modulus bytes then some QuodLibrary.Arithmetic.declarations
-        else none).filter (·.name = QuodLibrary.Arithmetic.record.name)).map
-          (fun data => (QuodLibrary.Arithmetic.record, data)) = _
+      change (if Takes modulus bytes then some QuodLibrary.Arithmetic.declarations
+        else none).map (fun data => (QuodLibrary.Arithmetic.record, data)) = _
       rw [ite_eq_left takes]
+      rfl
+    have line : (lineUse width).find QuodLibrary.catalogue.records 1 .transport =
+        some (QuodLibrary.Transport.record, QuodLibrary.Transport.declarations width 1) := by
+      change (if width = 0 then none else some (QuodLibrary.Transport.declarations width 1)).map
+        (fun data => (QuodLibrary.Transport.record, data)) = _
+      rw [ite_eq_right wide.ne']
       rfl
     change [(UnitPart.transport, lineUse width), (.protocol, fieldUse modulus bytes)].mapM
       (fun (part, use) => use.find QuodLibrary.catalogue.records 1 part) = _
-    simp only [List.mapM_cons, List.mapM_nil, field]
+    simp only [List.mapM_cons, List.mapM_nil, field, line]
     rfl
-  have ordered : (choices width modulus bytes).ordered = true :=
-    show (choices 0 0 0).ordered = true by decide +kernel
-  rw [DeploymentChoices.close, ite_eq_left ordered, found]
+  have ordered : (formats.contains (choices width modulus bytes).format &&
+      (choices width modulus bytes).ordered) = true :=
+    show (formats.contains (choices 0 0 0).format && (choices 0 0 0).ordered) = true by
+      decide +kernel
+  have together : UnitData.together [QuodLibrary.Transport.declarations width 1,
+      QuodLibrary.Arithmetic.declarations] = true := by
+    rw [UnitData.together, show (UnitData.vocabulary [QuodLibrary.Transport.declarations width 1,
+      QuodLibrary.Arithmetic.declarations]).check = .ok () from decided.checked]
+  rw [DeploymentChoices.close, ite_eq_left ordered, found, Option.bind_some]
+  simp only [List.map_cons, List.map_nil, together, Bool.true_and]
   rfl
 
 /-- The deployment carries the generated verifier: it is the line's, at the scheme's purpose. -/
-theorem carried : QuodLibrary.catalogue.carries (choices width modulus bytes) 1
-    (verifierCode width) = true :=
-  QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 linkedHearer linkedDecision _ _ _
+theorem carried (wide : 0 < width) : QuodLibrary.catalogue.carries (choices width modulus bytes) 1
+    (verifierCode width) = true := by
+  change (QuodLibrary.catalogue.place 1 (lineUse width)).any
+    (·.carries purpose 0 (verifierCode width)) = true
+  rw [line_placed wide]
+  exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 linkedHearer linkedDecision _ _ _
 
-theorem formed (takes : Takes modulus bytes) :
+theorem formed (decided : Decided width) (wide : 0 < width) (takes : Takes modulus bytes) :
     (deployed width modulus bytes).wellFormed QuodLibrary.catalogue = true := by
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
-    DeploymentChoices.closed_of_close (closes takes)]
-  exact carried
+    DeploymentChoices.closed_of_close (closes decided wide takes)]
+  exact carried wide
 
 /-! ## What the deployment means -/
 
@@ -106,14 +127,15 @@ section
 
 variable [NeZero modulus] (takes : Takes modulus bytes)
 
-/-- **The deployment places the two units**, at every slot, modulus and number of bytes. -/
-theorem placed : (choices width modulus bytes).all.mapM (QuodLibrary.catalogue.place 1) =
+/-- **The deployment places the two units**, at every slot of some bytes. -/
+theorem placed (wide : 0 < width) :
+    (choices width modulus bytes).all.mapM (QuodLibrary.catalogue.place 1) =
     some (units width modulus bytes takes) := by
   have field : QuodLibrary.catalogue.place 1 (fieldUse modulus bytes) =
       some (QuodLibrary.Arithmetic.placed (ZMod modulus) (presented modulus bytes takes)) :=
     dite_eq_left takes
   change [lineUse width, fieldUse modulus bytes].mapM (QuodLibrary.catalogue.place 1) = _
-  simp only [List.mapM_cons, List.mapM_nil, field]
+  simp only [List.mapM_cons, List.mapM_nil, field, line_placed wide]
   rfl
 
 /-- The units stand together where the checks at the slot are decided. -/
@@ -133,12 +155,12 @@ theorem together (decided : Decided width) :
   sampling := PlacedUnit.sampling (together takes decided)
   services := [QuodLibrary.Transport.oracle _ (found width) lineService queries]
 
-/-- **What the deployment means**, at every slot, modulus and number of bytes. -/
-theorem meant (decided : Decided width) :
+/-- **What the deployment means**, at every slot of some bytes whose premises are decided. -/
+theorem meant (decided : Decided width) (wide : 0 < width) :
     QuodLibrary.catalogue.assembly (closed width modulus bytes).choices
         (closed width modulus bytes).capacity =
       some ⟨vocabulary width, deployedAssembly takes decided⟩ :=
-  Catalogue.assembly_of_together (placed takes) (together takes decided) rfl
+  Catalogue.assembly_of_together (placed takes wide) (together takes decided) rfl
     (PlacedUnit.allServices_cons
       (here := [QuodLibrary.Transport.oracle _ (found width) lineService queries]) (there := [])
       (dite_eq_left (found width))
@@ -207,12 +229,12 @@ theorem model_eq :
       (sampling width decided.checked (ZMod modulus) (presented modulus bytes takes)).primitive
   rw [QuodLibrary.Arithmetic.formats_supplied, QuodLibrary.Arithmetic.ranks_supplied, draws]
 
-/-- **What is asked of the instance** holds at every slot whose premises are decided, every prime
-and every number of bytes that holds its residues. -/
-theorem runsAt : (deployed width modulus bytes).RunsAt QuodLibrary.catalogue claimG
-    (deployedAssembly takes decided) where
-  formed := formed takes
-  meant := meant takes decided
+/-- **What is asked of the instance** holds at every slot of some bytes whose premises are decided,
+every prime and every number of bytes that holds its residues. -/
+theorem runsAt (wide : 0 < width) : (deployed width modulus bytes).RunsAt QuodLibrary.catalogue
+    claimG (deployedAssembly takes decided) where
+  formed := formed decided wide takes
+  meant := meant takes decided wide
   verifies := by
     let := uniform modulus
     rw [model_eq takes decided]

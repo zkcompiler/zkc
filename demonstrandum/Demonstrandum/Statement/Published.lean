@@ -16,10 +16,13 @@ is in it.
 **What is asked of the instance** (`Instance.RunsAt`), so that the game is about what runs:
 
 - its language is the one that has a meaning here; its deployment is closed at the catalogue, so
-  each pin is that of a unit of the catalogue; and its deployment carries its verifier
-  (`Instance.wellFormed`). A deployment over a transcript or a channel is refused: the verifiers
-  there drop the tag of a run, so a proof is bound to nothing that the tag says;
-- the catalogue gives the deployment a model;
+  each pin is that of a unit of the catalogue, and each use stands where its unit has its part; and
+  its deployment carries its verifier (`Instance.wellFormed`). A deployment over a transcript or a
+  channel is refused: the verifiers there drop the tag of a run, so a proof is bound to nothing that
+  the tag says;
+- the catalogue gives the deployment a model (`meant`). This does not follow from the closing, nor
+  the closing from it: two services that answer one operation close and make no model, and a model
+  does not say in which part of the deployment a use stands. So a statement asks for both;
 - the verifier is a program of that model (`Model.IsProgram`), which takes a tag, a claim and the
   bytes of a proof and gives the empty tuple. The game counts every value as an acceptance, so a
   verifier that gives a Boolean would be complete where the Boolean is false;

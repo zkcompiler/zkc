@@ -108,7 +108,7 @@ theorem prover_number : proverCode.number =
 
 /-- The digest of the instance at two rounds and challenges of a whole byte. -/
 theorem digest_bytes : (deployed 2 255).digest =
-    0x3692fd8d42529251f01b8c9720ed3f3f9328637df8e53c11e19438b080a70f21 := by
+    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -116,7 +116,7 @@ theorem digest_bytes : (deployed 2 255).digest =
 byte: a player that hashes `q` lines makes the verifier accept the false claim with a chance of at
 most `(q + 2) * (17 / 16) / 256`. -/
 theorem sound_bytes : Sound QuodLibrary.catalogue
-    0x3692fd8d42529251f01b8c9720ed3f3f9328637df8e53c11e19438b080a70f21
+    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 256)) :=
   ⟨deployed 2 255, digest_bytes, sound 2 (top := 255) (by decide) (by decide)⟩
@@ -124,7 +124,7 @@ theorem sound_bytes : Sound QuodLibrary.catalogue
 /-- **Completeness of the repeated round, as it is published**, at two rounds and challenges of a
 whole byte: the verifier always accepts what the prover gives of the true claim. -/
 theorem complete_bytes : Complete QuodLibrary.catalogue
-    0x3692fd8d42529251f01b8c9720ed3f3f9328637df8e53c11e19438b080a70f21
+    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 255, proverCode, digest_bytes, prover_number, complete 2 (top := 255) (by decide)⟩

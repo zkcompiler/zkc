@@ -11,7 +11,8 @@ The deployment of the scheme at a slot of 8 bytes and the integers modulo `2 ^ 3
 bytes, with the pin of each of its two uses. It closes where the arithmetic unit takes the two
 numbers of its use, and a number that is no prime is among those.
 
-Two uses of the field at two moduli close, and mean nothing: each supplies the type under one key.
+Two uses of the field at two moduli do not close and mean nothing: each declares the type under one
+key.
 
 Compiled code prints the digests of the instances at this field and at the field of `2 ^ 255 - 19`,
 at a slot of 64 bytes. This module imports nothing that names one, so where a program, a declaration
@@ -31,7 +32,7 @@ theorem pins : (closed 8 small 4).pins.map (·.declarations) = [
   decide +kernel
 
 example : (choices 8 small 4).close QuodLibrary.catalogue.records 1 = some (closed 8 small 4) :=
-  closes ⟨by decide +kernel, by decide +kernel⟩
+  closes narrow (by decide) ⟨by decide +kernel, by decide +kernel⟩
 
 /-- Whether choices close at the library's catalogue. -/
 def closable (choices : DeploymentChoices) : Bool :=
@@ -61,7 +62,7 @@ example : closable { choices 8 small 4 with
 theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 
 example : (deployed 8 small 4).RunsAt QuodLibrary.catalogue claimG
-    (deployedAssembly takes narrow) := runsAt takes narrow
+    (deployedAssembly takes narrow) := runsAt takes narrow (by decide)
 
 /-! ## A modulus that is no prime -/
 
@@ -70,10 +71,11 @@ abbrev four : Quod.Datum.Instance := deployed 8 4 1
 
 -- It is well formed, and its deployment means an assembly. No unit asks for a prime: what is
 -- published asks for one, or proves it.
-example : four.wellFormed QuodLibrary.catalogue = true := formed (by decide)
+example : four.wellFormed QuodLibrary.catalogue = true :=
+  formed narrow (by decide) (by decide)
 example : (QuodLibrary.catalogue.assembly four.deployment.choices 1).isSome = true := by
   change (QuodLibrary.catalogue.assembly (closed 8 4 1).choices (closed 8 4 1).capacity).isSome = _
-  rw [meant (modulus := 4) (by decide) narrow]
+  rw [meant (modulus := 4) (by decide) narrow (by decide)]
   rfl
 
 /-! ## Two fields -/
@@ -82,18 +84,20 @@ example : (QuodLibrary.catalogue.assembly four.deployment.choices 1).isSome = tr
 def twice : DeploymentChoices := { choices 8 small 4 with
   uses := [{ fieldUse 5 1 with key := key% "second" }, fieldUse small 4] }
 
-example : closable twice = true := by decide +kernel
+example : closable twice = false := by decide +kernel
 example : (QuodLibrary.catalogue.assembly twice 1).isNone = true := by decide +kernel
+-- No slot of the line has no bytes.
+example : closable (choices 0 small 4) = false := by decide +kernel
 
 /-! ## The digests -/
 
 /--
 info: declared 0x3eb8d6d61c8e76d32ee1cf0a53acd417a1726f72b2e5aa5941c8e124c21741f5
 declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
-8 2147483647 4 0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+8 2147483647 4 0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18
 declared 0x2a6ff4c259f7c71896edd6fb6a202b77241a92485a81c2e404ad95c9526aab0d
 declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
-64 57896044618658097711785492504343953926634992332820282019728792003956564819949 32 0x44bbb29fd386d1bf1f5334c987664ee3e4b8c0bef9c6fbeed0ea179b0d420ab0
+64 57896044618658097711785492504343953926634992332820282019728792003956564819949 32 0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3
 -/
 #guard_msgs in
 #eval show IO Unit from do

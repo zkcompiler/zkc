@@ -10,6 +10,9 @@ import Quod.Datum.Check.Total
 `isLine` takes the wrapper of the line around two programs, at the purpose, the format, the slot and
 the capacity that it was made at and at no other. It refuses the sender, a program alone, and
 checked code around the same two programs that accepts at once and hashes nothing.
+
+The unit takes one number, the bytes of a slot, and slots of no bytes it does not take: there it
+declares nothing and means nothing.
 -/
 
 namespace QuodLibraryTests.Transport.Unit
@@ -57,5 +60,12 @@ example : taken idle = false := by decide +kernel
 example : taken (senderInstance (lineRoot [7]) 0 1 2 (.mk hearing 0 [] [] [] []) 0 1
     [.bool, heardType, Core.unit] []) = false := by decide +kernel
 example : taken (.mk decision 0 [] [] [] []) = false := by decide +kernel
+
+-- The arguments that the unit takes, in its record and in its meaning.
+example : [[1], [2], [0], [1, 2], []].map (fun arguments =>
+    ((record.declares key% "line" arguments 2).isSome,
+      (meaning ⟨key% "line", record.name, arguments, []⟩ 2).isSome)) =
+    [(true, true), (true, true), (false, false), (false, false), (false, false)] := by
+  decide +kernel
 
 end QuodLibraryTests.Transport.Unit

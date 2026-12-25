@@ -49,7 +49,7 @@ theorem prover_number : (proverCode 8).number =
 
 /-- The digest of the instance. -/
 theorem digest_small : (deployed 8 small 4).digest =
-    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2 := by
+    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -57,7 +57,7 @@ theorem digest_small : (deployed 8 small 4).digest =
 makes the verifier accept a claim with no witness with a chance of at most
 `(q + 1) * (1 + 1 / 16 ^ 8) / (2 ^ 31 - 1)`. -/
 theorem sound_small : Sound QuodLibrary.catalogue
-    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
@@ -66,7 +66,7 @@ theorem sound_small : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
 what the prover gives of a claim and its witness. -/
 theorem complete_small : Complete QuodLibrary.catalogue
-    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
@@ -86,14 +86,14 @@ example {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) claim witness relation
       bound := fun holds => by
-  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow)
+  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
   exact apart (same_field takes same)
 
 example {other : Nat} (apart : other ≠ small) (prover : Resolved) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim
       witness relation bound := fun holds => by
-  obtain ⟨-, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow)
+  obtain ⟨-, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
   exact apart (same_field takes same)
 
 /-! ## The relation and the bound -/
@@ -112,7 +112,7 @@ example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod sma
 -- and what the arithmetic of a field declares.
 example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
     [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
-  (runsAt takes narrow).pinned
+  (runsAt takes narrow (by decide)).pinned
 
 -- So what bears a digest of these is what the unit declares, or what was hashed for the two
 -- collides.

@@ -40,9 +40,13 @@ import QuodSchemes.OpenedEntry.Generated
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation
+import QuodSchemes.OpenedEntry.Tree
+import QuodSchemes.OpenedEntry.Committing
+import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
+import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.OpenedEntry.Steps
@@ -57,13 +61,13 @@ it does not report rests on none. Which declarations are open, and what each owe
 (`sound_holds`, `complete_holds`), the goals of soundness and completeness of the
 repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
 the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
-of completeness of the opened entry (`complete_holds`) is, through the law of the prover's code at
-the scheme (`proverLaw`). -/
+of completeness of the opened entry (`complete_holds`) is, through the acceptance of what the
+scheme's prover writes (`accepts`). -/
 
 /--
-info: [QuodSchemes.OpenedEntry.Prover.completeHolds,
- QuodSchemes.OpenedEntry.Prover.complete_holds,
- QuodSchemes.OpenedEntry.Prover.proverLaw]
+info: [QuodSchemes.OpenedEntry.Prover.accepts,
+ QuodSchemes.OpenedEntry.Prover.completeHolds,
+ QuodSchemes.OpenedEntry.Prover.complete_holds]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes
@@ -132,8 +136,8 @@ another meaning, `Quod.Datum.languageVersion` takes the next value. Where it say
 words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xde7540ded889de7c64d7869a562652d71b1cadf9e29430d126772668c09fdb1f,
-over 2475 declarations
+info: language 0: 0x511f6c0306c698c6347422293fce50e7832ee9ab0700b582cdf6e3705f66aa93,
+over 2479 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue

@@ -46,16 +46,19 @@ of `v` to `h`. -/
 
 variable {width modulus bytes : Nat}
 
+/-- A slot that reduces to a number above one has some bytes. -/
+theorem slot_positive (fits : reduces width modulus = true) (above : 1 < modulus) : 0 < width := by
+  refine Nat.pos_of_ne_zero fun none => ?_
+  subst none
+  obtain ⟨_, divides | most⟩ := (reduces_iff 0 modulus).mp fits
+  · exact absurd (Nat.le_of_dvd Nat.one_pos divides) (Nat.not_le.mpr above)
+  · exact absurd most (Nat.not_le.mpr above)
+
 /-- The bound of soundness for a player that asks nothing is below one, at every slot that reduces
 to a number above one. -/
 theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) :
     (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (modulus : ENNReal))) < 1 := by
-  have slot : 1 < 16 ^ width := by
-    rcases width.eq_zero_or_pos with rfl | positive
-    · obtain ⟨_, divides | most⟩ := (reduces_iff 0 modulus).mp fits
-      · exact absurd (Nat.le_of_dvd Nat.one_pos divides) (Nat.not_le.mpr above)
-      · exact absurd most (Nat.not_le.mpr above)
-    · exact Nat.one_lt_pow positive.ne' (by decide)
+  have slot : 1 < 16 ^ width := Nat.one_lt_pow (slot_positive fits above).ne' (by decide)
   have fewer : 16 ^ width + 1 < 16 ^ width * modulus := by nlinarith
   have whole : (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (modulus : ENNReal))) =
       ((16 ^ width + 1 : Nat) : ENNReal) / ((16 ^ width * modulus : Nat) : ENNReal) := by
@@ -78,8 +81,9 @@ theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
   below := guess_below fits prime.out.one_lt
   bounded := by
     have : NeZero modulus := ⟨prime.out.ne_zero⟩
+    have wide := slot_positive fits prime.out.one_lt
     let := uniform modulus
-    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided,
+    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided wide,
       linkedRelation, computes takes decided, fun budget => ?_⟩
     rw [model_eq takes decided]
     intro player within
@@ -101,8 +105,9 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
   below := zero_lt_one
   bounded := by
     have : NeZero modulus := ⟨prime.out.ne_zero⟩
+    have wide := slot_positive fits prime.out.one_lt
     let := uniform modulus
-    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided,
+    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided wide,
       proves takes decided, linkedRelation, computes takes decided, fun budget => ?_⟩
     rw [model_eq takes decided]
     intro player within

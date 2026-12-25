@@ -6,9 +6,9 @@ public import Quod.Datum.Unit
 # A deployment as data
 
 What an author chooses of a deployment (`DeploymentChoices`): the profile of the formats, how the
-proof is carried, and the uses of units. A use has a key, so one unit can be used twice, and of what
-a unit leaves open it names the implementation. A use stands where its unit has its part
-(`UnitPart`):
+proof is carried, and the uses of units. A use has a key, so one unit can be used twice, where it
+declares under the key of the use, as a tree declares its hashes. Of what a unit leaves open a use
+names the implementation. A use stands where its unit has its part (`UnitPart`):
 
 - a line holds the use of its transport, so there is no line without a transport and no transport
   without a line;
@@ -16,8 +16,9 @@ a unit leaves open it names the implementation. A use stands where its unit has 
   which commitment serves which kind;
 - a unit of the protocol itself, such as the one that declares a kind, is used under any other key.
 
-A key names one use of the deployment. Closing refuses two uses under one key, a kind without a
-commitment, and a commitment to no kind of the deployment.
+A key names one use of the deployment, and the empty key none. Closing refuses two uses under one
+key, uses that together declare no vocabulary, a kind without a commitment, a commitment to no kind
+of the deployment, and a profile of formats that is not known (`formats`).
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -56,6 +57,10 @@ inductive Carrier where
   /-- The line, at a purpose: a proof is chunks, and the use of a transport draws the coins. -/
   | line (purpose : List UInt8) (transport : UnitUse)
   deriving DecidableEq
+
+/-- The profiles of formats that are known: one, in which the values of a type are written as its
+unit writes them. No unit reads the number. -/
+def formats : List Nat := [0]
 
 /-- **What an author chooses of a deployment.** -/
 structure DeploymentChoices where
@@ -101,11 +106,11 @@ def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
   choices.parts.map (·.2)
 
 /-- Whether the keys of the uses are in order: those of the commitments in increasing order, those
-of the protocol's units too, and no two uses under one key. -/
+of the protocol's units too, no two uses under one key, and none under the empty key. -/
 def DeploymentChoices.ordered (choices : DeploymentChoices) : Bool :=
   decide ((choices.commitments.map (·.key.code)).Pairwise (· < ·)) &&
     decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
-    decide (choices.all.map (·.key)).Nodup
+    decide (choices.all.map (·.key)).Nodup && choices.all.all (0 < ·.key.code)
 
 /-- Whether a use stands where its unit has its part, answers what the unit leaves open and gives it
 as many arguments as it names. -/

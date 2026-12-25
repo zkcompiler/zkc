@@ -22,7 +22,10 @@ carriers that their primitive types give together (`SuppliedType.carriers`), its
 theirs, and the draw of a coin type is the value at a uniform rank. No part of it is of one scheme.
 It is none where a use names no unit of the catalogue, where a unit does not take its use, where the
 units cannot stand together (`Together`), or where the assembly is not valid, as where two services
-answer one operation (`Assembly.valid`).
+answer one operation (`Assembly.valid`). It does not look at the part in which a use stands, nor at
+what answers what a unit leaves open: that a use stands where its unit has its part is a check of
+closing (`Quod.Datum.ClosedDeployment.closed`), which a published statement asks for beside the
+meaning.
 
 **Which verifier a deployment carries** (`Catalogue.carries`): over a line, one that the transport
 makes at the purpose and the format of the deployment. A verifier made at another purpose, or with
@@ -278,6 +281,13 @@ theorem assembly_of_together {catalogue : Catalogue} {choices : DeploymentChoice
           (PlacedUnit.sampling together) services)) = _
     rw [served]
   simp only [assembly, here, made, valid, ite_true]
+
+/-- **What a deployment means is a function of its uses in their order.** So it does not say in which
+part of the deployment a use stands. -/
+theorem assembly_of_all {catalogue : Catalogue} {first second : DeploymentChoices}
+    (same : first.all = second.all) (capacity : Nat) :
+    catalogue.assembly first capacity = catalogue.assembly second capacity := by
+  rw [assembly, assembly, same]
 
 /-- What a deployment means is a valid assembly. -/
 theorem valid_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}

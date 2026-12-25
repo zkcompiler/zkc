@@ -3,8 +3,8 @@ module
 import QuodSchemes.OpenedEntry.Knowledge
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
-/-! The controls of knowledge of the opened entry at the ideal game of the tree provider. The
-bound at the scheme's table is `QuodSchemes.OpenedEntry.Knowledge.knows_at_table`.
+/-! The controls of knowledge of the opened entry at the ideal game of its commitment. The bound
+at the scheme's table is `QuodSchemes.OpenedEntry.Knowledge.knows_at_table`.
 
 The extractor reads the commitment: at a path that starts with a commitment of the kind's label it
 gives the vector of the payload, and at a path that starts with a plain value it gives none.
@@ -23,47 +23,38 @@ in the size.
 
 namespace QuodSchemesTests.OpenedEntry.Knowledge
 
-open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
-open QuodLibrary.Provider
-open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
-open QuodSchemes.OpenedEntry.Relation QuodSchemes.OpenedEntry.Knowledge
-open QuodSchemes.OpenedEntry.Soundness (L coins)
+open Demonstrandum Quod.Datum OracleSpec OracleComp
+open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
+open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Knowledge
+open QuodSchemes.OpenedEntry.Stage (L coins)
 
 attribute [local instance] coins
 
-/-- A vector of naturals as the tree provider holds it: the bytes of each entry at its leaf. -/
-noncomputable def leavesOf (entries : Nat → Nat) :
-    Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
-  fun leaf => ⟨(writeValue L.formats 0 .nat (entries leaf.val)).toArray⟩
+/-- A vector of naturals as a payload of the kind: each entry at its position. -/
+noncomputable def holding (entries : Nat → Nat) : PayloadOf L entriesLabel :=
+  (fun place => entries place.val : Fin length → Nat)
 
-/-- The tree provider answers each entry at its position. -/
-theorem leaves_answer (entries : Nat → Nat) (place : Fin length) :
-    answerNat ((treeProvider L 0 1).read entriesLabel (leavesOf entries) (positionAt place)) =
-      entries place.val := by
-  have read : readValue L.formats 0 .nat (writeValue L.formats 0 .nat (entries place.val)) =
-      some (entries place.val, []) :=
-    Soundness.nat_readsBack (entries place.val)
-  simp only [treeLayout, leavesOf, chunkReader, answerNat]
-  rw [vectorIndex_of_nat (positionAt place) (index := place.val) rfl place.isLt]
-  erw [read]
+/-- The answer at each position is the entry there. -/
+theorem holding_answer (entries : Nat → Nat) (place : Fin length) :
+    answerNat (L.read entriesLabel (holding entries) (positionAt place)) = entries place.val :=
   rfl
 
-/-- The vector that the extractor reads from a payload of leaves is its entries. -/
-theorem vectorOf_leaves (entries : Nat → Nat) (place : Fin length) :
-    entryOf (vectorOf (treeProvider L 0 1).read (leavesOf entries)) place = entries place.val :=
-  leaves_answer entries place
+/-- The vector that the extractor reads from a payload is its entries. -/
+theorem vectorOf_holding (entries : Nat → Nat) (place : Fin length) :
+    entryOf (vectorOf L.read (holding entries)) place = entries place.val :=
+  rfl
 
 /-! ## The extractor reads the commitment -/
 
 example (entries : Nat → Nat) (first second : Fin length) (drawn : Fin size) :
-    firstVector (treeProvider L 0 1).read (fullPath ((), leavesOf entries) first second drawn) =
-      some (vectorOf (treeProvider L 0 1).read (leavesOf entries)) := by
+    firstVector L.read (fullPath ((), holding entries) first second drawn) =
+      some (vectorOf L.read (holding entries)) := by
   simp [firstVector]
 
 example (chunk : List UInt8) (rest : Path (Heard (List UInt8) OracleLabel
-    (Salted (fun _ => Unit) fun label => Fin (2 ^ (treeLayout L 0).depth label) → ByteArray))
-      (CoinTypeOf vocabulary) (CoinOf L)) :
-    firstVector (treeProvider L 0 1).read (.heard (.plain chunk) :: rest) = none :=
+    (Salted (fun _ => Unit) (PayloadOf L))) (CoinTypeOf vocabulary) (CoinOf L)) :
+    firstVector L.read (.heard (.plain chunk) :: rest) = none :=
   rfl
 
 /-! ## The error of a block is attained -/
@@ -84,41 +75,41 @@ theorem knowledgeError_value : knowledgeError = 3 / 4 + 1 / 1024 := by
 /-- With zero, zero, zero and five, the true claim is accepted exactly where the sum of the
 positions is not the last or the natural drawn is five. -/
 theorem lastFive_accepted (first second : Fin length) (drawn : Fin size) :
-    ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
-        ([], true) (openedView first second drawn, [⟨entriesLabel, ((), leavesOf lastFive)⟩])
+    ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
+        ([], true) (openedView first second drawn, [⟨entriesLabel, ((), holding lastFive)⟩])
         () ↔ (first + second).val ≠ 3 ∨ drawn.val = 5 := by
-  refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], true)
-    ((), leavesOf lastFive) first second drawn).trans ?_
-  rw [leaves_answer, passes_iff]
+  refine (ideal_accepts_iff L.read 0 ([], true)
+    ((), holding lastFive) first second drawn).trans ?_
+  rw [holding_answer, passes_iff]
   unfold lastFive
   by_cases last : (first + second).val = 3 <;> simp [last, eq_comm]
 
 /-- Zero, zero, zero and five is not in the relation with the true claim. -/
 theorem lastFive_unrelated :
     ¬ related (([], true) : List UInt8 × El L.carrier .bool)
-      (vectorOf (treeProvider L 0 1).read (leavesOf lastFive)) :=
+      (vectorOf L.read (holding lastFive)) :=
   not_relates_of_entry true _ ⟨3, by decide⟩ (by
-    rw [vectorOf_leaves]
+    rw [vectorOf_holding]
     decide)
 
 /-- Over the natural drawn, the true claim with zero, zero, zero and five is accepted with one
 where the sum of the positions is not the last, and one in the size where it is. -/
 theorem lastFive_drawn (first second : Fin length) :
     Pr{let drawn ← $ᵗ (CoinOf L targetCoin)}[
-      ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+      ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
           ([], true) (openedView first second drawn,
-            [⟨entriesLabel, ((), leavesOf lastFive)⟩]) () ∧
+            [⟨entriesLabel, ((), holding lastFive)⟩]) () ∧
         ¬ related (([], true) : List UInt8 × El L.carrier .bool)
-          (vectorOf (treeProvider L 0 1).read (leavesOf lastFive))] =
+          (vectorOf L.read (holding lastFive))] =
       if (first + second).val = 3 then (size : ENNReal)⁻¹ else 1 := by
   by_cases last : (first + second).val = 3
   · simp only [last, ↓reduceIte]
     have event : ∀ drawn : CoinOf L targetCoin,
-        (((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+        (((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
             ([], true) (openedView first second drawn,
-              [⟨entriesLabel, ((), leavesOf lastFive)⟩]) () ∧
+              [⟨entriesLabel, ((), holding lastFive)⟩]) () ∧
           ¬ related (([], true) : List UInt8 × El L.carrier .bool)
-            (vectorOf (treeProvider L 0 1).read (leavesOf lastFive))) ↔
+            (vectorOf L.read (holding lastFive))) ↔
           drawn = (⟨5, by decide⟩ : Fin size) := fun drawn =>
       (and_iff_left lastFive_unrelated).trans ((lastFive_accepted first second drawn).trans
         ⟨fun accepted => Fin.ext (accepted.resolve_left (not_not.mpr last)),
@@ -136,11 +127,11 @@ theorem lastFive_drawn (first second : Fin length) :
 and the vector read not in the relation. -/
 def wins (drawn : CoinOf L positionCoin × CoinOf L positionCoin × CoinOf L targetCoin) :
     Prop :=
-  ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+  ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
       ([], true) (openedView drawn.1 drawn.2.1 drawn.2.2,
-        [⟨entriesLabel, ((), leavesOf lastFive)⟩]) () ∧
+        [⟨entriesLabel, ((), holding lastFive)⟩]) () ∧
     ¬ related (([], true) : List UInt8 × El L.carrier .bool)
-      (vectorOf (treeProvider L 0 1).read (leavesOf lastFive))
+      (vectorOf L.read (holding lastFive))
 
 /-- **The player that commits zero, zero, zero and five with the true claim attains the error of
 a block exactly** over the two positions and the natural drawn, and the vector read is not in the
@@ -178,22 +169,23 @@ theorem lastFive_attains :
 
 /-- **The control of the relation**: the vector of zeros with the true claim is in it. -/
 example : related (([], true) : List UInt8 × El L.carrier .bool)
-    (vectorOf (treeProvider L 0 1).read (leavesOf fun _ => 0)) :=
-  (relates_iff true _).mpr ⟨rfl, fun place => vectorOf_leaves _ place⟩
+    (vectorOf L.read (holding fun _ => 0)) :=
+  (relates_iff true _).mpr ⟨rfl, fun place => vectorOf_holding _ place⟩
 
-/-- **The control of the old relation**: zero, zero, zero and five has an entry zero, so under the
+/-- **The control of another relation**: zero, zero, zero and five has an entry zero, so under the
 relation that some entry is zero it would be in it with the true claim, and its acceptance no
 win. -/
-example : ∃ place, entryOf (vectorOf (treeProvider L 0 1).read (leavesOf lastFive)) place = 0 :=
-  ⟨⟨0, by decide⟩, vectorOf_leaves lastFive ⟨0, by decide⟩⟩
+example : ∃ place, entryOf (vectorOf L.read (holding lastFive)) place = 0 :=
+  ⟨⟨0, by decide⟩, vectorOf_holding lastFive ⟨0, by decide⟩⟩
 
 /-! ## Soundness from knowledge -/
 
 section Table
 
-open QuodSchemes.OpenedEntry.Soundness (blockRatio claimEquality)
-
-attribute [local instance] claimEquality
+open Demonstrandum.Opening (ComOf)
+open QuodSchemes.OpenedEntry.Soundness (blockRatio)
+open QuodSchemes.OpenedEntry.Tree (grounds)
+open scoped Classical
 
 /-- **The bound of soundness that knowledge gives is weaker than the direct one**: at every
 budget at the scheme's table, the error of the evidence of soundness, the cells asked and one
@@ -201,11 +193,10 @@ times one in the size, is below the bound of knowledge there (`knows_at_table`),
 times the error of a block, three in four and one in a thousand and twenty-four, both at the
 ratio of a block of three slots. -/
 example (budget : Budget) :
-    (evidence (treeProvider L 0 1).read 0 (fun _ => Digest 1)
-        (lineSlots table _ (slotsWithin table))).error budget [] <
+    (evidence L.read 0 (ComOf L grounds) (slotDrawing L 1 3)).error budget [] <
       ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
   rw [evidence_error,
-    show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio,
+    show (slotDrawing L 1 3).ratio = 4913 / 4096 from blockRatio,
     knowledgeError_value, show ((size : Nat) : ENNReal) = 256 from rfl, ← mul_assoc, ← mul_assoc,
     mul_comm _ (1 / 256 : ENNReal), mul_comm _ (3 / 4 + 1 / 1024 : ENNReal)]
   refine ENNReal.mul_lt_mul_left (by simp) (ENNReal.mul_ne_top (by simp)
