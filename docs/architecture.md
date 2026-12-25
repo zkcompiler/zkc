@@ -86,9 +86,9 @@ library.
 ## What has no code yet
 
 The printer of the programs that run, the command line, and the gate of a release have layers in
-the table and no module. The frontend reads a text of [the language](language.md) and gives its
-types, its definitions and the descriptions of its protocols, and a text says nothing of units,
-relations or schemes. Of the
+the table and no module. The frontend reads a text of [the language](language.md) at the units that
+the text uses and gives its types, its definitions, the descriptions of its protocols and its
+relations, and a text says nothing of goals, deployments or schemes. Of the
 properties, the two of zero knowledge and strong unforgeability have no template. Of the
 protocols, the library holds no sumcheck and no proximity test: the schemes are small ones that
 exercise the parts. The

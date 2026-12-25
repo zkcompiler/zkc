@@ -10,7 +10,9 @@ name of a value makes no statement.
 
 - A function of a unit and a definition of the file are called by name. `==` compares data. `and`,
   `or` and `if` compute the operand or the branch that decides and no other. `not` is a choice
-  between the two truth values. No other operator has a meaning on values.
+  between the two truth values.
+- `+`, `-`, `*` and `^` stand for the functions that the units in use give them, and the types of
+  the two operands say which. The function is applied as it is by its name.
 - A static natural stands for a value of the type `nat`.
 - `xs[i]` at the index `i` of a loop around reads the item that the round is given. `xs[e]` at
   another expression of static naturals is the item there, where the length is known to be above
@@ -203,7 +205,16 @@ def Site.value (site : Site) : Exp → Elab Nat
       if (← typeAt second) ≠ type then reject right.position .alike
       site.compute place .bool
         (.function Core.dataEq.key ⟨[], [type]⟩ [← placeOf first, ← placeOf second])
-    | _ => reject place .operator
+    | _ =>
+      let first ← site.value left
+      let second ← site.value right
+      let types := (← typeAt first, ← typeAt second)
+      match site.environment.meanings.find? fun meaning =>
+        meaning.operator = operator && (meaning.left, meaning.right) = types with
+      | some meaning =>
+        site.compute place meaning.result
+          (.function meaning.function ⟨[], []⟩ [← placeOf first, ← placeOf second])
+      | none => reject place .operator
   | .choose position condition yes no =>
     site.inCode (.choose position condition yes no) fun site => do
     let subject ← site.value condition

@@ -125,6 +125,12 @@ pub protocol schnorr roles(P, public V)(h: group @all, x: field @P):
     guard @V check(h, a, c, z)
 "
 
+/-- The three moves called by a protocol with a role that is given nothing and says nothing. -/
+abbrev watched : List Nat := threeMoves ++ characters% "
+protocol watched roles(P, public V, W)(h: group @all, x: field @P):
+    () <- schnorr(h, x)
+"
+
 /-- Rounds that carry a public claim and a table of the prover that halves. -/
 abbrev rounds : List Nat := characters% "module rounds
 
