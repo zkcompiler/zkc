@@ -30,7 +30,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
       services := fun {v} I =>
         if found : v.operationInScope? (Transport.hash width capacity).key =
             some (Transport.hash width capacity) then
-          some [Transport.oracle I found use.key (use.key.counted Transport.queries)]
+          some [Transport.oracle I found use.key (use.key.counted Transport.hashClass)]
         else none }
   | _ => none
 
@@ -38,7 +38,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 def lineUnit : CatalogueUnit where
   record := { Transport.record with
     name := ⟨key% "transport.commitments", 1⟩
-    meaning := 0x77f75770cc04f604f98e6017cbdc651d86c1fd7ce882d07e1cfc4526702b5556 }
+    meaning := 0x9e74a5b95f2e899580b59928d6ea4d1e3fd6576cffbabfe35c3e1a8c4abe66f8 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means

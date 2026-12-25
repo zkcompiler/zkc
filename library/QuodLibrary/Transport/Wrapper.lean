@@ -15,9 +15,9 @@ no writer of canonical bytes, and nothing of the laws, the theory or the bridges
 chooses (`lineRoot`), and holds nothing of the code, the profile or the sizes. So two
 deployments at one purpose start their lines from the same root. What tells two verifiers apart
 on the line is the tag, which whoever runs the code passes: the line holds the frame of the tag
-after the root, and the games let the player choose it.
-Owed and not stated: that a purpose belongs to one scheme, which nothing here checks, and a tag
-that is derived from the code of the deployment.
+after the root, and the games let the player choose it. The tag of a run of an instance is a digest
+of the instance's digest, and so of the code (`Quod.Datum.runTag`).
+Owed and not stated: that a purpose belongs to one scheme, which nothing here checks.
 
 **The reader.** The reader of the line's unit at a width and a capacity of the seed
 (`lineReader`) reads a deployment over the line at those sizes with no provider

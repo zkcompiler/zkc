@@ -10,10 +10,12 @@ instance of it. Bytes that end early, that hold an unknown carrier, or that go o
 whole deployment. Changing a pin, a purpose, a natural or the number of the language changes the
 digest of the record.
 
-Closing is tried at records of three units that take one argument and leave a function open. The
-third would declare the same at any arguments, so only the names of its arguments say how many a use
-gives. The laws hold at every list of records; the two schemes over a line try them at the units of
-the library.
+Closing is tried at records of a transport, of two commitments, of a unit that would declare the
+same at any arguments, so that only the names of its arguments say how many a use gives, and of a
+unit that declares two kinds. A deployment closes where each of the two kinds has a commitment under
+its key. The two commitments at each other's kinds are another deployment, with another digest, and
+a commitment under a key of no kind is refused. The laws hold at every list of records; the two
+schemes over a line try them at the units of the library.
 -/
 
 namespace QuodTests.Codec.Deployment
@@ -22,15 +24,16 @@ open Quod.Datum Quod.Datum.Bytes
 
 /-- A line at the purpose of one byte, over one use. -/
 def choices : DeploymentChoices :=
-  ⟨0, .line [2] ⟨key% "a", ⟨key% "b", 1⟩, [5], [.named key% "c"]⟩, []⟩
+  ⟨0, .line [2] ⟨key% "a", ⟨key% "b", 1⟩, [5], [.named key% "c"]⟩, [], []⟩
 
 def deployment : ClosedDeployment := ⟨choices, 3, [⟨258, 300⟩]⟩
 
 /-- The bytes: the format; a line, its purpose and its use (key, unit with version, one argument,
-one named implementation); no other use; the capacity; one pin, of 32 bytes and a natural. -/
+one named implementation); no commitment; no other use; the capacity; one pin, of two digests of 32
+bytes. -/
 def written : List UInt8 :=
-  [0] ++ [2, 1, 2] ++ [1, 97, 1, 98, 1, 1, 5, 1, 0, 1, 99] ++ [0] ++ [3] ++
-    [1] ++ List.replicate 30 0 ++ [1, 2] ++ [172, 2]
+  [0] ++ [2, 1, 2] ++ [1, 97, 1, 98, 1, 1, 5, 1, 0, 1, 99] ++ [0] ++ [0] ++ [3] ++
+    [1] ++ List.replicate 30 0 ++ [1, 2] ++ List.replicate 30 0 ++ [1, 44]
 
 example : deployment.write = written := by decide +kernel
 
@@ -57,6 +60,8 @@ example : record.write = [0] ++ written ++ [2, 2, 3] ++ List.replicate 31 0 ++ [
 
 /-- The digest of the record is that of the version, the byte 4 and the bytes. -/
 example : record.digest.val = Sha256.packed (.of ([0, 4] ++ record.write)) := by decide +kernel
+example : DigestNumber.write record.digest = (Digest.ofBytes ([0, 4] ++ record.write)).write :=
+  write_recordDigest 4 record.write
 
 example : { record with language := 1 }.digest ≠ record.digest := by decide +kernel
 example : { record with naturals := [3, 2] }.digest ≠ record.digest := by decide +kernel
@@ -71,15 +76,28 @@ def elsewhere : ClosedDeployment :=
 
 example : { record with deployment := elsewhere }.digest ≠ record.digest := by decide +kernel
 
-/-! ## Closing at three records -/
+/-! ## The tag of a run -/
 
-/-- A record that declares one function at one argument, over nothing. -/
+-- SHA-256 of the version, the byte 6, the 32 bytes of the number one, and two bytes of a setup,
+-- computed by another program.
+example : runTag 1 [2, 3] =
+    0x2950906873de8699e2d1af424c6dec383e98113c9c6454e8b51011e7e4499a03 := by decide +kernel
+-- Without a setup no byte follows the instance's digest, and another setup is another run.
+example : runTag record.digest [] = recordDigest 6 (DigestNumber.write record.digest) := by
+  rw [runTag, List.append_nil]
+example : runTag 1 [2] ≠ runTag 1 [2, 3] ∧ runTag 1 [] ≠ runTag 1 [0] ∧
+    runTag 1 [2] ≠ runTag 2 [2] := by decide +kernel
+
+/-! ## Closing -/
+
+/-- A record of a unit that takes one argument and leaves a function open: it declares one function
+at the argument, over nothing, and counts the queries of a class. -/
 def unit (name : Key) (part : UnitPart) : UnitRecord where
   name := ⟨name, 1⟩
   part := part
   opens := [.bytes]
   settings := [key% "size"]
-  classes := []
+  classes := [key% "queries"]
   declares := fun _ arguments capacity => match arguments with
     | [size] => if size = 0 then none else some ⟨⟨name, 1⟩, ⟨[], [], [], []⟩,
         ⟨[], [⟨name, ⟨0, []⟩, [.bounded (.literal size)],
@@ -88,37 +106,144 @@ def unit (name : Key) (part : UnitPart) : UnitRecord where
   meaning := 7
 
 /-- A record that names one argument and declares nothing, whatever the arguments are. -/
-def loose : UnitRecord := { unit key% "g" .protocol with
-  declares := fun _ _ _ => some ⟨⟨key% "g", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+def loose : UnitRecord := { unit key% "loose" .protocol with
+  declares := fun _ _ _ => some ⟨⟨key% "loose", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+
+/-- A kind of messages at a key: four naturals, read at a position. -/
+def kind (key : Key) : KindDecl :=
+  ⟨key, ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat, Core.sequenceItem.key,
+    ⟨[.literal 4], [.nat]⟩⟩
+
+/-- A record of a unit that declares two kinds. -/
+def kinds : UnitRecord where
+  name := ⟨key% "kinds", 1⟩
+  part := .protocol
+  opens := []
+  settings := []
+  classes := []
+  declares := fun _ _ _ =>
+    let declared : Vocabulary := ⟨[], [], [], [kind key% "left", kind key% "right"]⟩
+    some ⟨⟨key% "kinds", 1⟩, declared, declared⟩
+  meaning := 9
 
 def records : List UnitRecord :=
-  [unit key% "b" .transport, unit key% "d" .commitment, loose]
+  [{ unit key% "b" .transport with classes := [key% "lines"] }, unit key% "hash" .commitment,
+    unit key% "tree" .commitment, loose, kinds]
 
-/-- The use of the second unit under a key. -/
-def second (key : Key) : UnitUse := ⟨key, ⟨key% "d", 1⟩, [5], [.named key% "c"]⟩
+/-- A use at the argument 5, with a name for the function. -/
+def named (key unit : Key) : UnitUse := ⟨key, ⟨unit, 1⟩, [5], [.named key% "c"]⟩
 
-/-- Whether choices with the given uses close. -/
-def closes (uses : List UnitUse) : Bool :=
-  ({ choices with uses := uses }.close records 3).isSome
+/-- The use of the unit of the two kinds under a key. -/
+def both (key : Key) : UnitUse := ⟨key, ⟨key% "kinds", 1⟩, [], []⟩
 
-example : closes [] = true := by decide +kernel
-example : closes [second key% "e", second key% "f"] = true := by decide +kernel
-example : closes [second key% "f", second key% "e"] = false := by decide +kernel
-example : closes [second key% "e", second key% "e"] = false := by decide +kernel
-example : closes [second key% "a"] = false := by decide +kernel
--- The unit refuses its argument, and no other place gives a pin for it.
-example : closes [{ second key% "e" with arguments := [0] }] = false := by decide +kernel
+/-- The choices with the given commitments and units of the protocol. -/
+def beside (commitments uses : List UnitUse) : DeploymentChoices :=
+  { choices with commitments := commitments, uses := uses }
 
-/-- The use of the third unit with arguments. -/
-def third (arguments : List Nat) : UnitUse :=
-  ⟨key% "h", ⟨key% "g", 1⟩, arguments, [.named key% "c"]⟩
+/-- Whether choices with the given commitments and units of the protocol close. -/
+def closes (commitments uses : List UnitUse) : Bool :=
+  ((beside commitments uses).close records 3).isSome
+
+example : closes [] [] = true := by decide +kernel
+example : closes [] [named key% "e" key% "loose", named key% "f" key% "loose"] = true := by
+  decide +kernel
+-- The keys out of order, one key twice, and the key of the transport.
+example : closes [] [named key% "f" key% "loose", named key% "e" key% "loose"] = false := by
+  decide +kernel
+example : closes [] [named key% "e" key% "loose", named key% "e" key% "loose"] = false := by
+  decide +kernel
+example : closes [] [named key% "a" key% "loose"] = false := by decide +kernel
+
+/-- The use of the unit that declares nothing with arguments. -/
+def taking (arguments : List Nat) : UnitUse := { named key% "h" key% "loose" with
+  arguments := arguments }
 
 -- An argument is given for each that the record names: not one more, and not one less.
-example : closes [third [5]] = true := by decide +kernel
-example : closes [third [5, 5]] = false := by decide +kernel
-example : closes [third []] = false := by decide +kernel
--- What closing writes has a pin for each use, and the deployment above has other pins.
-example : (choices.close records 3).map (·.pins.length) = some 1 := by decide +kernel
+example : closes [] [taking [5]] = true := by decide +kernel
+example : closes [] [taking [5, 5]] = false := by decide +kernel
+example : closes [] [taking []] = false := by decide +kernel
+-- A name is given for what the unit leaves open.
+example : closes [] [{ taking [5] with implementations := [] }] = false := by decide +kernel
+-- The records have the unit, at the version that the use names.
+example : closes [] [{ taking [5] with unit := ⟨key% "absent", 1⟩ }] = false := by decide +kernel
+example : closes [] [{ taking [5] with unit := ⟨key% "loose", 2⟩ }] = false := by decide +kernel
+
+/-- Whether the choices close where the unit of the line is given an argument. -/
+def sized (size : Nat) : Bool :=
+  ({ choices with carrier := .line [2] { named key% "a" key% "b" with arguments := [size] } }.close
+    records 3).isSome
+
+-- The unit takes the arguments: that of the line declares nothing at 0.
+example : sized 5 = true ∧ sized 0 = false := by decide +kernel
+
+-- What closing writes has a pin for each use, with the digest of the meaning that the record has,
+-- and the deployment above has other pins.
+example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel
 example : deployment.closed records = false := by decide +kernel
+
+/-! ## A commitment for each kind -/
+
+/-- The two kinds, the left one with the tree and the right one with the hash. -/
+def paired : DeploymentChoices :=
+  beside [named key% "left" key% "tree", named key% "right" key% "hash"] [both key% "both"]
+
+/-- The two commitments at each other's kinds. -/
+def swapped : DeploymentChoices :=
+  beside [named key% "left" key% "hash", named key% "right" key% "tree"] [both key% "both"]
+
+example : (paired.close records 3).map (·.pins.length) = some 4 := by decide +kernel
+
+-- The commitment is written before the unit of the protocol, each with its key, its unit, its
+-- arguments and its implementations.
+example : (beside [⟨key% "k", ⟨key% "t", 1⟩, [5], []⟩] [⟨key% "u", ⟨key% "v", 2⟩, [], []⟩]).write =
+    [0] ++ choices.carrier.write ++ [1] ++ [1, 107, 1, 116, 1, 1, 5, 0] ++
+      [1] ++ [1, 117, 1, 118, 2, 0, 0] := by decide +kernel
+
+/-- The digest of an instance of closed choices. -/
+def digest (choices : DeploymentChoices) : Option DigestNumber :=
+  (choices.close records 3).map fun closed => { record with deployment := closed }.digest
+
+-- **Which commitment serves which kind is in the digest.**
+example : (digest paired).isSome = true ∧ (digest swapped).isSome = true ∧
+    digest paired ≠ digest swapped := by decide +kernel
+
+-- A commitment under the key of its unit or of another use, and so to no kind.
+example : closes [named key% "hash" key% "hash", named key% "left" key% "tree",
+    named key% "right" key% "hash"] [both key% "both"] = false := by decide +kernel
+example : closes [named key% "both" key% "tree", named key% "right" key% "hash"]
+    [both key% "both"] = false := by decide +kernel
+-- The commitments out of order, and one under the key of the line.
+example : closes [named key% "right" key% "hash", named key% "left" key% "tree"]
+    [both key% "both"] = false := by decide +kernel
+example : ({ paired with carrier := .line [2] (named key% "left" key% "b") }.close records
+    3).isSome = false := by decide +kernel
+-- A kind without a commitment, and a commitment where no unit declares a kind.
+example : closes [named key% "left" key% "tree"] [both key% "both"] = false := by decide +kernel
+example : closes [named key% "left" key% "tree"] [] = false := by decide +kernel
+-- A unit where another part stands: a transport as a commitment, and a commitment as a unit of the
+-- protocol.
+example : closes [named key% "left" key% "b", named key% "right" key% "hash"]
+    [both key% "both"] = false := by decide +kernel
+example : closes [] [named key% "tree" key% "tree"] = false := by decide +kernel
+
+/-! A key names one use, whatever the part of its unit, and a class of queries has one name. -/
+
+-- The unit of the kinds under the key of one of them, and so under that of its commitment.
+example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
+    [both key% "left"] = false := by decide +kernel
+
+/-- A unit that counts one class, whose name has a full stop. -/
+def dotted : UnitRecord := { loose with
+  name := ⟨key% "dotted", 1⟩
+  classes := [key% "low.queries"] }
+
+/-- Whether that unit closes under the key `e`, beside another unit under a key. -/
+def apart (key : Key) : Bool :=
+  ((beside [] [named key% "e" key% "dotted", named key key% "loose"]).close (dotted :: records)
+    3).isSome
+
+example : apart key% "high" = true := by decide +kernel
+-- Both would count their queries as `e.low.queries`.
+example : apart key% "e.low" = false := by decide +kernel
 
 end QuodTests.Codec.Deployment

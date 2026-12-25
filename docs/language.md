@@ -288,10 +288,16 @@ What a unit asks for is in its record ([`UnitRecord`](../quod/Quod/Datum/Unit.le
 first a number for each of its settings, by name and in the order of the record, and then `hash = "…"` for each
 function on bytes that the unit leaves open, the name of what computes it. A text may leave out what computes the
 functions of a use, all of it, and the deployment is closed only when it is there
-([`DeploymentChoices.close`](../quod/Quod/Codec/Deployment.lean)). The transport of a line is the use whose unit is a
-transport: a line has one, and the other carriers have none. Two uses have two keys, and the order of the lines makes
-no difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text the names of a
-unit.
+([`DeploymentChoices.close`](../quod/Quod/Codec/Deployment.lean)).
+
+What a use is in the deployment is the part of its unit. The transport of a line is the use whose unit is a transport:
+a line has one, and the other carriers have none. A commitment is used under the key of the kind of oracle message that
+it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
+`entries::queries` is the class of the queries of its hash. A commitment under a key that is no kind of the text's units
+is refused. A text may leave out the commitment to a kind, and the deployment is closed only when each kind has one.
+Closing goes by the kinds that the records of the units in the deployment declare. Two uses have two keys, so the unit
+that declares a kind stands under another one, and the order of the lines makes no difference. A unit that a deployment
+uses need not stand in a line with `use`, which gives a text the names of a unit.
 
 A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
 digests that fix the version of a unit or an instance, which are computed.

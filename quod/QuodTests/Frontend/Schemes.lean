@@ -9,8 +9,9 @@ import QuodTests.Support.SourceText
 
 What a scheme gives is compared with data that is written by hand: the choices of its deployment,
 and its goals with their bounds. Then each rule on schemes has a text that breaks it, with the place
-at which it is refused. The records of units are written here. What a text reads of a record is its
-name, its part, what it leaves open, its settings and its classes.
+at which it is refused. The records of units are written here, and so is the vocabulary, which has
+two kinds of oracle messages. What a text reads of a record is its name, its part, what it leaves
+open, its settings and its classes.
 -/
 
 namespace QuodTests.Frontend.Schemes
@@ -39,6 +40,13 @@ def records : List UnitRecord := [
   -- A unit that leaves two functions open.
   record ⟨key% "pair", 1⟩ .protocol [.bytes, .bytes] [] []]
 
+/-- A kind of oracle messages, each a vector of four naturals. -/
+def kind (key : Key) : KindDecl :=
+  ⟨key, ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat, Core.sequenceItem.key,
+    ⟨[.literal 4], [.nat]⟩⟩
+
+def vocabulary : Vocabulary := ⟨[], [], [], [kind key% "roots", kind key% "openings"]⟩
+
 end
 
 /-- A protocol with two static naturals, and a relation of it. -/
@@ -54,7 +62,7 @@ relation Known of Ask: claim
 /-- What the schemes of a module with these lines after the head are, seen through a function. -/
 def schemes {α : Type} (read : SchemeDefinition → α) (text : List Nat) : Option (List α) :=
   valueOf (·.schemes.map read)
-    (elaborateWith [] ((characters% "module m\n") ++ head ++ text) records)
+    (elaborate vocabulary ((characters% "module m\n") ++ head ++ text) records)
 
 /-! ## What a scheme gives -/
 
@@ -74,15 +82,15 @@ example : schemes (fun made => (made.name, made.exported, made.protocol, made.re
     some [(key% "Full", true, key% "Ask", key% "Known", [key% "n", key% "m"])] := by
   kernel_rfl
 
-/-- The transport is in the carrier, and the other uses stand in the order of their keys, a shorter
-one first. -/
+/-- The transport is in the carrier, the tree is a commitment, and the unit of the protocol stands
+by itself. -/
 example : schemes (·.deployment) full = some [{
     format := 1
     carrier := .line [2, 32, 97]
       ⟨key% "line", ⟨key% "transport", 1⟩, [16], [.named key% "other"]⟩
-    uses := [
-      ⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩,
-      ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩] }] := by
+    commitments := [
+      ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
+    uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩] }] := by
   kernel_rfl
 
 example : schemes (·.goals) full = some [[
@@ -100,7 +108,7 @@ example : schemes (·.goals) full = some [[
 example : schemes (fun made => (made.stages.map some, some made.relation)) full =
     valueOf (fun made => List.zip (made.protocols.map ([·.linked]))
       (made.relations.map (·.definition.linked)))
-      (elaborateWith [] ((characters% "module m\n") ++ head)) := by
+      (elaborate vocabulary ((characters% "module m\n") ++ head)) := by
   kernel_rfl
 
 /-- The lines of a scheme before what follows `deployment =`. -/
@@ -112,16 +120,16 @@ scheme S of Ask:
 -- The other carriers, a scheme without a goal, and a unit without its implementation.
 example : schemes (fun made => (made.deployment, made.goals.length))
       (plain ++ characters% "transcript(format = 0)") =
-    some [(⟨0, .transcript, []⟩, 0)] := by kernel_rfl
+    some [(⟨0, .transcript, [], []⟩, 0)] := by kernel_rfl
 
 example : schemes (·.deployment) (plain ++ characters% "channel(format = 2):
         a = entries 2 (length = 7)") =
-    some [⟨2, .channel, [⟨key% "a", ⟨key% "entries", 2⟩, [7], []⟩]⟩] := by kernel_rfl
+    some [⟨2, .channel, [], [⟨key% "a", ⟨key% "entries", 2⟩, [7], []⟩]⟩] := by kernel_rfl
 
 example : schemes (·.deployment.all.map fun use => (use.arguments, use.implementations))
       (plain ++ characters% "line(purpose = \"\", format = 0):
         a = transport 1 (slot = 1)
-        b = tree 2 (digest = 2, slot = 3)") =
+        roots = tree 2 (digest = 2, slot = 3)") =
     some [[([1], []), ([2, 3], [])]] := by kernel_rfl
 
 -- One unit under two keys, and a unit that leaves two functions open.
@@ -132,6 +140,16 @@ example : schemes (·.deployment.uses) (plain ++ characters% "transcript(format 
     some [[⟨key% "a", ⟨key% "entries", 1⟩, [], []⟩, ⟨key% "b", ⟨key% "entries", 1⟩, [], []⟩,
       ⟨key% "c", ⟨key% "pair", 1⟩, [], [.named key% "one", .named key% "two"]⟩]] := by
   kernel_rfl
+
+-- The commitments and the units of the protocol stand in the order of their keys, a shorter one
+-- first, whatever the order of the lines.
+example : schemes (fun made => (made.deployment.commitments.map (·.key),
+      made.deployment.uses.map (·.key))) (plain ++ characters% "transcript(format = 0):
+        openings = tree 2 (digest = 1, slot = 1)
+        ab = entries 1
+        c = entries 1
+        roots = tree 2 (digest = 1, slot = 1)") =
+    some [([key% "roots", key% "openings"], [key% "c", key% "ab"])] := by kernel_rfl
 
 /-! ## Bounds -/
 
@@ -175,7 +193,7 @@ example : error (characters% "2 * line::queries / n + openings::leaves") = some 
 
 /-- Whether a module with these lines after the head is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborateWith [] · records) stage rule (head ++ marked)
+  refusedIn (elaborate vocabulary · records) stage rule (head ++ marked)
 
 /-! ### The protocol and the relation -/
 
@@ -337,10 +355,18 @@ example : refusedDeployment .scheme .transport (characters% "transcript(format =
         line = ¶transport 1 (slot = 1)") := by kernel_rfl
 
 -- Two uses have two keys, also where one of them is the transport.
-example : refusedUse .tree .twice (characters% "a = entries 1
-        ¶a = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
+example : refusedUse .tree .twice (characters% "roots = entries 1
+        ¶roots = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
 
 example : refusedUse .tree .twice (characters% "¶line = entries 1") := by kernel_rfl
+
+-- A commitment is used under the key of a kind, and a unit of the protocol under any key.
+example : refusedUse .name (.unknown .kind)
+    (characters% "¶root = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
+
+example : refusedIn (elaborateWith [] · records) .name (.unknown .kind)
+    (head ++ plain ++ characters% "transcript(format = 0):
+        ¶roots = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
 
 /-! ### The goals -/
 
@@ -398,8 +424,8 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
     (line : scheme.deployment.carrier = .line purpose use) :
     ∃ record, UnitRecord.find? records use.unit = some record ∧ record.part = .transport ∧
       use.arguments.length = record.settings.length := by
-  obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).transport use
-    (by rw [line]; rfl)
-  exact ⟨record, fits.found, by simpa using fits.part, fits.arguments⟩
+  obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
+    .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
+  exact ⟨record, fits.found, fits.part, fits.arguments⟩
 
 end QuodTests.Frontend.Schemes

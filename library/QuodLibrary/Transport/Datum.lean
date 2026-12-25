@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Resolved
 public import Quod.Datum.Selection
+public import Quod.Datum.Unit
 public import Quod.Description.Code
 
 /-!
@@ -46,6 +47,11 @@ said as the proof.
 The unit declares the hash and two functions with no domain condition: the guard and the slot
 of a seed at a position. Its code joins two byte strings by the core's join (`Core.bytesConcat`)
 and compares two by the core's equality of data at bytes (`Core.dataEq`).
+
+The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
+of a slot, and the function that computes the hash of the line; the slots of a seed are the capacity
+of the deployment. Its meaning is a function of Lean elsewhere (`QuodLibrary.Transport.Unit`), and
+the record has the digest of its term.
 
 SKELETON: real.
 -/
@@ -93,6 +99,22 @@ def vocabulary (width capacity : Nat) : Vocabulary :=
 
 def declarations (width capacity : Nat) : UnitData :=
   ⟨⟨key% "transport", 1⟩, vocabulary width capacity, vocabulary width capacity⟩
+
+/-- The class of the queries of the hash of the line. -/
+def hashClass : Key := key% "queries"
+
+/-- **The record of the unit.** -/
+def record : UnitRecord where
+  name := (declarations 0 0).name
+  part := .transport
+  opens := [.bytes]
+  settings := [key% "slot"]
+  classes := [hashClass]
+  declares := fun _ arguments capacity =>
+    match arguments with
+    | [width] => some (declarations width capacity)
+    | _ => none
+  meaning := 0x48ebc90934403eefb397e4ce9bbda39c05ea56dcdf883c0ae8be2d20fea9671f
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
 def port (width capacity : Nat) : PortName :=

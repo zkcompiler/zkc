@@ -1,8 +1,8 @@
 module
 
 import Quod.Description.Least
+import QuodLibrary.Catalogue.Datum
 import QuodLibrary.HashTree.Datum
-import QuodLibrary.Transport.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
@@ -13,10 +13,11 @@ import QuodTests.Support.SourceText
 
 The text says the protocol, its check, the relation, and the scheme with its deployment and its
 goals. The kernel finds that the scheme of the text is the written one (`written`), with the least
-vocabulary of each item on both sides. The kind of the oracle message is what a unit declares, so
-the text uses the unit of the kind beside those of the line and the tree. The text names the tree by
-its unit; what it is given under that name are the tree's hashes at the key of the kind that it
-commits, which is the key of the tree's use in the deployment.
+vocabulary of each item on both sides, and that the text chooses the deployment that the scheme
+names. The kind of the oracle message is what a unit declares, so the text uses the unit of the kind
+beside those of the line and the tree. The text names the tree by its unit; what it is given under
+that name are the tree's hashes at the key of the kind that it commits, which is the key of the
+tree's use in the deployment.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Text
@@ -31,10 +32,10 @@ def units : List TextUnit := [
   ⟨{ QuodLibrary.HashTree.declarations entries.key 1 with name := ⟨key% "tree", 1⟩ }, []⟩,
   ⟨kindUnit.declarations, []⟩]
 
-/-- What a text reads of the records of the three units. The line is the one whose readers read a
-deployment with commitments. -/
-def records : List UnitRecord := [
-  { transport with name := ⟨key% "transport.commitments", 1⟩ },
+/-- The records of the library, and what a text reads of the records of the three units. The line is
+the one whose readers read a deployment with commitments. -/
+def records : List UnitRecord := QuodLibrary.records ++ [
+  { QuodLibrary.Transport.record with name := ⟨key% "transport.commitments", 1⟩ },
   record ⟨key% "tree", 1⟩ .commitment [.bytes] [key% "digest"] [key% "queries"],
   record ⟨key% "entries", 1⟩ .protocol [] [] []]
 
@@ -94,11 +95,11 @@ def least (scheme : CheckedScheme) : CheckedScheme :=
   { scheme with stages := scheme.stages.map (·.least), relation := scheme.relation.least }
 
 /-- The scheme of a text as a statement reads it, at a capacity of a block of coins, where the
-deployment is a line with the tree and one unit that has no settings. A statement says which kind
-the tree serves: here the kind whose key is that of the tree's use. -/
+deployment is a line with one commitment, the tree. A statement says which kind the tree serves: it
+is the key of the commitment. -/
 def stated (capacity : Nat) (made : SchemeDefinition) : Option CheckedScheme :=
   match made.deployment with
-  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, [⟨kind, _, [_], _⟩, ⟨_, _, [], _⟩]⟩ => some {
+  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, [⟨kind, _, [_], _⟩], _⟩ => some {
       stages := made.stages
       relation := made.relation
       deployment := QuodLibrary.Transport.commitmentDeployment purpose format slot capacity
@@ -133,15 +134,8 @@ example : bounds (characters% "    goal soundness <= (
     goal completeness <= 0
 ") = some [false] := by kernel_rfl
 
-/-- What is chosen of the deployment. The uses stand in the order of their keys, a shorter one
-first. -/
-example : schemes (·.deployment) = some [{
-    format := 0
-    carrier := .line purpose
-      ⟨key% "line", ⟨key% "transport.commitments", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩
-    uses := [
-      ⟨key% "entries", ⟨key% "tree", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩,
-      ⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩] }] := by
+/-- **What the text chooses of the deployment is the scheme's value.** -/
+example : schemes (·.deployment) = some [choices] := by
   kernel_rfl
 
 /-! ## The items of the scheme -/

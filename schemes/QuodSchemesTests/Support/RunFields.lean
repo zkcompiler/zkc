@@ -24,7 +24,7 @@ namespace QuodSchemesTests.Support.RunFields
 open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodSchemesTests.Support.RunCases
 open QuodSchemesTests.Support.RunFunctions (alone)
-open QuodSchemesTests.Support.RunSchemes (line proveAndVerify schemeLines)
+open QuodSchemesTests.Support.RunSchemes (proveAndVerify schemeLines)
 open QuodLibrary.Arithmetic (Presented carrier residuesIn field)
 open QuodLibraryTests.Primes (large largeField small smallField)
 open QuodSchemes.EqualRatioLine (interpretation vocabulary proverCode verifierCode Decided)
@@ -69,7 +69,8 @@ def arithmetic : UnitRecord where
 slot. -/
 def units (modulus bytes width : Nat) : Except String Deployed :=
   deployed (arithmetic :: QuodLibrary.catalogue.records) 1
-    [⟨key% "field", arithmetic.name, [modulus, bytes], []⟩, { line with arguments := [width] }]
+    [⟨key% "field", arithmetic.name, [modulus, bytes], []⟩,
+      ⟨key% "line", QuodLibrary.Transport.record.name, [width], [sha]⟩]
 
 section Functions
 
