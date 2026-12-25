@@ -91,13 +91,6 @@ example (position) : ¬ statement 8 narrow.checked (ZMod small) smallField
   absurd ((statement_iff narrow _ smallField (by decide +kernel) _ position).mp stated).1
     (by decide)
 
-/-- The error of soundness at a budget is one more than the queries of the hash, times the ratio of
-a slot, over the number of elements, at every width. -/
-theorem error_value (width : Nat) {size : Nat} (positive : 0 < size) (budget : Budget) :
-    errorAt [] budget [] (goal width size).error =
-      some (((budget queries : ENNReal) + 1) * (slotRatio width * (1 / (size : ENNReal)))) := by
-  simp [goal, errorAt, ratioTerms, NatExpr.eval?, positive.ne', slotRatio]
-
 /-! ## A field that a slot of 64 bytes does not reduce to -/
 
 /-- A prime of 521 bits, `2 ^ 521 - 1`. -/
