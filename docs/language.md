@@ -4,7 +4,8 @@ A protocol is written once, as a text for all its roles. `Quod.Frontend` reads s
 tokens ([`Text`](../quod/Quod/Frontend/Text.lean)), tokens to a tree
 ([`Parse`](../quod/Quod/Frontend/Parse.lean)), and a tree to what it declares
 ([`File`](../quod/Quod/Frontend/File.lean)): types, definitions with their code, protocols with their
-descriptions, and relations. Each reading is a total function that the kernel evaluates.
+descriptions, relations, and schemes with their deployments and goals. Each reading is a total function that the
+kernel evaluates.
 
 **Nothing that is written is ignored or guessed.** A text is accepted, and then its tree holds every token
 of it in order (`tokens_of_parse`), or it is refused at one place for one reason. A reason is a rule
@@ -17,16 +18,17 @@ and what holds without it too, such as `@all` on a public value, is checked and 
 
 The code of each definition and relation and the description of each protocol that an accepted text gives have
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
-that the store asks (`checked_of_elaborateWith`). That the code and the description say what the text says is
-compared in tests and not proved.
+that the store asks (`checked_of_elaborateWith`). A scheme holds such a description and such code, and its
+deployment gives each unit the settings that its record asks for. That the code and the description say what the
+text says is compared in tests and not proved.
 
 Four schemes of the repository are also written as texts, and the kernel finds that each text gives the
-descriptions that its scheme is written with: the
-[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), the
-[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean) and the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean). What a text cannot say is
-[listed last](#what-has-no-form-in-a-text).
+descriptions that its scheme is written with. The texts of the
+[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean) and of the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) say the whole scheme. Those of the
+[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean) and of the
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean) say the protocols and the relation alone. What a
+text cannot say is [listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -36,22 +38,32 @@ descriptions that its scheme is written with: the
 - A suite is indented by four spaces. Inside brackets a line goes on at any column.
 - `//` starts a comment. A comment holds no control character, and none that a viewer may
   show as nothing, as the end of a line or in another order.
-- `<` and `>` are brackets, and the language has no other use for them.
-- `use`, `relation`, `of` and `oracle` are words where the grammar has them, and names elsewhere.
+- `<` and `>` are brackets, and the language has no other use for them. `<=` is one symbol, and stands before the
+  bound of a goal alone.
+- A string stands between two `"` on one line, and is a sequence of bytes. A character of ASCII that prints, and the
+  space, is its own byte, but for `"` and `\`. Every other byte is written `\x0a`, with two digits and small letters.
+  So two strings that differ are two sequences of bytes. A comment does not start in a string.
+- `use`, `relation`, `scheme`, `of`, `deployment`, `goal` and `oracle` are words where the grammar has them, and names
+  elsewhere.
 
 ## The grammar
 
-`NL` is the end of a line, and `suite` is `":" NL` with statements one suite further in.
+`NL` is the end of a line. `suite` is `":" NL` with statements one suite further in, and `lines( … )` is `":" NL` with
+the lines between the brackets one suite further in.
 
 ```
 file      = "module" name NL { "use" any number NL } { item }
-item      = [ "pub" ] ( type | def | protocol | relation )
+item      = [ "pub" ] ( type | def | protocol | relation | scheme )
 type      = "type" name [ nats ] "=" expr NL
 def       = "def" name [ nats ] "(" [ typed { "," typed } ] ")" "->" expr
             [ "asks" "(" any { "," any } ")" ] ( "=" "given" NL | ":" expr NL | suite )
 protocol  = "protocol" name [ nats ] "roles" "(" role { "," role } ")"
             "(" [ port { "," port } ] ")" [ "->" ( port | "(" port { "," port } ")" ) ] suite
 relation  = "relation" name "of" any ( ":" expr NL | suite )
+scheme    = "scheme" name "of" any lines( "relation" "=" any NL
+            "deployment" "=" any settings ( NL | lines( { name "=" any number [ settings ] NL } ) )
+            { "goal" any "<=" expr NL } )
+settings  = "(" any "=" ( number | string ) { "," any "=" ( number | string ) } ")"
 nats      = "<" name ":" "nat" { "," name ":" "nat" } ">"
 typed     = name ":" expr
 role      = [ "public" ] name
@@ -79,7 +91,7 @@ statement = pattern [ held ] "=" expr NL
 
 expr      = "if" expr "then" expr "else" expr | operand { operator operand }
 operand   = "not" operand | primary { "." number | "[" expr "]" }
-operator  = "or" | "and" | "==" | "+" | "-" | "*" | "^"
+operator  = "or" | "and" | "==" | "+" | "-" | "*" | "/" | "^"
 primary   = number | "true" | "false" | any [ statics ] [ arguments ]
           | "(" expr ")" | "(" ")" | "(" expr "," ")" | "(" expr "," expr { "," expr } ")"
           | "[" expr { "," expr } "]" | "[" expr ";" expr "]" | "[" expr "for" name "in" "0" ".." expr "]"
@@ -87,22 +99,24 @@ statics   = "<" expr { "," expr } ">"
 arguments = "(" [ expr { "," expr } ] ")"
 ```
 
-From the loosest to the tightest, the operators are `or`, `and`, `not`, `==`, `+` and `-`, which bind alike, `*`
-and `^`. `or`, `and` and `^` group to the right, `+`, `-` and `*` to the left: `a + b - c` is `(a + b) - c`. A
-comparison is not compared again, and `not` at its right side stands in brackets, `x == (not y)`. Sizes, types and
-values share one form of expression, and the place says which of them is meant.
+From the loosest to the tightest, the operators are `or`, `and`, `not`, `==`, `+` and `-`, which bind alike, `*` and
+`/`, which bind alike, and `^`. `or`, `and` and `^` group to the right, `+`, `-`, `*` and `/` to the left: `a + b - c`
+is `(a + b) - c`. A comparison is not compared again, and `not` at its right side stands in brackets, `x == (not y)`.
+Sizes, types, values and bounds share one form of expression, and the place says which of them is meant. `/` has a
+meaning in a bound alone.
 
 The suite `name suite` is the block of a role. It holds bindings, updates, samples and questions, and `@` stands
 nowhere in it. A list of new names holds no name twice.
 
 ## Units
 
-`use arithmetic 1` says that the text uses the unit `arithmetic` at its version 1. The units in use give the text
-its vocabulary: the types, the functions, the operations and the kinds of oracle message that they declare, those
-among them that a unit needs from another one, in one order whatever the order of the lines. A text says nothing
-else of a unit. What a unit declares, and which function each of its operators stands for, is data that is given
-beside the text ([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers,
-as those of a line on the width of a slot, the unit is given at its numbers, and the text does not say them.
+`use arithmetic 1` says that the text uses the unit `arithmetic` at its version 1. The units in use give the text its
+vocabulary: the types, the functions, the operations and the kinds of oracle message that they declare, those among
+them that a unit needs from another one, in one order whatever the order of the lines. A text says nothing else of a
+unit. What a unit declares, and which function each of its operators stands for, is data that is given beside the text
+([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers, as those of a line
+on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment does
+([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
 
 A second line with `use` for one unit is refused. So is a unit that is not given, or is given at another version, and
 a name and version under which two units are given. A unit declares whatever its declarations name, also what is
@@ -121,9 +135,9 @@ The units of the library say no operator. The tests of the schemes say those tha
 ## Names
 
 A declaration speaks of the declarations before it, and no two declarations have one name. A name that a text gives
-stands for one thing: no static natural, parameter, role, port, result, index or value is given a name that is in scope, that of
-the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`). Only a `mut` name
-changes, and only by `:=`.
+stands for one thing: no static natural, parameter, role, port, result, index or value is given a name that is in
+scope, that of the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`). Only
+a `mut` name changes, and only by `:=`.
 
 The names in a head are kept in what the text gives. A name that a body gives is bound in the body, and which name
 it is makes no difference to what the text gives.
@@ -242,9 +256,49 @@ relation SameRatio of EqualRatio:
 A relation says which witnesses are witnesses of a claim of a protocol. It is code of two parameters: the claim, which
 is what everyone is given at the ports of the protocol, and the witness, which is what its one role beside the public
 verifier is given. The body reads the ports and the static naturals of the protocol by their names, gives `true` or
-`false`, and asks no operation. It is checked as code that runs, and so calls no function that nothing implements, which
-a unit may declare for statements alone. A protocol with more roles, without a public verifier, or whose verifier is given
-something alone, has no relation in a text. A relation is not called, and nothing else in the text speaks of it.
+`false`, and asks no operation. It is checked as code that runs, and so calls no function that nothing implements,
+which a unit may declare for statements alone. A protocol with more roles, without a public verifier, or whose verifier
+is given something alone, has no relation in a text. A relation is not called, and a scheme alone names it.
+
+## Schemes
+
+```
+scheme Rounds of Repeated:
+    relation = Valid
+    deployment = line(purpose = "\x02", format = 0):
+        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
+    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))
+    goal completeness <= 0
+```
+
+A scheme says what is claimed of a protocol and how the protocol is deployed. It names a protocol without results and a
+relation of this protocol, and the text gives the code of all that the two call. The static naturals of the scheme are
+those of the protocol. Nothing else in the text speaks of a scheme.
+
+**The deployment** is data that the author chooses ([`Deployment`](../quod/Quod/Datum/Deployment.lean)). The carrier
+says how a proof reaches the verifier. With `transcript(format = 0)` the proof is the transcript, given whole. With
+`channel(format = 0)` the verifier hears the prover as it speaks. With `line(purpose = "\x02", format = 0)` the proof
+is chunks, and the coins are drawn from a line that starts at the purpose. `format` is the profile in which values are
+written as bytes.
+
+Each line under the carrier uses a unit: a key for the use, the unit at its version, and what the use gives the unit.
+What a unit asks for is in its record ([`UnitRecord`](../quod/Quod/Datum/Unit.lean)), which is given beside the text:
+first a number for each of its settings, by name and in the order of the record, and then `hash = "…"` for each
+function on bytes that the unit leaves open, the name of what computes it. A text may leave out what computes the
+functions of a use, all of it, and the deployment is closed only when it is there
+([`DeploymentChoices.close`](../quod/Quod/Codec/Deployment.lean)). The transport of a line is the use whose unit is a
+transport: a line has one, and the other carriers have none. Two uses have two keys, and the order of the lines makes
+no difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text the names of a
+unit.
+
+A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
+digests that fix the version of a unit or an instance, which are computed.
+
+**A goal** claims a property of the scheme, `soundness` or `completeness`, up to an error, its bound. A bound is made
+of numbers, the static naturals of the protocol and classes of queries. `line::queries` is how many queries of the
+class `queries` the player may make at the use `line`; the record of a unit says its classes. `+` and `*` are of any
+two bounds, `^` of two naturals, and `/` divides by a natural: `a / b` is a ratio where `a` is written without `/` and
+without a class, and else it is `a * (1 / b)`. There is no `-`. The reader does not ask whether a bound holds.
 
 ## What a description holds
 
@@ -259,9 +313,12 @@ slots, or the code of what has no name, stand beside the description.
 
 A text that writes one of these is refused, like every other that the grammar or a rule does not have.
 
-- **Goals, deployments and schemes.** They are written in Lean, over the declarations that a text gives. So a text has
-  no quotient, which the bound of a goal needs, and no string, and it does not say that one protocol is the setup of
-  another.
+- **A setup.** A scheme is of one protocol. A text does not say that another one is its setup, nor where the output of a
+  setup enters.
+- **A goal that takes an algorithm.** Knowledge takes an extractor, and a claim under an assumption takes the reduction
+  to the problem. No goal of a text names one, and no bound has the advantage against a problem or a square root.
+- **A number that a bound alone reads.** The naturals of a bound are those of the protocol. The size of a field, which
+  the bounds of the equal ratio and of the signature of Schnorr hold, has no name in a text.
 - **Declarations of a unit.** A primitive type, a primitive function, an operation or a kind of oracle message is
   declared by a unit, and a text uses it.
 - **Parameters that linking binds.** Only static naturals stand between `<` and `>` in a head. A definition or a

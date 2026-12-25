@@ -19,7 +19,7 @@ Expressions, from the loosest operator to the tightest:
 | `not` | |
 | `==` | between two sums, once |
 | `+`, `-` | group to the left |
-| `*` | groups to the left |
+| `*`, `/` | group to the left |
 | `^` | groups to the right |
 | `x.0`, `xs[e]` | |
 
@@ -110,12 +110,6 @@ def bracketedOrNone {α : Type} (element : Reader α) (fuel : Nat) : Reader (Lis
   let _ ← symbol key% "("
   if ← take? (.symbol key% ")") then return [] else elements element key% ")" fuel
 
-/-- The place of the first name that stands before it in the list. -/
-def repeated (before : List Key) : List Name → Option Position
-  | [] => none
-  | name :: rest =>
-    if before.contains name.key then some name.position else repeated (name.key :: before) rest
-
 /-- A list whose names are different from each other. -/
 def distinct {α : Type} (names : α → List Name) (list : List α) : Reader (List α) :=
   match repeated [] (list.flatMap names) with
@@ -133,6 +127,7 @@ def operatorOf : Tok → Option Operator
     else if key = key% "+" then some .plus
     else if key = key% "-" then some .minus
     else if key = key% "*" then some .times
+    else if key = key% "/" then some .over
     else if key = key% "^" then some .power
     else none
   | _ => none
@@ -143,7 +138,7 @@ def Operator.level : Operator → Nat
   | .and => 2
   | .equal => 4
   | .plus | .minus => 5
-  | .times => 6
+  | .times | .over => 6
   | .power => 7
 
 /-- The level of `not`. -/
@@ -366,6 +361,12 @@ def clause {α : Type} (key : Key) (element : Reader α) (names : α → List Na
 def lineEnd : Reader Unit := do
   let _ ← expect .newline
 
+/-- A colon and the end of the line, before a line one suite further in. -/
+def suiteStart : Reader Unit := do
+  let _ ← symbol key% ":"
+  lineEnd
+  let _ ← expect .indent
+
 /-- What follows `<-`, where the pattern, which starts at `start`, and the roles that hold it,
 which start at `place`, are read. `inside` says whether the statement stands in the block of a
 role. -/
@@ -465,9 +466,7 @@ def statements : Nat → (inside : Bool) → Reader (List Stmt)
 def suite : Nat → (inside : Bool) → Reader (List Stmt)
   | 0, _ => wrong .depth
   | fuel + 1, inside => do
-    let _ ← symbol key% ":"
-    lineEnd
-    let _ ← expect .indent
+    suiteStart
     statements fuel inside
 
 /-- A statement and the end of its line, or its suite. -/
@@ -579,6 +578,60 @@ def code (fuel : Nat) : Reader Code := do
     lineEnd
     return .line value
 
+/-! ## Schemes -/
+
+/-- A unit, by its name and its version. -/
+def unitName : Reader UseItem := do
+  let name ← anyName
+  let found ← next
+  let .number version := found.tok | refuse found.position .version
+  advance
+  return ⟨name, version⟩
+
+/-- A setting. -/
+def setting : Reader Setting := do
+  let name ← anyName
+  let _ ← symbol key% "="
+  let found ← next
+  match found.tok with
+  | .number value => advance; return ⟨name, .number value⟩
+  | .string bytes => advance; return ⟨name, .string bytes⟩
+  | _ => refuse found.position .settingValue
+
+/-- A unit that a deployment uses, and the end of the line. -/
+def deploymentUse (fuel : Nat) : Reader DeploymentUse := do
+  let key ← newName
+  let _ ← symbol key% "="
+  let unit ← unitName
+  let settings ←
+    if (← next).tok = .symbol key% "(" then bracketed setting fuel else pure []
+  lineEnd
+  return ⟨key, unit, settings⟩
+
+/-- Lines up to the end of a suite, which is taken. -/
+def linesUp {α : Type} (line : Reader α) : Nat → Reader (List α)
+  | 0 => wrong .depth
+  | fuel + 1 => do
+    if ← take? .dedent then return [] else return (← line) :: (← linesUp line fuel)
+
+/-- A deployment. -/
+def deployment (fuel : Nat) : Reader DeploymentItem := do
+  let carrier ← anyName
+  let settings ← bracketed setting fuel
+  if ← take? .newline then return ⟨carrier, settings, []⟩
+  else
+    suiteStart
+    return ⟨carrier, settings, ← linesUp (deploymentUse fuel) fuel⟩
+
+/-- A goal, and the end of the line. -/
+def goal (fuel : Nat) : Reader GoalItem := do
+  let _ ← expect (.name key% "goal")
+  let property ← anyName
+  let _ ← symbol key% "<="
+  let bound ← expression fuel
+  lineEnd
+  return ⟨property, bound⟩
+
 /-- A declaration. -/
 def item (fuel : Nat) : Reader Item := do
   let start := (← next).position
@@ -620,6 +673,21 @@ def item (fuel : Nat) : Reader Item := do
     let protocol ← anyName
     if (← next).tok ≠ .symbol key% ":" then wrong (.expected (.symbol key% ":"))
     return .relation ⟨start, exported, name, protocol, ← code fuel⟩
+  else if found.tok = .name key% "scheme" then
+    advance
+    let name ← newName
+    let _ ← expect (.name key% "of")
+    let protocol ← anyName
+    suiteStart
+    let _ ← expect (.name key% "relation")
+    let _ ← symbol key% "="
+    let relation ← anyName
+    lineEnd
+    let _ ← expect (.name key% "deployment")
+    let _ ← symbol key% "="
+    let deployed ← deployment fuel
+    let goals ← linesUp (goal fuel) fuel
+    return .scheme ⟨start, exported, name, protocol, relation, deployed, goals⟩
   else refuse found.position .declaration
 
 /-- The declarations up to the end of the text. -/
@@ -635,12 +703,9 @@ def uses : Nat → Reader (List UseItem)
   | fuel + 1 => do
     if (← next).tok ≠ .name key% "use" then return []
     advance
-    let name ← anyName
-    let found ← next
-    let .number version := found.tok | refuse found.position .version
-    advance
+    let unit ← unitName
     lineEnd
-    return ⟨name, version⟩ :: (← uses fuel)
+    return unit :: (← uses fuel)
 
 /-- The tree of a whole text. -/
 def file (fuel : Nat) : Reader File := do

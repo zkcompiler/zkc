@@ -305,8 +305,9 @@ theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
     obtain ⟨definitions, same, found⟩ := Option.bind_eq_some_iff.mp found
     obtain ⟨definition, at_, linked⟩ := Option.bind_eq_some_iff.mp found
     cases same
-    exact (((checked_of_elaborate accepted).1 definition (List.mem_of_getElem? at_)).linked
-      whole linked).checked
+    rw [← vocabulary_of_elaborate accepted]
+    exact (((checked_of_elaborate accepted).definitions definition
+      (List.mem_of_getElem? at_)).linked whole linked).checked
 
 /-- A text of two definitions, the second of which calls the first. -/
 abbrev twice : List Nat := characters% "module m

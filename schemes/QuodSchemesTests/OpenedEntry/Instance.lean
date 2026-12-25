@@ -43,7 +43,7 @@ def line : UnitUse := ⟨key% "line", lineUnit.record.name, [1], [sha]⟩
 def tree : UnitUse := ⟨entries.key, treeUnit.record.name, [1], [sha]⟩
 
 /-- The use of the unit of the kind. -/
-def kind : UnitUse := ⟨key% "entries.kind", kindEntry.record.name, [], []⟩
+def kind : UnitUse := ⟨key% "entry_kind", kindEntry.record.name, [], []⟩
 
 /-- The deployment with the given uses beside the line. -/
 def beside (uses : List UnitUse) : DeploymentChoices := ⟨0, .line purpose line, uses⟩
@@ -104,17 +104,17 @@ def unread : DeploymentChoices :=
 example : closable unread = true ∧ admits unread = some false := by decide +kernel
 
 /-- The deployment with the tree under a key that is no kind's. -/
-def elsewhere : DeploymentChoices := beside [{ tree with key := key% "commitments" }, kind]
+def elsewhere : DeploymentChoices := beside [{ tree with key := key% "vectors" }, kind]
 
 example : closable elsewhere = true ∧ admits elsewhere = some false := by decide +kernel
 
 /-- The deployment with a second tree, under a key of its own. -/
-def trees : DeploymentChoices := beside [tree, kind, { tree with key := key% "entries.second" }]
+def trees : DeploymentChoices := beside [tree, kind, { tree with key := key% "entries_second" }]
 
 example : closable trees = true ∧ (catalogue.assembly trees 3).isSome = true := by decide +kernel
 
 /-- The deployment with the unit of the kind used twice. -/
-def kinds : DeploymentChoices := beside [tree, kind, { kind with key := key% "entries.second" }]
+def kinds : DeploymentChoices := beside [tree, kind, { kind with key := key% "entries_second" }]
 
 example : closable kinds = true ∧ (catalogue.assembly kinds 3).isSome = false := by decide +kernel
 
