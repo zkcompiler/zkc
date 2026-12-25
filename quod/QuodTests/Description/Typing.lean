@@ -53,6 +53,35 @@ def forbidden (actor : Role) : Description :=
 #guard (forbidden { verifier with says := [Core.receive.key] }).typed = .error (.role "record")
 #guard (forbidden { verifier with says := [.sends 0] }).typed = .error (.scope "signature")
 
+-- Every operation that a record of a role or the interface of the decision lists is declared,
+-- whether or not a step performs it. Each of these is the three-move protocol with one listed
+-- operation more, and is accepted over a vocabulary that declares it.
+def drawKey : OperationKey := .declared key% "draw"
+
+def declaring (d : Description) : Description :=
+  { d with vocabulary := { d.vocabulary with
+    operations := [⟨drawKey, ⟨0, []⟩, [], .bool⟩], kinds := [Thread.codeword] } }
+
+def listing : List Description :=
+  let signature := Thread.schnorr.signature
+  let roles (change : Role → Role) := { signature with roles := signature.roles.map change }
+  [{ signature with decisionInterface := [drawKey] },
+    roles fun role => { role with own := [Core.sample.key, drawKey] },
+    roles fun role => { role with own := [Core.sample.key, query] },
+    roles fun role => { role with says := role.says ++ [.fixed send] }].map
+      fun signature => { Thread.schnorr with signature }
+
+#guard listing.all fun d => d.typed = .error (.scope "signature") && passed (declaring d).check
+
+-- The same of a protocol that the description may call and does not.
+def mayCall (s : DescriptionSignature) : Description :=
+  { sumcheck .localOnly with protocols := (sumcheck .localOnly).protocols ++ [s] }
+
+#guard passed (mayCall terminalSignature).check
+#guard (mayCall { terminalSignature with decisionInterface := [drawKey] }).typed =
+  .error (.scope "called description")
+#guard passed (declaring (mayCall { terminalSignature with decisionInterface := [drawKey] })).check
+
 -- Hearing is directional and has no meaning at an unrestricted or local parameter.
 def atBound (bound : InterfaceBound) (use : InterfaceUse) : Def :=
   { checkRound with

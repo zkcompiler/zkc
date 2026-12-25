@@ -175,9 +175,11 @@ what an operation or a call is given before it.
   that is `= given` has no body here and is taken by its head.
 - The code of a definition holds the whole vocabulary of the text, and a slot for each definition
   that it calls, in the order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The
-  names of what fills the slots stand beside the code. `Def.least` gives the same definition with the declarations
-  that it mentions alone, and so do `Description.least` and `Resolved.least`: a text and data that is written by hand
-  are compared under it where their headers differ, and `meaning_least` proves that the meaning stays.
+  names of what fills the slots stand beside the code. `Def.least` gives the same definition with those declarations
+  alone that it mentions or that one of these mentions in turn, and `Description.least` and `Resolved.least` do the
+  same: a text and data that is written by hand are compared under it where their headers differ. Two headers under
+  which the check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked
+  code in hand means the same with its least headers (`meaning_least`).
 
 A loop carries the `mut` names that its body updates, in the order in which they are declared, and collects one
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.
@@ -286,10 +288,16 @@ What a unit asks for is in its record ([`UnitRecord`](../quod/Quod/Datum/Unit.le
 first a number for each of its settings, by name and in the order of the record, and then `hash = "…"` for each
 function on bytes that the unit leaves open, the name of what computes it. A text may leave out what computes the
 functions of a use, all of it, and the deployment is closed only when it is there
-([`DeploymentChoices.close`](../quod/Quod/Codec/Deployment.lean)). The transport of a line is the use whose unit is a
-transport: a line has one, and the other carriers have none. Two uses have two keys, and the order of the lines makes
-no difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text the names of a
-unit.
+([`DeploymentChoices.close`](../quod/Quod/Codec/Deployment.lean)).
+
+What a use is in the deployment is the part of its unit. The transport of a line is the use whose unit is a transport:
+a line has one, and the other carriers have none. A commitment is used under the key of the kind of oracle message that
+it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
+`entries::queries` is the class of the queries of its hash. A commitment under a key that is no kind of the text's units
+is refused. A text may leave out the commitment to a kind, and the deployment is closed only when each kind has one.
+Closing goes by the kinds that the records of the units in the deployment declare. Two uses have two keys, so the unit
+that declares a kind stands under another one, and the order of the lines makes no difference. A unit that a deployment
+uses need not stand in a line with `use`, which gives a text the names of a unit.
 
 A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
 digests that fix the version of a unit or an instance, which are computed.

@@ -61,7 +61,8 @@ A role's `says` includes fixed announcements and `.sends i` for a parameter boun
 Only a fixed announcement can authorize a concrete send in the source. The parameter
 covers a send left open by a child. A role's local work and the decision cannot use
 an unrestricted parameter. Overstating a record is allowed and can make a protocol
-fail a more restrictive classification.
+fail a more restrictive classification. Each operation that a record or the interface
+of the decision lists is declared, whether or not a step performs it.
 
 For the sumcheck example, the last sender can supply the send of an oracle message.
 The verifier then hears the handle of that kind. The decision may query the kind.

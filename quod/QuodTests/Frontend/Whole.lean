@@ -143,7 +143,8 @@ protocol twice roles(P, public V)(g: group @all, y: field @all, x: field @P):
 pub relation Known of once: x * g == y * g and x + y == y + x
 "
 
-/-- Two schemes of one protocol, with two relations, two carriers and goals. -/
+/-- Two schemes of one protocol, with two relations, two carriers and goals. It is read at a
+vocabulary with two kinds of messages. -/
 meta def deployed : List Nat := characters% "module deployed
 
 protocol asked<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: nat @P):
@@ -183,7 +184,7 @@ pub scheme full of asked:
 #guard idle id ⟨[], [], [], []⟩ Texts.dealing = some []
 #guard idle id Description.Sumcheck.vocabulary checks = some []
 #guard idle id ⟨[], [], [], []⟩ related = some []
-#guard idle id ⟨[], [], [], []⟩ deployed = some []
+#guard idle id Schemes.vocabulary deployed = some []
 
 -- The test sees a token that makes no difference to what is read: `pub` makes none to the code.
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m
@@ -200,7 +201,7 @@ pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨2, 1⟩]
 #guard silent Description.Sumcheck.vocabulary Texts.sumcheckRounds = some []
 #guard silent Description.Sumcheck.vocabulary checks = some []
 #guard silent ⟨[], [], [], []⟩ related = some []
-#guard silent ⟨[], [], [], []⟩ deployed = some []
+#guard silent Schemes.vocabulary deployed = some []
 
 -- The test sees a replacement that makes no difference: a name in a body that nothing reads.
 #guard silent Description.Sumcheck.vocabulary (characters% "module m

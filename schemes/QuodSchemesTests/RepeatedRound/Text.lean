@@ -1,7 +1,7 @@
 module
 
 import Quod.Description.Least
-import QuodLibrary.Transport.Datum
+import QuodLibrary.Catalogue.Datum
 import QuodSchemes.RepeatedRound.Spec
 import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
@@ -84,7 +84,7 @@ implementation and no key of a use. -/
 def stated (capacity : Nat) (naturals : List Nat) (made : SchemeDefinition) :
     Option CheckedScheme :=
   match made.deployment with
-  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, []⟩ => some {
+  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, [], []⟩ => some {
       stages := made.stages
       relation := made.relation
       deployment := QuodLibrary.Transport.lineDeployment purpose format slot capacity
@@ -94,7 +94,7 @@ def stated (capacity : Nat) (naturals : List Nat) (made : SchemeDefinition) :
 
 /-- The schemes that a text gives, seen through a function. -/
 def schemes {α : Type} (read : SchemeDefinition → α) (text : List Nat) : Option (List α) :=
-  valueOf (·.schemes.map read) (elaborateWith units text [transport])
+  valueOf (·.schemes.map read) (elaborateWith units text QuodLibrary.records)
 
 /-- **The scheme of the text is the written one**, at blocks of one coin, at every count of rounds
 and every top value, with the least vocabulary at every item. -/
@@ -109,45 +109,43 @@ example : schemes (fun made => (made.protocol, made.related, made.naturals)) tex
     some [(key% "Repeated", key% "Valid", [key% "count", key% "top"])] := by
   kernel_rfl
 
-/-- What is chosen of the deployment, with the key of the transport's use and the function that
-computes the hash of the line. -/
-example : schemes (·.deployment) text = some [⟨0,
-    .line purpose ⟨key% "line", ⟨key% "transport", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩,
-    []⟩] := by
+/-- **What the text chooses of the deployment is the scheme's value**, with the key of the
+transport's use and the function that computes the hash of the line. -/
+example : schemes (·.deployment) text = some [choices] := by
   kernel_rfl
 
 /-! ## The items of the scheme -/
 
 /-- The units in use declare the vocabulary of the scheme. -/
-example : valueOf (·.vocabulary) (elaborateWith units text [transport]) = some vocabulary := by
-  kernel_rfl
+example : valueOf (·.vocabulary) (elaborateWith units text QuodLibrary.records) =
+    some vocabulary := by kernel_rfl
 
 /-- **The text gives the written protocols.** -/
-example : valueOf (·.protocols.map (·.code)) (elaborateWith units text [transport]) =
+example : valueOf (·.protocols.map (·.code)) (elaborateWith units text QuodLibrary.records) =
     some [round, QuodSchemes.RepeatedRound.repeated] := by
   kernel_rfl
 
 /-- With their least vocabularies the definitions and the relation are the written ones. -/
 example : valueOf (·.definitions.map (·.code.map (·.least)))
-      (elaborateWith units text [transport]) =
+      (elaborateWith units text QuodLibrary.records) =
     some [some passes.least, some holds.least] := by
   kernel_rfl
 
 example : valueOf (·.relations.map fun made => (made.protocol, made.definition.code.map (·.least)))
-      (elaborateWith units text [transport]) =
+      (elaborateWith units text QuodLibrary.records) =
     some [(key% "Repeated", some relation.least)] := by
   kernel_rfl
 
 /-- The protocol of one round in hand, which the repeated one calls. -/
 example : valueOf (·.protocols.map (·.linked.map (·.least)))
-      (elaborateWith units text [transport]) =
+      (elaborateWith units text QuodLibrary.records) =
     some [some roundLinked.least, some repeatedLinked.least] := by
   kernel_rfl
 
 /-- The headers that differ: a definition and a relation of the text hold its whole vocabulary, and
 the written ones hold none. -/
 example : valueOf (fun made => (made.definitions ++ made.relations.map (·.definition)).map
-      (·.code.map (·.vocabulary))) (elaborateWith units text [transport]) =
+      (·.code.map (·.vocabulary))) (elaborateWith units text QuodLibrary.records) =
     some [some vocabulary, some vocabulary, some vocabulary] := by
   kernel_rfl
 

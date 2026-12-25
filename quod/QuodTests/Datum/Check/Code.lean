@@ -265,12 +265,50 @@ example : (over [] (.parameter 0 []) [draw (.parameter 0 [])] 0 [Core.coin.key] 
     [⟨0, .data⟩]).check = .error (.type "static family") := rfl
 -- An operation with no declaration in scope; a reply bound at another type; an argument of
 -- another type.
-example : (over [] field [.op field (.declared key% "draw") ⟨[], [field]⟩ []] 0
-    [OperationKey.declared key% "draw"]).check = .error (.undeclared key% "draw") := rfl
+example : (over [] field [.op field (.declared key% "draw") ⟨[], [field]⟩ []]).check =
+    .error (.undeclared key% "draw") := rfl
 example : (over [] group [.op group Core.coin.key ⟨[], [field]⟩ []] 0 [Core.coin.key]).check =
     .error (.type "reply") := rfl
 example : (over [group] unit [say field] 0 [Core.send.key]).check =
     .error (.type "arguments") := rfl
+
+/-! ### What an interface lists
+
+Every operation that an interface lists has a declaration in scope, whether or not a body performs
+it: in the signature of a definition, of a slot and of a package. So has every kind that a package
+holds. -/
+
+/-- An operation that no vocabulary here declares but `withDraw`. -/
+def drawKey : OperationKey := .declared key% "draw"
+
+/-- The definition over the vocabulary that declares it. -/
+def withDraw (definition : Def) : Def :=
+  { definition with vocabulary :=
+    { definition.vocabulary with operations := [⟨drawKey, ⟨0, []⟩, [], field⟩] } }
+
+/-- A definition that does nothing, whose interface lists these operations, over these slots and
+packages. -/
+def idle (keys : List OperationKey) (slots : List Signature := [])
+    (packages : List PackageSignature := []) : Def :=
+  over [] unit [nothing] 0 keys 0 slots packages
+
+example : (idle [drawKey]).check = .error (.scope "signature") := rfl
+example : (withDraw (idle [drawKey])).check = .ok () := by decide +kernel
+example : (idle [] [⟨0, [], field, [drawKey]⟩]).check = .error (.scope "slot") := rfl
+example : (withDraw (idle [] [⟨0, [], field, [drawKey]⟩])).check = .ok () := by decide +kernel
+-- What a package provides, and what it leaves unbound.
+example : ([⟨0, [], .bool, [drawKey], ⟨[], []⟩, []⟩, ⟨0, [], .bool, [], [drawKey], []⟩] :
+    List PackageSignature).map (fun signature => ((idle [] [] [signature]).check,
+      (withDraw (idle [] [] [signature])).check)) =
+    List.replicate 2 (.error (.scope "package"), .ok ()) := by decide +kernel
+-- An operation of a kind has a declaration where its kind has, and a package holds a declared
+-- kind.
+def queriesWord : Def := idle [.ofKind key% "codeword" .query]
+def holdsWord : Def := idle [] [] [⟨0, [], .bool, [], ⟨[], []⟩, [key% "codeword"]⟩]
+example : (queriesWord.check, (withKind queriesWord).check) =
+    (.error (.scope "signature"), .ok ()) := by decide +kernel
+example : (holdsWord.check, (withKind holdsWord).check) =
+    (.error (.scope "package"), .ok ()) := by decide +kernel
 
 /-! ### A branch -/
 
@@ -524,8 +562,10 @@ example : (providing [(Core.sendTo.key, .mk [
 -- An operation provided twice, and one with no declaration.
 example : (providing [sampled, sampled] [Core.sample.key]).check =
     .error (.order "operations") := rfl
-example : (providing [(.declared key% "draw", .mk [] 0)]).check =
-    .error (.undeclared key% "draw") := rfl
+example : (providing [(drawKey, .mk [] 0)]).check = .error (.scope "signature") := rfl
+-- One that the package uses and that has no declaration, though no body performs it.
+example : (providing [] [drawKey]).check = .error (.scope "signature") := rfl
+example : (providing []).check = .ok () := rfl
 example : ({ providing [] with state := .bounded (.parameter 1) } : Package).check =
     .error (.scope "signature") := rfl
 example : ({ providing [] with slots := [⟨0, [.bounded (.parameter 0)], field, ⟨[], []⟩⟩] } :

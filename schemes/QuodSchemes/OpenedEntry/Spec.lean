@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Opening.Spec
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Quod.Datum.Deployment
 
 /-!
 # What the goals of the opened entry assert
@@ -40,6 +41,10 @@ reader of commitments that serves the tree at digests of one byte, of the unit o
 key of the kind, and of the unit of the kind, with the line's hash and the tree's hash as its two
 random functions. The vocabulary declares no primitive type, so no format of one is ever read: a
 Boolean claim, the chunks of a proof and the entries are written by the core.
+
+What an author chooses of the deployment is data too (`choices`): the line at the purpose, the tree
+as the commitment to the kind of the entries, and the unit that declares the kind. The tree is used
+under the key of the kind that it serves, so its hash and the class of its queries have that key.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -229,8 +234,25 @@ def sampling : Sampling library.interpretation :=
 /-- The name of the service of the line's hash. -/
 def lineService : Key := key% "line"
 
-/-- The name of the service of the tree's hash: the key of the kind. -/
+/-- The name of the service of the tree's hash: the key of the kind that the tree serves. -/
 def hashService : Key := key% "entries"
+
+/-- What computes the two hashes of the deployment, by name. -/
+def sha : Implementation := .named key% "sha2-256.mgf1"
+
+/-- The use of the line whose readers read a deployment with commitments: slots of one byte. -/
+def lineUse : UnitUse := ⟨lineService, ⟨key% "transport.commitments", 1⟩, [1], [sha]⟩
+
+/-- The use of the tree, under the key of the kind that it serves: digests of one byte. -/
+def treeUse : UnitUse :=
+  ⟨entries.key, ⟨QuodLibrary.HashTree.commitmentUnit.name, 1⟩, [1], [sha]⟩
+
+/-- The use of the unit that declares the kind, the kind of the vector that the prover sends. -/
+def kindUse : UnitUse := ⟨key% "entry_kind", kindUnit.declarations.name, [], []⟩
+
+/-- **What an author chooses of the deployment**: the line at the purpose of the scheme, with the
+tree as the commitment to the kind of the entries. -/
+def choices : DeploymentChoices := ⟨0, .line purpose lineUse, [treeUse], [kindUse]⟩
 
 /-- The names that the scheme is stated at: the three units, the line's hash on its one port,
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/

@@ -125,21 +125,35 @@ codec, the laws, the theory or the bridges.
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, and the laws of its three programs against the theory's tree |
 | `Flat`, `Clear` | a hash of the whole payload, and the payload in the clear, as commitments |
 
-The `Unit` of a folder is the unit's record with its meaning, and `Catalogue` (a module) lists the
-units that have one. A deployment is data over such a list: the uses of units, and for each use the
-digest of what its unit declares and the digest of its unit's meaning. That second digest is a
-literal in the record, and no theorem ties it to the meaning: the command `#meanings_recorded` in
-`QuodLibraryTests.Axioms` compares the two, and where a meaning changes it says the new digest. It
-is SHA-256 of the term of the meaning with every declaration of the libraries of units and of the
-schemes, and of their tests, that the meaning is stated over, each numeral, string and name in full,
-and each declaration with what it is and its universe parameters in order. What a meaning names of
-`Quod`, of `Demonstrandum`, of the toolchain and of the packages is in it by name alone. A
-declaration of any other module is refused, and so is a definition whose body the audit does not
-see, since its module keeps the body to itself and the audit does not open the module
-(`import all`). The number of the language (`Quod.Datum.languageVersion`) stands for the semantics,
-and no command compares that number with them. A change that gives the unit another meaning takes
-another version of the unit. A change that says the same in other words takes the new digest in the
-record, and moves the digests of the instances that use it.
+The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
+of the folder is that record with its meaning. `Catalogue/Datum` lists the records of the library
+and `Catalogue` (a module) the units with their meanings, and the records of the second list are the
+first list by definition.
+
+What an author chooses of a deployment is data over the records: the profile of the formats, how the
+proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
+a list of their own, each used under the key of the kind of messages that it serves, so the choices
+say which commitment serves which kind, and the class of the queries of its hash has that key. The
+units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of
+the repeated round and that of the opened entry name the choices of the scheme, and its instance is
+made from that value. Closing the choices
+at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
+there and the digest of its unit's meaning. It refuses keys out of order, two uses under one key, a
+unit in the place of another part, a kind without a commitment, a commitment to no kind, and two
+classes of queries that would be counted under one name.
+
+The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
+command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
+changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration of
+the libraries of units and of the schemes, and of their tests, that the meaning is stated over, each
+numeral, string and name in full, and each declaration with what it is and its universe parameters
+in order. What a meaning names of `Quod`, of `Demonstrandum`, of the toolchain and of the packages
+is in it by name alone. A declaration of any other module is refused, and so is a definition whose
+body the audit does not see, since its module keeps the body to itself and the audit does not open
+the module (`import all`). The number of the language (`Quod.Datum.languageVersion`) stands for the
+semantics, and no command compares that number with them. A change that gives the unit another
+meaning takes another version of the unit. A change that says the same in other words takes the new
+digest in the record, and moves the digests of the instances that use it.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside

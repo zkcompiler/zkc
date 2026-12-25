@@ -10,7 +10,9 @@ A description holds the declarations of what it mentions, as a definition does, 
 vocabulary is computed in the same way (`Quod.Datum.Least`): what its header, its signature, the
 signatures of the protocols that it calls and its steps mention, and what these declarations
 mention in turn. A description with its least vocabulary is `Description.least`, and a linked
-description with the least vocabulary at every item of the tree `ResolvedDescription.least`.
+description with the least vocabulary at every item of the tree `ResolvedDescription.least`. A
+description that types does not type without any one declaration of its least vocabulary
+(`Quod.Description.Check.Least`).
 
 The programs of a description hold its vocabulary, so those of the least one hold another. They
 are the same but for the vocabularies in their headers, at every request at which both
@@ -119,6 +121,11 @@ end
 def ResolvedDescription.least : ResolvedDescription → ResolvedDescription :=
   ResolvedDescription.mapVocabulary (·.least.vocabulary) (·.least.vocabulary)
     (·.least.vocabulary)
+
+/-- **A linked description with no declaration in any header.** Two that are the same here differ in
+the vocabularies of their headers and in nothing else. -/
+def ResolvedDescription.bare : ResolvedDescription → ResolvedDescription :=
+  ResolvedDescription.mapVocabulary (fun _ => .none) (fun _ => .none) (fun _ => .none)
 
 /-! ## The layout holds nothing of the vocabulary -/
 

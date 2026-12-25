@@ -4,6 +4,7 @@ public import QuodSchemes.RepeatedRound.Datum
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Quod.Datum.Deployment
 
 /-!
 # What the goals of the repeated round assert
@@ -30,6 +31,10 @@ deployment over a wider slot would hold larger challenges. A residue is not unif
 size does not divide 256: a value has at most one sixteenth more than its share of the bytes,
 which is the factor `17 / 16` of the error of soundness. A slot gives a challenge at every byte,
 so completeness has no error.
+
+What an author chooses of the deployment is data too (`choices`): the line at the purpose, drawn by
+the transport at slots of one byte, with the function that computes its hash by name. The catalogue
+of the library gives the assembly above at it, and an instance of the scheme is made from it.
 
 The vocabulary declares no primitive type, so no format of one is ever read: a Boolean claim,
 the chunks of a proof and the values compared are written by the core. The statement at a count
@@ -89,6 +94,14 @@ def complete : Goal Resolved where
 value of a challenge. -/
 def scheme (count top : Nat) : CheckedScheme :=
   ⟨[repeatedLinked], relationR, lineDeployment purpose 0 1 1, [count, top], [goal, complete]⟩
+
+/-- The use of the transport: slots of one byte, and the hash of the line by the name of the
+function that computes it. -/
+def lineUse : UnitUse :=
+  ⟨key% "line", record.name, [1], [.named key% "sha2-256.mgf1"]⟩
+
+/-- **What an author chooses of the deployment**: the line at the purpose of the scheme. -/
+def choices : DeploymentChoices := ⟨0, .line purpose lineUse, [], []⟩
 
 /-- The formats of the library. The vocabulary declares no primitive type, so none of these is
 ever read. -/

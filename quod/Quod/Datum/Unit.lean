@@ -15,11 +15,17 @@ What a version of a unit declares is a function of its use: the key of the use, 
 the deployment gives and the capacity of the deployment's blocks of coins. The arguments have
 names (`UnitRecord.settings`), in the order in which a deployment lists them. The names serve a
 text alone and are in no bytes.
+
+A digest in a record is a natural below `2 ^ 256` (`DigestNumber`): the number of its 32 bytes, the
+first byte highest. As bytes it is those 32, with no length (`Quod.Codec.Deployment`).
 -/
 
 namespace Quod.Datum
 
 @[expose] public section
+
+/-- A digest as a number: that of its 32 bytes, the first byte highest. -/
+abbrev DigestNumber := Fin (2 ^ 256)
 
 /-- What a unit leaves open, for a deployment to answer by the name of an implementation. -/
 inductive Opened where
@@ -51,8 +57,8 @@ structure UnitRecord where
   /-- What the unit declares at the key of a use, its arguments and the capacity of a block of
   coins; none where the unit does not take them. -/
   declares : (use : Key) → (arguments : List Nat) → (capacity : Nat) → Option UnitData
-  /-- The digest of the meaning of the unit in Lean, as a number. -/
-  meaning : Nat
+  /-- The digest of the meaning of the unit in Lean. -/
+  meaning : DigestNumber
 
 /-- The class under which a deployment counts the queries of a class of a unit: the key of the
 use, a full stop and the class, as `line.queries`. -/

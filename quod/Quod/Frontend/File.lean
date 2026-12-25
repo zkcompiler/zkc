@@ -229,14 +229,13 @@ theorem checked_of_assemble {environment : Environment} {item : SchemeItem}
           obtain ⟨⟨deployment, classes⟩, read, accepted⟩ := of_bind accepted
           obtain ⟨goals, -, accepted⟩ := of_bind accepted
           cases accepted
-          obtain ⟨ordered, transport, uses⟩ := fitting_of_readDeployment read
+          obtain ⟨ordered, uses⟩ := fitting_of_readDeployment read
           have stageOf := before.protocols protocol (List.mem_of_find?_eq_some found)
           have relationOf := before.relations relation (List.mem_of_find?_eq_some there)
           exact {
             stages := List.forall_mem_singleton.mpr (stageOf.linked stage whole)
             relation := relationOf.linked related linked
             ordered
-            transport
             uses }
 
 theorem of_mem_append {α : Type} {holds : α → Prop} {entries : List α} {last : α}
@@ -364,7 +363,8 @@ text uses:
   `linked` is that code or description with what it calls, and it passes `Resolved.checked` or
   `ResolvedDescription.checked` in the vocabulary of the text;
 - a scheme holds such a description and such code, and its deployment has the keys of its uses in
-  order and gives each unit what its record asks, but that an implementation may be missing.
+  order, has each unit in the part that its record says, and gives it what the record asks, but that
+  an implementation may be missing; a commitment has the key of a kind of the vocabulary.
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/
