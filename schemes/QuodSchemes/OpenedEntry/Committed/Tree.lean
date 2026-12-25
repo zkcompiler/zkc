@@ -8,6 +8,7 @@ public import Demonstrandum.Theory.Opening.HashOpenings
 public import Demonstrandum.Theory.Opening.HashBound
 public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Independent
+public import Demonstrandum.Theory.Opening.Uncommitted
 public import Demonstrandum.Bridge.Opening.Budget
 import Quod.Bytes.Natural.Laws
 
@@ -328,28 +329,6 @@ noncomputable def tariff (label : OracleLabel) : Nat :=
 
 theorem tariff_entries : tariff I entriesLabel = 3 := rfl
 
-/-- The rules at the labels that nothing serves are never broken: there is no commitment to break
-them at. -/
-theorem missing_bounded {τ : Type} (cost : OracleLabel → Nat) (count work : Nat)
-    (world : QueryImpl []ₒ (StateT τ ProbComp)) (start : τ)
-    (classes : List (Key × (PEmpty → Bool))) :
-    ((missing I).game cost count work world start classes).bounded fun _ => 0 := by
-  have unbroken (seen : Seen []ₒ OracleLabel fun _ => Empty)
-      (items : List (Opening.Assertion (fun _ : OracleLabel => Empty) (QueryPosition I)
-        (AnswerOf I) fun _ => Empty)) : ¬ (missing I).Broken seen items := by
-    rintro (⟨_, com, _⟩ | ⟨_, com, _⟩) <;> exact nomatch com
-  have refused (state : CommitmentPackage.Trace τ []ₒ OracleLabel fun _ => Empty)
-      (items : List (Opening.Assertion (fun _ : OracleLabel => Empty) (QueryPosition I)
-        (AnswerOf I) fun _ => Empty)) :
-      (missing I).referee cost count work world state items = pure false := by
-    unfold Opening.Rules.referee
-    split
-    · simp [show ∀ items, (missing I).check items = pure .pass from fun _ => rfl, unbroken]
-    · rfl
-  intro budget player _
-  simp only [Opening.Rules.game]
-  simp [refused]
-
 /-- The empty primitive has no answer to draw. -/
 @[instance_reducible]
 def emptyDraws (index : PEmpty.{1}) : SampleableType (([]ₒ : OracleSpec PEmpty.{1}).Range index) :=
@@ -368,7 +347,7 @@ theorem bounded (counted : Key) (count work : Nat) :
   have both := ((hash I).rules.independent (missing I) (hash I).tariff (fun _ => 0) count work
     (Hashed.classes (Asked 1) counted) []).bounded
     ((hash I).bounded (Opening.Tree.sound (Digest 1) (encoding I) shape) counted count work)
-    (missing_bounded I _ _ _ _ _ _)
+    ((missing I).game_bounded_of_isEmpty _ _ _ _ _ _)
   intro budget player held
   exact (both budget player held).trans_eq (add_zero _)
 

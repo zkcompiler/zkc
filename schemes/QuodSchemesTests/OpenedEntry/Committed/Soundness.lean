@@ -3,8 +3,8 @@ module
 import QuodSchemes.OpenedEntry.Committed.Soundness
 
 /-! The controls of the opened entry over the wrappers of commitments. The statement of its goal of
-soundness at its assembly is the scheme's, where the reads of its verifier hold
-(`QuodSchemes.OpenedEntry.Committed.Soundness.sound_of_reads`), and the admission and the coverage
+soundness at its assembly is the scheme's
+(`QuodSchemes.OpenedEntry.Committed.Soundness.sound_holds`), and the admission and the coverage
 there are its installation's; here the kernel decides them again, and the scheme's verifier at the
 registry of the assembly is the verifier in hand.
 
@@ -41,10 +41,8 @@ attribute [local irreducible] Generated.hearer Generated.decisionCode Generated.
 
 attribute [local instance] Soundness.coins
 
--- The statement at the scheme's assembly, where the reads of its verifier hold, and the kernel's
--- decision of admission and coverage.
-example (reads : Soundness.Reads) : statement request ⟨0, by decide⟩ :=
-  Soundness.sound_of_reads reads
+-- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
+example : statement request ⟨0, by decide⟩ := Soundness.sound_holds
 example : scheme.admitted vocabulary assembly.deployments = true ∧
     model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
   decide +kernel
@@ -157,10 +155,10 @@ open scoped Classical in
 /-- **The goal's error cannot leave out the loss of the tree's hash**: at the budget zero, the error
 of the deployed route is above the guess alone, so a goal whose error is the guess is not stated
 by the scheme's routes. -/
-example (reads : Soundness.Reads) :
+example :
     ¬ (deployedFrom Soundness.policy Soundness.names Soundness.wire Soundness.line
         Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
-        (Soundness.entry reads) Soundness.transfer Soundness.idealEvidence
+        Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] ≤
       4 * (4913 / 4096 * (1 / 256)) := by
   rw [Soundness.deployed_error]
