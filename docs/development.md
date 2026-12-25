@@ -53,9 +53,9 @@ The folders of `Quod`, each importing only the ones above it:
 | Folder | Content |
 |---|---|
 | `Bytes` | the bytes of a natural, the frame of canonical bytes, the digest, and the same bytes and digest as the kernel computes them, each a natural and proved equal; they know nothing of a datum |
-| `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
+| `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
-| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children |
+| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 | `Frontend` | the readings of [a text](language.md): its tokens, its tree, the types, the code and the descriptions that it declares, and the places and rules at which a text is refused |
 
@@ -69,7 +69,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, and the statement of a goal |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
@@ -124,6 +124,19 @@ codec, the laws, the theory or the bridges.
 | `Provider` | the provider of a kind of oracle message, over any commitment: the verifier's code and its law, and under `Prover` the prover's code and the law of its acceptance |
 | `Tree` | the unit of the binary hash tree: the check of a path, the tree as a commitment for the provider, and the goal of soundness of a scheme deployed at it; under `Prover` the prover's programs |
 
+The `Unit` of a folder is the unit's record with its meaning, and `Catalogue` (a module) lists the
+units that have one. A deployment is data over such a list: the uses of units, and for each use the
+digest of what its unit declares and the digest of its unit's meaning. That second digest is a
+literal in the record, and no theorem ties it to the meaning: the command `#meanings_recorded` in
+`QuodLibraryTests.Axioms` compares the two, and where a meaning changes it says the new digest. It
+is SHA-256 of the term of the meaning with every declaration of the libraries of units and of the
+schemes that the meaning is stated over, each numeral, string and name in full. What a meaning names
+of `Quod`, of `Demonstrandum` and of the packages is in it by name alone, and a declaration of any
+other module is refused. The number of the language (`Quod.Datum.languageVersion`) stands for the
+semantics, and no command compares that number with them. A change that gives the unit another
+meaning takes another version of the unit. A change that says the same in other words takes the new
+digest in the record, and moves the digests of the instances that use it.
+
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
 these modules. Arithmetic supplies a coin type and the operations of a field.
@@ -144,6 +157,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals stated |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
@@ -164,6 +178,21 @@ unforgeability with its reduction to the discrete logarithm, and `Spec` fixes th
 and the assembly. The template of unforgeability prepares the goal's game, but the reduction
 names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
+
+In `EqualRatioLine`, `Datum` holds a description with the check and the relation of `EqualRatio`,
+whose verifier draws the coin, a field element, and the vocabulary at a width, the number of bytes
+of the line's one slot. The width is a parameter of the scheme, which a deployment chooses.
+`Spec` fixes the checked scheme at every width and number of elements, its two goals, the library
+of the arithmetic unit, at a field as it is presented, and of the transport unit, the assembly, and
+the statement over the assembly's registry. `Generated` writes out the programs that projection
+gives, which are the same at every width, and the verifier and the prover that the line's reader
+gives over them. `Installation` proves, at every width and every presented field, the installation
+of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the
+number of elements, the coverage of both goals, and what the statement says. The checks that
+compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
+decides at each width. No proof of either goal is given. The tests decide the premises at slots of
+8 and of 64 bytes, and run both programs at bytes over the integers modulo `2 ^ 31 - 1` and
+`2 ^ 255 - 19`, with the proofs that are refused.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the
