@@ -15,6 +15,9 @@ character by character: each function is structural on what it reads.
   spaces further in, or at that of a suite around it. Inside a bracket the lines go on.
 - A bracket is closed by the bracket of its form. `<` and `>` are the brackets of static
   arguments and of nothing else: the language orders no values with them.
+- A string stands between two quotes on one line. It holds the characters of ASCII that are shown,
+  each for its byte, and any other byte as `\x` and two hexadecimal digits. So a sequence of bytes
+  is written in one way.
 - A character that starts no token is refused where it stands. A comment holds any character
   that is shown, in its place and on its line.
 - A line ends after its last token, and so does the text: spaces and comments after that are not
@@ -85,11 +88,12 @@ def symbolAt : List Nat → Option (Key × Nat)
   | 60 :: 45 :: _ => some (key% "<-", 2)
   | 45 :: 62 :: _ => some (key% "->", 2)
   | 58 :: 61 :: _ => some (key% ":=", 2)
+  | 60 :: 61 :: _ => some (key% "<=", 2)
   | 61 :: 61 :: _ => some (key% "==", 2)
   | 46 :: 46 :: _ => some (key% "..", 2)
-  -- One character: `( ) * + , - . : ; < = > @ [ ] ^ _`.
+  -- One character: `( ) * + , - . / : ; < = > @ [ ] ^ _`.
   | c :: _ =>
-    if [40, 41, 42, 43, 44, 45, 46, 58, 59, 60, 61, 62, 64, 91, 93, 94, 95].contains c
+    if [40, 41, 42, 43, 44, 45, 46, 47, 58, 59, 60, 61, 62, 64, 91, 93, 94, 95].contains c
     then some (⟨c + 1⟩, 1) else none
   | [] => none
 
@@ -99,6 +103,31 @@ def closingOf (key : Key) : Option Key :=
   else if key = key% "[" then some key% "]"
   else if key = key% "<" then some key% ">"
   else none
+
+/-! ## Strings -/
+
+/-- The value of a hexadecimal digit. Its letters are small. -/
+def hexDigit (c : Nat) : Option Nat :=
+  if isDigit c then some (c - 48) else if 97 ≤ c && c ≤ 102 then some (c - 87) else none
+
+/-- The rest of a string from a column on, where its first quote stands at `opening`: its bytes, and
+the number of its characters up to the quote that closes it and with that one. -/
+def restOfString (opening : Position) : List Nat → (column : Nat) →
+    Except Refusal (List UInt8 × Nat)
+  | [], _ => refuse opening .openString
+  | 34 :: _, _ => .ok ([], 1)
+  | 92 :: 120 :: high :: low :: rest, column =>
+    match hexDigit high, hexDigit low with
+    | some high, some low => do
+      let byte := high * 16 + low
+      if isPlain byte then refuse ⟨opening.line, column⟩ .stringCharacter
+      let (bytes, read) ← restOfString opening rest (column + 4)
+      return (byte.toUInt8 :: bytes, read + 4)
+    | _, _ => refuse ⟨opening.line, column⟩ .stringCharacter
+  | c :: rest, column => do
+    if !isPlain c then refuse ⟨opening.line, column⟩ .stringCharacter
+    let (bytes, read) ← restOfString opening rest (column + 1)
+    return (c.toUInt8 :: bytes, read + 1)
 
 /-! ## A line -/
 
@@ -122,18 +151,25 @@ def bracketsAfter (key : Key) (position : Position) (brackets : Brackets) :
       | [] => refuse position .closing
     else .ok brackets
 
-/-- The tokens of what is left of a line, and the brackets that are open after it. `skip`
-characters belong to the token read last. -/
-def tokensOfLine : List Nat → (skip line column : Nat) → Brackets →
-    Except Refusal (List Token × Brackets)
-  | [], _, _, _, brackets => .ok ([], brackets)
-  | _ :: rest, skip + 1, line, column, brackets =>
-    tokensOfLine rest skip line (column + 1) brackets
-  | c :: rest, 0, line, column, brackets =>
+/-- What a line gives: its tokens, the column after the last of them, and the brackets that are
+open after the line. -/
+structure LineTokens where
+  tokens : List Token
+  after : Nat
+  brackets : Brackets
+
+/-- The tokens of what is left of a line. `skip` characters belong to the token read last, which
+ends before the column `after`. -/
+def tokensOfLine : List Nat → (skip line column after : Nat) → Brackets →
+    Except Refusal LineTokens
+  | [], _, _, _, after, brackets => .ok ⟨[], after, brackets⟩
+  | _ :: rest, skip + 1, line, column, after, brackets =>
+    tokensOfLine rest skip line (column + 1) after brackets
+  | c :: rest, 0, line, column, after, brackets =>
     let read (tok : Tok) (more : Nat) (brackets : Brackets) := do
-      let (tokens, last) ← tokensOfLine rest more line (column + 1) brackets
-      return (⟨⟨line, column⟩, tok⟩ :: tokens, last)
-    if c = 32 then tokensOfLine rest 0 line (column + 1) brackets
+      let found ← tokensOfLine rest more line (column + 1) (column + 1 + more) brackets
+      return { found with tokens := ⟨⟨line, column⟩, tok⟩ :: found.tokens }
+    if c = 32 then tokensOfLine rest 0 line (column + 1) after brackets
     else if isLetter c then
       let (code, more, path) := restOfName rest (c + 1) 0 false
       read (nameToken ⟨code⟩ path) more brackets
@@ -141,11 +177,14 @@ def tokensOfLine : List Nat → (skip line column : Nat) → Brackets →
       let (value, more) := restOfNumber rest (c - 48) 0
       if c = 48 && more ≠ 0 then refuse ⟨line, column⟩ .leadingZero
       else read (.number value) more brackets
+    else if c = 34 then do
+      let (bytes, more) ← restOfString ⟨line, column⟩ rest (column + 1)
+      read (.string bytes) more brackets
     else match c, rest with
       | 47, 47 :: comment =>
         match hiddenIn comment (column + 2) with
         | some place => refuse ⟨line, place⟩ .hiddenCharacter
-        | none => .ok ([], brackets)
+        | none => .ok ⟨[], after, brackets⟩
       | _, _ => match symbolAt (c :: rest) with
         | none => refuse ⟨line, column⟩ .character
         | some (key, length) => do
@@ -161,14 +200,6 @@ def lines : List Nat → List (List Nat)
   | c :: rest => match lines rest with
     | line :: others => (c :: line) :: others
     | [] => [[c]]
-
-/-- The column after the last token of a line, where `last` is the column after the last one
-before `column`. No token holds two strokes, so the first two start the comment. -/
-def endOfLine : List Nat → (column last : Nat) → Nat
-  | 47 :: 47 :: _, _, last => last
-  | c :: rest, column, last =>
-    endOfLine rest (column + 1) (if c = 32 then last else column + 1)
-  | [], _, last => last
 
 /-- The number of spaces at the start of a line. -/
 def spacesBefore : List Nat → Nat
@@ -198,15 +229,16 @@ def tokensOfLines : List (List Nat) → (line depth : Nat) → Brackets → (bef
     | some (_, position) => refuse position .opening
     | none => .ok (dedents before depth ++ [⟨before, .finish⟩])
   | text :: rest, line, depth, brackets, before => do
-    let (tokens, last) ← tokensOfLine text 0 line 1 brackets
-    if tokens.isEmpty then tokensOfLines rest (line + 1) depth last before
+    let found ← tokensOfLine text 0 line 1 1 brackets
+    if found.tokens.isEmpty then tokensOfLines rest (line + 1) depth found.brackets before
     else
       let spaces := spacesBefore text
       let (inside, suites) ←
         if brackets.isEmpty then layoutTokens ⟨line, spaces + 1⟩ spaces depth else .ok (depth, [])
-      let after : Position := ⟨line, endOfLine text 1 1⟩
-      let ending := if last.isEmpty then [⟨after, .newline⟩] else []
-      return suites ++ tokens ++ ending ++ (← tokensOfLines rest (line + 1) inside last after)
+      let after : Position := ⟨line, found.after⟩
+      let ending := if found.brackets.isEmpty then [⟨after, .newline⟩] else []
+      return suites ++ found.tokens ++ ending ++
+        (← tokensOfLines rest (line + 1) inside found.brackets after)
 
 /-- **The tokens of a text**, or the place at which it has none. -/
 def tokensOf (text : List Nat) : Except Refusal (List Token) :=

@@ -100,12 +100,23 @@ relation Line of Exchange: x == y
 pub relation Suite of Exchange:
     z = x
     return z == y
+
+scheme Plain of Exchange:
+    relation = Line
+    deployment = transcript(format = 0)
+pub scheme Full of Exchange:
+    relation = Suite
+    deployment = line(purpose = \"a\\x0a\", format = 1):
+        line = transport 1 (slot = 16, hash = \"sha2-256.mgf1\")
+        entries = entries 1
+    goal soundness <= (line::queries + n) * 17 / 16 / 2 ^ (n + 1)
+    goal completeness <= 0
 "
 
-/-- The text is accepted, with its two units and its eleven declarations, so what follows is said of
-a tree. -/
+/-- The text is accepted, with its two units and its thirteen declarations, so what follows is said
+of a tree. -/
 example : valueOf (fun tree => (tree.uses.length, tree.items.length)) (parse everyForm) =
-    some (2, 11) := by kernel_rfl
+    some (2, 13) := by kernel_rfl
 
 /-- The tree of a text with every form holds every token of it. -/
 example (tree : File) (accepted : parse everyForm = .ok tree) :
@@ -200,6 +211,11 @@ example :
 
 example : groupsAs (characters% "2 ^ 2 ^ n") (characters% "(2 ^ (2 ^ n))") = true := by kernel_rfl
 
+example :
+    groupsAs (characters% "a + b * c / d / 2 ^ e * f")
+      (characters% "(a + ((((b * c) / d) / (2 ^ e)) * f))") = true := by
+  kernel_rfl
+
 example : groupsAs (characters% "a == (not b)") (characters% "(a == (not b))") = true := by
   kernel_rfl
 
@@ -245,9 +261,6 @@ def refusedInBlock (rule : Rule) (marked : List Nat) : Bool :=
 example : refused .declaration (characters% "¶x = 1") := by kernel_rfl
 
 example : refused .declaration (characters% "pub ¶x = 1") := by kernel_rfl
-
--- A text states no scheme.
-example : refused .declaration (characters% "¶scheme S:\n    claim = R") := by kernel_rfl
 
 -- A declaration stands in no suite.
 example : refused .declaration (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
@@ -325,6 +338,106 @@ example : refused .newName
 
 -- `asks` names an operation.
 example : refused .name (characters% "def f() -> bool asks (¶) = given") := by kernel_rfl
+
+/-! ### Schemes -/
+
+/-- The tree of a scheme with its places. -/
+example :
+    valueOf (·.items) (parse (characters% "module m
+pub scheme S of P:
+    relation = R
+    deployment = line(format = 1):
+        a = b 2 (c = \"d\")
+    goal e <= f::g
+")) =
+      some [.scheme {
+        position := ⟨2, 1⟩
+        exported := true
+        name := ⟨⟨2, 12⟩, key% "S", false⟩
+        protocol := ⟨⟨2, 17⟩, key% "P", false⟩
+        relation := ⟨⟨3, 16⟩, key% "R", false⟩
+        deployment := {
+          carrier := ⟨⟨4, 18⟩, key% "line", false⟩
+          settings := [⟨⟨⟨4, 23⟩, key% "format", false⟩, .number 1⟩]
+          uses := [{
+            key := ⟨⟨5, 9⟩, key% "a", false⟩
+            unit := ⟨⟨⟨5, 13⟩, key% "b", false⟩, 2⟩
+            settings := [⟨⟨⟨5, 18⟩, key% "c", false⟩, .string [100]⟩] }] }
+        goals := [⟨⟨⟨6, 10⟩, key% "e", false⟩, .use ⟨⟨6, 15⟩, key% "f.g", true⟩ [] none⟩] }] := by
+  kernel_rfl
+
+example : refused .newName (characters% "scheme ¶a::b of P:") := by kernel_rfl
+
+example : refused (.expected (.name key% "of")) (characters% "scheme S¶:\n    relation = R") := by
+  kernel_rfl
+
+example : refused (.expected (.symbol key% ":")) (characters% "scheme S of P¶\n") := by kernel_rfl
+
+/-- The same for lines in the suite of a scheme. The first of them is indented. -/
+def refusedInScheme (rule : Rule) (marked : List Nat) : Bool :=
+  refused rule ((characters% "scheme S of P:\n    ") ++ marked)
+
+-- A scheme names its relation, then its deployment, then its goals, the first two once.
+example : refusedInScheme (.expected (.name key% "relation"))
+    (characters% "¶deployment = line(format = 0)") := by kernel_rfl
+
+example : refusedInScheme (.expected (.name key% "deployment"))
+    (characters% "relation = R\n    ¶relation = R") := by kernel_rfl
+
+example : refusedInScheme (.expected (.name key% "goal"))
+    (characters% "relation = R\n    deployment = line(format = 0)\n    ¶deployment = 0") := by
+  kernel_rfl
+
+/-- The same for what stands after `deployment =`. -/
+def refusedInDeployment (rule : Rule) (marked : List Nat) : Bool :=
+  refusedInScheme rule ((characters% "relation = R\n    deployment = ") ++ marked)
+
+-- A carrier has settings, and a setting is a number or a string.
+example : refusedInDeployment .name (characters% "¶0") := by kernel_rfl
+
+example : refusedInDeployment (.expected (.symbol key% "(")) (characters% "line¶\n") := by
+  kernel_rfl
+
+example : refusedInDeployment .name (characters% "line(¶)") := by kernel_rfl
+
+example : refusedInDeployment (.expected (.symbol key% "=")) (characters% "line(format¶)") := by
+  kernel_rfl
+
+example : refusedInDeployment .settingValue (characters% "line(format = ¶n)") := by kernel_rfl
+
+example : refusedInDeployment .settingValue (characters% "line(format = ¶(1))") := by kernel_rfl
+
+example : refusedInDeployment (.expected (.symbol key% ":"))
+    (characters% "line(format = 0) ¶+ 1") := by kernel_rfl
+
+-- A use has a key of its own that is no path, a unit with its version, and one line.
+example : refusedInDeployment .newName
+    (characters% "line(format = 0):\n        ¶a::b = u 1") := by kernel_rfl
+
+example : refusedInDeployment (.expected (.symbol key% "="))
+    (characters% "line(format = 0):\n        a¶(b = 1)") := by kernel_rfl
+
+example : refusedInDeployment .version
+    (characters% "line(format = 0):\n        a = u¶\n") := by kernel_rfl
+
+example : refusedInDeployment .version
+    (characters% "line(format = 0):\n        a = u ¶(b = 1)") := by kernel_rfl
+
+example : refusedInDeployment .name
+    (characters% "line(format = 0):\n        a = u 1 (¶)") := by kernel_rfl
+
+example : refusedInDeployment (.expected .newline)
+    (characters% "line(format = 0):\n        a = u 1 ¶b = u 1") := by kernel_rfl
+
+-- A goal says its property and its bound.
+example : refusedInDeployment (.expected (.symbol key% "<="))
+    (characters% "line(format = 0)\n    goal soundness ¶= 1") := by kernel_rfl
+
+example : refusedInDeployment .name (characters% "line(format = 0)\n    goal ¶<= 1") := by
+  kernel_rfl
+
+example : refusedInDeployment .expression
+    (characters% "line(format = 0)\n    goal soundness <= ¶\"a\"") := by kernel_rfl
 
 /-! ### Expressions -/
 
