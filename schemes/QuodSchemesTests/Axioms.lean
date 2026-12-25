@@ -14,6 +14,8 @@ import QuodSchemes.EqualRatioLine.Datum
 import QuodSchemes.EqualRatioLine.Spec
 import QuodSchemes.EqualRatioLine.Generated
 import QuodSchemes.EqualRatioLine.Installation
+import QuodSchemes.EqualRatioLine.Code
+import QuodSchemes.EqualRatioLine.Hearing
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum

@@ -27,7 +27,8 @@ is true (`admitted_iff`), and where it is false no request states a goal of it (
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's, and the scheme is deployed over the line there (`lineDeployed`): the record of data that
-a proof of either goal starts from.
+a proof of either goal starts from. The value of each goal's error at a budget is `errorAt_sound`
+and `errorAt_complete`.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -287,6 +288,19 @@ theorem refused (misses : reduces width presented.ranked.size = false) (candidat
   rw [Assembly.statement_iff (distinct decided F presented), admitted_iff decided F presented,
     misses]
   simp
+
+/-! ## The errors -/
+
+/-- **The error of soundness** at a budget: one more than the queries of the hash, times the ratio
+of a slot, over the number of elements. -/
+theorem errorAt_sound (width : Nat) {size : Nat} (positive : 0 < size) (budget : Budget) :
+    errorAt [] budget [] (goal width size).error =
+      some (((budget queries : ENNReal) + 1) * (slotRatio width * (1 / (size : ENNReal)))) := by
+  simp [goal, errorAt, ratioTerms, NatExpr.eval?, positive.ne', slotRatio]
+
+/-- The error of completeness is zero at every budget. -/
+theorem errorAt_complete (budget : Budget) : errorAt [] budget [] complete.error = some 0 := by
+  simp [complete, errorAt, ratioTerms, NatExpr.eval?]
 
 end
 
