@@ -61,6 +61,7 @@ import QuodLibrary.Transport.Opening.Generated
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads
+import QuodLibrary.Transport.Opening.Sides
 import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Opening.Spec
 import QuodLibrary.Transport.Opening.Unsampled
@@ -105,14 +106,13 @@ info: [QuodLibrary.Transport.accepts_of_inHand]
 #rests_on_holes QuodLibrary
 
 /-! What the holes of the units state, each as a digest of its statement and a digest of the
-statement with every declaration of the libraries that it is stated over. -/
+statement with every declaration of this package that it is stated over. -/
 
 /--
 info: QuodLibrary.Transport.accepts_of_inHand:
   0xbe97c281ebb76d109fbd11446e4abb69176344b334d4e541122515156568384c,
   stated over 2059 declarations:
-  0xd6c9078f3dccd8ac873e78d7c2a8197a2a65ebad34d0f3deaabeb1aefc9a119c,
-  no body seen of []
+  0xd6c9078f3dccd8ac873e78d7c2a8197a2a65ebad34d0f3deaabeb1aefc9a119c
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Transport.accepts_of_inHand

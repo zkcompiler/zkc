@@ -42,6 +42,7 @@ NatExpr.mul left right
 NatExpr.parameter position
 NatExpr.pow base exponent
 NatExpr.sub left right
+Node part naturals families interfaces slots packages
 OperationDecl key statics parameters reply
 OperationKey.declared key
 OperationKey.ofKind kind operation

@@ -40,7 +40,7 @@ FILES = ("forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree
 
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
 # digest, and the meaning of code.
-ANSWERS = ("Quod.Codec.Resolved", "Quod.Bytes.Digest", "Demonstrandum.Semantics.Spec.Eval")
+ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
 # What a use of a unit is, and what the units of the cases declare and compute, alone. The last is
 # the tests' own unit.
 UNITS = (

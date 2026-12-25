@@ -1,5 +1,6 @@
 module
 
+public meta import Quod.Codec.Digest
 public meta import QuodSchemes.EqualRatio.Generated
 public meta import QuodSchemes.OpenedEntry.Generated
 public meta import QuodSchemes.RepeatedRound.Installation
@@ -14,11 +15,11 @@ the tests in `erat/` compare the native reader with. A file is written for each 
 the folder that is given:
 
 * `forms.txt`: the forms of the language with the names of their parts;
-* `tree.txt`: programs, each with its name, its stored bytes and the words of its tree, in full
-  for a small program and by their SHA-256 for a program of a scheme;
+* `tree.txt`: programs, each with its name, its stored bytes, its digest and the words of its
+  tree, in full for a small program and by their SHA-256 for a program of a scheme;
 * `read.txt`: damaged copies of the bytes of each program, each with what was done at which
-  place and the answer of the reader: the first eight bytes of the SHA-256 of the words of the
-  tree that was read, or why the bytes were refused.
+  place and the answer of the reader: of the tree that was read, the first eight bytes of the
+  SHA-256 of its words and the first eight of its digest, or why the bytes were refused.
 
 A copy that is read is also written, and no file is written unless each gives its own bytes
 again.
@@ -43,7 +44,7 @@ def schemePrograms : List (String × Resolved) := [
 
 def stored (code : Resolved) : List UInt8 := Bytes.encode Resolved.write code
 
-def digestOf (text : String) : ByteArray := Sha256.hash text.toUTF8
+def sha256 (text : String) : ByteArray := Sha256.hash text.toUTF8
 
 /-! ## Damaged copies -/
 
@@ -81,7 +82,9 @@ def refusal : Bytes.ReadError → String
 def answer (bytes : List UInt8) : Except String String :=
   match Bytes.decode Resolved.read bytes with
   | .ok code =>
-    if stored code == bytes then .ok ("read " ++ Bytes.hex ((digestOf (words code)).extract 0 8))
+    if stored code == bytes then
+      let digest := (code.digest.write.take 8).toByteArray
+      .ok s!"read {Bytes.hex ((sha256 (words code)).extract 0 8)} {Bytes.hex digest}"
     else .error "bytes that were read are written as other bytes"
   | .error error => .ok (refusal error)
 
@@ -104,8 +107,8 @@ def damaged (step : Nat) (name : String) (code : Resolved) :
 /-- A program with the words of its tree, in full where `inFull` says so. -/
 def tree (inFull : Bool) (name : String) (code : Resolved) : List String :=
   let text := words code
-  [s!"program {name}", s!"bytes {Bytes.hex ⟨(stored code).toArray⟩}",
-    if inFull then s!"words {text}" else s!"digest {Bytes.hex (digestOf text)}"]
+  [s!"program {name}", s!"bytes {Bytes.hex ⟨(stored code).toArray⟩}", s!"digest {code.digest.hex}",
+    if inFull then s!"words {text}" else s!"sha256 {Bytes.hex (sha256 text)}"]
 
 /-- The value of each task, in order, or the first error. -/
 def gather {α : Type} (tasks : List (Task (Except String α))) : IO (List α) :=

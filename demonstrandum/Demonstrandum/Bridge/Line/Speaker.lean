@@ -2,10 +2,10 @@ module
 
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Program.Speaking
+public import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
-import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.StateRestoration.Replay
 import Quod.Bytes.Natural.Laws
 
@@ -159,14 +159,6 @@ section Speaker
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-- The coins at the end of a path, after the last value heard: the index of the next coin of the
-open block. -/
-def Path.coinsSince {Message CoinType : Type} {Coin : CoinType → Type}
-    (path : Path Message CoinType Coin) : Nat :=
-  path.foldl (fun count step => match step with
-    | .heard _ => 0
-    | .coin _ _ => count + 1) 0
-
 /-- The chunks of the values heard along a path. -/
 def chunksOf (profile : Nat) (path : ValuePath I) : List (List UInt8) :=
   (Path.messages path).map (writeUniversal I.formats profile)
@@ -237,18 +229,6 @@ theorem map_perform_ne_pure {α : Type} (operation : Operation I)
   rw [map_eq_bind_pure_comp] at returns
   obtain ⟨_, asked, _⟩ := (OracleComp.bind_eq_pure_iff _ _ _).mp returns
   exact OracleComp.liftM_ne_pure _ _ asked
-
-/-- The coins at the end of a path after a value heard: none. -/
-theorem Path.coinsSince_heard {Message CoinType : Type} {Coin : CoinType → Type}
-    (path : Path Message CoinType Coin) (message : Message) :
-    Path.coinsSince (path ++ [.heard message]) = 0 := by
-  simp only [Path.coinsSince, List.foldl_append, List.foldl_cons, List.foldl_nil]
-
-/-- The coins at the end of a path after a coin: one more. -/
-theorem Path.coinsSince_coin {Message CoinType : Type} {Coin : CoinType → Type}
-    (path : Path Message CoinType Coin) (type : CoinType) (value : Coin type) :
-    Path.coinsSince (path ++ [.coin type value]) = Path.coinsSince path + 1 := by
-  simp only [Path.coinsSince, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
 /-- The chunks of a path after a value heard: the chunks before and the value's. -/
 theorem chunksOf_heard (profile : Nat) (path : ValuePath I) (value : Val I.carrier) :

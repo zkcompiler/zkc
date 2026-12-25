@@ -51,9 +51,15 @@ elab "#rests_on_holes " roots:ident+ : command => do
 
 /-! ## Digests of what a declaration says -/
 
-/-- The libraries whose declarations a statement is stated over. A declaration of another
-package is read by its name alone. -/
-private meta def libraries : Array Name := #[`Quod, `Demonstrandum, `QuodLibrary, `QuodSchemes]
+/-- The libraries of the toolchain and of the packages, which the toolchain file and the manifest fix.
+What a term names of them is in a digest by name alone. -/
+private meta def packages : Array Name :=
+  #[`Init, `Std, `Batteries, `Mathlib, `Cslib, `PolyFun, `ToMathlib, `VCVio]
+
+/-- The libraries of this package, whose declarations a statement is stated over. -/
+private meta def libraries : Array Name :=
+  #[`Quod, `Demonstrandum, `QuodLibrary, `QuodSchemes,
+    `QuodTests, `DemonstrandumTests, `QuodLibraryTests, `QuodSchemesTests]
 
 /-- What a declaration says, as the environment of the command holds it. A theorem of another
 module, and a definition whose body that module does not publish, are in it as an axiom is, with
@@ -70,15 +76,19 @@ private meta def says (info : ConstantInfo) : MetaM Says := do
     return if ← Meta.isProp info.type then .proof info.type else .unseen info.type
 
 /-- What is under some declarations: those of them that are of the given libraries or of the module
-of the command, and those that they name there in turn, in the order of their names; and the
-declarations that these name in any other module, each with its module. -/
-private meta def under (libraries : Array Name) (named : Array Name) :
-    MetaM (Array Declared × Array (Name × Name)) := do
+of the command, and those that they name there in turn, in the order of their names. What they name
+of the libraries in `named` is left out. The rest is refused, since a change of it would show in no
+digest:
+
+- a declaration of any other library;
+- a declaration that is no proof and whose body the module of the command does not see, so that what
+  it says is not known here, nor what the body names. -/
+private meta def under (what : MessageData) (libraries named : Array Name) (names : Array Name) :
+    MetaM (Array Declared) := do
   let environment ← getEnv
   let mut seen : Std.HashSet Name := {}
-  let mut pending := named.toList
+  let mut pending := names.toList
   let mut over : Array Declared := #[]
-  let mut beyond : Array (Name × Name) := #[]
   repeat
     match pending with
     | [] => break
@@ -88,19 +98,19 @@ private meta def under (libraries : Array Name) (named : Array Name) :
       seen := seen.insert name
       if let some index := environment.getModuleIdxFor? name then
         let module := environment.header.moduleNames[index.toNat]!
+        if named.any (·.isPrefixOf module) then continue
         unless libraries.any (·.isPrefixOf module) do
-          beyond := beyond.push (name, module)
-          continue
+          throwError "{what}: {name} is of {module}, which the digest does not cover"
       let info ← getConstInfo name
       let declaration : Declared := ⟨name, info.levelParams, ← says info⟩
       over := over.push declaration
       pending := declaration.names ++ pending
-  return (over.qsort fun one other => Name.lt one.name other.name, beyond)
-
-/-- The declarations whose body the module of the command does not see. -/
-private meta def unseen (over : Array Declared) : Array Name :=
-  over.filterMap fun declaration =>
+  let unseen := over.filterMap fun declaration =>
     if declaration.says matches .unseen _ then some declaration.name else none
+  unless unseen.isEmpty do
+    throwError "{what}: no body is seen here of {unseen.qsort Name.lt}. \
+      A module sees the bodies of another that it opens with `import all`."
+  return over.qsort fun one other => Name.lt one.name other.name
 
 /-- What `#hole_statements` reports of a declaration. -/
 private meta structure Statement where
@@ -112,7 +122,7 @@ private meta structure Statement where
   whole : Digest
 
 private meta def statement (info : ConstantInfo) : MetaM Statement := do
-  let (over, _) ← under libraries info.type.getUsedConstants
+  let over ← under m!"{privateToUserName info.name}" libraries packages info.type.getUsedConstants
   let digest (over : List Declared) : MetaM Digest :=
     match digestOver info.levelParams info.type over with
     | .ok digest => return digest
@@ -120,13 +130,13 @@ private meta def statement (info : ConstantInfo) : MetaM Statement := do
   return ⟨← digest [], over, ← digest over.toList⟩
 
 /-- Reports, for each of the given holes, a digest of its statement and a digest of the statement
-together with every declaration of the libraries that it is stated over
+together with every declaration of this package that it is stated over
 (`DemonstrandumTests.Support.TermDigest`). The first changes where the hole is restated. The second
 changes also where a declaration that the statement names, or one below it, changes: the hole then
-says something else in the same words. A definition whose body its module does not publish is in the
-second digest without the body, and is named in the report, since a change of that body is not seen.
-A name that rests on no hole is refused, so a hole that is filled leaves the command. The digests
-are of terms, and say nothing of how a statement reads. -/
+says something else in the same words. A statement over a definition whose body is not seen here is
+refused. The module of the command opens the module of the definition (`import all`), and is then
+built again where the body changes. A name that rests on no hole is refused, so a hole that is filled
+leaves the command. The digests are of terms, and say nothing of how a statement reads. -/
 elab "#hole_statements " holes:ident+ : command => do
   let mut lines : Array (Name × MessageData) := #[]
   for hole in holes do
@@ -135,7 +145,7 @@ elab "#hole_statements " holes:ident+ : command => do
     unless (← collectAxioms name).contains ``sorryAx do throwError "{name} rests on no hole"
     let stated ← liftTermElabM <| statement info
     lines := lines.push (name, m!"{name}: 0x{stated.alone.hex}, stated over {stated.over.size} \
-      declarations: 0x{stated.whole.hex}, no body seen of {unseen stated.over}")
+      declarations: 0x{stated.whole.hex}")
   let ordered := lines.qsort (fun one other => Name.lt one.1 other.1)
   logInfo (MessageData.joinSep (ordered.map (·.2)).toList "\n")
 
@@ -178,9 +188,8 @@ private meta def unitLibraries : Array Name :=
 
 /-- The libraries of which a meaning may name a declaration that its digest covers by name alone:
 the language and the semantics, which the number of the language names
-(`Quod.Datum.languageVersion`), and the packages, which the manifest and the toolchain fix. -/
-private meta def namedLibraries : Array Name :=
-  #[`Quod, `Demonstrandum, `Init, `Mathlib, `VCVio]
+(`Quod.Datum.languageVersion`), and the packages. -/
+private meta def namedLibraries : Array Name := #[`Quod, `Demonstrandum] ++ packages
 
 /-- The 64 digits of a number of 32 bytes. -/
 private meta def digits (number : Nat) : String :=
@@ -215,12 +224,7 @@ elab "#meanings_recorded " catalogue:ident : command => do
       if let some name := meaning.getUsedConstants.find?
           (environment.getModuleIdxFor? · |>.isNone) then
         throwError "{unit}: {name} is of this module, and a meaning is read from another"
-      let (over, beyond) ← under unitLibraries meaning.getUsedConstants
-      if let some name := (unseen over)[0]? then
-        throwError "{unit}: the body of {name} is not seen"
-      for (name, module) in beyond do
-        unless namedLibraries.any (·.isPrefixOf module) do
-          throwError "{unit}: {name} is of {module}, which the digest does not cover"
+      let over ← under m!"{unit}" unitLibraries namedLibraries meaning.getUsedConstants
       match digestOver [] meaning over.toList with
       | .error reason => throwError "{unit}: {reason}"
       | .ok computed =>
