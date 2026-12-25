@@ -9,9 +9,11 @@ public import Demonstrandum.Theory.Oracle.Salt
 
 The relation has a witness that matters: a true claim is in it with a vector exactly where every
 entry of the vector is zero (`QuodSchemes.OpenedEntry.Relation.relates_iff`). The
-statement of straight-line knowledge here is at the ideal game of the scheme's commitment, where the
-payload behind the root is what the rules of the tree extract from the queries of its hash
-(`QuodSchemes.OpenedEntry.Tree.extract`): the extractor reads the vector that the payload
+statement of straight-line knowledge here is at the ideal game of the scheme's commitment. The player
+of that game says each payload beside its commitment, and no hash is asked, so the bound does not
+depend on what a commitment is. That the payload behind a root is what the rules of the tree
+extract from the queries of its hash (`QuodSchemes.OpenedEntry.Tree.extract`) is said by the
+transfer of soundness and not by this statement. The extractor reads the vector that the payload
 holds, its answer at each position (`vectorOf`), from the commitment heard first on the path
 (`reading`), and the game is the state-restoration game of the interaction at that extractor
 (`knowledgeGame`), won where the decision accepts and the vector read is not in the relation with
@@ -33,8 +35,9 @@ the value that a player attains, not a union over the coins of the block: the re
 whole rest of the block from each coin (`block_le`).
 
 So no player that asks a number of cells wins the game of knowledge with more than that number
-and one, times the ratio of the drawing and the error of a block (`knows_bounded`), and at the
-scheme's library, the payloads of its commitment and the line's slots (`knows_at_table`). The bound
+and one, times the ratio of the drawing and the error of a block, at commitments of any type
+(`knows_bounded`), and so at the scheme's library, the commitments of its tree and the line's slots
+(`knows_at_table`). The bound
 of soundness that knowledge gives is then weaker than the record of soundness's own, one in the
 size a block, since a false claim has no witness while a true claim may have a vector off the
 relation.
@@ -379,9 +382,9 @@ open scoped Classical
 
 attribute [local instance] coins
 
-/-- **The bound of knowledge at the scheme's table**: at the scheme's library, the payloads of its
-commitment, which the rules of the tree extract from the queries of its hash, and the drawing of the
-line's slots, three coins a block at the ratio of three slots of one byte. -/
+/-- **The bound of knowledge at the scheme's table**: at the scheme's library, the commitments and
+the payloads of its tree, both said by the player, and the drawing of the line's slots, three coins
+a block at the ratio of three slots of one byte. -/
 theorem knows_at_table :
     (knowledgeGame (Tree.rules L).read (ComOf L grounds) 0
       (slotDrawing L 1 3)).bounded fun budget =>

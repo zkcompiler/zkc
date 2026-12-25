@@ -24,7 +24,8 @@ positions at the library are their laws there.
 
 The goal's error cannot leave out the loss of the tree's hash: at the budget zero, the error of the
 deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
-scheme's routes.
+scheme's routes. It is not the least that they state: at no line and five queries of the tree's hash
+the error of the route is below one and the goal's is above one (`slack`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Soundness
@@ -184,6 +185,26 @@ example :
   refine ENNReal.lt_add_right ?_ ?_
   · finiteness
   · simp
+
+open scoped Classical in
+/-- **The goal's error is above one where the route's is below it**: at no line and five queries of
+the tree's hash. The goal counts six queries of that hash more than are asked, and the route
+three. -/
+theorem slack (budget : Budget) (noLine : budget lineCharge = 0) (five : budget hashCharge = 5) :
+    (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
+        Soundness.entry Soundness.transfer Soundness.idealEvidence
+        (Route.ofBounded Soundness.commitment_bounded)).error budget [] < 1 ∧
+      ∃ value, errorAt [] budget [] goal.error = some value ∧ 1 < value := by
+  refine ⟨?_, _, Soundness.errorAt_goal budget, ?_⟩
+  · rw [Soundness.deployed_error, noLine, five, show ((size : Nat) : ENNReal) = 256 from rfl]
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+  · rw [show Soundness.errorValue budget =
+      Soundness.errorOf (budget lineCharge) (budget hashCharge) from rfl, noLine, five]
+    exact Soundness.errorOf_edges.2.2.2.2.2.2.trans_le
+      (Soundness.errorOf_mono le_rfl (by omega))
 
 -- The goal bounds something at no query of the tree's hash and nine lines, and at ten lines its
 -- bound is above one.

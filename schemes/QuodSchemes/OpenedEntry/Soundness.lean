@@ -35,8 +35,9 @@ the scheme's assembly (`sound_holds`).
 
 **Where the bound says something** (`error_range`). The goal's error is below one exactly at a
 budget of no query of the tree's hash and at most nine lines, of one query and at most five
-lines, or of two queries and at most two lines; at every other budget it is above one. The
-scheme's digest is one byte, and the loss of the tree's hash is counted against it. The range is
+lines, or of two queries and at most two lines; at every other budget it is above one. The loss
+of the tree's hash is counted against a digest of one byte, and at three queries more than the route
+counts: the error of the route is below one at budgets at which the goal's is above it. The range is
 that of the stated bound and not of what a player attains.
 -/
 
@@ -268,8 +269,8 @@ theorem errorOf_edges :
 a budget of no query of the tree's hash and at most nine lines, of one query and at most five
 lines, or of two queries and at most two lines. At every other budget it is above one, so at
 three queries of the tree's hash the goal bounds nothing: the loss of the tree's hash is counted
-against a digest of one byte. The range is that of the stated bound and not of what a player
-attains. -/
+against a digest of one byte, at six queries more than are asked. The range is that of the stated
+bound and not of what a player attains. -/
 theorem error_range (budget : Budget) :
     (∃ value, errorAt [] budget [] goal.error = some value ∧ value < 1) ↔
       (budget hashCharge = 0 ∧ budget lineCharge ≤ 9) ∨

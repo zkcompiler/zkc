@@ -83,8 +83,12 @@ example : closable (beside [{ tree with implementations := [] }, kind]) = false 
   decide +kernel
 -- The tree as the transport of a line.
 example : closable ⟨0, .line purpose tree, [kind]⟩ = false := by decide +kernel
--- The library's catalogue has no unit of the tree.
-example : (choices.close QuodLibrary.catalogue.records 3).isSome = false := by decide +kernel
+-- The library's units with two of the scheme's three, without the line, the tree or the kind, and
+-- with the three.
+example : [[treeUnit, kindEntry], [lineUnit, kindEntry], [lineUnit, treeUnit],
+    [lineUnit, treeUnit, kindEntry]].map (fun units =>
+      (choices.close (QuodLibrary.catalogue ++ units).records 3).isSome) =
+        [false, false, false, true] := by decide +kernel
 -- The pins in another order.
 example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeployment).closed
     catalogue.records = false := by decide +kernel

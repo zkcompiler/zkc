@@ -83,7 +83,7 @@ def committedProver (uses : List Use) (purpose : List UInt8) (profile width capa
         [signature.claim, witness, signature.transcript, signature.output, results]
   | _, _ => none
 
-/-- The deployment over the line at a purpose and a profile with one kind given a provider. -/
+/-- The deployment over the line at a purpose and a profile, with the providers of the kinds. -/
 def commitmentDeployment (purpose : List UInt8) (profile width capacity : Nat)
     (providers : List ProviderChoice) : Deployment :=
   { coins := .line purpose ⟨profile, width, capacity⟩, providers }

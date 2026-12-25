@@ -74,10 +74,11 @@ the theory says.
 | a commitment: an oracle message heard as a commitment, and each answer with its evidence | `Theory/Opening` | `Bridge/Opening` | [`QuodLibrary/Transport/Opening`](../library/QuodLibrary/Transport/Opening), [`QuodLibrary/Commitment`](../library/QuodLibrary/Commitment), and a commitment such as [`QuodLibrary/HashTree`](../library/QuodLibrary/HashTree) | the theory's transfer, the bound of the game of a hash, the laws of the wrappers and those of the tree's code, yes; that an honest run accepts is stated, and the [list of holes](holes.md) says whether it is open |
 
 A scheme whose stage sends an oracle message rests on two statements about the wrappers in hand,
-each made once for every commitment: that the verifier accepts at most as often as the theory
-accepts the proof, which its soundness takes, and that the verifier accepts what the prover
-writes, which its completeness takes. A scheme with no oracle message takes neither. Which
-declarations are open, and which goals rest on them, is said in one place, the
+each made once over the code of a commitment: that the verifier accepts at most as often as the
+theory accepts the proof, which its soundness takes, and that the verifier accepts what the prover
+writes, which its completeness takes. The second is about a prover of the theory that draws
+nothing, so a commitment that draws a salt is outside it. A scheme with no oracle message takes
+neither. Which declarations are open, and which goals rest on them, is said in one place, the
 [list of holes](holes.md).
 
 The wrappers are written once over the code of a commitment: the commit, the answer at a

@@ -313,23 +313,26 @@ accepts where the answer is the natural drawn, or the claim is true and the answ
 at the lines asked and four more, times the ratio of the bias of a block of three slots, and the
 loss of the tree's hash) takes the author's evidence from the record of the ideal interaction at
 one block, with the error one in the size whatever the positions drawn. The error of the deployed
-route is at most the goal's at every budget (`deployed_error`): the opening costs three hashes,
-where the goal's error counts six more than are asked. It rests on no [hole](holes.md). The stated
-error is below one only at small budgets (`error_range`): no query of the tree's hash and at most
-nine lines, one query and at most five lines, or two queries and at most two lines. At every other
-budget it is above one, so at three queries of the tree's hash the goal bounds nothing: the digest
-is one byte, and the loss of the tree's hash is counted against it. A player that commits the
-vector of zeros and makes the false claim is accepted at the ideal interaction with exactly one in
-the size, at every two positions; at the positions one and two, the false claim is accepted
-exactly at the entry at three ([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).
+route is computed (`deployed_error`) and is at most the goal's at every budget (`stated`): the
+opening costs three hashes, where the goal's error counts six more than are asked. It rests on no
+[hole](holes.md). The stated error is below one only at small budgets (`error_range`): no query of
+the tree's hash and at most nine lines, one query and at most five lines, or two queries and at
+most two lines. At every other budget it is above one, so at three queries of the tree's hash the
+goal bounds nothing. The loss of the tree's hash is counted against a digest of one byte, and the
+goal counts three queries of that hash more than the route: at no line and five queries the error
+of the route is below one and the goal's is above it. A player that commits the vector of zeros
+and makes the false claim is accepted at the ideal interaction with exactly one in the size, at
+every two positions; at the positions one and two, the false claim is accepted exactly at the
+entry at three ([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).
 
 Straight-line knowledge of the scheme is stated at the ideal game of its commitment
-([knowledge](../schemes/QuodSchemes/OpenedEntry/Knowledge.lean), `knows_at_table`), whose payload
-is what the rules of the tree extract from the queries of its hash: the extractor reads the vector
-of the commitment heard first, and the state-restoration game of knowledge, won where the decision
-accepts and the vector read is not in the relation, is bounded by the cells asked and one at the
-error of a block, three in four and one in a thousand and twenty-four, times the ratio of the bias
-of the block's slots at the scheme's table. The check reads one entry, so a vector zero at all
+([knowledge](../schemes/QuodSchemes/OpenedEntry/Knowledge.lean), `knows_at_table`), where the
+player says each payload beside its commitment and no hash is asked, so the bound is the same at
+commitments of any type (`knows_bounded`). The extractor reads the vector of the commitment heard
+first, and the state-restoration game of knowledge, won where the decision accepts and the vector
+read is not in the relation, is bounded by the cells asked and one at the error of a block, three
+in four and one in a thousand and twenty-four, times the ratio of the bias of the block's slots at
+the scheme's table. The check reads one entry, so a vector zero at all
 positions but one passes with a true claim wherever the sum of the positions is a zero; the
 record's error is that chance over the block's three coins, which a player attains exactly, not a
 union over the coins. It rests on no hole. The stated bound is below one only at a budget of no
@@ -365,6 +368,8 @@ positions below four and a natural below the size. The statement is not proved i
 on that one open declaration, which [the table of holes](holes.md) lists. The verifier in hand
 accepts the honest proof at the scheme's fixed test functions
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)). The conclusion fails at a speaking
-group that commits another vector than its witness, and the premise of the speaking group fails at
-one whose transcript gives the second position in place of the first, whose proof the verifier
-refuses ([tests](../schemes/QuodSchemesTests/OpenedEntry/Speakers.lean)).
+group that commits another vector than its witness. The premise of the speaking group fails at one
+whose transcript gives the second position in place of the first: the verifier refuses its proof
+of the vector five, zero, zero, zero, and at the vector of zeros, the one witness, its proof is
+that of the scheme's prover, since a proof writes no position and every leaf of that tree is the
+same ([tests](../schemes/QuodSchemesTests/OpenedEntry/Speakers.lean)).

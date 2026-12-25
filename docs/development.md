@@ -278,8 +278,8 @@ scheme.
 
 `Soundness` proves the goal from the four routes of a deployment, and its statement at the
 scheme's assembly, with the error of the deployed route at most the goal's at every budget.
-`Knowledge` states straight-line knowledge at the ideal game of the commitment, whose payload is
-what the rules of the tree extract from the queries of its hash: the extractor reads the vector of
+`Knowledge` states straight-line knowledge at the ideal game of the commitment, where the player
+says each payload beside its commitment and no hash is asked: the extractor reads the vector of
 the commitment heard first; the record of knowledge has the error of a block, three in four and
 one in a thousand and twenty-four, the chance over the block's three coins that a vector zero at
 all positions but one passes with a true claim, which bounds the rest of the block from each coin;
