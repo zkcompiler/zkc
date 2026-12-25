@@ -30,8 +30,8 @@ written once needs no interface that is open at an instance: each item's slot na
 item's own parameter, and each instance binds its own.
 
 `Resolved.fits` is the check of an instance in hand, in the vocabulary of whoever uses it:
-its families are well formed there and of their classes, each
-parameter of an interface is bound within its bound, and each filler at its leading naturals
+its families are well formed there and of their classes, each parameter of an interface is bound
+within its bound to operations that are declared there, and each filler at its leading naturals
 has the type of its slot as the instance reads it. A filler may leave unbound less than its
 slot says: an interface is read as a set. Where a package of the item holds a kind of oracle
 message, no filler reaches a package that serves the kind and does not hold it
@@ -211,15 +211,15 @@ def Header.fillersApart (header : Header) (slots : List (Resolved × List Size))
 /-- Whether an instance of a header fits in a vocabulary, that of whoever uses the instance:
 as many families as the header has, each well formed there over the instance's naturals and
 the family's own arguments, and of the family's class as that vocabulary declares its
-primitive types; each parameter of an interface bound to keys within its bound; and each
-filler, at leading naturals in scope, with the type of its slot as the instance reads it. Where a
-package of the header holds a kind, no filler reaches a package that serves the kind and does not
-hold it (`Header.fillersApart`).
+primitive types; each parameter of an interface bound to keys within its bound, of operations
+that the vocabulary or the core declares; and each filler, at leading naturals in scope, with the
+type of its slot as the instance reads it. Where a package of the header holds a kind, no filler
+reaches a package that serves the kind and does not hold it (`Header.fillersApart`).
 Each filler is an instance, and is checked as one on its own.
 
-A family is judged where it is supplied and not in the header's own vocabulary: the item is
-written once over a parameter, and a type that fills it may name what the item never
-mentions. -/
+A family and a binding are judged where they are supplied and not in the header's own vocabulary:
+the item is written once over a parameter, and a type or an operation that fills it may name what
+the item never mentions. -/
 def Header.fits (vocabulary : Vocabulary) (header : Header) (naturals : Nat)
     (families : List Ty) (interfaces : List (List OperationKey))
     (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size)) :
@@ -230,7 +230,8 @@ def Header.fits (vocabulary : Vocabulary) (header : Header) (naturals : Nat)
     (fun entry => vocabulary.forms naturals [] entry.1.arity entry.2 &&
       entry.1.bound.admitsWritten vocabulary.coinType (fun _ => none) entry.2) &&
   interfaces.length == header.interfaces.length &&
-  (header.interfaces.zip interfaces).all (fun entry => entry.2.all entry.1.admits) &&
+  (header.interfaces.zip interfaces).all (fun entry =>
+    entry.2.all fun key => entry.1.admits key && vocabulary.declaresOperation key) &&
   slots.length == header.slots.length &&
   (header.slots.zip slots).all (fun entry =>
     leadingInScope naturals entry.2.1.signature.naturals entry.2.2 &&
