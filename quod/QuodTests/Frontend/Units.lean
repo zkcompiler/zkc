@@ -64,10 +64,22 @@ def units : List TextUnit := [arithmetic, groups,
   single key% "unary" (function key% "field.neg" [field] field) [(.minus, key% "field.neg")],
   single key% "equality" (function key% "field.eq" [field, field] .bool)
     [(.equal, key% "field.eq")],
-  -- An operator for a function that the unit does not own.
+  -- An operator for a function that another unit declares and this one does not.
   { groups with
     declarations := { groups.declarations with name := ⟨key% "borrowed", 1⟩ }
     operators := [(.plus, key% "field.add")] },
+  -- An operator for a function that the unit declares and does not own.
+  ⟨⟨⟨key% "lent", 1⟩, fields, { fields with functions := [] }⟩, [(.plus, key% "field.add")]⟩,
+  -- An operator for a function with a static argument.
+  single key% "powers" ⟨key% "field.pow", ⟨1, []⟩, [field, field], field, false, false⟩
+    [(.power, key% "field.pow")],
+  -- An operator for a function that may decline.
+  single key% "guarded" ⟨key% "field.less", ⟨0, []⟩, [field, field], field, true, false⟩
+    [(.minus, key% "field.less")],
+  -- One operator for two functions on the same types.
+  { arithmetic with
+    declarations := { arithmetic.declarations with name := ⟨key% "torn", 1⟩ }
+    operators := [(.times, key% "field.mul"), (.times, key% "field.add")] },
   -- A function on a type that no unit in use declares.
   ⟨⟨⟨key% "open", 1⟩, ⟨[], [scale], [], []⟩, ⟨[], [scale], [], []⟩⟩, []⟩]
 
@@ -101,6 +113,20 @@ use again 1
 example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith units
     (characters% "module m
 ")) = some ([], ⟨[], [], [], []⟩) := by kernel_rfl
+
+/-- What two units declare together passes the check, in a text that declares nothing by itself. -/
+example {made : Module} (accepted : elaborateWith units (characters% "module m
+use arithmetic 1
+use group 2
+") = .ok made) : made.vocabulary.check = .ok () :=
+  vocabulary_of_elaborateWith accepted
+
+/-- A vocabulary that is given is not checked by itself: here it declares one type twice, and the
+text has no code that is checked at it. -/
+example : valueOf (fun made => passed made.vocabulary.check)
+    (elaborate { fields with types := fields.types ++ fields.types } (characters% "module m
+type T = field
+def f(x: T) -> T = given")) = some false := by kernel_rfl
 
 /-- `checked_of_elaborateWith` read at one text: a relation in hand that the text gives passes the
 check that the store asks. -/
@@ -147,6 +173,27 @@ def f(x: field, y: field) -> field: x ¶* y") := by kernel_rfl
 example : refused .type .operator (characters% "use arithmetic 1
 def f(x: field, y: field) -> field: x ¶^ y") := by kernel_rfl
 
+-- An operator stands for a function that may decline as the name of the function does.
+example : valueOf (·.definitions.map fun made => made.code.map (·.body))
+    (elaborateWith units (characters% "module m
+use guarded 1
+def f(x: field, y: field) -> field: x - y
+def g(x: field, y: field) -> field: field::less(x, y)")) =
+    some (List.replicate 2 (some (.mk [
+      .compute field (.function key% "field.less" ⟨[], []⟩ [1, 0])] 0))) := by kernel_rfl
+
+/-- What an operator stands for is declared, on two values of the types that the operator takes
+(`sound_of_usingAll`). -/
+example {uses : List UseItem} {made : Environment} {meaning : Meaning}
+    (accepted : Environment.usingAll units { vocabulary := .none } uses = .ok made)
+    (there : meaning ∈ made.meanings) :
+    ∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
+      declaration.parameters = [meaning.left, meaning.right] :=
+  have ⟨declaration, found, _, parameters, _⟩ :=
+    (sound_of_usingAll ⟨rfl, fun _ none => (List.not_mem_nil none).elim⟩ accepted).meanings
+      meaning there
+  ⟨declaration, found, parameters⟩
+
 -- `^` of two values is the function that a unit gives, and of two sizes a size.
 example : valueOf (·.definitions.map fun made => made.code.map fun code =>
       (code.signature.parameters, code.body)) (elaborateWith [
@@ -163,10 +210,22 @@ def f<k: nat>(x: field, y: field, xs: [bool; 2 ^ k]) -> field: x ^ y ^ x
 
 example : refused .name (.unknown .unit) (characters% "use ¶fields 1") := by kernel_rfl
 
-example : refused .name (.otherVersion 2) (characters% "use ¶group 1") := by kernel_rfl
+example : refused .name (.otherVersion [2]) (characters% "use ¶group 1") := by kernel_rfl
 
 example : refused .tree .twice (characters% "use arithmetic 1
 use ¶arithmetic 1") := by kernel_rfl
+
+/-- The group under the name of the arithmetic, at another version. -/
+def newer : TextUnit :=
+  { groups with declarations := { groups.declarations with name := ⟨key% "arithmetic", 2⟩ } }
+
+-- Where a unit is given at two versions a text uses one of them.
+example : refusedIn (elaborateWith [arithmetic, newer]) .tree .twice
+    (characters% "use arithmetic 1
+use ¶arithmetic 2") := by kernel_rfl
+
+example : refusedIn (elaborateWith [arithmetic, newer]) .name (.otherVersion [1, 2])
+    (characters% "use ¶arithmetic 3") := by kernel_rfl
 
 example : refused .tree .version (characters% "use arithmetic¶
 ") := by kernel_rfl
@@ -244,14 +303,23 @@ def f(x: a, w: Oracle<a>, n: nat) -> nat:
 example : refused .name (.twoMeanings key% "field.div") (characters% "use arithmetic 1
 use ¶second 1") := by kernel_rfl
 
+example : refused .name (.twoMeanings key% "field.add") (characters% "use ¶torn 1") := by
+  kernel_rfl
+
 example : refused .name (.operatorOf key% "field.neg") (characters% "use ¶unary 1") := by
   kernel_rfl
 
 example : refused .name (.operatorOf key% "field.eq") (characters% "use ¶equality 1") := by
   kernel_rfl
 
+example : refused .name (.operatorOf key% "field.pow") (characters% "use ¶powers 1") := by
+  kernel_rfl
+
 example : refused .name (.operatorOf key% "field.add") (characters% "use arithmetic 1
 use ¶borrowed 1") := by kernel_rfl
+
+example : refused .name (.operatorOf key% "field.add") (characters% "use arithmetic 1
+use ¶lent 1") := by kernel_rfl
 
 /-! ## A unit by itself -/
 
@@ -261,13 +329,35 @@ example : refused .code (.check (.scope "function")) (characters% "use ¶open 1"
 example : refused .code (.check (.scope "function")) (characters% "use group 2
 use ¶open 1") := by kernel_rfl
 
--- Two units are given under one name and version, and under one name and two versions.
+/-- Whether a unit that declares and owns these is refused, for what it owns. -/
+def strays (declared owned : Vocabulary) : Bool :=
+  refusedIn (elaborateWith [⟨⟨⟨key% "one", 1⟩, declared, owned⟩, []⟩]) .name .owned
+    (characters% "use ¶one 1")
+
+-- What a unit owns it declares, and alike: a type, a function, an operation and a kind.
+example : (strays ⟨[⟨key% "a", true⟩], [], [], []⟩ ⟨[⟨key% "a", false⟩], [], [], []⟩ &&
+    strays .none ⟨[⟨key% "a", true⟩], [], [], []⟩) = true := by kernel_rfl
+
+example : (strays ⟨[], [function key% "a" [.nat] .nat], [], []⟩
+      ⟨[], [function key% "a" [.nat] .bool], [], []⟩ &&
+    strays .none ⟨[], [function key% "a" [.nat] .nat], [], []⟩) = true := by kernel_rfl
+
+example : (strays ⟨[], [], [draw .nat], []⟩ ⟨[], [], [draw .bool], []⟩ &&
+    strays .none ⟨[], [], [draw .nat], []⟩) = true := by kernel_rfl
+
+example : (strays ⟨[], [], [], [bits (.literal 2)]⟩ ⟨[], [], [], [bits (.literal 3)]⟩ &&
+    strays .none ⟨[], [], [], [bits (.literal 2)]⟩) = true := by kernel_rfl
+
+-- Two units are given under one name and version, one unit twice or two that differ, and under one
+-- name and two versions.
 example : refusedIn (elaborateWith [arithmetic, groups, arithmetic]) .name .twoUnits
     (characters% "use group 2
 use ¶arithmetic 1") := by kernel_rfl
 
-example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith [arithmetic,
-      { groups with declarations := { groups.declarations with name := ⟨key% "arithmetic", 2⟩ } }]
+example : refusedIn (elaborateWith [arithmetic, { arithmetic with operators := [] }]) .name
+    .twoUnits (characters% "use ¶arithmetic 1") := by kernel_rfl
+
+example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith [arithmetic, newer]
     (characters% "module m
 use arithmetic 2
 ")) = some ([⟨key% "arithmetic", 2⟩], groups.declarations.fragment) := by kernel_rfl

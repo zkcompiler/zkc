@@ -118,12 +118,17 @@ unit. What a unit declares, and which function each of its operators stands for,
 on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment does
 ([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
 
-A second line with `use` for one unit is refused. So is a unit that is not given, or is given at another version, and
-a name and version under which two units are given. A unit declares whatever its declarations name, also what is
-another unit's, or it is refused, whatever stands beside it. Two units are refused that declare one type, one
-function, one operation or one kind in two ways, or that give one operator two meanings on the same types. One name
-may stand for one of each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary
-that is given without units, and refuses a line with `use`.
+A second line with `use` for one unit is refused. So is a unit that is not given, or is given at other versions alone,
+and a name and version under which two units are given. A unit by itself declares whatever its declarations name, also
+what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. An operator of a unit is `+`,
+`-`, `*` or `^`, and it stands for a function that the unit owns, of two values and without a static argument. A unit
+that gives another one is refused. Two units are refused that declare one type, one function, one operation or one kind
+in two ways, and so are units that give one operator two meanings on the same types. One name may stand for one of each,
+and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and
+refuses a line with `use`.
+
+What the units of an accepted text declare together passes the check of a vocabulary, whatever the text declares
+(`vocabulary_of_elaborateWith`), and an operator stands for a function that is declared there (`sound_of_usingAll`).
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. The assembly of a goal asks that, and has one owner for each declaration

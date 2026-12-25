@@ -108,14 +108,16 @@ inductive Rule where
   /-- A new name is the name of nothing else that is in scope, or that the file or a unit
   declares. -/
   | used
-  /-- The unit has another version than the text asks for. -/
-  | otherVersion (version : Nat)
+  /-- The unit is given at these versions, and the text asks for another. -/
+  | otherVersion (versions : List Nat)
   /-- Two units are given under one name and version, and nothing says which is meant. -/
   | twoUnits
   /-- Two units in use declare one type, function, operation or kind in two ways. -/
   | twoDeclarations (key : Key)
-  /-- Two units in use give one operator two meanings on values of the same types. -/
+  /-- The units in use give one operator two meanings on values of the same types. -/
   | twoMeanings (function : Key)
+  /-- What a unit owns is among what it declares. -/
+  | owned
   /-- An operator that a unit gives is one of `+`, `-`, `*` and `^`, and it stands for a function of
   the unit on two values, with no static argument. -/
   | operatorOf (function : Key)
@@ -254,7 +256,7 @@ def Rule.stage : Rule → Stage
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
   | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
-  | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .owned | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -386,11 +388,13 @@ def Rule.message : Rule → String
   | .unknown noun => s!"no {noun.shown} has this name here"
   | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
       another name"
-  | .otherVersion there => s!"this unit has the version {there}"
+  | .otherVersion versions => "this unit is given at another version: " ++
+      ", ".intercalate (versions.map toString)
   | .twoUnits => "two units are given under this name and version"
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
-  | .twoMeanings function => "a unit in use before this one gives the operator of " ++
-      s!"{written function} another meaning on the same types"
+  | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
+      "another meaning on the same types, from this unit or from one in use before it"
+  | .owned => "this unit owns what it does not declare, or declares otherwise"
   | .operatorOf function => s!"this unit gives an operator for {written function}, and " ++
       "only `+`, `-`, `*` and `^` stand for functions, of the unit itself and on two values"
   | .twoOperations => "an operation and the query of a kind have this name"
