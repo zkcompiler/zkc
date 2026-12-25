@@ -162,8 +162,8 @@ def RetainAll : (ds : List FunctionDecl) → FunctionMeanings c ds → Prop
   | [], _ => True
   | _ :: rest, (first, others) => Retains first ∧ RetainAll rest others
 
-theorem fromCore (c : Carriers) (equal : (key : Key) → DecidableEq (c key)) (fm : Formats c) :
-    RetainAll typedCore (typedCoreMeanings c equal fm) := by
+theorem fromCore (c : Carriers) (equal : (key : Key) → DecidableEq (c key)) (fm : Formats c)
+    (ranks : Ranks c) : RetainAll typedCore (typedCoreMeanings c equal fm ranks) := by
   refine ⟨harmless (d := Core.natLt) ?_ _, harmless (d := Core.boolOr) ?_ _,
     harmless (d := Core.dataEq) ?_ _, harmless (d := Core.natAdd) ?_ _,
     harmless (d := Core.natMul) ?_ _, harmless (d := Core.boolAnd) ?_ _,
@@ -200,7 +200,8 @@ theorem lookup (ds : List FunctionDecl) (ms : FunctionMeanings c ds)
 theorem choose {m : FunctionMeaning I.carrier d}
     (found : I.typed? idk = some ⟨d, m⟩) : Retains m := by
   unfold Interpretation.typed? Interpretation.function? at found
-  cases h : FunctionMeanings.find typedCore (typedCoreMeanings I.carrier I.equal I.formats) idk with
+  cases h : FunctionMeanings.find typedCore
+      (typedCoreMeanings I.carrier I.equal I.formats I.ranks) idk with
   | none =>
     rw [h] at found
     exact lookup _ I.functions (fromOwn _ _ (fun _ => checkedFunction I.checked))
@@ -209,7 +210,7 @@ theorem choose {m : FunctionMeaning I.carrier d}
     rw [h] at found
     have same : res = ⟨d, m⟩ := Option.some.inj found
     rw [same] at h
-    exact lookup _ _ (fromCore _ _ _) h
+    exact lookup _ _ (fromCore _ _ _ _) h
 
 theorem Retains.called (good : Retains m) (bound : Supplied d.statics.families s.families)
     (ok : Knows P xs) (run : m.call s xs = .ok x) : Known P x := by

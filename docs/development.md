@@ -294,8 +294,9 @@ holes](holes.md) names each one and gives the form and the check; no other guide
 declarations are open.
 
 What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
-a decoder of a primitive coin type, of a sequence and of a tuple from a slot, with the bias of a
-slot stated for it, without which the line refuses those coin types.
+a decoder of a coin of a sequence and of a tuple from a slot, with the bias of a slot stated for
+it, without which the line refuses those coin types. A coin of a primitive type is drawn over the
+line where the library ranks the type's values (`Library.ranks`).
 
 ## Commands
 

@@ -94,9 +94,10 @@ structure StaticArgs where
   families : List Ty
   deriving DecidableEq
 
-/-- A primitive type. `coin` says that its values can be drawn uniformly. Its formats
-by profile are an interpretation's (`Demonstrandum.Formats`). Owed: a decoder of a primitive coin
-type from bytes. -/
+/-- A primitive type. `coin` says that its values can be drawn uniformly. Its formats by profile
+are an interpretation's (`Demonstrandum.Formats`), and so is the number of its values and the
+value at each natural below it, from which a coin of the type is reduced from bytes
+(`Demonstrandum.Ranks`): a declaration says nothing of either. -/
 structure TypeDecl where
   key : Key
   coin : Bool

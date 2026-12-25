@@ -542,7 +542,7 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
     (only : Effects.Only [Core.coin.key, Core.receive.key]
       (meaning I hearing naturals [encode I.carrier claim stated]))
     (permits : ((valueInteraction I hearing decision naturals claim).hearing stated).permits
-      (fun type => slotSupports width type = true) capacity)
+      (fun type => slotSupports I width type = true) capacity)
     (answer : ByteArray → Seed width capacity) :
     ∃ value, sidesAt I profile root input answer speaking
       (meaning I hearing naturals [encode I.carrier claim stated])
@@ -604,7 +604,8 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
         given.2.1).HearsOnly (ReadsBack (I := a.model.interpretation) profile))
     (permits :
       ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing
-        given.2.1).permits (fun type => slotSupports width type = true) capacity)
+        given.2.1).permits
+          (fun type => slotSupports a.model.interpretation width type = true) capacity)
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     ∀ ended ∈ support ((a.model.honest
         (lineEntry purpose profile width capacity hearing decision naturals.length
@@ -741,7 +742,8 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
         stated).HearsOnly (ReadsBack (I := a.model.interpretation) profile))
     (permits : ∀ stated,
       ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
-        stated).permits (fun type => slotSupports width type = true) capacity)
+        stated).permits
+          (fun type => slotSupports a.model.interpretation width type = true) capacity)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by

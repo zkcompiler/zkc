@@ -31,10 +31,10 @@ claim's bytes) and what is read of what a player gives (`taggedRead`) are what t
 verifier's run is stated with. The claim of the line is the tag with the claim: the interaction
 of the line is the interaction of the claim, read through the second projection.
 
-A slot of bytes is one natural, the low byte first, and a coin is its residue modulo the size
-of the coin's type; a slot gives a coin of a type that it supports (`slotSupports`,
-`slotCoin_isSome`) and no coin of another. A slot of uniform bytes is within one plus one over
-the number of values of half of its bits of a uniform coin, at every coin type
+A slot of bytes is one natural, the low byte first, and a coin is the value of its type at the
+residue modulo the number of the type's values; a slot gives a coin of a type that it supports
+(`slotSupports`, `slotCoin_isSome`) and no coin of another. A slot of uniform bytes is within one
+plus one over the number of values of half of its bits of a uniform coin, at every coin type
 (`slotCoin_within`).
 
 SKELETON: real.
@@ -106,11 +106,13 @@ def hearingOfBy_reads (I : Interpretation vocabulary) {Other α : Type} (read : 
 slot reduce to. -/
 def slotCoin (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vocabulary)
     (slot : Fin width → Fin 256) : Option (CoinOf I type) :=
-  reducedCoin I.carrier type.val (List.ofFn fun byte => (slot byte).val.toUInt8)
+  reducedCoin I.carrier I.ranks type.val (List.ofFn fun byte => (slot byte).val.toUInt8)
 
-/-- Whether a slot of a width gives a coin of a type. -/
-def slotSupports (width : Nat) (type : CoinTypeOf vocabulary) : Bool :=
-  coinReduces width type.val
+/-- Whether a slot of a width gives a coin of a type, at the sizes of the primitive types that
+the interpretation ranks. -/
+def slotSupports (I : Interpretation vocabulary) (width : Nat) (type : CoinTypeOf vocabulary) :
+    Bool :=
+  coinReduces I.ranks.sizes width type.val
 
 /-- The ratio of the bias of a slot of a width: one plus one over the number of values of half
 of the slot's bits. -/
@@ -184,8 +186,10 @@ end
 
 /-! ## The decoder of a slot
 
-A slot of bytes is one natural, the low byte first, and a coin is its residue modulo the size
-of the coin's type (`Demonstrandum.reducedCoin`). The decoder is the masked decoder of the
+A slot of bytes is one natural, the low byte first, and a coin is the value of its type at the
+residue modulo the number of the type's values, where the values are ranked: a Boolean, a natural
+below a bound, or a primitive type that the interpretation ranks (`Demonstrandum.reducedCoin`).
+The decoder is the masked decoder of the
 theory's wide profile at the number of values of the slot, with half of the slot's bits as
 margin, carried to bytes (`slotCoin_eq`). So a slot of uniform bytes is within one plus one
 over the number of values of half of its bits of a uniform coin, at every coin type and with
@@ -221,27 +225,32 @@ end
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
   [∀ type, SampleableType (CoinOf I type)]
 
-/-- A size of every coin type. The theory's profile asks for one at every type; the decoder
-reads it at a Boolean and at a bounded natural only. -/
-noncomputable def slotSize : (type : CoinTypeOf vocabulary) → Nat
-  | ⟨.bool, _⟩ => 2
-  | ⟨.bounded bound, _⟩ => bound
-  | type => Nat.card (CoinOf I type)
+/-- The ranked values of a finite type, in some order. -/
+noncomputable def Ranked.ofFinite (α : Type) [Finite α] : Ranked α where
+  size := Nat.card α
+  value := (Finite.equivFin α).symm
+  rank := Finite.equivFin α
+  value_rank := (Finite.equivFin α).symm_apply_apply
+  rank_value := (Finite.equivFin α).apply_symm_apply
 
-/-- A rank of every coin type: a Boolean is whether the residue is one, a bounded natural is the
-residue, and the rank of another type is not read. -/
-noncomputable def slotRank : (type : CoinTypeOf vocabulary) → Fin (slotSize I type) ≃ CoinOf I type
-  | ⟨.bool, _⟩ => finTwoEquiv
-  | ⟨.bounded _, _⟩ => Equiv.refl _
-  | ⟨.nat, isCoin⟩ => (Finite.equivFin (CoinOf I ⟨.nat, isCoin⟩)).symm
-  | ⟨.bytes, isCoin⟩ => (Finite.equivFin (CoinOf I ⟨.bytes, isCoin⟩)).symm
-  | ⟨.primitive key, isCoin⟩ => (Finite.equivFin (CoinOf I ⟨.primitive key, isCoin⟩)).symm
-  | ⟨.sequence length item, isCoin⟩ =>
-    (Finite.equivFin (CoinOf I ⟨.sequence length item, isCoin⟩)).symm
-  | ⟨.tuple items, isCoin⟩ => (Finite.equivFin (CoinOf I ⟨.tuple items, isCoin⟩)).symm
-  | ⟨.variant cases, isCoin⟩ => (Finite.equivFin (CoinOf I ⟨.variant cases, isCoin⟩)).symm
-  | ⟨.handle kind naturals types, isCoin⟩ =>
-    (Finite.equivFin (CoinOf I ⟨.handle kind naturals types, isCoin⟩)).symm
+/-- The naturals below the number of a type's ranked values are its values. -/
+def Ranked.equiv {α : Type} (ranked : Ranked α) : Fin ranked.size ≃ α :=
+  ⟨ranked.value, ranked.rank, ranked.rank_value, ranked.value_rank⟩
+
+/-- The ranked values of every coin type: those that the decoder reduces to, at a Boolean, a
+bounded natural and a primitive type that the interpretation ranks. The theory's profile asks
+for a size and a rank at every type; those of another type are not read. -/
+noncomputable def slotRanked (type : CoinTypeOf vocabulary) : Ranked (CoinOf I type) :=
+  (rankedCoin I.carrier I.ranks type.val).getD (Ranked.ofFinite _)
+
+/-- A size of every coin type. -/
+noncomputable def slotSize (type : CoinTypeOf vocabulary) : Nat :=
+  (slotRanked I type).size
+
+/-- A rank of every coin type. -/
+noncomputable def slotRank (type : CoinTypeOf vocabulary) :
+    Fin (slotSize I type) ≃ CoinOf I type :=
+  (slotRanked I type).equiv
 
 end
 
@@ -254,23 +263,55 @@ section
 variable (I : Interpretation vocabulary) [∀ type, SampleableType (CoinOf I type)]
 
 omit [∀ type, SampleableType (CoinOf I type)] in
+/-- A type that a slot supports has ranked values, to whose number the slot reduces. -/
+theorem ranked_of_slotSupports {width : Nat} {type : CoinTypeOf vocabulary}
+    (holds : slotSupports I width type = true) :
+    ∃ ranked, rankedCoin I.carrier I.ranks type.val = some ranked ∧
+      reduces width ranked.size = true := by
+  obtain ⟨type, isCoin⟩ := type
+  cases type with
+  | bool => exact ⟨_, rfl, holds⟩
+  | bounded bound => exact ⟨_, rfl, holds⟩
+  | primitive key =>
+    simp only [slotSupports, coinReduces, Ranks.sizes] at holds
+    cases found : I.ranks key with
+    | none => simp [found] at holds
+    | some ranked => exact ⟨ranked, found, by simpa [found] using holds⟩
+  | nat | bytes | sequence | tuple | variant | handle =>
+    simp [slotSupports, coinReduces] at holds
+
+omit [∀ type, SampleableType (CoinOf I type)] in
+/-- A slot supports a type with ranked values to whose number it reduces. -/
+theorem supports_of_ranked {width : Nat} {type : CoinTypeOf vocabulary}
+    {ranked : Ranked (CoinOf I type)}
+    (found : rankedCoin I.carrier I.ranks type.val = some ranked)
+    (fits : reduces width ranked.size = true) : slotSupports I width type = true := by
+  obtain ⟨type, isCoin⟩ := type
+  cases type with
+  | bool => cases found; exact fits
+  | bounded bound => cases found; exact fits
+  | primitive key =>
+    have found' : I.ranks key = some ranked := found
+    simp only [slotSupports, coinReduces, Ranks.sizes, found']
+    exact fits
+  | nat | bytes | sequence | tuple | variant | handle => cases found
+
 /-- A supported size divides the number of values of the slot or leaves half of its bits. -/
 theorem slotSupports_wide (width : Nat) (type : CoinTypeOf vocabulary)
-    (holds : slotSupports width type = true) :
+    (holds : slotSupports I width type = true) :
     slotSize I type ∣ 256 ^ width ∨ slotSize I type * 2 ^ (4 * width) ≤ 256 ^ width := by
   have split : (256 : Nat) ^ width = 16 ^ width * 2 ^ (4 * width) := by
     rw [Nat.pow_mul, ← Nat.mul_pow]
-  obtain ⟨type, isCoin⟩ := type
-  cases type <;>
-    simp only [slotSupports, coinReduces, reduces_iff, Bool.false_eq_true] at holds
-  · exact holds.2.imp id fun small => by rw [split]; exact Nat.mul_le_mul_right _ small
-  · exact holds.2.imp id fun small => by rw [split]; exact Nat.mul_le_mul_right _ small
+  obtain ⟨ranked, found, fits⟩ := ranked_of_slotSupports I holds
+  rw [slotSize, slotRanked, found, Option.getD_some]
+  exact ((reduces_iff _ _).mp fits).2.imp id fun small => by
+    rw [split]; exact Nat.mul_le_mul_right _ small
 
 /-- **The profile of the line's slots**: the wide decoder by reduction at the number of values
 of a slot, with half of the slot's bits as margin, carried to bytes. -/
 @[expose] noncomputable def slotProfile (width capacity : Nat) :
     Profile (CoinTypeOf vocabulary) (CoinOf I) :=
-  (Profile.wide (256 ^ width) (slotSize I) (slotRank I) (slotSupports width) (4 * width)
+  (Profile.wide (256 ^ width) (slotSize I) (slotRank I) (slotSupports I width) (4 * width)
     (slotSupports_wide I width) capacity).carry (Fin width → Fin 256) finFunctionFinEquiv
 
 /-- The ratio of the profile of the line's slots is the ratio of a slot. -/
@@ -283,31 +324,26 @@ theorem slotProfile_ratio (width capacity : Nat) :
 theorem slotCoin_eq (width capacity : Nat) (type : CoinTypeOf vocabulary)
     (slot : Fin width → Fin 256) :
     slotCoin I width type slot = (slotProfile I width capacity).masked type slot := by
-  obtain ⟨type, isCoin⟩ := type
-  cases type with
-  | bool =>
-    simp only [slotCoin, reducedCoin, List.length_ofFn, bytesNatural_ofFn, Profile.masked,
-      slotProfile, Profile.carry, Profile.wide, slotSupports, coinReduces, reduction,
-      slotSize, slotRank]
-    generalize finFunctionFinEquiv slot = chunk
-    by_cases fits : reduces width 2 = true
-    · simp only [fits, ↓reduceIte, Nat.ofNat_pos, ↓reduceDIte]
-      rcases Nat.mod_two_eq_zero_or_one chunk.val with even | odd
-      · simp only [even]; rfl
-      · simp only [odd]; rfl
-    · simp [fits]
-  | bounded bound =>
-    simp only [slotCoin, reducedCoin, List.length_ofFn, bytesNatural_ofFn, Profile.masked,
-      slotProfile, Profile.carry, Profile.wide, slotSupports, coinReduces, reduction,
-      slotSize, slotRank]
-    have positive : 0 < bound := by simpa [GroundTy.isCoin] using isCoin
-    by_cases fits : reduces width bound = true
-    · simp only [fits, positive, ↓reduceIte, ↓reduceDIte]
-      rfl
-    · simp only [fits, ↓reduceIte, ↓reduceDIte, Bool.false_eq_true]
-  | nat | bytes | primitive | sequence | tuple | variant | handle =>
-    simp [slotCoin, reducedCoin, Profile.masked, slotProfile, Profile.carry, Profile.wide,
-      slotSupports, coinReduces]
+  simp only [Profile.masked, slotProfile, Profile.carry, Profile.wide, reduction]
+  generalize chunked : finFunctionFinEquiv slot = chunk
+  by_cases holds : slotSupports I width type = true
+  · obtain ⟨ranked, found, fits⟩ := ranked_of_slotSupports I holds
+    have same : slotRanked I type = ranked := by rw [slotRanked, found, Option.getD_some]
+    subst same
+    have positive : 0 < slotSize I type := pos_of_reduces fits
+    simp only [holds, ↓reduceIte, positive, ↓reduceDIte]
+    simp only [slotCoin, reducedCoin, found, List.length_ofFn, fits, ↓reduceDIte,
+      bytesNatural_ofFn, chunked]
+    rfl
+  · have none : slotCoin I width type slot = none := by
+      simp only [slotCoin, reducedCoin, List.length_ofFn]
+      cases found : rankedCoin I.carrier I.ranks type.val with
+      | none => rfl
+      | some ranked =>
+        by_cases fits : reduces width ranked.size = true
+        · exact absurd (supports_of_ranked I found fits) holds
+        · simp [fits]
+    simp [none, holds]
 
 /-- **The bias of a slot**: a slot of uniform bytes is within the ratio of its width of a
 uniform coin, at every coin type. -/
@@ -340,20 +376,10 @@ end
 
 /-- **A slot gives a coin of every type that it supports.** -/
 theorem slotCoin_isSome (I : Interpretation vocabulary) (width : Nat)
-    (type : CoinTypeOf vocabulary) (holds : slotSupports width type = true)
+    (type : CoinTypeOf vocabulary) (holds : slotSupports I width type = true)
     (slot : Fin width → Fin 256) : (slotCoin I width type slot).isSome := by
-  obtain ⟨type, isCoin⟩ := type
-  cases type with
-  | bool =>
-    simp only [slotSupports, coinReduces] at holds
-    simp only [slotCoin, reducedCoin, List.length_ofFn, holds, ↓reduceIte]
-    rfl
-  | bounded bound =>
-    simp only [slotSupports, coinReduces] at holds
-    simp only [slotCoin, reducedCoin, List.length_ofFn, holds, ↓reduceDIte]
-    rfl
-  | nat | bytes | primitive | sequence | tuple | variant | handle =>
-    simp [slotSupports, coinReduces] at holds
+  obtain ⟨ranked, found, fits⟩ := ranked_of_slotSupports I holds
+  simp [slotCoin, reducedCoin, found, List.length_ofFn, fits]
 
 end
 

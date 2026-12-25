@@ -14,8 +14,9 @@ adjacent coins overflow a seed of one slot, and three rounds of one coin each, h
 do not. The coin types that the line supports at a width are those that the reader of a slot
 reduces its bytes to, paired here with the reader itself: from one byte a coin below 256 and a
 coin below 16 are read, a coin below 17, below 255 and below 257 are not, and a coin below zero
-is never read. A primitive coin type, a sequence and a tuple are not reduced from a slot, so the
-line does not support them. -/
+is never read. A primitive type is read where the registry has the number of its values, by the
+same rule at that number. A sequence and a tuple are not reduced from a slot, so the line does
+not support them. -/
 
 namespace QuodLibraryTests.Transport.Deployment
 
@@ -58,35 +59,36 @@ example : { overLine twoCoins [] 1 1 with deployment := .channel }.coinsPermitte
 The line's reader decodes a coin of a type from a slot where the bytes of the slot reduce to
 it (`coinReduces`), which is what the admission of a scheme reads. -/
 
-example : (lineReader 1 1).decodes (lineDeployment [1] 0 1 1) .bool = coinReduces 1 .bool := rfl
+example : (lineReader 1 1).decodes (lineDeployment [1] 0 1 1) (fun _ => none) .bool =
+    coinReduces (fun _ => none) 1 .bool := rfl
 
-example : coinReduces 1 .bool = true := by decide +kernel
-example : coinReduces 0 .bool = false := by decide +kernel
+example : coinReduces (fun _ => none) 1 .bool = true := by decide +kernel
+example : coinReduces (fun _ => none) 0 .bool = false := by decide +kernel
 
 -- A size that divides the number of values of the slot, whatever its magnitude.
-example : coinReduces 1 (.bounded 256) = true := by decide +kernel
-example : coinReduces 1 (.bounded 32) = true := by decide +kernel
-example : coinReduces 2 (.bounded 65536) = true := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 256) = true := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 32) = true := by decide +kernel
+example : coinReduces (fun _ => none) 2 (.bounded 65536) = true := by decide +kernel
 
 -- A size that does not divide: up to the number of values of half of the slot's bits.
-example : coinReduces 1 (.bounded 16) = true := by decide +kernel
-example : coinReduces 1 (.bounded 15) = true := by decide +kernel
-example : coinReduces 1 (.bounded 17) = false := by decide +kernel
-example : coinReduces 1 (.bounded 255) = false := by decide +kernel
-example : coinReduces 2 (.bounded 255) = true := by decide +kernel
-example : coinReduces 2 (.bounded 257) = false := by decide +kernel
-example : coinReduces 3 (.bounded 257) = true := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 16) = true := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 15) = true := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 17) = false := by decide +kernel
+example : coinReduces (fun _ => none) 1 (.bounded 255) = false := by decide +kernel
+example : coinReduces (fun _ => none) 2 (.bounded 255) = true := by decide +kernel
+example : coinReduces (fun _ => none) 2 (.bounded 257) = false := by decide +kernel
+example : coinReduces (fun _ => none) 3 (.bounded 257) = true := by decide +kernel
 
 -- No coin is below zero, and a coin below one needs no byte.
-example : coinReduces 8 (.bounded 0) = false := by decide +kernel
-example : coinReduces 0 (.bounded 1) = true := by decide +kernel
+example : coinReduces (fun _ => none) 8 (.bounded 0) = false := by decide +kernel
+example : coinReduces (fun _ => none) 0 (.bounded 1) = true := by decide +kernel
 
--- A tuple, a sequence, a primitive coin type, a natural and bytes have no coin from a slot at
--- any width.
-example : coinReduces 2 (.tuple [.bool, .bool]) = false := by decide +kernel
-example : coinReduces 3 (.sequence 3 fun _ => .bool) = false := by decide +kernel
-example : coinReduces 64 (.primitive (key% "field")) = false := by decide +kernel
-example : coinReduces 64 .nat = false := by decide +kernel
-example : coinReduces 64 .bytes = false := by decide +kernel
+-- A tuple, a sequence, a primitive type with no number of values, a natural and bytes have no
+-- coin from a slot at any width.
+example : coinReduces (fun _ => none) 2 (.tuple [.bool, .bool]) = false := by decide +kernel
+example : coinReduces (fun _ => none) 3 (.sequence 3 fun _ => .bool) = false := by decide +kernel
+example : coinReduces (fun _ => none) 64 (.primitive (key% "field")) = false := by decide +kernel
+example : coinReduces (fun _ => none) 64 .nat = false := by decide +kernel
+example : coinReduces (fun _ => none) 64 .bytes = false := by decide +kernel
 
 end QuodLibraryTests.Transport.Deployment

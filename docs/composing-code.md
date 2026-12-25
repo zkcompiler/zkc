@@ -97,6 +97,15 @@ Any two decisions of one equality agree, so that field carries nothing to trust.
 coarser than equality, between two representations of one element, is a unit's function.
 No code compares two handles.
 
+`coin.decode` reads all of its bytes as one natural, the low byte first, and gives the value of
+the type at the residue of that natural modulo the number of the type's values. A Boolean and a
+natural below a bound have their values in order by themselves. For a primitive type an
+interpretation says how many values there are and which one is at each natural below that number
+([`Interpretation.ranks`](../demonstrandum/Demonstrandum/Semantics/Spec/Interpretation.lean)),
+with a proof that each value is at exactly one. The function gives no coin where the bytes are too
+few for the number of values (`reduces`), at a primitive type that the interpretation does not
+rank, at a sequence and at a tuple.
+
 The functions on sequences do not read an item, so the item's type may hold a handle.
 
 `bounded.add`, `bounded.left`, `bounded.pair` and `bounded.split` have a result type with no

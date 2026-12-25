@@ -242,7 +242,8 @@ theorem hashedCompiled_drawn
     (profile : Nat) (most : OracleLabel → Nat) (hearer decision : Resolved)
     (naturals : List Nat) (claim : GroundTy)
     (permits : ∀ tagged, (payloadHearing a C profile hearer decision naturals claim
-      tagged).permits (fun type => slotSupports lineWidth type = true) lineCapacity) :
+      tagged).permits
+        (fun type => slotSupports a.library.interpretation lineWidth type = true) lineCapacity) :
     ∀ tagged path transcript,
       ((hashedCompiled a C opener most profile hearer decision naturals claim).hearing
         tagged).advance path = some (.done transcript) →
@@ -292,7 +293,8 @@ theorem hashedComplete
               encode a.library.interpretation.carrier witness known]))
         (HashedCompiles a C opener profile most hearer decision scheme.naturals claim tagged) 0)
     (permits : ∀ tagged, (payloadHearing a C profile hearer decision scheme.naturals claim
-      tagged).permits (fun type => slotSupports lineWidth type = true) lineCapacity)
+      tagged).permits
+        (fun type => slotSupports a.library.interpretation lineWidth type = true) lineCapacity)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
     GoalStatement a.assembly.deployments a.model scheme position := by

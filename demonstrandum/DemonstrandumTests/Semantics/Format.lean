@@ -6,7 +6,8 @@ import DemonstrandumTests.Support.Trits
 
 /-! The core functions of the formats and of a coin from bytes, called as the interpreter calls
 them: by their keys, on written values. The formats of the primitive types are real ones, the
-formats of trits: a value of the one carrier is one byte, which depends on the profile. -/
+formats of trits: a value of the one carrier is one byte, which depends on the profile. A coin of
+a primitive type is given where an interpretation ranks the type's values, and nowhere else. -/
 
 namespace DemonstrandumTests.Semantics.Format
 
@@ -171,7 +172,7 @@ example : coin (.variant [.bool]) #[0, 1] = nothing := by kernel_rfl
 /-- How many bytes reduce to a value below a bound. -/
 def reducedTo (bound value : Nat) : Nat :=
   ((List.range 256).filter fun byte =>
-    ((reducedCoin interpretation.carrier (.bounded bound) [byte.toUInt8]).map
+    ((reducedCoin interpretation.carrier interpretation.ranks (.bounded bound) [byte.toUInt8]).map
       fun found => ((found : Fin bound) : Nat)) == some value).length
 
 -- **The residue is not uniform where the size does not divide**: of the 256 bytes, 86 reduce to
@@ -190,5 +191,54 @@ example : reduces 1 255 = false := by decide +kernel
 
 -- A size that divides 256 is exact: each value below 64 has four bytes.
 example : (List.range 64).all (fun value => reducedTo 64 value == 4) = true := by decide +kernel
+
+/-! ## A coin of a ranked primitive type -/
+
+/-- The same interpretation with the trits ranked: three values, each at itself. Words are not
+ranked. -/
+def ranked : Interpretation vocabulary :=
+  { interpretation with
+    ranks := fun key => if key = key% "trit" then some (.bounded 3) else none }
+
+/-- A call of the core's coin from bytes at the ranked interpretation. -/
+def rankedCoinOf (type : GroundTy) (bytes : Array UInt8) :
+    Except Ending (Val ranked.carrier) :=
+  ranked.apply Core.coinDecode.key ⟨[], [fun _ => type]⟩ [.bytes ⟨bytes⟩]
+
+-- A trit is the residue of all the bytes modulo three: 200 is two, and the bytes 44 and 1 are
+-- 300, which is zero.
+example : rankedCoinOf (.primitive key% "trit") #[200] =
+    .ok (.inject 1 (.primitive key% "trit" (2 : Fin 3))) := by kernel_rfl
+example : rankedCoinOf (.primitive key% "trit") #[44, 1] =
+    .ok (.inject 1 (.primitive key% "trit" (0 : Fin 3))) := by kernel_rfl
+-- No bytes are too few for three values, as for a bounded natural.
+example : rankedCoinOf (.primitive key% "trit") #[] = .ok (.inject 0 (.tuple [])) := by
+  kernel_rfl
+-- A primitive type that is not ranked has no coin, whatever the bytes, and the ranking of one
+-- type changes no other coin.
+example : rankedCoinOf (.primitive key% "word") #[200] = .ok (.inject 0 (.tuple [])) := by
+  kernel_rfl
+example : rankedCoinOf (.bounded 3) #[200] = coin (.bounded 3) #[200] := by kernel_rfl
+example : rankedCoinOf .bool #[3] = coin .bool #[3] := by kernel_rfl
+
+-- The rule at a ranked primitive type is the rule at its number of values.
+example : coinReduces ranked.ranks.sizes 1 (.primitive key% "trit") = true := by decide +kernel
+example : coinReduces ranked.ranks.sizes 0 (.primitive key% "trit") = false := by decide +kernel
+example : coinReduces ranked.ranks.sizes 8 (.primitive key% "word") = false := by decide +kernel
+example : coinReduces interpretation.ranks.sizes 8 (.primitive key% "trit") = false := by
+  decide +kernel
+
+/-- Both primitive types ranked, the words too, which the vocabulary declares no coin type. -/
+def rankedWords : Interpretation vocabulary :=
+  { interpretation with ranks := fun _ => some (.bounded 3) }
+
+-- The function from bytes reduces to a word where the interpretation ranks the words: it draws
+-- nothing, and a draw of a word is refused by the check, which reads the vocabulary.
+example : rankedWords.apply Core.coinDecode.key ⟨[], [fun _ => .primitive key% "word"]⟩
+    [.bytes ⟨#[200]⟩] = .ok (.inject 1 (.primitive key% "word" (2 : Fin 3))) := by kernel_rfl
+example : GroundTy.isCoin vocabulary.coinType (.primitive key% "word") = false := by
+  decide +kernel
+example : GroundTy.isCoin vocabulary.coinType (.primitive key% "trit") = true := by
+  decide +kernel
 
 end DemonstrandumTests.Semantics.Format

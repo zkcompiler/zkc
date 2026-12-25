@@ -316,7 +316,7 @@ theorem permits (tagged : List UInt8 × El L.carrier .bool) :
 position below four and to a natural below the size, whose sizes divide 256. -/
 theorem permitted (tagged : List UInt8 × El L.carrier .bool) :
     (payloadHearing table (chunkChecking L 0 1) 0 hearer decision [] .bool tagged).permits
-      (fun type => slotSupports 1 type = true) 3 :=
+      (fun type => slotSupports L 1 type = true) 3 :=
   Hearing.permitsWithin_mono
     (fun _ drawn => by rcases drawn with rfl | rfl <;> decide +kernel) _ (permits tagged)
     le_rfl le_rfl

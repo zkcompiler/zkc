@@ -234,7 +234,7 @@ variable (I) in
 family: the coin that the bytes reduce to at the type, or none. -/
 private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteArray) :
     I.apply Core.coinDecode.key ⟨[], [family]⟩ [.bytes bytes] =
-      .ok (match reducedCoin I.carrier (family []) bytes.data.toList with
+      .ok (match reducedCoin I.carrier I.ranks (family []) bytes.data.toList with
         | some value => .inject 1 (encode I.carrier (family []) value)
         | none => .inject 0 (.tuple [])) := by
   have h2 : (0 = Core.coinDecode.statics.naturals ∧
@@ -245,17 +245,17 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
   simp only [inScope, Except.bind, FunctionMeaning.finish, FunctionMeaning.total, inDomain,
     Except.map]
   change Except.ok (encode I.carrier (.variant [.tuple [], Ty.eval [] [fun _ => family []] []
-    Core.T]) (Demonstrandum.coinDecode I.carrier
+    Core.T]) (Demonstrandum.coinDecode I.carrier I.ranks
       ⟨[], [fun _ => family []]⟩ (bytes, ()))) = _
   unfold Demonstrandum.coinDecode
-  cases read : reducedCoin I.carrier (family []) bytes.data.toList with
+  cases read : reducedCoin I.carrier I.ranks (family []) bytes.data.toList with
   | none =>
-    have read' : reducedCoin I.carrier (Ty.eval [] [fun _ => family []] [] Core.T)
+    have read' : reducedCoin I.carrier I.ranks (Ty.eval [] [fun _ => family []] [] Core.T)
         bytes.data.toList = none := read
     rw [read']
     rfl
   | some found =>
-    have read' : reducedCoin I.carrier (Ty.eval [] [fun _ => family []] [] Core.T)
+    have read' : reducedCoin I.carrier I.ranks (Ty.eval [] [fun _ => family []] [] Core.T)
         bytes.data.toList = some found := read
     rw [read']
     rfl
@@ -513,17 +513,17 @@ theorem coinBody_eval (install : LineInstallation I width capacity) (profile : N
       evalStatement_branch, evalExpression, orEnd, inScope, valuesAt, Bytes.ok_bind,
       List.getElem?_cons_zero, List.getElem?_cons_succ, List.map, apply_coinDecode, slotCoin,
       nilMapM]
-    cases read : reducedCoin I.carrier type
+    cases read : reducedCoin I.carrier I.ranks type
         (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) with
     | none =>
-      have read' : reducedCoin I.carrier
+      have read' : reducedCoin I.carrier I.ranks
           (Ty.family [profile] [fun _ => type] [] Core.T [])
           (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) = none := read
       simp only [read', evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
       rfl
     | some value =>
-      have read' : reducedCoin I.carrier
+      have read' : reducedCoin I.carrier I.ranks
           (Ty.family [profile] [fun _ => type] [] Core.T [])
           (List.ofFn fun byte => (seedValue ⟨index, below⟩ byte).val.toUInt8) =
             some value := read

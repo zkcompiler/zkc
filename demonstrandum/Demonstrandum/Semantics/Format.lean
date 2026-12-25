@@ -366,7 +366,7 @@ theorem Interpretation.typed?_formatRead {vocabulary : Vocabulary}
 theorem Interpretation.typed?_coinDecode {vocabulary : Vocabulary}
     (I : Interpretation vocabulary) :
     I.typed? Core.coinDecode.key = some ⟨Core.coinDecode,
-      .total fun inputs => coinDecode I.carrier inputs.values⟩ := rfl
+      .total fun inputs => coinDecode I.carrier I.ranks inputs.values⟩ := rfl
 
 /-- The core function that writes a value in the format of its type, applied through an
 interpretation at a profile and a type: the bytes of the value in that format. -/
