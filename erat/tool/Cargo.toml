@@ -9,7 +9,9 @@ publish.workspace = true
 [dependencies]
 erat-code = { path = "../code" }
 erat-run = { path = "../run" }
+getrandom.workspace = true
 num-bigint.workspace = true
+num-traits.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]

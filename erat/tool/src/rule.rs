@@ -45,15 +45,14 @@ pub(crate) fn input(of: &Use, operation: &Operation<'_>, count: usize) -> Run<Ve
 }
 
 /// The number of bytes that fill the type of a reply: sequences of naturals below 256, however
-/// deep. The items of every sequence are taken from how many are `left`, since items of no bytes
-/// are items too, and a reply of more is refused.
+/// deep. The items of all the sequences are taken from how many are `left`, and a reply of more is
+/// refused.
 pub(crate) fn byte_count(ty: &Ground, key: &OperationKey, left: &mut usize) -> Run<usize> {
     match ty {
         Ground::Bounded(bound) if **bound == 256_u16.into() => Ok(1),
         Ground::Sequence(..) => {
             let mut total = 0_usize;
-            for item in ty.items()? {
-                *left = left.checked_sub(1).ok_or(Refused::Limit)?;
+            for item in ty.items_within(left)? {
                 total = total.saturating_add(byte_count(&item?, key, left)?);
             }
             Ok(total)
@@ -70,9 +69,9 @@ pub(crate) fn filled(
 ) -> Run<Value> {
     if let Ground::Sequence(..) = ty {
         let items = ty.items()?.map(|item| filled(&item?, bytes, operation));
-        return Value::sequence(items.collect::<Run<_>>()?, operation.limit);
+        return Value::sequence(items.collect::<Run<_>>()?, operation.limit());
     }
     let byte = bytes.next();
     let byte = byte.ok_or_else(|| Refused::NotBytes(operation.key.clone()))?;
-    Value::natural(byte, operation.limit)
+    Value::natural(byte, operation.limit())
 }

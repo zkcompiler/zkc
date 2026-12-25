@@ -24,7 +24,9 @@ mod deployment;
 mod digest;
 mod hash;
 mod rule;
+mod sample;
 
 pub use deployment::{Deployment, Use, World};
 pub use digest::digest_of;
 pub use hash::{HASHES, Hash, hash_named};
+pub use sample::{ProverWorld, Random, System};
