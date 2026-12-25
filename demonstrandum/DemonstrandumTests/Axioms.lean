@@ -275,6 +275,7 @@ import Demonstrandum.Theory.Opening.SumOracle
 import Demonstrandum.Theory.Opening.Tables
 import Demonstrandum.Theory.Opening.Transfer
 import Demonstrandum.Theory.Opening.Trim
+import Demonstrandum.Theory.Opening.Uncommitted
 import Demonstrandum.Theory.Opening.Verdict
 import Quod.Codec.Def
 import Quod.Codec.Digest
