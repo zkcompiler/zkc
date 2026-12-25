@@ -1,8 +1,9 @@
 //! The values of a run.
 
-use crate::end::Run;
+use crate::end::{End, Run};
 use crate::ground::Ground;
 use crate::natural::{Limit, Natural};
+use crate::primitive::Primitive;
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::ops::Deref;
 use erat_code::Key;
@@ -89,6 +90,8 @@ pub enum Value {
     Tuple(Rc<Vec<Self>>),
     /// The case of a variant at a position, with its payload.
     Inject(usize, Rc<Self>),
+    /// The value of a primitive type at a rank.
+    Primitive(Rc<Primitive>, Natural),
     /// The handle that a natural names.
     Handle(Rc<Label>, Natural),
 }
@@ -122,6 +125,15 @@ impl Value {
         Row::new(items, limit).map(Self::Sequence)
     }
 
+    /// The value of a primitive type at a rank, which is refused above the limit.
+    pub fn ranked(ty: &Rc<Primitive>, rank: impl Into<BigUint>, limit: Limit) -> Run<Self> {
+        let rank = Natural::new(rank, limit)?;
+        if *rank >= ty.size {
+            return Err(End::Fault("a rank that no value has"));
+        }
+        Ok(Self::Primitive(ty.clone(), rank))
+    }
+
     /// The tuple of some values.
     pub fn tuple(items: Vec<Self>) -> Self {
         Self::Tuple(Rc::new(items))
@@ -147,6 +159,9 @@ impl Value {
             (Self::Tuple(left), Self::Tuple(right)) => all_same(left, right, Self::same),
             (Self::Inject(at, left), Self::Inject(place, right)) => {
                 Ok(at == place && left.same(right)?)
+            }
+            (Self::Primitive(ty, left), Self::Primitive(other, right)) => {
+                Ok(left == right && ty == other)
             }
             (Self::Handle(at, left), Self::Handle(label, right)) => {
                 Ok(left == right && at.same(label)?)
