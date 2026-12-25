@@ -15,7 +15,8 @@ digested once, and a change of a part changes the digests on the way to the root
 
 What is hashed begins with the version of the form (`Bytes.version`), as whatever is stored or
 digested does (`Bytes.encode`). The byte after it says what follows: 0 a definition, 1 a package, 2
-a node of a definition, 3 a node of a package (`partInput`).
+a node of a definition, 3 a node of a package (`partInput`). The records of a deployment go on from
+there (`Quod.Codec.Deployment`).
 
 **The digest names the code.** Two pieces of code in hand with one digest are the same code, or two
 different sequences of bytes among those that were hashed for them have one SHA-256
@@ -36,8 +37,8 @@ open Bytes
 
 /-! ## The digest -/
 
-/-- What is hashed for a part or a node: the version of the form, then a byte that says which of
-the four it is, then its canonical bytes. -/
+/-- What is hashed for a part, a node or a record: the version of the form, then a byte that says
+what it is, then its canonical bytes. -/
 def partInput (kind : UInt8) (bytes : List UInt8) : List UInt8 := encode (kind :: ·) bytes
 
 /-- The digest of a definition. -/

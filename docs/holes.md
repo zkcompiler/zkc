@@ -73,13 +73,14 @@ of its modules regardless of namespace. It refuses axioms beyond the three above
 and lists any declarations that depend on a hole. A pull request that fills a
 hole changes that list.
 
-An audit also reports what each hole states, with `#hole_statements`: a hash of the
-statement, and a hash of the statement together with every declaration of the libraries that
-it is stated over, as far as their bodies are exposed. A pull request that restates a hole
-changes the first number, and one that changes a definition under a hole's statement changes
-the second, so neither passes without a line of the audit in its diff. The numbers say that a
-statement changed and not whether it still says what is wanted: that is read at the
-declaration.
+An audit also reports what each hole states, with `#hole_statements`: a digest of the
+statement, and a digest of the statement together with every declaration of the libraries that
+it is stated over, as far as their bodies are exposed. Each is SHA-256 of the terms written
+with every numeral, string and name in full; what a term names of a package is in it by name
+alone. A pull request that restates a hole changes the first digest, and one that changes a
+definition under a hole's statement changes the second, so neither passes without a line of the
+audit in its diff. The digests say that a statement changed and not whether it still says what
+is wanted: that is read at the declaration.
 
 ## The holes
 

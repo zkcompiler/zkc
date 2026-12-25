@@ -10,6 +10,10 @@ import QuodSchemes.EqualRatio.Code
 import QuodSchemes.EqualRatio.Services
 import QuodSchemes.EqualRatio.Soundness
 import QuodSchemes.EqualRatio.Completeness
+import QuodSchemes.EqualRatioLine.Datum
+import QuodSchemes.EqualRatioLine.Spec
+import QuodSchemes.EqualRatioLine.Generated
+import QuodSchemes.EqualRatioLine.Installation
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
@@ -115,4 +119,5 @@ rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/
 A deployment over the line starts its line from its purpose alone, so two schemes with one
 purpose would share every input of the hash. The purposes of the schemes here are distinct. -/
 
-example : [QuodSchemes.RepeatedRound.purpose, QuodSchemes.OpenedEntry.purpose].Nodup := by decide
+example : [QuodSchemes.RepeatedRound.purpose, QuodSchemes.OpenedEntry.purpose,
+    QuodSchemes.EqualRatioLine.purpose].Nodup := by decide
