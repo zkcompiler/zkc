@@ -265,8 +265,8 @@ is below: a digest covers by name what the modules of a library declare. -/
 #guard_msgs (substring := true) in
 #stated_apart Support.Hidden.named near
 
-/-! A definition whose value Lean keeps from every module has no body here either, in the module that
-declares it. -/
+/-! A definition whose value Lean keeps from every module has no body here either, in the module
+that declares it. -/
 
 irreducible_def sealed : Nat := 5
 theorem ofSealed : sealed = sealed := rfl
