@@ -6,9 +6,10 @@ use crate::ground::{Family, Ground, Scope};
 use crate::machine::Machine;
 use crate::natural::{Limit, Natural};
 use crate::operation::World;
+use crate::primitive::Basis;
 use crate::unit::Units;
 use alloc::{rc::Rc, vec, vec::Vec};
-use erat_code::{Header, Resolved, ResolvedPackage, Size, Vocabulary};
+use erat_code::{Header, Resolved, ResolvedPackage, Size, Ty};
 use num_bigint::BigUint;
 
 /// Code in hand, each of whose declarations is one of a unit.
@@ -18,40 +19,45 @@ pub struct Program<'a> {
     units: &'a Units,
 }
 
-/// The parts of code that hold a vocabulary.
-fn headers<'c>(
-    own: &'c Header,
+/// The definition or the package of an instance, and the types that the instance binds in it.
+type Bound<'c> = (&'c Header, &'c [Ty]);
+
+/// An instance and all that it links.
+fn instances<'c>(
+    own: Bound<'c>,
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
-    out: &mut Vec<&'c Header>,
+    out: &mut Vec<Bound<'c>>,
 ) {
     out.push(own);
-    for (code, _) in slots {
-        headers(&code.code.header, &code.slots, &code.packages, out);
+    for (one, _) in slots {
+        let own = (&one.code.header, one.families.as_slice());
+        instances(own, &one.slots, &one.packages, out);
     }
-    for (code, _) in packages {
-        headers(&code.code.header, &code.slots, &code.packages, out);
+    for (one, _) in packages {
+        let own = (&one.code.header, one.families.as_slice());
+        instances(own, &one.slots, &one.packages, out);
     }
-}
-
-/// The vocabularies of code in hand: its own and those of all that it links.
-fn vocabularies(code: &Resolved) -> impl Iterator<Item = &Vocabulary> {
-    let mut found = vec![];
-    headers(&code.code.header, &code.slots, &code.packages, &mut found);
-    found.into_iter().map(|header| &header.vocabulary)
 }
 
 impl<'a> Program<'a> {
     /// The program of some code with units. Each primitive type, function and operation that the
-    /// code declares is to be declared by a unit, and declared alike. A kind of oracle message
-    /// needs no unit, since nothing computes it: a package provides it.
+    /// code declares is to be declared by a unit, and declared alike, and so is each primitive type
+    /// that an instance binds, which the code of the instance need not declare. A kind of oracle
+    /// message needs no unit, since nothing computes it: a package provides it.
     pub fn new(code: &'a Resolved, units: &'a Units) -> Result<Self, Refused> {
-        vocabularies(code).try_for_each(|own| units.declare(own))?;
+        let mut found = vec![];
+        let own = (&code.code.header, code.families.as_slice());
+        instances(own, &code.slots, &code.packages, &mut found);
+        for (header, families) in found {
+            units.declare(&header.vocabulary)?;
+            families.iter().try_for_each(|ty| units.provide(ty))?;
+        }
         Ok(Self { code, units })
     }
 
     /// The scope of the signature at naturals: those of the instance stand first in them.
-    fn scope(&self, naturals: &[Natural], limit: Limit) -> Run<Scope> {
+    fn scope(&self, naturals: &[Natural], basis: &Basis) -> Run<Scope> {
         let own = usize::try_from(&self.code.naturals).ok();
         let (own, rest) = own
             .and_then(|own| naturals.split_at_checked(own))
@@ -61,9 +67,9 @@ impl<'a> Program<'a> {
         }
         Ok(Scope {
             naturals: Rc::new(rest.to_vec()),
-            families: Family::bound(&self.code.families, own, limit),
+            families: Family::bound(&self.code.families, own, basis),
             indices: vec![],
-            limit,
+            basis: basis.clone(),
         })
     }
 
@@ -83,7 +89,8 @@ impl<'a> Program<'a> {
         let naturals = naturals.iter().cloned();
         let naturals = naturals.map(|value| Natural::new(value, limit));
         let naturals = naturals.collect::<Run<Vec<_>>>()?;
-        let scope = self.scope(&naturals, limit)?;
+        let basis = self.units.basis(limit);
+        let scope = self.scope(&naturals, &basis)?;
         if signature.parameters.len() != arguments.len() {
             return Err(Refused::Arguments.into());
         }
@@ -94,7 +101,7 @@ impl<'a> Program<'a> {
                 _ => return Err(Refused::Argument(place).into()),
             }
         }
-        let mut machine = Machine::new(world, self.units, limit);
+        let mut machine = Machine::new(world, self.units, basis);
         let result = machine.definition(self.code, &naturals, values, None)?;
         write_value(&Ground::of(&signature.result, &scope)?, &result, limit)
     }
@@ -105,13 +112,13 @@ impl Family {
     pub(crate) fn bound(
         families: &[erat_code::Ty],
         own: &[Natural],
-        limit: Limit,
+        basis: &Basis,
     ) -> Rc<Vec<Self>> {
         let scope = Scope {
             naturals: Rc::new(own.to_vec()),
             families: Rc::new(vec![]),
             indices: vec![],
-            limit,
+            basis: basis.clone(),
         };
         let written = |ty: &erat_code::Ty| Self::Written(Rc::new(ty.clone()), scope.clone());
         Rc::new(families.iter().map(written).collect())

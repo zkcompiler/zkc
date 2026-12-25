@@ -257,6 +257,17 @@ pub fn run(
     limit: Limit,
 ) -> Run<Vec<u8>> {
     let units = Units::new(vec![]).expect("no unit");
-    let program = Program::new(code, &units).expect("a program of the core");
+    run_with(&units, code, naturals, arguments, limit)
+}
+
+/// The end of a run of a program that takes some units and performs no operation.
+pub fn run_with(
+    units: &Units,
+    code: &Resolved,
+    naturals: &[BigUint],
+    arguments: &[&[u8]],
+    limit: Limit,
+) -> Run<Vec<u8>> {
+    let program = Program::new(code, units).expect("a program of the units");
     program.run(&mut Silent, naturals, arguments, limit)
 }

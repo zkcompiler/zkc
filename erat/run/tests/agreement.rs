@@ -1,8 +1,8 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
-use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments};
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, told};
 use erat_code::{Canonical, Resolved, decode};
-use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World, read_value};
+use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World};
 use num_bigint::BigUint;
 
 /// The answers that a case holds, each given where the case has the same question.
@@ -21,10 +21,7 @@ impl World for Told<'_> {
                 format
             }
         };
-        let reply = read_value(&operation.reply()?, &format, operation.limit)?;
-        let (value, left) = reply.expect("a reply of its type");
-        assert!(left.is_empty(), "{}: bytes after a reply", self.0.run.name);
-        Ok(value)
+        told(operation, &format)
     }
 }
 
@@ -68,6 +65,11 @@ fn the_programs_of_schemes_run_as_in_lean() {
     agrees("schemes.txt");
 }
 
+#[test]
+fn programs_over_a_field_run_as_in_lean() {
+    agrees("fields.txt");
+}
+
 /// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken
 /// for no other answer. Where a run ends within a limit, it does so within each higher one.
 #[test]
@@ -77,7 +79,7 @@ fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
         .chain((2..=20).map(|power| 1 << power));
     let limits: Vec<usize> = limits.collect();
     let mut refused = 0;
-    for file in ["runs.txt", "hashes.txt"] {
+    for file in ["runs.txt", "hashes.txt", "fields.txt"] {
         each_run(file, |program, run| {
             let mut ended = false;
             for limit in &limits {
@@ -106,8 +108,11 @@ fn the_units_declare_what_they_do_in_lean() {
         for one in &deployment.uses {
             if !["tests", "hashes"].contains(&one.unit.as_str()) {
                 let ours = one.supplied(&deployment.capacity);
-                assert_eq!(ours.declared, one.declared, "{}", one.unit);
-                for function in &ours.declared.functions {
+                let declared = &ours.declared.vocabulary;
+                assert_eq!(*declared, one.declared, "{}", one.unit);
+                let named = ours.declared.primitives.iter().map(|ty| &ty.key);
+                assert!(named.eq(declared.types.iter().map(|ty| &ty.key)));
+                for function in &declared.functions {
                     let found = (ours.unit.function)(&function.key.0.0);
                     assert!(found.is_some(), "{}: no {:?}", one.unit, function.key);
                 }

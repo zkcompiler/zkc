@@ -9,8 +9,9 @@ use num_traits::{CheckedEuclid, CheckedSub, Pow};
 
 /// The limit of a run: the most bytes of a natural and of a string, and the most items of a
 /// sequence. A [`Natural`], a [`Text`](crate::Text) and a [`Row`](crate::Row) are made with a
-/// limit, or are a part of one that was, and there is no other way. A run makes each with its own;
-/// what a world replies the world makes, with the limit that the operation names.
+/// limit or are a part of one that was; a natural may also be a rank of a primitive type, whose
+/// greatest rank the limit was asked of. There is no other way. A run makes each with its own
+/// limit; what a world replies the world makes, with the limit that the operation names.
 #[derive(Debug, Clone, Copy)]
 pub struct Limit(pub usize);
 
@@ -74,6 +75,25 @@ impl Natural {
         Self::new([&self.0, &other.0].into_iter().product::<BigUint>(), limit)
     }
 
+    /// The sum of two ranks of a primitive type, reduced by the number of its values. It is a rank
+    /// of the type, so it takes no limit.
+    pub(crate) fn sum_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
+        Self([&self.0, &other.0].into_iter().sum()).modulo(size)
+    }
+
+    /// The product of two ranks of a primitive type, reduced by the number of its values. It is a
+    /// rank of the type, so it takes no limit.
+    pub(crate) fn product_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
+        Self([&self.0, &other.0].into_iter().product()).modulo(size)
+    }
+
+    fn modulo(&self, size: &BigUint) -> Run<Self> {
+        let (_, rest) = self
+            .divided(size)
+            .ok_or(End::Fault("a remainder by zero"))?;
+        Ok(rest)
+    }
+
     /// The natural to a power, where zero to the zero is one.
     pub(crate) fn power(&self, exponent: &Self, limit: Limit) -> Run<Self> {
         if exponent.is_zero() {
@@ -107,11 +127,11 @@ impl Natural {
 
     /// The quotient and the remainder; none by zero, at which the dependency's function for the
     /// two panics.
-    pub(crate) fn divided(&self, by: &Self) -> Option<(Self, Self)> {
-        if by.is_zero() {
+    pub(crate) fn divided(&self, by: &BigUint) -> Option<(Self, Self)> {
+        if by.bits() == 0 {
             return None;
         }
-        let (quotient, rest) = self.0.checked_div_rem_euclid(&by.0)?;
+        let (quotient, rest) = self.0.checked_div_rem_euclid(by)?;
         Some((Self(quotient), Self(rest)))
     }
 }
