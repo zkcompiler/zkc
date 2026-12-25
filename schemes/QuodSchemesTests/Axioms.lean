@@ -104,8 +104,8 @@ another meaning, `Quod.Datum.languageVersion` takes the next value. Where it say
 words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xcf07d8639737e9d71cf3038be64ebb74888184eb370740847f18aa2142586a93,
-over 2425 declarations
+info: language 0: 0xecbd29926dcbdc40442abeba3400b9dc129e8b9f055affef5bc566197f504c27,
+over 2427 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
