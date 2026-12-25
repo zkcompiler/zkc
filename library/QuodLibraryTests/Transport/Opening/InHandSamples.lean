@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Checked.Law
 public import Demonstrandum.Semantics.Checked.Reads
+public import QuodLibrary.Transport.Opening.Unsampled
 public import QuodLibraryTests.Transport.Opening.InHandAccepts
 
 /-! The honest run of the wrappers in hand at a speaking group that draws a sample, at the tree.
@@ -9,6 +10,10 @@ public import QuodLibraryTests.Transport.Opening.InHandAccepts
 **The speaking group** (`repeating`) draws a position of its own and says the vector that has at
 every place the witness's item at that position. The sender in hand around it is checked code with
 the sample in its interface, which no service of the table serves.
+
+**The programs at a tape** (`programs_resolved`): the programs of the tree ask only its two hashes
+(`programs_only`), so they are the same at every tape of samples. The program of `repeating` is not
+(`repeating_apart`).
 
 **Acceptance** (`repeating_accepts`): `accepts_of_inHand` at this group. At every tape the group at
 names is `told` of the vector made at the tape's first position (`repeating_names`), so it ends the
@@ -70,7 +75,8 @@ def senderOf (speaker : Resolved) : Resolved :=
 
 -- The sender around `repeating` performs the sample, which no service of the table serves.
 example : Core.sample.key ∈ (senderOf repeating).signature.interface.keys ∧
-    Core.sample.key ∉ services.served := by decide +kernel
+    Core.sample.key ∉ services.served :=
+  ⟨by decide +kernel, sample_unserved services serviceInstalled⟩
 
 /-- What `repeating` performs: the kind's send, the coin and the sample. -/
 theorem repeating_speaks (stated known : Val J.carrier) :
@@ -92,6 +98,25 @@ theorem repeating_triple (stated : El J.carrier claim) (known : El J.carrier wit
     (fun _ _ => trivial) fun value reads => ?_
   obtain ⟨items, rfl, all⟩ := (reads_tuple J).mp reads
   exact ⟨items, rfl, ReadsAll.length_eq J all⟩
+
+/-! ## The programs of the tree at a tape -/
+
+/-- The package of the tree that commits is checked, as a part of the sender around `repeating`. -/
+theorem committing_checked : (committingInHand (jointAt 3) Run.uses).checked (jointAt 3) = true :=
+  (packages_checked (uses := Run.uses) (jointAt 3) [Core.sample.key] Run.root 0 1 1 (hearerAt 3)
+    (decisionAt 3 2) repeating reader 0 [] verifierTypes senderTypes (by decide +kernel)
+    (by decide +kernel)).2
+
+/-- **The programs of the tree are the same at every tape**: they ask only the tree's two hashes. -/
+theorem programs_resolved (tape : Tape J) (label : OracleLabel) (payload : SentOf J g label) :
+    resolved J tape (programs.commit label payload) = programs.commit label payload ∧
+      ∀ kept index, resolved J tape (programs.present label payload kept index) =
+        programs.present label payload kept index :=
+  have ⟨commits, presents⟩ := programs_only programs setups commitShares (jointAt 3)
+    committing_checked
+  have apart : Core.sample.key ∉ proversAsk Run.uses := by decide +kernel
+  ⟨resolved_of_only apart (commits label payload) tape,
+    fun kept index => resolved_of_only apart (presents label payload kept index) tape⟩
 
 /-! ## Acceptance -/
 
@@ -125,6 +150,27 @@ theorem repeating_names (vector : Vector) (tape : Tape J) :
   rw [show withFirst (show Fin 3 from tape 0 draw) tape = tape from withFirst_eq tape,
     reread_eq] at found
   exact found
+
+/-- **Control**: `repeating` asks a sample, and at two tapes whose first positions differ it is two
+programs, of the vector `5, 9, 4`. -/
+theorem repeating_apart {first second : Tape J} (apart : first 0 draw ≠ second 0 draw) :
+    resolved J first (meaning J repeating [] [encode J.carrier claim (),
+        encode J.carrier witness (![5, 9, 4] : Vector)]) ≠
+      resolved J second (meaning J repeating [] [encode J.carrier claim (),
+        encode J.carrier witness (![5, 9, 4] : Vector)]) := by
+  intro same
+  have named := (repeating_names ![5, 9, 4] first).symm.trans
+    ((congrArg (fun program => (·.1) <$> (simulateQ (speakingNames J g 0)
+      (givenView J <$> program)).run 0) same).trans (repeating_names ![5, 9, 4] second))
+  have said (vector : Vector) := told_said (uses := Run.uses) (by decide +kernel)
+    (own := signature J) ⟨fun _ => none⟩ (fun _ => first 0) vector
+  obtain ⟨_, one⟩ := said fun _ => (![5, 9, 4] : Vector) (show Fin 3 from first 0 draw)
+  obtain ⟨_, two⟩ := said fun _ => (![5, 9, 4] : Vector) (show Fin 3 from second 0 draw)
+  rw [named, two] at one
+  simp only [Option.some.injEq, Prod.mk.injEq, List.cons.injEq, Path.Step.heard.injEq,
+    Heard.oracle.injEq, heq_eq_eq, true_and, sentAt] at one
+  have distinct : Function.Injective (![5, 9, 4] : Vector) := by decide
+  exact apart (distinct (congrFun (congrArg Subtype.val one.2.1) (0 : Fin 3))).symm
 
 /-- **The verifier in hand at the tree accepts what the sender in hand around `repeating` writes**,
 of every tag and every vector and from every two caches. -/
