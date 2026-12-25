@@ -10,11 +10,16 @@ public import Quod.Frontend.Type
 A text says which units it uses, each by its name and its version: `use arithmetic 1`. It says
 nothing else of a unit. What a unit declares, and the functions that its operators stand for, are
 data that are given beside the text (`TextUnit`). A unit whose declarations depend on numbers, as
-the width of a hash, is given at its numbers.
+the width of a hash, is given at its numbers. Under one name and version one unit is given.
 
-The vocabulary of a text is what its units declare, dependencies among it, in increasing order of
-keys. Two units may declare one type, function, operation or kind if they declare it alike. A name
-may stand for one of each: the place in a text says which of the four it names.
+A unit declares whatever its declarations name, also what is another unit's, and its declarations
+by themselves pass the check of a vocabulary. So whether a text may use some units does not depend
+on the order of its lines. The vocabulary of a text is what its units declare, in increasing order
+of keys. Two units may declare one type, function, operation or kind if they declare it alike. A
+name may stand for one of each: the place in a text says which of the four it names.
+
+Which unit owns a declaration is not asked of a text. The assembly of a goal asks it
+(`Demonstrandum.Ownership.valid`): there each declaration has one owner.
 -/
 
 namespace Quod.Frontend
@@ -24,7 +29,8 @@ open Quod.Datum
 @[expose] public section
 
 /-- A unit that a text can use: its declarations, and the function that each of its operators
-stands for. -/
+stands for. The declarations of a unit say no operator: whoever gives the unit to a text says them
+here. -/
 structure TextUnit where
   declarations : UnitData
   operators : List (Operator × Key) := []
@@ -94,20 +100,29 @@ def meaningsWith (position : Position) (unit : TextUnit) (all : List Meaning) :
 
 /-! ## The uses of a text -/
 
-/-- The declarations around a text with those of one more unit. -/
+/-- The one unit that is given under the name and the version of a line. -/
+def unitOf (units : List TextUnit) (item : UseItem) : Except Refusal TextUnit :=
+  match units.filter (·.declarations.name = ⟨item.name.key, item.version⟩) with
+  | [unit] => .ok unit
+  | _ :: _ :: _ => refuse item.name.position .twoUnits
+  | [] =>
+    match units.find? (·.declarations.name.key = item.name.key) with
+    | some other => refuse item.name.position (.otherVersion other.declarations.name.version)
+    | none => refuse item.name.position (.unknown .unit)
+
+/-- The declarations around a text with those of one more unit, which pass the check of a
+vocabulary by themselves. What the units declare together stands in the header of the code of each
+definition and of the description of each protocol, and is checked there. -/
 def Environment.using (environment : Environment) (units : List TextUnit) (item : UseItem) :
     Except Refusal Environment := do
   let position := item.name.position
-  let some unit := units.find? (·.declarations.name = ⟨item.name.key, item.version⟩)
-    | match units.find? (·.declarations.name.key = item.name.key) with
-      | some other => refuse position (.otherVersion other.declarations.name.version)
-      | none => refuse position (.unknown .unit)
-  match joinedVocabulary environment.vocabulary unit.declarations.fragment with
-  | .error key => refuse position (.twoDeclarations key)
-  | .ok vocabulary =>
-    match vocabulary.check with
-    | .error why => refuse position (.check why)
-    | .ok _ =>
+  let unit ← unitOf units item
+  match unit.declarations.fragment.check with
+  | .error why => refuse position (.check why)
+  | .ok _ =>
+    match joinedVocabulary environment.vocabulary unit.declarations.fragment with
+    | .error key => refuse position (.twoDeclarations key)
+    | .ok vocabulary =>
       return { environment with
         vocabulary
         meanings := ← meaningsWith position unit environment.meanings unit.operators }

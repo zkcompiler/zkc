@@ -250,10 +250,7 @@ theorem undeclared_of_using {units : List TextUnit} {environment made : Environm
       environment.relations = [])
     (accepted : environment.using units item = .ok made) :
     made.definitions = [] ∧ made.protocols = [] ∧ made.relations = [] := by
-  unfold Environment.using at accepted
-  dsimp only at accepted
-  split at accepted
-  case h_2 => split at accepted <;> nomatch accepted
+  obtain ⟨unit, -, accepted⟩ := of_bind accepted
   split at accepted
   · nomatch accepted
   split at accepted

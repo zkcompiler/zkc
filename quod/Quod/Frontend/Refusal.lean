@@ -97,6 +97,8 @@ inductive Rule where
   | used
   /-- The unit has another version than the text asks for. -/
   | otherVersion (version : Nat)
+  /-- Two units are given under one name and version, and nothing says which is meant. -/
+  | twoUnits
   /-- Two units in use declare one type, function, operation or kind in two ways. -/
   | twoDeclarations (key : Key)
   /-- Two units in use give one operator two meanings on values of the same types. -/
@@ -218,7 +220,8 @@ def Rule.stage : Rule → Stage
   | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
   | .version | .depth => .tree
-  | .unknown _ | .used | .otherVersion _ | .twoDeclarations _ | .twoMeanings _ | .operatorOf _
+  | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
+  | .operatorOf _
   | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
@@ -328,6 +331,7 @@ def Rule.message : Rule → String
   | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
       another name"
   | .otherVersion there => s!"this unit has the version {there}"
+  | .twoUnits => "two units are given under this name and version"
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
   | .twoMeanings function => "a unit in use before this one gives the operator of " ++
       s!"{written function} another meaning on the same types"
