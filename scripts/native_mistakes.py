@@ -14,6 +14,40 @@ from __future__ import annotations
 
 Place = tuple[str, str, str]
 
+
+def of_node(node: str, part: str) -> tuple[Place, ...]:
+    """What is put wrong in the node of a definition or of a package: each of its lists in four
+    ways, and its naturals in two."""
+    lists = {
+        "families": ("families", "code.families.clone()"),
+        "bindings": ("interfaces", "code.interfaces.clone()"),
+        "definitions": ("slots", "named(&code.slots, digest_of)"),
+        "packages": ("packages", "named(&code.packages, digest_of_package)"),
+    }
+    ways = {
+        "are left out": "vec![]",
+        "stand from the last to the first": "{}.into_iter().rev().collect()",
+        "are four at the most": "{}.into_iter().take(4).collect()",
+        "stand once where two neighbours are equal":
+            "{{ let mut items = {}; items.dedup(); items }}",
+    }
+    wrong = [
+        (f"{name} {how}", f"{field}: {value}", f"{field}: {way.format(value)}")
+        for name, (field, value) in lists.items() for how, way in ways.items()]
+    naturals = "naturals: code.naturals.clone()"
+    wrong += [
+        ("naturals are left out", naturals, "naturals: Default::default()"),
+        ("naturals are cut to 64 bits", naturals,
+         "naturals: code.naturals.iter_u64_digits().next().unwrap_or(0).into()"),
+        ("bindings are one", "interfaces: code.interfaces.clone()",
+         "interfaces: vec![code.interfaces.concat()]"),
+    ]
+    before = f"hashed({part}, &code.code),…"
+    return tuple(
+        (f"in the node of a {node} the {what}", before + old, before + new)
+        for what, old, new in wrong)
+
+
 MISTAKES: dict[str, tuple[Place, ...]] = {
     "code/src/code.rs": (
         ("the tags of the exits are exchanged", "0 Stop,…1 Reject,", "1 Stop,…0 Reject,"),
@@ -75,6 +109,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "out.extend(digits.into_iter().take(11).map(|digit| digit | 128));"),
         ("a count is written with one more", "write_count(self.0.len(), out)",
          "write_count(self.0.len().saturating_add(1), out)"),
+        ("a count is written as one byte", "BigUint::from(count).write(out);",
+         "out.push(count as u8);"),
+        ("a count is cut to two digits", "BigUint::from(count).write(out);",
+         "BigUint::from(count & 16383).write(out);"),
     ),
     "run/src/natural.rs": (
         ("a natural has no limit", "limit.admit_bits(value.bits())?;\n        Ok(Self(value))",
@@ -581,42 +619,22 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a body that was left still counts", "self.depth = self.depth.saturating_sub(1);", ""),
     ),
     "tool/src/digest.rs": (
+        ("a definition is hashed as a package", "const DEFINITION: u8 = 0;",
+         "const DEFINITION: u8 = 1;"),
         ("a package is hashed as a definition", "const PACKAGE: u8 = 1;", "const PACKAGE: u8 = 0;"),
         ("the node of a definition is hashed as that of a package",
          "const NODE_OF_DEFINITION: u8 = 2;", "const NODE_OF_DEFINITION: u8 = 3;"),
         ("the node of a package is hashed as that of a definition",
          "const NODE_OF_PACKAGE: u8 = 3;", "const NODE_OF_PACKAGE: u8 = 2;"),
-        ("the node of a definition has no naturals",
-         "hashed(DEFINITION, &code.code),…naturals: code.naturals.clone()",
-         "hashed(DEFINITION, &code.code),…naturals: Default::default()"),
-        ("the node of a definition has no families",
-         "hashed(DEFINITION, &code.code),…families: code.families.clone()",
-         "hashed(DEFINITION, &code.code),…families: vec![]"),
-        ("the node of a definition has no bindings",
-         "hashed(DEFINITION, &code.code),…interfaces: code.interfaces.clone()",
-         "hashed(DEFINITION, &code.code),…interfaces: vec![]"),
-        ("the node of a definition does not name what fills its slots",
-         "hashed(DEFINITION, &code.code),…named(&code.slots, digest_of)",
-         "hashed(DEFINITION, &code.code),…vec![]"),
-        ("the node of a definition does not name what fills its packages",
-         "hashed(DEFINITION, &code.code),…named(&code.packages, digest_of_package)",
-         "hashed(DEFINITION, &code.code),…vec![]"),
-        ("the node of a package has no naturals",
-         "hashed(PACKAGE, &code.code),…naturals: code.naturals.clone()",
-         "hashed(PACKAGE, &code.code),…naturals: Default::default()"),
-        ("the node of a package has no families",
-         "hashed(PACKAGE, &code.code),…families: code.families.clone()",
-         "hashed(PACKAGE, &code.code),…families: vec![]"),
-        ("the node of a package has no bindings",
-         "hashed(PACKAGE, &code.code),…interfaces: code.interfaces.clone()",
-         "hashed(PACKAGE, &code.code),…interfaces: vec![]"),
-        ("the node of a package does not name what fills its slots",
-         "hashed(PACKAGE, &code.code),…named(&code.slots, digest_of)",
-         "hashed(PACKAGE, &code.code),…vec![]"),
-        ("the node of a package does not name what fills its packages",
-         "hashed(PACKAGE, &code.code),…named(&code.packages, digest_of_package)",
-         "hashed(PACKAGE, &code.code),…vec![]"),
+        *of_node("definition", "DEFINITION"),
+        *of_node("package", "PACKAGE"),
         ("a node names its fillers with no naturals", "leading.clone()", "vec![]"),
+        ("a node names its fillers with four naturals at the most", "leading.clone()",
+         "leading.iter().take(4).cloned().collect()"),
+        ("a node names its fillers with their naturals from the last to the first",
+         "leading.clone()", "leading.iter().rev().cloned().collect()"),
+        ("a node names its fillers with one of two equal naturals", "leading.clone()",
+         "{ let mut leading = leading.clone(); leading.dedup(); leading }"),
     ),
     "tool/src/hash.rs": (
         ("the counter has its low byte first", "number.to_be_bytes()", "number.to_le_bytes()"),

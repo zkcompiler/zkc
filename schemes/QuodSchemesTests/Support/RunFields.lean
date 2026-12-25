@@ -24,7 +24,7 @@ namespace QuodSchemesTests.Support.RunFields
 open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodSchemesTests.Support.RunCases
 open QuodSchemesTests.Support.RunFunctions (alone)
-open QuodSchemesTests.Support.RunSchemes (proveAndVerify schemeLines)
+open QuodSchemesTests.Support.RunSchemes (Tried proveAndVerify schemeLines)
 open QuodLibrary.Arithmetic (Presented carrier residuesIn field)
 open QuodLibraryTests.Primes (large largeField small smallField)
 open QuodSchemes.EqualRatioLine (interpretation vocabulary proverCode verifierCode Decided)
@@ -184,7 +184,7 @@ variable {width : Nat} (decided : Decided width) {modulus : Nat} [Fact modulus.P
 `(3, 5, 3 * x, 5 * x)`, a witness and a number that says the input of the run. The proof is also
 tried at a claim that has no witness. -/
 def equalRatio (name : String) (deployment : Deployed) (prover verifier : Program)
-    (place exponent witness : Nat) : Except String (List String × List String) :=
+    (place exponent witness : Nat) : Except String Tried :=
   let claim := fun right : Nat => (.tuple [element 3, element 5, element (3 * exponent),
     element right] : Value (modulus := modulus))
   proveAndVerify (interpretation width decided.checked (ZMod modulus) presented) deployment prover
