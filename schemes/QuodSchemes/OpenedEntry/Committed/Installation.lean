@@ -48,7 +48,7 @@ theorem found : library.deploymentReaders.find? (·.reads scheme.deployment) =
     List.find?_cons, line, List.find?_cons, tree]
 
 /-- The class under which the game of the commitment counts the queries of the tree's hash. -/
-def treeCounted : Key := key% "nodes"
+@[expose] def treeCounted : Key := key% "nodes"
 
 /-- The name of the unit that owns the tree's hashes. -/
 abbrev treeOwner : UnitName := (QuodLibrary.HashTree.declarations entries.key 1).name
