@@ -140,9 +140,9 @@ theorem FunctionMeaning.returns_of_canReturn {declaration : FunctionDecl}
 /-- A core function returns at every static argument and every typed argument: each meaning of
 the core is total, whatever the form of its result type. -/
 theorem typedCore_returns (carrier : Carriers) (equal : (key : Key) → DecidableEq (carrier key))
-    (formats : Formats carrier) {key : Key}
+    (formats : Formats carrier) (ranks : Ranks carrier) {key : Key}
     {declaration : FunctionDecl} {meaning : FunctionMeaning carrier declaration}
-    (found : FunctionMeanings.find typedCore (typedCoreMeanings carrier equal formats) key =
+    (found : FunctionMeanings.find typedCore (typedCoreMeanings carrier equal formats ranks) key =
       some ⟨declaration, meaning⟩)
     (inputs : DeclaredStatics declaration.statics)
     (arguments : Arguments carrier inputs.values declaration.parameters) :
@@ -172,16 +172,16 @@ theorem Interpretation.returns_of_functionInScope? {vocabulary : Vocabulary}
     (arguments : Arguments I.carrier inputs.values declaration.parameters) :
     (meaning.run inputs arguments).isSome = true := by
   cases core : FunctionMeanings.find typedCore
-      (typedCoreMeanings I.carrier I.equal I.formats) key with
+      (typedCoreMeanings I.carrier I.equal I.formats I.ranks) key with
   | some entry =>
     unfold Interpretation.typed? at typed
     rw [core, Option.some_or] at typed
-    exact typedCore_returns I.carrier I.equal I.formats (core.trans typed) inputs arguments
+    exact typedCore_returns I.carrier I.equal I.formats I.ranks (core.trans typed) inputs arguments
   | none =>
     have notCore : Core.vocabulary.function? key = none := by
       unfold Vocabulary.function?
       rw [← typedCore_eq_core, ← FunctionMeanings.find_declaration typedCore
-        (typedCoreMeanings I.carrier I.equal I.formats) key, core]
+        (typedCoreMeanings I.carrier I.equal I.formats I.ranks) key, core]
       rfl
     exact meaning.returns_of_canReturn (I.canReturn_of_functionInScope? notCore found) total has
       arguments

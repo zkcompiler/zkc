@@ -95,7 +95,8 @@ example (budget : Budget) : completeness.play .transcriptAndChannel m (scheme si
 /-- A registry of the tests whose one reader reads the deployment with no coin into the relation
 as the verifier, which takes no tag. -/
 def untagged : Deployments :=
-  ⟨[{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ => some linkedRelation }]⟩
+  { readers :=
+      [{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ => some linkedRelation }] }
 
 -- A verifier that takes no tag has no calling convention of the games, so no game of
 -- soundness.

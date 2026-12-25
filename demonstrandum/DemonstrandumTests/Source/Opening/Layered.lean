@@ -401,10 +401,11 @@ supports. -/
 theorem resources (claim : Value) :
     let h := ((provider Digest).compile format (names n)).hearing claim
     h.heardAtMost (n + n) ∧ h.blocksAtMost (blockCount n) ∧
-      h.permitsWithin (fun type => slotSupports 1 type = true) 2 2 :=
+      h.permitsWithin (fun type => slotSupports model 1 type = true) 2 2 :=
   (provider Digest).resources format (names n) n (blockCount n) 2 n n tariff
-    (fun type => slotSupports 1 type = true) claim (heard reader n claim)
-    (rawBlocks reader n claim) (slots reader (coinReduces 1) (by decide +kernel) n claim)
+    (fun type => slotSupports model 1 type = true) claim (heard reader n claim)
+    (rawBlocks reader n claim)
+    (slots reader (coinReduces model.ranks.sizes 1) (by decide +kernel) n claim)
     (bounded reader n)
 
 variable [Fintype Digest] [SampleableType Digest] (key : Key) (valid : Value → Prop)

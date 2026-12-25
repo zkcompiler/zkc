@@ -95,7 +95,7 @@ def lineReader (width capacity : Nat) : DeploymentReader where
         lineProver purpose profile width capacity signature speaker
       else none
     | _ => none
-  decodes := fun _ type => coinReduces width type
+  decodes := fun _ sizes type => coinReduces sizes width type
 
 end
 
