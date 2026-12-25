@@ -1,7 +1,10 @@
 module
 
 import QuodLibrary.Arithmetic.Datum
+import QuodLibrary.Arithmetic.Format
 import QuodLibrary.Arithmetic.Spec
+import QuodLibrary.Arithmetic.Spec.Presented
+import QuodLibrary.Arithmetic.Spec.Residues
 import QuodLibrary.Hash.Datum
 import QuodLibrary.Hash.Spec
 import QuodLibrary.Group.Datum
@@ -55,6 +58,7 @@ import QuodLibrary.Transport.Opening.Cell
 import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
+import QuodLibrary.Transport.Opening.Reads
 import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete

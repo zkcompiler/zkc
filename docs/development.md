@@ -116,7 +116,7 @@ codec, the laws, the theory or the bridges.
 
 | Folder | Content |
 |---|---|
-| `Arithmetic` | the unit of a field |
+| `Arithmetic` | the unit of a field, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
@@ -135,6 +135,8 @@ other words takes the new hash in the record, and moves the digests of the insta
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
 these modules. Arithmetic supplies a coin type and the operations of a field.
+Its folder `Spec` holds what a deployment needs of the field besides: one object (`Presented`)
+gives the ranks, from which a coin of the field is reduced from bytes, and the formats.
 Hash supplies a random oracle port on a typed claim and commitment. Its
 fragment refers to the field without taking ownership of it. Group supplies a
 group over the field, written additively, with a generator, the subtraction and
