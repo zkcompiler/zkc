@@ -1,7 +1,7 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committed.Completeness
-public import QuodSchemes.OpenedEntry.Committed.Tree
+public import QuodSchemes.OpenedEntry.Completeness
+public import QuodSchemes.OpenedEntry.Tree
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Equality
 import Quod.Bytes.Frame
@@ -23,13 +23,13 @@ a related claim the ideal decision gives the empty tuple there (`speaker_ends`).
 about a commitment, a line or the bytes of a proof.
 -/
 
-namespace QuodSchemes.OpenedEntry.Committed.Speaker
+namespace QuodSchemes.OpenedEntry.Speaker
 
 open Demonstrandum Demonstrandum.Opening Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodSchemes.OpenedEntry.Committed.Protocol QuodSchemes.OpenedEntry.Committed.Generated
-open QuodSchemes.OpenedEntry.Committed.Evidence QuodSchemes.OpenedEntry.Committed.Relation
-open QuodSchemes.OpenedEntry.Committed.Completeness QuodSchemes.OpenedEntry.Committed.Tree
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Completeness QuodSchemes.OpenedEntry.Tree
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
@@ -302,4 +302,4 @@ end Meaning
 
 end
 
-end QuodSchemes.OpenedEntry.Committed.Speaker
+end QuodSchemes.OpenedEntry.Speaker

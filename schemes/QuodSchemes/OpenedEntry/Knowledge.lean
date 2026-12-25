@@ -5,16 +5,17 @@ public import Demonstrandum.Theory.StateRestoration.Bound
 public import Demonstrandum.Theory.Oracle.Salt
 
 /-!
-# An entry opened: knowledge at the ideal game of the tree provider
+# An entry opened: knowledge at the ideal game of the commitment
 
 The relation has a witness that matters: a true claim is in it with a vector exactly where every
-entry of the vector is zero (`QuodSchemes.OpenedEntry.Relation.relates_iff`). The statement of
-straight-line knowledge here is at the ideal game of the tree provider, where the payload behind
-the commitment is what the provider's holding extracts from the queries of the tree's hash: the
-extractor reads the vector that the payload holds, its answer at each position (`vectorOf`), from
-the commitment heard first on the path (`reading`), and the game is the state-restoration game of
-the interaction at that extractor (`knowledgeGame`), won where the decision accepts and the
-vector read is not in the relation with the claim.
+entry of the vector is zero (`QuodSchemes.OpenedEntry.Relation.relates_iff`). The
+statement of straight-line knowledge here is at the ideal game of the scheme's commitment, where the
+payload behind the root is what the rules of the tree extract from the queries of its hash
+(`QuodSchemes.OpenedEntry.Tree.extract`): the extractor reads the vector that the payload
+holds, its answer at each position (`vectorOf`), from the commitment heard first on the path
+(`reading`), and the game is the state-restoration game of the interaction at that extractor
+(`knowledgeGame`), won where the decision accepts and the vector read is not in the relation with
+the claim.
 
 The check reads one entry, so a vector that is zero at all positions but one is accepted with a
 true claim wherever the sum of the two positions is a zero, and elsewhere where the natural drawn
@@ -33,7 +34,7 @@ whole rest of the block from each coin (`block_le`).
 
 So no player that asks a number of cells wins the game of knowledge with more than that number
 and one, times the ratio of the drawing and the error of a block (`knows_bounded`), and at the
-scheme's library, the tree provider's payloads and the line's slots (`knows_at_table`). The bound
+scheme's library, the payloads of its commitment and the line's slots (`knows_at_table`). The bound
 of soundness that knowledge gives is then weaker than the record of soundness's own, one in the
 size a block, since a false claim has no witness while a true claim may have a vector off the
 relation.
@@ -41,14 +42,12 @@ relation.
 The template of straight-line knowledge (`Demonstrandum.Model.knows`) has no instance with this
 extractor: its extractor is the call of code that performs no operation on the tag, the claim and
 the proof (`Demonstrandum.Port.takes`, `Demonstrandum.GenericPart.straightLine`), and a proof holds
-the root and one opening, not the leaves. Knowledge at the committed game of the tree provider is
-not stated.
+the root and one opening, not the leaves. Knowledge at the game over wire messages is not stated.
 -/
 
 namespace QuodSchemes.OpenedEntry.Knowledge
 
-open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
-open QuodLibrary.Provider
+open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
@@ -348,7 +347,7 @@ noncomputable def idealKnows [∀ type, SampleableType (CoinOf I type)] (profile
 variable [∀ label, DecidableEq (Payload label)] [DecidableEq (El I.carrier .bool)]
   (Com : OracleLabel → Type) [∀ label, DecidableEq (Com label)]
 
-/-- **The game of straight-line knowledge at the ideal game of the tree provider**: the player
+/-- **The game of straight-line knowledge at the ideal game of the commitment**: the player
 gives a tagged claim, the values heard and the empty output; it wins where the decision accepts
 and the vector that the extractor reads from the commitment heard first is not in the relation
 with the claim. -/
@@ -372,20 +371,23 @@ end
 
 @[expose] public section
 
-open QuodSchemes.OpenedEntry.Soundness (L blockRatio coins claimEquality)
+open Demonstrandum.Opening (ComOf)
+open QuodSchemes.OpenedEntry.Stage (L coins)
+open QuodSchemes.OpenedEntry.Soundness (blockRatio)
+open QuodSchemes.OpenedEntry.Tree (grounds)
+open scoped Classical
 
-attribute [local instance] coins claimEquality
+attribute [local instance] coins
 
-/-- **The bound of knowledge at the scheme's table**: at the scheme's library, the payloads of the
-tree provider, which its holding extracts from the queries of the tree's hash, and the drawing of
-the line's slots, three coins a block at the ratio of three slots of one byte. -/
+/-- **The bound of knowledge at the scheme's table**: at the scheme's library, the payloads of its
+commitment, which the rules of the tree extract from the queries of its hash, and the drawing of the
+line's slots, three coins a block at the ratio of three slots of one byte. -/
 theorem knows_at_table :
-    (knowledgeGame (treeProvider L 0 1).read (fun _ => Digest 1) 0
-      (lineSlots table _ (slotsWithin table))).bounded fun budget =>
+    (knowledgeGame (Tree.rules L).read (ComOf L grounds) 0
+      (slotDrawing L 1 3)).bounded fun budget =>
         ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
-  have bound := knows_bounded (treeProvider L 0 1).read (fun _ => Digest 1) 0
-    (lineSlots table _ (slotsWithin table))
-  rwa [show (lineSlots table _ (slotsWithin table)).ratio = 4913 / 4096 from blockRatio] at bound
+  have bound := knows_bounded (Tree.rules L).read (ComOf L grounds) 0 (slotDrawing L 1 3)
+  rwa [show (slotDrawing L 1 3).ratio = 4913 / 4096 from blockRatio] at bound
 
 /-- **The range of the bound of knowledge**: the bound at the scheme's table is below one exactly
 at a budget of no cell asked, and above one from one cell on. The error of a block is three in

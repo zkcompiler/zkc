@@ -1,11 +1,11 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committed.Prover
-public import QuodSchemesTests.OpenedEntry.Committed.Prover
+public import QuodSchemes.OpenedEntry.Prover
+public import QuodSchemesTests.OpenedEntry.Prover
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the goal of completeness of the opened entry over the wrappers of commitments
-(`QuodSchemes.OpenedEntry.Committed.Prover.complete_holds`): the honest run computed by the kernel,
+(`QuodSchemes.OpenedEntry.Prover.complete_holds`): the honest run computed by the kernel,
 without that theorem, and the scheme's sender in hand around two other speaking groups (`around`).
 
 **The scheme's prover.** At the true claim and the vector of zeros, which are related, the honest
@@ -31,7 +31,7 @@ A slot of one byte reduces to a position below four and to a natural below the s
 divide the number of values of a byte, and to a position below three, a size up to sixteen; it
 reduces to no natural below 255, so a stage that draws one is not admitted over the line. -/
 
-namespace QuodSchemesTests.OpenedEntry.Committed.Speakers
+namespace QuodSchemesTests.OpenedEntry.Speakers
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
@@ -39,13 +39,13 @@ open QuodLibrary.Transport (Seed lineRoot senderInHand)
 open QuodLibrary.HashTree (Digest)
 open QuodLibraryTests (cellByte)
 open QuodLibraryTests.VectorStage (byteSum digestOf)
-open QuodSchemes.OpenedEntry.Committed
-open QuodSchemes.OpenedEntry.Committed.Protocol QuodSchemes.OpenedEntry.Committed.Generated
-open QuodSchemes.OpenedEntry.Committed.Evidence QuodSchemes.OpenedEntry.Committed.Relation
-open QuodSchemes.OpenedEntry.Committed.Tree (grounds)
-open QuodSchemes.OpenedEntry.Committed.Stage (L Answers side)
-open QuodSchemes.OpenedEntry.Committed.Speaker (Named spokenType)
-open QuodSchemesTests.OpenedEntry.Committed.Prover (proofOn verdictOn)
+open QuodSchemes.OpenedEntry
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Tree (grounds)
+open QuodSchemes.OpenedEntry.Stage (L Answers side)
+open QuodSchemes.OpenedEntry.Speaker (Named spokenType)
+open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn)
 
 attribute [local instance] Stage.coins
 
@@ -258,4 +258,4 @@ example : slotSupports L 1 positionCoin = true ∧ slotSupports L 1 targetCoin =
 
 end
 
-end QuodSchemesTests.OpenedEntry.Committed.Speakers
+end QuodSchemesTests.OpenedEntry.Speakers

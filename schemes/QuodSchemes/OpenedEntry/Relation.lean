@@ -2,7 +2,7 @@ module
 
 public import QuodSchemes.OpenedEntry.Protocol
 public import QuodSchemes.OpenedEntry.Spec
-public import QuodLibrary.Tree.Compiled
+public import QuodLibrary.Commitment.Tagged
 import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
@@ -149,13 +149,13 @@ theorem not_relates_false (witness : El I.carrier witnessType) :
 
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
 theorem valid_true (tag : List UInt8) :
-    QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
+    QuodLibrary.Commitment.taggedValid I relationR [] .bool witnessType
       ((tag, true) : List UInt8 × El I.carrier .bool) :=
   ⟨zeroVector, relates_zeros⟩
 
 /-- A false claim is not valid, at any tag. -/
 theorem not_valid_false (tag : List UInt8) :
-    ¬ QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType
+    ¬ QuodLibrary.Commitment.taggedValid I relationR [] .bool witnessType
       ((tag, false) : List UInt8 × El I.carrier .bool) :=
   fun ⟨witness, related⟩ => not_relates_false witness related
 

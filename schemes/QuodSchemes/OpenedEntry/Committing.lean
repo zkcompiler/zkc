@@ -1,6 +1,6 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committed.Tree
+public import QuodSchemes.OpenedEntry.Tree
 
 /-!
 # An entry opened: the prover of its commitment
@@ -19,13 +19,13 @@ whose answers are the theory's, the two programs are this prover, with the tree 
 (`keptAs`, `commits`).
 -/
 
-namespace QuodSchemes.OpenedEntry.Committed.Tree
+namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.HashTree (Digest digestType Complete commitPath fallback writtenRows sequence
   select)
-open QuodSchemes.OpenedEntry.Committed.Protocol QuodSchemes.OpenedEntry.Committed.Generated
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 
 @[expose] public section
 
@@ -286,4 +286,4 @@ theorem commits (answers : QueryImpl Family Id)
 
 end
 
-end QuodSchemes.OpenedEntry.Committed.Tree
+end QuodSchemes.OpenedEntry.Tree

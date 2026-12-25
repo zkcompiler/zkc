@@ -1,6 +1,6 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committed.Generated
+public import QuodSchemes.OpenedEntry.Generated
 public import QuodLibrary.Commitment.Presentation
 public import QuodLibrary.HashTree.Law
 public import Demonstrandum.Bridge.Opening.Names
@@ -32,12 +32,12 @@ loss of the theory's hash (`bounded`), at the classes that count every query of 
 one key.
 -/
 
-namespace QuodSchemes.OpenedEntry.Committed.Tree
+namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Scoped checkPath)
-open QuodSchemes.OpenedEntry.Committed.Protocol QuodSchemes.OpenedEntry.Committed.Generated
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open scoped Classical
 
 @[expose] public section
@@ -389,4 +389,4 @@ theorem asksOne (stated view : Val I.carrier) :
 
 end
 
-end QuodSchemes.OpenedEntry.Committed.Tree
+end QuodSchemes.OpenedEntry.Tree

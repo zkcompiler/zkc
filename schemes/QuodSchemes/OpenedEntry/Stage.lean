@@ -1,7 +1,7 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committed.Installation
-public import QuodSchemes.OpenedEntry.Committed.Tree
+public import QuodSchemes.OpenedEntry.Installation
+public import QuodSchemes.OpenedEntry.Tree
 public import QuodLibrary.HashTree.Present
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Opening.InHand
@@ -30,13 +30,13 @@ does at its side of them (`side`, `agrees`), so at every table the test of an oc
 what the rules of the commitment check there (`decides`).
 -/
 
-namespace QuodSchemes.OpenedEntry.Committed.Stage
+namespace QuodSchemes.OpenedEntry.Stage
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibrary.HashTree (Digest digestType)
-open QuodSchemes.OpenedEntry.Committed.Protocol QuodSchemes.OpenedEntry.Committed.Generated
-open QuodSchemes.OpenedEntry.Committed.Tree
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Tree
 
 /- What projection gives is read through its equations and decided by the kernel; the
 elaborator does not compute it. -/
@@ -245,4 +245,4 @@ theorem decides (answers : Answers) :
 
 end
 
-end QuodSchemes.OpenedEntry.Committed.Stage
+end QuodSchemes.OpenedEntry.Stage
