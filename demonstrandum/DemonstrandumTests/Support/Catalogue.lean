@@ -10,9 +10,11 @@ with the digest of its meaning (`DemonstrandumTests.Statement.Catalogue`).
 - `meaning` and `other` are two declarations; the record has the digest of the first.
 - `near` and `far` differ in one numeral alone, by `2 ^ 64`; `line` and `zone` differ in one key
   alone, before its last eight bytes. The record of each has the digest of the first of its pair,
-  and no name of a declaration tells the two apart.
-- `overUnseen` is stated over a declaration whose body no other module sees, and `overTests` over
-  one of the tests of the compiler, which are no library of units.
+  and no name of a declaration tells the two apart. `high` has the meaning of `near`, and a number
+  that is greater than its digest by `2 ^ 64`.
+- `overUnseen` is stated over a declaration whose body no other module sees, `overTests` over one of
+  the tests of the compiler, which are no library of units, and `overLevel` over a universe level
+  that a catalogue does not determine.
 -/
 
 namespace DemonstrandumTests.Support.Catalogue
@@ -36,7 +38,7 @@ def recordOf (meaning : Nat) : UnitRecord :=
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=
-  recordOf 0xcfef4b8f3cdfdff6e33c6aaf005208aa51c94c05e26e062bfdea285868f930f6
+  recordOf 0x8a935edd954d7f0cf8412f634ade189c03ad2d163d13b5ed8f30b28975928a23
 
 /-- The meaning of the unit. -/
 def meaning (_ : UnitUse) (_ : Nat) : Option PlacedUnit := some supplied
@@ -45,7 +47,7 @@ def meaning (_ : UnitUse) (_ : Nat) : Option PlacedUnit := some supplied
 def other (_ : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   if capacity = 0 then none else some supplied
 
-/-- The unit with the meaning that its record has the hash of. -/
+/-- The unit with the meaning that its record has the digest of. -/
 def recorded : CatalogueUnit := ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl⟩
 
 /-- The unit with the other meaning beside the same record. -/
@@ -66,19 +68,21 @@ def guarded (meaning : Nat) (out : UnitUse → Nat → Bool) : CatalogueUnit :=
     rfl⟩
 
 /-- The digest of the meaning of `near`. -/
-def nearDigest : Nat := 0x12c0db7b3e1aaa94b36d45246d2819ffe642d20d92deb34f63061fb05ca59df5
+def nearDigest : Nat := 0xa6ecb88230689f2c89c0f640c26084a97ed966fa18b06d948e84302d1497dd3e
 
 def near : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 5
 def far : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 18446744073709551621
+def high : CatalogueUnit := guarded (nearDigest + 2 ^ 64) fun _ capacity => capacity == 5
 
 /-- The digest of the meaning of `line`. -/
-def lineDigest : Nat := 0x81a426b6cfa5dc779a84cbf24484af731e9faae66a30d770cfa5f0e622e8e137
+def lineDigest : Nat := 0xc53e9ba77ddd7893f523a37787be49a226ad73858935d9ba7027ff8753d63efd
 
 def line : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "line.bytes"
 def zone : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "zone.bytes"
 
 def firsts : Demonstrandum.Catalogue := [near, line]
 def justFar : Demonstrandum.Catalogue := [far]
+def justHigh : Demonstrandum.Catalogue := [high]
 def justZone : Demonstrandum.Catalogue := [zone]
 
 /-- Whether a capacity is one, in a body that this module does not publish. -/
@@ -88,8 +92,13 @@ def overUnseen : CatalogueUnit := guarded 0 fun _ capacity => single capacity
 def overTests : CatalogueUnit := guarded 0 fun _ capacity =>
   capacity == QuodTests.Deployment.byteVocabulary.operations.length
 
+/-- A unit whose meaning has a universe level of its own. -/
+def overLevel.{level} : CatalogueUnit := guarded 0 fun _ capacity =>
+  (fun _ : PUnit.{level} => capacity == 1) ⟨⟩
+
 def unseen : Demonstrandum.Catalogue := [overUnseen]
 def uncovered : Demonstrandum.Catalogue := [overTests]
+def undetermined.{level} : Demonstrandum.Catalogue := [overLevel.{level}]
 
 end
 
