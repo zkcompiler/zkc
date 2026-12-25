@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Spec
 public import QuodLibrary.Tree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Quod.Datum.Deployment
 
 /-!
 # What the goals of the opened entry assert
@@ -43,6 +44,10 @@ tree unit at digests of one byte with the reader of the tree provider at one han
 opening, and the unit of the kind, with the line's hash and the tree's hash
 as its two random functions. The vocabulary declares no primitive type, so no format of one is
 ever read: a Boolean claim, the chunks of a proof and the entries are written by the core.
+
+What an author chooses of the deployment is data too (`choices`): the line at the purpose, the tree
+as the commitment to the kind of the entries, and the unit that declares the kind. The tree is used
+under the key of the kind that it serves, so its hash and the class of its queries have that key.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -101,7 +106,7 @@ def purpose : List UInt8 := [3]
 def lineCharge : Key := key% "line.queries"
 
 /-- The class of the queries of the tree's hash. -/
-def hashCharge : Key := key% "tree.queries"
+def hashCharge : Key := key% "entries.queries"
 
 /-- The evidence's term: the lines asked, the three values that the extracting player hears and
 the one block, each at one in the size times the bias of a block of three slots of one byte,
@@ -224,8 +229,25 @@ def sampling : Sampling library.interpretation :=
 /-- The name of the service of the line's hash. -/
 def lineService : Key := key% "line"
 
-/-- The name of the service of the tree's hash. -/
-def hashService : Key := key% "tree"
+/-- The name of the service of the tree's hash: the key of the kind that the tree serves. -/
+def hashService : Key := key% "entries"
+
+/-- What computes the two hashes of the deployment, by name. -/
+def sha : Implementation := .named key% "sha2-256.mgf1"
+
+/-- The use of the transport: slots of one byte. -/
+def lineUse : UnitUse := ⟨lineService, QuodLibrary.Transport.record.name, [1], [sha]⟩
+
+/-- The use of the tree, under the key of the kind that it serves: digests of one byte, at slots of
+one byte, two handles and openings. -/
+def treeUse : UnitUse := ⟨entries.key, (QuodLibrary.Tree.declarations 1).name, [1, 1, 1, 1], [sha]⟩
+
+/-- The use of the unit that declares the kind. -/
+def kindUse : UnitUse := ⟨entries.key, kindUnit.declarations.name, [], []⟩
+
+/-- **What an author chooses of the deployment**: the line at the purpose of the scheme, with the
+tree as the commitment to the kind of the entries. -/
+def choices : DeploymentChoices := ⟨0, .line purpose lineUse, [treeUse], [kindUse]⟩
 
 /-- The names that the scheme is stated at: the three units, the line's hash on its one port,
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/

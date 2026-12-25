@@ -210,7 +210,8 @@ elab "#meanings_recorded " catalogue:ident : command => do
       unless whole.getAppNumArgs == 3 do throwError "no unit of a catalogue: {unit}"
       let meaning := whole.getArg! 1
       let record ← Meta.whnfD (whole.getArg! 0)
-      let some recorded ← (Meta.evalNat (← Meta.whnfD record.appArg!)).run
+      let some recorded ← (Meta.evalNat (← Meta.whnfD
+          (← Meta.mkAppM ``Fin.val #[record.appArg!]))).run
         | throwError "the record of {unit} has no numeral as the digest of its meaning"
       if let some name := meaning.getUsedConstants.find?
           (environment.getModuleIdxFor? · |>.isNone) then

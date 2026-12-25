@@ -6,9 +6,19 @@ public import Quod.Datum.Unit
 # A deployment as data
 
 What an author chooses of a deployment (`DeploymentChoices`): the profile of the formats, how the
-proof is carried, and the uses of units. A use has a key of its own, so one unit can be used twice.
-Of what a unit leaves open a use names the implementation. A line holds the use of its transport,
-so there is no line without a transport and no transport without a line.
+proof is carried, and the uses of units. A use has a key, so one unit can be used twice, and of what
+a unit leaves open it names the implementation. A use stands where its unit has its part
+(`UnitPart`):
+
+- a line holds the use of its transport, so there is no line without a transport and no transport
+  without a line;
+- a commitment is used under the key of the kind of messages that it serves, so the choices say
+  which commitment serves which kind;
+- a unit of the protocol itself is used under a key of its own.
+
+The unit that declares a kind and the commitment to that kind can have one key, since they stand in
+two lists. A kind without a commitment, and a commitment to no kind of the deployment, are refused
+by closing.
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -17,17 +27,11 @@ capacity. The capacity does not follow from the choices: it is that of the large
 that the verifier draws, and closing takes it as given. Any value of the type can be written.
 Whether one is what closing its choices gives is a check (`Quod.Codec.Deployment`), since a pin is
 taken over canonical bytes.
-
-A digest in a record is a natural below `2 ^ 256` (`DigestNumber`): the number of its 32 bytes, the
-first byte highest.
 -/
 
 namespace Quod.Datum
 
 @[expose] public section
-
-/-- A digest as a number: that of its 32 bytes, the first byte highest. -/
-abbrev DigestNumber := Fin (2 ^ 256)
 
 /-- What answers something that a unit leaves open. -/
 inductive Implementation where
@@ -59,7 +63,10 @@ structure DeploymentChoices where
   /-- The profile of the format of every value that is written as bytes. -/
   format : Nat
   carrier : Carrier
-  /-- The uses beside the transport of a line, in increasing order of their keys. -/
+  /-- The uses of commitments, each under the key of the kind that it serves, in increasing order of
+  the keys. -/
+  commitments : List UnitUse
+  /-- The uses of the units of the protocol itself, in increasing order of their keys. -/
   uses : List UnitUse
   deriving DecidableEq
 
@@ -68,11 +75,11 @@ structure Pin where
   /-- The digest of what the unit declares at the use. -/
   declarations : DigestNumber
   /-- The digest of the unit's meaning, as the record of the unit has it. -/
-  meaning : Nat
+  meaning : DigestNumber
   deriving DecidableEq
 
 /-- **A closed deployment**: the choices, the capacity of a block of coins, and a pin for each
-use, the transport's first. -/
+use, in the order of `DeploymentChoices.parts`. -/
 structure ClosedDeployment where
   choices : DeploymentChoices
   capacity : Nat
@@ -84,23 +91,42 @@ def Carrier.transport? : Carrier → Option UnitUse
   | .line _ transport => some transport
   | _ => none
 
-/-- Every use of a deployment, the transport's first. -/
+/-- Every use of a deployment with the part that its unit has there: the transport's first, then
+the commitments', then the protocol's. -/
+def DeploymentChoices.parts (choices : DeploymentChoices) : List (UnitPart × UnitUse) :=
+  choices.carrier.transport?.toList.map (UnitPart.transport, ·) ++
+    choices.commitments.map (UnitPart.commitment, ·) ++ choices.uses.map (UnitPart.protocol, ·)
+
+/-- Every use of a deployment, in the order of `DeploymentChoices.parts`. -/
 def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
-  choices.carrier.transport?.toList ++ choices.uses
+  choices.parts.map (·.2)
 
-/-- Whether the keys of the uses are in order: those beside the transport in increasing order, and
-the transport's none of them. -/
+/-- Whether the keys of the uses are in order: those of the commitments in increasing order, those
+of the protocol's units too, and the transport's none of them. -/
 def DeploymentChoices.ordered (choices : DeploymentChoices) : Bool :=
-  decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
+  decide ((choices.commitments.map (·.key.code)).Pairwise (· < ·)) &&
+    decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
     choices.carrier.transport?.all fun transport =>
-      !(choices.uses.map (·.key)).contains transport.key
+      !((choices.commitments ++ choices.uses).map (·.key)).contains transport.key
 
-/-- Whether a use answers what the unit leaves open and gives it as many arguments as it names, for
-a part of the deployment. -/
-def UnitUse.fits (use : UnitUse) (record : UnitRecord) (transport : Bool) : Bool :=
-  use.implementations.length == record.opens.length &&
-    use.arguments.length == record.settings.length &&
-    (record.part == .transport) == transport
+/-- Whether a use stands where its unit has its part, answers what the unit leaves open and gives it
+as many arguments as it names. -/
+def UnitUse.fits (use : UnitUse) (record : UnitRecord) (part : UnitPart) : Bool :=
+  record.part == part && use.implementations.length == record.opens.length &&
+    use.arguments.length == record.settings.length
+
+/-- Whether the commitments serve the kinds that the uses declare: each kind has a commitment under
+its key, and each commitment has a kind. -/
+def DeploymentChoices.serves (choices : DeploymentChoices) (kinds : List KindDecl) : Bool :=
+  let served := choices.commitments.map (·.key)
+  let declared := kinds.map (·.key)
+  declared.all served.contains && served.all declared.contains
+
+/-- The names under which the uses count their classes of queries, at the records of their units in
+the same order. -/
+def DeploymentChoices.counted (choices : DeploymentChoices) (records : List UnitRecord) :
+    List Key :=
+  (choices.all.zip records).flatMap fun (use, record) => record.classes.map use.key.counted
 
 end
 

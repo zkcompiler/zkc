@@ -12,6 +12,7 @@ import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
 import QuodLibrary.Catalogue
+import QuodLibrary.Catalogue.Datum
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Clear.Law
 import QuodLibrary.Commitment.Datum

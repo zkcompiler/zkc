@@ -19,8 +19,10 @@ two are the same (`recordDigest_eq`).
 
 **Closing** a deployment (`DeploymentChoices.close`) writes out what follows from an author's
 choices at a list of records and a capacity: the pin of each use. It refuses keys out of order, a
-unit that the records do not have, a use that does not answer what its unit leaves open, and
-arguments that the unit does not take. A closed deployment is checked by closing its choices again
+unit that the records do not have, a use where its unit has another part, one that does not answer
+what its unit leaves open, and arguments that the unit does not take. It refuses a kind without a
+commitment, a commitment to no kind of the deployment, and two classes of queries that would be
+counted under one name. A closed deployment is checked by closing its choices again
 (`ClosedDeployment.closed`).
 -/
 
@@ -82,6 +84,13 @@ public section
 theorem DigestNumber.write_ne_nil (digest : DigestNumber) : DigestNumber.write digest ≠ [] :=
   List.ne_nil_of_length_eq_add_one (length_lastBytes 32 digest.val)
 
+/-- **The number of a digest is written as the bytes of the digest.** -/
+theorem Digest.write_toNumber (digest : Digest) :
+    DigestNumber.write digest.toNumber = digest.write := by
+  refine Bytes.number_injective ((length_lastBytes 32 _).trans digest.length_write.symm) ?_
+  rw [DigestNumber.write, number_lastBytes]
+  exact Nat.mod_eq_of_lt digest.number_lt
+
 theorem DigestNumber.read_write : ReadsBack DigestNumber.read DigestNumber.write := by
   intro digest rest
   simp only [DigestNumber.read, DigestNumber.write, StateT.run_bind,
@@ -117,11 +126,12 @@ def Carrier.write : Carrier → List UInt8
 
 /-- The canonical bytes of what an author chooses. -/
 def DeploymentChoices.write (choices : DeploymentChoices) : List UInt8 :=
-  writeNatural choices.format ++ choices.carrier.write ++ writeList UnitUse.write choices.uses
+  writeNatural choices.format ++ choices.carrier.write ++
+    writeList UnitUse.write choices.commitments ++ writeList UnitUse.write choices.uses
 
 /-- The canonical bytes of a pin. -/
 def Pin.write (pin : Pin) : List UInt8 :=
-  DigestNumber.write pin.declarations ++ writeNatural pin.meaning
+  DigestNumber.write pin.declarations ++ DigestNumber.write pin.meaning
 
 /-- **The canonical bytes of a closed deployment.** -/
 def ClosedDeployment.write (deployment : ClosedDeployment) : List UInt8 :=
@@ -160,12 +170,13 @@ def Carrier.read : Reader Carrier := do
 def DeploymentChoices.read : Reader DeploymentChoices := do
   let format ← natural
   let carrier ← Carrier.read
-  return ⟨format, carrier, ← list UnitUse.read⟩
+  let commitments ← list UnitUse.read
+  return ⟨format, carrier, commitments, ← list UnitUse.read⟩
 
 /-- A pin. -/
 def Pin.read : Reader Pin := do
   let declarations ← DigestNumber.read
-  return ⟨declarations, ← natural⟩
+  return ⟨declarations, ← DigestNumber.read⟩
 
 /-- A closed deployment. -/
 def ClosedDeployment.read : Reader ClosedDeployment := do
@@ -218,11 +229,11 @@ theorem DeploymentChoices.read_write :
   rfl
 
 theorem Pin.write_ne_nil (pin : Pin) : pin.write ≠ [] := by
-  simp [Pin.write, writeNatural_ne_nil]
+  simp [Pin.write, DigestNumber.write_ne_nil]
 
 theorem Pin.read_write : ReadsBack Pin.read Pin.write := by
   intro pin rest
-  simp [Pin.read, Pin.write, StateT.run_bind, DigestNumber.read_write, natural_write, ok_bind]
+  simp [Pin.read, Pin.write, StateT.run_bind, DigestNumber.read_write, ok_bind]
   rfl
 
 theorem ClosedDeployment.read_write : ReadsBack ClosedDeployment.read ClosedDeployment.write := by
@@ -261,6 +272,14 @@ public section
   funext kind bytes
   exact Fin.ext (Digest.number_ofBytes _).symm
 
+/-- The digest of a record is written as the 32 bytes that SHA-256 gives of the version of the form,
+the byte that says what follows, and the bytes. -/
+theorem write_recordDigest (kind : UInt8) (bytes : List UInt8) :
+    DigestNumber.write (recordDigest kind bytes) =
+      (Digest.ofBytes (partInput kind bytes)).write := by
+  rw [recordDigest_eq]
+  exact Digest.write_toNumber _
+
 theorem Digest.toNumber_injective : Function.Injective Digest.toNumber := fun _ _ same =>
   Digest.number_injective (congrArg Fin.val same)
 
@@ -287,24 +306,32 @@ def UnitData.writeDeclarations (data : UnitData) : List UInt8 :=
 /-- The digest of what a unit declares. -/
 def UnitData.digest (data : UnitData) : DigestNumber := recordDigest 5 data.writeDeclarations
 
-/-- The pin of a use at a list of records and a capacity: none where the records do not have its
-unit, where it does not fit the record (as the transport of a line, or as another use), and where
-the unit does not take its arguments. -/
-def UnitUse.pin (records : List UnitRecord) (capacity : Nat) (transport : Bool) (use : UnitUse) :
-    Option Pin :=
+/-- The record of the unit of a use and what the unit declares there, at a list of records, a
+capacity and the part of the deployment in which the use stands: none where the records do not have
+the unit, where the use does not fit the record, and where the unit does not take the arguments. -/
+def UnitUse.find (records : List UnitRecord) (capacity : Nat) (part : UnitPart) (use : UnitUse) :
+    Option (UnitRecord × UnitData) :=
   (UnitRecord.find? records use.unit).bind fun record =>
-    if use.fits record transport then
-      (record.declares use.key use.arguments capacity).map fun data => ⟨data.digest, record.meaning⟩
+    if use.fits record part then
+      (record.declares use.key use.arguments capacity).map fun data => (record, data)
     else none
+
+/-- What `UnitUse.find` gives of every use, in the order of `DeploymentChoices.parts`: none where it
+gives none of one. -/
+def DeploymentChoices.found (choices : DeploymentChoices) (records : List UnitRecord)
+    (capacity : Nat) : Option (List (UnitRecord × UnitData)) :=
+  choices.parts.mapM fun (part, use) => use.find records capacity part
 
 /-- **Closing an author's choices** at a list of records and a capacity: the pin of each use
 written out. -/
 def DeploymentChoices.close (choices : DeploymentChoices) (records : List UnitRecord)
     (capacity : Nat) : Option ClosedDeployment :=
   if choices.ordered then
-    (choices.carrier.transport?.toList.mapM (UnitUse.pin records capacity true)).bind fun first =>
-      (choices.uses.mapM (UnitUse.pin records capacity false)).map fun rest =>
-        ⟨choices, capacity, first ++ rest⟩
+    (choices.found records capacity).bind fun found =>
+      if choices.serves (found.flatMap (·.2.owned.kinds)) &&
+          decide (choices.counted (found.map (·.1))).Nodup then
+        some ⟨choices, capacity, found.map fun (record, data) => ⟨data.digest, record.meaning⟩⟩
+      else none
   else none
 
 /-- **Whether a deployment is closed** at a list of records: it is what closing its choices at its
@@ -336,9 +363,11 @@ theorem DeploymentChoices.closed_of_close {choices : DeploymentChoices} {records
   have parts : deployment.choices = choices ∧ deployment.capacity = capacity := by
     unfold DeploymentChoices.close at closes
     split at closes
-    · obtain ⟨first, -, rest⟩ := Option.bind_eq_some_iff.mp closes
-      obtain ⟨others, -, rfl⟩ := Option.map_eq_some_iff.mp rest
-      exact ⟨rfl, rfl⟩
+    · obtain ⟨found, -, rest⟩ := Option.bind_eq_some_iff.mp closes
+      split at rest
+      · obtain rfl := Option.some.inj rest
+        exact ⟨rfl, rfl⟩
+      · cases rest
     · cases closes
   rw [ClosedDeployment.closed, parts.1, parts.2, closes]
   exact beq_self_eq_true _

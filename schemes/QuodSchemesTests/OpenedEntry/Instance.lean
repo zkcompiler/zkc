@@ -8,14 +8,16 @@ import Quod.Codec.Instance
 /-!
 # The opened entry as an instance
 
-The deployment of the opened entry as data: a line at the scheme's purpose with blocks of three
-coins, the tree over a hash of its own, and the kind of the entries. The catalogue with those units
+The deployment that the scheme names as data (`QuodSchemes.OpenedEntry.choices`): a line at the
+scheme's purpose with blocks of three coins, the tree over a hash of its own as the commitment to
+the kind of the entries, and the unit that declares the kind. The catalogue with those units
 (`QuodSchemesTests.OpenedEntry.Catalogue`) gives the scheme's vocabulary and assembly at it, by
 computation in the kernel (`meant`), and closing it writes out a pin for each use (`closes`).
 
-A deployment is refused where its uses are out of order, where two have one key, where a unit of a
-commitment stands as the transport, and at a catalogue that has not its units; one unit used under
-two keys is not refused by closing, and has no meaning, since a vocabulary declares a name once.
+A deployment is refused where the tree has the key of no kind, where the kind has no commitment,
+where the tree or the unit of the kind stands in another part, where the tree's hash has no name,
+and at a catalogue that has not its units. Closing does not refuse a kind that two uses declare, and
+the deployment then has no meaning, since a vocabulary declares a name once.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Instance
@@ -26,23 +28,6 @@ open Catalogue (catalogue treeUnit kindEntry)
 /-! The digest that each record has is that of the unit's meaning. -/
 
 #meanings_recorded catalogue
-
-/-- What computes the two hashes of the deployment. -/
-def sha : Implementation := .named key% "sha2-256.mgf1"
-
-/-- The use of the transport: chunks of one byte. -/
-def line : UnitUse := ⟨key% "line", ⟨key% "transport", 1⟩, [1], [sha]⟩
-
-/-- The use of the tree: digests of one byte, at slots of one byte, two handles and openings. -/
-def tree : UnitUse := ⟨key% "tree", treeUnit.record.name, [1, 1, 1, 1], [sha]⟩
-
-/-- The use of the kind of the entries. -/
-def entries : UnitUse := ⟨key% "entries", kindEntry.record.name, [], []⟩
-
-/-- The deployment with the given uses beside the line. -/
-def beside (uses : List UnitUse) : DeploymentChoices := ⟨0, .line purpose line, uses⟩
-
-def choices : DeploymentChoices := beside [tree, entries]
 
 /-- **The catalogue gives the scheme's model**: its vocabulary, and its assembly. -/
 theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, assembly⟩ := rfl
@@ -61,6 +46,9 @@ def deployment : ClosedDeployment where
     ⟨0xd5c927a57fb36b822df646634cd3dff0c722b4fecadbf9396d661dfce11bebba,
       kindEntry.record.meaning⟩]
 
+/-- **The deployment is made from the choices that the scheme names.** -/
+theorem chosen : deployment.choices = QuodSchemes.OpenedEntry.choices := rfl
+
 /-- The digests of the declarations and of the meanings are those of the catalogue. -/
 theorem closes : choices.close catalogue.records 3 = some deployment := by decide +kernel
 
@@ -70,21 +58,30 @@ theorem closed : deployment.closed catalogue.records = true :=
 /-- Whether choices close at the catalogue, at blocks of three coins. -/
 def closable (choices : DeploymentChoices) : Bool := (choices.close catalogue.records 3).isSome
 
--- The uses in another order, one key twice, and no answer to what the tree leaves open.
-example : closable (beside [entries, tree]) = false := by decide +kernel
-example : closable (beside [tree, { entries with key := tree.key }]) = false := by decide +kernel
-example : closable (beside [{ tree with implementations := [] }, entries]) = false := by
+/-- The deployment with the given commitments and units of the protocol beside the line. -/
+def beside (commitments uses : List UnitUse) : DeploymentChoices :=
+  { choices with commitments := commitments, uses := uses }
+
+-- The tree under a key of no kind, the kind without a commitment, and the tree with no kind.
+example : closable (beside [{ treeUse with key := key% "tree" }] [kindUse]) = false := by
   decide +kernel
--- The tree as the transport of a line.
-example : closable ⟨0, .line purpose tree, [entries]⟩ = false := by decide +kernel
+example : closable (beside [] [kindUse]) = false := by decide +kernel
+example : closable (beside [treeUse] []) = false := by decide +kernel
+-- The two in each other's part, and the tree as the transport of a line.
+example : closable (beside [kindUse] [treeUse]) = false := by decide +kernel
+example : closable { choices with carrier := .line purpose { treeUse with key := lineUse.key } } =
+    false := by decide +kernel
+-- No answer to what the tree leaves open.
+example : closable (beside [{ treeUse with implementations := [] }] [kindUse]) = false := by
+  decide +kernel
 -- The library's catalogue has no unit of the tree.
 example : (choices.close QuodLibrary.catalogue.records 3).isSome = false := by decide +kernel
 -- The pins in another order.
 example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeployment).closed
     catalogue.records = false := by decide +kernel
 
-/-- A second use of the tree, under a key of its own. -/
-def twice : DeploymentChoices := beside [tree, entries, { tree with key := key% "tree.second" }]
+/-- A second use of the unit of the kind, under a key of its own. -/
+def twice : DeploymentChoices := beside [treeUse] [kindUse, { kindUse with key := key% "messages" }]
 
 -- It closes, and means nothing: the two uses declare one name twice.
 example : closable twice = true := by decide +kernel
