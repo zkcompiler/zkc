@@ -8,7 +8,7 @@ public import Demonstrandum.Theory.Opening.Transfer
 import Demonstrandum.Semantics.Value
 
 /-!
-# An entry opened: soundness over the wrappers of commitments
+# An entry opened: soundness over the line
 
 The scheme's goal of soundness follows from `Demonstrandum.Opening.goal_of_deployed` at the table of
 the assembly's two services, the line's hash and the tree's hash

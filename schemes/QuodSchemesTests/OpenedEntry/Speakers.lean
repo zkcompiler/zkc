@@ -4,9 +4,9 @@ public import QuodSchemes.OpenedEntry.Prover
 public import QuodSchemesTests.OpenedEntry.Prover
 import DemonstrandumTests.Support.KernelRfl
 
-/-! The controls of the goal of completeness of the opened entry over the wrappers of commitments
-(`QuodSchemes.OpenedEntry.Prover.complete_holds`): the honest run computed by the kernel,
-without that theorem, and the scheme's sender in hand around two other speaking groups (`around`).
+/-! The controls of the goal of completeness of the opened entry
+(`QuodSchemes.OpenedEntry.Prover.complete_holds`): the honest run computed by the kernel, without
+that theorem, and the scheme's sender in hand around two other speaking groups (`around`).
 
 **The scheme's prover.** At the true claim and the vector of zeros, which are related, the honest
 run from caches that hold an answer to every query is an acceptance with certainty

@@ -1,8 +1,8 @@
 module
 
 import Quod.Description.Least
+import QuodLibrary.HashTree.Datum
 import QuodLibrary.Transport.Datum
-import QuodLibrary.Tree.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
@@ -14,17 +14,19 @@ import QuodTests.Support.SourceText
 The text says the protocol, its check and the relation. The kernel finds that the description is
 the written one, and that the check and the relation are the written ones with the least vocabulary
 of each. The kind of the oracle message is what a unit declares, so the text uses the unit of the
-kind beside those of the line and the tree.
+kind beside those of the line and the tree. The text names the tree by its unit; what it is given
+under that name are the tree's hashes at the key of the kind that it commits.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.OpenedEntry
 
-/-- The unit of the line, at three slots of one byte, that of the tree, at digests of one byte, and
-that of the kind. -/
+/-- The unit of the line, at three slots of one byte, that of the tree, at the key of the kind and
+digests of one byte, and that of the kind. -/
 def units : List TextUnit := [
-  ⟨QuodLibrary.Transport.declarations 1 3, []⟩, ⟨QuodLibrary.Tree.declarations 1, []⟩,
+  ⟨QuodLibrary.Transport.declarations 1 3, []⟩,
+  ⟨{ QuodLibrary.HashTree.declarations entries.key 1 with name := ⟨key% "tree", 1⟩ }, []⟩,
   ⟨kindUnit.declarations, []⟩]
 
 /-- The text before the protocol. -/

@@ -2,11 +2,10 @@ module
 
 import QuodSchemes.OpenedEntry.Soundness
 
-/-! The controls of the opened entry over the wrappers of commitments. The statement of its goal of
-soundness at its assembly is the scheme's
-(`QuodSchemes.OpenedEntry.Soundness.sound_holds`), and the admission and the coverage
-there are its installation's; here the kernel decides them again, and the scheme's verifier at the
-registry of the assembly is the verifier in hand.
+/-! The controls of the opened entry. The statement of its goal of soundness at its assembly is
+the scheme's (`QuodSchemes.OpenedEntry.Soundness.sound_holds`), and the admission and the
+coverage there are its installation's; here the kernel decides them again, and the scheme's
+verifier at the registry of the assembly is the verifier in hand.
 
 A registry admits the scheme only through the reader that its deployment names: at the reader of the
 line alone, at a reader of commitments that serves no unit, and at one that serves the tree under
@@ -20,7 +19,8 @@ the vector of zeros is in with a true claim and a vector with an entry other tha
 
 The position asked is computed from both coins: at the vector of ten, twenty, thirty and forty
 and the positions one and two, the false claim is accepted exactly at the natural forty, the
-entry at their sum, three, which neither position gives alone.
+entry at their sum, three, which neither position gives alone; the core's sum and split of
+positions at the library are their laws there.
 
 The goal's error cannot leave out the loss of the tree's hash: at the budget zero, the error of the
 deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
@@ -113,6 +113,19 @@ example : ¬ relates L relationR [] [encode L.carrier .bool true, encode L.carri
 
 /-! ## The position computed from two coins -/
 
+-- The core's sum and split at the library: one and two below four are three below eight, which
+-- splits at four into no whole length and three; three and two are five, one length and one.
+example : L.apply Core.boundedAdd.key ⟨[length, length], []⟩ [.nat 1, .nat 2] = .ok (.nat 3) :=
+  L.apply_boundedAdd length length ⟨1, by decide⟩ ⟨2, by decide⟩
+example : L.apply Core.boundedSplit.key ⟨[2, length], []⟩ [.nat 3] =
+    .ok (.tuple [.nat 0, .nat 3]) :=
+  (L.apply_boundedSplit 2 length ⟨3, by decide⟩).trans rfl
+example : L.apply Core.boundedAdd.key ⟨[length, length], []⟩ [.nat 3, .nat 2] = .ok (.nat 5) :=
+  L.apply_boundedAdd length length ⟨3, by decide⟩ ⟨2, by decide⟩
+example : L.apply Core.boundedSplit.key ⟨[2, length], []⟩ [.nat 5] =
+    .ok (.tuple [.nat 1, .nat 1]) :=
+  (L.apply_boundedSplit 2 length ⟨5, by decide⟩).trans rfl
+
 /-- The vector of ten, twenty, thirty and forty as a payload of the kind. -/
 noncomputable def tens : PayloadOf L entriesLabel :=
   (fun place => 10 * (place.val + 1) : Fin length → Nat)
@@ -135,6 +148,10 @@ theorem accepted_at_sum (drawn : Fin size) :
   · exact guessed.symm
   · cases claimed
 
+example : ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
+    ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨40, by decide⟩,
+      [⟨entriesLabel, ((), tens)⟩]) () :=
+  (accepted_at_sum _).mpr rfl
 example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
     ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨20, by decide⟩,
       [⟨entriesLabel, ((), tens)⟩]) () :=

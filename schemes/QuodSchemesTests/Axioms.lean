@@ -36,24 +36,14 @@ import QuodSchemes.OpenedEntry.Generated
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation
+import QuodSchemes.OpenedEntry.Tree
+import QuodSchemes.OpenedEntry.Committing
+import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
+import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
-import QuodSchemes.OpenedEntry.Committed.Datum
-import QuodSchemes.OpenedEntry.Committed.Spec
-import QuodSchemes.OpenedEntry.Committed.Protocol
-import QuodSchemes.OpenedEntry.Committed.Generated
-import QuodSchemes.OpenedEntry.Committed.Relation
-import QuodSchemes.OpenedEntry.Committed.Evidence
-import QuodSchemes.OpenedEntry.Committed.Installation
-import QuodSchemes.OpenedEntry.Committed.Tree
-import QuodSchemes.OpenedEntry.Committed.Committing
-import QuodSchemes.OpenedEntry.Committed.Stage
-import QuodSchemes.OpenedEntry.Committed.Soundness
-import QuodSchemes.OpenedEntry.Committed.Knowledge
-import QuodSchemes.OpenedEntry.Committed.Completeness
-import QuodSchemes.OpenedEntry.Committed.Speaker
 import QuodSchemesTests.OpenedEntry.Steps
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
@@ -65,13 +55,13 @@ it does not report rests on none. Which declarations are open, and what each owe
 (`sound_holds`, `complete_holds`), the goals of soundness and completeness of the
 repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
 the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
-of completeness of the opened entry (`complete_holds`) is, through the law of the prover's code at
-the scheme (`proverLaw`). -/
+of completeness of the opened entry (`complete_holds`) is, through the acceptance of what the
+scheme's prover writes (`accepts`). -/
 
 /--
-info: [QuodSchemes.OpenedEntry.Prover.completeHolds,
- QuodSchemes.OpenedEntry.Prover.complete_holds,
- QuodSchemes.OpenedEntry.Prover.proverLaw]
+info: [QuodSchemes.OpenedEntry.Prover.accepts,
+ QuodSchemes.OpenedEntry.Prover.completeHolds,
+ QuodSchemes.OpenedEntry.Prover.complete_holds]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes

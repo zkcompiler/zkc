@@ -31,10 +31,6 @@ open Quod.Datum Demonstrandum
 /-- The name by which a deployment names the tree's hash. -/
 def hashKey : Key := key% "tree.hash"
 
-/-- The declarations that the unit owns at the key of a use: the two hashes. -/
-def declarations (use : Key) (width : Nat) : UnitData :=
-  ⟨⟨Key.within use key% "tree", 1⟩, vocabulary use width, vocabulary use width⟩
-
 /-- The record of the unit at the key of a use over any carriers. -/
 def entry (carrier : Carriers) (use : Key) (width : Nat) : UnitSpec carrier where
   declarations := declarations use width

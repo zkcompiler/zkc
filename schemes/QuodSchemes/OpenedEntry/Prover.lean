@@ -7,7 +7,7 @@ public import QuodLibrary.Transport.Opening.Accepts
 public import Demonstrandum.Bridge.Opening.Complete
 
 /-!
-# An entry opened: completeness over the wrappers of commitments
+# An entry opened: completeness over the line
 
 The scheme's goal of completeness follows from `QuodLibrary.Transport.accepts_of_inHand`, by which
 the verifier in hand accepts what the sender in hand writes, at the table of the assembly's two

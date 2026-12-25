@@ -17,12 +17,12 @@ open Quod.Datum QuodSchemesTests.OpenedEntry.Programs
 
 /-- The digest of the verifier. -/
 theorem verifier_digest : verifier.digestNumber =
-    0x6f1dddedccaa6c6841945a8c6eefae3f742d75cbe339b815a309c3d49e62ccf5 := by
+    0x16379800f1783c1bc7a9e1a27f8e9f9d4674603c423ebfb83d06f2e4476c4a6e := by
   decide +kernel
 
 /-- The digest of the prover. -/
 theorem prover_digest : prover.digestNumber =
-    0x958159b2abe7bb788cec01a25c1e5f1b2942b6fb6ab4132116395ba66a35cb5d := by
+    0xc22d961cab90ae6799948a709e4bd7a06019b4357508a7caa1ca9fa4dd717d42 := by
   decide +kernel
 
 /-- Code with the digest of the verifier is the verifier, or two of the sequences of bytes hashed

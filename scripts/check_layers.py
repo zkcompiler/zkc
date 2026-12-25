@@ -239,15 +239,6 @@ APPROVED = {
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
-        "QuodLibrary.Transport.Spec", "QuodLibrary.Provider.Datum",
-        "QuodLibrary.Provider.Wrapper", "QuodLibrary.Provider.Prover.Datum",
-        "QuodLibrary.Provider.Prover.Wrapper", "QuodLibrary.Tree.Datum",
-        "QuodLibrary.Tree.Prover.Datum", "QuodLibrary.Tree.Wrapper", "QuodLibrary.Tree.Spec",
-        "QuodLibrary.HashTree.Datum",
-    }),
-    "QuodSchemes.OpenedEntry.Committed.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Committed.Datum",
-        "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
         "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
         "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",

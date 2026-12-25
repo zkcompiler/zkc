@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Commitment
+public import Quod.Datum.Selection
 
 /-!
 # The binary hash tree as a commitment: its declarations and its code
@@ -54,6 +55,10 @@ def nodeHash (use : Key) (width : Nat) : OperationDecl :=
 /-- The declarations of the unit, in increasing order of keys. -/
 def vocabulary (use : Key) (width : Nat) : Vocabulary :=
   ⟨[], [], [leafHash use width, nodeHash use width], []⟩
+
+/-- The declarations that the unit owns at the key of a use: the two hashes. -/
+def declarations (use : Key) (width : Nat) : UnitData :=
+  ⟨⟨Key.within use key% "tree", 1⟩, vocabulary use width, vocabulary use width⟩
 
 /-- The digests of the siblings along a path, from the leaf up: a sequence of `depth`
 digests. -/
