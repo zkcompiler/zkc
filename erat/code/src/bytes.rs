@@ -147,6 +147,13 @@ impl<'a> Reader<'a> {
             .ok_or(ReadError::Truncated)
     }
 
+    /// Some bytes, of a number that the kind of value says.
+    pub(crate) fn fixed<const N: usize>(&mut self) -> Result<[u8; N]> {
+        let (here, rest) = self.left.split_first_chunk().ok_or(ReadError::Truncated)?;
+        self.left = rest;
+        Ok(*here)
+    }
+
     fn bytes(&mut self) -> Result<&'a [u8]> {
         let count = self.count()?;
         let (here, rest) = self
@@ -214,6 +221,16 @@ pub fn decode<T: Canonical>(bytes: &[u8]) -> Result<T> {
 pub fn encode<T: Canonical>(value: &T) -> Vec<u8> {
     let mut out = vec![];
     BigUint::from(VERSION).write(&mut out);
+    value.write(&mut out);
+    out
+}
+
+/// The bytes that are hashed for a part of a program or for a record: the version, a byte that
+/// says what follows, then the canonical bytes of the value.
+pub fn encode_part<T: Canonical>(kind: u8, value: &T) -> Vec<u8> {
+    let mut out = vec![];
+    BigUint::from(VERSION).write(&mut out);
+    out.push(kind);
     value.write(&mut out);
     out
 }
