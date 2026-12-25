@@ -193,6 +193,11 @@ example : quiet.least = read.least :=
   Def.least_eq (whole := wide) (statement := false) (reading := false) rfl (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
+/-- Each header with which the check passes the definition holds the least one. -/
+example : quiet.vocabulary.holds read.least.vocabulary = true :=
+  Def.least_held (statement := false) (reading := false) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel)
+
 /-- Where a header declares less than the body mentions, the check refuses the definition, and the
 least vocabulary is another. -/
 def silent : Def := { asksNothing with vocabulary := { wide with operations := [] } }
@@ -213,7 +218,9 @@ example : wide.without (.kind riddle.key) = { wide with kinds := [word, wide.kin
     wide.without (.operation ask.key) = { wide with operations := wide.operations.tail } := by
   decide +kernel
 
-/-- What `passesWith` counts, by the law: the kind that only a kind mentions cannot be left out. -/
+/-- What `passesWith` computes, by the laws: the definition passes with its least vocabulary, and
+the kind that only a kind mentions cannot be left out. -/
+example : asked.least.check = .ok () := Def.least_check (by decide +kernel)
 example : ({ asked with vocabulary := asked.least.vocabulary.without (.kind word.key) } :
     Def).check ≠ .ok () :=
   Def.least_erased (statement := false) (by decide +kernel)
@@ -269,6 +276,7 @@ def whole : Resolved :=
   .mk under 0 [] [] [(.mk chosen 0 [] [] [] [], [])] [(.mk choosing 0 [] [] [] [], [])]
 
 example : whole.checked wide = true ∧ whole.least.checked wide = true := by decide +kernel
+example : whole.least.checked wide = true := Resolved.least_checked whole (by decide +kernel)
 
 example : keys choosing.least.vocabulary =
     ([key% "colour", key% "letter"], [], [choose.key], []) := by kernel_rfl
@@ -276,6 +284,7 @@ example : keys choosing.least.vocabulary =
 /-- A package passes the check with its least vocabulary, and with no declaration of it left out. -/
 example : choosing.least.check = .ok () ∧ ((oneLess choosing.least.vocabulary).any fun vocabulary =>
     passed ({ choosing with vocabulary } : Package).check) = false := by decide +kernel
+example : choosing.least.check = .ok () := Package.least_check (by decide +kernel)
 
 /-- The least vocabulary stands at every definition and package of the tree. -/
 example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] [], [])]
