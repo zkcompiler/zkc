@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Check that the cases of the native reader were written by the Lean definitions of this tree.
+"""Check that the cases of the native side were written by the Lean definitions of this tree.
 
-The files in `erat/cases` say what Lean's reader and writer of code do, and the tests in `erat/`
-compare the native ones with them. They are right for the definitions that wrote them. This
-check finds a definition that changed after them, with no build: the index of the cases,
-`erat/cases/sources.txt`, holds the SHA-256 of the definitions of each module that an answer
-rests on, of the version of Lean and of each file of cases, and the check computes them again.
+The files in `erat/cases` say what Lean's reader and writer of code do and how code runs in Lean's
+meaning, and the tests in `erat/` compare the native ones with them. They are right for the
+definitions that wrote them. This check finds a definition that changed after them, with no
+build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of the definitions of
+each module that an answer rests on, of the version of Lean and of each file of cases, and the
+check computes them again.
 
-The modules are those that the reader of code in hand and the digest reach through their
-imports, and the modules that write the cases. The version of Lean counts, since Lean derives
-the text of a tree from the definitions. A program of a scheme is among the cases as bytes
-that are read: what Lean says of them does not rest on the scheme, so no module of one is here.
+The modules are those that the reader of code in hand, the digest and the meaning of code reach
+through their imports; the modules that say what a use of a unit is, what a unit of the cases
+declares there and what its functions compute; and those of the tests that choose the programs and
+write the files. The version of Lean counts, since Lean derives the text of a tree from the
+definitions. A program of a scheme is among the cases as bytes that are read and run: what Lean
+says of them does not rest on the scheme, so no module that writes a scheme's code is here.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -33,14 +36,22 @@ from check_lean_hygiene import ROOT
 
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
-FILES = ("forms.txt", "read.txt", "tree.txt")
+FILES = ("forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree.txt")
 
-# What an answer is computed with, with all that it imports.
-ANSWERS = ("Quod.Codec.Resolved", "Quod.Bytes.Digest")
-# What chooses the programs and the damage and writes the files, alone.
-WRITERS = (
-    "QuodTests.Codec.Words", "QuodTests.Codec.Forms", "QuodSchemesTests.Support.ReaderCases",
-    "QuodSchemesTests.Support.WriteReaderCases")
+# What an answer is computed with, with all that it imports: the reader of code in hand, the
+# digest, and the meaning of code.
+ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
+# What a use of a unit is, and what the units of the cases declare and compute, alone. The last is
+# the tests' own unit.
+UNITS = (
+    "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
+    "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Spec",
+    "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
+    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
+# The programs that the cases take from other tests, and the words of a tree, alone.
+PROGRAMS = ("QuodTests.Codec.Forms", "QuodTests.Codec.Words", "QuodTests.Datum.Check.Holding")
+# The command that writes the files, with what it imports of its own folder.
+COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
 # The version of Lean, which derives the words of a tree from the definitions.
 TOOLCHAIN = ROOT / "lean-toolchain"
 
@@ -107,18 +118,24 @@ def path_of(module: str) -> Path | None:
     return None
 
 
-def modules() -> list[str]:
-    """The modules that the index is of."""
+def reached(roots: tuple[str, ...], within: str = "") -> set[str]:
+    """Some modules of this repository with all that they import, of the names that begin so."""
     found: set[str] = set()
-    waiting = list(ANSWERS)
+    waiting = list(roots)
     while waiting:
         module = waiting.pop()
         path = path_of(module)
-        if path is None or module in found:
+        if path is None or module in found or not module.startswith(within):
             continue
         found.add(module)
         waiting += [name for name, _ in imports_of(path.read_text(encoding="utf-8"))]
-    return sorted(found) + list(WRITERS)
+    return found
+
+
+def modules() -> list[str]:
+    """The modules that the index is of."""
+    writers = reached((COMMAND,), COMMAND.rpartition(".")[0])
+    return sorted({*reached(ANSWERS), *UNITS, *PROGRAMS, *writers})
 
 
 def index() -> dict[str, str]:

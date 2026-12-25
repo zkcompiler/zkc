@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Support.Catalogue
+import DemonstrandumTests.Support.Hidden
 meta import DemonstrandumTests.Support.TermDigest
 
 /-!
@@ -56,8 +57,11 @@ bytes alone is refused. -/
 /-! A meaning is refused where a declaration under it shows no body here, is of a library that the
 digest does not cover, or is of the module of the command. -/
 
-/-- error: overUnseen: the body of DemonstrandumTests.Support.Catalogue.single is not seen -/
-#guard_msgs in
+/--
+error: overUnseen: no body is seen here of [DemonstrandumTests.Support.Catalogue.single].
+A module sees the bodies of another that it opens with `import all`.
+-/
+#guard_msgs (whitespace := lax) in
 #meanings_recorded unseen
 
 /--
@@ -210,6 +214,47 @@ theorem nearAgain : (5 : Nat) = 5 := by decide
 #guard_msgs in
 #stated_apart near nearAgain
 
+/-! Two statements with one type but for the order of their universe parameters: the parameters of a
+statement are in its digest, as those of a declaration under it are. -/
+
+theorem first.{u, v} (left : Type u) (right : Type v) : (left × right) = (left × right) := rfl
+theorem second.{v, u} (left : Type u) (right : Type v) : (left × right) = (left × right) := rfl
+
+#stated_apart first second
+
+/-! A statement over a definition whose body is not seen has no digest, since what is below that body
+would not show in it: `low` is under both statements, and this module does not see that it is. The
+statement names the definition, or names one whose body does. The module that holds the body gives
+both a digest. -/
+
+/--
+error: DemonstrandumTests.Support.Hidden.stated:
+no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
+A module sees the bodies of another that it opens with `import all`.
+-/
+#guard_msgs (whitespace := lax) in
+#stated_apart Support.Hidden.stated near
+
+/--
+error: DemonstrandumTests.Support.Hidden.above:
+no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
+A module sees the bodies of another that it opens with `import all`.
+-/
+#guard_msgs (whitespace := lax) in
+#stated_apart near Support.Hidden.above
+
+/-! A statement over a declaration of a library that is neither of this package nor among those that
+a digest covers by name has no digest. -/
+
+theorem ofLean : Lean.mkRawNatLit 5 = Lean.mkRawNatLit 5 := rfl
+
+/--
+error: DemonstrandumTests.Statement.Catalogue.ofLean: Lean.Expr is of Lean.Expr,
+which the digest does not cover
+-/
+#guard_msgs (whitespace := lax) in
+#stated_apart ofLean near
+
 /-! Two variants of a module, in which one declaration under a statement is another and the
 statement has the same words. First two orders of the universe parameters: every type of the first
 universe is a retract of one of the second, and at `lifts.{0, 1}` this is true in one variant and
@@ -251,6 +296,15 @@ end
 end
   inductive Side | right | left
   theorem stated : Side.left = Side.left := rfl
+end
+
+-- A constructor of another type, which no other declaration under the statement names.
+#variants_apart stated
+  inductive Box | mk (number : Nat)
+  theorem stated (box : Box) : box = box := rfl
+end
+  inductive Box | mk (number : Int)
+  theorem stated (box : Box) : box = box := rfl
 end
 
 -- An argument of a type that is an index in one variant and a parameter in the other. Lean makes a

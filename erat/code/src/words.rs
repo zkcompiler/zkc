@@ -8,6 +8,7 @@
 
 use crate::bytes::Bytes;
 use crate::code::Key;
+use crate::node::Digest;
 use alloc::{
     boxed::Box,
     format,
@@ -117,6 +118,12 @@ impl<T: Words> Words for Box<T> {
 impl Words for Bytes {
     fn words(&self, out: &mut String) {
         word(out, &format!("bytes:{}", hex(&self.0)));
+    }
+}
+
+impl Words for Digest {
+    fn words(&self, out: &mut String) {
+        word(out, &format!("digest:{}", hex(&self.0)));
     }
 }
 

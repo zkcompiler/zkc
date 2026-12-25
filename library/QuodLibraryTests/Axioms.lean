@@ -59,6 +59,7 @@ import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads
+import QuodLibrary.Transport.Opening.Sides
 import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
@@ -75,7 +76,7 @@ import QuodLibrary.Tree.Prover.Opening
 import QuodLibrary.Tree.Prover.Share
 import QuodLibrary.Tree.Goal
 import QuodLibrary.Tree.Law
-import QuodLibrary.Tree.Share
+import all QuodLibrary.Tree.Share
 import QuodLibrary.Tree.Spec
 import QuodLibrary.Tree.Speaks
 import QuodLibrary.Tree.Wrapper
@@ -102,19 +103,19 @@ info: [QuodLibrary.Provider.providerProverLaw,
 #rests_on_holes QuodLibrary
 
 /-! What the holes of the units state, each as a digest of its statement and a digest of the
-statement with every declaration of the libraries that it is stated over. -/
+statement with every declaration of this package that it is stated over. This module opens the tree's
+share, since `treeKeep_law` is stated over a definition of it that shows its body to no other module
+(`QuodLibrary.Tree.treeAsks`). -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw:
   0x748bdb156944a193ce497424f98eb52b3a9202733ea4572ab161aab39fa2e3fe,
   stated over 2212 declarations:
-  0x62fa15a4745a298fd9747c5363a973cafbd30618c1af81ecd5685d06595374ee,
-  no body seen of []
+  0x62fa15a4745a298fd9747c5363a973cafbd30618c1af81ecd5685d06595374ee
 QuodLibrary.Tree.treeKeep_law:
   0x98339387e4cbbf695d1872a6b921facf23669c7c37750f2561d84d39071f182f,
-  stated over 1575 declarations:
-  0x03837c29b9f908f03d801096b921730db3a4f2b3b63020a0a33ecf51759d21f0,
-  no body seen of [QuodLibrary.Tree.treeAsks]
+  stated over 1580 declarations:
+  0xa039b1f87137e854269e0bf9429b0143a08555f09dc6309bcf2fa266651f56fc
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law

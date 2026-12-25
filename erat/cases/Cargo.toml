@@ -1,0 +1,17 @@
+[package]
+name = "erat-cases"
+description = "The cases that Lean writes, read for the tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+erat-code = { path = "../code", optional = true }
+erat-run = { path = "../run", optional = true }
+num-bigint = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+
+[features]
+# The cases of runs, which the tests of the reader do without.
+runs = ["dep:erat-code", "dep:erat-run", "dep:num-bigint", "dep:sha2"]

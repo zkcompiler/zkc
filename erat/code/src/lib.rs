@@ -34,11 +34,15 @@ extern crate alloc;
 
 mod bytes;
 mod code;
+mod node;
 mod table;
 #[cfg(feature = "words")]
 mod words;
 
-pub use bytes::{Bytes, Canonical, DEPTH, ReadError, Reader, Result, decode, encode};
+pub use bytes::{
+    Bytes, Canonical, DEPTH, ReadError, Reader, Result, decode, encode, encode_part, natural_prefix,
+};
 pub use code::*;
+pub use node::{Digest, Node};
 #[cfg(feature = "words")]
 pub use words::Words;
