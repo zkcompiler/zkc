@@ -375,6 +375,12 @@ def Site.suite (site : Site) (position : Position) (body : List Stmt)
   | some other => reject other.position .noReturn
   | none => reject position .noReturn
 
+/-- The value of the body of a definition, where the body is here. -/
+def Site.body (site : Site) (position : Position) (result : Ty) : Code → Option (Elab Nat)
+  | .given => none
+  | .line value => some (site.gives result value)
+  | .suite body => some (site.suite position body (site.gives result))
+
 /-! ## Definitions -/
 
 /-- The types of parameters, whose names are of nothing else. That two parameters have two names
@@ -405,28 +411,54 @@ def interfaceOf (name : Name) (listed : List Name) (keys asked : List OperationK
     else if asked.all keys.contains then .ok keys
     else refuse name.position .asks
 
+/-- The names in the head of a definition, and whether it is marked with `pub`. -/
+structure Head where
+  name : Name
+  exported : Bool
+  naturals : List Key
+  parameters : List Key
+
+/-- The names in the head of a declaration with `def`. -/
+def DefItem.head (item : DefItem) : Head where
+  name := item.name
+  exported := item.exported
+  naturals := item.naturals.map (·.key)
+  parameters := item.parameters.map (·.name.key)
+
 /-- A definition with its code, which passes the datum's check of code. -/
-def checkedDefinition (environment : Environment) (item : DefItem) (code : Def)
+def checkedDefinition (environment : Environment) (head : Head) (code : Def)
     (calls : List Key) : Except Refusal Definition :=
   match code.check with
-  | .error why => refuse item.name.position (.check why)
+  | .error why => refuse head.name.position (.check why)
   | .ok _ =>
-    (environment.link item.name.position code calls).map fun linked => {
-      name := item.name.key
-      exported := item.exported
-      naturals := item.naturals.map (·.key)
-      parameters := item.parameters.map (·.name.key)
+    (environment.link head.name.position code calls).map fun linked => {
+      name := head.name.key
+      exported := head.exported
+      naturals := head.naturals
+      parameters := head.parameters
       signature := code.signature
       code := some code
       calls
       linked }
 
+/-- The definition of a body that is elaborated from the state `start`. The operations of the
+signature are those that the head lists. -/
+def defineBody (environment : Environment) (head : Head) (signature : Signature)
+    (listed : List Name) (start : State) (body : Elab Nat) : Except Refusal Definition := do
+  let (level, state) ← body.run start
+  let _ ← (leave start).run state
+  let asked ← interfaceOf head.name listed signature.interface.keys state.asked
+  let code := state.code environment.vocabulary { signature with interface := ⟨asked, []⟩ } level
+  match calledNames (state.slots.map (·.1)) with
+  | some calls => checkedDefinition environment head code calls
+  | none => refuse head.name.position (.check (.type "what is called"))
+
 /-- A definition whose code is given elsewhere. -/
-def givenDefinition (item : DefItem) (signature : Signature) : Definition where
-  name := item.name.key
-  exported := item.exported
-  naturals := item.naturals.map (·.key)
-  parameters := item.parameters.map (·.name.key)
+def givenDefinition (head : Head) (signature : Signature) : Definition where
+  name := head.name.key
+  exported := head.exported
+  naturals := head.naturals
+  parameters := head.parameters
   signature := signature
   code := none
   calls := []
@@ -441,20 +473,10 @@ def define (environment : Environment) (item : DefItem) : Except Refusal Definit
   let keys ← environment.operationsOf item.asks
   let site : Site := ⟨environment, naturals, none⟩
   let start := State.start scope ((item.parameters.map (·.name.key)).zip parameters)
-  let signature (asked : List OperationKey) : Signature :=
-    ⟨naturals, parameters, result, ⟨asked, []⟩⟩
-  let finish (body : Elab Nat) : Except Refusal Definition := do
-    let (level, state) ← body.run start
-    let _ ← (leave start).run state
-    let asked ← interfaceOf item.name item.asks keys state.asked
-    let code := state.code environment.vocabulary (signature asked) level
-    match calledNames (state.slots.map (·.1)) with
-    | some calls => checkedDefinition environment item code calls
-    | none => refuse item.name.position (.check (.type "what is called"))
-  match item.code with
-  | .given => return givenDefinition item (signature keys)
-  | .line value => finish (site.gives result value)
-  | .suite body => finish (site.suite item.name.position body (site.gives result))
+  let signature : Signature := ⟨naturals, parameters, result, ⟨keys, []⟩⟩
+  match site.body item.name.position result item.code with
+  | none => return givenDefinition item.head signature
+  | some body => defineBody environment item.head signature item.asks start body
 
 end
 

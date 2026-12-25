@@ -613,6 +613,13 @@ def item (fuel : Nat) : Reader Item := do
     let yielded ← results fuel
     return .protocol
       ⟨start, exported, name, taken, players, ports, yielded, ← suite fuel false⟩
+  else if found.tok = .name key% "relation" then
+    advance
+    let name ← newName
+    let _ ← expect (.name key% "of")
+    let protocol ← anyName
+    if (← next).tok ≠ .symbol key% ":" then wrong (.expected (.symbol key% ":"))
+    return .relation ⟨start, exported, name, protocol, ← code fuel⟩
   else refuse found.position .declaration
 
 /-- The declarations up to the end of the text. -/
@@ -622,12 +629,26 @@ def items : Nat → Reader (List Item)
     if (← next).tok = .finish then return []
     else return (← item fuel) :: (← items fuel)
 
+/-- The units that a text uses, each in a line of its own before the declarations. -/
+def uses : Nat → Reader (List UseItem)
+  | 0 => wrong .depth
+  | fuel + 1 => do
+    if (← next).tok ≠ .name key% "use" then return []
+    advance
+    let name ← anyName
+    let found ← next
+    let .number version := found.tok | refuse found.position .version
+    advance
+    lineEnd
+    return ⟨name, version⟩ :: (← uses fuel)
+
 /-- The tree of a whole text. -/
 def file (fuel : Nat) : Reader File := do
   let _ ← word key% "module"
   let name ← newName
   lineEnd
-  return ⟨name, ← items fuel⟩
+  let used ← distinct (fun one => [one.name]) (← uses fuel)
+  return ⟨name, used, ← items fuel⟩
 
 /-! ## The whole -/
 

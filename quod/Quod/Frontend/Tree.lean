@@ -210,21 +210,38 @@ structure ProtocolItem where
   results : Results
   body : List Stmt
 
+/-- `relation R of S`, and a body as that of a definition. -/
+structure RelationItem where
+  position : Position
+  exported : Bool
+  name : Name
+  /-- The protocol whose claims and witnesses it relates. -/
+  protocol : Name
+  code : Code
+
 /-- A declaration of a text. -/
 inductive Item where
   | type (item : TypeItem)
   | definition (item : DefItem)
   | protocol (item : ProtocolItem)
+  | relation (item : RelationItem)
 
 /-- The name that a declaration gives. -/
 def Item.name : Item → Name
   | .type item => item.name
   | .definition item => item.name
   | .protocol item => item.name
+  | .relation item => item.name
 
-/-- A text: its name and its declarations in order. -/
+/-- `use u 1`: a unit that the text uses, by its name and its version. -/
+structure UseItem where
+  name : Name
+  version : Nat
+
+/-- A text: its name, the units that it uses and its declarations, in order. -/
 structure File where
   name : Name
+  uses : List UseItem := []
   items : List Item
 
 end
