@@ -144,6 +144,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals stated |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
@@ -164,6 +165,21 @@ unforgeability with its reduction to the discrete logarithm, and `Spec` fixes th
 and the assembly. The template of unforgeability prepares the goal's game, but the reduction
 names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
+
+In `EqualRatioLine`, `Datum` holds a description with the check and the relation of `EqualRatio`,
+whose verifier draws the coin, a field element, and the vocabulary at a width, the number of bytes
+of the line's one slot. The width is a parameter of the scheme, which a deployment chooses.
+`Spec` fixes the checked scheme at every width and number of elements, its two goals, the library
+of the arithmetic unit, at a field as it is presented, and of the transport unit, the assembly, and
+the statement over the assembly's registry. `Generated` writes out the programs that projection
+gives, which are the same at every width, and the verifier and the prover that the line's reader
+gives over them. `Installation` proves, at every width and every presented field, the installation
+of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the
+number of elements, the coverage of both goals, and what the statement says. The checks that
+compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
+decides at each width. No proof of either goal is given. The tests decide the premises at slots of
+8 and of 64 bytes, and run both programs at bytes over the integers modulo `2 ^ 31 - 1` and
+`2 ^ 255 - 19`, with the proofs that are refused.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the
