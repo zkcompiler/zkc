@@ -1,0 +1,235 @@
+module
+
+public import Quod.Datum.Least
+public import Quod.Datum.Check.Code
+import Quod.Datum.Equality
+import QuodTests.Support.KernelRfl
+
+/-!
+# The least vocabulary of a definition
+
+One vocabulary with more than any definition here mentions, and definitions that mention a
+declaration in each way: by code, by a type, by an interface, and through another declaration.
+The least vocabulary of each is computed and passes the check. Without any one declaration of it
+the check refuses the definition, but where only an interface lists the operation.
+-/
+
+namespace QuodTests.Datum.Least
+
+open Quod.Datum
+
+@[expose] public section
+
+def noStatics : StaticArgs := ⟨[], []⟩
+
+def letter : Ty := .primitive key% "letter"
+def colour : Ty := .primitive key% "colour"
+
+/-- A kind of words of two letters, asked at a position and read by a function of its own. -/
+def word : KindDecl where
+  key := key% "word"
+  statics := ⟨0, []⟩
+  payload := .tuple [letter, letter]
+  index := .bool
+  answer := letter
+  read := key% "word.at"
+  readArgs := noStatics
+
+def aWord : Ty := .handle word.key [] []
+
+/-- A kind that is read by a function with a type parameter that its signature does not write. The
+kind gives a handle of a word there, so one kind mentions another. -/
+def riddle : KindDecl where
+  key := key% "riddle"
+  statics := ⟨0, []⟩
+  payload := .bool
+  index := .bool
+  answer := .bool
+  read := key% "riddle.at"
+  readArgs := ⟨[], [aWord]⟩
+
+/-- A choice of a colour by a letter. -/
+def choose : OperationDecl := ⟨.declared key% "choose", ⟨0, []⟩, [letter], colour⟩
+
+/-- A question about a word. -/
+def ask : OperationDecl := ⟨.declared key% "ask", ⟨0, []⟩, [aWord], .bool⟩
+
+/-- Everything that the definitions below mention, and one declaration of each list that none
+does. -/
+def wide : Vocabulary where
+  types := [⟨key% "shape", false⟩, ⟨key% "colour", true⟩, ⟨key% "letter", true⟩]
+  functions := [⟨key% "vowel", ⟨0, []⟩, [letter], .bool, false, false⟩,
+    ⟨key% "word.at", ⟨0, []⟩, [.tuple [letter, letter], .bool], letter, false, false⟩,
+    ⟨key% "shape.of", ⟨0, []⟩, [colour], .primitive key% "shape", false, false⟩,
+    ⟨riddle.read, ⟨0, [⟨0, .any⟩]⟩, [.bool, .bool], .bool, false, false⟩]
+  operations := [ask, ⟨.declared key% "beep", ⟨0, []⟩, [], .bool⟩, choose]
+  kinds := [word, { word with key := key% "phrase" }, riddle]
+
+example : wide.check = .ok () := by decide +kernel
+
+/-- A definition of one parameter that calls nothing. -/
+def ofOne (parameter result : Ty) (interface : List OperationKey) (body : Body) : Def where
+  vocabulary := wide
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [parameter], result, interface⟩
+  body
+
+/-- The declarations of a vocabulary by their keys: types, functions, operations, kinds. -/
+def keys (vocabulary : Vocabulary) : List Key × List Key × List OperationKey × List Key :=
+  (vocabulary.types.map (·.key), vocabulary.functions.map (·.key),
+    vocabulary.operations.map (·.key), vocabulary.kinds.map (·.key))
+
+/-- The vocabularies with one declaration less. -/
+def oneLess (vocabulary : Vocabulary) : List Vocabulary :=
+  (List.range vocabulary.types.length).map
+      (fun place => { vocabulary with types := vocabulary.types.eraseIdx place }) ++
+    (List.range vocabulary.functions.length).map
+      (fun place => { vocabulary with functions := vocabulary.functions.eraseIdx place }) ++
+    (List.range vocabulary.operations.length).map
+      (fun place => { vocabulary with operations := vocabulary.operations.eraseIdx place }) ++
+    (List.range vocabulary.kinds.length).map
+      (fun place => { vocabulary with kinds := vocabulary.kinds.eraseIdx place })
+
+/-- Whether a definition passes the check with its least vocabulary, and how many vocabularies
+with one declaration less it passes the check with. -/
+def passesWith (definition : Def) : Bool × Nat :=
+  (passed definition.least.check, (oneLess definition.least.vocabulary).countP fun vocabulary =>
+    passed ({ definition with vocabulary } : Def).check)
+
+end
+
+/-! ## What is kept -/
+
+/-- A letter that is asked nothing: the type alone. -/
+def same : Def := ofOne letter letter [] (.mk [] 0)
+
+example : keys same.least.vocabulary = ([key% "letter"], [], [], []) := by kernel_rfl
+example : passesWith same = (true, 0) := by kernel_rfl
+
+/-- A function by its key, with the types of its declaration: the definition has a colour in no
+type of its own signature. -/
+def shaped : Def := ofOne letter .bool [] (.mk [
+  .compute .bool (.function key% "vowel" noStatics [0])] 0)
+
+example : keys shaped.least.vocabulary = ([key% "letter"], [key% "vowel"], [], []) := by kernel_rfl
+example : passesWith shaped = (true, 0) := by kernel_rfl
+
+/-- An operation in the code: its reply is a colour, which nothing but the declaration and the
+binder writes. -/
+def chosen : Def := ofOne letter .bool [choose.key] (.mk [
+  .op colour choose.key noStatics [0], .compute .bool (.boolean true)] 0)
+
+example : keys chosen.least.vocabulary =
+    ([key% "colour", key% "letter"], [], [choose.key], []) := by kernel_rfl
+example : passesWith chosen = (true, 0) := by kernel_rfl
+
+/-- A kind that only a type mentions keeps the function that reads it and the types of both. -/
+def unread : Def := ofOne aWord .bool [] (.mk [.compute .bool (.boolean true)] 0)
+
+example : keys unread.least.vocabulary =
+    ([key% "letter"], [key% "word.at"], [], [word.key]) := by kernel_rfl
+example : passesWith unread = (true, 0) := by kernel_rfl
+
+/-- A kind that another kind mentions is kept, with the function and the type that it mentions. -/
+def asked : Def := ofOne (.handle riddle.key [] []) .bool [] (.mk [
+  .compute .bool (.boolean true)] 0)
+
+example : keys asked.least.vocabulary =
+    ([key% "letter"], [key% "word.at", riddle.read], [], [word.key, riddle.key]) := by kernel_rfl
+example : passesWith asked = (true, 0) := by kernel_rfl
+
+/-- An operation of a kind mentions the kind. -/
+def read : Def := ofOne aWord letter [.ofKind word.key .query] (.mk [
+  .compute .bool (.boolean true),
+  .op letter (.ofKind word.key .query) noStatics [1, 0]] 0)
+
+example : keys read.least.vocabulary = keys unread.least.vocabulary := by kernel_rfl
+example : passesWith read = (true, 0) := by kernel_rfl
+
+/-- A declared operation that takes a handle mentions the kind, which only its declaration
+writes. -/
+def asksNothing : Def := ofOne .bool .bool [ask.key] (.mk [] 0)
+
+example : keys asksNothing.least.vocabulary =
+    ([key% "letter"], [key% "word.at"], [ask.key], [word.key]) := by kernel_rfl
+
+/-- What only an interface lists is kept, and the check does not ask for it: the operation, and
+with it the kind, the function and the type that are there for it. -/
+example : passesWith asksNothing = (true, 1) := by kernel_rfl
+
+/-- Nothing is mentioned, and nothing is kept. -/
+example : (ofOne .bool .bool [] (.mk [] 0)).least.vocabulary = .none := by kernel_rfl
+
+/-- The rounds of the closure are as many as the declarations. With one round what is mentioned is
+taken, and what that mentions is not. -/
+example : (reachedIn 1 wide.declared [.kind riddle.key],
+      reachedIn wide.declared.length wide.declared [.kind riddle.key]) =
+    ([.kind riddle.key], [.kind riddle.key, .function riddle.read, .kind word.key,
+      .type key% "letter", .function word.read]) := by
+  kernel_rfl
+
+/-! ## One body under two headers -/
+
+/-- The same definition where the header declares no operation. -/
+def quiet : Def := { read with vocabulary := { wide with operations := [] } }
+
+/-- Two definitions that differ in what their headers declare have one least vocabulary. -/
+example : quiet ≠ read ∧ quiet.least = read.least := by decide +kernel
+
+/-- The least vocabulary of the least one is the same. -/
+example : [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least.least) =
+    [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least) := by kernel_rfl
+
+/-- What is mentioned and not declared stays so, and the check refuses the least one too. -/
+def undeclared : Def := { read with vocabulary := { wide with kinds := [] } }
+
+example : passed undeclared.check = false ∧ passed undeclared.least.check = false := by
+  decide +kernel
+
+/-! ## Packages and code in hand -/
+
+/-- A package that answers the choice by what it holds as its state. -/
+def choosing : Package where
+  vocabulary := wide
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  naturals := 0
+  parameters := []
+  state := colour
+  uses := ⟨[], []⟩
+  operations := [(choose.key,
+    .mk [.compute (.tuple [colour, colour]) (.tuple [1, 1])] 0)]
+
+/-- The choice of a letter under the package. -/
+def under : Def where
+  vocabulary := wide
+  families := []
+  interfaces := []
+  slots := [chosen.signature]
+  packages := [choosing.signature]
+  signature := ⟨0, [colour, letter], .tuple [.bool, colour], ⟨[], []⟩⟩
+  body := .mk [.run (.tuple [.bool, colour]) (.mk [.call .bool 0 [] [0]] 0) 0 [] [] 1] 0
+
+/-- The whole in hand. -/
+def whole : Resolved :=
+  .mk under 0 [] [] [(.mk chosen 0 [] [] [] [], [])] [(.mk choosing 0 [] [] [] [], [])]
+
+example : whole.checked wide = true ∧ whole.least.checked wide = true := by decide +kernel
+
+example : keys choosing.least.vocabulary =
+    ([key% "colour", key% "letter"], [], [choose.key], []) := by kernel_rfl
+
+/-- The least vocabulary stands at every definition and package of the tree. -/
+example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] [], [])]
+    [(.mk choosing.least 0 [] [] [] [], [])] := rfl
+
+/-- Code in hand and its least differ in the headers alone. -/
+example : whole.least ≠ whole ∧ whole.least.bare = whole.bare :=
+  ⟨by decide +kernel, whole.bare_mapVocabulary _ _⟩
+
+end QuodTests.Datum.Least
