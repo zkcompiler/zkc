@@ -164,6 +164,18 @@ example : closes [] [taking [5, 5]] = false := by decide +kernel
 example : closes [] [taking []] = false := by decide +kernel
 -- A name is given for what the unit leaves open.
 example : closes [] [{ taking [5] with implementations := [] }] = false := by decide +kernel
+-- The records have the unit, at the version that the use names.
+example : closes [] [{ taking [5] with unit := ⟨key% "absent", 1⟩ }] = false := by decide +kernel
+example : closes [] [{ taking [5] with unit := ⟨key% "loose", 2⟩ }] = false := by decide +kernel
+
+/-- Whether the choices close where the unit of the line is given an argument. -/
+def sized (size : Nat) : Bool :=
+  ({ choices with carrier := .line [2] { named key% "a" key% "b" with arguments := [size] } }.close
+    records 3).isSome
+
+-- The unit takes the arguments: that of the line declares nothing at 0.
+example : sized 5 = true ∧ sized 0 = false := by decide +kernel
+
 -- What closing writes has a pin for each use, with the digest of the meaning that the record has,
 -- and the deployment above has other pins.
 example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel

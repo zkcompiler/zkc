@@ -25,7 +25,7 @@ theorem valid :
 /-- The installation of the unit in the library of the unit alone. -/
 theorem install : LineInstallation W 1 1 :=
   ⟨by decide +kernel, by decide +kernel,
-    lineFunctions_of_supplied _ valid (List.mem_singleton_self _)⟩
+    lineFunctions_of_supplied _ valid _ (List.mem_singleton_self _)⟩
 
 -- The functions through the interpretation: the unit's as the installation gives them, and the
 -- core's equality of bytes by its law at every interpretation.

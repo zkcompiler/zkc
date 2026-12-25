@@ -30,8 +30,9 @@ verifier's side (`CommitmentShare`), and all that the law reads of a commitment'
 
 It holds no statement about the provider's wrapper, the record, the line or the world.
 
-SKELETON: real for the definitions. The binary hash tree's share is
-`QuodLibrary.Tree.treeProverShare`.
+SKELETON: real for the definitions. Of the programs of the binary hash tree, the laws of `root`, of
+the chunk and of the reading are in `QuodLibrary.Tree.Prover.Kept`, the law of `openAsked` is in
+`QuodLibrary.Tree.Prover.Opening`, and the law of `keep` is not stated.
 -/
 
 namespace QuodLibrary.Provider
