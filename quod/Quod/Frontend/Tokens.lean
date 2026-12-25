@@ -218,6 +218,13 @@ def Port.tokens (port : Port) (rest : List Tok) : List Tok :=
 def RoleItem.tokens (role : RoleItem) (rest : List Tok) : List Tok :=
   if role.isPublic then .word key% "public" :: role.name.tokens rest else role.name.tokens rest
 
+/-- The body of a definition. -/
+def Code.tokens (code : Code) (rest : List Tok) : List Tok :=
+  match code with
+  | .given => .symbol key% "=" :: .word key% "given" :: .newline :: rest
+  | .line value => .symbol key% ":" :: value.tokens (.newline :: rest)
+  | .suite body => suiteTokens body rest
+
 /-- A declaration. -/
 def Item.tokens : Item → List Tok → List Tok
   | .type item, rest =>
@@ -226,10 +233,7 @@ def Item.tokens : Item → List Tok → List Tok
   | .definition item, rest =>
     headTokens item.exported key% "def" item.name item.naturals
       (inBrackets Typed.tokens item.parameters (.symbol key% "->" :: item.result.tokens
-        (clauseTokens key% "asks" Name.tokens item.asks (match item.code with
-          | .given => .symbol key% "=" :: .word key% "given" :: .newline :: rest
-          | .line value => .symbol key% ":" :: value.tokens (.newline :: rest)
-          | .suite body => suiteTokens body rest))))
+        (clauseTokens key% "asks" Name.tokens item.asks (item.code.tokens rest))))
   | .protocol item, rest =>
     headTokens item.exported key% "protocol" item.name item.naturals
       (.word key% "roles" :: inBrackets RoleItem.tokens item.roles
@@ -238,15 +242,27 @@ def Item.tokens : Item → List Tok → List Tok
           | .one port => .symbol key% "->" :: port.tokens (suiteTokens item.body rest)
           | .several ports => .symbol key% "->" ::
               inBrackets Port.tokens ports (suiteTokens item.body rest))))
+  | .relation item, rest =>
+    let named := .name key% "relation" :: item.name.tokens
+      (.name key% "of" :: item.protocol.tokens (item.code.tokens rest))
+    if item.exported then .word key% "pub" :: named else named
 
 /-- Declarations in order. -/
 def itemTokens : List Item → List Tok → List Tok
   | [], rest => rest
   | first :: others, rest => first.tokens (itemTokens others rest)
 
+/-- The lines that say which units a text uses. -/
+def useTokens : List UseItem → List Tok → List Tok
+  | [], rest => rest
+  | first :: others, rest =>
+    .name key% "use" :: first.name.tokens
+      (.number first.version :: .newline :: useTokens others rest)
+
 /-- **The tokens of a text**, from its tree. -/
 def File.tokens (file : File) : List Tok :=
-  .word key% "module" :: file.name.tokens (.newline :: itemTokens file.items [.finish])
+  .word key% "module" :: file.name.tokens
+    (.newline :: useTokens file.uses (itemTokens file.items [.finish]))
 
 end
 

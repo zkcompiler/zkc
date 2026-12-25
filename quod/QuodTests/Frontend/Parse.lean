@@ -24,7 +24,7 @@ example :
 pub def f<n: nat>(x: [bool; n]) -> bool asks (tree::query):
     return x[0] == true
 ") =
-      .ok ⟨⟨⟨1, 8⟩, key% "m", false⟩, [
+      .ok ⟨⟨⟨1, 8⟩, key% "m", false⟩, [], [
         .definition {
           position := ⟨2, 1⟩
           exported := true
@@ -47,6 +47,8 @@ pub def f<n: nat>(x: [bool; n]) -> bool asks (tree::query):
 
 /-- A text with every form of a declaration, a statement and an expression. -/
 abbrev everyForm : List Nat := characters% "module every_form
+use tree 2
+use message::hash 1
 
 type Word<k: nat> = [bool; 2 ^ k]
 pub type Claims<n: nat> = [Word<n - i> for i in 0..n]
@@ -93,10 +95,17 @@ pub protocol Exchange<n: nat> roles(P, Q, public V)(x: field @(P, V), w: Word<n>
         for j in 0..i:
             guard @V true
     return (x, t)
+
+relation Line of Exchange: x == y
+pub relation Suite of Exchange:
+    z = x
+    return z == y
 "
 
-/-- The text is accepted, with its nine declarations, so what follows is said of a tree. -/
-example : valueOf (·.items.length) (parse everyForm) = some 9 := by kernel_rfl
+/-- The text is accepted, with its two units and its eleven declarations, so what follows is said of
+a tree. -/
+example : valueOf (fun tree => (tree.uses.length, tree.items.length)) (parse everyForm) =
+    some (2, 11) := by kernel_rfl
 
 /-- The tree of a text with every form holds every token of it. -/
 example (tree : File) (accepted : parse everyForm = .ok tree) :
@@ -230,11 +239,7 @@ example : refused .declaration (characters% "¶x = 1") := by kernel_rfl
 
 example : refused .declaration (characters% "pub ¶x = 1") := by kernel_rfl
 
--- A text names no unit, and states no relation and no scheme.
-example : refused .declaration (characters% "¶use arithmetic 1") := by kernel_rfl
-
-example : refused .declaration (characters% "¶relation R of S: true") := by kernel_rfl
-
+-- A text states no scheme.
 example : refused .declaration (characters% "¶scheme S:\n    claim = R") := by kernel_rfl
 
 -- A declaration stands in no suite.

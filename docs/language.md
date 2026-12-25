@@ -3,8 +3,8 @@
 A protocol is written once, as a text for all its roles. `Quod.Frontend` reads such a text: characters to
 tokens ([`Text`](../quod/Quod/Frontend/Text.lean)), tokens to a tree
 ([`Parse`](../quod/Quod/Frontend/Parse.lean)), and a tree to what it declares
-([`File`](../quod/Quod/Frontend/File.lean)): types, definitions with their code, and protocols with their
-descriptions. Each reading is a total function that the kernel evaluates.
+([`File`](../quod/Quod/Frontend/File.lean)): types, definitions with their code, protocols with their
+descriptions, and relations. Each reading is a total function that the kernel evaluates.
 
 **Nothing that is written is ignored or guessed.** A text is accepted, and then its tree holds every token
 of it in order (`tokens_of_parse`), or it is refused at one place for one reason. A reason is a rule
@@ -15,10 +15,18 @@ given elsewhere. The [tests of whole texts](../quod/QuodTests/Frontend/Whole.lea
 texts in turn, and in the shorter texts replace each; there is no proof of this for every text. What a text says
 and what holds without it too, such as `@all` on a public value, is checked and leaves no trace.
 
-The code of each definition and the description of each protocol that an accepted text gives have passed the
-datum's checks, and where the text gives the code of all that one calls, the whole has passed the check that the
-store asks (`checked_of_elaborate`). That the code and the description say what the text says is compared in tests
-and not proved.
+The code of each definition and relation and the description of each protocol that an accepted text gives have
+passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
+that the store asks (`checked_of_elaborateWith`). That the code and the description say what the text says is
+compared in tests and not proved.
+
+The four schemes of the repository are also written as texts, and the kernel finds that each text gives the
+descriptions that its scheme is written with: the
+[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), the
+[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean) and the
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean). What a text cannot say is
+[listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -29,19 +37,21 @@ and not proved.
 - `//` starts a comment. A comment holds no control character, and none that a viewer may
   show as nothing, as the end of a line or in another order.
 - `<` and `>` are brackets, and the language has no other use for them.
+- `use`, `relation` and `of` are words where the grammar has them, and names elsewhere.
 
 ## The grammar
 
 `NL` is the end of a line, and `suite` is `":" NL` with statements one suite further in.
 
 ```
-file      = "module" name NL { item }
-item      = [ "pub" ] ( type | def | protocol )
+file      = "module" name NL { "use" any number NL } { item }
+item      = [ "pub" ] ( type | def | protocol | relation )
 type      = "type" name [ nats ] "=" expr NL
 def       = "def" name [ nats ] "(" [ typed { "," typed } ] ")" "->" expr
             [ "asks" "(" any { "," any } ")" ] ( "=" "given" NL | ":" expr NL | suite )
 protocol  = "protocol" name [ nats ] "roles" "(" role { "," role } ")"
             "(" [ port { "," port } ] ")" [ "->" ( port | "(" port { "," port } ")" ) ] suite
+relation  = "relation" name "of" any ( ":" expr NL | suite )
 nats      = "<" name ":" "nat" { "," name ":" "nat" } ">"
 typed     = name ":" expr
 role      = [ "public" ] name
@@ -84,13 +94,25 @@ again. Sizes, types and values share one form of expression, and the place says 
 The suite `name suite` is the block of a role. It holds bindings, updates, samples and questions, and `@` stands
 nowhere in it. A list of new names holds no name twice.
 
+## Units
+
+`use arithmetic 1` says that the text uses the unit `arithmetic` at its version 1. The units in use give the text
+its vocabulary: the types, the functions, the operations and the kinds of oracle message that they declare, those
+among them that a unit needs from another one, in one order whatever the order of the lines. A text says nothing
+else of a unit. What a unit declares, and which function each of its operators stands for, is data that is given
+beside the text ([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers,
+as those of a line on the width of a slot, the unit is given at its numbers, and the text does not say them.
+
+A unit that is not given, or is given at another version, is refused. So are two units that declare one name in two
+ways, or give one operator two meanings on the same types. `elaborate` reads a text at a vocabulary that is
+given without units, and refuses a line with `use`.
+
 ## Names
 
-A text is read at a vocabulary, which holds the types, the functions, the operations and the kinds of oracle
-message that the units declare. A declaration speaks of the declarations before it, and no two declarations have
-one name. A name stands for one thing: no static natural, parameter, role, port, result, index or value is given a
-name that is in scope, that of the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`).
-Only a `mut` name changes, and only by `:=`.
+A declaration speaks of the declarations before it, and no two declarations have one name. A name stands for one
+thing: no static natural, parameter, role, port, result, index or value is given a name that is in scope, that of
+the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`). Only a `mut` name
+changes, and only by `:=`.
 
 The names in a head are kept in what the text gives. A name that a body gives is bound in the body, and which name
 it is makes no difference to what the text gives.
@@ -116,14 +138,17 @@ A body ends with `return`, or it is one expression after the colon. Expressions 
 what an operation or a call is given before it.
 
 - `and`, `or` and `if` compute the operand or the branch that decides and no other. `==` compares two values of
-  one type of data. `+`, `-`, `*` and `^` have no meaning on values. A static natural stands for a value of the
-  type `nat`.
+  one type of data. A static natural stands for a value of the type `nat`.
+- `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which: with
+  `use arithmetic 1` and `use group 1`, `z * g` is `field::mul(z, g)` of two values of the field and
+  `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of the function. An operator
+  that no unit in use gives for the two types is refused. There is no negation of a value.
 - `xs[e]` reads the item at an expression of static naturals that is known to be below the length. Under
   `for i in 0..n`, `xs[i]` with `n` items reads the item that the round is given.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition
   asks; a list that differs from what the body asks is refused, and with no list the body says it. A definition
   that is `= given` has no body here and is taken by its head.
-- The code of a definition holds the whole vocabulary that the text is read at, and a slot for each definition
+- The code of a definition holds the whole vocabulary of the text, and a slot for each definition
   that it calls, in the order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The
   names of what fills the slots stand beside the code.
 
@@ -167,8 +192,9 @@ reads, in the order in which they were bound. A choice between two expressions i
 
 **Loops.** A loop carries its `mut` names, each held as before the loop. `collect (point = c)` is the sequence of
 what the rounds say or draw under the name `c`, which everyone takes out of the transcripts after the loop. A
-private value of the rounds is not collected. A loop that carries nothing and in which nothing is said, drawn,
-checked or called is refused.
+private value of the rounds is not collected, and neither is a result of a call: whoever holds it keeps it in a `mut`
+sequence that grows by an item a round, `nonces := sequence::append<i + 1, 1, field>(nonces, [k])`. A loop that
+carries nothing and in which nothing is said, drawn, checked or called is refused.
 
 **Calls.** `(s, t) <- rounds<n>(claim, table) roles (P = A)` names the players as theirs `=` ours. A role without
 an entry is played by the role of the same name, and is refused where there is none. An argument is computed by
@@ -187,9 +213,45 @@ the results are kept in what the text gives.
 `return` lists the results in the order of the head. A body may give a value the name of the result that it returns
 it for. `return (a, b)` under a head `-> (b: …, a: …)` is refused, since `a` is there the name of another result.
 
-**What a description holds.** The whole vocabulary that the text is read at, and a slot for each definition that it
-calls and for each that is made of a check, a choice or a collected name, in the order in which the first calls of
-them are computed. Statements are computed in the order of the text. The arguments of a call and the results are
-computed left to right, whoever holds them, and what an operation or a call is given before it. The definition that
-collects a name stands after what the body of its loop calls. The protocols called are numbered in the same way. The
-names of what fills the slots, or the code of what has no name, stand beside the description.
+## Relations
+
+```
+relation SameRatio of EqualRatio:
+    first = x * claim.0
+    second = x * claim.1
+    return claim.2 == first and claim.3 == second
+```
+
+A relation says which witnesses are witnesses of a claim of a protocol. It is code of two parameters: the claim, which
+is what everyone is given at the ports of the protocol, and the witness, which is what its one role beside the public
+verifier is given. The body reads the ports and the static naturals of the protocol by their names, gives `true` or
+`false`, and asks no operation. It is checked as code that runs, and so calls no function that nothing implements, which
+a unit may declare for statements alone. A protocol with more roles, without a public verifier, or whose verifier is given
+something alone, has no relation in a text. A relation is not called, and nothing else in the text speaks of it.
+
+## What a description holds
+
+A description holds the whole vocabulary of the text, and a slot for each definition that it calls and for each that
+is made of a check, a choice or a collected name, in the order in which the first calls of them are computed.
+Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
+whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
+after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the
+slots, or the code of what has no name, stand beside the description.
+
+## What has no form in a text
+
+A text that writes one of these is refused, like every other that the grammar or a rule does not have.
+
+- **Goals, deployments and schemes.** They are written in Lean, over the declarations that a text gives. So a text has
+  no quotient, which the bound of a goal needs, and no string, and it does not say that one protocol is the setup of
+  another.
+- **Declarations of a unit.** A primitive type, a primitive function, an operation or a kind of oracle message is
+  declared by a unit, and a text uses it.
+- **Parameters that linking binds.** Only static naturals stand between `<` and `>` in a head. A definition or a
+  description over a type, over a set of operations or over a protocol that it calls has no text.
+- **Branches with statements.** `if` stands between two expressions. There is no `if` with suites, no variant, no
+  `match` and no statement that ends a run, and the roles of a protocol take no branch.
+- **An item beside that of the round.** Under `for i in 0..n`, `xs[i + 1]` is refused, and so is `xs[i]` where `xs` has
+  more than `n` items. The function that reads an item asks for a length that is written as the position, one and the
+  items after it, and types are compared as they are written: with `i` in it such a sum is not written `n`.
+- **A sequence by a rule as a value.** `[t for i in 0..n]` is a type. A loop with `collect` gives the value.

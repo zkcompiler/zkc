@@ -85,7 +85,7 @@ theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : N
     obtain ⟨protocols, same, found⟩ := Option.bind_eq_some_iff.mp found
     obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
     cases same
-    exact ((checked_of_elaborate accepted).2 protocol
+    exact ((checked_of_elaborate accepted).2.1 protocol
       (List.mem_of_getElem? at_)).linked whole linked
 
 -- The three moves by hand, with their check in the slot.
@@ -112,6 +112,31 @@ example : inHand Description.Calls.words Texts.calling =
 -- A definition that is given has no code in the text, so what tells it is not in hand.
 example : inHand Description.Sumcheck.vocabulary Texts.terminal = some [true, false] := by
   kernel_rfl
+
+/-! ## What a role keeps of the rounds
+
+`collect` takes what the rounds say, which everyone hears. What one role computes in a round, and
+the results of a call in it, are kept by whoever holds them, in a sequence that grows by an item a
+round. -/
+
+example : inHand Description.Thread.vocabulary (characters% "module kept
+protocol inner roles(P, public V)(x: field @P) -> (shown: field @all, own: field @P):
+    a <- send x to V
+    c <- draw field from V to P
+    return (field::mul(a, c), x)
+
+protocol kept<n: nat> roles(P, public V)(x: field @P) -> (
+        shown: [field; n + 1] @all, nonces: [field; n + 1] @P):
+    first <- send x to V
+    mut shown = [first]
+    mut nonces @P = [x]
+    for i in 0..n carry (shown: [field; i + 1], nonces: [field; i + 1]):
+        k @P <- sample field
+        (s, own) <- inner(k)
+        shown := sequence::append<i + 1, 1, field>(shown, [s])
+        P:
+            nonces := sequence::append<i + 1, 1, field>(nonces, [own])
+    return (shown, nonces)") = some [true, true] := by kernel_rfl
 
 /-! ## With other numbers of the slots -/
 
@@ -164,6 +189,13 @@ example : inHand Description.Folding.vocabulary Texts.foldingTest = some [true] 
 def stepsOf (description : Description) : List Step :=
   match description.body with
   | .mk steps _ => steps
+
+-- A role that only listens. The text yields one empty tuple that it makes last, and the description
+-- by hand the empty results of the call and what the listener started with.
+example : descriptions Description.Thread.vocabulary Texts.watched =
+    some [Description.Thread.schnorr, { Description.Thread.watched with
+      body := .mk (stepsOf Description.Thread.watched ++
+        [.shared (.compute (.tuple []) (.tuple []))]) [0, 0, 0, 0] }] := by kernel_rfl
 
 /-- The rounds of the sumcheck by hand, which return the reduced claim with the point, and the
 rest of the table. The loop, and the call that takes the coins out of the transcripts of its
