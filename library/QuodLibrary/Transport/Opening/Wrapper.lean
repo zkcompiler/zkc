@@ -15,7 +15,7 @@ the kinds of the decision's vocabulary, each checked against its kind (`Quod.Dat
 Its verifier is the verifier in hand at these uses (`committedVerifier`), and its prover the
 sender in hand (`committedProver`), both from the root of the deployment's purpose. Each use takes
 the unit as its setup: a deployment names no part of the claim, so a use whose setup is another
-type is refused (`plainSetups`). A stage with a context is refused too. Its decoder is that of the
+type is refused (`plainSetups`), and so is a stage with a context. Its decoder is that of the
 reader of the line.
 -/
 
@@ -118,7 +118,7 @@ def commitmentReader (width capacity : Nat) (served : List ServedUnit) : Deploym
           committedProver uses purpose profile width capacity signature decision speaker
       else none
     | _ => none
-  decodes := fun _ type => coinReduces width type
+  decodes := fun _ sizes type => coinReduces sizes width type
   serves := fun deployment kind =>
     match deployment with
     | ⟨.line _ ⟨profile, _, _⟩, providers⟩ =>

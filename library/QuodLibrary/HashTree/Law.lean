@@ -163,7 +163,8 @@ theorem checkPath_settled {answers : QueryImpl (TreeHash (List UInt8) (D I width
     {item : GroundTy} (answer : El I.carrier item) (siblings : List (D I width)) :
     simulateQ (settling I fixed) (checkPath install profile root index answer siblings) =
       pure (equal I (simulateQ answers
-        (pathRoot (writeValue I.formats profile item answer) siblings.reverse index)).run root) := by
+        (pathRoot (writeValue I.formats profile item answer) siblings.reverse
+          index)).run root) := by
   refine settled quiet _ _ ?_
   rw [checkPath, simulateQ_map, response_path same install]
   rfl

@@ -242,9 +242,9 @@ theorem lineFunctions_of_supplied (library : Library v)
     · rename_i apart
       exact absurd rfl apart
 
-/-- **The installation at a library that supplies the unit with any readers of deployments**: a valid
-library whose vocabulary declares the hash, with the unit's declarations and functions among its
-units. -/
+/-- **The installation at a library that supplies the unit with any readers of deployments**: a
+valid library whose vocabulary declares the hash, with the unit's declarations and functions among
+its units. -/
 theorem LineInstallation.ofReaders (library : Library v)
     (valid : Ownership.valid v library.declarations = true)
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))

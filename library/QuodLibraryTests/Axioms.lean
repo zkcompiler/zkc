@@ -16,6 +16,7 @@ import QuodLibrary.Commitment.Law
 import QuodLibrary.Commitment.Presentation
 import QuodLibrary.Commitment.Prover.Law
 import QuodLibrary.Commitment.Reader
+import QuodLibrary.Commitment.Tagged
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
 import QuodLibrary.HashTree.Datum
@@ -52,9 +53,12 @@ import QuodLibrary.Provider.Wrapper
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Opening.Cell
 import QuodLibrary.Transport.Opening.Datum
+import QuodLibrary.Transport.Opening.Generated
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Sender
+import QuodLibrary.Transport.Opening.Spec
+import QuodLibrary.Transport.Opening.Wrapper
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
 import QuodLibrary.Transport.Line
