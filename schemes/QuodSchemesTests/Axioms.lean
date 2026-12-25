@@ -17,6 +17,7 @@ import QuodSchemes.EqualRatioLine.Installation
 import QuodSchemes.EqualRatioLine.Code
 import QuodSchemes.EqualRatioLine.Hearing
 import QuodSchemes.EqualRatioLine.Completeness
+import QuodSchemes.EqualRatioLine.Soundness
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
@@ -46,8 +47,8 @@ scheme module, regardless of its namespace.
 
 The command below reports every declaration of the schemes that rests on an open one, so what
 it does not report rests on none. Which declarations are open, and what each owes, is said in
-`docs/holes.md`. The two goals of equal ratio, the goal of completeness of equal ratio over the
-line (`complete_holds`), the goals of soundness and completeness of the
+`docs/holes.md`. The two goals of equal ratio, the two goals of equal ratio over the line
+(`sound_holds`, `complete_holds`), the goals of soundness and completeness of the
 repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
 the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
 of completeness of the opened entry (`complete_holds`) is, through the law of the prover's code at
