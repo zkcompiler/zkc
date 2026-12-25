@@ -345,7 +345,9 @@ levels deep. Lean reads deeper code. Here such code is refused, with a reason of
 **The digest of a program** (`tool/src/digest.rs`) is computed from the code that was read, as
 `Quod.Codec.Digest` defines it: a SHA-256 for each definition and each package, and one for each of
 them in use, over a record that names by digest what it is made of (`erat_code::Node`). It is the
-digest that Lean computes, so it tells whether a program in hand is the one that a statement names.
+digest that Lean computes, so it tells whether a program in hand is the one that a test of a scheme
+pins (`QuodSchemesTests.<scheme>.Digest`) or that the record of an instance names
+(`Quod.Codec.Instance`).
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
 value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
@@ -445,8 +447,8 @@ module of them.
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
-| `just cases` | builds the module that writes the cases of the native side, writes them to `erat/cases/` and then their index. It builds the schemes |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, and compares the Lean definitions that the native cases rest on with [their index](#tests-of-the-native-side). These are source checks. The kernel checks the proofs |
+| `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, and writes their index. It builds the schemes |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), and asks that the programs of the schemes are among the cases with the digests that are pinned. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -465,6 +467,8 @@ new digest. In this order:
 2. Put the printed digests in `QuodSchemesTests.<scheme>.Digest`, and run
    `just check-digests` and `just test-schemes`: the script and the kernel each compute them
    again.
+3. Run `just cases`, which puts the program among the cases of the native side. `just check` refuses
+   the pins until it is there.
 
 ## Tests
 
@@ -507,7 +511,7 @@ kind of case, with bytes in hexadecimal:
 
 | File | Holds | Compared |
 |---|---|---|
-| `tree.txt` | programs: eight small ones that together hold every form of the language (`QuodTests.Codec.Forms`), and programs of the schemes | the bytes written back, the words of the tree, and the digest of the program |
+| `tree.txt` | programs: ten small ones that together hold every form of the language, each list of a node with several items, and lengths of two digits (`QuodTests.Codec.Forms`); and those of the schemes, of each scheme the verifier and the prover whose digests its tests pin | the bytes written back, the words of the tree, and the digest of the program |
 | `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by the front of the SHA-256 of its words and of its digest, or the refusal with its reason |
 | `forms.txt` | each constructor and structure of the data and of a node, with the names of its parts | the tables of `erat-code` |
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
@@ -551,9 +555,15 @@ one of `lean-toolchain`, since Lean derives the words: the reader and the writer
 digest, the meaning of code, the units and the fields of the cases, the libraries that the schemes
 of the cases are run in, and the modules that write the files.
 `just check` and `just test-native` refuse a change of one until `just cases` has written the cases
-again (`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written
-without the cases passes it. The bytes of a scheme's program are input here, so a change of a
-scheme's code leaves the cases right, and the next `just cases` brings its programs up to date.
+again (`scripts/check_native_cases.py`). They also refuse a file of cases that is changed, left out
+or added by hand: the index has a digest of each file, and nothing writes it but `just cases`, which
+puts Lean's files in the place of those that are there.
+
+The bytes of a scheme's program are input here, so no module that writes the code of a scheme is in
+the index. The same check compares the digests of the programs in `tree.txt` with those that the
+tests of each scheme pin, and refuses a scheme whose verifier or prover is not there or has another
+digest. The native side computes each digest in `tree.txt` from the bytes, so it computes each
+pinned one.
 
 ## CI
 
