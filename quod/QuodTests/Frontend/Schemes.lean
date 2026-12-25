@@ -74,15 +74,15 @@ example : schemes (fun made => (made.name, made.exported, made.protocol, made.re
     some [(key% "Full", true, key% "Ask", key% "Known", [key% "n", key% "m"])] := by
   kernel_rfl
 
-/-- The transport is in the carrier, and the other uses stand in the order of their keys, a shorter
-one first. -/
+/-- The transport is in the carrier, the tree is a commitment, and the unit of the protocol stands
+by itself. -/
 example : schemes (·.deployment) full = some [{
     format := 1
     carrier := .line [2, 32, 97]
       ⟨key% "line", ⟨key% "transport", 1⟩, [16], [.named key% "other"]⟩
-    uses := [
-      ⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩,
-      ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩] }] := by
+    commitments := [
+      ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
+    uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩] }] := by
   kernel_rfl
 
 example : schemes (·.goals) full = some [[
@@ -112,11 +112,11 @@ scheme S of Ask:
 -- The other carriers, a scheme without a goal, and a unit without its implementation.
 example : schemes (fun made => (made.deployment, made.goals.length))
       (plain ++ characters% "transcript(format = 0)") =
-    some [(⟨0, .transcript, []⟩, 0)] := by kernel_rfl
+    some [(⟨0, .transcript, [], []⟩, 0)] := by kernel_rfl
 
 example : schemes (·.deployment) (plain ++ characters% "channel(format = 2):
         a = entries 2 (length = 7)") =
-    some [⟨2, .channel, [⟨key% "a", ⟨key% "entries", 2⟩, [7], []⟩]⟩] := by kernel_rfl
+    some [⟨2, .channel, [], [⟨key% "a", ⟨key% "entries", 2⟩, [7], []⟩]⟩] := by kernel_rfl
 
 example : schemes (·.deployment.all.map fun use => (use.arguments, use.implementations))
       (plain ++ characters% "line(purpose = \"\", format = 0):
@@ -132,6 +132,16 @@ example : schemes (·.deployment.uses) (plain ++ characters% "transcript(format 
     some [[⟨key% "a", ⟨key% "entries", 1⟩, [], []⟩, ⟨key% "b", ⟨key% "entries", 1⟩, [], []⟩,
       ⟨key% "c", ⟨key% "pair", 1⟩, [], [.named key% "one", .named key% "two"]⟩]] := by
   kernel_rfl
+
+-- The commitments and the units of the protocol stand in the order of their keys, a shorter one
+-- first, whatever the order of the lines.
+example : schemes (fun made => (made.deployment.commitments.map (·.key),
+      made.deployment.uses.map (·.key))) (plain ++ characters% "transcript(format = 0):
+        b = tree 2 (digest = 1, slot = 1)
+        ab = entries 1
+        c = entries 1
+        a = tree 2 (digest = 1, slot = 1)") =
+    some [([key% "a", key% "b"], [key% "c", key% "ab"])] := by kernel_rfl
 
 /-! ## Bounds -/
 
@@ -398,8 +408,8 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
     (line : scheme.deployment.carrier = .line purpose use) :
     ∃ record, UnitRecord.find? records use.unit = some record ∧ record.part = .transport ∧
       use.arguments.length = record.settings.length := by
-  obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).transport use
-    (by rw [line]; rfl)
-  exact ⟨record, fits.found, by simpa using fits.part, fits.arguments⟩
+  obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
+    .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
+  exact ⟨record, fits.found, fits.part, fits.arguments⟩
 
 end QuodTests.Frontend.Schemes

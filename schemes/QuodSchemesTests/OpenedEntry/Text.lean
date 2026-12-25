@@ -1,7 +1,7 @@
 module
 
 import Quod.Description.Least
-import QuodLibrary.Transport.Datum
+import QuodLibrary.Catalogue.Datum
 import QuodLibrary.Tree.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemesTests.Support.Units
@@ -13,8 +13,9 @@ import QuodTests.Support.SourceText
 
 The text says the protocol, its check, the relation, and the scheme with its deployment and its
 goals. The kernel finds that the scheme of the text is the written one (`written`), with the least
-vocabulary of each item on both sides. The kind of the oracle message is what a unit declares, so
-the text uses the unit of the kind beside those of the line and the tree.
+vocabulary of each item on both sides, and that the text chooses the deployment that the scheme
+names. The kind of the oracle message is what a unit declares, so the text uses the unit of the kind
+beside those of the line and the tree, and the tree is used under the key of that kind.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Text
@@ -28,9 +29,8 @@ def units : List TextUnit := [
   ⟨QuodLibrary.Transport.declarations 1 3, []⟩, ⟨QuodLibrary.Tree.declarations 1, []⟩,
   ⟨kindUnit.declarations, []⟩]
 
-/-- What a text reads of the records of the three units. -/
-def records : List UnitRecord := [
-  transport,
+/-- The records of the library, and what a text reads of the records of the tree and of the kind. -/
+def records : List UnitRecord := QuodLibrary.records ++ [
   record ⟨key% "tree", 1⟩ .commitment [.bytes]
     [key% "digest", key% "slot", key% "handles", key% "openings"] [key% "queries"],
   record ⟨key% "entries", 1⟩ .protocol [] [] []]
@@ -71,14 +71,15 @@ scheme Entry of Opening:
     relation = Zero
     deployment = line(purpose = \"\\x03\", format = 0):
         line = transport 1 (slot = 1, hash = \"sha2-256.mgf1\")
-        tree = tree 1 (
+        entries = tree 1 (
             digest = 1, slot = 1, handles = 1, openings = 1, hash = \"sha2-256.mgf1\")
-        entries = entries 1
+        vector = entries 1
 "
 
 abbrev goals : List Nat := characters% "    goal soundness <= (
         (line::queries + 4) * (4913 / 4096 * (1 / 256))
-        + (tree::queries + 6) * (3 * (tree::queries + 6) + (line::queries * 2 + 2)) * (1 / 256))
+        + (entries::queries + 6) * (3 * (entries::queries + 6) + (line::queries * 2 + 2))
+            * (1 / 256))
     goal completeness <= 0
 "
 
@@ -91,12 +92,11 @@ def least (scheme : CheckedScheme) : CheckedScheme :=
   { scheme with stages := scheme.stages.map (·.least), relation := scheme.relation.least }
 
 /-- The scheme of a text as a statement reads it, at a capacity of a block of coins, where the
-deployment is a line with the tree and one unit that has no settings. A statement says which kind
-the tree serves. The choices do not say it, and here the unit without settings is used under the
-key of its kind. -/
+deployment is a line with one commitment, the tree. A statement says which kind the tree serves: it
+is the key of the commitment. -/
 def stated (capacity : Nat) (made : SchemeDefinition) : Option CheckedScheme :=
   match made.deployment with
-  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, [⟨_, _, [_, _, _, _], _⟩, ⟨kind, _, [], _⟩]⟩ => some {
+  | ⟨format, .line purpose ⟨_, _, [slot], _⟩, [⟨kind, _, [_, _, _, _], _⟩], _⟩ => some {
       stages := made.stages
       relation := made.relation
       deployment := QuodLibrary.Tree.providerDeployment purpose format slot capacity kind
@@ -125,19 +125,13 @@ example : bounds goals = some [true] := by kernel_rfl
 /-- With one hash of the tree fewer, the bound is another one. -/
 example : bounds (characters% "    goal soundness <= (
         (line::queries + 4) * (4913 / 4096 * (1 / 256))
-        + (tree::queries + 5) * (3 * (tree::queries + 5) + (line::queries * 2 + 2)) * (1 / 256))
+        + (entries::queries + 5) * (3 * (entries::queries + 5) + (line::queries * 2 + 2))
+            * (1 / 256))
     goal completeness <= 0
 ") = some [false] := by kernel_rfl
 
-/-- What is chosen of the deployment. The uses stand in the order of their keys, a shorter one
-first. -/
-example : schemes (·.deployment) = some [{
-    format := 0
-    carrier := .line purpose
-      ⟨key% "line", ⟨key% "transport", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩
-    uses := [
-      ⟨key% "tree", ⟨key% "tree", 1⟩, [1, 1, 1, 1], [.named key% "sha2-256.mgf1"]⟩,
-      ⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩] }] := by
+/-- **What the text chooses of the deployment is the scheme's value.** -/
+example : schemes (·.deployment) = some [choices] := by
   kernel_rfl
 
 /-! ## The items of the scheme -/
