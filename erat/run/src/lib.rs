@@ -5,16 +5,19 @@
 //! (`Demonstrandum.Semantics.Spec.Eval`): the result, or the [`End`] of a run that has none. An
 //! operation that no package of the code answers is answered by a [`World`].
 //!
-//! The interpreter is for code that Lean's check accepts. It asks nothing of that check: it does
-//! not panic on any other code, but it may give such code a result where Lean's meaning is a
-//! fault. What a run refuses is a [`Refused`], which is no verdict of the program.
+//! The interpreter is for code that Lean's check accepts, and asks nothing of that check. A run of
+//! such code ends with a result or an [`End`], whatever its naturals, its arguments and the answers
+//! of the world are, and a thread's usual stack holds it. A run of other code may end otherwise than
+//! Lean's meaning of it, or nest a value so deep that no stack holds it. The time and the memory
+//! that a run takes are the program's: a loop has as many rounds as its bound says. What a run
+//! refuses is a [`Refused`], which is no verdict of the program.
 //!
 //! The crate uses no standard library, only an allocator.
 
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-// What could panic is refused: whatever the code and its arguments are, a run ends with an `End`.
+// What could panic is refused, so that a run ends with an `End`.
 #![deny(
     clippy::arithmetic_side_effects,
     clippy::expect_used,
@@ -43,7 +46,7 @@ mod value;
 pub use end::{End, Refused, Run};
 pub use format::{read_value, write_value};
 pub use ground::{Family, Ground, Scope};
-pub use machine::DEPTH;
+pub use machine::{DEPTH, TYPE_DEPTH};
 pub use operation::{Operation, World};
 pub use program::Program;
 pub use unit::{

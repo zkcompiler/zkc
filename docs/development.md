@@ -301,15 +301,19 @@ levels deep. Lean reads deeper code. Here such code is refused, with a reason of
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
 value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
-follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run ends as Lean's meaning does: with
-a result, a rejection or a stop. The interpreter asks nothing of the check of code, and code that
-the check refuses may be a fault in Lean and have a result here. A run can also be refused, with a
-reason (`Refused`), or need more than the machine can count (`NotRun`): neither says what the
-program means. It is refused where a natural or a string of bytes is longer than the limit that
-the caller gives, where bodies are run in each other deeper than `erat_run::DEPTH`, 192, where
-the code declares what no unit in use declares alike, and where nothing answers an operation.
-The declarations are compared before anything is run. What no package of the program provides is
-answered by the caller (`World`).
+follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
+ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
+(`Refused`) or needs more than the machine can count (`NotRun`): neither of the last two says what
+the program means. It is refused where a natural or a string of bytes is longer than the limit
+that the caller gives, where bodies are run in each other deeper than `erat_run::DEPTH`, 192,
+where packages hand on a type of more than `erat_run::TYPE_DEPTH`, 256, levels, where the code
+declares what no unit in use declares alike, and where nothing answers an operation. The first
+bounds the memory of a natural or a string, and the next two the stack. The declarations are
+compared before anything is run. What no package of the program provides is answered by the caller
+(`World`).
+
+The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
+that the check refuses may end otherwise than its meaning, and may exhaust the stack.
 
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
 answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types

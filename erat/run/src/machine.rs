@@ -22,6 +22,11 @@ use num_bigint::BigUint;
 /// thread's usual 2 MiB hold it in a build without optimisation too.
 pub const DEPTH: usize = 192;
 
+/// How many levels a type has that an operation is asked at. The body of a package's operation may
+/// ask the package around it at a type that holds the one that it was asked at, so such a type
+/// grows with the run as well. No other type of code that was read has this many levels.
+pub const TYPE_DEPTH: usize = 256;
+
 /// What linking binds, at the naturals of an instance.
 struct Environment<'c> {
     /// The naturals of the instance.
@@ -290,10 +295,14 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &[Value],
     ) -> Run<Value> {
+        let types = site.types(&statics.families)?;
+        if types.iter().any(|ty| ty.levels() > TYPE_DEPTH) {
+            return Err(Refused::Depth.into());
+        }
         let operation = Operation {
             key,
             naturals: site.sizes(&statics.naturals)?,
-            types: site.types(&statics.families)?,
+            types,
             arguments: all(values, arguments)?,
             limit: self.limit,
             vocabulary: site.environment.vocabulary,

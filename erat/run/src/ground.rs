@@ -179,6 +179,18 @@ impl Ground {
         )
     }
 
+    /// How many levels the type has, itself among them. Of a sequence it is counted in the written
+    /// type of an item, so it may be more than any item has.
+    pub(crate) fn levels(&self) -> usize {
+        let inside = match self {
+            Self::Sequence(_, item, scope) => written_levels(item, &scope.families),
+            Self::Tuple(types) | Self::Variant(types) => most(types.iter().map(Self::levels)),
+            Self::Handle(label) => most(label.types.iter().map(Self::levels)),
+            _ => 0,
+        };
+        inside.saturating_add(1)
+    }
+
     /// Add the canonical bytes of the type to what is in `out`: the tag that a written type has,
     /// and its parts. The items of a sequence are written position by position, since two types
     /// that agree at each position are one.
@@ -247,4 +259,27 @@ impl Ground {
             _ => Ok(false),
         }
     }
+}
+
+/// The levels of a written type at families.
+fn written_levels(ty: &Ty, families: &[Family]) -> usize {
+    let inside = match ty {
+        Ty::Parameter { position, .. } => {
+            return match at_place(families, position) {
+                Some(Family::Written(body, scope)) => written_levels(body, &scope.families),
+                Some(Family::Constant(ground)) => ground.levels(),
+                None => 0,
+            };
+        }
+        Ty::Sequence { item, .. } => written_levels(item, families),
+        Ty::Tuple { items: types } | Ty::Variant { cases: types } | Ty::Handle { types, .. } => {
+            most(types.iter().map(|ty| written_levels(ty, families)))
+        }
+        _ => 0,
+    };
+    inside.saturating_add(1)
+}
+
+fn most(levels: impl Iterator<Item = usize>) -> usize {
+    levels.max().unwrap_or(0)
 }

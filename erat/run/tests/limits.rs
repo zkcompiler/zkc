@@ -6,7 +6,9 @@ use erat_code::{
     PackageSignature, Resolved, ResolvedPackage, Signature, Size, Statement, StaticArgs, Term, Ty,
     Vocabulary, decode,
 };
-use erat_run::{DEPTH, End, Operation, Program, Refused, Run, TRANSPORT, Units, Value, World};
+use erat_run::{
+    DEPTH, End, Operation, Program, Refused, Run, TRANSPORT, TYPE_DEPTH, Units, Value, World,
+};
 use num_bigint::BigUint;
 
 /// A world that is asked nothing.
@@ -386,26 +388,47 @@ fn send() -> erat_code::OperationKey {
     erat_code::OperationKey::Declared { key: key("send") }
 }
 
-fn sending() -> Statement {
+/// The nearest value sent at a type.
+fn sending(ty: Ty) -> Statement {
     Statement::Op {
         r#type: empty(),
         key: send(),
         statics: StaticArgs {
             naturals: vec![],
-            families: vec![Ty::Bool],
+            families: vec![ty],
         },
-        arguments: positions(&[]),
+        arguments: positions(&[0]),
     }
 }
 
-/// Bodies under a package, one in the other, with a `send` in the inmost. The body of the package's
-/// operation performs a `send` too, which the package around takes; so the run is about twice as
-/// deep as the code.
-fn relayed(levels: usize) -> Resolved {
+/// The nearest value put into tuples of one item, one in the other, with the type that it has at
+/// last.
+fn wrapped(mut ty: Ty, wraps: usize) -> (Ty, Vec<Statement>) {
+    let mut statements = vec![];
+    for _ in 0..wraps {
+        ty = Ty::Tuple { items: vec![ty] };
+        statements.push(compute(ty.clone(), tuple(&[0])));
+    }
+    (ty, statements)
+}
+
+/// The type at which an operation is asked, in the body of a package's operation.
+fn asked() -> Ty {
+    Ty::Parameter {
+        position: 0_u8.into(),
+        arguments: vec![],
+    }
+}
+
+/// Bodies under a package, one in the other, with a `send` of an empty tuple in the inmost. The
+/// body of the package's operation does something with the value and sends what is nearest then at
+/// some type, which the package around takes; so the run is about twice as deep as the code. The
+/// operation of the outermost package only does something with the value.
+fn relayed(levels: usize, relay: (Ty, Vec<Statement>), last: Vec<Statement>) -> Resolved {
     let ran = Ty::Tuple {
         items: vec![empty(), empty()],
     };
-    let mut statements = vec![sending()];
+    let mut statements = vec![compute(empty(), tuple(&[])), sending(empty())];
     for level in 0..levels {
         let inner = Body {
             statements,
@@ -415,7 +438,7 @@ fn relayed(levels: usize) -> Resolved {
             tuple: 0_u8.into(),
             position: 0_u8.into(),
         };
-        // The outermost package is the second, which performs nothing.
+        // The outermost package is the second.
         let outermost = level + 1 == levels;
         statements = vec![
             compute(empty(), tuple(&[])),
@@ -437,7 +460,9 @@ fn relayed(levels: usize) -> Resolved {
         },
     ));
     let mut code = program(Ty::Bytes, 0, statements);
-    for one in [package(vec![sending()]), package(vec![])] {
+    let (ty, mut relay) = relay;
+    relay.push(sending(ty));
+    for one in [package(relay), package(last)] {
         code.code.header.packages.push(PackageSignature {
             naturals: 0_u8.into(),
             parameters: vec![],
@@ -564,12 +589,11 @@ fn on_a_thread(run: impl FnOnce() + Send + 'static) {
     ran.join().expect("no panic");
 }
 
-/// Statements that compute with an expression, a size, a type and a value as deep as the reader
-/// gives any.
-fn deep() -> Vec<Statement> {
+/// Statements that compute with an expression, a size and a type as deep as the reader gives any,
+/// and with a value of the type, which holds the nearest one.
+fn deep(nearest: Ty) -> Vec<Statement> {
     let zero = || NatExpr::Literal { value: 0_u8.into() };
     let (mut expression, mut exponent, mut sum) = (zero(), size(vec![]), literal(1));
-    let (mut ty, mut value) = (empty(), vec![compute(empty(), tuple(&[]))]);
     for _ in 0..erat_code::DEPTH {
         expression = NatExpr::Add {
             left: Box::new(expression),
@@ -582,9 +606,8 @@ fn deep() -> Vec<Statement> {
             count: literal(1),
         };
         sum = size(vec![(1, vec![atom], size(vec![]))]);
-        ty = Ty::Tuple { items: vec![ty] };
-        value.push(compute(ty.clone(), tuple(&[0])));
     }
+    let (ty, mut statements) = wrapped(nearest, erat_code::DEPTH);
     let called = |name, naturals, families, arguments: &[u8]| Expression::Function {
         key: key(name),
         statics: StaticArgs { naturals, families },
@@ -593,7 +616,6 @@ fn deep() -> Vec<Statement> {
     let found = Ty::Variant {
         cases: vec![empty(), empty()],
     };
-    let mut statements = value;
     statements.extend([
         compute(
             Ty::Bool,
@@ -617,13 +639,19 @@ fn deep() -> Vec<Statement> {
     statements
 }
 
-/// The deepest body has the stack that the deepest code in it needs.
+/// The deepest body has the stack that the deepest code in it needs, also where the type that a
+/// package is asked at is as deep as it may be.
 #[test]
 fn the_deepest_body_computes_with_the_deepest_code() {
-    on_a_thread(|| {
-        let code = nested(DEPTH - 1, looped, deep());
-        assert_eq!(run(&code, &[], &[&[]], LIMIT), Ok(vec![]));
-    });
+    let mut statements = least();
+    statements.extend(deep(empty()));
+    let code = nested(DEPTH - 1, looped, statements);
+    on_a_thread(move || assert_eq!(run(&code, &[], &[&[]], LIMIT), Ok(vec![])));
+
+    let levels = (DEPTH - 1) / 2;
+    let wraps = (TYPE_DEPTH - 1) / (levels - 1);
+    let code = relayed(levels, wrapped(asked(), wraps), deep(asked()));
+    on_a_thread(move || assert_eq!(run(&code, &[], &[&[0]], LIMIT), Ok(vec![0])));
 }
 
 /// Bodies count to the limit and no further, in whatever form one stands in the other.
@@ -636,7 +664,11 @@ fn a_run_is_refused_where_it_is_too_deep() {
         (|levels| nested(levels, searched, least()), DEPTH - 1, &[]),
         (called, DEPTH - 1, &[]),
         // The program, the bodies around the `send`, and then the body of each package's operation.
-        (relayed, (DEPTH - 1) / 2, &[0]),
+        (
+            |levels| relayed(levels, (asked(), vec![]), vec![]),
+            (DEPTH - 1) / 2,
+            &[0],
+        ),
     ];
     on_a_thread(move || {
         for (code, deepest, bytes) in forms {
@@ -645,4 +677,44 @@ fn a_run_is_refused_where_it_is_too_deep() {
             assert_eq!(at(deepest + 1), Err(End::Refused(Refused::Depth)));
         }
     });
+}
+
+/// A type that packages hand on may grow to the limit and no further, whatever form it grows by.
+#[test]
+fn an_operation_is_refused_at_a_type_that_is_too_deep() {
+    let tuple: fn(Ty) -> Ty = |ty| Ty::Tuple { items: vec![ty] };
+    let row: fn(Ty) -> Ty = |ty| Ty::Sequence {
+        item: Box::new(ty),
+        length: literal(1),
+    };
+    let variant: fn(Ty) -> Ty = |ty| Ty::Variant { cases: vec![ty] };
+    let handle: fn(Ty) -> Ty = |ty| Ty::Handle {
+        kind: key("cell"),
+        naturals: vec![],
+        types: vec![Ty::Bool, ty],
+    };
+    let refused = Err(End::Refused(Refused::Depth));
+    for form in [tuple, variant, row, handle] {
+        for outermost in [form, row] {
+            let at = |levels, wraps| {
+                let ty = outermost((1..wraps).fold(asked(), |ty, _| form(ty)));
+                let code = relayed(levels, (ty, vec![]), vec![]);
+                run(&code, &[], &[&[0]], LIMIT)
+            };
+            // The empty tuple is one level, and each package but the outermost adds its own.
+            assert_eq!(at(2, TYPE_DEPTH - 1), Ok(vec![0]));
+            assert_eq!(at(2, TYPE_DEPTH), refused);
+            assert_eq!(at(4, (TYPE_DEPTH - 1) / 3), Ok(vec![0]));
+            assert_eq!(at(5, (TYPE_DEPTH - 1) / 3), refused);
+        }
+    }
+    // The type is a row of the type that the instance of the package binds.
+    let bound = |wraps| {
+        let mut code = relayed(2, (row(asked()), vec![]), vec![]);
+        let family = (0..wraps).fold(Ty::Bool, |ty, _| tuple(ty));
+        code.packages[0].0.families.push(family);
+        run(&code, &[], &[&[0]], LIMIT)
+    };
+    assert_eq!(bound(TYPE_DEPTH - 2), Ok(vec![0]));
+    assert_eq!(bound(TYPE_DEPTH - 1), refused);
 }

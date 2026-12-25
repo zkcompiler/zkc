@@ -52,7 +52,8 @@ pub enum Refused {
     Argument(usize),
     /// A natural or a string of bytes that is longer than the limit of the run.
     Limit,
-    /// Bodies are run in each other deeper than [`crate::DEPTH`].
+    /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a type
+    /// that is deeper than [`crate::TYPE_DEPTH`].
     Depth,
 }
 
@@ -112,7 +113,7 @@ impl fmt::Display for Refused {
                 write!(f, "the argument {position} is no value of its type")
             }
             Self::Limit => f.write_str("a value above the limit of the run"),
-            Self::Depth => f.write_str("bodies are nested too deep in each other"),
+            Self::Depth => f.write_str("bodies or types are nested too deep in each other"),
         }
     }
 }
