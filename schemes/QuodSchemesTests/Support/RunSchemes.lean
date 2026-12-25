@@ -87,7 +87,7 @@ open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Generated
 open QuodSchemesTests.OpenedEntry.Catalogue (catalogue treeUnit)
 
 /-- The use of the tree: digests and slots of one byte, two handles and openings. -/
-def tree : UnitUse := ⟨key% "tree", treeUnit.record.name, [1, 1, 1, 1], [sha]⟩
+def tree : UnitUse := ⟨key% "tree", treeUnit.record.name, [1, 1, 1, 1], [RunCases.sha]⟩
 
 /-- The vectors that are committed. Each run is at an input of its own, so each has positions of
 its own. -/
