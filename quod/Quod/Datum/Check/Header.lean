@@ -480,16 +480,6 @@ theorem PackageSignature.provides_declared {signature : PackageSignature}
     Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, part.declaresMention_all] at declared
   exact declared.1.1.2
 
-theorem PackageSignature.written_over (held : whole.holds part = true)
-    {families : List FamilySignature} {bounds : List InterfaceBound}
-    {signature : PackageSignature}
-    (declared : signature.mentions.all part.declaresMention = true) :
-    signature.written part families bounds = signature.written whole families bounds := by
-  rw [PackageSignature.mentions, List.all_append, List.all_append, List.all_append,
-    Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at declared
-  unfold PackageSignature.written
-  rw [Vocabulary.formsAll_eq held declared.1.1.1, Interface.scoped_over held declared.1.2]
-
 theorem PackageSignature.scoped_over (held : whole.holds part = true)
     {families : List FamilySignature} {bounds : List InterfaceBound}
     {signature : PackageSignature}
@@ -604,9 +594,9 @@ theorem Package.check_iff {package : Package} {statement : Bool}
     rw [List.all_map, List.all_eq_true] at kinds
     have rules : ({ package with vocabulary := part } : Package).toHeader.rules =
         package.toHeader.rules := Header.rules_over held header
-    have written : ({ package with vocabulary := part } : Package).signature.written part
-        package.families package.interfaces = package.signature.written package.vocabulary
-          package.families package.interfaces := PackageSignature.written_over held signature
+    have written : ({ package with vocabulary := part } : Package).signature.scoped part
+        package.families package.interfaces = package.signature.scoped package.vocabulary
+          package.families package.interfaces := PackageSignature.scoped_over held signature
     have entries : ∀ entry ∈ package.holds,
         ({ package with vocabulary := part } : Package).heldScoped entry =
           package.heldScoped entry := by
@@ -644,7 +634,9 @@ theorem Package.check_iff {package : Package} {statement : Bool}
     unfold Package.check
     rw [well, rules, holding, Check.forM_congr operations]
     dsimp only
-    rw [written, Vocabulary.refusal_over (listed := package.uses.keys) held performs]
+    rw [written, show part.refusal ({ package with vocabulary := part } : Package).signature.listed
+        "signature" = package.vocabulary.refusal package.signature.listed "signature" from
+      Vocabulary.refusal_over held (PackageSignature.listed_declared signature)]
     exact checked
 
 end

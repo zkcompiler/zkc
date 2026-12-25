@@ -191,9 +191,20 @@ example : (holding [(key% "none", .bool)] []).heldRules.map (·.2) =
 def holdsFlag (vocabulary : Vocabulary) : Package :=
   { holding [(flag.key, .bool)] [(flagQuery, answerBody)] with vocabulary }
 
--- The rules of what is held ask for the kind's declaration, which nothing before them asks.
 example : ((holdsFlag vocabulary).check, (holdsFlag { vocabulary with kinds := [mark] }).check) =
-    (.ok (), .error (.undeclared flag.key "held")) := by decide +kernel
+    (.ok (), .error (.undeclared flag.key "signature")) := by decide +kernel
+
+/-- An operation and a kind of a key that the vocabulary does not declare. -/
+def misspelt : Key := key% "falg"
+
+-- A package is refused for such a key before the rules of what is held, by the key: where a body
+-- answers an operation of it, and where a kind of it is held.
+example : [holding [(flag.key, .bool)] [(flagQuery, answerBody), (.declared misspelt, sendBody)],
+      holding [(misspelt, .bool)] [(flagQuery, answerBody)]].map (fun package =>
+        (package.check, (firstRefused package.heldRules))) =
+    [(.error (.undeclared misspelt "signature"), .error (.role "taken")),
+      (.error (.undeclared misspelt "signature"), .error (.role "queried"))] := by
+  decide +kernel
 
 /-- A kind with a natural and a type parameter of a class: a sequence, read whole. -/
 def cell (bound : TypeClass) : KindDecl where

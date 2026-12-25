@@ -322,11 +322,16 @@ example : colours.holds choosing.least.vocabulary = true ∧
     (by decide +kernel) (by decide +kernel), by decide +kernel⟩
 
 example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check =
-    .error (.undeclared choose.key.declaration "operation") := by decide +kernel
+    .error (.undeclared choose.key.declaration "signature") := by decide +kernel
 example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check ≠
     .ok () := fun passes =>
   absurd ((Package.check_iff (package := choosing) (statement := false) (by decide +kernel)
     (by decide +kernel)).mp passes).2 (by decide +kernel)
+/-- That vocabulary does not hold the least one, which gives the same by another law. -/
+example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check ≠
+    .ok () := fun passes =>
+  absurd (Package.least_held (package := choosing) (statement := false) (reading := false)
+    (by decide +kernel) (by decide +kernel) passes) (by decide +kernel)
 
 /-- The least vocabulary stands at every definition and package of the tree. -/
 example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] [], [])]

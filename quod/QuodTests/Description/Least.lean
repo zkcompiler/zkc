@@ -100,6 +100,11 @@ example : (described.map fun description =>
       (passed description.check, passed description.least.check)) =
     List.replicate described.length (true, true) := by decide +kernel
 
+/-- Of the twenty-two, fourteen declare more than they mention. -/
+example : (described.length, (described.filter fun description =>
+      description.least.vocabulary ≠ description.vocabulary).length) = (22, 14) := by
+  decide +kernel
+
 /-- What each step mentions is kept: a message of a type that nothing else writes, a coin, an
 oracle message, a branch and its arms, and what the rounds of a loop carry. -/
 def everyStep : List Step := [

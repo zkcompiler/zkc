@@ -404,15 +404,6 @@ def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
       (vocabulary.forms signature.naturals families 0) &&
     signature.interface.scoped vocabulary interfaces
 
-/-- Whether the state and the parameters of a signature of a package are written over its own
-naturals and the families of what holds it, and what holds it may write the interface that it
-leaves unbound. -/
-def PackageSignature.written (vocabulary : Vocabulary) (families : List FamilySignature)
-    (interfaces : List InterfaceBound) (signature : PackageSignature) : Bool :=
-  (signature.state :: signature.parameters).all
-      (vocabulary.forms signature.naturals families 0) &&
-    signature.uses.scoped vocabulary interfaces
-
 /-- Whether a signature of a package is written over its own naturals and the families of
 what holds it, with each operation that it provides or leaves unbound and each kind that it holds
 declared. -/
@@ -597,16 +588,13 @@ theorem Package.heldRules_none {package : Package} (none : package.holds = []) :
   simp only [Package.heldRules, none, List.isEmpty_nil, ↓reduceIte]
 
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
-signatures that it holds are in scope, its own types and what it leaves unbound are, each operation
-is provided once, it holds kinds within the rules of what is held, and the body of each operation is
-one. An operation that it provides is found declared where the body is checked
-(`Package.checkOperation`), and a kind that it holds where the value held is (`Package.heldScoped`),
-so the signature of a checked package is in scope too (`Package.scoped_of_check`). -/
+signatures that it holds and its own are in scope, each operation is provided once, it holds
+kinds within the rules of what is held, and the body of each operation is one. -/
 def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
-    (package.signature.written package.vocabulary package.families package.interfaces,
-       package.vocabulary.refusal package.uses.keys "signature") ::
+    (package.signature.scoped package.vocabulary package.families package.interfaces,
+       package.vocabulary.refusal package.signature.listed "signature") ::
      ((package.operations.map (·.1)).Nodup, .order "operations") :: package.heldRules)
   package.operations.forM (package.checkOperation statement)
 

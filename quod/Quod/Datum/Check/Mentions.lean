@@ -377,58 +377,18 @@ theorem Def.mentions_declared {definition : Def} {statement : Bool}
     Signature.mentions_of_scoped (rules _ (List.mem_append_right _ List.mem_cons_self))⟩,
     (definition.place statement).mentions_of_checkBody _ body⟩
 
-/-- What a checked package holds of each kind passes its rules. -/
-theorem Package.held_of_check {package : Package} {statement : Bool}
-    (checked : package.check statement = .ok ()) :
-    ∀ entry ∈ package.holds, ∀ rule ∈ package.heldScoped entry, rule.1 = true := by
-  obtain ⟨_, _, checked⟩ := Check.of_bind checked
-  obtain ⟨_, rules, _⟩ := Check.of_bind checked
-  refine fun entry member rule inside => holds_of_firstRefused _ rules rule ?_
-  refine List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ?_))
-  rw [Package.heldRules, ite_eq_right (by
-    rw [List.isEmpty_iff]; exact List.ne_nil_of_mem member)]
-  exact List.mem_append_right _ (List.mem_flatten.mpr ⟨_, List.mem_map_of_mem member, inside⟩)
-
-/-- **The signature of a checked package is in scope** of the package's vocabulary: the check finds
-a declaration of each operation that the package provides where it checks the body, and of each kind
-that it holds where it checks the value held. -/
-theorem Package.scoped_of_check {package : Package} {statement : Bool}
-    (checked : package.check statement = .ok ()) :
-    package.signature.scoped package.vocabulary package.families package.interfaces = true := by
-  have held := Package.held_of_check checked
-  obtain ⟨_, _, checked⟩ := Check.of_bind checked
-  obtain ⟨_, rules, bodies⟩ := Check.of_bind checked
-  have written := holds_of_firstRefused _ rules _ (List.mem_append_right _ List.mem_cons_self)
-  rw [PackageSignature.written, Bool.and_eq_true] at written
-  rw [PackageSignature.scoped, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
-  refine ⟨written.1, ⟨written.2, List.all_eq_true.mpr fun key member => ?_⟩,
-    List.all_eq_true.mpr fun kind member => ?_⟩
-  · obtain ⟨entry, inside, rfl⟩ := List.mem_map.mp member
-    have body := Check.of_forM bodies entry inside
-    rw [Package.checkOperation] at body
-    split at body
-    next => nomatch body
-    next found => exact Option.isSome_of_eq_some found
-  · obtain ⟨entry, inside, rfl⟩ := List.mem_map.mp member
-    have rules := held entry inside
-    unfold Package.heldScoped at rules
-    split at rules
-    next => nomatch rules _ List.mem_cons_self
-    next found => exact Option.isSome_of_eq_some found
-
 /-- **What a checked package mentions is declared**, by its vocabulary or by the core. -/
 theorem Package.mentions_declared {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :
     package.mentions.all package.vocabulary.declaresMention = true := by
-  have written := Package.scoped_of_check checked
-  have held := Package.held_of_check checked
   obtain ⟨_, _, checked⟩ := Check.of_bind checked
   obtain ⟨_, rules, bodies⟩ := Check.of_bind checked
   have rules := holds_of_firstRefused _ rules
   rw [Package.mentions, List.all_append, List.all_append, List.all_append, Bool.and_eq_true,
     Bool.and_eq_true, Bool.and_eq_true]
   refine ⟨⟨⟨Header.mentions_of_rules fun rule member => rules rule (List.mem_append_left _ member),
-    PackageSignature.mentions_of_scoped written⟩, ?_⟩, ?_⟩
+    PackageSignature.mentions_of_scoped (rules _ (List.mem_append_right _ List.mem_cons_self))⟩,
+    ?_⟩, ?_⟩
   · have bodies := Check.of_forM bodies
     generalize package.operations = operations at bodies
     induction operations with
@@ -443,7 +403,14 @@ theorem Package.mentions_declared {package : Package} {statement : Bool}
       next declaration _ =>
         obtain ⟨_, body, _⟩ := Check.of_bind body
         exact (package.place declaration statement).mentions_of_checkBody _ body
-  · generalize package.holds = holds at held
+  · have held : ∀ entry ∈ package.holds, ∀ rule ∈ package.heldScoped entry, rule.1 = true :=
+      fun entry member rule inside => rules rule <| by
+        refine List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ?_))
+        rw [Package.heldRules, ite_eq_right (by
+          rw [List.isEmpty_iff]; exact List.ne_nil_of_mem member)]
+        exact List.mem_append_right _
+          (List.mem_flatten.mpr ⟨_, List.mem_map_of_mem member, inside⟩)
+    generalize package.holds = holds at held
     induction holds with
     | nil => rfl
     | cons entry rest ih =>

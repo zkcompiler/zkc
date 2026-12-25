@@ -128,9 +128,12 @@ operation is declared everywhere, and the operations of a kind are declared with
 its key, or by the key of its kind, and says which place lists it: `.undeclared key% "draw" "slot"`.
 
 So code that performs nothing itself, and calls a helper that asks a hash, declares the hash. The
-least vocabulary of an item (`Def.least`) has what the interfaces list, and by
-[the law](../quod/Quod/Datum/Check/Header.lean) (`Def.check_iff`) the check passes with every
-vocabulary that declares what the item mentions.
+least vocabulary of an item (`Def.least`) has what the interfaces list. An item that passes its
+check passes it with a part of its vocabulary exactly where that part is a vocabulary that passes
+its own check and declares what the item mentions
+([`Def.check_iff`](../quod/Quod/Datum/Check/Header.lean)). What a part declares, the whole
+declares alike: a vocabulary that declares an operation with another reply is no part, and the law
+says nothing of it.
 
 A parameter of an interface is bound where the code is used, by operations that the item does not
 know. They are declared in the vocabulary of the use, as a family's type is written in it

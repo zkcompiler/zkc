@@ -294,6 +294,10 @@ def idle (keys : List OperationKey) (slots : List Signature := [])
 
 example : (idle [drawKey]).check = .error (.undeclared key% "draw" "signature") := rfl
 example : (withDraw (idle [drawKey])).check = .ok () := by decide +kernel
+-- An operation that a body performs is declared, and the interface lists it.
+example : [[], [drawKey]].map (fun keys =>
+      (withDraw (over [] field [.op field drawKey ⟨[], []⟩ []] 0 ⟨keys, []⟩)).check) =
+    [.error (.role "operation"), .ok ()] := by decide +kernel
 example : (idle [] [⟨0, [], field, [drawKey]⟩]).check =
     .error (.undeclared key% "draw" "slot") := rfl
 example : (withDraw (idle [] [⟨0, [], field, [drawKey]⟩])).check = .ok () := by decide +kernel
@@ -580,7 +584,7 @@ example : (providing [(Core.sendTo.key, .mk [
 example : (providing [sampled, sampled] [Core.sample.key]).check =
     .error (.order "operations") := rfl
 example : (providing [drawn] [Core.sample.key]).check =
-    .error (.undeclared key% "draw" "operation") := rfl
+    .error (.undeclared key% "draw" "signature") := rfl
 example : (declaringDraw (providing [drawn] [Core.sample.key])).check = .ok () := by
   decide +kernel
 -- One that the package uses and that has no declaration, though no body performs it.
