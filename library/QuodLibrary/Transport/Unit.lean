@@ -45,7 +45,7 @@ def record : UnitRecord where
     match arguments with
     | [width] => some (declarations width capacity)
     | _ => none
-  meaning := 0xadb24073e707dde9a9811bb9441610da116c21326db0bb687ce7977e6bccec06
+  meaning := 0x3e30287429ded7dd55a05db7e6d5aac8bc58496a60f45a0e2e2515ef848a65ae
 
 /-- The unit with its meaning. -/
 def unit : CatalogueUnit where

@@ -104,13 +104,13 @@ theorem verifier_number : Programs.verifier.number =
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_met : (placed deployment 1 3).digest =
-    0x201a4959809974a40115d70c2f02d50e6a268f22beefd8ccb9da7505c31337e1 := by
+    0xdefc0f6c697be2390493c17b6434bc98452b653e9ef71766ed72f507c162cfff := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges of a whole byte. -/
 theorem digest_wide : (placed deployment 2 255).digest =
-    0x80f619a3101e3639694fb7fcc3b66adc986ae143053d694529c316947b77034b := by
+    0x8742fc973fe239f3c8251c9e93567e50ec888cd7f815fee90190333d13bdd0d4 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 

@@ -237,6 +237,14 @@ noncomputable def Ranked.ofFinite (α : Type) [Finite α] : Ranked α where
 def Ranked.equiv {α : Type} (ranked : Ranked α) : Fin ranked.size ≃ α :=
   ⟨ranked.value, ranked.rank, ranked.rank_value, ranked.value_rank⟩
 
+/-- **A uniform value of a ranked type is a given one with the chance one over the number of
+ranks.** -/
+theorem Ranked.drawn_one {α : Type} [DecidableEq α] [SampleableType α] (ranked : Ranked α)
+    (one : α) : Pr{let drawn ← $ᵗ α}[drawn = one] = 1 / (ranked.size : ENNReal) := by
+  let : Fintype α := .ofEquiv _ ranked.equiv
+  rw [SampleableType.prEvent_uniformSample_eq_singleton,
+    (Fintype.card_congr ranked.equiv.symm).trans (Fintype.card_fin _), one_div]
+
 /-- The ranked values of every coin type: those that the decoder reduces to, at a Boolean, a
 bounded natural and a primitive type that the interpretation ranks. The theory's profile asks
 for a size and a rank at every type; those of another type are not read. -/

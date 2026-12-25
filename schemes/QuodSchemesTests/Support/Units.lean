@@ -32,10 +32,6 @@ def group : TextUnit where
 def gives (units : List TextUnit) (written : List Description) (text : List Nat) : Option Bool :=
   valueOf (·.protocols.map (·.code) == written) (elaborateWith units text)
 
-/-- Code whose header holds no vocabulary: everything that it says but what is declared around
-it. -/
-def bare (code : Def) : Def := { code with vocabulary := ⟨[], [], [], []⟩ }
-
 end QuodSchemesTests
 
 end

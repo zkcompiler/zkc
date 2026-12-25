@@ -110,13 +110,15 @@ statement with every declaration of the libraries that it is stated over. -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw:
-  0xd5c3df350e94b0317a1c6f8be7c6b87acc471cc3f430bc3cc2967dd47b68bcb2,
+  0x748bdb156944a193ce497424f98eb52b3a9202733ea4572ab161aab39fa2e3fe,
   stated over 2210 declarations:
-  0xe0a90b31883b9f1c5e24f3844b256212413b230f95658b73cbe9605d99720e4b
+  0x857656460329bb5f69856c16a6fd8a85380283c31cb73b1dec21b42283cb4a94,
+  no body seen of []
 QuodLibrary.Tree.treeKeep_law:
-  0x480b41f029e4b9d7acb0588e76d88ca5e0ea591d21b124217cedfca9c4accbe4,
+  0x98339387e4cbbf695d1872a6b921facf23669c7c37750f2561d84d39071f182f,
   stated over 1575 declarations:
-  0x3acd8459b99d63e15da5a39a1a2a530401f6caeb2cb0711303faf33c29294ad8
+  0x03837c29b9f908f03d801096b921730db3a4f2b3b63020a0a33ecf51759d21f0,
+  no body seen of [QuodLibrary.Tree.treeAsks]
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law

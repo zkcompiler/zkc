@@ -16,7 +16,7 @@ which names two modules declare.
 
 open Lean Elab Command
 open Quod.Datum (Digest)
-open DemonstrandumTests.Support.TermDigest (digestOver)
+open DemonstrandumTests.Support.TermDigest (Declared Says digestOver)
 
 /-- Computes the axioms of every theorem and every definition of the modules under the given
 roots that the module of the command sees, whatever its namespace and whatever its name: a
@@ -49,26 +49,35 @@ elab "#rests_on_holes " roots:ident+ : command => do
   unless found do throwError "no declaration in a module under these roots"
   logInfo m!"{onHoles.qsort Name.lt}"
 
+/-! ## Digests of what a declaration says -/
+
 /-- The libraries whose declarations a statement is stated over. A declaration of another
 package is read by its name alone. -/
 private meta def libraries : Array Name := #[`Quod, `Demonstrandum, `QuodLibrary, `QuodSchemes]
 
-/-- What a declaration says, as the environment of the command holds it: its type, the body of a
-definition where it is exposed, and the constructors of an inductive type. A theorem, and a
-definition whose body is not exposed, say their type alone. -/
-private meta def said : ConstantInfo → List Expr × List Name
-  | .defnInfo value => ([value.type, value.value], [])
-  | .inductInfo value => ([value.type], value.ctors)
-  | other => ([other.type], [])
+/-- What a declaration says, as the environment of the command holds it. A theorem of another
+module, and a definition whose body that module does not publish, are in it as an axiom is, with
+their type alone: the first is a proof by its type, and the second is a declaration whose body is
+not seen. -/
+private meta def says (info : ConstantInfo) : MetaM Says := do
+  match info with
+  | .defnInfo value => return .definition value.type value.value
+  | .inductInfo value => return .inductiveType value.type value.numParams value.ctors
+  | .ctorInfo value => return .constructor value.type
+  | .recInfo value => return .recursor value.type
+  | .thmInfo value => return .proof value.type
+  | .axiomInfo _ | .opaqueInfo _ | .quotInfo _ =>
+    return if ← Meta.isProp info.type then .proof info.type else .unseen info.type
 
-/-- What a term is stated over: the declarations of the given libraries that it names and those that
-they name in turn, each with what it says, in the order of their names; and the declarations that
-these name in any other module, each with its module. -/
-private meta def statedOver (environment : Environment) (libraries : Array Name) (stated : Expr) :
-    Array (Name × List Expr) × Array (Name × Name) := Id.run do
+/-- What is under some declarations: those of them that are of the given libraries or of the module
+of the command, and those that they name there in turn, in the order of their names; and the
+declarations that these name in any other module, each with its module. -/
+private meta def under (libraries : Array Name) (named : Array Name) :
+    MetaM (Array Declared × Array (Name × Name)) := do
+  let environment ← getEnv
   let mut seen : Std.HashSet Name := {}
-  let mut pending := stated.getUsedConstants.toList
-  let mut over : Array (Name × List Expr) := #[]
+  let mut pending := named.toList
+  let mut over : Array Declared := #[]
   let mut beyond : Array (Name × Name) := #[]
   repeat
     match pending with
@@ -77,56 +86,91 @@ private meta def statedOver (environment : Environment) (libraries : Array Name)
       pending := rest
       if seen.contains name then continue
       seen := seen.insert name
-      let some index := environment.getModuleIdxFor? name | continue
-      let module := environment.header.moduleNames[index.toNat]!
-      unless libraries.any (·.isPrefixOf module) do
-        beyond := beyond.push (name, module)
-        continue
-      let some info := environment.find? name | continue
-      let (parts, more) := said info
-      over := over.push (name, parts)
-      pending := more ++
-        parts.foldl (fun names part => part.getUsedConstants.toList ++ names) pending
-  return (over.qsort fun one other => Name.lt one.1 other.1, beyond)
+      if let some index := environment.getModuleIdxFor? name then
+        let module := environment.header.moduleNames[index.toNat]!
+        unless libraries.any (·.isPrefixOf module) do
+          beyond := beyond.push (name, module)
+          continue
+      let info ← getConstInfo name
+      let declaration : Declared := ⟨name, info.levelParams, ← says info⟩
+      over := over.push declaration
+      pending := declaration.names ++ pending
+  return (over.qsort fun one other => Name.lt one.name other.name, beyond)
 
-/-- What `#hole_statements` reports of a declaration: the digest of its statement, how many
-declarations of the libraries the statement is stated over, and the digest of the statement with
-them. -/
-private meta def statement (environment : Environment) (info : ConstantInfo) :
-    Digest × Nat × Digest :=
-  let (over, _) := statedOver environment libraries info.type
-  (digestOver info.type [], over.size, digestOver info.type over.toList)
+/-- The declarations whose body the module of the command does not see. -/
+private meta def unseen (over : Array Declared) : Array Name :=
+  over.filterMap fun declaration =>
+    if declaration.says matches .unseen _ then some declaration.name else none
+
+/-- What `#hole_statements` reports of a declaration. -/
+private meta structure Statement where
+  /-- The digest of the statement alone. -/
+  alone : Digest
+  /-- The declarations of the libraries that the statement is stated over. -/
+  over : Array Declared
+  /-- The digest of the statement with those declarations. -/
+  whole : Digest
+
+private meta def statement (info : ConstantInfo) : MetaM Statement := do
+  let (over, _) ← under libraries info.type.getUsedConstants
+  let digest (over : List Declared) : MetaM Digest :=
+    match digestOver info.levelParams info.type over with
+    | .ok digest => return digest
+    | .error reason => throwError "{info.name}: {reason}"
+  return ⟨← digest [], over, ← digest over.toList⟩
 
 /-- Reports, for each of the given holes, a digest of its statement and a digest of the statement
-together with every declaration of the libraries that it is stated over, as the module of the
-command sees them (`DemonstrandumTests.Support.TermDigest`). The first changes where the hole is
-restated. The second changes also where a definition that the statement names, or one below it,
-changes: the hole then says something else in the same words. A name that rests on no hole is
-refused, so a hole that is filled leaves the command. The digests are of terms, and say nothing of
-how a statement reads. -/
+together with every declaration of the libraries that it is stated over
+(`DemonstrandumTests.Support.TermDigest`). The first changes where the hole is restated. The second
+changes also where a declaration that the statement names, or one below it, changes: the hole then
+says something else in the same words. A definition whose body its module does not publish is in the
+second digest without the body, and is named in the report, since a change of that body is not seen.
+A name that rests on no hole is refused, so a hole that is filled leaves the command. The digests
+are of terms, and say nothing of how a statement reads. -/
 elab "#hole_statements " holes:ident+ : command => do
-  let environment ← getEnv
   let mut lines : Array (Name × MessageData) := #[]
   for hole in holes do
     let name := hole.getId
-    let some info := environment.find? name | throwError "no declaration {name}"
+    let some info := (← getEnv).find? name | throwError "no declaration {name}"
     unless (← collectAxioms name).contains ``sorryAx do throwError "{name} rests on no hole"
-    let (alone, count, whole) := statement environment info
-    lines := lines.push (name, m!"{name}: 0x{alone.hex}, stated over {count} \
-      declarations: 0x{whole.hex}")
+    let stated ← liftTermElabM <| statement info
+    lines := lines.push (name, m!"{name}: 0x{stated.alone.hex}, stated over {stated.over.size} \
+      declarations: 0x{stated.whole.hex}, no body seen of {unseen stated.over}")
   let ordered := lines.qsort (fun one other => Name.lt one.1 other.1)
   logInfo (MessageData.joinSep (ordered.map (·.2)).toList "\n")
 
 /-- Refuses two declarations of which `#hole_statements` would report one digest, of the statement
 alone or with what it is stated over. It asks for no hole, so a test of that command needs none. -/
 elab "#stated_apart " one:ident other:ident : command => do
-  let reported (declaration : Ident) : CommandElabM (Digest × Nat × Digest) := do
+  let reported (declaration : Ident) : CommandElabM Statement := do
     let name ← liftCoreM <| resolveGlobalConstNoOverload declaration
-    return statement (← getEnv) (← getConstInfo name)
-  let (alone, _, whole) ← reported one
-  let (alone', _, whole') ← reported other
-  if alone == alone' || whole == whole' then
+    liftTermElabM <| do statement (← getConstInfo name)
+  let first ← reported one
+  let second ← reported other
+  if first.alone == second.alone || first.whole == second.whole then
     throwError "one digest is reported of {one.getId} and {other.getId}"
+
+/-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it
+declares, in which `stated` has the same words and something under it is another. It refuses them
+where `#hole_statements` would report two digests of the statement alone, or one digest of the
+statement with what it is stated over. The declarations of a variant are elaborated after the module
+of the command and taken back, so both variants declare the same names. -/
+syntax "#variants_apart " ident (ppLine !"end" command)* "end" (ppLine !"end" command)* "end" :
+  command
+
+elab_rules : command
+  | `(#variants_apart $stated $[$one]* end $[$other]* end) => do
+    let reported (declarations : Array (TSyntax `command)) : CommandElabM Statement :=
+      withoutModifyingEnv do
+        for declaration in declarations do elabCommand declaration
+        let name ← liftCoreM <| resolveGlobalConstNoOverload stated
+        liftTermElabM <| do statement (← getConstInfo name)
+    let first ← reported one
+    let second ← reported other
+    unless first.alone == second.alone do
+      throwError "{stated.getId} is stated in other words in the two variants"
+    if first.whole == second.whole then
+      throwError "one digest is reported of {stated.getId} in the two variants"
 
 /-- The libraries of units, whose declarations the digest of a unit's meaning covers. -/
 private meta def unitLibraries : Array Name :=
@@ -138,6 +182,11 @@ the language and the semantics, which the number of the language names
 private meta def namedLibraries : Array Name :=
   #[`Quod, `Demonstrandum, `Init, `Mathlib, `VCVio]
 
+/-- The 64 digits of a number of 32 bytes. -/
+private meta def digits (number : Nat) : String :=
+  let short := String.ofList (Nat.toDigits 16 number)
+  "".pushn '0' (64 - short.length) ++ short
+
 /-- Refuses a catalogue (`Demonstrandum.Catalogue`) where the number that the record of a unit has
 (`Quod.Datum.UnitRecord.meaning`) is not the digest of the unit's meaning with every declaration of
 the libraries of units that it is stated over (`DemonstrandumTests.Support.TermDigest`), and says
@@ -146,7 +195,8 @@ the digest of its meaning, and this command does.
 
 What the digest would not cover is refused: a declaration that is no theorem and shows no body here,
 a declaration of a module of another library than those of units and those that are covered by name,
-and a declaration of the module of the command. -/
+a declaration of the module of the command, and a meaning at a universe level that is not
+determined. -/
 elab "#meanings_recorded " catalogue:ident : command => do
   let environment ← getEnv
   let wrong ← liftTermElabM do
@@ -165,21 +215,24 @@ elab "#meanings_recorded " catalogue:ident : command => do
       if let some name := meaning.getUsedConstants.find?
           (environment.getModuleIdxFor? · |>.isNone) then
         throwError "{unit}: {name} is of this module, and a meaning is read from another"
-      let (over, beyond) := statedOver environment unitLibraries meaning
-      for (name, _) in over do
-        if let some (.axiomInfo value) := environment.find? name then
-          unless ← Meta.isProp value.type do throwError "{unit}: the body of {name} is not seen"
+      let (over, beyond) ← under unitLibraries meaning.getUsedConstants
+      if let some name := (unseen over)[0]? then
+        throwError "{unit}: the body of {name} is not seen"
       for (name, module) in beyond do
         unless namedLibraries.any (·.isPrefixOf module) do
           throwError "{unit}: {name} is of {module}, which the digest does not cover"
-      let computed := digestOver meaning over.toList
-      unless recorded == computed.number do
-        let digits := String.ofList (Nat.toDigits 16 recorded)
-        wrong := wrong.push m!"{unit}: recorded 0x{digits}, and its meaning has 0x{computed.hex}"
+      match digestOver [] meaning over.toList with
+      | .error reason => throwError "{unit}: {reason}"
+      | .ok computed =>
+        unless recorded == computed.number do
+          wrong := wrong.push
+            m!"{unit}: recorded 0x{digits recorded}, and its meaning has 0x{computed.hex}"
       rest ← Meta.whnfD rest.appArg!
     unless found && rest.isAppOf ``List.nil do throwError "no list of units"
     return wrong
   unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
+
+/-! ## Equations and names -/
 
 /-- Lists the modules, other than the one that declares it, whose published part holds a
 declaration below the name of one of the given functions: an equation of the function that

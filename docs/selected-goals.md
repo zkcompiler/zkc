@@ -257,7 +257,10 @@ goals are [stated](../schemes/QuodSchemes/EqualRatioLine/Spec.lean), with the er
 `(q + 1) / card F` times the ratio of the bias of a slot. Its goal of completeness is
 [proved](../schemes/QuodSchemes/EqualRatioLine/Completeness.lean) with no error (`complete_holds`),
 at every width of the slot whose bytes reduce to the number of elements, whatever nonce the prover
-draws. Its goal of soundness is not proved, so neither is selected.
+draws. Its goal of soundness is
+[proved](../schemes/QuodSchemes/EqualRatioLine/Soundness.lean) at the same widths (`sound_holds`):
+at a claim with no witness and a commitment, at most one field element is a coin with an accepted
+response. Neither goal is selected.
 
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
 the line, each at a challenge below a size, is not selected: its [statement at the scheme's
