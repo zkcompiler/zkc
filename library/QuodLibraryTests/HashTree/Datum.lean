@@ -5,9 +5,7 @@ import QuodLibraryTests.Support.Statements
 
 /-! The size of the tree's code: the statements of the check, the commit and the present are 12,
 26 and 10 at the lengths 2, 8 and 2 ^ 20 and at a length over the kind's natural. The length is a
-size in the code and no statement is repeated for it, so the number is the same at each. The
-prover's programs of `QuodLibrary.Tree` keep 19, 33 and 152 statements at the three lengths and
-open in 25, 47 and 234 (`QuodLibraryTests.Tree.Programs`). -/
+size in the code and no statement is repeated for it, so the number is the same at each. -/
 
 namespace QuodLibraryTests.HashTree.Datum
 
