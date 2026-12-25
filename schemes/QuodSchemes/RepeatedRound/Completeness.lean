@@ -136,7 +136,7 @@ theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed 
     LineProved a (scheme count top) purpose 0 repeatedLinked hearer decision speaker .bool
       (challenge 1) .bool (.bounded (challengeSize top)) :=
   ⟨lineDeployed a installed read count top, spoke count top, speaker_shape.2.1,
-    proverInputs count top read, by rw [speaker_shape.2.2]⟩
+    proverInputs count top read, by rw [speaker_shape.2.2]; decide⟩
 
 /-- **The goal of completeness of the repeated round**, at every table of one slot of one byte
 in which the line's unit is installed, at the registry of deployments of its assembly, at every
@@ -152,8 +152,11 @@ theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     GoalStatement a.assembly.deployments a.model (scheme count top) ⟨1, Nat.one_lt_two⟩ :=
   complete_of_line a (scheme count top) ⟨1, Nat.one_lt_two⟩ rfl rfl rfl
     (lineProved a installed read count top)
-    (fun stated known related => (speaker_passes _ count top stated known related).mono
-      (fun _ _ _ _ both => both.2) le_rfl)
+    (fun stated known related tape => by
+      rw [(lineProved a installed read count top).unsampled
+        (by rw [speaker_shape.2.2]; decide)]
+      exact (speaker_passes _ count top stated known related).mono
+        (fun _ _ _ _ both => both.2) le_rfl)
     (readable count top) (permitted count fits)
     (fun budget => ⟨_, errorAt_complete count top budget⟩)
 
