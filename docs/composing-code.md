@@ -118,6 +118,28 @@ A difference of two naturals and a division of a natural with no bound are not d
 each comes with its first use, in a form whose result type says where it has no answer. A
 position that is already below a product divides by `bounded.split`.
 
+## Listing an operation
+
+The vocabulary of an item declares every operation that an interface of the item lists, whether or
+not a body performs it. This is asked of the signature of a definition, of a slot and of a package,
+and in a package also of the operations that it provides and of the kinds that it holds. A core
+operation is declared everywhere, and the operations of a kind are declared with the kind. The
+[check](../quod/Quod/Datum/Check/Code.lean) refuses the first operation without a declaration by
+its key, or by the key of its kind, and says which place lists it: `.undeclared key% "draw" "slot"`.
+
+So code that performs nothing itself, and calls a helper that asks a hash, declares the hash. The
+least vocabulary of an item (`Def.least`) has what the interfaces list. An item that passes its
+check passes it with a part of its vocabulary exactly where that part is a vocabulary that passes
+its own check and declares what the item mentions
+([`Def.check_iff`](../quod/Quod/Datum/Check/Header.lean)). What a part declares, the whole
+declares alike: a vocabulary that declares an operation with another reply is no part, and the law
+says nothing of it.
+
+A parameter of an interface is bound where the code is used, by operations that the item does not
+know. They are declared in the vocabulary of the use, as a family's type is written in it
+([`Header.fits`](../quod/Quod/Datum/Resolved.lean)). The item is the same under every binding and
+need not declare them.
+
 ## Keeping a value for each handle
 
 A package answers operations by code with a state. An operation of a kind of oracle message

@@ -47,7 +47,7 @@ also show how two other senders can mask an absent permission for one observer a
 A [parameter use](../quod/Quod/Datum/Def.lean) specifies which end of a binding to read.
 `.direct i` contributes its supplied keys. `.hear i` contributes the corresponding
 receives, determined by the same keys. The instance must supply one binding per
-parameter and every key must satisfy the bound.
+parameter. Every key must satisfy the bound and be declared in the vocabulary of the use.
 
 | Bound | Permitted binding |
 |---|---|
@@ -62,7 +62,10 @@ Only a fixed announcement can authorize a concrete send in the source. The param
 covers a send left open by a child. A role's local work and the decision cannot use
 an unrestricted parameter. Overstating a record is allowed and can make a protocol
 fail a more restrictive classification. Each operation that a record or the interface
-of the decision lists is declared, whether or not a step performs it.
+of the decision lists is declared, whether or not a step performs it. So is each that a
+slot lists, or the signature of a protocol that the description calls. The refusal names
+the operation, or its kind, and the place that lists it: `signature`, `slot` or
+`called description`.
 
 For the sumcheck example, the last sender can supply the send of an oracle message.
 The verifier then hears the handle of that kind. The decision may query the kind.

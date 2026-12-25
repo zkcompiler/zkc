@@ -31,8 +31,8 @@ proved:
 
 Additional rules for imports and coverage
 
-- a module opens another privately (`import all`) only where the list below says so, and the list
-  has no row beside;
+- a module opens another privately (`import all`), itself or through a module that it opens, only
+  where the list below says so, and the list says nothing beside;
 - the generic statement and each approved scheme statement reach only the layers a
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
@@ -210,7 +210,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 }
 
 # The modules that open another privately, each with what it opens. An opening shows the whole of a
-# module, so a row stands for a module and for no declaration of it.
+# module, so a row stands for a module and for no declaration of it. It shows the whole of what that
+# module opens too, so a row has both.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
 }
@@ -254,6 +255,7 @@ APPROVED = {
         "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
     }),
 }
+STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {
     "QuodSchemes.EqualRatio.Spec": (
@@ -349,7 +351,7 @@ def read_imports(tokens: list[Token]) -> list[Import]:
 
 
 def check_imports(modules: dict[str, list[Import]]) -> list[str]:
-    """What the table and the list of private openings refuse."""
+    """What the table refuses."""
     findings: list[str] = []
     for module in sorted(modules):
         own = layer(module)
@@ -357,11 +359,8 @@ def check_imports(modules: dict[str, list[Import]]) -> list[str]:
         if allowed is None:
             findings.append(f"{module}: no layer of the table has a module of this name")
             continue
-        for target, opened in modules[module]:
+        for target, _ in modules[module]:
             other = layer(target)
-            if opened and target not in PRIVATE_OPENINGS.get(module, frozenset()):
-                findings.append(
-                    f"{module}: opens {target} privately and is not listed as doing so")
             if other == "toolchain":
                 continue
             if other not in allowed:
@@ -458,13 +457,22 @@ def check_proofs(modules: dict[str, list[Import]], statement: str, proofs: tuple
 
 def check_openings(
         modules: dict[str, list[Import]], listed: dict[str, frozenset[str]]) -> list[str]:
-    """The rows of the list of private openings that no module bears out."""
+    """The row of a module has what it opens privately, itself or through one that it opens."""
+    private = {
+        module: [(target, opened) for target, opened in imports if opened]
+        for module, imports in modules.items()}
     findings: list[str] = []
-    for module in sorted(listed):
-        opened = {target for target, privately in modules.get(module, []) if privately}
+    for module in sorted(private.keys() | listed.keys()):
+        opened = reached(private, module) - {module}
+        row = listed.get(module, frozenset())
+        findings += [
+            f"{module}: opens {target} privately and is not listed as doing so"
+            for target in sorted(opened - row)]
         findings += [
             f"{module}: is listed as opening {target} privately and does not"
-            for target in sorted(listed[module] - opened)]
+            for target in sorted(row - opened)]
+        if module in listed and not row:
+            findings.append(f"{module}: is listed as opening no module")
     return findings
 
 
@@ -487,6 +495,17 @@ def check_audits(modules: dict[str, list[Import]]) -> list[str]:
             if module.split(".")[0] in roots and module not in covered:
                 findings.append(f"{audit} does not cover {module}")
     return findings
+
+
+def check_modules(modules: dict[str, list[Import]]) -> list[str]:
+    """Every rule on what the sources import, with the lists of this script."""
+    findings = check_imports(modules) + check_openings(modules, PRIVATE_OPENINGS)
+    findings += check_coverage(modules) + check_scheme_roots(modules, APPROVED)
+    for statement, proofs in INDEPENDENT_PROOFS.items():
+        findings += check_proofs(modules, statement, proofs)
+    for root, required in STATEMENTS.items():
+        findings += check_statement(modules, root, required)
+    return findings + check_tests(modules)
 
 
 def check_audit_command(module: str, tokens: list[Token]) -> list[str]:
@@ -664,6 +683,25 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a module that is listed for one opening opens another module",
      {"Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", True), ("Quod.Bytes.Natural", True)]},
      "opens Quod.Bytes.Natural privately"),
+    ("a module opens one that opens another",
+     {"Quod.Bytes.Frame": [("Quod.Bytes.Digest.Laws", True)],
+      "Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", True)]},
+     "Quod.Bytes.Frame: opens Quod.Bytes.Digest privately"),
+    ("a module that is listed for an opening has none",
+     {"Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", False)]},
+     "Quod.Bytes.Digest.Laws: is listed as opening Quod.Bytes.Digest privately and does not"),
+    ("a module that its audit does not import",
+     {"Quod.Datum.Key": []}, "DemonstrandumTests.Axioms does not cover Quod.Datum.Key"),
+    ("a specification that is part of no approved statement",
+     {"QuodSchemes.Example.Spec": []}, "no import audit for this scheme statement"),
+    ("a proof that does not reach its statement",
+     {"QuodSchemes.EqualRatio.Soundness": []},
+     "QuodSchemes.EqualRatio.Soundness does not reach QuodSchemes.EqualRatio.Spec"),
+    ("the statement of a goal reaches the theory",
+     {STATEMENT: [("Demonstrandum.Theory.Route", False)]},
+     f"{STATEMENT} reaches Demonstrandum.Theory.Route"),
+    ("a test of no part of its library",
+     {"QuodTests.Expect": []}, "a test lies under the name of a folder"),
     ("a unit specification imports the codec",
      {"QuodLibrary.Hash.Spec": [("Quod.Codec.Resolved", False)]}, "which its layer does not"),
     ("an approved scheme statement imports the codec",
@@ -747,19 +785,28 @@ def self_test() -> list[str]:
     """The cases that the rules refuse and accept; a failure is a broken check."""
     failures: list[str] = []
     for label, modules, expected in CASES:
-        if not any(expected in finding for finding in check_imports(modules)):
+        if not any(expected in finding for finding in check_modules(modules)):
             failures.append(f"self-test: not refused: {label}")
-    for finding in check_imports(ACCEPTED):
+    for finding in check_imports(ACCEPTED) + check_openings(ACCEPTED, PRIVATE_OPENINGS):
         failures.append(f"self-test: refused what the table allows: {finding}")
-    listed = {"Quod.Codec.Key": frozenset({"Quod.Datum.Key"})}
-    if check_openings({"Quod.Codec.Key": [("Quod.Datum.Key", True)]}, listed):
-        failures.append("self-test: a listed opening that a module has is refused")
-    for label, bare in (
-        ("a plain import", {"Quod.Codec.Key": [("Quod.Datum.Key", False)]}),
-        ("no such module", {}),
+    # What `B` imports with no opening, and what that opens, `A` does not see.
+    openings = {"A": [("B", True)], "B": [("C", False)], "C": [("D", True)]}
+    if check_openings(openings, {"A": frozenset({"B"}), "C": frozenset({"D"})}):
+        failures.append("self-test: the listed openings of some modules are refused")
+    for label, bare, row in (
+        ("a plain import", {"A": [("B", False)]}, {"B"}), ("no such module", {}, {"B"}),
+        ("a module that opens none", {"A": []}, set()), ("no module and no opening", {}, set()),
     ):
-        if not check_openings(bare, listed):
+        if not check_openings(bare, {"A": frozenset(row)}):
             failures.append(f"self-test: a row of the private openings is not refused: {label}")
+    # Lean takes one character after `/-` before it looks for the end of the comment.
+    for source, words in (
+        ("/-/- a -/ b", ["b"]), ("/-/ a -/ b", ["b"]), ('/--/ " -/ b -- "', ["b"]),
+        ("/--/- a -/ c -/ b", ["b"]), ("/- /-/ a -/ c -/ b", ["b"]), ("/-!-/ b", ["b"]),
+        ("/-", []),
+    ):
+        if [token.text for token in tokenize(source)] != words:
+            failures.append(f"self-test: a comment is read wrongly: {source}")
     header = (
         "module\n\npublic import Quod.Datum.Key\nmeta import Quod.Datum.Def\n"
         "public meta import Quod.Datum.Ty\nimport all Quod.Datum.Core\n\n"
@@ -902,21 +949,12 @@ def main() -> int:
         modules[module] = read_imports(tokens)
         if module in AUDITS:
             findings += check_audit_command(module, tokens)
-    findings += check_imports(modules)
-    findings += check_openings(modules, PRIVATE_OPENINGS)
-    findings += check_coverage(modules)
-    statements = {STATEMENT: frozenset(), **APPROVED}
-    findings += check_scheme_roots(modules, APPROVED)
-    for statement, proofs in INDEPENDENT_PROOFS.items():
-        findings += check_proofs(modules, statement, proofs)
-    for root, required in statements.items():
-        findings += check_statement(modules, root, required)
-    findings += check_tests(modules)
+    findings += check_modules(modules)
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)
         return 1
     print(f"layers: {len(modules)} modules, imports and audit coverage checked")
-    for root in statements:
+    for root in STATEMENTS:
         read = reached(modules, root) & modules.keys()
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
     return 0

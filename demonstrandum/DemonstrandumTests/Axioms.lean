@@ -313,7 +313,9 @@ import Quod.Datum.Check.Least
 import Quod.Datum.Check.Mentions
 import Quod.Datum.Check.Total
 import Quod.Description.Check
+import Quod.Description.Check.Header
 import Quod.Description.Check.Least
+import Quod.Description.Check.Mentions
 import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def
@@ -409,6 +411,17 @@ other parts of the repository read most are printed by name after it.
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes Demonstrandum Quod
+
+/-! It refuses a declaration that rests on another axiom, as some of the toolchain's `Init.Prelude`
+rest on the compiler's, and roots under which no module declares anything. -/
+
+/-- rests on the axiom -/
+#guard_msgs (substring := true) in
+#rests_on_holes Init.Prelude
+
+/-- error: no declaration in a module under these roots -/
+#guard_msgs in
+#rests_on_holes Absent
 
 /-! That the live code of a group means what the group's local description means, the hearing
 of the hearer that the compiler gives over it, and that the decision's code is the decision fold
@@ -548,6 +561,12 @@ definition, a package, each construct's meaning) unfold as any definition does. 
 #derives_equations_of Demonstrandum.evalStatement Demonstrandum.evalBody
   Demonstrandum.evalStatements Demonstrandum.evalArm Demonstrandum.meaning
   Demonstrandum.packageMeaning Demonstrandum.meanings Demonstrandum.packageMeanings
+
+/-! The command refuses a name that no declaration has. -/
+
+/-- error: no declaration Absent -/
+#guard_msgs in
+#derives_equations_of Absent
 
 /-! Nor of the recursion of the cost of code, which has the interpreter's shape: a proof
 rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/

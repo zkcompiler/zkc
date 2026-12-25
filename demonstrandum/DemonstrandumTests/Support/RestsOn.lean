@@ -51,9 +51,9 @@ elab "#rests_on_holes " roots:ident+ : command => do
 
 /-! ## Digests of what a declaration says -/
 
-/-- The libraries of the toolchain and of the packages that a digest covers by name alone, which the
-toolchain file and the manifest fix. A declaration of a library that is not here, `Lean` among them,
-is refused. -/
+/-- The libraries of the toolchain and of other packages that a digest covers by name alone, which
+the toolchain file and the manifest fix. A declaration of a library that is neither here nor of this
+package, such as `Lean`, is refused. -/
 private meta def packages : Array Name :=
   #[`Init, `Std, `Batteries, `Mathlib, `Cslib, `PolyFun, `ToMathlib, `VCVio]
 
@@ -162,6 +162,21 @@ elab "#stated_apart " one:ident other:ident : command => do
   let second ← reported other
   if first.alone == second.alone || first.whole == second.whole then
     throwError "one digest is reported of {one.getId} and {other.getId}"
+
+/-- Reports the libraries that have a declaration in the digest of a statement with what it is
+stated over, in the order of their names. What the statement names of a library that is not in the
+report is in the digest by name alone. It asks for no hole, so a test of `#hole_statements` needs
+none. -/
+elab "#stated_over " stated:ident : command => do
+  let environment ← getEnv
+  let name ← liftCoreM <| resolveGlobalConstNoOverload stated
+  let mut roots : Array Name := #[]
+  for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
+    let module := match environment.getModuleIdxFor? declaration.name with
+      | some index => environment.header.moduleNames[index.toNat]!
+      | none => environment.mainModule
+    unless roots.contains module.getRoot do roots := roots.push module.getRoot
+  logInfo m!"{roots.qsort Name.lt}"
 
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it
 declares, in which `stated` has the same words and something under it is another. It refuses them

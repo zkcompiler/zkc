@@ -346,7 +346,7 @@ def Noun.shown : Noun → String
 def checkShown : CheckError → String
   | .scope what => s!"out of scope, {what}"
   | .type what => s!"another type, {what}"
-  | .undeclared key => s!"not declared, {written key}"
+  | .undeclared key place => s!"not declared, {written key} ({place})"
   | .order what => s!"out of order, {what}"
   | .role what => s!"not for this role, {what}"
   | .core key => s!"declared by the language, {written key}"
