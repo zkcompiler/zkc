@@ -255,10 +255,10 @@ theorem second.{v, u} (left : Type u) (right : Type v) : (left × right) = (left
 
 #stated_apart first second
 
-/-! A statement over a definition whose body is not seen has no digest, since what is below that body
-would not show in it: `low` is under both statements, and this module does not see that it is. The
-statement names the definition, or names one whose body does. The module that holds the body gives
-both a digest. -/
+/-! A statement over a definition whose body is not seen has no digest, since what is below that
+body would not show in it: `low` is under both statements, and this module does not see that it is.
+The statement names the definition, or names one whose body does. The module that holds the body
+gives both a digest. -/
 
 /--
 error: DemonstrandumTests.Support.Hidden.stated:
