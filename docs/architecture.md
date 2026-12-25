@@ -31,10 +31,11 @@ Each has its tests beside it. Which folder may import which is a table in
 `scripts/check_layers.py`, checked by `just check`: a module takes the layer of its folder, and
 an import outside the table is refused.
 
-Beside them stands `erat`, a Cargo workspace with no Lean in it. It
-reads and writes the canonical bytes of code in hand (`erat-code`). Nothing of it is proved:
-it is a second implementation, and [its tests](development.md#tests-of-the-native-reader) compare it
-with Lean's on cases that Lean writes.
+Beside them stands `erat`, a Cargo workspace with no Lean in it. It reads and writes the canonical
+bytes of code in hand (`erat-code`), runs them (`erat-run`), and computes what the hash of a
+deployment answers (`erat`). Nothing of it is proved: it is a second implementation, and
+[its tests](development.md#tests-of-the-native-side) compare it with Lean's on cases that Lean
+writes.
 
 ## The layers of `Demonstrandum`
 
@@ -91,4 +92,5 @@ relations or schemes. Of the
 properties, the two of zero knowledge and strong unforgeability have no template. Of the
 protocols, the library holds no sumcheck and no proximity test: the schemes are small ones that
 exercise the parts. The
-[list of holes](holes.md) names the parts that have no declaration.
+[list of holes](holes.md) names the parts that have no declaration. `erat` runs programs in its
+tests alone: it has no command that proves or verifies from files.

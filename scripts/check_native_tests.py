@@ -17,6 +17,7 @@ The copies and what is built from them lie in the target directory of Cargo.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 import os
 from pathlib import Path
 from queue import SimpleQueue
@@ -112,17 +113,24 @@ def cargo(folder: Path, *arguments: str, limited: bool = False) -> tuple[int | N
         return None, out, errors
 
 
+@cache
+def workspace() -> dict[str, bytes]:
+    """The files of the workspace by their paths in it, but for what Cargo builds."""
+    found = {}
+    for place, folders, names in os.walk(ERAT):
+        folders[:] = [name for name in folders if name != "target"]
+        for path in (Path(place, name) for name in names):
+            found[path.relative_to(ERAT).as_posix()] = path.read_bytes()
+    return found
+
+
 def lay(folder: Path, mistake: Mistake | None) -> None:
     """Make the copy in a folder the workspace with a mistake, or with none. Only what differs is
     written, so that Cargo builds again what a mistake is in and what rests on that. A file gets
     the time at which it is written: with the time of its source, Cargo would take it as older
     than what was built in this folder before."""
-    for source in (path for path in ERAT.rglob("*") if path.is_file()):
-        name = source.relative_to(ERAT)
-        if name.parts[0] == "target":
-            continue
-        content = source.read_bytes()
-        if mistake is not None and name.as_posix() == mistake[1]:
+    for name, content in workspace().items():
+        if mistake is not None and name == mistake[1]:
             content = changed(content.decode(), mistake[2], mistake[3]).encode()
         copy = folder / "erat" / name
         if not copy.exists() or copy.read_bytes() != content:
