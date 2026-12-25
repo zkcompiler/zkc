@@ -143,9 +143,19 @@ units of the protocol are the other list, and a key names one use of the deploym
 the repeated round and that of the opened entry name the choices of the scheme, and its instance is
 made from that value. Closing the choices
 at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
-there and the digest of its unit's meaning. It refuses keys out of order, two uses under one key, a
-unit in the place of another part, a kind without a commitment, a commitment to no kind, and two
-classes of queries that would be counted under one name.
+there and the digest of its unit's meaning. What closing refuses is in the text of its module
+([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
+refused later:
+
+| what closing takes | who refuses it |
+| --- | --- |
+| the name of a function that nobody knows, the empty name too | who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
+| a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
+| units that make no model together, such as two that declare one operation | the meaning of a deployment, which is none, so no statement is published of it |
+| units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
+
+A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
+every coin would be the same.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning

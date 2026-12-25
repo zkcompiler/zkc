@@ -10,14 +10,17 @@ A catalogue (`Catalogue`) is a list of versions of units, each with its record a
 (`CatalogueUnit`). The meaning is a function of a use and of the capacity of a block of coins: what
 the unit supplies there (`PlacedUnit`), which is its declarations with their functions, that its
 kinds are read by the functions that they name, its ideal services, and, of a transport, which code
-is its verifier. What the meaning declares is what the record declares (`CatalogueUnit.declared`).
+is its verifier. What the meaning declares is what the record declares (`CatalogueUnit.declared`),
+and its services are counted under the classes that the record names (`CatalogueUnit.counted`).
 
 **What a deployment means** is computed from its uses alone (`Catalogue.assembly`): the vocabulary
 that the uses declare, in their order, and the assembly over it whose library has the uses' units
 and whose services are theirs. No part of it is of one scheme. It is none where a use names no
 unit of the catalogue, where a unit does not take its use, where the declarations together are no
 vocabulary, or where the assembly is not valid, as where two services answer one operation
-(`Assembly.valid`).
+(`Assembly.valid`). It does not look at the part in which a use stands, nor at what answers what a
+unit leaves open: that a use stands where its unit has its part is a check of closing
+(`Quod.Datum.ClosedDeployment.closed`), which a published statement asks for beside the meaning.
 
 **Which verifier a deployment carries** (`Catalogue.carries`): over a line, one that the transport
 makes at the purpose and the format of the deployment. A verifier made at another purpose, or with
@@ -58,6 +61,12 @@ structure CatalogueUnit where
   /-- The meaning declares what the record declares. -/
   declared : ∀ use capacity placed, meaning use capacity = some placed →
     record.declares use.key use.arguments capacity = some placed.spec.declarations
+  /-- The services of the meaning are counted, each under one of the classes that the record names,
+  in their order, at the key of the use. -/
+  counted : ∀ use capacity placed, meaning use capacity = some placed →
+    ∀ (v : Vocabulary) (I : Interpretation v) services, placed.services I = some services →
+      (services.map fun service => service.install.service.charge) =
+        record.classes.map use.key.counted
 
 /-- A catalogue: versions of units, each with its meaning. -/
 abbrev Catalogue := List CatalogueUnit

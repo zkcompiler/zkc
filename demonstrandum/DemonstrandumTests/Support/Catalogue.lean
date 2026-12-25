@@ -51,24 +51,41 @@ def other (_ : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   if capacity = 0 then none else some supplied
 
 /-- The unit with the meaning that its record has the digest of. -/
-def recorded : CatalogueUnit := ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl⟩
+def recorded : CatalogueUnit :=
+  ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl, by rintro _ _ _ ⟨⟩ _ _ _ ⟨⟩; rfl⟩
 
 /-- The unit with the other meaning beside the same record. -/
-def changed : CatalogueUnit := ⟨record, other, by
-  intro _ capacity _ means
-  unfold other at means
-  split at means <;> cases means
-  rfl⟩
+def changed : CatalogueUnit where
+  record := record
+  meaning := other
+  declared := by
+    intro _ capacity _ means
+    unfold other at means
+    split at means <;> cases means
+    rfl
+  counted := by
+    intro _ capacity _ means _ _ _ served
+    unfold other at means
+    split at means <;> cases means
+    cases served
+    rfl
 
 def right : Demonstrandum.Catalogue := [recorded]
 def wrong : Demonstrandum.Catalogue := [recorded, changed]
 
 /-- A unit whose meaning supplies nothing at some uses and capacities. -/
-def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : CatalogueUnit :=
-  ⟨recordOf meaning, fun use capacity => if out use capacity then none else some supplied, by
+def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : CatalogueUnit where
+  record := recordOf meaning
+  meaning := fun use capacity => if out use capacity then none else some supplied
+  declared := by
     intro use capacity _ means
     split at means <;> cases means
-    rfl⟩
+    rfl
+  counted := by
+    intro use capacity _ means _ _ _ served
+    split at means <;> cases means
+    cases served
+    rfl
 
 /-- The digest of the meaning of `near`. -/
 def nearDigest : DigestNumber := 0x69e1f04320fbf45632dc3a7cd3fb0baba8f79bd3416cb886768418671e79ff15

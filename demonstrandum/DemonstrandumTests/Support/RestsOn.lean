@@ -222,7 +222,8 @@ elab "#meanings_recorded " catalogue:ident : command => do
       found := true
       let unit := rest.appFn!.appArg!
       let whole ← Meta.whnfD unit
-      unless whole.getAppNumArgs == 3 do throwError "no unit of a catalogue: {unit}"
+      unless whole.isAppOf `Demonstrandum.CatalogueUnit.mk do
+        throwError "no unit of a catalogue: {unit}"
       let meaning := whole.getArg! 1
       let record ← Meta.whnfD (whole.getArg! 0)
       let some recorded ← (Meta.evalNat (← Meta.whnfD
