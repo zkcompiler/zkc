@@ -241,6 +241,7 @@ import Demonstrandum.Semantics.Positions
 import Demonstrandum.Semantics.Sequences
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
+import Demonstrandum.Semantics.Least
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
@@ -314,6 +315,7 @@ import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
 import Quod.Datum.Instance
 import Quod.Datum.Key
+import Quod.Datum.Least
 import Quod.Datum.NatExpr
 import Quod.Store.Binding
 import Quod.Store.Graph
@@ -324,6 +326,7 @@ import Quod.Description.Tally
 import Quod.Description.Group
 import Quod.Description.Hearer
 import Quod.Description.Layout
+import Quod.Description.Least
 import Quod.Description.Linked
 import Quod.Description.Local
 import Quod.Description.Packing
