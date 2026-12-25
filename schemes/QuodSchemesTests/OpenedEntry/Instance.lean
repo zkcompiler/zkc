@@ -23,7 +23,7 @@ namespace QuodSchemesTests.OpenedEntry.Instance
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open Catalogue (catalogue treeUnit kindEntry)
 
-/-! The hash that each record has is the hash of the unit's meaning. -/
+/-! The digest that each record has is that of the unit's meaning. -/
 
 #meanings_recorded catalogue
 
@@ -61,7 +61,7 @@ def deployment : ClosedDeployment where
     ⟨0xd5c927a57fb36b822df646634cd3dff0c722b4fecadbf9396d661dfce11bebba,
       kindEntry.record.meaning⟩]
 
-/-- The digests of the declarations and the hashes of the meanings are those of the catalogue. -/
+/-- The digests of the declarations and of the meanings are those of the catalogue. -/
 theorem closes : choices.close catalogue.records 3 = some deployment := by decide +kernel
 
 theorem closed : deployment.closed catalogue.records = true :=

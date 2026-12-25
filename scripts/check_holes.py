@@ -37,7 +37,7 @@ tracks or would track and refuses:
 - a missing axiom audit command for a library root, or a module that its audit does
   not import. The command only examines declarations from the listed roots that it sees;
 - a hole whose declaration no audit names in a `#hole_statements` command, which reports a
-  hash of what the hole states, and a name in such a command that is no hole of the sources.
+  digest of what the hole states, and a name in such a command that is no hole of the sources.
 
 It reads text and builds nothing, so it is a first check and not the proof: a source can
 spell a refused word in a way that no reading of text sees. What says that the libraries and

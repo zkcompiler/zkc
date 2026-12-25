@@ -75,12 +75,14 @@ hole changes that list.
 
 An audit also reports what each hole states, with `#hole_statements`: a digest of the
 statement, and a digest of the statement together with every declaration of the libraries that
-it is stated over, as far as their bodies are exposed. Each is SHA-256 of the terms written
-with every numeral, string and name in full; what a term names of a package is in it by name
-alone. A pull request that restates a hole changes the first digest, and one that changes a
-definition under a hole's statement changes the second, so neither passes without a line of the
-audit in its diff. The digests say that a statement changed and not whether it still says what
-is wanted: that is read at the declaration.
+it is stated over. Each is SHA-256 of the terms written with every numeral, string and name in
+full, and of each declaration's name, what it is and its universe parameters in order; what a
+term names of a package is in it by name alone. A pull request that restates a hole changes the
+first digest, and one that changes a declaration under a hole's statement changes the second, so
+each has a line of the audit in its diff. One change does not show: that of the body of a
+definition whose module keeps the body to itself. The report names every such definition under a
+hole. The digests say that a statement changed and not whether it still says what is wanted: that
+is read at the declaration.
 
 ## The holes
 
