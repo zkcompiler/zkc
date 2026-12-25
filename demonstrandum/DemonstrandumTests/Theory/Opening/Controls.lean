@@ -1,6 +1,7 @@
 module
 
 public import DemonstrandumTests.Theory.Opening.Repeated
+public import Demonstrandum.Theory.Opening.Uncommitted
 
 /-!
 # Controls of formats, checks, budgets, hearing bounds and notes
@@ -19,7 +20,9 @@ though every single opening of a prover passes it (`Occurrences.every_singleton_
 prover does not open it (`Occurrences.singletons_not_enough`). Binding rules
 (`Occurrences.binding`) have no extractor (`Occurrences.no_extraction`); two openings of one
 commitment at one position with two values break them (`Occurrences.binding_conflict`), and two
-with one value do not (`Occurrences.binding_consistent`).
+with one value do not (`Occurrences.binding_consistent`). The same rules at commitments of the
+empty type (`Occurrences.absent`) are broken at no list and their game is bounded by zero
+(`Occurrences.absent_unbroken`, `Occurrences.absent_bounded`).
 
 Controls of the budget and of the opening phase: a decision that asks twice fits a count of two
 and a work of two, and fits neither a count of one nor a work of one (`Occurrences.two_fits`,
@@ -131,6 +134,27 @@ theorem binding_conflict : binding.Broken [] [offer false, offer true] := by
   rintro (_ | _)
   · exact ⟨(), true, (), by simp [offer], by decide⟩
   · exact ⟨(), false, (), by simp [offer], by decide⟩
+
+/-- The rules `binding` at commitments of the empty type. -/
+def absent : Rules OneAnswer (fun _ : Unit => Empty) BoolValue One BoolValue One where
+  read _ payload _ := payload
+  holding _ := .binds
+  check := checkEach fun _ => pure ⟨⟩
+
+/-- The rules `absent` are broken at no log and no list, where `binding` is broken at two
+openings (`binding_conflict`). -/
+theorem absent_unbroken (seen : Seen OneAnswer Unit fun _ => Empty)
+    (accepted : List (Assertion (fun _ : Unit => Empty) One BoolValue One)) :
+    ¬absent.Broken seen accepted :=
+  absent.not_broken_of_isEmpty seen accepted
+
+/-- The game of `absent` is bounded by zero at every tariff, count, work, world, start and list
+of classes. -/
+theorem absent_bounded {τ : Type} (tariff : Unit → Nat) (count work : Nat)
+    (world : QueryImpl OneAnswer (StateT τ ProbComp)) (start : τ)
+    (classes : List (Key × (Unit → Bool))) :
+    (absent.game tariff count work world start classes).bounded fun _ => 0 :=
+  absent.game_bounded_of_isEmpty tariff count work world start classes
 
 /-- Two openings of one commitment at one position with one value do not break the binding
 rules. -/
