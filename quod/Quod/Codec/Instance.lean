@@ -1,0 +1,116 @@
+module
+
+public import Quod.Codec.Deployment
+public import Quod.Datum.Instance
+
+/-!
+# The digest of an instance
+
+An instance is hashed as a record (`InstanceRecord`): the number of its language, its closed
+deployment, its naturals, and its verifier by the digest of the code (`Quod.Codec.Digest`). The
+record has canonical bytes and is read back from them (`InstanceRecord.read_write`), so whoever
+holds the bytes of a record and the code of its verifier computes the digest with no Lean.
+
+**The digest names the instance** (`Instance.digest`): two instances with one digest are the same,
+or two different sequences of bytes among those that were hashed for them have one SHA-256
+(`Instance.eq_or_collide`).
+-/
+
+namespace Quod.Datum
+
+open Bytes
+
+@[expose] public section
+
+/-- The digest of code in hand as a number, as compiled code computes it. -/
+def Resolved.numberCompiled (code : Resolved) : DigestNumber := code.digest.toNumber
+
+/-- The digest of code in hand as a number, as the kernel computes it. -/
+noncomputable def Resolved.number (code : Resolved) : DigestNumber :=
+  ⟨code.digestNumber, by rw [← code.number_digest]; exact Digest.number_lt _⟩
+
+/-- An instance with its verifier by digest: what is hashed. -/
+structure InstanceRecord where
+  language : Nat
+  deployment : ClosedDeployment
+  naturals : List Nat
+  verifier : DigestNumber
+  deriving DecidableEq
+
+/-- The canonical bytes of the record of an instance. -/
+def InstanceRecord.write (record : InstanceRecord) : List UInt8 :=
+  writeNatural record.language ++ record.deployment.write ++
+    writeList writeNatural record.naturals ++ DigestNumber.write record.verifier
+
+/-- The record of an instance. -/
+def InstanceRecord.read : Reader InstanceRecord := do
+  let language ← natural
+  let deployment ← ClosedDeployment.read
+  let naturals ← list natural
+  return ⟨language, deployment, naturals, ← DigestNumber.read⟩
+
+/-- The digest of a record of an instance. -/
+def InstanceRecord.digest (record : InstanceRecord) : DigestNumber := recordDigest 4 record.write
+
+end
+
+public section
+
+/-- The kernel and compiled code compute one digest of code. -/
+@[csimp] theorem Resolved.number_eq : @Resolved.number = @Resolved.numberCompiled := by
+  funext code
+  exact Fin.ext code.number_digest.symm
+
+theorem InstanceRecord.read_write : ReadsBack InstanceRecord.read InstanceRecord.write := by
+  intro record rest
+  simp [InstanceRecord.read, InstanceRecord.write, StateT.run_bind, natural_write,
+    ClosedDeployment.read_write, list_readsBack natural_readsBack writeNatural_ne_nil,
+    DigestNumber.read_write, ok_bind]
+  rfl
+
+theorem InstanceRecord.write_injective : Function.Injective InstanceRecord.write :=
+  InstanceRecord.read_write.injective
+
+end
+
+@[expose] public section
+
+namespace Instance
+
+/-- The record of an instance. -/
+def record (whole : Instance) : InstanceRecord :=
+  ⟨whole.language, whole.deployment, whole.naturals, whole.verifier.number⟩
+
+/-- **The digest of an instance.** -/
+def digest (whole : Instance) : DigestNumber := whole.record.digest
+
+/-- Every sequence of bytes that is hashed for the digest of an instance: its record's and those
+of its verifier. -/
+def inputs (whole : Instance) : List (List UInt8) :=
+  partInput 4 whole.record.write :: whole.verifier.inputs
+
+end Instance
+
+end
+
+public section
+
+/-- **Two instances with one digest are the same, or two different sequences of bytes that were
+hashed, one for each, have one SHA-256.** -/
+theorem Instance.eq_or_collide {first second : Instance} (same : first.digest = second.digest) :
+    first = second ∨ CollisionIn first.inputs second.inputs := by
+  rcases recordDigest_eq_or_collide same with written | collide
+  · have equal := InstanceRecord.write_injective written
+    obtain ⟨language, deployment, naturals, verifier⟩ := first
+    obtain ⟨others, closed, values, other⟩ := second
+    simp only [Instance.record, InstanceRecord.mk.injEq] at equal
+    obtain ⟨rfl, rfl, rfl, code⟩ := equal
+    rcases Resolved.eq_or_collide_of_number (congrArg Fin.val code) with rfl | collide
+    · exact .inl rfl
+    · exact .inr (collide.mono (fun _ inside => List.mem_cons_of_mem _ inside)
+        fun _ inside => List.mem_cons_of_mem _ inside)
+  · exact .inr ⟨_, List.mem_cons_self, _, List.mem_cons_self, collide⟩
+
+end
+
+end Quod.Datum
