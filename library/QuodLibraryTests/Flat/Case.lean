@@ -39,11 +39,10 @@ theorem unanswered (w : World) (b : ByteArray) :
     simulateQ (fixedAll J w) (askAt J (Flat.payloadHash vectorUse 1).key [.bytes b]) = none := by
   kernel_rfl
 
-/-- The vocabulary of the stage with the hash of a payload declared after its first three
-operations. -/
+/-- The vocabulary of the stage with the hash of a payload declared after its first operation. -/
 def extended : Vocabulary :=
-  { jointAt 3 with operations := (jointAt 3).operations.take 3 ++
-      Flat.payloadHash vectorUse 1 :: (jointAt 3).operations.drop 3 }
+  { jointAt 3 with operations := (jointAt 3).operations.take 1 ++
+      Flat.payloadHash vectorUse 1 :: (jointAt 3).operations.drop 1 }
 
 /-- The interpretation of `extended` with the carriers, the functions, the equality and the formats
 of the stage's interpretation. -/

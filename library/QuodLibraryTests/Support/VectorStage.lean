@@ -1,6 +1,5 @@
 module
 
-public import QuodLibrary.Tree.Spec
 public import QuodLibrary.HashTree.Check
 public import Demonstrandum.Theory.Provider.Tree
 public import QuodLibrary.Transport.Spec
@@ -13,20 +12,18 @@ public import QuodLibraryTests.Support.Line
 /-! A stage at a kind of vectors, and a run of a process with no probability.
 
 The stage is at a kind of vectors of naturals of a length (`vectorOf`), in the vocabulary of the
-line's unit, the tree's unit at one byte and the kind (`jointAt`); the tree's hashes are declared
-under the tree's own keys and under the key of the use of the kind (`vectorUse`). Its programs
-are a hearer that hears the handle of a vector and draws a position (`hearerAt`), a decision that
-asks the vector at the position drawn a number of times (`decisionAt`), and a speaking group,
-written by hand, that says its witness, a vector, as the kind's oracle message, hears the coin and
-gives the transcript (`speakerAt`).
+line's unit, the tree's unit at one byte under the key of the use of the kind (`vectorUse`), and the
+kind (`jointAt`). Its programs are a hearer that hears the handle of a vector and draws a position
+(`hearerAt`), a decision that asks the vector at the position drawn a number of times
+(`decisionAt`), and a speaking group, written by hand, that says its witness, a vector, as the
+kind's oracle message, hears the coin and gives the transcript (`speakerAt`).
 
 A run with no probability (`runFixed`, from what earlier runs left `runCached`): a handler answers
 the line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do not
 depend on the root; the hash of a leaf by one more than the sum of its bytes, and of a node by three
-times the left byte, the right byte and seven, under each of these keys and under the key of a kind
+times the left byte, the right byte and seven, under the key of that use and under the key of a kind
 `entries` of another stage (`isLeaf`, `isNode`); an exit ends the run. The library of the run
-(`library`, at the kind of three) is that of the line's unit and of the tree's unit with its
-reader. -/
+(`library`, at the kind of three) is that of the line's unit. -/
 
 namespace QuodLibraryTests.VectorStage
 
@@ -49,24 +46,22 @@ def vectorOf (length : Nat) : KindDecl where
 /-- The key of the use of the kind: the kind's. -/
 def vectorUse : Key := key% "vector"
 
-/-- Whether an operation is a hash of a leaf: under the tree's own key, or under the key of the use
-of the stage or of a kind `entries`. -/
+/-- Whether an operation is a hash of a leaf: under the key of the use of the stage, or of a kind
+`entries`. -/
 abbrev isLeaf (key : OperationKey) : Prop :=
-  key = (QuodLibrary.Tree.leafHash 1).key ∨ key = (leafHash vectorUse 1).key ∨
-    key = (leafHash (key% "entries") 1).key
+  key = (leafHash vectorUse 1).key ∨ key = (leafHash (key% "entries") 1).key
 
-/-- Whether an operation is a hash of a node: under the tree's own key, or under the key of the use
-of the stage or of a kind `entries`. -/
+/-- Whether an operation is a hash of a node: under the key of the use of the stage, or of a kind
+`entries`. -/
 abbrev isNode (key : OperationKey) : Prop :=
-  key = (QuodLibrary.Tree.nodeHash 1).key ∨ key = (nodeHash vectorUse 1).key ∨
-    key = (nodeHash (key% "entries") 1).key
+  key = (nodeHash vectorUse 1).key ∨ key = (nodeHash (key% "entries") 1).key
 
-/-- The declarations of the line's unit, of the tree's unit at one byte under its own keys and
-under the key of the use of the kind, and the kind. -/
+/-- The declarations of the line's unit, of the tree's unit at one byte under the key of the use of
+the kind, and the kind. -/
 def jointAt (length : Nat) : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
-    [QuodLibrary.Transport.hash 1 1, QuodLibrary.Tree.leafHash 1, QuodLibrary.Tree.nodeHash 1,
-      leafHash vectorUse 1, nodeHash vectorUse 1], [vectorOf length]⟩
+    [QuodLibrary.Transport.hash 1 1, leafHash vectorUse 1, nodeHash vectorUse 1],
+    [vectorOf length]⟩
 
 /-- A handle of the kind. -/
 def vectorHandle : Ty := .handle (key% "vector") [] []
@@ -132,13 +127,12 @@ def speakerAt (length : Nat) : Resolved :=
 
 /-! ## A run with no probability -/
 
-/-- The library of the line's unit and of the tree's unit with its reader, at the kind of
-three. -/
+/-- The library of the line's unit, at the kind of three. -/
 def library : Library (jointAt 3) where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 1, QuodLibrary.Tree.entryWithReader _ 1 1 1 1 2]
+  units := [QuodLibrary.Transport.entry _ 1 1]
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
