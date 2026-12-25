@@ -6,8 +6,9 @@ public import Quod.Datum.Resolved
 # The least vocabulary of an item
 
 A definition and a package hold the declarations of what they mention, and may hold more: the
-check of code asks that what is mentioned is declared, and asks nothing of a declaration that
-nothing mentions. So one body can stand under many headers, and each header gives other bytes.
+check of code asks that what is mentioned is declared, and of a declaration that nothing mentions
+that it is well formed in the vocabulary. So one body can stand under many headers, and each header
+gives other bytes.
 
 The least vocabulary is the rule that chooses one of them. It is computed: the declarations of
 the item's vocabulary that the item mentions (`Def.mentions`, `Package.mentions`), and those that
@@ -24,8 +25,11 @@ supplies is not the item's: a type that fills a family is judged in the vocabula
 
 An item with its least vocabulary is `Def.least` and `Package.least`, and code in hand with the
 least vocabulary at every definition and package of the tree is `Resolved.least`. No check asks
-that a vocabulary is the least one, and no meaning reads more of it than that it is held: the
-meaning of code in hand stays when the vocabularies of its headers change and are still held
+that a vocabulary is the least one. An item that passes the check passes it with its least
+vocabulary and is refused without any one declaration of that, and two headers of one body that
+the check passes and that one vocabulary holds have one least vocabulary
+(`Quod.Datum.Check.Least`). No meaning reads more of a vocabulary than that it is held: the meaning
+of code in hand is the same with other vocabularies in its headers that are held
 (`Demonstrandum.meaning_mapVocabulary`).
 -/
 
