@@ -1,0 +1,15 @@
+[package]
+name = "erat-run"
+description = "The interpreter of code in hand"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+erat-code = { path = "../code" }
+num-bigint.workspace = true
+num-traits.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true
