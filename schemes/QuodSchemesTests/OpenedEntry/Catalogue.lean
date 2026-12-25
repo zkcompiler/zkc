@@ -45,7 +45,7 @@ def treeUnit : CatalogueUnit where
       match arguments with
       | [width, _, _, _] => some (Tree.declarations width)
       | _ => none
-    meaning := 0xbe29e4cba2078f094dd00394fb26151ed5cd355a1001c9079e232c024302d90a }
+    meaning := 0xb4846dc8e07f2b38284be1a48b5041269fb62176dbd7ea8dfd8ef24655fcedc4 }
   meaning := treeMeaning
   declared := by
     intro use capacity placed means
@@ -85,7 +85,7 @@ def kindEntry : CatalogueUnit where
       match arguments with
       | [] => some kindUnit.declarations
       | _ => none
-    meaning := 0xf86918aa193cee1b909ea65071f74d7c9ec01fe2c5d1414e1c7c736ad73b9c2e }
+    meaning := 0xf2be0c6fcfeb3ecf7ac3a1eaee78104e5e990cd948252ca97ed829551eeb53b8 }
   meaning := kindMeaning
   declared := by
     intro use capacity placed means

@@ -13,21 +13,22 @@ kernel takes both units, and the command alone sees the difference. It sees a nu
 full, and refuses a meaning that its digest would not cover.
 
 The digest is that of `DemonstrandumTests.Support.TermDigest`, which `#hole_statements` reports too.
-Its controls are here: at the terms (`digestOver`), and at the statements of declarations
-(`#stated_apart`).
+Its controls are here: at the terms and at what a declaration says (`digestOver`), at the statements
+of declarations (`#stated_apart`), and at a statement in the same words over another declaration
+(`#variants_apart`).
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
 
 open Demonstrandum Quod.Datum DemonstrandumTests.Support.Catalogue
-open DemonstrandumTests.Support.TermDigest (digestOver)
-open Lean (mkApp2 mkConst mkRawNatLit mkStrLit)
+open DemonstrandumTests.Support.TermDigest (Declared Says digestOver)
+open Lean (Expr Level Name mkApp2 mkConst mkRawNatLit mkStrLit)
 
 #meanings_recorded right
 
 /--
-error: changed: recorded 0xcfef4b8f3cdfdff6e33c6aaf005208aa51c94c05e26e062bfdea285868f930f6,
-and its meaning has 0xd34528052a71788b261a5d2d280afc95dab9f26e1666a467122f77a78db38d4a
+error: changed: recorded 0x8a935edd954d7f0cf8412f634ade189c03ad2d163d13b5ed8f30b28975928a23,
+and its meaning has 0x5a904ba302c8301ec26736c88ed89c4bbe7991489327c89ef0567a7ae87d14f6
 -/
 #guard_msgs (whitespace := lax) in
 #meanings_recorded wrong
@@ -37,13 +38,20 @@ are told apart where nothing else differs. -/
 
 #meanings_recorded firsts
 
-/-- error: far: recorded 0x12c0db7b3e1aaa94 -/
+/-- error: far: recorded 0xa6ecb88230689f2c -/
 #guard_msgs (substring := true) in
 #meanings_recorded justFar
 
-/-- error: zone: recorded 0x81a426b6cfa5dc77 -/
+/-- error: zone: recorded 0xc53e9ba77ddd7893 -/
 #guard_msgs (substring := true) in
 #meanings_recorded justZone
+
+/-! The number of a record is compared in full: one that agrees with the digest in its last eight
+bytes alone is refused. -/
+
+/-- error: high: recorded 0x -/
+#guard_msgs (substring := true) in
+#meanings_recorded justHigh
 
 /-! A meaning is refused where a declaration under it shows no body here, is of a library that the
 digest does not cover, or is of the module of the command. -/
@@ -72,30 +80,118 @@ and a meaning is read from another
 #guard_msgs (whitespace := lax) in
 #meanings_recorded ofHere
 
+/-- error: overLevel: a universe level is not determined -/
+#guard_msgs in
+#meanings_recorded undetermined
+
 /-! ## The digest of terms -/
 
+/-- The digest of a term with declarations, none where the term is not closed. -/
+meta def digest (stated : Expr) (over : List Declared := []) : Option Digest :=
+  (digestOver [] stated over).toOption
+
 -- The bytes of the numeral 5 with no declaration are the text of the domain with its length, a
--- record of the kind 18 that holds 5, and the last record, of the kind 21, that says the place of
--- the first and an empty list. Their SHA-256, computed by another program.
-#guard (digestOver (mkRawNatLit 5) []).hex ==
-  "371a3b8667ea5965111c49ff3498f5dc8588f28f6ef7e142988293d074b8a76c"
+-- record of the kind 15 that holds 5, and the last record, of the kind 24, that says the place of
+-- the first and two empty lists. Their SHA-256, computed by another program.
+#guard (digest (mkRawNatLit 5)).map (·.hex) ==
+  some "64e40ae38aba7a3177124eef31833c4570d923695e0d7546deb3ce283426ed4d"
 
--- A numeral, a string and a name are seen in full, in the term and in what a declaration says.
-#guard digestOver (mkRawNatLit 5) [] != digestOver (mkRawNatLit (5 + 2 ^ 64)) []
-#guard digestOver (mkStrLit "a") [] != digestOver (mkStrLit "b") []
-#guard digestOver (mkConst `a.b) [] != digestOver (mkConst `c.b) []
-#guard digestOver (mkConst `a) [(`a, [mkRawNatLit 5])] !=
-  digestOver (mkConst `a) [(`a, [mkRawNatLit (5 + 2 ^ 64)])]
+/-- Whether no two of some digests are equal. -/
+meta def distinct (digests : List (Option Digest)) : Bool :=
+  digests.all (·.isSome) && digests.eraseDups.length == digests.length
 
--- The order of two arguments is seen, and so is under which name a declaration says a term.
-#guard digestOver (mkApp2 (mkConst `f) (mkRawNatLit 1) (mkRawNatLit 2)) [] !=
-  digestOver (mkApp2 (mkConst `f) (mkRawNatLit 2) (mkRawNatLit 1)) []
-#guard digestOver (mkConst `a) [(`a, [mkRawNatLit 5]), (`b, [])] !=
-  digestOver (mkConst `a) [(`a, []), (`b, [mkRawNatLit 5])]
+/-- Whether two terms are told apart, alone and as the parts of one term. -/
+meta def apart (one other : Expr) : Bool :=
+  let both (left right : Expr) := mkApp2 (mkConst `f) left right
+  distinct ([one, other, both one one, both one other, both other one, both other other].map digest)
 
--- The name of a bound variable, how an argument is given, and a note in a term are not written.
-#guard digestOver (.lam `x (mkConst `Nat) (.bvar 0) .default) [] ==
-  digestOver (.lam `y (mkConst `Nat) (.mdata {} (.bvar 0)) .implicit) []
+meta def u : Level := .param `u
+meta def v : Level := .param `v
+meta def nat : Expr := mkConst `Nat
+meta def five : Expr := mkRawNatLit 5
+
+/-! Each kind of a name, a level and a term, at each thing that it holds. -/
+
+#guard apart (mkConst `a) (mkConst `b)
+#guard apart (mkConst `a.b) (mkConst `c.b)
+#guard apart (mkConst (.num `a 5)) (mkConst (.num `a (5 + 2 ^ 64)))
+#guard apart (mkConst (.num `a 5)) (mkConst (.num `b 5))
+#guard apart (.sort .zero) (.sort (.succ .zero))
+#guard apart (.sort (.succ u)) (.sort (.succ v))
+#guard apart (.sort (.max u v)) (.sort (.imax u v))
+#guard apart (.sort (.max u u)) (.sort (.max u v))
+#guard apart (.sort (.max u u)) (.sort (.max v u))
+#guard apart (.sort (.imax u u)) (.sort (.imax u v))
+#guard apart (.sort (.imax u u)) (.sort (.imax v u))
+#guard apart (.bvar 0) (.bvar 1)
+#guard apart (.const `a [u, v]) (.const `a [v, u])
+#guard apart (.const `a [u]) (.const `a [])
+#guard apart (.app nat five) (.app five nat)
+#guard apart (.lam `x nat five .default) (.forallE `x nat five .default)
+#guard apart (.lam `x nat five .default) (.lam `x five five .default)
+#guard apart (.lam `x nat five .default) (.lam `x nat nat .default)
+#guard apart (.forallE `x nat five .default) (.forallE `x five five .default)
+#guard apart (.forallE `x nat five .default) (.forallE `x nat nat .default)
+#guard apart (.letE `x nat five five false) (.letE `x five five five false)
+#guard apart (.letE `x nat five five false) (.letE `x nat nat five false)
+#guard apart (.letE `x nat five five false) (.letE `x nat five nat false)
+#guard apart five (mkRawNatLit (5 + 2 ^ 64))
+#guard apart (mkStrLit "a") (mkStrLit "b")
+#guard apart (.proj `a 0 five) (.proj `b 0 five)
+#guard apart (.proj `a 0 five) (.proj `a 1 five)
+#guard apart (.proj `a 0 five) (.proj `a 0 nat)
+
+/-! What a declaration says beside the same term: the six kinds, and what each holds. -/
+
+/-- The digest of the constant `a` with one declaration of it. -/
+meta def declared (said : Says) (levels : List Name := []) : Option Digest :=
+  digest (mkConst `a) [⟨`a, levels, said⟩]
+
+#guard distinct ([.definition nat five, .proof nat, .inductiveType nat 0 [], .constructor nat,
+  .recursor nat, .unseen nat].map declared)
+#guard distinct ([.definition nat five, .definition nat nat, .definition five five, .proof five,
+  .constructor five, .recursor five, .unseen five].map declared)
+#guard distinct ([.inductiveType nat 0 [`b, `c], .inductiveType nat 0 [`c, `b],
+  .inductiveType nat 0 [`b], .inductiveType nat 1 [`b, `c],
+  .inductiveType five 0 [`b, `c]].map declared)
+#guard distinct [declared (.proof nat) [`u, `v], declared (.proof nat) [`v, `u],
+  declared (.proof nat) [`u]]
+#guard distinct [digest nat [⟨`a, [], .proof nat⟩], digest nat [⟨`b, [], .proof nat⟩], digest nat]
+#guard distinct [(digestOver [`u, `v] nat []).toOption, (digestOver [`v, `u] nat []).toOption]
+
+-- A term is stated over a declaration that says another term. The records are the same whichever of
+-- the two is the one that is stated, and the last record tells them apart.
+#guard
+  let inner : Expr := .app nat five
+  let outer : Expr := .app inner nat
+  let over : List Declared := [⟨`Nat, [], .proof outer⟩]
+  distinct [digest outer over, digest inner over]
+
+/-! What is not written: the name of a bound variable, how an argument is given, a note, and whether
+a local definition is a `have`. None shows in the bytes, alone or beside a part without it. -/
+
+/-- Whether two terms have one digest, alone and wherever one stands for the other. -/
+meta def same (one other : Expr) : Bool :=
+  let both (left right : Expr) := mkApp2 (mkConst `f) left right
+  digest one == digest other && digest (both one other) == digest (both one one)
+
+#guard same (.lam `x nat (.bvar 0) .default) (.lam `y nat (.bvar 0) .implicit)
+#guard same (.app nat five) (.app nat (.mdata {} five))
+#guard same (.letE `x nat five (.bvar 0) false) (.letE `x nat five (.bvar 0) true)
+
+/-! A term that is not closed has no digest. -/
+
+/-- Why a term has no digest. -/
+meta def refusal (stated : Expr) : Option String :=
+  match digestOver [] stated [] with
+  | .ok _ => none
+  | .error reason => some reason
+
+#guard refusal (.app nat (.fvar ⟨`x⟩)) == some "a term has a free variable"
+#guard refusal (.app nat (.mvar ⟨`x⟩)) == some "a part of a term is not determined"
+#guard refusal (.sort (.succ (.mvar ⟨`x⟩))) == some "a universe level is not determined"
+
+/-! ## What `#hole_statements` reports -/
 
 /-! Two statements that differ by `2 ^ 64` in a numeral, or in a key before its last eight bytes,
 are told apart by what `#hole_statements` reports. -/
@@ -113,5 +209,78 @@ theorem nearAgain : (5 : Nat) = 5 := by decide
 /-- error: one digest is reported of near and nearAgain -/
 #guard_msgs in
 #stated_apart near nearAgain
+
+/-! Two variants of a module, in which one declaration under a statement is another and the
+statement has the same words. First two orders of the universe parameters: every type of the first
+universe is a retract of one of the second, and at `lifts.{0, 1}` this is true in one variant and
+false in the other. -/
+
+#variants_apart stated
+  def lifts.{u, v} : Prop :=
+    ∀ x : Type u, ∃ (y : Type v) (f : x → y) (g : y → x), ∀ a, g (f a) = a
+  theorem stated (given : lifts.{0, 1}) : lifts.{0, 1} := given
+end
+  def lifts.{v, u} : Prop :=
+    ∀ x : Type u, ∃ (y : Type v) (f : x → y) (g : y → x), ∀ a, g (f a) = a
+  theorem stated (given : lifts.{0, 1}) : lifts.{0, 1} := given
+end
+
+-- Another body of a definition, and another that the definition names.
+#variants_apart stated
+  def limit : Nat := 5
+  def above : Nat := limit + 1
+  theorem stated : above = above := rfl
+end
+  def limit : Nat := 6
+  def above : Nat := limit + 1
+  theorem stated : above = above := rfl
+end
+
+-- One constructor more, and the constructors in another order.
+#variants_apart stated
+  inductive Side | left | right
+  theorem stated : Side.left = Side.left := rfl
+end
+  inductive Side | left | right | none
+  theorem stated : Side.left = Side.left := rfl
+end
+
+#variants_apart stated
+  inductive Side | left | right
+  theorem stated : Side.left = Side.left := rfl
+end
+  inductive Side | right | left
+  theorem stated : Side.left = Side.left := rfl
+end
+
+-- An argument of a type that is an index in one variant and a parameter in the other. Lean makes a
+-- parameter of an index that no constructor changes, so the first variant asks it not to.
+#variants_apart stated
+  set_option inductive.autoPromoteIndices false in
+  inductive Held : Nat → Type | hold (count : Nat) : Held count
+  theorem stated : Held.hold 0 = Held.hold 0 := rfl
+end
+  inductive Held (count : Nat) : Type | hold : Held count
+  theorem stated : @Held.hold 0 = @Held.hold 0 := rfl
+end
+
+-- The controls: the same declarations in other words, and a statement in other words.
+/-- error: one digest is reported of stated in the two variants -/
+#guard_msgs in
+#variants_apart stated
+  def limit : Nat := 5
+  theorem stated (count : Nat) : limit + count = limit + count := rfl
+end
+  def limit : Nat := 5
+  theorem stated (other : Nat) : limit + other = limit + other := by rfl
+end
+
+/-- error: stated is stated in other words in the two variants -/
+#guard_msgs in
+#variants_apart stated
+  theorem stated : (5 : Nat) = 5 := rfl
+end
+  theorem stated : (6 : Nat) = 6 := rfl
+end
 
 end DemonstrandumTests.Statement.Catalogue
