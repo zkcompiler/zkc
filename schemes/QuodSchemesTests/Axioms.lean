@@ -56,20 +56,14 @@ import QuodSchemesTests.RepeatedRound.Published
 scheme module, regardless of its namespace.
 
 The command below reports every declaration of the schemes that rests on an open one, so what
-it does not report rests on none. Which declarations are open, and what each owes, is said in
-`docs/holes.md`. The two goals of equal ratio, the two goals of equal ratio over the line
-(`sound_holds`, `complete_holds`), the goals of soundness and completeness of the
-repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
-the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
-of completeness of the opened entry (`complete_holds`) is, through the acceptance of what the
-scheme's prover writes (`accepts`). -/
+it does not report rests on none. It reports none: the two goals of equal ratio, the two goals of
+equal ratio over the line (`sound_holds`, `complete_holds`), the goals of soundness and
+completeness of the repeated round at their statements at the scheme's assembly (`sound_holds`,
+`complete_holds`), and the goals of soundness and completeness of the opened entry
+(`sound_holds`, `complete_holds`) rest on no hole. -/
 
-/--
-info: [QuodSchemes.OpenedEntry.Prover.accepts,
- QuodSchemes.OpenedEntry.Prover.completeHolds,
- QuodSchemes.OpenedEntry.Prover.complete_holds]
--/
-#guard_msgs (whitespace := lax) in
+/-- info: [] -/
+#guard_msgs in
 #rests_on_holes QuodSchemes
 
 /-! No declaration of the repeated round rests on a hole: its two goals, and that its prover

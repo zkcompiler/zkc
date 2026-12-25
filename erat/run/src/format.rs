@@ -1,16 +1,15 @@
 //! The formats of values: `Demonstrandum.Semantics.Spec.Format` in Lean.
 
-use crate::end::{End, Refused, Run};
+use crate::end::{End, Run};
 use crate::ground::Ground;
 use crate::natural::{Limit, Natural};
+use crate::primitive::Primitive;
 use crate::value::{Text, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::borrow::Borrow;
 use erat_code::{Canonical, natural_prefix};
 use num_bigint::BigUint;
 use num_traits::CheckedSub;
-
-const PRIMITIVE: End = End::NotRun("a value of a primitive type");
 
 /// A string that is written part by part, and refused where it becomes longer than the limit. A
 /// value may hold another one many times over, so its format may be far longer than what a run
@@ -63,6 +62,18 @@ impl Written {
         self.add(bytes)
     }
 
+    /// A natural in some number of bytes, the low byte first, which hold it. The number is that of
+    /// the deployment, so there may be no memory for so many.
+    fn padded(&mut self, value: &BigUint, width: usize) -> Run<()> {
+        let end = self.out.len().saturating_add(width);
+        self.limit.admit(end)?;
+        let room = self.out.try_reserve(width);
+        room.map_err(|_| End::NotRun("no memory for the bytes of an element"))?;
+        self.out.extend(value.to_bytes_le());
+        self.out.resize(end, 0);
+        Ok(())
+    }
+
     /// The format of a value at a type.
     fn value(&mut self, ty: &Ground, value: &Value) -> Run<()> {
         match (ty, value) {
@@ -84,7 +95,9 @@ impl Written {
                 self.value(ty?, payload)
             }
             (Ground::Handle(label), Value::Handle(other, _)) if label.same(other)? => Ok(()),
-            (Ground::Primitive(_), _) => Err(PRIMITIVE),
+            (Ground::Primitive(ty), Value::Primitive(other, rank)) if ty == other => {
+                self.padded(rank, ty.width)
+            }
             _ => Err(End::Fault("a value of another type")),
         }
     }
@@ -113,8 +126,7 @@ pub fn write_value(ty: &Ground, value: &Value, limit: Limit) -> Run<Vec<u8>> {
 /// What is left of some bytes that a value is read from.
 struct Reading<'a> {
     bytes: &'a [u8],
-    /// How many items the sequences of the value may have yet. An item may be of no bytes, so the
-    /// bytes do not bound them.
+    /// How many items the sequences of the value may have yet.
     items: usize,
     limit: Limit,
 }
@@ -139,17 +151,16 @@ impl Reading<'_> {
     fn value(&mut self, ty: &Ground) -> Run<Option<Value>> {
         match ty {
             Ground::Bool | Ground::Nat | Ground::Bounded(_) | Ground::Bytes => self.plain(ty),
-            Ground::Sequence(length, ..) => {
-                let count = self.limit.count(length)?;
-                self.items = self.items.checked_sub(count).ok_or(Refused::Limit)?;
-                let items = self.values(ty.items()?)?;
+            Ground::Sequence(..) => {
+                let types = ty.items_within(&mut self.items)?;
+                let items = self.values(types)?;
                 let sequence = items.map(|items| Value::sequence(items, self.limit));
                 sequence.transpose()
             }
             Ground::Tuple(types) => Ok(self.values(types.iter().map(Ok))?.map(Value::tuple)),
             Ground::Variant(cases) => self.case(cases),
             Ground::Handle(_) => Ok(None),
-            Ground::Primitive(_) => Err(PRIMITIVE),
+            Ground::Primitive(ty) => self.ranked(ty),
         }
     }
 
@@ -188,6 +199,20 @@ impl Reading<'_> {
             }
             _ => Value::natural(value, self.limit).map(Some),
         }
+    }
+
+    /// The value of a primitive type: the one whose rank the first bytes are, the low byte first.
+    /// Bytes of a natural that is no rank are none.
+    fn ranked(&mut self, ty: &Rc<Primitive>) -> Run<Option<Value>> {
+        let Some((bytes, rest)) = self.bytes.split_at_checked(ty.width) else {
+            return Ok(None);
+        };
+        let rank = BigUint::from_bytes_le(bytes);
+        if rank >= ty.size {
+            return Ok(None);
+        }
+        self.bytes = rest;
+        Value::ranked(ty, rank, self.limit).map(Some)
     }
 
     /// The values of some types, one after the other.
@@ -237,17 +262,20 @@ pub(crate) fn read_text(ty: &Ground, text: &Text, limit: Limit) -> Run<Value> {
 pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8], limit: Limit) -> Run<Option<Value>> {
     match ty {
         Ground::Bool => {
-            let drawn = reduced(bytes, &Natural::new(2_u8, limit)?, limit)?;
+            let drawn = reduced(bytes, &2_u8.into(), limit)?;
             Ok(drawn.map(|drawn| Value::Bool(!drawn.is_zero())))
         }
         Ground::Bounded(bound) => Ok(reduced(bytes, bound, limit)?.map(Value::Nat)),
-        Ground::Primitive(_) => Err(PRIMITIVE),
+        Ground::Primitive(ty) => {
+            let drawn = reduced(bytes, &ty.size, limit)?;
+            Ok(drawn.map(|rank| Value::Primitive(ty.clone(), rank)))
+        }
         _ => Ok(None),
     }
 }
 
 /// The natural of some bytes reduced by a size, where they reduce to it.
-fn reduced(bytes: &[u8], size: &Natural, limit: Limit) -> Run<Option<Natural>> {
+fn reduced(bytes: &[u8], size: &BigUint, limit: Limit) -> Run<Option<Natural>> {
     let Some(below) = size.checked_sub(&1_u8.into()) else {
         return Ok(None);
     };

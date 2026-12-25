@@ -10,6 +10,8 @@ publish = false
 
 # Exact versions. A dependency is added with the reason for it.
 [workspace.dependencies]
+# The random bytes of the operating system, which a prover's samples are drawn from.
+getrandom = { version = "=0.4.3", default-features = false }
 # Naturals without a bound: a literal of code has none.
 num-bigint = { version = "=0.4.8", default-features = false }
 # The checked difference and quotient of naturals.

@@ -183,16 +183,22 @@ def input (tag : List UInt8) (operation : Operation I) : Option (List UInt8) := 
 /-! ## The world of a run -/
 
 /-- Some value of a type of data, chosen by a number: the answer of an operation that no hash
-computes. -/
-def chosen {carrier : Carriers} (seed : Nat) : GroundTy → Val carrier
+computes. Of a primitive type it is a value whose rank is of any length that the ranks have. -/
+def chosen {carrier : Carriers} (ranks : Ranks carrier) (seed : Nat) : GroundTy → Val carrier
   | .bool => .bool (seed % 2 == 1)
   | .nat => .nat (seed * 131)
   | .bounded bound => .nat ((seed * 7) % bound)
   | .bytes => .bytes
     ⟨((List.range (seed % 5)).map fun place => (seed * (place + 3)).toUInt8).toArray⟩
+  | .primitive key => match ranks key with
+    | some ranked =>
+      if some : 0 < ranked.size then
+        .primitive key (ranked.value ⟨(seed + 2) ^ 200 % ranked.size, Nat.mod_lt _ some⟩)
+      else .tuple []
+    | none => .tuple []
   | .sequence _ item =>
     .sequence (List.ofFn fun position =>
-      chosen (seed + position.val + 1) (item position)).toArray
+      chosen ranks (seed + position.val + 1) (item position)).toArray
   | .tuple items => .tuple (chosenAll seed items)
   | .variant cases => pick seed (seed % cases.length) 0 cases
   | _ => .tuple []
@@ -200,12 +206,12 @@ termination_by structural type => type
 where
   chosenAll (seed : Nat) : List GroundTy → List (Val carrier)
     | [] => []
-    | type :: rest => chosen (seed + 1) type :: chosenAll (seed + 1) rest
+    | type :: rest => chosen ranks (seed + 1) type :: chosenAll (seed + 1) rest
   termination_by structural types => types
   pick (seed wanted here : Nat) : List GroundTy → Val carrier
     | [] => .tuple []
     | type :: rest =>
-      if here == wanted then .inject here (chosen (seed + 2) type)
+      if here == wanted then .inject here (chosen ranks (seed + 2) type)
       else pick seed wanted (here + 1) rest
   termination_by structural types => types
 
@@ -224,7 +230,7 @@ def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     let typed ← decode I.carrier operation.reply value
     pure (typed, s!"hashed {operationName key} {question} {brief input} {hex output}")
   | none =>
-    let typed ← decode I.carrier operation.reply (chosen (number + 3) operation.reply)
+    let typed ← decode I.carrier operation.reply (chosen I.ranks (number + 3) operation.reply)
     pure (typed,
       s!"asked {operationName key} {question} {hex (writeValue I.formats 0 _ typed)}")
 

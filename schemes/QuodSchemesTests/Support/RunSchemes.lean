@@ -24,10 +24,11 @@ public meta section
 
 /-- A prover's run and the verifier's runs on the proof that it gives, if it gives one: the lines
 of the first, and of the second. The arguments are the input of the run, the claim and the
-witness. The proof is also tried at another input of the run and at the other claims given. -/
+witness. The proof is also tried at another input of the run and at the other claims given. Of a
+long proof one byte in so many is turned as is given. -/
 def proveAndVerify {v : Vocabulary} (I : Interpretation v) (deployment : Deployed)
     (prover verifier : Program) (name : String) (naturals : List Nat) (tag : List UInt8)
-    (claim witness : Val I.carrier) (others : List (Val I.carrier)) :
+    (claim witness : Val I.carrier) (others : List (Val I.carrier)) (each : Nat := 1) :
     Except String (List String × List String) := do
   let bytes := fun raw : List UInt8 => (Val.bytes ⟨raw.toArray⟩ : Val I.carrier)
   let (given, proved) ←
@@ -38,7 +39,7 @@ def proveAndVerify {v : Vocabulary} (I : Interpretation v) (deployment : Deploye
       (proof : List UInt8) => do
     return (← runLines I deployment verifier s!"{name}.verify{what}" naturals
       [bytes tag, claim, bytes proof]).2
-  let turned ← (List.range proof.length).mapM fun place =>
+  let turned ← ((List.range proof.length).filter (· % each == 0)).mapM fun place =>
     verify s!".turned-{place}" tag claim (proof.modify place (· ^^^ 1))
   let stated ← others.zipIdx.mapM fun (other, place) =>
     verify s!".claim-{place}" tag other proof

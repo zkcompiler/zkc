@@ -7,7 +7,9 @@ use erat_code::{
     OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Size, Statement,
     StaticArgs, Ty, TypeClass, Vocabulary,
 };
-use erat_run::{End, LIBRARY, Limit, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named};
+use erat_run::{
+    Declared, End, LIBRARY, Limit, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named,
+};
 use num_bigint::BigUint;
 
 fn literal(value: u32) -> Size {
@@ -39,7 +41,7 @@ fn library(name: &str, unit: &'static Unit, arguments: usize) -> Use {
 
 /// A unit of one operation.
 fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
-    let declared = Vocabulary {
+    let vocabulary = Vocabulary {
         types: vec![],
         functions: vec![],
         operations: vec![OperationDecl {
@@ -58,7 +60,10 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
             key: key("notes"),
             unit: &HASHES,
             arguments: vec![],
-            declared,
+            declared: Declared {
+                vocabulary,
+                primitives: vec![],
+            },
         },
         hash: sha256(),
     }
@@ -181,7 +186,13 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
             arguments: vec![],
         };
         let one = hashing(vec![TypeClass::Any], vec![parameter], reply.clone());
-        let code = performing(note(), &at, Some(value), reply.clone(), &one.unit.declared);
+        let code = performing(
+            note(),
+            &at,
+            Some(value),
+            reply.clone(),
+            &one.unit.declared.vocabulary,
+        );
         let deployment = Deployment::new(vec![one]).expect("one unit");
         let program = deployment.program(&code).expect("a program of the unit");
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
@@ -207,7 +218,13 @@ fn a_reply_above_the_limit_is_refused() {
         (repeated(10, rows(9, 0)), 100),
     ] {
         let one = hashing(vec![], vec![], reply.clone());
-        let code = performing(note(), &Ty::Bool, None, reply, &one.unit.declared);
+        let code = performing(
+            note(),
+            &Ty::Bool,
+            None,
+            reply,
+            &one.unit.declared.vocabulary,
+        );
         let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
         let program = deployment
             .program(&code)
