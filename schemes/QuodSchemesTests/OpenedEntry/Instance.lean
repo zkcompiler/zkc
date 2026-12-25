@@ -4,6 +4,9 @@ import DemonstrandumTests.Support.RestsOn
 import QuodSchemesTests.OpenedEntry.Catalogue
 import QuodSchemesTests.OpenedEntry.Programs
 import Quod.Codec.Instance
+meta import QuodSchemesTests.OpenedEntry.Catalogue
+meta import QuodSchemesTests.OpenedEntry.Programs
+meta import Quod.Codec.Instance
 
 /-!
 # The opened entry as an instance
@@ -99,5 +102,10 @@ example : (catalogue.assembly twice 3).isNone = true := by decide +kernel
 
 /-- The opened entry deployed: it has no naturals. -/
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
+
+-- Its digest, by compiled code. Nothing is published of the instance.
+/-- info: 0x0effb6af462a90b7517f7e13d9b5c5f223a90f3091224bf34b9111d4f0f5a46d -/
+#guard_msgs in
+#eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
 end QuodSchemesTests.OpenedEntry.Instance

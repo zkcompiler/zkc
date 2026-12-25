@@ -39,8 +39,8 @@ abbrev element : GroundTy := .primitive key% "field"
 /-- The type of a claim: four field elements. -/
 abbrev claim : GroundTy := .tuple [element, element, element, element]
 
-/-- **The relation**: the witness `x` of a claim `(g, h, u, v)` is the ratio of `u` to `g` and that of
-`v` to `h`. -/
+/-- **The relation**: the witness `x` of a claim `(g, h, u, v)` is the ratio of `u` to `g` and that
+of `v` to `h`. -/
 @[expose] def Ratio (F : Type) [Mul F] : F × F × F × F × Unit → F → Prop :=
   fun (g, h, u, v, _) x => u = x * g ∧ v = x * h
 
@@ -65,8 +65,8 @@ theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) 
   rw [whole]
   exact ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast fewer)
 
-/-- **Soundness of the instance**: a guess of the coin at each line hashed and at the verifier's own,
-one in the number of field elements times the bias of a slot. -/
+/-- **Soundness of the instance**: a guess of the coin at each line hashed and at the verifier's
+own, one in the number of field elements times the bias of a slot. -/
 theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
     (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
     (deployed width modulus bytes).Sound QuodLibrary.catalogue (carrier (ZMod modulus)) claim

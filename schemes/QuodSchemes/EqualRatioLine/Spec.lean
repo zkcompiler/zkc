@@ -78,8 +78,8 @@ def deployment (width : Nat) : Deployment := lineDeployment purpose 0 width 1
 def scheme (width size : Nat) : CheckedScheme :=
   ⟨[stage], linkedRelation, deployment width, [], [goal width size, complete]⟩
 
-/-- The use of the transport at a width: one slot of that many bytes, and the hash of the line by the
-name of the function that computes it. -/
+/-- The use of the transport at a width: one slot of that many bytes, and the hash of the line by
+the name of the function that computes it. -/
 def lineUse (width : Nat) : UnitUse :=
   ⟨key% "line", record.name, [width], [.named key% "sha2-256.mgf1"]⟩
 

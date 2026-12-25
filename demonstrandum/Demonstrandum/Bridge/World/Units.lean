@@ -159,7 +159,8 @@ theorem Library.apply_of_valid (library : Library v)
     | some entry =>
       rw [found', Option.map_some] at listed
       have keyed : decide (entry.1.key = key) = true :=
-        List.find?_some (p := fun declaration : FunctionDecl => decide (declaration.key = key)) listed.symm
+        List.find?_some (p := fun declaration : FunctionDecl => decide (declaration.key = key))
+          listed.symm
       exact absurd (List.mem_map.mpr ⟨entry.1, List.mem_of_find?_eq_some listed.symm,
         of_decide_eq_true keyed⟩) noncore
   unfold Interpretation.apply Interpretation.typed?

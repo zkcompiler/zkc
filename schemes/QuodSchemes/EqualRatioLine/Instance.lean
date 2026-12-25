@@ -174,7 +174,8 @@ private def modelBy (decided : Decided width) (formats : Formats (carrier (ZMod 
     (ranks : Ranks (carrier (ZMod modulus)))
     (draws : (key : Key) → (vocabulary width).coinType key = true →
       SampleableType (carrier (ZMod modulus) key)) : Model (vocabulary width) :=
-  Assembly.model ⟨{ library width decided.checked (ZMod modulus) (presented modulus bytes takes) with
+  Assembly.model ⟨{
+      library width decided.checked (ZMod modulus) (presented modulus bytes takes) with
       formats := formats
       ranks := ranks },
     ⟨draws⟩, [QuodLibrary.Transport.oracle _ (found width) lineService queries]⟩
@@ -187,7 +188,8 @@ theorem model_eq :
       model width decided.checked (ZMod modulus) (presented modulus bytes takes) := by
   let := uniform modulus
   have draws : (PlacedUnit.sampling (together takes decided)).primitive =
-      (sampling width decided.checked (ZMod modulus) (presented modulus bytes takes)).primitive := by
+      (sampling width decided.checked (ZMod modulus)
+        (presented modulus bytes takes)).primitive := by
     funext key coin
     by_cases here : key = key% "field"
     · subst here

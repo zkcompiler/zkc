@@ -91,8 +91,8 @@ example {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
 
 example {other : Nat} (apart : other ≠ small) (prover : Resolved) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
-    ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim witness
-      relation bound := fun holds => by
+    ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim
+      witness relation bound := fun holds => by
   obtain ⟨-, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow)
   exact apart (same_field takes same)
 
@@ -113,6 +113,16 @@ example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod sma
 example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
     [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
   (runsAt takes narrow).pinned
+
+-- So what bears a digest of these is what the unit declares, or what was hashed for the two
+-- collides.
+example (other : UnitData)
+    (same : other.digest = QuodLibrary.Arithmetic.declarations.digest) :
+    (other.owned = QuodLibrary.Arithmetic.declarations.owned ∧
+      other.fragment = QuodLibrary.Arithmetic.declarations.fragment) ∨
+      Sha256.Collide (partInput 5 other.writeDeclarations)
+        (partInput 5 QuodLibrary.Arithmetic.declarations.writeDeclarations) :=
+  UnitData.eq_or_collide same
 
 end
 

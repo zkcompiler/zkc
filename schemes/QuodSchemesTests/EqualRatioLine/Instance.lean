@@ -1,6 +1,7 @@
 module
 
 public import QuodSchemes.EqualRatioLine.Instance
+meta import QuodSchemes.EqualRatioLine.Instance
 import QuodSchemesTests.EqualRatioLine.Runs
 
 /-!
@@ -11,6 +12,10 @@ bytes, with the pin of each of its two uses. It closes where the arithmetic unit
 numbers of its use, and a number that is no prime is among those.
 
 Two uses of the field at two moduli close, and mean nothing: each supplies the type under one key.
+
+Compiled code prints the digests of the instances at this field and at the field of `2 ^ 255 - 19`,
+at a slot of 64 bytes. This module imports nothing that names one, so where a program, a declaration
+or a meaning changes, its build says the new digests.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Instance
@@ -79,5 +84,22 @@ def twice : DeploymentChoices := { choices 8 small 4 with
 
 example : closable twice = true := by decide +kernel
 example : (QuodLibrary.catalogue.assembly twice 1).isNone = true := by decide +kernel
+
+/-! ## The digests -/
+
+/--
+info: declared 0x3eb8d6d61c8e76d32ee1cf0a53acd417a1726f72b2e5aa5941c8e124c21741f5
+declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
+8 2147483647 4 0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+declared 0x2a6ff4c259f7c71896edd6fb6a202b77241a92485a81c2e404ad95c9526aab0d
+declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
+64 57896044618658097711785492504343953926634992332820282019728792003956564819949 32 0x44bbb29fd386d1bf1f5334c987664ee3e4b8c0bef9c6fbeed0ea179b0d420ab0
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let shown (digest : DigestNumber) := "0x" ++ Bytes.hex ⟨digest.write.toArray⟩
+  for (width, modulus, bytes) in [(8, 2 ^ 31 - 1, 4), (64, 2 ^ 255 - 19, 32)] do
+    for pin in (closed width modulus bytes).pins do IO.println s!"declared {shown pin.declarations}"
+    IO.println s!"{width} {modulus} {bytes} {shown (deployed width modulus bytes).digest}"
 
 end QuodSchemesTests.EqualRatioLine.Instance

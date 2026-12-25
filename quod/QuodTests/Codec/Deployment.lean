@@ -172,8 +172,8 @@ example : closes [] [{ taking [5] with implementations := [] }] = false := by de
 example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel
 example : deployment.closed records = false := by decide +kernel
 
--- A record declares what bears its own name. The digest of declarations holds none, so a record that
--- declares what bears the name of another unit is refused.
+-- A record declares what bears its own name. The digest of declarations holds none, so a record
+-- that declares what bears the name of another unit is refused.
 example : ((beside [] [named key% "e" key% "mine"]).close (empty key% "mine" key% "mine" :: records)
     3).isSome = true := by decide +kernel
 example : ((beside [] [named key% "e" key% "mine"]).close

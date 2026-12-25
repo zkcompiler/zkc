@@ -138,9 +138,10 @@ def together? (placed : List PlacedUnit) : Option (PLift (Together placed)) :=
   | some ⟨aligned⟩ =>
     if distinct : ((supplied placed).map (·.key)).Nodup then
       if checked : passed (vocabulary placed).check = true then
-        if whole : (FunctionMeanings.ofUnits ((specs (SuppliedType.carriers (supplied placed)) placed
-            (SuppliedType.carriers_key _ distinct)).map UnitSpec.meanings)
-              (vocabulary placed).functions).isSome = true then
+        if whole : (FunctionMeanings.ofUnits
+            ((specs (SuppliedType.carriers (supplied placed)) placed
+              (SuppliedType.carriers_key _ distinct)).map UnitSpec.meanings)
+            (vocabulary placed).functions).isSome = true then
           some ⟨distinct, by revert checked; cases (vocabulary placed).check <;> simp [passed],
             aligned, whole⟩
         else none
