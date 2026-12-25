@@ -10,11 +10,13 @@ proof is carried, and the uses of units. A use has a key of its own, so one unit
 Of what a unit leaves open a use names the implementation. A line holds the use of its transport,
 so there is no line without a transport and no transport without a line.
 
-The closed deployment (`ClosedDeployment`) is the choices with what follows from them written out:
-the capacity of a block of coins, and for each use the pin of its unit (`Pin`), which fixes the
-content of the unit's version: the digest of what the unit declares there and the hash of the
-unit's meaning. Any value of the type can be written. Whether one is what closing its choices gives
-is a check (`Quod.Codec.Deployment`), since a pin is taken over canonical bytes.
+The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
+the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
+unit declares there and the digest of the unit's meaning. The pins follow from the choices and the
+capacity. The capacity does not follow from the choices: it is that of the largest block of coins
+that the verifier draws, and closing takes it as given. Any value of the type can be written.
+Whether one is what closing its choices gives is a check (`Quod.Codec.Deployment`), since a pin is
+taken over canonical bytes.
 
 A digest in a record is a natural below `2 ^ 256` (`DigestNumber`): the number of its 32 bytes, the
 first byte highest.
@@ -65,7 +67,7 @@ structure DeploymentChoices where
 structure Pin where
   /-- The digest of what the unit declares at the use. -/
   declarations : DigestNumber
-  /-- The hash of the unit's meaning. -/
+  /-- The digest of the unit's meaning, as the record of the unit has it. -/
   meaning : Nat
   deriving DecidableEq
 

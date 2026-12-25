@@ -7,9 +7,9 @@ public import Quod.Datum.Selection
 
 One version of a unit has one record (`UnitRecord`): what a text names, what a deployment uses and
 what a meaning is given to. It is data and holds no meaning. The meaning of a unit is a function of
-Lean, and the record holds a hash of it (`UnitRecord.meaning`), a literal that an audit compares
-with the function in the environment. So a deployment that holds the literal says which meaning it
-was made for.
+Lean, and the record holds the digest of its term (`UnitRecord.meaning`), a literal. No theorem ties
+the literal to the function: an audit compares the two in the environment. So a deployment that
+holds the literal says which meaning it was made for.
 
 What a version of a unit declares is a function of its use: the key of the use, the arguments that
 the deployment gives and the capacity of the deployment's blocks of coins. The arguments have
@@ -51,7 +51,7 @@ structure UnitRecord where
   /-- What the unit declares at the key of a use, its arguments and the capacity of a block of
   coins; none where the unit does not take them. -/
   declares : (use : Key) → (arguments : List Nat) → (capacity : Nat) → Option UnitData
-  /-- The hash of the meaning of the unit in Lean. -/
+  /-- The digest of the meaning of the unit in Lean, as a number. -/
   meaning : Nat
 
 /-- The class under which a deployment counts the queries of a class of a unit: the key of the

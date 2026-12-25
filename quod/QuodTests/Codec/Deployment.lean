@@ -10,8 +10,9 @@ instance of it. Bytes that end early, that hold an unknown carrier, or that go o
 whole deployment. Changing a pin, a purpose, a natural or the number of the language changes the
 digest of the record.
 
-Closing is tried at records of two units, one of which takes one argument and leaves a function
-open. The laws hold at every list of records; the two schemes over a line try them at the units of
+Closing is tried at records of three units that take one argument and leave a function open. The
+third would declare the same at any arguments, so only the names of its arguments say how many a use
+gives. The laws hold at every list of records; the two schemes over a line try them at the units of
 the library.
 -/
 
@@ -63,7 +64,14 @@ example : { record with verifier := 2 }.digest ≠ record.digest := by decide +k
 example : { record with deployment := ⟨choices, 3, [⟨258, 301⟩]⟩ }.digest ≠ record.digest := by
   decide +kernel
 
-/-! ## Closing at two records -/
+/-- The deployment at another purpose, with the same transport and the same pin. -/
+def elsewhere : ClosedDeployment :=
+  ⟨{ choices with carrier := .line [3] ⟨key% "a", ⟨key% "b", 1⟩, [5], [.named key% "c"]⟩ }, 3,
+    [⟨258, 300⟩]⟩
+
+example : { record with deployment := elsewhere }.digest ≠ record.digest := by decide +kernel
+
+/-! ## Closing at three records -/
 
 /-- A record that declares one function at one argument, over nothing. -/
 def unit (name : Key) (part : UnitPart) : UnitRecord where
@@ -79,7 +87,12 @@ def unit (name : Key) (part : UnitPart) : UnitRecord where
     | _ => none
   meaning := 7
 
-def records : List UnitRecord := [unit key% "b" .transport, unit key% "d" .commitment]
+/-- A record that names one argument and declares nothing, whatever the arguments are. -/
+def loose : UnitRecord := { unit key% "g" .protocol with
+  declares := fun _ _ _ => some ⟨⟨key% "g", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+
+def records : List UnitRecord :=
+  [unit key% "b" .transport, unit key% "d" .commitment, loose]
 
 /-- The use of the second unit under a key. -/
 def second (key : Key) : UnitUse := ⟨key, ⟨key% "d", 1⟩, [5], [.named key% "c"]⟩
@@ -95,6 +108,15 @@ example : closes [second key% "e", second key% "e"] = false := by decide +kernel
 example : closes [second key% "a"] = false := by decide +kernel
 -- The unit refuses its argument, and no other place gives a pin for it.
 example : closes [{ second key% "e" with arguments := [0] }] = false := by decide +kernel
+
+/-- The use of the third unit with arguments. -/
+def third (arguments : List Nat) : UnitUse :=
+  ⟨key% "h", ⟨key% "g", 1⟩, arguments, [.named key% "c"]⟩
+
+-- An argument is given for each that the record names: not one more, and not one less.
+example : closes [third [5]] = true := by decide +kernel
+example : closes [third [5, 5]] = false := by decide +kernel
+example : closes [third []] = false := by decide +kernel
 -- What closing writes has a pin for each use, and the deployment above has other pins.
 example : (choices.close records 3).map (·.pins.length) = some 1 := by decide +kernel
 example : deployment.closed records = false := by decide +kernel

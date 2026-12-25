@@ -64,7 +64,7 @@ example : (ClosedDeployment.read.run deployment.write).toOption = some (deployme
 def taken (deployment : ClosedDeployment) : Bool :=
   deployment.closed QuodLibrary.catalogue.records
 
--- Another digest of the declarations, another hash of the meaning, no pin and a pin too many.
+-- Another digest of the declarations, another of the meaning, no pin and a pin too many.
 example : taken { deployment with pins := [{ pin with declarations := 0 }] } = false := by
   decide +kernel
 example : taken { deployment with pins := [{ pin with meaning := pin.meaning + 1 }] } = false := by
@@ -104,13 +104,13 @@ theorem verifier_number : Programs.verifier.number =
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_met : (placed deployment 1 3).digest =
-    0xc0c65e55b75ef58f115d54a9a671466f5697344c9bc9756fc7da59d9a0a7660a := by
+    0x201a4959809974a40115d70c2f02d50e6a268f22beefd8ccb9da7505c31337e1 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges of a whole byte. -/
 theorem digest_wide : (placed deployment 2 255).digest =
-    0xfe46f4af4513b87696655788d30cf6fba039b6be3103782fa4dc4888cbaeea7e := by
+    0x80f619a3101e3639694fb7fcc3b66adc986ae143053d694529c316947b77034b := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 

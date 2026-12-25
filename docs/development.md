@@ -126,11 +126,16 @@ codec, the laws, the theory or the bridges.
 
 The `Unit` of a folder is the unit's record with its meaning, and `Catalogue` (a module) lists the
 units that have one. A deployment is data over such a list: the uses of units, and for each use the
-digest of what its unit declares and the hash of its unit's meaning. That hash is a literal in the
-record. The kernel does not compare it with the meaning; the command `#meanings_recorded` in
-`QuodLibraryTests.Axioms` does, and where a meaning changes it says the new hash. A change that
-gives the unit another meaning takes another version of the unit. A change that says the same in
-other words takes the new hash in the record, and moves the digests of the instances that use it.
+digest of what its unit declares and the digest of its unit's meaning. That second digest is a
+literal in the record, and no theorem ties it to the meaning: the command `#meanings_recorded` in
+`QuodLibraryTests.Axioms` compares the two, and where a meaning changes it says the new digest. It
+is SHA-256 of the term of the meaning with every declaration of the libraries of units and of the
+schemes that the meaning is stated over, each numeral, string and name in full. What a meaning names
+of `Quod`, of `Demonstrandum` and of the packages is in it by name alone, and a declaration of any
+other module is refused. The number of the language (`Quod.Datum.languageVersion`) stands for the
+semantics, and no command compares that number with them. A change that gives the unit another
+meaning takes another version of the unit. A change that says the same in other words takes the new
+digest in the record, and moves the digests of the instances that use it.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside

@@ -101,21 +101,25 @@ info: [QuodLibrary.Provider.providerProverLaw,
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodLibrary
 
-/-! What the holes of the units state, each as a hash of its statement and a hash of the
+/-! What the holes of the units state, each as a digest of its statement and a digest of the
 statement with every declaration of the libraries that it is stated over. -/
 
 /--
-info: QuodLibrary.Provider.providerProverLaw: 3857487079,
-  stated over 2210 declarations: 3755528882903869808
-QuodLibrary.Tree.treeKeep_law: 1820087353,
-  stated over 1575 declarations: 15810019164599417150
+info: QuodLibrary.Provider.providerProverLaw:
+  0xd5c3df350e94b0317a1c6f8be7c6b87acc471cc3f430bc3cc2967dd47b68bcb2,
+  stated over 2210 declarations:
+  0xe0a90b31883b9f1c5e24f3844b256212413b230f95658b73cbe9605d99720e4b
+QuodLibrary.Tree.treeKeep_law:
+  0x480b41f029e4b9d7acb0588e76d88ca5e0ea591d21b124217cedfca9c4accbe4,
+  stated over 1575 declarations:
+  0x3acd8459b99d63e15da5a39a1a2a530401f6caeb2cb0711303faf33c29294ad8
 -/
 #guard_msgs (whitespace := lax) in
 #hole_statements QuodLibrary.Provider.providerProverLaw QuodLibrary.Tree.treeKeep_law
 
-/-! The hash that the record of each unit has is the hash of the unit's meaning. Where a meaning
+/-! The digest that the record of each unit has is that of the unit's meaning. Where a meaning
 changes, the unit takes another version, or, where the change says the same in other words, the
-record takes the hash that the command says. -/
+record takes the digest that the command says. -/
 
 #meanings_recorded QuodLibrary.catalogue
 
