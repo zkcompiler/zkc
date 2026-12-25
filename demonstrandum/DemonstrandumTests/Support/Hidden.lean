@@ -7,8 +7,8 @@ A published definition under a body that this module keeps to itself, for the te
 digest of a statement covers (`DemonstrandumTests.Statement.Catalogue`). The statements say
 something else where the body of `low` is another, and a module that imports this one sees `low` and
 not that a statement rests on it. The body is that of a number, of a proposition, or of an instance.
-One statement reaches it through a name below that of a library that a digest covers by name, and one
-through what two theorems state, and through nothing else.
+One statement reaches it through a name below that of a library that a digest covers by name, and
+one through what two theorems state, and through nothing else.
 -/
 
 namespace DemonstrandumTests.Support.Hidden

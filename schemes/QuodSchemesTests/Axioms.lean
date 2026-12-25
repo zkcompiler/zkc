@@ -76,8 +76,8 @@ of steps, and are the scheme's own, rests on no hole. -/
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.OpenedEntry.Steps
 
-/-! The digest of a statement covers what the statement is stated over in each library of this package:
-the goal of a scheme is stated over all four. -/
+/-! The digest of a statement covers what the statement is stated over in each library of this
+package: the goal of a scheme is stated over all four. -/
 
 /-- info: [Demonstrandum, Quod, QuodLibrary, QuodSchemes] -/
 #guard_msgs in

@@ -407,8 +407,8 @@ other parts of the repository read most are printed by name after it.
 #guard_msgs in
 #rests_on_holes Demonstrandum Quod
 
-/-! It refuses a declaration that rests on another axiom, as some of the toolchain's `Init.Prelude` do
-on those that the compiler has, and roots under which no module declares anything. -/
+/-! It refuses a declaration that rests on another axiom, as some of the toolchain's `Init.Prelude`
+rest on the compiler's, and roots under which no module declares anything. -/
 
 /-- rests on the axiom -/
 #guard_msgs (substring := true) in

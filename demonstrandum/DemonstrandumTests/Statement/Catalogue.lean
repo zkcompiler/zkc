@@ -90,8 +90,8 @@ and a meaning is read from another
 #guard_msgs in
 #meanings_recorded undetermined
 
-/-! So is a catalogue of which the module of the command does not see every unit, a unit or the number
-in its record, and one with no unit. -/
+/-! So is a catalogue with no unit, and one of which the module of the command does not see every
+unit, how a unit is made, or the number in its record. -/
 
 /-- error: no list of units -/
 #guard_msgs in
