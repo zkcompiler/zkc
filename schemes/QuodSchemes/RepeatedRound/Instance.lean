@@ -57,7 +57,8 @@ def placed : PlacedUnit :=
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
     some ⟨vocabulary, assembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
-  exact Catalogue.assembly_of_valid (placed := [placed]) (together := assembly) rfl rfl assembly_valid
+  exact Catalogue.assembly_of_valid (placed := [placed]) (together := assembly) rfl rfl
+    assembly_valid
 
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by
