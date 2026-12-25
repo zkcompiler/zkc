@@ -2,15 +2,15 @@
 
 use crate::file;
 use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
-use erat_run::{End, Function, LIBRARY, Operation, Run, Unit, Use, Value, unit_named};
+use erat_run::{End, Function, LIBRARY, Limit, Operation, Run, Unit, Use, Value, unit_named};
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 
 /// The files of runs.
 pub const FILES: [&str; 3] = ["runs.txt", "hashes.txt", "schemes.txt"];
 
-/// What a run may make: nothing in a case is near it.
-pub const LIMIT: usize = 1 << 20;
+/// The limit of a run of a case: Lean's meaning has none, and nothing in a case is above it.
+pub const LIMIT: Limit = Limit(1 << 20);
 
 /// Bytes as hexadecimal digits, and a dash for none.
 pub fn hex(bytes: &[u8]) -> String {
@@ -213,7 +213,7 @@ pub static TESTS: Unit = Unit {
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
             b"count.next" => |call| match call.arguments.as_slice() {
-                [Value::Nat(count)] => Ok(Value::Nat(count + 1_u8)),
+                [Value::Nat(count)] => Value::natural(&**count + 1_u8, call.limit),
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
             _ => return None,
@@ -284,10 +284,7 @@ fn operation_name(key: &OperationKey) -> String {
 
 /// What an operation asks: its static values and its arguments.
 fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
-    let mut out = vec![];
-    operation.write_statics(&mut out)?;
-    operation.write_arguments(&mut out)?;
-    Ok(out)
+    Ok([operation.static_bytes()?, operation.argument_bytes()?].concat())
 }
 
 /// The operations that a run asked, compared with those of its case one by one.

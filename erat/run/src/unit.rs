@@ -6,8 +6,8 @@
 
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
-use crate::natural::{at_place, sum};
-use crate::value::{Text, Value};
+use crate::natural::{Limit, Natural, at_place};
+use crate::value::Value;
 use alloc::{boxed::Box, vec, vec::Vec};
 use erat_code::{
     Atom, Bytes, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
@@ -19,13 +19,13 @@ use num_bigint::BigUint;
 #[derive(Debug)]
 pub struct Call<'a> {
     /// The naturals.
-    pub naturals: &'a [BigUint],
+    pub naturals: &'a [Natural],
     /// The families of types.
     pub families: &'a [Family],
     /// The arguments.
     pub arguments: Vec<Value>,
-    /// The most bytes of a natural or a string that the function may make.
-    pub limit: usize,
+    /// The limit of the run, which the result is made with.
+    pub limit: Limit,
 }
 
 /// What computes a function.
@@ -289,9 +289,9 @@ fn seed_slot(call: Call<'_>) -> Run<Value> {
     let Some(slot) = at_place(seed, position) else {
         return Ok(Value::none());
     };
-    let next = Value::Nat(sum(position, &1_u8.into()));
-    let bytes = Value::Bytes(Text::new(bytes_of(slot)?));
-    Ok(Value::some(Value::tuple(vec![bytes, next])))
+    let next = position.next(call.limit)?;
+    let bytes = Value::bytes(bytes_of(slot)?, call.limit)?;
+    Ok(Value::some(Value::tuple(vec![bytes, Value::Nat(next)])))
 }
 
 /// Whether bytes are strings end to end, each its length and then its bytes.
@@ -317,7 +317,7 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
         return Err(End::Fault("bytes that are no sequence"));
     };
     let byte = |item: &Value| match item {
-        Value::Nat(value) => u8::try_from(value).ok(),
+        Value::Nat(value) => u8::try_from(&**value).ok(),
         _ => None,
     };
     let bytes = items.iter().map(byte).collect::<Option<_>>();

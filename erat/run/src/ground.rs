@@ -1,37 +1,40 @@
 //! Types at the naturals and the families of a run.
 
 use crate::end::{End, Run};
-use crate::natural::{at_place, count, size, sizes};
-use crate::value::Label;
+use crate::format::Written;
+use crate::natural::{Limit, Natural, Numbers, at_place};
+use crate::value::{Label, all_same};
 use alloc::{rc::Rc, vec, vec::Vec};
-use erat_code::{Canonical, Key, Size, Ty};
+use erat_code::{Key, Size, Ty};
 use num_bigint::BigUint;
 
 /// What a written type is read in.
 #[derive(Debug, Clone)]
 pub struct Scope {
     /// The naturals of the instance.
-    pub naturals: Rc<Vec<BigUint>>,
+    pub naturals: Rc<Vec<Natural>>,
     /// Its families of types.
     pub families: Rc<Vec<Family>>,
     /// The public naturals, the innermost first.
-    pub indices: Vec<BigUint>,
+    pub indices: Vec<Natural>,
+    /// The limit of the run.
+    pub limit: Limit,
 }
 
 impl Scope {
-    fn size(&self, value: &Size) -> Run<BigUint> {
-        size(value, &self.naturals, &self.indices)
-    }
-
-    fn sizes(&self, all: &[Size]) -> Run<Vec<BigUint>> {
-        sizes(all, &self.naturals, &self.indices)
+    fn numbers(&self) -> Numbers<'_> {
+        Numbers {
+            naturals: &self.naturals,
+            indices: &self.indices,
+            limit: self.limit,
+        }
     }
 
     /// The type of the family at a position at arguments.
     fn parameter(&self, position: &BigUint, arguments: &[Size]) -> Run<Ground> {
         let family = at_place(&self.families, position);
         let family = family.ok_or(End::Fault("a family out of scope"))?;
-        family.at(&self.sizes(arguments)?)
+        family.at(&self.numbers().sizes(arguments)?)
     }
 }
 
@@ -40,7 +43,7 @@ impl Label {
     pub(crate) fn of(kind: &Key, naturals: &[Size], types: &[Ty], scope: &Scope) -> Run<Self> {
         Ok(Self {
             kind: kind.clone(),
-            naturals: scope.sizes(naturals)?,
+            naturals: scope.numbers().sizes(naturals)?,
             types: Ground::all(types, scope)?,
         })
     }
@@ -58,7 +61,7 @@ pub enum Family {
 impl Family {
     /// The type at arguments, which are the innermost indices of the written type, the last
     /// argument the nearest.
-    pub fn at(&self, arguments: &[BigUint]) -> Run<Ground> {
+    pub fn at(&self, arguments: &[Natural]) -> Run<Ground> {
         match self {
             Self::Constant(ground) => Ok(ground.clone()),
             Self::Written(body, scope) => {
@@ -76,7 +79,8 @@ impl Family {
 }
 
 /// A type at the naturals of a run. The type of an item of a sequence may differ by the position,
-/// so it is read where the position is known.
+/// so it is read where the position is known. Then a size in it may be above the limit of the run,
+/// which is why nothing here is known of all items without a [`Run`].
 #[derive(Debug, Clone)]
 pub enum Ground {
     /// The Booleans.
@@ -84,42 +88,19 @@ pub enum Ground {
     /// The naturals.
     Nat,
     /// The naturals below a bound.
-    Bounded(BigUint),
+    Bounded(Natural),
     /// Strings of bytes.
     Bytes,
     /// A type that a vocabulary declares.
     Primitive(Key),
     /// Sequences of a length, with the written type of an item and what it is read in.
-    Sequence(usize, Rc<Ty>, Rc<Scope>),
+    Sequence(Natural, Rc<Ty>, Rc<Scope>),
     /// Tuples.
     Tuple(Vec<Self>),
     /// Variants.
     Variant(Vec<Self>),
     /// Handles of a kind at static values.
     Handle(Rc<Label>),
-}
-
-/// Two types are one where their parts are, and two types of sequences where their items are one
-/// at each position, however they are written.
-impl PartialEq for Ground {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::Bool, Self::Bool) | (Self::Nat, Self::Nat) | (Self::Bytes, Self::Bytes) => true,
-            (Self::Bounded(left), Self::Bounded(right)) => left == right,
-            (Self::Primitive(left), Self::Primitive(right)) => left == right,
-            (Self::Tuple(left), Self::Tuple(right))
-            | (Self::Variant(left), Self::Variant(right)) => left == right,
-            (Self::Handle(left), Self::Handle(right)) => left == right,
-            (Self::Sequence(left, ..), Self::Sequence(right, ..)) => {
-                left == right
-                    && (0..*left).all(|place| {
-                        matches!((self.item(place), other.item(place)),
-                            (Ok(left), Ok(right)) if left == right)
-                    })
-            }
-            _ => false,
-        }
-    }
 }
 
 impl Ground {
@@ -130,9 +111,9 @@ impl Ground {
             Ty::Nat => Ok(Self::Nat),
             Ty::Bytes => Ok(Self::Bytes),
             Ty::Primitive { key } => Ok(Self::Primitive(key.clone())),
-            Ty::Bounded { bound } => scope.size(bound).map(Self::Bounded),
+            Ty::Bounded { bound } => scope.numbers().size(bound).map(Self::Bounded),
             Ty::Sequence { item, length } => {
-                let length = scope.size(length).and_then(|length| count(&length));
+                let length = scope.numbers().size(length);
                 let (item, scope) = (Rc::new((**item).clone()), Rc::new(scope.clone()));
                 length.map(|length| Self::Sequence(length, item, scope))
             }
@@ -158,25 +139,55 @@ impl Ground {
         types.iter().map(|ty| Self::of(ty, scope)).collect()
     }
 
+    /// The types of the items of a sequence, one after the other. A sequence of more items than
+    /// the limit of the run is refused, since no value of the run is of its type.
+    pub fn items(&self) -> Run<impl Iterator<Item = Run<Self>>> {
+        let Self::Sequence(length, item, scope) = self else {
+            return Err(End::Fault("the items of no sequence"));
+        };
+        let length = scope.limit.count(length)?;
+        Ok((0..length).map(move |place| Self::item(item, scope, place, length)))
+    }
+
     /// The type of the item of a sequence at a position. The nearest index is the number of the
     /// items before it, and the next one that of the items after it.
-    pub fn item(&self, place: usize) -> Run<Self> {
-        let Self::Sequence(length, item, scope) = self else {
-            return Err(End::Fault("an item of no sequence"));
-        };
-        let after = length
-            .checked_sub(place)
-            .and_then(|left| left.checked_sub(1))
-            .ok_or(End::Fault("an item past the end"))?;
-        let mut indices = vec![place.into(), after.into()];
+    fn item(item: &Ty, scope: &Scope, place: usize, length: usize) -> Run<Self> {
+        let after = length.saturating_sub(place).saturating_sub(1);
+        let index = |count: usize| Natural::new(count, scope.limit);
+        let mut indices = vec![index(place)?, index(after)?];
         indices.extend_from_slice(&scope.indices);
         Self::of(
             item,
             &Scope {
                 indices,
-                ..(**scope).clone()
+                ..scope.clone()
             },
         )
+    }
+
+    /// Whether two types are one: where their parts are, and two types of sequences where their
+    /// items are one at each position, however they are written. It is not known, and the run is
+    /// refused, where the type of an item cannot be computed within the limit.
+    pub(crate) fn same(&self, other: &Self) -> Run<bool> {
+        match (self, other) {
+            (Self::Bool, Self::Bool) | (Self::Nat, Self::Nat) | (Self::Bytes, Self::Bytes) => {
+                Ok(true)
+            }
+            (Self::Bounded(left), Self::Bounded(right)) => Ok(left == right),
+            (Self::Primitive(left), Self::Primitive(right)) => Ok(left == right),
+            (Self::Tuple(left), Self::Tuple(right))
+            | (Self::Variant(left), Self::Variant(right)) => all_same(left, right, Self::same),
+            (Self::Handle(left), Self::Handle(right)) => left.same(right),
+            (Self::Sequence(left, ..), Self::Sequence(right, ..)) if left == right => {
+                for (left, right) in self.items()?.zip(other.items()?) {
+                    if !left?.same(&right?)? {
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
     }
 
     /// How many levels the type has, itself among them. Of a sequence it is counted in the written
@@ -194,55 +205,54 @@ impl Ground {
     /// Add the canonical bytes of the type to what is in `out`: the tag that a written type has,
     /// and its parts. The items of a sequence are written position by position, since two types
     /// that agree at each position are one.
-    pub fn write(&self, out: &mut Vec<u8>) -> Run<()> {
-        let all = |types: &[Self], out: &mut Vec<u8>| {
-            BigUint::from(types.len()).write(out);
-            types.iter().try_for_each(|ty| ty.write(out))
-        };
+    pub(crate) fn write(&self, out: &mut Written) -> Run<()> {
         match self {
-            Self::Bool => out.push(0),
-            Self::Nat => out.push(1),
+            Self::Bool => out.byte(0),
+            Self::Nat => out.byte(1),
             Self::Bounded(bound) => {
-                out.push(2);
-                bound.write(out);
+                out.byte(2)?;
+                out.natural(bound)
             }
-            Self::Bytes => out.push(3),
+            Self::Bytes => out.byte(3),
             Self::Primitive(key) => {
-                out.push(4);
-                key.write(out);
+                out.byte(4)?;
+                out.string(&key.0.0)
             }
             Self::Sequence(length, ..) => {
-                out.push(5);
-                BigUint::from(*length).write(out);
-                for place in 0..*length {
-                    self.item(place)?.write(out)?;
-                }
+                out.byte(5)?;
+                out.natural(length)?;
+                self.items()?.try_for_each(|item| item?.write(out))
             }
             Self::Tuple(items) => {
-                out.push(6);
-                all(items, out)?;
+                out.byte(6)?;
+                Self::write_all(items, out)
             }
             Self::Variant(cases) => {
-                out.push(7);
-                all(cases, out)?;
+                out.byte(7)?;
+                Self::write_all(cases, out)
             }
             Self::Handle(label) => {
-                out.push(9);
-                label.kind.write(out);
-                label.naturals.write(out);
-                all(&label.types, out)?;
+                out.byte(9)?;
+                out.string(&label.kind.0.0)?;
+                out.naturals(&label.naturals)?;
+                Self::write_all(&label.types, out)
             }
         }
-        Ok(())
+    }
+
+    /// Add the number of some types and then their canonical bytes.
+    pub(crate) fn write_all(types: &[Self], out: &mut Written) -> Run<()> {
+        out.count(types.len())?;
+        types.iter().try_for_each(|ty| ty.write(out))
     }
 
     /// Whether a value of the type may hold a handle, which has no bytes.
     pub fn holds_handle(&self) -> Run<bool> {
         match self {
             Self::Handle(_) => Ok(true),
-            Self::Sequence(length, ..) => {
-                for place in 0..*length {
-                    if self.item(place)?.holds_handle()? {
+            Self::Sequence(..) => {
+                for item in self.items()? {
+                    if item?.holds_handle()? {
                         return Ok(true);
                     }
                 }

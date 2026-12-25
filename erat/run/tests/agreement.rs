@@ -1,8 +1,8 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
-use erat_cases::runs::{Answer, Compared, FILES, LIMIT, UseLine, deployments};
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments};
 use erat_code::{Canonical, Resolved, decode};
-use erat_run::{Operation, Program, Run, Units, Value, World, read_value};
+use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World, read_value};
 use num_bigint::BigUint;
 
 /// The answers that a case holds, each given where the case has the same question.
@@ -21,15 +21,15 @@ impl World for Told<'_> {
                 format
             }
         };
-        let reply = read_value(&operation.reply()?, &format)?;
+        let reply = read_value(&operation.reply()?, &format, operation.limit)?;
         let (value, left) = reply.expect("a reply of its type");
         assert!(left.is_empty(), "{}: bytes after a reply", self.0.run.name);
         Ok(value)
     }
 }
 
-/// Run each program of a file of cases on each of its runs.
-fn agrees(file: &str) {
+/// Do something with each program of a file of cases and each of its runs.
+fn each_run(file: &str, mut each: impl FnMut(&Program<'_>, &RunCase)) {
     for deployment in deployments(file) {
         let used = |one: &UseLine| one.supplied(&deployment.capacity);
         let uses = deployment.uses.iter().map(used).collect();
@@ -39,13 +39,18 @@ fn agrees(file: &str) {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");
             let ours = Program::new(&code, &units)
                 .unwrap_or_else(|why| panic!("{}: refused: {why}", program.name));
-            for run in &program.runs {
-                let mut world = Told(Compared::new(run));
-                let result = ours.run(&mut world, &run.naturals, &run.argument_slices(), LIMIT);
-                world.0.finish(&result);
-            }
+            program.runs.iter().for_each(|run| each(&ours, run));
         }
     }
+}
+
+/// Run each program of a file of cases on each of its runs.
+fn agrees(file: &str) {
+    each_run(file, |program, run| {
+        let mut world = Told(Compared::new(run));
+        let result = program.run(&mut world, &run.naturals, &run.argument_slices(), LIMIT);
+        world.0.finish(&result);
+    });
 }
 
 #[test]
@@ -61,6 +66,36 @@ fn programs_that_ask_a_hash_run_as_in_lean() {
 #[test]
 fn the_programs_of_schemes_run_as_in_lean() {
     agrees("schemes.txt");
+}
+
+/// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken
+/// for no other answer. Where a run ends within a limit, it does so within each higher one.
+#[test]
+fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
+    let limits = [0, 1, 2, 3]
+        .into_iter()
+        .chain((2..=20).map(|power| 1 << power));
+    let limits: Vec<usize> = limits.collect();
+    let mut refused = 0;
+    for file in ["runs.txt", "hashes.txt"] {
+        each_run(file, |program, run| {
+            let mut ended = false;
+            for limit in &limits {
+                let (mut world, limit) = (Told(Compared::new(run)), Limit(*limit));
+                let arguments = run.argument_slices();
+                let result = program.run(&mut world, &run.naturals, &arguments, limit);
+                if result == Err(End::Refused(Refused::Limit)) {
+                    assert!(!ended, "{}: refused at {limit:?}", run.name);
+                    refused += 1;
+                } else {
+                    world.0.finish(&result);
+                    ended = true;
+                }
+            }
+            assert!(ended, "{}: refused at every limit", run.name);
+        });
+    }
+    assert!(refused > 0, "no run is refused");
 }
 
 /// A unit of the library declares at a use what Lean's record of the unit does.

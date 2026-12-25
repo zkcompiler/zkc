@@ -36,7 +36,15 @@ def stepped : OperationDecl :=
   ⟨.declared key% "hash.stepped", ⟨1, []⟩, [.bytes],
     .sequence (digest (.index 0)) (.parameter 0)⟩
 
-def words : Vocabulary := ⟨[], [], [sized, typed, stepped], []⟩
+/-- A hash that is declared at any type, a type of handles among them, and is asked at data. -/
+def unbounded : OperationDecl :=
+  ⟨.declared key% "hash.any", ⟨0, [.any]⟩, [.parameter 0 []], digest (.literal 32)⟩
+/-- A hash whose reply is bytes at one natural, 255, and at no other. -/
+def raised : OperationDecl :=
+  ⟨.declared key% "hash.raised", ⟨1, []⟩, [.bytes],
+    .sequence (.bounded ((Size.parameter 0).add (.literal 1))) (.literal 4)⟩
+
+def words : Vocabulary := ⟨[], [], [unbounded, sized, typed, raised, stepped], []⟩
 
 def hashes : Interpretation words where
   checked := by decide +kernel
@@ -79,6 +87,13 @@ def widths : List (Runs hashes) :=
 def steps : List (Runs hashes) :=
   [1, 2, 5].map fun count =>
     ⟨s!"hash.stepped.{count}", asking words stepped [count] [], [([], [bytes [1, 2, 3]])]⟩
+
+/-- Operations that have an input at what they are asked at, which their declarations do not say:
+at three types of data, and at the one natural. -/
+def asked : List (Runs hashes) :=
+  (shapes.take 3).map (fun (name, type, value) =>
+    ⟨s!"hash.any.{name}", asking words unbounded [] [type], [([], [value])]⟩) ++
+  [⟨"hash.raised", asking words raised [255] [], [([], [bytes [1, 2, 3]])]⟩]
 
 /-! ## The line's unit -/
 
@@ -139,7 +154,7 @@ def line (width capacity : Nat) : Except String (List String) :=
 
 /-- The cases of the rule. -/
 def lines : Except String (List String) := do
-  let direct ← (types ++ widths ++ steps).mapM (Runs.lines hashes hashesUse)
+  let direct ← (types ++ widths ++ steps ++ asked).mapM (Runs.lines hashes hashesUse)
   return deploymentLines "hashes" hashesUse ++ direct.flatten ++ (← line 2 3) ++ (← line 16 40)
 
 end

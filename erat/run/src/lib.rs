@@ -8,9 +8,12 @@
 //! The interpreter is for code that Lean's check accepts, and asks nothing of that check. A run of
 //! such code ends with a result or an [`End`], whatever its naturals, its arguments and the answers
 //! of the world are, and a thread's usual stack holds it. A run of other code may end otherwise
-//! than Lean's meaning of it, or nest a value so deep that no stack holds it. The time and the
-//! memory that a run takes are the program's: a loop has as many rounds as its bound says. What a
-//! run refuses is a [`Refused`], which is no verdict of the program.
+//! than Lean's meaning of it, or nest a value so deep that no stack holds it. What a run refuses is
+//! a [`Refused`], which is no verdict of the program.
+//!
+//! No natural, no string and no sequence of a run is above its [`Limit`]. How many values a run
+//! makes, and how long it takes, are the program's: a loop has as many rounds as its bound says. A
+//! run that needs more memory than there is ends as the allocator has it, without a result.
 //!
 //! The crate uses no standard library, only an allocator.
 
@@ -47,9 +50,10 @@ pub use end::{End, Refused, Run};
 pub use format::{read_value, write_value};
 pub use ground::{Family, Ground, Scope};
 pub use machine::{DEPTH, TYPE_DEPTH};
+pub use natural::{Limit, Natural};
 pub use operation::{Operation, World};
 pub use program::Program;
 pub use unit::{
     Call, Function, LIBRARY, TRANSPORT, TREE, Unit, Units, Use, byte_string, unit_named,
 };
-pub use value::{Label, Text, Value};
+pub use value::{Label, Row, Text, Value};

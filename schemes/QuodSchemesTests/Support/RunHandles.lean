@@ -102,11 +102,22 @@ def rewritten : Runs cells :=
       first.send 2, .compute empty (.tuple []), { first with item := alike }.ask 1 0],
     [([], [row [row [nat 0, nat 1]], row [row [nat 0, nat 0]], nat 0])]⟩
 
+/-- A cell whose items are two naturals below bounds that no machine's word holds: one, and two to
+the power of two million. The label of its handle is the one that it was sent at, also where the
+cell has no item and nothing is read at its bounds. -/
+def steep : List (Runs cells) :=
+  [("empty", []), ("one", [row [nat 0, nat 5]])].map fun (label, items) =>
+    let bound := Size.two ((Size.literal (2 ^ 21)).mul (.index 0))
+    let cell : At := ⟨items.length, .sequence (.bounded bound) (.literal 2)⟩
+    ⟨s!"handle.steep.{label}", asking cell cell cell.row [
+        cell.send 2, .compute empty (.tuple []), cell.ask 1 0],
+      [([], [row items, row items, nat 0])]⟩
+
 /-- The cases of handles. -/
 def lines : Except String (List String) := do
-  let made ← sent.lines cells deployment
+  let made ← (sent :: steep).mapM (Runs.lines cells deployment)
   let runs ← (rewritten :: named).mapM (Runs.lines cells deployment · (checked := false))
-  return deploymentLines "cells" deployment ++ made ++ runs.flatten
+  return deploymentLines "cells" deployment ++ made.flatten ++ runs.flatten
 
 end
 

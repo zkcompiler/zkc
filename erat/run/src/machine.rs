@@ -3,10 +3,10 @@
 use crate::core_functions;
 use crate::end::{End, Refused, Run};
 use crate::ground::{Family, Ground, Scope};
-use crate::natural::{at_place, count, natural, size, sizes};
+use crate::natural::{Limit, Natural, Numbers, at_place, rounds};
 use crate::operation::{Operation, World};
 use crate::unit::{Call, Units};
-use crate::value::{Label, Text, Value};
+use crate::value::{Label, Row, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::cell::Cell;
 use erat_code::{
@@ -31,21 +31,24 @@ pub const TYPE_DEPTH: usize = 256;
 /// What linking binds, at the naturals of an instance.
 struct Environment<'c> {
     /// The naturals of the instance.
-    own: Vec<BigUint>,
+    own: Vec<Natural>,
     /// The naturals that the body reads.
-    naturals: Rc<Vec<BigUint>>,
+    naturals: Rc<Vec<Natural>>,
     families: Rc<Vec<Family>>,
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
     vocabulary: &'c Vocabulary,
+    /// The limit of the run.
+    limit: Limit,
 }
 
 impl Environment<'_> {
-    fn scope(&self, indices: &[BigUint]) -> Scope {
+    fn scope(&self, indices: &[Natural]) -> Scope {
         Scope {
             naturals: self.naturals.clone(),
             families: self.families.clone(),
             indices: indices.to_vec(),
+            limit: self.limit,
         }
     }
 }
@@ -67,14 +70,14 @@ pub(crate) struct Frame<'f, 'c> {
 #[derive(Clone, Copy)]
 struct Site<'s, 'c> {
     environment: &'s Environment<'c>,
-    indices: &'s [BigUint],
+    indices: &'s [Natural],
     under: Option<&'s Frame<'s, 'c>>,
 }
 
 pub(crate) struct Machine<'w> {
     world: &'w mut dyn World,
     units: &'w Units,
-    limit: usize,
+    limit: Limit,
     depth: usize,
 }
 
@@ -106,27 +109,34 @@ fn pair(value: Value) -> Run<(Value, Value)> {
 fn environment<'c>(
     own: &BigUint,
     families: &[Ty],
-    given: &[BigUint],
+    given: &[Natural],
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
     vocabulary: &'c Vocabulary,
+    limit: Limit,
 ) -> Run<Environment<'c>> {
-    let (own, rest) = given
-        .split_at_checked(count(own)?)
+    let own = usize::try_from(own).ok();
+    let (own, rest) = own
+        .and_then(|own| given.split_at_checked(own))
         .ok_or(End::Fault("the naturals of an instance"))?;
     Ok(Environment {
         own: own.to_vec(),
         naturals: Rc::new(rest.to_vec()),
-        families: Family::bound(families, own),
+        families: Family::bound(families, own, limit),
         slots,
         packages,
         vocabulary,
+        limit,
     })
 }
 
 impl<'s, 'c> Site<'s, 'c> {
-    fn sizes(&self, all: &[Size]) -> Run<Vec<BigUint>> {
-        sizes(all, &self.environment.naturals, self.indices)
+    fn numbers(&self) -> Numbers<'_> {
+        Numbers {
+            naturals: &self.environment.naturals,
+            indices: self.indices,
+            limit: self.environment.limit,
+        }
     }
 
     fn types(&self, all: &[Ty]) -> Run<Vec<Ground>> {
@@ -134,9 +144,14 @@ impl<'s, 'c> Site<'s, 'c> {
     }
 
     /// The naturals of a filler: its leading ones, at the instance, and those of the use.
-    fn naturals(&self, leading: &[Size], given: &[Size]) -> Run<Vec<BigUint>> {
-        let mut naturals = sizes(leading, &self.environment.own, &[])?;
-        naturals.extend(self.sizes(given)?);
+    fn naturals(&self, leading: &[Size], given: &[Size]) -> Run<Vec<Natural>> {
+        let instance = Numbers {
+            naturals: &self.environment.own,
+            indices: &[],
+            limit: self.environment.limit,
+        };
+        let mut naturals = instance.sizes(leading)?;
+        naturals.extend(self.numbers().sizes(given)?);
         Ok(naturals)
     }
 
@@ -153,13 +168,13 @@ type Written<'c> = (&'c Size, &'c BigUint, &'c [BigUint], &'c Body);
 /// The rounds of a loop or a search.
 struct Rounds<'c> {
     count: usize,
-    over: Vec<Rc<Vec<Value>>>,
+    over: Vec<Row>,
     initial: Value,
     body: &'c Body,
 }
 
 impl<'w> Machine<'w> {
-    pub(crate) fn new(world: &'w mut dyn World, units: &'w Units, limit: usize) -> Self {
+    pub(crate) fn new(world: &'w mut dyn World, units: &'w Units, limit: Limit) -> Self {
         Self {
             world,
             units,
@@ -172,7 +187,7 @@ impl<'w> Machine<'w> {
     pub(crate) fn definition(
         &mut self,
         code: &Resolved,
-        given: &[BigUint],
+        given: &[Natural],
         mut arguments: Vec<Value>,
         under: Option<&Frame<'_, '_>>,
     ) -> Run<Value> {
@@ -184,6 +199,7 @@ impl<'w> Machine<'w> {
             &code.slots,
             &code.packages,
             &definition.header.vocabulary,
+            self.limit,
         )?;
         if definition.signature.naturals != environment.naturals.len().into()
             || definition.signature.parameters.len() != arguments.len()
@@ -302,7 +318,7 @@ impl<'w> Machine<'w> {
         }
         let operation = Operation {
             key,
-            naturals: site.sizes(&statics.naturals)?,
+            naturals: site.numbers().sizes(&statics.naturals)?,
             types,
             arguments: all(values, arguments)?,
             limit: self.limit,
@@ -359,7 +375,9 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
-        let rounds = &rounds(written, site, values)?;
+        // The items are a sequence, so the limit is one of the rounds too.
+        let count = self.limit.count(&site.numbers().size(written.0)?)?;
+        let rounds = &over(count, written, values)?;
         let mut carried = rounds.initial.clone();
         let mut items = vec![];
         for round in 0..rounds.count {
@@ -367,7 +385,8 @@ impl<'w> Machine<'w> {
             carried = next;
             items.push(item);
         }
-        Ok(Value::tuple(vec![carried, Value::sequence(items)]))
+        let items = Value::sequence(items, self.limit)?;
+        Ok(Value::tuple(vec![carried, items]))
     }
 
     fn search(
@@ -376,7 +395,8 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
-        let rounds = &rounds(written, site, values)?;
+        let count = rounds(&site.numbers().size(written.0)?)?;
+        let rounds = &over(count, written, values)?;
         let mut carried = rounds.initial.clone();
         for round in 0..rounds.count {
             match self.round(rounds, round, carried, site, values)? {
@@ -400,7 +420,8 @@ impl<'w> Machine<'w> {
         values: &mut Vec<Value>,
     ) -> Run<Value> {
         let after = rounds.count.saturating_sub(round).saturating_sub(1);
-        let mut indices = vec![round.into(), after.into()];
+        let index = |count: usize| Natural::new(count, self.limit);
+        let mut indices = vec![index(round)?, index(after)?];
         indices.extend_from_slice(site.indices);
         let before = values.len();
         for items in &rounds.over {
@@ -436,25 +457,25 @@ impl<'w> Machine<'w> {
                     .or_else(|| self.units.function(key))
                     .ok_or(End::Fault("a function that is not declared"))?;
                 function(Call {
-                    naturals: &site.sizes(&statics.naturals)?,
+                    naturals: &site.numbers().sizes(&statics.naturals)?,
                     families: &families,
                     arguments: all(values, arguments)?,
                     limit: self.limit,
                 })?
             }
-            Expression::Natural { value } => {
-                Value::Nat(natural(value, &site.environment.naturals, site.indices)?)
-            }
+            Expression::Natural { value } => Value::Nat(site.numbers().natural(value)?),
             Expression::Boolean { value } => Value::Bool(*value),
-            Expression::Bytes { value } => Value::Bytes(Text::new(value.0.clone())),
+            Expression::Bytes { value } => Value::bytes(value.0.clone(), self.limit)?,
             Expression::Tuple { items } => Value::tuple(all(values, items)?),
-            Expression::Sequence { items } => Value::sequence(all(values, items)?),
+            Expression::Sequence { items } => Value::sequence(all(values, items)?, self.limit)?,
             Expression::Project { tuple, position } => match at(values, tuple)? {
                 Value::Tuple(items) => at_place(items, position).cloned().ok_or(End::SCOPE)?,
                 _ => return Err(End::Fault("an item of no tuple")),
             },
             Expression::Inject { position, payload } => {
-                Value::Inject(count(position)?, Rc::new(at(values, payload)?.clone()))
+                let position = usize::try_from(position);
+                let position = position.map_err(|_| End::Fault("a case that is not there"))?;
+                Value::Inject(position, Rc::new(at(values, payload)?.clone()))
             }
             Expression::HandleName { handle } => match at(values, handle)? {
                 Value::Handle(_, name) => Value::Nat(name.clone()),
@@ -527,7 +548,7 @@ impl<'w> Machine<'w> {
         };
         let table = frame.held.take();
         let found = match at_place(&table, name) {
-            Some((of, value)) if **of == *label => value.clone(),
+            Some((of, value)) if of.same(label)? => value.clone(),
             _ => return Err(End::Reject),
         };
         frame.held.set(table);
@@ -546,10 +567,10 @@ impl<'w> Machine<'w> {
         let value = self.operate(body, operation, frame)?;
         let label = Rc::new(label);
         let mut table = frame.held.take();
-        let name = table.len();
+        let name = Natural::new(table.len(), self.limit)?;
         table.push((label.clone(), value));
         frame.held.set(table);
-        Ok(Value::Handle(label, name.into()))
+        Ok(Value::Handle(label, name))
     }
 
     /// Run the body of a package's operation and keep the next state. The body reads the
@@ -570,6 +591,7 @@ impl<'w> Machine<'w> {
             slots: around.slots,
             packages: around.packages,
             vocabulary: around.vocabulary,
+            limit: self.limit,
         };
         let site = Site {
             environment: &environment,
@@ -612,6 +634,7 @@ fn frame<'f, 'c>(
             &filler.slots,
             &filler.packages,
             &filler.code.header.vocabulary,
+            site.environment.limit,
         )?,
         arguments: all(values, arguments)?,
         state: Cell::new(Some(at(values, state)?.clone())),
@@ -625,9 +648,10 @@ fn frame<'f, 'c>(
     Ok(frame)
 }
 
-fn rounds<'c>(
-    (bound, initial, over, body): Written<'c>,
-    site: Site<'_, '_>,
+/// The rounds of a loop or a search, which are so many.
+fn over<'c>(
+    count: usize,
+    (_, initial, over, body): Written<'c>,
     values: &[Value],
 ) -> Run<Rounds<'c>> {
     let items = |value: Value| match value {
@@ -635,7 +659,7 @@ fn rounds<'c>(
         _ => Err(End::Fault("a loop over no sequence")),
     };
     Ok(Rounds {
-        count: count(&size(bound, &site.environment.naturals, site.indices)?)?,
+        count,
         over: all(values, over)?
             .into_iter()
             .map(items)

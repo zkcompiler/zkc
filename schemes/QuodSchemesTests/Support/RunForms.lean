@@ -144,6 +144,20 @@ def searching : Runs counting :=
     [([3], [row [nat 1, nat 2, nat 3], nat 9, nat 0]),
       ([3], [row [nat 1, nat 20, nat 30], nat 9, nat 0]), ([0], [row [], nat 9, nat 4])]⟩
 
+/-- A search in each round of a loop, for as many rounds as the loop has run before. It finds
+nothing, and adds to what it carries seven times its own rounds before and those of the loop. -/
+def nestedSearch : Runs counting :=
+  let found : Ty := .variant [.nat, .nat]
+  let result : Ty := .tuple [.nat, .sequence found (.parameter 0)]
+  ⟨"search.nested", alone (program 1 [.nat] result [
+      .loop result (.parameter 0) .nat 0 [] found (.mk [
+        .search found (.index 0) .nat 0 [] .nat (.mk [
+          natural (.add (.mul (.literal 7) (.index 0)) (.index 2)),
+          adding 0 1,
+          .compute found (.inject 0 0)] 0),
+        .compute (.tuple [.nat, found]) (.tuple [1, 0])] 0)]),
+    [([4], [nat 5])]⟩
+
 /-! ## Operations that the world answers -/
 
 /-- Each operation of the core, answered by the world. -/
@@ -299,7 +313,7 @@ end Kinds
 /-- The programs of the forms with their runs. -/
 def all : List (Runs counting) :=
   naturals ++ sizes ++ [tuples] ++ branches ++
-    [rounds, searching, core, received, call, packages, packageFamily] ++ kinds
+    [rounds, searching, nestedSearch, core, received, call, packages, packageFamily] ++ kinds
 
 end
 

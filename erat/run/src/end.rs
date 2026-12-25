@@ -39,7 +39,7 @@ pub enum Refused {
     Operation(OperationKey),
     /// Something that two uses of a deployment declare.
     Twice(Key),
-    /// A hash that takes what has no bytes, or whose reply is not bytes.
+    /// A hash asked at a type that may hold a handle, or for a reply that is not bytes.
     NotBytes(OperationKey),
     /// A hash function that is not known.
     Hash(Key),
@@ -49,7 +49,7 @@ pub enum Refused {
     Arguments,
     /// The argument at a position is not the format of a value of its type.
     Argument(usize),
-    /// A natural or a string of bytes that is longer than the limit of the run.
+    /// A natural or a string of more bytes than the limit of the run, or a sequence of more items.
     Limit,
     /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a
     /// type that is deeper than [`crate::TYPE_DEPTH`].

@@ -333,13 +333,19 @@ value of its type, and gives the bytes of the result (`Program::run`). `run/src/
 follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
 ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
 (`Refused`) or needs more than the machine can count (`NotRun`): neither of the last two says what
-the program means. It is refused where a natural or a string of bytes is longer than the limit
-that the caller gives, where bodies are run in each other deeper than `erat_run::DEPTH`, 192,
-where packages hand on a type of more than `erat_run::TYPE_DEPTH`, 256, levels, where the code
-declares what no unit in use declares alike, and where nothing answers an operation. The first
-bounds the memory of a natural or a string, and the next two the stack. The declarations are
-compared before anything is run. What no package of the program provides is answered by the caller
-(`World`).
+the program means. It is refused where a value is above the limit that the caller gives (`Limit`),
+where bodies are run in each other deeper than `erat_run::DEPTH`, 192, where packages hand on a
+type of more than `erat_run::TYPE_DEPTH`, 256, levels, where the code declares what no unit in use
+declares alike, and where nothing answers an operation. The declarations are compared before
+anything is run. What no package of the program provides is answered by the caller (`World`).
+
+The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
+a sequence and the most rounds of a loop. A value of a run is made only with the limit at hand,
+and what is surely above it, such as a power of two at a long exponent, is refused before it is
+computed. So the limit bounds the memory of each natural, string and sequence, and the two depths
+bound the stack; how many values a run makes and how long it takes are the program's. The equality
+of two types may be above the limit too, as where the bound of one is such a power: then the run
+is refused, and the types are not taken for different ones.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
@@ -350,8 +356,9 @@ of the operation; the number of bytes of its reply; and the frame of the format 
 where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
 the name of the unit and its version, the arguments of the use, and the key of the operation, as
 the data of the deployment has them (`Quod.Datum.UnitUse`). Each part ends where its own bytes
-say, so two operations that differ in one of these are asked at two inputs. An operation that
-takes a value that may hold a handle, or whose reply is not bytes, has no input and is refused.
+say, so two operations that differ in one of these are asked at two inputs. Whether an operation
+has an input is decided at the types that it is asked at: where an argument may hold a handle, or
+the reply is not bytes, it has none and is refused.
 One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the input and a counter of four bytes,
 for each 32 bytes of the reply. In Lean the rule stands with the cases
 (`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and that a hash
@@ -468,8 +475,10 @@ of the program, the units of its deployment with what each declares, the natural
 and the answer to each operation. The programs are code that the check accepts, but for some of
 `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
 are not to agree. A run that the interpreter refuses at its limits has no case either, since
-Lean's meaning has no limits: tests of the crate ask for each refusal, and that the
-deepest run computes with the deepest code within the stack of a thread.
+Lean's meaning has no limits. Tests of the crate ask for each refusal; that each way of making a
+longer value ends at a limit as long as the longest value and is refused at one less; that every
+case of `runs.txt` and `hashes.txt` ends as in Lean or is refused, whatever the limit is; and that
+the deepest run computes with the deepest code within the stack of a thread.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the

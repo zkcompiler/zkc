@@ -4,10 +4,10 @@ use erat_cases::runs::{LIMIT, deployments, key};
 use erat_code::{
     Atom, Body, BranchForm, Bytes, Def, Expression, Header, Interface, NatExpr, Package,
     PackageSignature, Resolved, ResolvedPackage, Signature, Size, Statement, StaticArgs, Term, Ty,
-    Vocabulary, decode,
+    TypeDecl, Vocabulary, decode,
 };
 use erat_run::{
-    DEPTH, End, Operation, Program, Refused, Run, TRANSPORT, TYPE_DEPTH, Units, Value, World,
+    DEPTH, End, Limit, Operation, Program, Refused, Run, TRANSPORT, TYPE_DEPTH, Units, Value, World,
 };
 use num_bigint::BigUint;
 
@@ -112,49 +112,46 @@ fn program(ty: Ty, naturals: u8, statements: Vec<Statement>) -> Resolved {
     }
 }
 
-/// A value of a type in each round of a loop taken twice by a function of two arguments.
-fn doubling(ty: Ty, function: &str, bound: Size, naturals: u8) -> Resolved {
-    let pair = Ty::Tuple {
-        items: vec![ty.clone(), empty()],
-    };
-    let body = Body {
-        statements: vec![
-            compute(
-                ty.clone(),
-                Expression::Function {
-                    key: key(function),
-                    statics: none(),
-                    arguments: positions(&[0, 0]),
-                },
-            ),
-            compute(empty(), tuple(&[])),
-            compute(pair.clone(), tuple(&[1, 0])),
-        ],
-        result: 0_u8.into(),
-    };
-    let last = Expression::Project {
-        tuple: 0_u8.into(),
-        position: 0_u8.into(),
-    };
-    program(
-        ty.clone(),
-        naturals,
-        vec![
-            Statement::Loop {
-                r#type: pair,
-                bound,
-                state: ty.clone(),
-                initial: 0_u8.into(),
-                over: vec![],
-                item: empty(),
-                body,
-            },
-            compute(ty, last),
-        ],
-    )
+/// A program of one parameter that does something and gives the empty tuple.
+fn doing(ty: Ty, naturals: u8, mut statements: Vec<Statement>) -> Resolved {
+    statements.push(compute(empty(), tuple(&[])));
+    let mut code = program(ty, naturals, statements);
+    code.code.signature.result = empty();
+    code
 }
 
-fn run(code: &Resolved, naturals: &[BigUint], arguments: &[&[u8]], limit: usize) -> Run<Vec<u8>> {
+/// A function at static values, on the values at positions.
+fn called(name: &str, naturals: Vec<Size>, families: Vec<Ty>, arguments: &[u8]) -> Expression {
+    Expression::Function {
+        key: key(name),
+        statics: StaticArgs { naturals, families },
+        arguments: positions(arguments),
+    }
+}
+
+fn natural(value: NatExpr) -> Statement {
+    compute(Ty::Nat, Expression::Natural { value })
+}
+
+fn constant(value: impl Into<BigUint>) -> Box<NatExpr> {
+    let value = value.into();
+    Box::new(NatExpr::Literal { value })
+}
+
+/// The sequences of a type, of a length.
+fn rows(item: Ty, length: u64) -> Ty {
+    Ty::Sequence {
+        item: Box::new(item),
+        length: literal(length),
+    }
+}
+
+/// Two to a power, as a size.
+fn power(exponent: u64) -> Size {
+    size(vec![(1, vec![], literal(exponent))])
+}
+
+fn run(code: &Resolved, naturals: &[BigUint], arguments: &[&[u8]], limit: Limit) -> Run<Vec<u8>> {
     let units = Units::new(vec![]).expect("no unit");
     let program = Program::new(code, &units).expect("a program of the core");
     program.run(&mut Silent, naturals, arguments, limit)
@@ -162,60 +159,292 @@ fn run(code: &Resolved, naturals: &[BigUint], arguments: &[&[u8]], limit: usize)
 
 const OVER_LIMIT: Run<Vec<u8>> = Err(End::Refused(Refused::Limit));
 
-/// A value that doubles in each round is as long as no program is, so a run has a limit.
-#[test]
-fn a_value_above_the_limit_is_refused() {
-    let twice = doubling(Ty::Bytes, "bytes.concat", literal(10), 0);
-    let result = run(&twice, &[], &[&[1, 7]], 1024).expect("1,024 bytes of one");
-    assert_eq!(result.len(), 1026);
-    assert_eq!(run(&twice, &[], &[&[1, 7]], 1023), OVER_LIMIT);
-    // Two to the power of 1,024 has 129 bytes. The limit is on the lengths of the two factors.
-    let square = doubling(Ty::Nat, "nat.mul", literal(10), 0);
-    assert!(run(&square, &[], &[&[2]], 129).is_ok());
-    assert_eq!(run(&square, &[], &[&[2]], 127), OVER_LIMIT);
+/// A value that holds the nearest one twice in each of ten levels, with its type: its format is
+/// that of the nearest value 1,024 times.
+fn repeated(mut ty: Ty) -> (Ty, Vec<Statement>) {
+    let items = positions(&[0, 0]);
+    let mut statements = vec![];
+    for _ in 0..10 {
+        ty = rows(ty, 2);
+        let items = items.clone();
+        statements.push(compute(ty.clone(), Expression::Sequence { items }));
+    }
+    (ty, statements)
 }
 
-/// Zero times two to a power that no machine holds is zero, and another number is refused; so is
-/// any other power that is too long.
+/// Two to the power of 1,024, which has 129 bytes.
+fn long() -> BigUint {
+    BigUint::from(1_u8) << 1024
+}
+
+/// The one natural that a program is given.
+fn given() -> Box<NatExpr> {
+    let position = 0_u8.into();
+    Box::new(NatExpr::Parameter { position })
+}
+
+/// A way in which a run makes a longer value: its name, a program, the natural that the program is
+/// given if it takes one, the argument, and the most bytes of a natural or a string or the most
+/// items of a sequence that the run makes.
+type Way = (&'static str, Resolved, Option<BigUint>, Vec<u8>, usize);
+
+/// The functions of the core that make a longer value.
+fn ways_of_functions() -> Vec<Way> {
+    let ten = |ty: Ty, name: &str| {
+        let value = called(name, vec![], vec![], &[0, 0]);
+        doing(ty.clone(), 0, vec![compute(ty, value); 10])
+    };
+    let appended = (0..10).map(|step| {
+        let lengths = vec![literal(1 << step); 2];
+        let value = called("sequence.append", lengths, vec![Ty::Bool], &[0, 0]);
+        compute(rows(Ty::Bool, 2 << step), value)
+    });
+    let one = |parameter, result, name, naturals, families| {
+        let value = called(name, naturals, families, &[0]);
+        doing(parameter, 0, vec![compute(result, value)])
+    };
+    let no_row = one(
+        rows(Ty::Bool, 0),
+        rows(rows(Ty::Bool, 0), 1024),
+        "sequence.chunks",
+        vec![literal(1024), literal(0)],
+        vec![Ty::Bool],
+    );
+    let below = Ty::Bounded { bound: power(1024) };
+    let bits = rows(Ty::Bool, 1024);
+    let bits = one(below, bits, "bounded.bits", vec![literal(1024)], vec![]);
+    let (many, mut repeating) = repeated(Ty::Bool);
+    let format = called("format.write", vec![literal(0)], vec![many], &[0]);
+    repeating.push(compute(Ty::Bytes, format));
+    // Sixty-four rows of sixteen values of no byte.
+    let none = rows(rows(empty(), 16), 64);
+    let read = Ty::Tuple {
+        items: vec![none.clone(), Ty::Bytes],
+    };
+    let read = Ty::Variant {
+        cases: vec![empty(), read],
+    };
+    let read = one(Ty::Bytes, read, "format.read", vec![literal(0)], vec![none]);
+    vec![
+        ("a sum", ten(Ty::Nat, "nat.add"), None, vec![64], 3),
+        ("a product", ten(Ty::Nat, "nat.mul"), None, vec![2], 129),
+        (
+            "a join",
+            ten(Ty::Bytes, "bytes.concat"),
+            None,
+            vec![1, 7],
+            1024,
+        ),
+        (
+            "an append",
+            doing(rows(Ty::Bool, 1), 0, appended.collect()),
+            None,
+            vec![1],
+            1024,
+        ),
+        ("rows of no item", no_row, None, vec![], 1024),
+        ("bits", bits, None, vec![0], 1024),
+        (
+            "a format",
+            doing(Ty::Bool, 0, repeating),
+            None,
+            vec![0],
+            1024,
+        ),
+        ("values of no byte", read, None, vec![0], 1088),
+    ]
+}
+
+/// What code makes with no function, what the caller gives, and what it is given.
+fn ways_of_code() -> Vec<Way> {
+    let number = |value| doing(Ty::Bool, 0, vec![natural(value)]);
+    let sum = NatExpr::Add {
+        left: constant(255_u8),
+        right: constant(1_u8),
+    };
+    let half = || constant(BigUint::from(1_u8) << 512);
+    let product = NatExpr::Mul {
+        left: half(),
+        right: half(),
+    };
+    let power_of_three = NatExpr::Pow {
+        base: constant(3_u8),
+        exponent: constant(651_u16),
+    };
+    let of_given = |value| doing(Ty::Bool, 1, vec![natural(value)]);
+    let length = of_given(NatExpr::BitLength { value: given() });
+    let string = Expression::Bytes {
+        value: Bytes(vec![7; 1024]),
+    };
+    let string = doing(Ty::Bool, 0, vec![compute(Ty::Bytes, string)]);
+    let sequence = Expression::Sequence {
+        items: positions(&[0; 1024]),
+    };
+    let sequence = vec![compute(rows(Ty::Bool, 1024), sequence)];
+    let sequence = doing(Ty::Bool, 0, sequence);
+    let mut rounds = looped(vec![]);
+    let Some(Statement::Loop { bound, .. }) = rounds.last_mut() else {
+        panic!("a loop");
+    };
+    *bound = literal(1024);
+    let bound = Ty::Bounded { bound: power(1024) };
+    let (many, repeating) = repeated(Ty::Bool);
+    let mut result = program(Ty::Bool, 0, repeating);
+    result.code.signature.result = many;
+    let mut text = vec![0x80, 8];
+    text.extend([7; 1024]);
+    let shorter = Some(BigUint::from(1_u8) << 255);
+    vec![
+        ("a literal", number(*constant(long())), None, vec![0], 129),
+        ("a static sum", number(sum), None, vec![0], 2),
+        ("a static product", number(product), None, vec![0], 129),
+        ("a power", number(power_of_three), None, vec![0], 129),
+        ("a bit length", length, shorter, vec![0], 32),
+        ("a string", string, None, vec![0], 1024),
+        ("a sequence", sequence, None, vec![0], 1024),
+        ("a loop", doing(Ty::Bool, 0, rounds), None, vec![0], 1024),
+        ("a bound", doing(bound, 0, vec![]), None, vec![0], 129),
+        ("a natural", of_given(*given()), Some(long()), vec![0], 129),
+        ("one", of_given(*given()), Some(1_u8.into()), vec![0], 1),
+        ("an argument", doing(Ty::Bytes, 0, vec![]), None, text, 1024),
+        ("a result", result, None, vec![0], 1024),
+    ]
+}
+
+/// A run ends at a limit that is as long as the longest value that it makes, and is refused at one
+/// less.
+#[test]
+fn a_value_above_the_limit_is_refused() {
+    for (name, code, natural, argument, longest) in
+        ways_of_functions().iter().chain(&ways_of_code())
+    {
+        let at = |limit| run(code, natural.as_slice(), &[argument], Limit(limit));
+        assert!(at(*longest).is_ok(), "{name}: {:?}", at(*longest));
+        assert_eq!(at(longest - 1), OVER_LIMIT, "{name}");
+    }
+}
+
+/// A world that asks an operation for its bytes, as a hash does, and holds the longest.
+struct Measuring(usize);
+
+impl World for Measuring {
+    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
+        for bytes in [operation.static_bytes()?, operation.argument_bytes()?] {
+            self.0 = self.0.max(bytes.len());
+        }
+        Ok(Value::tuple(vec![]))
+    }
+}
+
+/// The bytes that an operation is asked at are within the limit too, those of its types and those
+/// of its arguments.
+#[test]
+fn an_operation_of_more_bytes_than_the_limit_is_refused() {
+    let units = Units::new(vec![]).expect("no unit");
+    let (many, repeating) = repeated(Ty::Bool);
+    let text = Expression::Bytes {
+        value: Bytes(vec![7; 1024]),
+    };
+    // The one type is written with each of its 1,024 items, and the other in one byte.
+    for (ty, mut statements) in [
+        (many, repeating),
+        (Ty::Bytes, vec![compute(Ty::Bytes, text)]),
+    ] {
+        statements.push(sending(ty));
+        let code = doing(Ty::Bool, 0, statements);
+        let program = Program::new(&code, &units).expect("a program of the core");
+        let mut world = Measuring(0);
+        let mut at = |limit| program.run(&mut world, &[], &[&[0]], Limit(limit));
+        assert_eq!(at(LIMIT.0), Ok(vec![]));
+        let longest = world.0;
+        assert!(longest > 1024);
+        let mut at = |limit| program.run(&mut world, &[], &[&[0]], Limit(limit));
+        assert_eq!(at(longest), Ok(vec![]));
+        assert_eq!(at(longest - 1), OVER_LIMIT);
+    }
+}
+
+/// What is surely above the limit is refused before it is computed, and zero times two to a power
+/// that no machine holds is zero.
 #[test]
 fn a_power_is_computed_where_it_counts() {
     let exponent = size(vec![(1, vec![parameter(1)], size(vec![]))]);
     let bound = size(vec![(1, vec![parameter(0)], exponent)]);
-    let bounded = Ty::Bounded { bound };
-    let code = program(bounded, 2, vec![]);
-    let at = |factor: u8, exponent: u64| {
-        let naturals = [BigUint::from(factor), exponent.into()];
+    let code = program(Ty::Bounded { bound }, 2, vec![]);
+    let at = |factor: u8, exponent: BigUint| {
+        let naturals = [BigUint::from(factor), exponent];
         run(&code, &naturals, &[&[3]], LIMIT)
     };
+    let two = BigUint::from(2_u8);
     let no_value = Err(End::Refused(Refused::Argument(0)));
-    assert_eq!(at(0, 1 << 40), no_value);
-    assert_eq!(at(1, 1), no_value);
-    assert_eq!(at(1, 2), Ok(vec![3]));
-    assert_eq!(at(1, 1 << 20), Ok(vec![3]));
-    assert_eq!(at(1, (1 << 20) + 1), OVER_LIMIT);
-    assert_eq!(at(1, 1 << 40), OVER_LIMIT);
+    assert_eq!(at(1, 1_u8.into()), no_value);
+    assert_eq!(at(1, 2_u8.into()), Ok(vec![3]));
+    // A natural of as many bits as the limit has.
+    assert_eq!(at(1, two.pow(23) - 1_u8), Ok(vec![3]));
+    for power in [23, 40, 64, 70] {
+        assert_eq!(at(0, two.pow(power)), no_value);
+        assert_eq!(at(1, two.pow(power)), OVER_LIMIT);
+    }
 
-    let of = |position: u8| NatExpr::Parameter {
-        position: position.into(),
+    let of = |position: u8| {
+        Box::new(NatExpr::Parameter {
+            position: position.into(),
+        })
     };
-    let value = NatExpr::Pow {
-        base: Box::new(of(0)),
-        exponent: Box::new(of(1)),
+    let code = |value| program(Ty::Nat, 2, vec![natural(value)]);
+    let power = code(NatExpr::Pow {
+        base: of(0),
+        exponent: of(1),
+    });
+    let at = |base: u8, exponent: BigUint| {
+        let naturals = [BigUint::from(base), exponent];
+        run(&power, &naturals, &[&[0]], LIMIT)
     };
-    let code = program(
-        Ty::Nat,
-        2,
-        vec![compute(Ty::Nat, Expression::Natural { value })],
-    );
-    let at = |base: u8, exponent: u64| {
-        let naturals = [BigUint::from(base), exponent.into()];
-        run(&code, &naturals, &[&[0]], LIMIT)
+    for exponent in [40, 64, 70] {
+        assert_eq!(at(0, two.pow(exponent)), Ok(vec![0]));
+        assert_eq!(at(1, two.pow(exponent)), Ok(vec![1]));
+        assert_eq!(at(2, two.pow(exponent)), OVER_LIMIT);
+        assert_eq!(at(3, two.pow(exponent)), OVER_LIMIT);
+    }
+    for base in [0, 1, 2, 3] {
+        assert_eq!(at(base, 0_u8.into()), Ok(vec![1]));
+    }
+}
+
+/// A search that ends early may have more rounds than the limit of the run, but no more than this
+/// machine counts; the places of a sum in a size are as many as it counts too. A loop has an item
+/// for each round, so its rounds are within the limit.
+#[test]
+fn rounds_that_no_machine_counts_are_not_run() {
+    let count = || size(vec![(1, vec![parameter(0)], size(vec![]))]);
+    let [search, repeat] = [searched(vec![]), looped(vec![])].map(|mut statements| {
+        let (Statement::Search { bound, .. } | Statement::Loop { bound, .. }) =
+            statements.last_mut().expect("a statement")
+        else {
+            panic!("a search or a loop");
+        };
+        *bound = count();
+        doing(Ty::Bool, 1, statements)
+    });
+    let atom = Atom::Sum {
+        body: size(vec![]),
+        count: count(),
     };
-    assert_eq!(at(1, 1 << 40), Ok(vec![1]));
-    assert_eq!(at(0, 1 << 40), Ok(vec![0]));
-    assert!(at(3, 1 << 19).is_ok());
-    assert_eq!(at(3, (1 << 19) + 1), OVER_LIMIT);
-    assert_eq!(at(3, 1 << 40), OVER_LIMIT);
+    let bound = size(vec![(1, vec![atom], size(vec![]))]);
+    let value = called("bounded.of", vec![bound], vec![], &[0]);
+    let sum = doing(Ty::Nat, 1, vec![compute(Ty::Nat, value)]);
+    let at = |code, count: BigUint, limit| run(code, &[count], &[&[0]], Limit(limit));
+    let machine = BigUint::from(usize::MAX);
+    assert_eq!(at(&search, machine.clone(), 8), Ok(vec![]));
+    assert_eq!(at(&sum, 9_u8.into(), 1), Ok(vec![]));
+    assert_eq!(at(&repeat, 9_u8.into(), 9), Ok(vec![]));
+    for count in [10_u8.into(), machine.clone(), &machine + 1_u8] {
+        assert_eq!(at(&repeat, count, 9), OVER_LIMIT);
+    }
+    for code in [&search, &sum] {
+        let result = at(code, &machine + 1_u8, 9);
+        assert!(matches!(result, Err(End::NotRun(_))), "{result:?}");
+    }
 }
 
 /// What a caller gives is refused by its place.
@@ -279,6 +508,13 @@ fn a_declaration_that_no_unit_has_is_refused() {
     let mut outer = program(Ty::Bool, 0, vec![]);
     outer.slots.push((middle, vec![]));
     refused(&outer, line(2, 3), "frames.valid");
+    // No unit declares a primitive type of the program's.
+    let mut typed = program(Ty::Bool, 0, vec![]);
+    typed.code.header.vocabulary.types.push(TypeDecl {
+        key: key("point"),
+        coin: true,
+    });
+    refused(&typed, line(2, 3), "point");
 }
 
 /// A world that writes the arguments of what it is asked, as a hash is asked, and replies nothing.
@@ -286,7 +522,7 @@ struct Writing;
 
 impl World for Writing {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.write_arguments(&mut vec![])?;
+        operation.argument_bytes()?;
         Ok(Value::tuple(vec![]))
     }
 }
@@ -300,10 +536,7 @@ fn an_argument_that_may_hold_a_handle_is_refused() {
         naturals: vec![],
         types: vec![],
     };
-    let row = |length| Ty::Sequence {
-        item: Box::new(handle()),
-        length: literal(length),
-    };
+    let row = |length| rows(handle(), length);
     let beside = |ty| Ty::Tuple {
         items: vec![Ty::Bool, ty],
     };
@@ -402,10 +635,7 @@ fn sending(ty: Ty) -> Statement {
 
 /// The type of the sequences of one item.
 fn row(ty: Ty) -> Ty {
-    Ty::Sequence {
-        item: Box::new(ty),
-        length: literal(1),
-    }
+    rows(ty, 1)
 }
 
 /// The nearest value put into values that hold one, one in the other and of each form in turn, with
@@ -586,7 +816,7 @@ fn nested(
 }
 
 /// A chain of definitions, each of which calls the next.
-fn called(levels: usize) -> Resolved {
+fn chained(levels: usize) -> Resolved {
     let mut code = program(empty(), 0, vec![]);
     for _ in 0..levels {
         let call = Statement::Call {
@@ -633,11 +863,6 @@ fn deep(nearest: Ty) -> Vec<Statement> {
         sum = size(vec![(1, vec![atom], size(vec![]))]);
     }
     let (ty, mut statements) = wrapped(nearest, erat_code::DEPTH);
-    let called = |name, naturals, families, arguments: &[u8]| Expression::Function {
-        key: key(name),
-        statics: StaticArgs { naturals, families },
-        arguments: positions(arguments),
-    };
     let found = Ty::Variant {
         cases: vec![empty(), empty()],
     };
@@ -694,7 +919,7 @@ fn a_run_is_refused_where_it_is_too_deep() {
         (|levels| nested(levels, branched, least()), DEPTH - 1, &[]),
         (|levels| nested(levels, looped, least()), DEPTH - 1, &[]),
         (|levels| nested(levels, searched, least()), DEPTH - 1, &[]),
-        (called, DEPTH - 1, &[]),
+        (chained, DEPTH - 1, &[]),
         // The program, the bodies around the `send`, and then the body of each package's operation.
         (
             |levels| relayed(levels, 0, (asked(), vec![]), vec![]),

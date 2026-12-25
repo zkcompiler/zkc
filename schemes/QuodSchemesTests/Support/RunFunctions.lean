@@ -74,6 +74,7 @@ def shapes : List (String × Ty × Value) := [
   ("row", .sequence .nat (.literal 3), row [nat 1, nat 300, nat 0]),
   ("uneven", .sequence (.bounded unevenBound) (.literal 3), row [nat 4, nat 5, nat 6]),
   ("tuple", .tuple [.nat, .bool, .bytes], .tuple [nat 129, bool false, bytes [7]]),
+  ("units", .sequence (.tuple []) (.literal 3), row [.tuple [], .tuple [], .tuple []]),
   ("variant", .variant [.tuple [], .nat, .bool, .bytes], .inject 1 (nat 5)),
   ("select", .bounded (.select [2, 9, 40] (.literal 2)), nat 39)]
 
@@ -148,7 +149,8 @@ def sequences : List (Runs counting) :=
     called Core.sequenceAppend [4, 1] [.nat] [[four, row [nat 9]]],
     called Core.sequenceAppend [0, 1] [.nat] [[row [], row [nat 9]]] ".empty",
     called Core.sequenceChunks [2, 3] [.nat] [[row ((List.range 6).map nat)]],
-    called Core.sequenceChunks [0, 3] [.nat] [[row []]] ".none"]
+    called Core.sequenceChunks [0, 3] [.nat] [[row []]] ".none",
+    called Core.sequenceChunks [3, 0] [.nat] [[row []]] ".empty"]
 
 /-- Coins: a size that divides the number of strings, one that is at most its root, and one that
 is neither, at no byte and at some. -/

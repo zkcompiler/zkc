@@ -3,11 +3,11 @@
 use erat::{Deployment, Hash, Use, World, hash_named};
 use erat_cases::runs::{HASHES, LIMIT, hex, key};
 use erat_code::{
-    Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, OperationDecl,
-    OperationKey, OperationStatics, Resolved, Signature, Size, Statement, StaticArgs, Ty,
-    TypeClass, Vocabulary,
+    Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, NatExpr,
+    OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Size, Statement,
+    StaticArgs, Ty, TypeClass, Vocabulary,
 };
-use erat_run::{End, LIBRARY, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named};
+use erat_run::{End, LIBRARY, Limit, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named};
 use num_bigint::BigUint;
 
 fn literal(value: u32) -> Size {
@@ -43,7 +43,7 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
         types: vec![],
         functions: vec![],
         operations: vec![OperationDecl {
-            key: OperationKey::Declared { key: key("note") },
+            key: note(),
             statics: OperationStatics {
                 naturals: 0_u8.into(),
                 types: statics,
@@ -72,8 +72,16 @@ fn handle() -> Ty {
     }
 }
 
-fn not_bytes() -> Refused {
-    Refused::NotBytes(OperationKey::Declared { key: key("note") })
+fn note() -> OperationKey {
+    OperationKey::Declared { key: key("note") }
+}
+
+fn empty() -> Ty {
+    Ty::Tuple { items: vec![] }
+}
+
+fn nothing_at_all() -> Expression {
+    Expression::Tuple { items: vec![] }
 }
 
 #[test]
@@ -120,81 +128,126 @@ fn two_uses_of_one_declaration_are_refused() {
     assert!(Deployment::new(both).is_ok());
 }
 
-/// A hash is of data alone, and gives bytes.
+/// An operation has an input where it takes data and its reply is bytes, at the types that it is
+/// asked at: one that is declared at any type has an input at a type of data and none at a type
+/// that may hold a handle.
 #[test]
 fn a_hash_of_what_is_not_bytes_is_refused() {
     let digest = || byte_string(literal(32));
-    let first = || Ty::Parameter {
-        position: 0_u8.into(),
-        arguments: vec![],
-    };
-    let within = Ty::Tuple {
-        items: vec![Ty::Nat, handle()],
-    };
     let below = |bound| Ty::Bounded {
         bound: literal(bound),
     };
-    for (one, accepted) in [
-        (hashing(vec![], vec![Ty::Bytes], digest()), true),
-        (hashing(vec![], vec![handle()], digest()), false),
-        (hashing(vec![], vec![within], digest()), false),
-        (
-            hashing(vec![TypeClass::Data], vec![first()], digest()),
-            true,
-        ),
-        (
-            hashing(vec![TypeClass::Any], vec![first()], digest()),
-            false,
-        ),
-        (hashing(vec![], vec![first()], digest()), false),
-        (hashing(vec![], vec![], below(256)), true),
-        (hashing(vec![], vec![], below(255)), false),
-        (hashing(vec![], vec![], Ty::Bytes), false),
+    let row = |item, length| Ty::Sequence {
+        item: Box::new(item),
+        length: literal(length),
+    };
+    let either = |ty| Ty::Variant {
+        cases: vec![empty(), ty],
+    };
+    // Values made of the nearest one, which is the empty tuple; the next one is a natural.
+    let nothing = || Expression::Sequence { items: vec![] };
+    let first = || Expression::Inject {
+        position: 0_u8.into(),
+        payload: 0_u8.into(),
+    };
+    let named = || Expression::NamedHandle {
+        kind: key("flag"),
+        statics: StaticArgs {
+            naturals: vec![],
+            families: vec![],
+        },
+        name: 1_u8.into(),
+    };
+    for (at, value, reply, accepted) in [
+        (row(Ty::Bool, 0), nothing(), digest(), true),
+        (row(handle(), 0), nothing(), digest(), true),
+        (either(Ty::Bool), first(), digest(), true),
+        (either(handle()), first(), digest(), false),
+        (handle(), named(), digest(), false),
+        (empty(), nothing_at_all(), below(256), true),
+        (empty(), nothing_at_all(), below(255), false),
+        (empty(), nothing_at_all(), Ty::Bytes, false),
+        (empty(), nothing_at_all(), row(Ty::Bool, 0), true),
+        (empty(), nothing_at_all(), row(Ty::Bool, 1), false),
+        (empty(), nothing_at_all(), either(below(256)), false),
     ] {
-        let deployment = Deployment::new(vec![one]);
-        assert_eq!(deployment.err(), (!accepted).then(not_bytes));
+        let parameter = Ty::Parameter {
+            position: 0_u8.into(),
+            arguments: vec![],
+        };
+        let one = hashing(vec![TypeClass::Any], vec![parameter], reply.clone());
+        let code = performing(note(), &at, Some(value), reply.clone(), &one.unit.declared);
+        let deployment = Deployment::new(vec![one]).expect("one unit");
+        let program = deployment.program(&code).expect("a program of the unit");
+        let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
+        let refused = Err(End::Refused(Refused::NotBytes(note())));
+        let expected = if accepted { Ok(vec![]) } else { refused };
+        assert_eq!(result, expected, "{at:?} to {reply:?}");
     }
-    // With no hash the unit is one like others.
-    let mut one = hashing(vec![], vec![handle()], digest());
-    one.hash = None;
-    assert!(Deployment::new(vec![one]).is_ok());
 }
 
 /// A reply is of no more bytes than the limit of the run, and of no more items, those of no bytes
 /// among them.
 #[test]
 fn a_reply_above_the_limit_is_refused() {
-    let rows = |count, width| Ty::Sequence {
-        item: Box::new(byte_string(literal(width))),
+    let repeated = |count, item| Ty::Sequence {
+        item: Box::new(item),
         length: literal(count),
     };
+    let rows = |count, width| repeated(count, byte_string(literal(width)));
     for (reply, items) in [
         (byte_string(literal(100)), 100),
         (rows(100, 0), 100),
         (rows(10, 9), 100),
+        (repeated(10, rows(9, 0)), 100),
     ] {
         let one = hashing(vec![], vec![], reply.clone());
-        let code = performing(
-            OperationKey::Declared { key: key("note") },
-            reply,
-            one.unit.declared.clone(),
-        );
+        let code = performing(note(), &Ty::Bool, None, reply, &one.unit.declared);
         let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
         let program = deployment
             .program(&code)
             .expect("a program of a known unit");
-        let at = |limit| program.run(&mut World(&deployment), &[], &[], limit);
+        let at = |limit| program.run(&mut World(&deployment), &[], &[], Limit(limit));
         assert_eq!(at(items), Ok(vec![]));
         assert_eq!(at(items - 1), Err(End::Refused(Refused::Limit)));
     }
 }
 
-/// A program of one operation at no argument.
-fn performing(operation: OperationKey, reply: Ty, vocabulary: Vocabulary) -> Resolved {
+/// A program that performs an operation at a type, on a value if one is given. In the scope of the
+/// value are the empty tuple, which is the nearest, and a natural.
+fn performing(
+    operation: OperationKey,
+    at: &Ty,
+    value: Option<Expression>,
+    reply: Ty,
+    vocabulary: &Vocabulary,
+) -> Resolved {
+    let compute = |ty: &Ty, value| Statement::Compute {
+        r#type: ty.clone(),
+        value,
+    };
+    let zero = Expression::Natural {
+        value: NatExpr::Literal { value: 0_u8.into() },
+    };
+    let arguments = value.iter().map(|_| 0_u8.into()).collect();
+    let mut statements = vec![compute(&Ty::Nat, zero), compute(&empty(), nothing_at_all())];
+    statements.extend(value.map(|value| compute(at, value)));
+    statements.extend([
+        Statement::Op {
+            r#type: reply,
+            key: operation.clone(),
+            statics: StaticArgs {
+                naturals: vec![],
+                families: vec![at.clone()],
+            },
+            arguments,
+        },
+        compute(&empty(), nothing_at_all()),
+    ]);
     Resolved {
         code: Def {
             header: Header {
-                vocabulary,
+                vocabulary: vocabulary.clone(),
                 families: vec![],
                 interfaces: vec![],
                 slots: vec![],
@@ -203,28 +256,14 @@ fn performing(operation: OperationKey, reply: Ty, vocabulary: Vocabulary) -> Res
             signature: Signature {
                 naturals: 0_u8.into(),
                 parameters: vec![],
-                result: Ty::Tuple { items: vec![] },
+                result: empty(),
                 interface: Interface {
-                    keys: vec![operation.clone()],
+                    keys: vec![operation],
                     parameters: vec![],
                 },
             },
             body: Body {
-                statements: vec![
-                    Statement::Op {
-                        r#type: reply,
-                        key: operation,
-                        statics: StaticArgs {
-                            naturals: vec![],
-                            families: vec![Ty::Bool],
-                        },
-                        arguments: vec![],
-                    },
-                    Statement::Compute {
-                        r#type: Ty::Tuple { items: vec![] },
-                        value: Expression::Tuple { items: vec![] },
-                    },
-                ],
+                statements,
                 result: 0_u8.into(),
             },
         },
@@ -240,7 +279,7 @@ fn performing(operation: OperationKey, reply: Ty, vocabulary: Vocabulary) -> Res
 /// of a deployment has hashes alone.
 #[test]
 fn an_operation_that_is_no_hash_is_refused() {
-    let empty = || Vocabulary {
+    let core = Vocabulary {
         types: vec![],
         functions: vec![],
         operations: vec![],
@@ -254,7 +293,7 @@ fn an_operation_that_is_no_hash_is_refused() {
                 types: vec![],
             },
             payload: Ty::Bool,
-            index: Ty::Tuple { items: vec![] },
+            index: empty(),
             answer: Ty::Bool,
             read: key("flag.read"),
             read_args: StaticArgs {
@@ -262,7 +301,7 @@ fn an_operation_that_is_no_hash_is_refused() {
                 families: vec![],
             },
         }],
-        ..empty()
+        ..core.clone()
     };
     let received = OperationKey::OfKind {
         kind: key("flag"),
@@ -272,8 +311,8 @@ fn an_operation_that_is_no_hash_is_refused() {
         key: Key(Bytes(b"coin".to_vec())),
     };
     let deployment = Deployment::new(vec![library("line", &TRANSPORT, 1)]).expect("a line");
-    for (operation, reply, vocabulary) in [(coin, Ty::Bool, empty()), (received, handle(), flag)] {
-        let code = performing(operation.clone(), reply, vocabulary);
+    for (operation, reply, vocabulary) in [(coin, Ty::Bool, core), (received, handle(), flag)] {
+        let code = performing(operation.clone(), &Ty::Bool, None, reply, &vocabulary);
         let program = deployment.program(&code).expect("a program of known units");
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
         assert_eq!(result, Err(End::Refused(Refused::Operation(operation))));
