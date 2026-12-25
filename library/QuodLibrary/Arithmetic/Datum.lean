@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Selection
+public import Quod.Datum.Unit
 
 /-!
 # The field operations of the arithmetic unit
@@ -8,6 +9,10 @@ public import Quod.Datum.Selection
 The field is a coin type, with addition and multiplication. Two field elements are compared by
 the core's equality of data at the field (`Core.dataEq`), and two Booleans are joined by the
 core's conjunction (`Core.boolAnd`).
+
+A use of the unit in a deployment gives two numbers, the modulus of the field and the bytes of an
+element (`record`): the field is the integers modulo the one, each written as its residue in the
+other. The unit does not take a modulus of zero, nor bytes that do not hold every residue.
 -/
 
 namespace QuodLibrary.Arithmetic
@@ -30,6 +35,24 @@ def vocabulary : Vocabulary where
 
 def declarations : UnitData :=
   ⟨⟨key% "arithmetic", 1⟩, vocabulary, vocabulary⟩
+
+/-- Whether the unit takes a modulus and the bytes of an element: there is a residue, and every
+residue is written in that many bytes. -/
+abbrev Takes (modulus bytes : Nat) : Prop := 0 < modulus ∧ modulus ≤ 256 ^ bytes
+
+/-- **The record of the unit.** A use gives the modulus of the field and the bytes of an element.
+What the unit declares is the same at each. -/
+def record : UnitRecord where
+  name := declarations.name
+  part := .protocol
+  opens := []
+  settings := [key% "modulus", key% "bytes"]
+  classes := []
+  declares := fun _ arguments _ =>
+    match arguments with
+    | [modulus, bytes] => if Takes modulus bytes then some declarations else none
+    | _ => none
+  meaning := 0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f
 
 end
 

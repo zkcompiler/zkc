@@ -43,17 +43,21 @@ theorem isLine_lineEntry (width capacity : Nat) (purpose : List UInt8) (format :
       naturals families queries) = true :=
   decide_eq_true rfl
 
+/-- What the unit supplies at the bytes of a slot, a capacity and the key of a use. -/
+def placed (width capacity : Nat) (use : Key) : PlacedUnit where
+  declarations := declarations width capacity
+  spec carrier _ := entry carrier width capacity
+  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
+  services {v} I :=
+    if found : v.operationInScope? (hash width capacity).key = some (hash width capacity) then
+      some [oracle I found use (use.counted hashClass)]
+    else none
+  carries := isLine width capacity
+
 /-- **The meaning of the unit** at a use and a capacity. -/
 def meaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   match use.arguments with
-  | [width] => some {
-      spec := entry _ width capacity
-      aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
-      services := fun {v} I =>
-        if found : v.operationInScope? (hash width capacity).key = some (hash width capacity) then
-          some [oracle I found use.key (use.key.counted hashClass)]
-        else none
-      carries := isLine width capacity }
+  | [width] => some (placed width capacity use.key)
   | _ => none
 
 /-- The unit with its meaning. -/
@@ -67,6 +71,15 @@ def unit : CatalogueUnit where
     · rename_i width given
       cases means
       simp only [record, given]
+      rfl
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold meaning at means
+    split at means
+    · cases means
+      simp only [Transport.placed] at served
+      split at served <;> cases served
       rfl
     · cases means
 

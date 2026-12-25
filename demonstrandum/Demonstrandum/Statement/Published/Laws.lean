@@ -12,6 +12,10 @@ public import Demonstrandum.Statement.Published
 - What is said of an instance is said at the one assembly that the catalogue gives its deployment
   (`Instance.Sound.at_meant`, `Instance.Complete.at_meant`). Nothing is said of an instance that is
   not well formed (`Instance.not_sound_of_refused`, `Instance.not_complete_of_refused`).
+- The pins of an instance are of the units of that assembly (`Instance.RunsAt.pinned`): the digest
+  of declarations in each is that of what the unit at its place declares there. So whoever knows
+  what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
+  (`UnitData.eq_or_collide`).
 - Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
@@ -102,6 +106,88 @@ theorem _root_.Quod.Datum.Instance.not_complete_of_refused
     ¬ deployed.Complete catalogue prover types claim witness relation bound := by
   rintro ⟨-, -, _, _, runs, -⟩
   exact Bool.false_ne_true (refused.symm.trans runs.formed)
+
+/-! ## The pins -/
+
+/-- What the units of an assembly of units placed declare. -/
+theorem PlacedUnit.declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
+    (held : ∀ type ∈ PlacedUnit.supplied placed, type.carrier = carrier type.key) →
+    (PlacedUnit.specs carrier placed held).map UnitSpec.declarations =
+      placed.map (·.declarations)
+  | [], _ => rfl
+  | unit :: rest, _ => by
+    rw [PlacedUnit.specs, List.map_cons, List.map_cons, unit.specified,
+      PlacedUnit.declarations_specs rest]
+
+/-- The units of what a deployment means declare what its uses place. -/
+theorem Catalogue.placed_of_assembly {choices : DeploymentChoices} {capacity : Nat}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
+    ∃ placed, choices.all.mapM (catalogue.place capacity) = some placed ∧
+      a.library.declarations = placed.map (·.declarations) := by
+  unfold Catalogue.assembly at means
+  split at means
+  · cases means
+  · rename_i placed here
+    refine ⟨placed, here, ?_⟩
+    split at means
+    · cases means
+    · rename_i made
+      split at means <;> cases means
+      unfold PlacedUnit.assembly? at made
+      split at made
+      · cases made
+      · split at made <;> cases made
+        exact PlacedUnit.declarations_specs placed _
+
+/-- What closing finds of a use is what the catalogue places there. -/
+theorem Catalogue.found_place {use : UnitUse} {capacity : Nat} {part : UnitPart}
+    {found : UnitRecord × UnitData} {placed : PlacedUnit}
+    (finds : use.find catalogue.records capacity part = some found)
+    (places : catalogue.place capacity use = some placed) : found.2 = placed.declarations := by
+  obtain ⟨entry, here, means⟩ := Option.bind_eq_some_iff.mp places
+  have record : UnitRecord.find? catalogue.records use.unit = some entry.record := by
+    rw [UnitRecord.find?, Catalogue.records, List.find?_map]
+    exact congrArg (Option.map _) here
+  rw [UnitUse.find, record, Option.bind_some] at finds
+  split at finds
+  · obtain ⟨data, kept, rfl⟩ := Option.map_eq_some_iff.mp finds
+    exact Option.some.inj ((Option.filter_eq_some_iff.mp kept).1.symm.trans
+      (entry.declared use capacity placed means))
+  · cases finds
+
+/-- What closing finds of the uses is what the catalogue places at them, in their order. -/
+theorem Catalogue.found_placed {capacity : Nat} : (parts : List (UnitPart × UnitUse)) →
+    {found : List (UnitRecord × UnitData)} → {placed : List PlacedUnit} →
+    parts.mapM (fun (part, use) => use.find catalogue.records capacity part) = some found →
+    (parts.map (·.2)).mapM (catalogue.place capacity) = some placed →
+    found.map (·.2) = placed.map (·.declarations)
+  | [], _, _, finds, places => by
+    cases finds
+    cases places
+    rfl
+  | (part, use) :: rest, _, _, finds, places => by
+    simp only [List.map_cons, List.mapM_cons, Option.pure_def, Option.bind_eq_bind,
+      Option.bind_eq_some_iff] at finds places
+    obtain ⟨first, finds, others, later, same⟩ := finds
+    obtain ⟨unit, places, units, after, equal⟩ := places
+    cases same
+    cases equal
+    rw [List.map_cons, List.map_cons, Catalogue.found_place finds places,
+      Catalogue.found_placed rest later after]
+
+/-- **The pins of an instance are of the units of its model.** The digest of declarations in the pin
+of each use is that of what the unit at the same place declares in the model. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.pinned (runs : deployed.RunsAt catalogue claim a) :
+    deployed.deployment.pins.map (·.declarations) = a.library.declarations.map (·.digest) := by
+  obtain ⟨placed, places, declared⟩ := Catalogue.placed_of_assembly runs.meant
+  have formed := runs.formed
+  simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, Bool.and_eq_true,
+    beq_iff_eq] at formed
+  obtain ⟨found, finds, same⟩ := DeploymentChoices.found_of_close formed.1.2
+  have equal := Catalogue.found_placed _ finds places
+  rw [same, declared, ← equal]
+  simp only [List.map_map]
+  rfl
 
 /-! ## The code of the relation -/
 

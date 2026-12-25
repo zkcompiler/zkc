@@ -99,10 +99,8 @@ abbrev root : ByteArray := lineRoot purpose
 noncomputable def line : Line (List UInt8 × El L.carrier .bool) (List UInt8) ByteArray :=
   Line.ofInjective (taggedLine L root 0 [] .bool) (taggedLine_injective L _ 0 [] .bool written)
 
-/-- The formats of the library read nothing, so they accept nothing but what they write. -/
-theorem canonical : L.formats.canonical 0 := by
-  intro key bytes value rest found
-  cases found
+/-- The formats of the library accept nothing but what they write. -/
+theorem canonical : L.formats.canonical 0 := SuppliedType.formats_canonical [] 0
 
 /-- The format of a natural reads back what it writes. -/
 theorem nat_readsBack (value : El L.carrier ((Ty.nat).eval [] [] [])) :

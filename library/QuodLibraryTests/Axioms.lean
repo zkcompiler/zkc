@@ -5,6 +5,7 @@ import QuodLibrary.Arithmetic.Format
 import QuodLibrary.Arithmetic.Spec
 import QuodLibrary.Arithmetic.Spec.Presented
 import QuodLibrary.Arithmetic.Spec.Residues
+import QuodLibrary.Arithmetic.Unit
 import QuodLibrary.Hash.Datum
 import QuodLibrary.Hash.Spec
 import QuodLibrary.Group.Datum

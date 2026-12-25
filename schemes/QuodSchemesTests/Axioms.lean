@@ -18,6 +18,8 @@ import QuodSchemes.EqualRatioLine.Code
 import QuodSchemes.EqualRatioLine.Hearing
 import QuodSchemes.EqualRatioLine.Completeness
 import QuodSchemes.EqualRatioLine.Soundness
+import QuodSchemes.EqualRatioLine.Instance
+import QuodSchemes.EqualRatioLine.Published
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
@@ -106,8 +108,8 @@ another meaning, `Quod.Datum.languageVersion` takes the next value. Where it say
 words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xdd7148003a88a0e35a308532cbe8ebadb299323141f045acca7c2b3abf8d229f,
-over 2424 declarations
+info: language 0: 0xde7540ded889de7c64d7869a562652d71b1cadf9e29430d126772668c09fdb1f,
+over 2475 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue

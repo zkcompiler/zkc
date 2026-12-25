@@ -47,54 +47,54 @@ public section
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0x101a8af813f12bd8ea0801aae8da3c8fd13965d624caacf3af2a19c040723770 := by
+    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0x1a6517869eca98d8916dee0e39d61fd29da5bd4da3d458cbf449a7628f255e15 := by
+    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0x1833b3c79e0a8eb0cabc1fc1883e698b16ca5b800d0d578465614f27ca0f9e73 := by
+    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0x101a8af813f12bd8ea0801aae8da3c8fd13965d624caacf3af2a19c040723770
+    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0x1a6517869eca98d8916dee0e39d61fd29da5bd4da3d458cbf449a7628f255e15
+    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0x1833b3c79e0a8eb0cabc1fc1883e698b16ca5b800d0d578465614f27ca0f9e73
+    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0x101a8af813f12bd8ea0801aae8da3c8fd13965d624caacf3af2a19c040723770
+    0x78488e56932f9768dc2c44bd3fb1279419dcd14a690764d60cfcffcac5443b8f
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0x1a6517869eca98d8916dee0e39d61fd29da5bd4da3d458cbf449a7628f255e15
+    0xa22c69268a7d8076f6ec822c86f8da134c343747cbf1ac3e5c29b55c55a090d0
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0x1833b3c79e0a8eb0cabc1fc1883e698b16ca5b800d0d578465614f27ca0f9e73
+    0xc177b847b1058b81b6279d0cf4c4c08dc458c69a135c8f93de97bd437d5326c9
     0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
@@ -200,15 +200,21 @@ def nothing : UnitData := ⟨⟨key% "doubling", 1⟩, ⟨[], [], [], []⟩, ⟨
 
 /-- A unit that declares nothing and answers the hash of the line, beside the transport. -/
 def doubling : CatalogueUnit where
-  record := ⟨nothing.name, .protocol, [], [], [], fun _ _ _ => some nothing, 0⟩
+  record := ⟨nothing.name, .protocol, [], [], [key% "queries"], fun _ _ _ => some nothing, 0⟩
   meaning := fun use _ => some {
-    spec := { declarations := nothing, functions := () }
+    declarations := nothing
+    spec := fun _ _ => { declarations := nothing, functions := () }
     aligned := fun _ => some ⟨fun _ inside => absurd inside (by simp [nothing])⟩
     services := fun {v} I =>
       if found : v.operationInScope? (Transport.hash 1 1).key = some (Transport.hash 1 1) then
-        some [Transport.oracle I found use.key use.key]
+        some [Transport.oracle I found use.key (use.key.counted key% "queries")]
       else none }
   declared := by rintro _ _ _ ⟨⟩; rfl
+  counted := by
+    rintro _ _ _ ⟨⟩ _ _ _ served
+    simp only at served
+    split at served <;> cases served
+    rfl
 
 /-- The library's catalogue with that unit. -/
 def doubled : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [doubling]
@@ -224,7 +230,7 @@ def answeredTwice : Quod.Datum.Instance :=
 -- one operation. So the deployment means nothing.
 example : answeredTwice.wellFormed doubled = true := by decide +kernel
 example : ((twofold.all.mapM (doubled.place 1)).bind fun placed =>
-    (Catalogue.assembly? placed).map (·.valid)) = some false := by decide +kernel
+    (PlacedUnit.assembly? placed).map (·.valid)) = some false := by decide +kernel
 theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choices
     answeredTwice.deployment.capacity).isSome = false := by decide +kernel
 

@@ -99,6 +99,7 @@ import Demonstrandum.Statement.Catalogue
 import Demonstrandum.Statement.Published
 import Demonstrandum.Statement.Published.Bounds
 import Demonstrandum.Statement.Published.Laws
+import Demonstrandum.Statement.Supplied
 import Demonstrandum.Statement.Scheme
 import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
@@ -317,6 +318,7 @@ import Quod.Bytes.Packed
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
 import Quod.Datum.Instance
+import Quod.Datum.Joined
 import Quod.Datum.Key
 import Quod.Datum.Least
 import Quod.Datum.NatExpr

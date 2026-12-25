@@ -105,9 +105,12 @@ def unit (name : Key) (part : UnitPart) : UnitRecord where
     | _ => none
   meaning := 7
 
-/-- A record that names one argument and declares nothing, whatever the arguments are. -/
-def loose : UnitRecord := { unit key% "loose" .protocol with
-  declares := fun _ _ _ => some ⟨⟨key% "loose", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+/-- A record that names one argument and declares nothing, whatever the arguments are, under a name
+that it gives what it declares. -/
+def empty (name declared : Key) : UnitRecord := { unit name .protocol with
+  declares := fun _ _ _ => some ⟨⟨declared, 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+
+def loose : UnitRecord := empty key% "loose" key% "loose"
 
 /-- A kind of messages at a key: four naturals, read at a position. -/
 def kind (key : Key) : KindDecl :=
@@ -169,6 +172,13 @@ example : closes [] [{ taking [5] with implementations := [] }] = false := by de
 example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel
 example : deployment.closed records = false := by decide +kernel
 
+-- A record declares what bears its own name. The digest of declarations holds none, so a record that
+-- declares what bears the name of another unit is refused.
+example : ((beside [] [named key% "e" key% "mine"]).close (empty key% "mine" key% "mine" :: records)
+    3).isSome = true := by decide +kernel
+example : ((beside [] [named key% "e" key% "mine"]).close
+    (empty key% "mine" key% "loose" :: records) 3).isSome = false := by decide +kernel
+
 /-! ## A commitment for each kind -/
 
 /-- The two kinds, the left one with the tree and the right one with the hash. -/
@@ -221,8 +231,7 @@ example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
     [both key% "left"] = false := by decide +kernel
 
 /-- A unit that counts one class, whose name has a full stop. -/
-def dotted : UnitRecord := { loose with
-  name := ⟨key% "dotted", 1⟩
+def dotted : UnitRecord := { empty key% "dotted" key% "dotted" with
   classes := [key% "low.queries"] }
 
 /-- Whether that unit closes under the key `e`, beside another unit under a key. -/

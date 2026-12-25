@@ -24,7 +24,8 @@ random function, counted under the key of the use. -/
 def treeMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   match use.arguments with
   | [width, slot, handles, openings] => some {
-      spec := Tree.entryWithReader _ width slot capacity handles openings
+      declarations := Tree.declarations width
+      spec := fun carrier _ => Tree.entryWithReader carrier width slot capacity handles openings
       aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
       services := fun {v} I =>
         if found : v.operationInScope? (Tree.leafHash width).key = some (Tree.leafHash width) ∧
@@ -45,7 +46,7 @@ def treeUnit : CatalogueUnit where
       match arguments with
       | [width, _, _, _] => some (Tree.declarations width)
       | _ => none
-    meaning := 0x65068673d531c2bc278530d31a7a2a213715988e4651bb61d8d5c2b7713c476a }
+    meaning := 0xa456a954324f9c3bbb2263ba48de68275062dcac4790b2b5f54ae55e725cea71 }
   meaning := treeMeaning
   declared := by
     intro use capacity placed means
@@ -54,6 +55,14 @@ def treeUnit : CatalogueUnit where
     · rename_i given
       cases means
       simp only [given]
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold treeMeaning at means
+    split at means
+    · cases means
+      simp only at served
+      split at served <;> cases served
       rfl
     · cases means
 
@@ -61,7 +70,8 @@ def treeUnit : CatalogueUnit where
 def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
   match use.arguments with
   | [] => some {
-      spec := kindUnit
+      declarations := kindUnit.declarations
+      spec := fun _ _ => { declarations := kindUnit.declarations, functions := () }
       aligned := fun v =>
         if item : v.functionInScope? entries.read = some Core.sequenceItem then some ⟨by
           intro kind inside declaration found
@@ -85,7 +95,7 @@ def kindEntry : CatalogueUnit where
       match arguments with
       | [] => some kindUnit.declarations
       | _ => none
-    meaning := 0xe5fe246cb9e5f4ec8ff60e7edac90b55d1d3bb1d250ae60a55eb71247e12bab0 }
+    meaning := 0xddf173cc1f7e78e3a30bec8ed989524c3e8947078c74e1f01e0c242f789604e8 }
   meaning := kindMeaning
   declared := by
     intro use capacity placed means
@@ -94,6 +104,14 @@ def kindEntry : CatalogueUnit where
     · rename_i given
       cases means
       simp only [given]
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold kindMeaning at means
+    split at means
+    · cases means
+      cases served
+      rfl
     · cases means
 
 /-- The units of the library and the two of the opened entry. -/

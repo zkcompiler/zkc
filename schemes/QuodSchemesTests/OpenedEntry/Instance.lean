@@ -29,8 +29,16 @@ open Catalogue (catalogue treeUnit kindEntry)
 
 #meanings_recorded catalogue
 
+/-- What the deployment places: the transport, the tree and the kind. -/
+def units : List PlacedUnit := (choices.all.mapM (catalogue.place 3)).get (by decide +kernel)
+
+theorem together : PlacedUnit.Together units := .of_found rfl
+
 /-- **The catalogue gives the scheme's model**: its vocabulary, and its assembly. -/
-theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, assembly⟩ := rfl
+theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, assembly⟩ :=
+  Catalogue.assembly_of_together (placed := units) rfl together rfl
+    (services := assembly.services) rfl
+    (PlacedUnit.sampling_eq together (fun _ => rfl) assembly.sampling) assembly_valid
 
 /-! ## Closing -/
 

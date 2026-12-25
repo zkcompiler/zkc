@@ -49,15 +49,17 @@ theorem carried : QuodLibrary.catalogue.carries choices 1 verifierCode = true :=
 theorem deployment_choices : deployment.choices = choices ∧ deployment.capacity = 1 := by
   decide +kernel
 
-/-- What the transport supplies at its use. -/
-def placed : PlacedUnit :=
-  (QuodLibrary.catalogue.place 1 lineUse).get (by decide +kernel)
+/-- What the deployment places: the transport alone. -/
+def units : List PlacedUnit := [QuodLibrary.Transport.placed 1 1 lineUse.key]
+
+theorem together : PlacedUnit.Together units := .of_found rfl
 
 /-- **The catalogue gives the deployment the scheme's model**: its vocabulary, and its assembly. -/
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
     some ⟨vocabulary, assembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
-  exact Catalogue.assembly_of_valid (placed := [placed]) (together := assembly) rfl rfl assembly_valid
+  exact Catalogue.assembly_of_together (placed := units) rfl together rfl (services := [service])
+    rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
 
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by
