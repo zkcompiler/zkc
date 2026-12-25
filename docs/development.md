@@ -172,7 +172,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
-| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, its goal of completeness, and its goal of soundness stated |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
@@ -210,10 +210,12 @@ programs at the wire: what the verifier hears and accepts, the prover's program 
 one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
 block of coins, a slot that gives them, and bytes that read back. `Completeness` proves the goal
 of completeness: the line's theorem reads the prover's program with its nonce taken from a tape,
-and at every tape the response passes both checks. No proof of the goal of soundness is given.
+and at every tape the response passes both checks. `Soundness` proves the goal of soundness: the
+verifier's two programs, read at the wire, are round by round sound, since at a claim with no
+witness and a commitment at most one coin has a response that is accepted.
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
-integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and derive the
-statement of soundness from a round-by-round record of the interaction.
+integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
+goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the

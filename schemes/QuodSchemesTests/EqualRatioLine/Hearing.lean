@@ -7,12 +7,9 @@ import QuodSchemesTests.EqualRatioLine.Runs
 /-! The two sides of equal ratio over the line at the wire, and the conditions of the line, used and
 controlled.
 
-The use is the goal of soundness: its statement follows from a round-by-round record of the
-interaction alone, since everything else that the line's theorem asks holds of the scheme
-(`sound_of_record`). The relation and the decision are those of the protocol over a finite field. At
-one claim the two sides meet: whatever answers the draw of the nonce and whatever coins come, the
-prover's program says a path at whose end the hearing has the program's transcript, which is
-accepted.
+The relation and the decision are those of the protocol over a finite field. At one claim the two
+sides meet: whatever answers the draw of the nonce and whatever coins come, the prover's program
+says a path at whose end the hearing has the program's transcript, which is accepted.
 
 The controls: where no own operation is answered the prover's program says nothing, so it is no
 speaker without randomness; another response is not accepted; at a slot of 7 bytes the hearing over
@@ -24,36 +21,6 @@ namespace QuodSchemesTests.EqualRatioLine.Hearing
 open Demonstrandum Quod.Datum OracleComp QuodLibrary.Transport QuodSchemes.EqualRatioLine
 open QuodLibrary.Arithmetic (Presented carrier)
 open QuodLibraryTests.Primes (small smallField)
-
-/-! ## The goal of soundness -/
-
-/-- **The goal of soundness, from a record of the interaction**: where the hearer and the decision
-are round by round sound for the claims that have a witness in the relation, with an error of at
-most one over the number of elements, the line's theorem gives the statement of the goal. -/
-theorem sound_of_record {width : Nat} (decided : Decided width) (F : Type) [Field F]
-    [DecidableEq F] [SampleableType F] (presented : Presented F)
-    (fits : reduces width presented.ranked.size = true)
-    [samplers : ∀ type,
-      SampleableType (CoinOf (interpretation width decided.checked F presented) type)]
-    {error : El (carrier F) claimG → Path (Val (carrier F)) (CoinTypeOf (vocabulary width))
-      (CoinOf (interpretation width decided.checked F presented)) → ENNReal}
-    (sound : RoundByRound (interaction decided.checked F presented)
-      (fun stated (_ : Unit) => ∃ x : F, relates (interpretation width decided.checked F presented)
-        linkedRelation [] [encode (carrier F) claimG stated, ofField x])
-      (fun _ (_ : Unit) => True) (Backward.unit _ _ _ _) error)
-    (below : ∀ stated path, error stated path ≤ 1 / (presented.ranked.size : ENNReal)) :
-    statement width decided.checked F presented (request width) ⟨0, Nat.zero_lt_two⟩ := by
-  refine (statement_iff decided F presented fits _ _).mpr ⟨rfl, ?_⟩
-  let : ∀ type, SampleableType
-      (CoinOf (table decided F presented).model.interpretation type) := samplers
-  refine goal_of_line (table decided F presented) (scheme width presented.ranked.size)
-    ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
-    (lineDeployed _ (table_installed decided F presented) (read decided F presented) _)
-    (written decided.checked F presented) _ sound 1 (atMost decided.checked F presented)
-    (1 / (presented.ranked.size : ENNReal)) below (fun _ => Iff.rfl) fun budget =>
-      ⟨_, errorAt_sound width (pos_of_reduces fits) budget, ?_⟩
-  rw [pow_one, Nat.cast_add, Nat.cast_one]
-  rfl
 
 /-! ## The protocol
 
