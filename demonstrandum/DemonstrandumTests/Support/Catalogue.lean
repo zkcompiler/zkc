@@ -9,10 +9,10 @@ with the digest of its meaning (`DemonstrandumTests.Statement.Catalogue`).
 
 - `meaning` and `other` are two declarations; the record has the digest of the first.
 - `near` and `far` differ in one numeral alone, by `2 ^ 64`; `line` and `zone` differ in one key
-  alone, before its last eight bytes. The record of each has the digest of the first of its pair, and
-  no name of a declaration tells the two apart.
-- `overUnseen` is stated over a declaration whose body no other module sees, and `overTests` over one
-  of the tests of the compiler, which are no library of units.
+  alone, before its last eight bytes. The record of each has the digest of the first of its pair,
+  and no name of a declaration tells the two apart.
+- `overUnseen` is stated over a declaration whose body no other module sees, and `overTests` over
+  one of the tests of the compiler, which are no library of units.
 -/
 
 namespace DemonstrandumTests.Support.Catalogue

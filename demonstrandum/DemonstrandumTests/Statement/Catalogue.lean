@@ -32,8 +32,8 @@ and its meaning has 0xd34528052a71788b261a5d2d280afc95dab9f26e1666a467122f77a78d
 #guard_msgs (whitespace := lax) in
 #meanings_recorded wrong
 
-/-! Two numerals that differ by `2 ^ 64`, and two keys that differ before their last eight bytes, are
-told apart where nothing else differs. -/
+/-! Two numerals that differ by `2 ^ 64`, and two keys that differ before their last eight bytes,
+are told apart where nothing else differs. -/
 
 #meanings_recorded firsts
 
@@ -97,8 +97,8 @@ and a meaning is read from another
 #guard digestOver (.lam `x (mkConst `Nat) (.bvar 0) .default) [] ==
   digestOver (.lam `y (mkConst `Nat) (.mdata {} (.bvar 0)) .implicit) []
 
-/-! Two statements that differ by `2 ^ 64` in a numeral, or in a key before its last eight bytes, are
-told apart by what `#hole_statements` reports. -/
+/-! Two statements that differ by `2 ^ 64` in a numeral, or in a key before its last eight bytes,
+are told apart by what `#hole_statements` reports. -/
 
 theorem near : (5 : Nat) = 5 := rfl
 theorem far : (18446744073709551621 : Nat) = 18446744073709551621 := rfl

@@ -28,8 +28,8 @@ open Lean Quod.Datum Quod.Datum.Bytes
 
 public section
 
-/-- What is written so far: the bytes, how many records they are, and the place of the record of each
-name, level and term. -/
+/-- What is written so far: the bytes, how many records they are, and the place of the record of
+each name, level and term. -/
 structure Written where
   bytes : ByteArray := .empty
   count : Nat := 0
