@@ -51,8 +51,9 @@ elab "#rests_on_holes " roots:ident+ : command => do
 
 /-! ## Digests of what a declaration says -/
 
-/-- The libraries of the toolchain and of the packages, which the toolchain file and the manifest fix.
-What a term names of them is in a digest by name alone. -/
+/-- The libraries of the toolchain and of the packages that a digest covers by name alone, which the
+toolchain file and the manifest fix. A declaration of a library that is not here, `Lean` among them,
+is refused. -/
 private meta def packages : Array Name :=
   #[`Init, `Std, `Batteries, `Mathlib, `Cslib, `PolyFun, `ToMathlib, `VCVio]
 
@@ -109,7 +110,8 @@ private meta def under (what : MessageData) (libraries named : Array Name) (name
     if declaration.says matches .unseen _ then some declaration.name else none
   unless unseen.isEmpty do
     throwError "{what}: no body is seen here of {unseen.qsort Name.lt}. \
-      A module sees the bodies of another that it opens with `import all`."
+      A module sees the bodies of another that it opens with `import all`, and no module that of \
+      an opaque definition."
   return over.qsort fun one other => Name.lt one.name other.name
 
 /-- What `#hole_statements` reports of a declaration. -/
@@ -135,8 +137,9 @@ together with every declaration of this package that it is stated over
 changes also where a declaration that the statement names, or one below it, changes: the hole then
 says something else in the same words. A statement over a definition whose body is not seen here is
 refused. The module of the command opens the module of the definition (`import all`), and is then
-built again where the body changes. A name that rests on no hole is refused, so a hole that is filled
-leaves the command. The digests are of terms, and say nothing of how a statement reads. -/
+built again where the body changes; the body of an opaque definition is seen nowhere. A name that
+rests on no hole is refused, so a hole that is filled leaves the command. The digests are of terms,
+and say nothing of how a statement reads. -/
 elab "#hole_statements " holes:ident+ : command => do
   let mut lines : Array (Name × MessageData) := #[]
   for hole in holes do
@@ -267,9 +270,10 @@ elab "#language_recorded " declarations:ident+ : command => do
 
 /-! ## Equations and names -/
 
-/-- Lists the modules, other than the one that declares it, whose published part holds a
-declaration below the name of one of the given functions: an equation of the function that
-Lean derived in that module, or a part of one. A proof that unfolds a recursive function makes
+/-- Lists the modules, other than the one that declares it, that hold a declaration below the name
+of one of the given functions: an equation of the function that Lean derived in that module, or a
+part of one. Of a module it reads what the module of the command sees: the published part, and the
+whole of a module that is opened (`import all`). A proof that unfolds a recursive function makes
 Lean derive the equations of the whole recursion there. -/
 elab "#derives_equations_of " functions:ident+ : command => do
   let environment ← getEnv

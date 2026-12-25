@@ -16,6 +16,9 @@ import Demonstrandum.Bridge.Opening.CheckedHearer
 import Demonstrandum.Bridge.Opening.CheckedStage
 import Demonstrandum.Bridge.Opening.Committing
 import Demonstrandum.Bridge.Opening.CommittingStage
+import Demonstrandum.Bridge.Opening.CommittingReaches
+import Demonstrandum.Bridge.Opening.CommittingSamples
+import Demonstrandum.Bridge.Opening.WriterRecord
 import Demonstrandum.Bridge.Opening.Grounds
 import Demonstrandum.Bridge.Opening.Names
 import Demonstrandum.Bridge.Opening.Settling
@@ -83,6 +86,7 @@ import Demonstrandum.Theory.Bounds
 import Demonstrandum.Theory.Speaking
 import Demonstrandum.Theory.Speaking.Bound
 import Demonstrandum.Theory.Speaking.Through
+import Demonstrandum.Theory.Speaking.Along
 import Demonstrandum.Theory.Compose.InStep
 import Demonstrandum.Theory.Compose.Heard
 import Demonstrandum.Theory.Compose.Inside
@@ -377,6 +381,8 @@ import DemonstrandumTests.Theory.Provider.Package
 import DemonstrandumTests.Theory.Provider.Complete
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
+import DemonstrandumTests.Theory.Speaking.Along
+import DemonstrandumTests.Theory.Transport.PathStream
 import DemonstrandumTests.Theory.Compose.Heard
 import DemonstrandumTests.Source.Follows.Controls
 import DemonstrandumTests.Source.Follows.Evidence
@@ -504,6 +510,19 @@ the way to an end, with their instances and controls: their modules rest on no h
   DemonstrandumTests.Theory.Speaking DemonstrandumTests.Theory.Speaking.Through
   Demonstrandum.Source.Speaks Demonstrandum.Theory.Compose.Heard
   DemonstrandumTests.Theory.Compose.Heard
+
+/-! The path of what a speaker says and the stream of a path's frames, with their instances and
+controls; the writer of a proof at fixed answers, the handler that commits over a program that
+samples, and the code that commits where the theory's prover speaks: their modules rest on no
+hole. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes Demonstrandum.Theory.Speaking.Along Demonstrandum.Theory.Transport.Seeds
+  Demonstrandum.Theory.Interaction.Paths Demonstrandum.Theory.Opening.Completeness
+  Demonstrandum.Bridge.Opening.WriterRecord Demonstrandum.Bridge.Opening.CommittingSamples
+  Demonstrandum.Bridge.Opening.CommittingReaches DemonstrandumTests.Theory.Speaking.Along
+  DemonstrandumTests.Theory.Transport.PathStream
 
 /-! The rules by which the steps of a description follow an interaction, at descriptions that ask
 oracle messages heard in a loop and through calls that pass a handle, with their runs, evidence and

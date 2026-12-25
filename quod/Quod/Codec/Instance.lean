@@ -15,9 +15,9 @@ holds the bytes of a record and the code of its verifier computes the digest wit
 or two different sequences of bytes among those that were hashed for them have one SHA-256
 (`Instance.eq_or_collide`).
 
-**The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the digest
-of the instance's digest and of what the setup of the scheme gave. A line holds the tag after its
-root, so each coin depends on it. No code computes the tag: whoever runs a verifier gives it.
+**The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the
+digest of the instance's digest and of what the setup of the scheme gave. A line holds the tag after
+its root, so each coin depends on it. No code computes the tag: whoever runs a verifier gives it.
 -/
 
 namespace Quod.Datum

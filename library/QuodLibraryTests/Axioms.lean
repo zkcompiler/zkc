@@ -61,6 +61,7 @@ import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads
+import QuodLibrary.Transport.Opening.Sides
 import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
@@ -104,9 +105,9 @@ info: [QuodLibrary.Provider.providerProverLaw,
 #rests_on_holes QuodLibrary
 
 /-! What the holes of the units state, each as a digest of its statement and a digest of the
-statement with every declaration of this package that it is stated over. This module opens the tree's
-share, since `treeKeep_law` is stated over a definition of it that shows its body to no other module
-(`QuodLibrary.Tree.treeAsks`). -/
+statement with every declaration of this package that it is stated over. This module opens the
+tree's share, since `treeKeep_law` is stated over a definition of it that shows its body to no other
+module (`QuodLibrary.Tree.treeAsks`). -/
 
 /--
 info: QuodLibrary.Provider.providerProverLaw:

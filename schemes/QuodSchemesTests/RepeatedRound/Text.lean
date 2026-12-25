@@ -117,8 +117,8 @@ example : schemes (·.deployment) text = some [choices] := by
 /-! ## The items of the scheme -/
 
 /-- The units in use declare the vocabulary of the scheme. -/
-example : valueOf (·.vocabulary) (elaborateWith units text QuodLibrary.records) = some vocabulary := by
-  kernel_rfl
+example : valueOf (·.vocabulary) (elaborateWith units text QuodLibrary.records) =
+    some vocabulary := by kernel_rfl
 
 /-- **The text gives the written protocols.** -/
 example : valueOf (·.protocols.map (·.code)) (elaborateWith units text QuodLibrary.records) =
