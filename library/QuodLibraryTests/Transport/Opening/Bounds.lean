@@ -3,6 +3,7 @@ module
 public import QuodLibraryTests.Transport.Opening.Services
 public import QuodLibraryTests.Clear.At
 public import DemonstrandumTests.Support.KernelRfl
+public import Demonstrandum.Theory.Opening.Uncommitted
 
 /-! Bounds of the provider's games at the stage. At the tree, the tariff at a label is the tariff
 of the tree's hash at its image (`Tree.price`, `Tree.tariff`,
