@@ -203,6 +203,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 # The modules that open another privately, each with what it opens.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
+    # The audit reports a digest of what a hole states with every body that is under it.
+    "QuodLibraryTests.Axioms": frozenset({"QuodLibrary.Tree.Share"}),
 }
 
 # An approved typed goal reads the generic games and its own inputs. A
