@@ -6,10 +6,10 @@ public import Quod.Datum.Key
 # Tokens
 
 A text is read as a list of tokens, each with the place at which it starts: a word of the
-language, a name, a path, a number, a symbol, the end of a line, and the start and the end of an
-indented suite. Names, words and symbols are held as keys, so that two of them are compared as
-two numbers. A path `a::b` is the name of a declaration that a unit gives, and its key is the
-key of `a.b`; a text gives such a name to nothing of its own.
+language, a name, a path, a number, a string, a symbol, the end of a line, and the start and the
+end of an indented suite. Names, words and symbols are held as keys, so that two of them are
+compared as two numbers. A path `a::b` is the name of a declaration that a unit gives, and its key
+is the key of `a.b`; a text gives such a name to nothing of its own.
 -/
 
 namespace Quod.Frontend
@@ -32,6 +32,8 @@ inductive Tok where
   /-- `a::b`, under the key of `a.b`. -/
   | path (key : Key)
   | number (value : Nat)
+  /-- `"…"`, by the bytes that it stands for. -/
+  | string (bytes : List UInt8)
   /-- A symbol, under the key of its characters. -/
   | symbol (key : Key)
   /-- The end of a line that is outside every bracket. -/
@@ -47,6 +49,10 @@ inductive Tok where
 structure Token where
   position : Position
   tok : Tok
+
+/-- A character that a string holds as itself: a space or a character of ASCII that is shown, but
+for the quote and `\`. -/
+def isPlain (c : Nat) : Bool := 32 ≤ c && c ≤ 126 && c != 34 && c != 92
 
 /-- The words that have a meaning of their own, and so are the name of nothing. -/
 def words : List Key := [

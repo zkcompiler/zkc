@@ -107,7 +107,7 @@ check that the store asks. -/
 theorem checked_in_hand {text : List Nat} {made : Module} {relation : Relation} {code : Resolved}
     (accepted : elaborateWith units text = .ok made) (found : relation ∈ made.relations)
     (linked : relation.definition.linked = some code) : code.checked made.vocabulary = true :=
-  (((checked_of_elaborateWith accepted).2.2 relation found).linked code linked).checked
+  (((checked_of_elaborateWith accepted).relations relation found).linked code linked).checked
 
 /-! ## Operators -/
 
