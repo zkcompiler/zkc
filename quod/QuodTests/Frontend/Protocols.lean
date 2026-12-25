@@ -85,7 +85,8 @@ theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : N
     obtain ⟨protocols, same, found⟩ := Option.bind_eq_some_iff.mp found
     obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
     cases same
-    exact ((checked_of_elaborate accepted).2.1 protocol
+    rw [← vocabulary_of_elaborate accepted]
+    exact ((checked_of_elaborate accepted).protocols protocol
       (List.mem_of_getElem? at_)).linked whole linked
 
 -- The three moves by hand, with their check in the slot.

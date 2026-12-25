@@ -10,6 +10,8 @@ meta import QuodTests.Description.Calls
 meta import QuodTests.Description.Folding
 meta import QuodTests.Description.Sumcheck
 meta import QuodTests.Description.Thread
+import QuodTests.Frontend.Schemes
+meta import QuodTests.Frontend.Schemes
 import QuodTests.Frontend.Units
 meta import QuodTests.Frontend.Units
 import QuodTests.Support.ModuleEquality
@@ -23,8 +25,9 @@ meta import QuodTests.Support.SourceTexts
 
 Two accepted texts that mean different things give different results, and nothing that is written
 is dropped. Here each token of an accepted text is left out in turn, and then each is replaced in
-turn: a name by each other name of the text, a path by each other path, a number by the next one,
-an operator or a word by the others of its place. What comes out is refused, or it gives another
+turn: a name by each other name of the text, a path by each other path, a number by the next one, a
+string by each other string and by a longer one, an operator or a word by the others of its place.
+What comes out is refused, or it gives another
 result, where a result is everything that the text gives (`Module`). Then pairs of texts that say
 two things are compared, where one line differs.
 
@@ -35,9 +38,10 @@ namespace QuodTests.Frontend.Whole
 
 open Quod.Datum Quod.Frontend
 
-/-- What a list of tokens gives, at a vocabulary and beside the units of the tests of units. -/
+/-- What a list of tokens gives, at a vocabulary, beside the units of the tests of units and the
+records of the tests of schemes. -/
 meta def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
-  (treeOf tokens >>= elaborateFile vocabulary Units.units).toOption
+  (treeOf tokens >>= elaborateFile vocabulary Units.units Schemes.records).toOption
 
 /-- The places of the tokens without which a text gives the same, as far as `read` sees. -/
 meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)
@@ -53,18 +57,19 @@ meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabula
 meta def alike : List (List Tok) := [
   [.word key% "true", .word key% "false"],
   [.word key% "and", .word key% "or"],
-  [.symbol key% "+", .symbol key% "-", .symbol key% "*", .symbol key% "^"],
+  [.symbol key% "+", .symbol key% "-", .symbol key% "*", .symbol key% "/", .symbol key% "^"],
   [.symbol key% "==", .symbol key% "<", .symbol key% "<="]]
 
 /-- What a token of a text is replaced by. -/
 meta def others (text : List Tok) (tok : Tok) : List Tok :=
   let names := text.filter fun other => match tok, other with
-    | .name _, .name _ | .path _, .path _ => true
+    | .name _, .name _ | .path _, .path _ | .string _, .string _ => true
     | _, _ => false
-  let numbers := match tok with
+  let changed := match tok with
     | .number value => [.number (value + 1)]
+    | .string bytes => [.string (bytes ++ [0])]
     | _ => []
-  (names ++ numbers ++ (alike.filter (·.contains tok)).flatten).eraseDups.filter (· ≠ tok)
+  (names ++ changed ++ (alike.filter (·.contains tok)).flatten).eraseDups.filter (· ≠ tok)
 
 /-- The replacements after which a text gives the same: the place of the token, and the other. -/
 meta def silent (vocabulary : Vocabulary) (text : List Nat) : Option (List (Position × Tok)) := do
@@ -138,6 +143,30 @@ protocol twice roles(P, public V)(g: group @all, y: field @all, x: field @P):
 pub relation Known of once: x * g == y * g and x + y == y + x
 "
 
+/-- Two schemes of one protocol, with two relations, two carriers and goals. -/
+meta def deployed : List Nat := characters% "module deployed
+
+protocol asked<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: nat @P):
+    a <- send x to V
+    c <- draw index<m + 1> from V to P
+    guard @V a == n and c == c or claim
+
+relation known of asked: claim
+relation other of asked: not claim
+
+scheme plain of asked:
+    relation = known
+    deployment = transcript(format = 0)
+pub scheme full of asked:
+    relation = other
+    deployment = line(purpose = \"\\x02a\", format = 1):
+        openings = tree 2 (digest = 32, slot = 8, hash = \"one\")
+        line = transport 1 (slot = 16, hash = \"two\")
+        entries = entries 1
+    goal soundness <= (line::queries + n) * (17 / 16 * (1 / (m + 1))) + openings::leaves / 2
+    goal completeness <= 0
+"
+
 /-! ## Leaving out a token -/
 
 #guard idle id Description.Thread.vocabulary Texts.schnorr = some []
@@ -154,6 +183,7 @@ pub relation Known of once: x * g == y * g and x + y == y + x
 #guard idle id ⟨[], [], [], []⟩ Texts.dealing = some []
 #guard idle id Description.Sumcheck.vocabulary checks = some []
 #guard idle id ⟨[], [], [], []⟩ related = some []
+#guard idle id ⟨[], [], [], []⟩ deployed = some []
 
 -- The test sees a token that makes no difference to what is read: `pub` makes none to the code.
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m
@@ -170,6 +200,7 @@ pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨2, 1⟩]
 #guard silent Description.Sumcheck.vocabulary Texts.sumcheckRounds = some []
 #guard silent Description.Sumcheck.vocabulary checks = some []
 #guard silent ⟨[], [], [], []⟩ related = some []
+#guard silent ⟨[], [], [], []⟩ deployed = some []
 
 -- The test sees a replacement that makes no difference: a name in a body that nothing reads.
 #guard silent Description.Sumcheck.vocabulary (characters% "module m

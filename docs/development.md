@@ -57,7 +57,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
-| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions and the relations that it declares, and the places and rules at which a text is refused |
+| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 
 ### The library `Demonstrandum`
 
@@ -145,9 +145,10 @@ command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and 
 changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration of
 the libraries of units and of the schemes, and of their tests, that the meaning is stated over, each
 numeral, string and name in full, and each declaration with what it is and its universe parameters
-in order. What a meaning names of `Quod`, `Demonstrandum`, `Init`, `Mathlib` and `VCVio` is in it by
-name alone. A declaration of any other module is refused, and so is a definition whose module keeps
-its body to itself. The number of the language (`Quod.Datum.languageVersion`) stands for the
+in order. What a meaning names of `Quod`, of `Demonstrandum`, of the toolchain and of the packages
+is in it by name alone. A declaration of any other module is refused, and so is a definition whose
+body the audit does not see, since its module keeps the body to itself and the audit does not open
+the module (`import all`). The number of the language (`Quod.Datum.languageVersion`) stands for the
 semantics, and no command compares that number with them. A change that gives the unit another
 meaning takes another version of the unit. A change that says the same in other words takes the new
 digest in the record, and moves the digests of the instances that use it.

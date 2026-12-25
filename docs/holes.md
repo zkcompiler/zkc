@@ -74,15 +74,23 @@ and lists any declarations that depend on a hole. A pull request that fills a
 hole changes that list.
 
 An audit also reports what each hole states, with `#hole_statements`: a digest of the
-statement, and a digest of the statement together with every declaration of the libraries that
-it is stated over. Each is SHA-256 of the terms written with every numeral, string and name in
-full, and of each declaration's name, what it is and its universe parameters in order; what a
-term names of a package is in it by name alone. A pull request that restates a hole changes the
-first digest, and one that changes a declaration under a hole's statement changes the second, so
-each has a line of the audit in its diff. One change does not show: that of the body of a
-definition whose module keeps the body to itself. The report names every such definition under a
-hole. The digests say that a statement changed and not whether it still says what is wanted: that
-is read at the declaration.
+statement, and a digest of the statement together with every declaration of this package that it
+is stated over, through any chain of them. Each is SHA-256 of the terms written with every
+numeral, string and name in full, and of each declaration's name, what it is and its universe
+parameters in order: a definition with its body, a theorem with what it states and not its proof.
+A pull request that restates a hole changes the first digest, and one that changes a declaration
+under a hole's statement changes the second, so each has a line of the audit in its diff.
+
+A hole that is stated over a definition whose body the audit does not see has no digest: the
+command refuses it and names the definition. The audit then opens the module of the definition with
+`import all`, and `scripts/check_layers.py` lists what it opens. So a change of the body of any
+definition of this package that is under a hole's statement shows.
+
+What a term names of the toolchain or of another package, such as Mathlib or VCVio, is in a digest
+by name alone, so a change of what such a name stands for does not show. The toolchain file and the
+manifest fix it. A new name does show: where a declaration or a universe parameter is renamed the
+digest changes, though the statement may say what it said. The digests say that a statement changed
+and not whether it still says what is wanted: that is read at the declaration.
 
 ## The holes
 

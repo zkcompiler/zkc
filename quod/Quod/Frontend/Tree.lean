@@ -9,8 +9,8 @@ The tree holds what the text says and in the order in which the text says it. Br
 an expression, the form of a body (a line or a suite), and the word `pub` are in the tree, so
 the tokens of the text are read back from it (`Quod.Frontend.Tokens`).
 
-Sizes, types and values are written with one form of expression. What an expression is, is said
-by the place in which it stands.
+Sizes, types, values and bounds are written with one form of expression. What an expression is, is
+said by the place in which it stands.
 -/
 
 namespace Quod.Frontend
@@ -26,6 +26,13 @@ structure Name where
   /-- Whether it is written as a path, `a::b`. -/
   path : Bool := false
 
+/-- The place of the first name of a list that stands before it in the list, or whose key is one of
+`before`. -/
+def repeated (before : List Key) : List Name → Option Position
+  | [] => none
+  | name :: rest =>
+    if before.contains name.key then some name.position else repeated (name.key :: before) rest
+
 /-- An operator between two expressions. -/
 inductive Operator where
   | or
@@ -34,10 +41,12 @@ inductive Operator where
   | plus
   | minus
   | times
+  /-- `/`, which stands in a bound alone. -/
+  | over
   | power
   deriving DecidableEq
 
-/-- A size, a type or a value. -/
+/-- A size, a type, a value or a bound. -/
 inductive Exp where
   | number (position : Position) (value : Nat)
   | truth (position : Position) (value : Bool)
@@ -219,12 +228,56 @@ structure RelationItem where
   protocol : Name
   code : Code
 
+/-- `use u 1`, or `u 1` in a deployment: a unit, by its name and its version. -/
+structure UseItem where
+  name : Name
+  version : Nat
+
+/-- What a setting is given. -/
+inductive SettingValue where
+  | number (value : Nat)
+  | string (bytes : List UInt8)
+
+/-- `slot = 1`, `hash = "sha2-256.mgf1"`. -/
+structure Setting where
+  name : Name
+  value : SettingValue
+
+/-- `line = transport 1 (slot = 1)`: a unit that a deployment uses, under a key of its own. -/
+structure DeploymentUse where
+  key : Name
+  unit : UseItem
+  settings : List Setting
+
+/-- `line(purpose = "\x02", format = 0)`, and a suite with the uses of units, if there are any. -/
+structure DeploymentItem where
+  carrier : Name
+  settings : List Setting
+  uses : List DeploymentUse
+
+/-- `goal soundness <= e`. -/
+structure GoalItem where
+  property : Name
+  bound : Exp
+
+/-- `scheme S of P`, and a suite with its relation, its deployment and its goals. -/
+structure SchemeItem where
+  position : Position
+  exported : Bool
+  name : Name
+  /-- The protocol of which the scheme claims something. -/
+  protocol : Name
+  relation : Name
+  deployment : DeploymentItem
+  goals : List GoalItem
+
 /-- A declaration of a text. -/
 inductive Item where
   | type (item : TypeItem)
   | definition (item : DefItem)
   | protocol (item : ProtocolItem)
   | relation (item : RelationItem)
+  | scheme (item : SchemeItem)
 
 /-- The name that a declaration gives. -/
 def Item.name : Item → Name
@@ -232,11 +285,7 @@ def Item.name : Item → Name
   | .definition item => item.name
   | .protocol item => item.name
   | .relation item => item.name
-
-/-- `use u 1`: a unit that the text uses, by its name and its version. -/
-structure UseItem where
-  name : Name
-  version : Nat
+  | .scheme item => item.name
 
 /-- A text: its name, the units that it uses and its declarations, in order. -/
 structure File where

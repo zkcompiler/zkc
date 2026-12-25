@@ -86,9 +86,9 @@ library.
 
 The printer of the programs that run, the command line, and the gate of a release have layers in
 the table and no module. The frontend reads a text of [the language](language.md) at the units that
-the text uses and gives its types, its definitions, the descriptions of its protocols and its
-relations, and a text says nothing of goals, deployments or schemes. Of the
-properties, the two of zero knowledge and strong unforgeability have no template. Of the
-protocols, the library holds no sumcheck and no proximity test: the schemes are small ones that
+the text uses and gives its types, its definitions, the descriptions of its protocols, its
+relations, and its schemes with their deployments and goals. No program of a release is made from
+a text. Of the properties, the two of zero knowledge and strong unforgeability have no template. Of
+the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones that
 exercise the parts. The
 [list of holes](holes.md) names the parts that have no declaration.

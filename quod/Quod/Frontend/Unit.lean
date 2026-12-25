@@ -100,14 +100,15 @@ def meaningsWith (position : Position) (unit : TextUnit) (all : List Meaning) :
 
 /-! ## The uses of a text -/
 
-/-- The one unit that is given under the name and the version of a line. -/
-def unitOf (units : List TextUnit) (item : UseItem) : Except Refusal TextUnit :=
-  match units.filter (·.declarations.name = ⟨item.name.key, item.version⟩) with
+/-- The one entry that is given under the name and the version of a unit. -/
+def givenUnder {α : Type} (name : α → UnitName) (entries : List α) (item : UseItem) :
+    Except Refusal α :=
+  match entries.filter fun entry => name entry = ⟨item.name.key, item.version⟩ with
   | [unit] => .ok unit
   | _ :: _ :: _ => refuse item.name.position .twoUnits
   | [] =>
-    match units.find? (·.declarations.name.key = item.name.key) with
-    | some other => refuse item.name.position (.otherVersion other.declarations.name.version)
+    match entries.find? fun entry => (name entry).key = item.name.key with
+    | some other => refuse item.name.position (.otherVersion (name other).version)
     | none => refuse item.name.position (.unknown .unit)
 
 /-- The declarations around a text with those of one more unit, which pass the check of a
@@ -116,7 +117,7 @@ definition and of the description of each protocol, and is checked there. -/
 def Environment.using (environment : Environment) (units : List TextUnit) (item : UseItem) :
     Except Refusal Environment := do
   let position := item.name.position
-  let unit ← unitOf units item
+  let unit ← givenUnder (·.declarations.name) units item
   match unit.declarations.fragment.check with
   | .error why => refuse position (.check why)
   | .ok _ =>
