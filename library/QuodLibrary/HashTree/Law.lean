@@ -17,7 +17,9 @@ kept (`rowsOf`).
 At such functions the unit's hashes of a leaf and of a node give the theory's answers
 (`response_leaf`, `response_node`), and so does the path (`response_path`). The levels asked are the
 levels of the row under the answers of nodes (`fixed_levels`), and those at the answers of the
-leaves are the root and the rows of the tree built (`collapsed`).
+leaves are the root and the rows of the tree built (`collapsed`). Under the handler that settles the
+operations of the unit, the check of a path gives whether the theory's path recomputes the root
+(`checkPath_settled`).
 
 SKELETON: real.
 -/
@@ -97,6 +99,74 @@ theorem response_path (same : TreeAnswers I use width (digestType width) fixed a
     · simp only [simulateQ_bind, ih, Option.bind_eq_bind, Option.bind_some,sim_node]
       exact response_node same install (n,_)
 
+
+end QuodLibrary.HashTree
+
+/-! ## The check of a path under the handler that settles the unit's operations -/
+
+namespace QuodLibrary.HashTree
+
+open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
+open QuodLibrary QuodLibrary.Commitment
+
+variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
+  {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+
+/-- A process to which fixed functions give a value settles to the value, where they give nothing
+at an operation of the interaction. -/
+theorem settled {α : Type}
+    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
+      fixed operation = none)
+    (process : Process I α) (value : α)
+    (given : simulateQ (fixedAll I fixed) process = some value) :
+    simulateQ (settling I fixed) process = pure value := by
+  induction process using OracleComp.inductionOn with
+  | pure result =>
+    rw [simulateQ_pure] at given ⊢
+    exact congrArg pure (Option.some.inj given)
+  | query_bind node next ih =>
+    rw [simulateQ_query_bind] at given ⊢
+    cases node with
+    | inr which =>
+      change Option.none.bind _ = some value at given
+      cases given
+    | inl operation =>
+      change (fixed operation).bind (fun reply => simulateQ (fixedAll I fixed) (next reply)) =
+        some value at given
+      change (settling I fixed (.inl operation) >>= fun reply =>
+        simulateQ (settling I fixed) (next reply)) = pure value
+      cases answered : fixed operation with
+      | none =>
+        rw [answered] at given
+        cases given
+      | some reply =>
+        rw [answered] at given
+        have plain : Core.isInteraction operation.declaration.key = false := by
+          by_contra interacts
+          rw [quiet operation (Bool.eq_true_of_not_eq_false interacts)] at answered
+          cases answered
+        have here : settling I fixed (.inl operation) = pure reply := by
+          simp only [settling, plain, answered]
+          rfl
+        rw [here]
+        exact (pure_bind (m := Process I) reply fun reply =>
+          simulateQ (settling I fixed) (next reply)).trans (ih reply given)
+
+/-- **The check of a path settles to whether the theory's path recomputes the root**, at fixed
+functions whose answers are the theory's and that give nothing at an operation of the
+interaction. -/
+theorem checkPath_settled {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
+    (same : TreeAnswers I use width (digestType width) fixed answers)
+    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
+      fixed operation = none)
+    (install : TreeInstallation I use width) (profile : Nat) (root : D I width) (index : Nat)
+    {item : GroundTy} (answer : El I.carrier item) (siblings : List (D I width)) :
+    simulateQ (settling I fixed) (checkPath install profile root index answer siblings) =
+      pure (equal I (simulateQ answers
+        (pathRoot (writeValue I.formats profile item answer) siblings.reverse index)).run root) := by
+  refine settled quiet _ _ ?_
+  rw [checkPath, simulateQ_map, response_path same install]
+  rfl
 
 end QuodLibrary.HashTree
 
