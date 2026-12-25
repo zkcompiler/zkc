@@ -91,6 +91,23 @@ structure ProtocolDefinition where
   /-- The description with everything that it calls, where the file gives all of the bodies. -/
   linked : Option ResolvedDescription
 
+/-- A relation of the file: the protocol that it is of, and its code. The code takes the claim of
+the protocol and what the one role beside the verifier is given, each as one value. Its two
+parameters have the names `claim` and `witness`, and the body reads the ports of the protocol by
+their own names. -/
+structure Relation where
+  protocol : Key
+  definition : Definition
+
+/-- What an operator between two values stands for: a function on two types. -/
+structure Meaning where
+  operator : Operator
+  left : Ty
+  right : Ty
+  function : Key
+  result : Ty
+  deriving DecidableEq
+
 /-- What a declaration of a file may speak of: the declarations of the units, and those of the
 file that stand before it. -/
 structure Environment where
@@ -98,6 +115,9 @@ structure Environment where
   types : List NamedType := []
   definitions : List Definition := []
   protocols : List ProtocolDefinition := []
+  relations : List Relation := []
+  /-- What the units in use give the operators to stand for. -/
+  meanings : List Meaning := []
 
 /-- The key of the query of a kind: its name, a dot and `query`. -/
 def queryName (kind : Key) : Key :=
@@ -116,7 +136,8 @@ def namesOf (vocabulary : Vocabulary) : List Key :=
 and of the file. -/
 def Environment.names (environment : Environment) : List Key :=
   namesOf Core.vocabulary ++ namesOf environment.vocabulary ++ environment.types.map (·.name) ++
-    environment.definitions.map (·.name) ++ environment.protocols.map (·.name)
+    environment.definitions.map (·.name) ++ environment.protocols.map (·.name) ++
+    environment.relations.map (·.definition.name)
 
 /-- The scope of a declaration with this name and these static naturals. A name stands for one
 thing, so none of the naturals has the name of a declaration. -/

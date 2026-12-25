@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Semantics.Checked.HandleValues
+import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.StateRestoration.Replay
@@ -30,7 +31,9 @@ on the frames of those chunks, hears the path's values and draws its coins, to t
 which the hearing of the values ends along the path. A value heard is read at the type of the
 node that hears it, which is data, and a value that decodes at a type is the universal form of
 what it decodes to (`Provenance.reencode`). That the chunk of a value reads back as that value is
-asked of each value said (`ReadsBack`).
+asked of each value said (`ReadsBack`). It holds of every value where the formats of the primitive
+types at the profile read back what they write (`readsBack_of_formats`), and at every formats of a
+value with no primitive part, such as a natural (`readsBack_bounded`).
 
 Where a profile permits the coins of a hearing (`Hearing.permitsWithin`), every coin of a path
 that the hearing follows is of a type that is ok, at an index in its block below the width
@@ -488,6 +491,15 @@ theorem readsBack_unit (profile : Nat) : ReadsBack (I := I) profile (.tuple []) 
       change (decodeAll I.carrier (first :: rest) []) = some typed at decoded
       cases decoded
   | _ => cases decoded
+
+/-- **Every value reads back from its chunk** where the formats of the primitive types at the
+profile read back what they write. -/
+theorem readsBack_of_formats {profile : Nat} (readsBack : I.formats.readsBack profile)
+    (value : Val I.carrier) : ReadsBack (I := I) profile value := by
+  intro type data typed decoded
+  have reads := readValue_writeValue I.formats profile readsBack type data typed []
+  rw [List.append_nil, writeValue_universal, Provenance.reencode _ _ _ decoded] at reads
+  simp only [chunkReader, reads]
 
 /-- The reader from a state of a path heard so far: the chunks heard are those of the path, and
 the open block is the seed of their cell at the coins since the last value. On the frames of the

@@ -39,6 +39,9 @@ Additional rules for imports and coverage
   file elsewhere would be built by nothing and checked by nothing;
 - the package file gives each library every module under its root and names every library as
   a default target, since the sandboxed check replays the default targets and no other;
+- of the tests of the schemes the texts alone import the frontend: the module `Text` of a scheme,
+  which compares what its text gives with its data, and `Support.Units`, the units that these
+  share. They import data and what a statement reads, and no proof;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -171,6 +174,9 @@ ALLOWED: dict[str, frozenset[str]] = {
         "codec", "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
         "scheme, data", "scheme, read", "challenge", "scheme", "tests of the compiler",
         "tests of the formal library", "tests of the units", "tests of the schemes"},
+    "texts of the schemes": frozenset({
+        "datum", "description", "frontend", "unit, data", "scheme, data", "scheme, read",
+        "tests of the compiler", "texts of the schemes"}),
 }
 
 # The layer of the wrapper of a unit and the reader of its deployments.
@@ -282,6 +288,9 @@ def layer(module: str) -> str:
             if parts[-1] == "Datum":
                 return data
             return rest
+    if parts[0] == "QuodSchemesTests" and (
+            parts[1:] == ["Support", "Units"] or len(parts) == 3 and parts[-1] == "Text"):
+        return "texts of the schemes"
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
             if name == "theory":
@@ -642,6 +651,15 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {"QuodLibrary.Example.Wrapper": [("QuodLibrary.Example.Datum", False)],
       "QuodLibrary.Example.Datum": [("Quod.Bytes.Frame", False)]},
      "QuodLibrary.Example.Wrapper (unit, wrapper) reaches Quod.Bytes.Frame"),
+    ("a test of a scheme that is no text imports the frontend",
+     {"QuodSchemesTests.Example.Programs": [("Quod.Frontend.File", False)]},
+     "which its layer does not"),
+    ("a test of a scheme that is no text imports the units of the texts",
+     {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Units", False)]},
+     "which its layer does not"),
+    ("the text of a scheme imports a proof",
+     {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
+     "which its layer does not"),
     ("a scheme statement reaches the frame",
      {"QuodSchemes.Example.Spec": [("QuodLibrary.Example.Spec", False)],
       "QuodLibrary.Example.Spec": [("Quod.Datum.Key", False)],
@@ -676,6 +694,11 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Source.Decides", False), ("Quod.Description.Typing", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],
     "QuodSchemesTests.Support.ReaderCases": [("QuodTests.Codec.Forms", False)],
+    "QuodSchemesTests.Support.Units": [
+        ("Quod.Frontend.File", False), ("QuodLibrary.Example.Datum", False)],
+    "QuodSchemesTests.Example.Text": [
+        ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False),
+        ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
     "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],

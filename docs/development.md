@@ -57,7 +57,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
-| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the types, the code and the descriptions that it declares, and the places and rules at which a text is refused |
+| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions and the relations that it declares, and the places and rules at which a text is refused |
 
 ### The library `Demonstrandum`
 
@@ -190,9 +190,13 @@ gives over them. `Installation` proves, at every width and every presented field
 of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the
 number of elements, the coverage of both goals, and what the statement says. The checks that
 compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
-decides at each width. No proof of either goal is given. The tests decide the premises at slots of
-8 and of 64 bytes, and run both programs at bytes over the integers modulo `2 ^ 31 - 1` and
-`2 ^ 255 - 19`, with the proofs that are refused.
+decides at each width. `Code` gives the meaning of each program on a claim. `Hearing` reads the
+programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
+one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
+block of coins, a slot that gives them, and bytes that read back. No proof of either goal is given.
+The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
+integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and derive the
+statement of soundness from a round-by-round record of the interaction.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the

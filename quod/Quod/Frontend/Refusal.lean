@@ -43,6 +43,7 @@ inductive Noun where
   | value
   | protocol
   | role
+  | unit
   deriving DecidableEq
 
 /-- A rule of the language that a text breaks. -/
@@ -85,6 +86,8 @@ inductive Rule where
   | eventHeld
   /-- A token that the tree does not hold. -/
   | unread
+  /-- The version of a unit is a number. -/
+  | version
   /-- The reading needs more calls than a text of its length is given (`treeOf`). -/
   | depth
   /-- The name stands for nothing of this kind here. -/
@@ -92,6 +95,17 @@ inductive Rule where
   /-- A new name is the name of nothing else that is in scope, or that the file or a unit
   declares. -/
   | used
+  /-- The unit has another version than the text asks for. -/
+  | otherVersion (version : Nat)
+  /-- Two units are given under one name and version, and nothing says which is meant. -/
+  | twoUnits
+  /-- Two units in use declare one type, function, operation or kind in two ways. -/
+  | twoDeclarations (key : Key)
+  /-- Two units in use give one operator two meanings on values of the same types. -/
+  | twoMeanings (function : Key)
+  /-- An operator that a unit gives is one of `+`, `-`, `*` and `^`, and it stands for a function of
+  the unit on two values, with no static argument. -/
+  | operatorOf (function : Key)
   /-- An operation and the query of a kind have this name. -/
   | twoOperations
   /-- `:=` is of a name that is declared with `mut`. -/
@@ -123,7 +137,7 @@ inductive Rule where
   /-- A type does not depend on one of its static naturals. -/
   | constant
   | value
-  /-- No declaration gives this operator a meaning on values. -/
+  /-- No unit in use gives this operator a meaning on values of these types. -/
   | operator
   /-- The two sides of `==`, the two branches of a choice or the items of a list have two
   types. -/
@@ -193,6 +207,11 @@ inductive Rule where
   | unsaid
   /-- A loop of a protocol carries nothing, and nothing in it is said, drawn, checked or called. -/
   | quietLoop
+  /-- A relation is of a protocol that has one role beside a public verifier, where the verifier
+  holds no input of its own. -/
+  | related
+  /-- A relation asks no operation. -/
+  | relationAsks
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
@@ -200,8 +219,10 @@ def Rule.stage : Rule → Stage
   | .character | .hiddenCharacter | .indentation | .leadingZero | .closing | .opening => .text
   | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
-  | .depth => .tree
-  | .unknown _ | .used | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .version | .depth => .tree
+  | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
+  | .operatorOf _
+  | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -209,7 +230,7 @@ def Rule.stage : Rule → Stage
   | .changing | .between | .check _ => .code
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
-  | .player | .results _ | .unsaid | .quietLoop => .protocol
+  | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -267,6 +288,7 @@ def Noun.shown : Noun → String
   | .value => "value"
   | .protocol => "protocol"
   | .role => "role"
+  | .unit => "unit"
 
 /-- What the check of the datum says. -/
 def checkShown : CheckError → String
@@ -293,7 +315,8 @@ def Rule.message : Rule → String
   | .newName => "a new name is expected: no path, no word of the language and no type of it"
   | .expression => "an expression is expected"
   | .statement => "a statement is expected"
-  | .declaration => "a declaration is expected: `type`, `def` or `protocol`"
+  | .declaration => "a declaration is expected: `type`, `def`, `protocol` or `relation`; the " ++
+      "lines with `use` stand before the declarations"
   | .partNumber => "the number of a part is expected"
   | .dropped => "`_` stands for a part of a tuple, and a whole value takes a name"
   | .twice => "this name stands in the list before"
@@ -302,10 +325,18 @@ def Rule.message : Rule → String
   | .blockHeld => "the block says whose this is, and `@` does not"
   | .eventHeld => "the event says who holds this, and `@` does not"
   | .unread => "the tree of the text does not hold this token"
+  | .version => "the version of the unit is expected, a number"
   | .depth => "the text nests too deep"
   | .unknown noun => s!"no {noun.shown} has this name here"
   | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
       another name"
+  | .otherVersion there => s!"this unit has the version {there}"
+  | .twoUnits => "two units are given under this name and version"
+  | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
+  | .twoMeanings function => "a unit in use before this one gives the operator of " ++
+      s!"{written function} another meaning on the same types"
+  | .operatorOf function => s!"this unit gives an operator for {written function}, and " ++
+      "only `+`, `-`, `*` and `^` stand for functions, of the unit itself and on two values"
   | .twoOperations => "an operation and the query of a kind have this name"
   | .fixed => "only a name that is declared with `mut` is updated"
   | .neverUpdated => "this name is never updated, so it is not `mut`"
@@ -323,7 +354,8 @@ def Rule.message : Rule → String
   | .kind => "a kind of oracle message is expected"
   | .constant => "the type does not depend on this natural"
   | .value => "a value is expected"
-  | .operator => "this operator has no meaning on values: a function is called by its name"
+  | .operator => "no unit in use gives this operator a meaning on values of these types: a " ++
+      "function is called by its name"
   | .alike => "this has another type than what stands before it"
   | .truth => "this is not true or false"
   | .tuple => "this is no tuple"
@@ -366,6 +398,9 @@ def Rule.message : Rule → String
   | .unsaid => "a loop of a protocol collects what its rounds say or draw: carry another value " ++
       "in a `mut` name"
   | .quietLoop => "the rounds of this loop carry nothing, and say, draw and check nothing"
+  | .related => "a relation is of a protocol with one role beside a public verifier that holds " ++
+      "no input alone"
+  | .relationAsks => "a relation asks no operation, and this one does"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=

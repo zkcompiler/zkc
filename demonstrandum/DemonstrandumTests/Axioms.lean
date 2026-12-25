@@ -334,6 +334,7 @@ import Quod.Frontend.Linked
 import Quod.Frontend.Parse
 import Quod.Frontend.Protocol
 import Quod.Frontend.Refusal
+import Quod.Frontend.Relation
 import Quod.Frontend.Site
 import Quod.Frontend.Size
 import Quod.Frontend.State
@@ -342,6 +343,7 @@ import Quod.Frontend.Token
 import Quod.Frontend.Tokens
 import Quod.Frontend.Tree
 import Quod.Frontend.Type
+import Quod.Frontend.Unit
 import Quod.Frontend.Value
 import Quod.Datum.Resolved
 import Quod.Datum.Selection

@@ -10,6 +10,8 @@ meta import QuodTests.Description.Calls
 meta import QuodTests.Description.Folding
 meta import QuodTests.Description.Sumcheck
 meta import QuodTests.Description.Thread
+import QuodTests.Frontend.Units
+meta import QuodTests.Frontend.Units
 import QuodTests.Support.ModuleEquality
 meta import QuodTests.Support.ModuleEquality
 import QuodTests.Support.SourceText
@@ -33,9 +35,9 @@ namespace QuodTests.Frontend.Whole
 
 open Quod.Datum Quod.Frontend
 
-/-- What a list of tokens gives. -/
+/-- What a list of tokens gives, at a vocabulary and beside the units of the tests of units. -/
 meta def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
-  (treeOf tokens >>= elaborateFile vocabulary).toOption
+  (treeOf tokens >>= elaborateFile vocabulary Units.units).toOption
 
 /-- The places of the tokens without which a text gives the same, as far as `read` sees. -/
 meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)
@@ -51,7 +53,7 @@ meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabula
 meta def alike : List (List Tok) := [
   [.word key% "true", .word key% "false"],
   [.word key% "and", .word key% "or"],
-  [.symbol key% "+", .symbol key% "-", .symbol key% "*"],
+  [.symbol key% "+", .symbol key% "-", .symbol key% "*", .symbol key% "^"],
   [.symbol key% "==", .symbol key% "<", .symbol key% "<="]]
 
 /-- What a token of a text is replaced by. -/
@@ -117,6 +119,25 @@ protocol both roles(P, public V)(y: field @all, x: field @P) -> (last: field @al
     return (b, x)
 "
 
+/-- A text that uses units and their operators, with two protocols of the same ports and a relation
+of one of them. -/
+meta def related : List Nat := characters% "module related
+use arithmetic 1
+use group 2
+
+def ok(g: group, x: field, y: field) -> bool: x * g == y * g
+
+protocol once roles(P, public V)(g: group @all, y: field @all, x: field @P):
+    a <- send x * y + x to V
+    guard @V ok(g, a, y)
+
+protocol twice roles(P, public V)(g: group @all, y: field @all, x: field @P):
+    a <- send x + y * x to V
+    guard @V ok(g, a, y)
+
+pub relation Known of once: x * g == y * g and x + y == y + x
+"
+
 /-! ## Leaving out a token -/
 
 #guard idle id Description.Thread.vocabulary Texts.schnorr = some []
@@ -132,6 +153,7 @@ protocol both roles(P, public V)(y: field @all, x: field @P) -> (last: field @al
 #guard idle id Description.Calls.words Texts.calling = some []
 #guard idle id ⟨[], [], [], []⟩ Texts.dealing = some []
 #guard idle id Description.Sumcheck.vocabulary checks = some []
+#guard idle id ⟨[], [], [], []⟩ related = some []
 
 -- The test sees a token that makes no difference to what is read: `pub` makes none to the code.
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m
@@ -147,6 +169,7 @@ pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨2, 1⟩]
 #guard silent Description.Thread.rounds.vocabulary Texts.rounds = some []
 #guard silent Description.Sumcheck.vocabulary Texts.sumcheckRounds = some []
 #guard silent Description.Sumcheck.vocabulary checks = some []
+#guard silent ⟨[], [], [], []⟩ related = some []
 
 -- The test sees a replacement that makes no difference: a name in a body that nothing reads.
 #guard silent Description.Sumcheck.vocabulary (characters% "module m
