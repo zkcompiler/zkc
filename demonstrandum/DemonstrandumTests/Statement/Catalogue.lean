@@ -111,7 +111,8 @@ over 1 declarations
 
 /--
 error: the language: no body is seen here of [Quod.Datum.Digest.of].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Digest.of
