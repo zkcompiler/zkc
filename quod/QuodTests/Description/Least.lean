@@ -3,6 +3,7 @@ module
 public import Quod.Description.Least
 public import QuodTests.Description.Role
 import Quod.Datum.Equality
+import Quod.Description.Check.Least
 import QuodTests.Datum.Least
 import QuodTests.Support.DescriptionEquality
 import QuodTests.Support.KernelRfl
@@ -35,6 +36,14 @@ example : passed schnorr.least.check = true := by decide +kernel
 /-- Without any one declaration of the least vocabulary the check refuses the description. -/
 example : ((oneLess schnorr.least.vocabulary).any fun vocabulary =>
     passed ({ schnorr with vocabulary } : Description).check) = false := by decide +kernel
+
+/-- The same by the law, of a function that the prover alone calls. -/
+example : ({ schnorr with
+    vocabulary := schnorr.least.vocabulary.without (.function key% "field.add") } :
+      Description).typed ≠ .ok () :=
+  Description.least_erased (by decide +kernel)
+    (kept := (.function key% "field.add", Ty.mentionsAll [field, field, field]))
+    (by decide +kernel)
 
 /-- What each step mentions is kept: a message of a type that nothing else writes, a coin, an
 oracle message, a branch and its arms, and what the rounds of a loop carry. -/
@@ -79,6 +88,13 @@ example : keys linked.least.source.vocabulary = ([key% "field", key% "group"], [
 /-- The least vocabulary stands at every item of the tree. -/
 example : linked.least = .mk calling.least 0 [] [] [] []
     [(.mk schnorr.least 0 [] [] [plain check.least] [] [], [])] := rfl
+
+/-- The tree and its least differ in the headers alone and are both checked in one vocabulary, so
+they have one least. -/
+example : linked.least.source.vocabulary ≠ linked.source.vocabulary ∧
+    linked.least.least = linked.least :=
+  ⟨by decide +kernel, ResolvedDescription.least_eq (whole := vocabulary) _ _ rfl
+    (by decide +kernel) (by decide +kernel)⟩
 
 /-- Every role, the two together, an observer and the decision. -/
 def requests : List Request := [.live [0], .live [1], .live [0, 1], .live [], .decide]

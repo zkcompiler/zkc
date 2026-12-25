@@ -33,14 +33,16 @@ def Announcement.valid (bounds : List InterfaceBound) : Announcement → Bool
   | .fixed k => (Core.hearing k).isSome
   | .sends i => bounds[i]? == some .sent
 
-/-- All public and private types use only the declared naturals and families. -/
+/-- All public and private types use only the declared naturals and families, and every operation
+that the record of a role or the interface of the decision lists is declared. -/
 def DescriptionSignature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
     (bounds : List InterfaceBound) (signature : DescriptionSignature) : Bool :=
   ([signature.claim, signature.output, signature.transcript] ++
       signature.roles.flatMap fun role => [role.witness, role.result]).all
     (vocabulary.forms signature.naturals families 0) &&
-    signature.decisionInterface.wellScoped bounds &&
-    signature.roles.all fun r => r.own.wellScoped bounds &&
+    signature.decisionInterface.scoped vocabulary bounds &&
+    signature.roles.all fun r => r.own.scoped vocabulary bounds &&
+      (Announcement.keys r.says).all vocabulary.declaresOperation &&
       (Announcement.indices r.says).all (· < bounds.length)
 
 /-- The roles keep their local work separate from announcements and private sends. -/

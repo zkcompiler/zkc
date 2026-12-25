@@ -175,9 +175,11 @@ what an operation or a call is given before it.
   that is `= given` has no body here and is taken by its head.
 - The code of a definition holds the whole vocabulary of the text, and a slot for each definition
   that it calls, in the order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The
-  names of what fills the slots stand beside the code. `Def.least` gives the same definition with the declarations
-  that it mentions alone, and so do `Description.least` and `Resolved.least`: a text and data that is written by hand
-  are compared under it where their headers differ, and `meaning_least` proves that the meaning stays.
+  names of what fills the slots stand beside the code. `Def.least` gives the same definition with those declarations
+  alone that it mentions or that one of these mentions in turn, and `Description.least` and `Resolved.least` do the
+  same: a text and data that is written by hand are compared under it where their headers differ. Two headers under
+  which the check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked
+  code in hand means the same with its least headers (`meaning_least`).
 
 A loop carries the `mut` names that its body updates, in the order in which they are declared, and collects one
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.
