@@ -44,6 +44,7 @@ import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.RepeatedRound.Published
 
@@ -100,6 +101,29 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
+
+/-! Nor does what is published of equal ratio over the line, at every prime modulus, or its two
+statements modulo `2 ^ 31 - 1`, which rest on the three axioms too. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
+
+/--
+info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.EqualRatioLine.Published.sound_small
+
+/--
+info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
 
 /-! The number of the language with a digest of what gives code its meaning and a published
 statement its content: every declaration of the language and of the semantics that the two published

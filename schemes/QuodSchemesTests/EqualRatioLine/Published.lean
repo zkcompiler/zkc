@@ -1,7 +1,7 @@
 module
 
-import QuodSchemes.EqualRatioLine.Published
-import QuodSchemesTests.EqualRatioLine.Runs
+public import QuodSchemes.EqualRatioLine.Published
+public import QuodSchemesTests.EqualRatioLine.Runs
 import Demonstrandum.Statement.Published.Laws
 
 /-!
@@ -23,6 +23,8 @@ open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
 open QuodSchemes.EqualRatioLine.Published (Ratio)
 open QuodLibrary.Arithmetic (carrier)
 open QuodLibraryTests.Primes (small)
+
+public section
 
 /-- The type of a field element. -/
 abbrev one : GroundTy := .primitive key% "field"
@@ -111,5 +113,7 @@ example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod sma
 example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
     [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
   (runsAt takes narrow).pinned
+
+end
 
 end QuodSchemesTests.EqualRatioLine.Published

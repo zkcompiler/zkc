@@ -71,7 +71,10 @@ relation between the two and the bound. An instance is a closed deployment, the 
 and the verifier's code, and its digest is SHA-256 of canonical bytes that name the code by its own
 digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
-[`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so.
+[`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
+at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
+has the same two statements over every field of prime order that a slot reduces to: the deployment
+gives the modulus, and the statement says that the primitive type is the integers modulo it.
 
 ## The components of a scheme
 

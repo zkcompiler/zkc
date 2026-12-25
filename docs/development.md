@@ -69,7 +69,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
@@ -119,7 +119,7 @@ codec, the laws, the theory or the bridges.
 
 | Folder | Content |
 |---|---|
-| `Arithmetic` | the unit of a field, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
+| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
@@ -142,6 +142,16 @@ at a list of records and a capacity writes a pin for each use: the digest of wha
 there and the digest of its unit's meaning. It refuses keys out of order, two uses under one key, a
 unit in the place of another part, a kind without a commitment, a commitment to no kind, and two
 classes of queries that would be counted under one name.
+
+A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
+that stands at its key, the equality of its values, their format with its two laws, and their ranks
+where coins are drawn from it. The types of the units of a deployment are together the carriers of
+its model, so a unit is given at any carriers that hold its own types at their keys. Two units that
+supply one type do not stand together, and the deployment then has no meaning. The arithmetic of a
+field takes the modulus and the bytes of an element from its use, and asks only that there is a
+residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
+which the deployment names, so a published statement over a field proves it of that number, or takes
+it as a premise.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -183,7 +193,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
-| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, its two goals, and what is published of it at a prime modulus |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
@@ -224,9 +234,15 @@ of completeness: the line's theorem reads the prover's program with its nonce ta
 and at every tape the response passes both checks. `Soundness` proves the goal of soundness: the
 verifier's two programs, read at the wire, are round by round sound, since at a claim with no
 witness and a commitment at most one coin has a response that is accepted.
+`Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot,
+modulus and number of bytes of an element that the unit takes, and shows that the model of the
+deployment is the scheme's over the integers modulo a prime. `Published` states the soundness and
+the completeness of the instance there, each from the goal.
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
-goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes.
+goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
+statements at the digest of the instance. They show that the statement tells its field: the instance
+is sound and complete over the integers modulo no other number.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the
