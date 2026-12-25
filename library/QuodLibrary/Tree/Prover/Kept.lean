@@ -11,8 +11,8 @@ import Mathlib.Data.Nat.Bitwise
 
 The prover's share of a commitment (`QuodLibrary.Provider.ProverShare`) ties the tree's three
 programs (`treeProverPrograms`) to the tree's opener in the theory. This module holds its data
-and the laws of all its fields but `keep_law` and `open_law`, which
-`QuodLibrary.Tree.Prover.Share` and `QuodLibrary.Tree.Prover.Opening` hold.
+and the laws of all its fields but two: `open_law` is in `QuodLibrary.Tree.Prover.Opening`, and
+`keep_law` is not stated for the tree.
 
 **What the tree gives the law.** The payload of a vector is the leaves that the commitment
 hashes (`vectorLeaves`: the item's bytes at each position, the last item past the length). The

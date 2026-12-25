@@ -1,15 +1,15 @@
 module
 
 import QuodSchemes.OpenedEntry.Soundness
-import Demonstrandum.Bridge.World.Assembly
-import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.World.Coins
-import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! The controls of the opened entry. The statement of its goal of soundness at its assembly is
 the scheme's (`QuodSchemes.OpenedEntry.Soundness.sound_holds`), and the admission and the
 coverage there are its installation's; here the kernel decides them again, and the scheme's
 verifier at the registry of the assembly is the verifier in hand.
+
+A registry admits the scheme only through the reader that its deployment names: at the reader of the
+line alone, at a reader of commitments that serves no unit, and at one that serves the tree under
+another name of its hash, the scheme is not admitted (`refused`).
 
 The bound of the record is not slack: a player that commits the vector of zeros has the false
 claim accepted at the ideal interaction exactly where the natural drawn is zero, which is one in
@@ -22,29 +22,25 @@ and the positions one and two, the false claim is accepted exactly at the natura
 entry at their sum, three, which neither position gives alone; the core's sum and split of
 positions at the library are their laws there.
 
-The goal's error cannot leave out the tree provider's loss: at the budget zero, the error of the
+The goal's error cannot leave out the loss of the tree's hash: at the budget zero, the error of the
 deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
-tree's goal.
+scheme's routes. It is not the least that they state: at no line and five queries of the tree's hash
+the error of the route is below one and the goal's is above one (`slack`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Soundness
 
-open Demonstrandum Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
-open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
-open QuodSchemes.OpenedEntry.Relation
-open QuodSchemes.OpenedEntry.Soundness (L)
+open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
+open QuodLibrary.Transport (lineReader commitmentReader)
+open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
+open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Stage (L)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer
-  QuodSchemes.OpenedEntry.Generated.decisionCode QuodSchemes.OpenedEntry.Generated.verifierCode
+attribute [local irreducible] Generated.hearer Generated.decisionCode Generated.verifierCode
 
-/-- The coins are drawn by the uniform sampler of every coin type. -/
-@[instance_reducible]
-noncomputable def coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
-  table.sampling.uniform type
-
-attribute [local instance] coins
+attribute [local instance] Stage.coins
 
 -- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
 example : statement request ⟨0, by decide⟩ := Soundness.sound_holds
@@ -52,42 +48,39 @@ example : scheme.admitted vocabulary assembly.deployments = true ∧
     model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
   decide +kernel
 -- The scheme's verifier at the registry of the assembly is the verifier in hand.
-example : scheme.verifier vocabulary assembly.deployments =
-    some QuodSchemes.OpenedEntry.Generated.verifierCode :=
-  QuodSchemes.OpenedEntry.Generated.generated found
+example : scheme.verifier vocabulary assembly.deployments = some Generated.verifierCode :=
+  Generated.generated found
+
+/-- **The scheme is admitted only through the reader that its deployment names**: not at the reader
+of the line alone, not where no unit is served, and not where the tree is served under another name
+of its hash. -/
+theorem refused :
+    ([[lineReader 1 3], [commitmentReader 1 3 []],
+      [commitmentReader 1 3 (served.map ({ · with hash := key% "other" }))]].map fun readers =>
+        scheme.admitted vocabulary (.ofReaders readers)) = [false, false, false] := by
+  decide +kernel
 
 /-! ## The player that commits zeros -/
 
-/-- The leaf of zero: the bytes of the natural zero at the profile. -/
-noncomputable def zeroLeaf : ByteArray := ⟨(writeValue L.formats 0 .nat (0 : Nat)).toArray⟩
+/-- The vector of zeros as a payload of the kind. -/
+noncomputable def zeros : PayloadOf L entriesLabel := zeroVector (I := L)
 
-/-- The vector of zeros as the tree provider holds it: the leaf of zero at each leaf. -/
-noncomputable def zeros : Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
-  fun _ => zeroLeaf
-
-/-- The tree provider answers zero at each position of the vector of zeros. -/
+/-- The answer at each position of the vector of zeros is zero. -/
 theorem zeros_answer (place : Fin length) :
-    answerNat ((treeProvider L 0 1).read entriesLabel zeros (positionAt place)) = 0 := by
-  have read : readValue L.formats 0 .nat (writeValue L.formats 0 .nat (0 : Nat)) =
-      some ((0 : Nat), []) :=
-    Soundness.nat_readsBack (0 : Nat)
-  simp only [treeLayout, zeros, zeroLeaf, chunkReader, answerNat]
-  erw [read]
-  rfl
+    answerNat (L.read entriesLabel zeros (positionAt place)) = 0 := rfl
 
 /-- **The record's error is attained**: at all two positions, the vector of zeros has the false
 claim accepted at the ideal interaction with one in the size over the natural drawn. -/
 example (first second : Fin length) :
     Pr{let drawn ← $ᵗ (CoinOf L targetCoin)}[
-      ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+      ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
         ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) ()] =
       1 / 256 := by
   have event : ∀ drawn : CoinOf L targetCoin,
-      ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+      ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
           ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () ↔
         drawn = (⟨0, by decide⟩ : Fin size) := fun drawn => by
-    refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], false) ((), zeros)
-      first second drawn).trans ?_
+    refine (ideal_accepts_iff L.read 0 ([], false) ((), zeros) first second drawn).trans ?_
     rw [zeros_answer]
     refine (passes_iff 0 drawn false).trans ⟨fun passed => ?_, fun drawnZero => ?_⟩
     · rcases passed with guessed | ⟨claimed, _⟩
@@ -106,21 +99,18 @@ example (first second : Fin length) :
 -- A true claim is accepted with the vector of zeros at every natural drawn: the record holds
 -- there only through the relation.
 example (first second : Fin length) (drawn : Fin size) :
-    ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+    ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
       ([], true) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () :=
-  (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], true) ((), zeros) first second
-    drawn).mpr ((passes_iff _ _ _).mpr (.inr ⟨rfl, zeros_answer _⟩))
+  (ideal_accepts_iff L.read 0 ([], true) ((), zeros) first second drawn).mpr
+    ((passes_iff _ _ _).mpr (.inr ⟨rfl, zeros_answer _⟩))
 
--- The relation: a true claim with the vector of zeros, and not with a vector with one entry
--- other than zero; a false claim with no witness.
-example : inRelation L relationR [] .bool witnessType true (fun _ => (0 : Nat)) :=
-  relates_zeros
-example : ¬ inRelation L relationR [] .bool witnessType true
-    (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat)) :=
+-- The claims with a witness: a true claim, at any tag, and no false claim. The vector of zeros is
+-- a witness of a true claim, and a vector with one entry other than zero is not.
+example (tag : List UInt8) : Soundness.valid (tag, true) ∧ ¬ Soundness.valid (tag, false) :=
+  ⟨valid_true tag, not_valid_false tag⟩
+example : ¬ relates L relationR [] [encode L.carrier .bool true, encode L.carrier witnessType
+    (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat))] :=
   not_relates_of_entry true _ ⟨2, by decide⟩ (by simp [entryOf])
-example (witness : El L.carrier witnessType) :
-    ¬ inRelation L relationR [] .bool witnessType false witness :=
-  not_relates_false witness
 
 /-! ## The position computed from two coins -/
 
@@ -137,29 +127,21 @@ example : L.apply Core.boundedSplit.key ⟨[2, length], []⟩ [.nat 5] =
     .ok (.tuple [.nat 1, .nat 1]) :=
   (L.apply_boundedSplit 2 length ⟨5, by decide⟩).trans rfl
 
-/-- The vector of ten, twenty, thirty and forty as the tree provider holds it. -/
-noncomputable def tens : Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
-  fun leaf => ⟨(writeValue L.formats 0 .nat (10 * (leaf.val + 1))).toArray⟩
+/-- The vector of ten, twenty, thirty and forty as a payload of the kind. -/
+noncomputable def tens : PayloadOf L entriesLabel :=
+  (fun place => 10 * (place.val + 1) : Fin length → Nat)
 
-/-- The tree provider answers ten times the position and one at each position of it. -/
+/-- The answer at each position is ten times the position and one. -/
 theorem tens_answer (place : Fin length) :
-    answerNat ((treeProvider L 0 1).read entriesLabel tens (positionAt place)) =
-      10 * (place.val + 1) := by
-  have read : readValue L.formats 0 .nat (writeValue L.formats 0 .nat (10 * (place.val + 1))) =
-      some (10 * (place.val + 1), []) :=
-    Soundness.nat_readsBack (10 * (place.val + 1))
-  simp only [treeLayout, tens, chunkReader, answerNat]
-  rw [vectorIndex_of_nat (positionAt place) (index := place.val) rfl place.isLt]
-  erw [read]
-  rfl
+    answerNat (L.read entriesLabel tens (positionAt place)) = 10 * (place.val + 1) := rfl
 
 /-- **At the positions one and two, the false claim is accepted exactly at forty**, the entry at
 their sum: neither position alone, whose entries are twenty and thirty, is asked. -/
 theorem accepted_at_sum (drawn : Fin size) :
-    ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+    ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
         ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ drawn,
           [⟨entriesLabel, ((), tens)⟩]) () ↔ drawn.val = 40 := by
-  refine (ideal_accepts_iff (treeProvider L 0 1).read 0 ([], false) ((), tens)
+  refine (ideal_accepts_iff L.read 0 ([], false) ((), tens)
     ⟨1, by decide⟩ ⟨2, by decide⟩ drawn).trans ?_
   rw [tens_answer]
   refine (passes_iff _ drawn false).trans ⟨fun passed => ?_, fun forty => .inl forty.symm⟩
@@ -167,38 +149,73 @@ theorem accepted_at_sum (drawn : Fin size) :
   · exact guessed.symm
   · cases claimed
 
-example : ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+example : ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
     ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨40, by decide⟩,
       [⟨entriesLabel, ((), tens)⟩]) () :=
   (accepted_at_sum _).mpr rfl
-example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
     ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨20, by decide⟩,
       [⟨entriesLabel, ((), tens)⟩]) () :=
   fun accepted => absurd ((accepted_at_sum _).mp accepted) (by decide)
-example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) (treeProvider L 0 1).read).accepts
+example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
     ([], false) (openedView ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨30, by decide⟩,
       [⟨entriesLabel, ((), tens)⟩]) () :=
   fun accepted => absurd ((accepted_at_sum _).mp accepted) (by decide)
+
+/-! ## The error -/
 
 -- The error of the guess alone at the budget zero: the four lines more than the player's, at one
 -- in the size times the ratio of a block of three slots of one byte.
 example : errorAt [] (fun _ => 0) [] guessError = some (4 * (4913 / 4096 * (1 / 256))) := by
   simp [guessError, errorAt, ratioTerms, NatExpr.eval?, size]
 
-/-- **The goal's error cannot leave out the tree provider's loss**: at the budget zero, the error
+open scoped Classical in
+/-- **The goal's error cannot leave out the loss of the tree's hash**: at the budget zero, the error
 of the deployed route is above the guess alone, so a goal whose error is the guess is not stated
-by the tree's goal. -/
-example : ¬ Soundness.idealEvidence.error
-        (extractingIdealCounts 2 (table.counts treeHashed fun _ => 0)) [] +
-      treeLoss (Digest 1) 2 1 2
-        (CommitmentPackage.extractionCounts 2 (table.counts treeHashed fun _ => 0)) ≤
-    4 * (4913 / 4096 * (1 / 256)) := by
+by the scheme's routes. -/
+example :
+    ¬ (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
+        Soundness.entry Soundness.transfer Soundness.idealEvidence
+        (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] ≤
+      4 * (4913 / 4096 * (1 / 256)) := by
   rw [Soundness.deployed_error]
-  simp only [Soundness.errorValue, Nat.cast_zero, zero_add, zero_mul,
-    show ((size : Nat) : ENNReal) = 256 from rfl]
-  refine not_le.mpr (ENNReal.lt_add_right ?_ ?_)
-  · exact ENNReal.mul_ne_top (by simp) (ENNReal.mul_ne_top
-      (ENNReal.div_ne_top (by simp) (by simp)) (by simp))
+  refine not_le.mpr ?_
+  rw [show ((size : Nat) : ENNReal) = 256 from rfl]
+  refine ENNReal.lt_add_right ?_ ?_
+  · finiteness
   · simp
+
+open scoped Classical in
+/-- **The goal's error is above one where the route's is below it**: at no line and five queries of
+the tree's hash. The goal counts six queries of that hash more than are asked, and the route
+three. -/
+theorem slack (budget : Budget) (noLine : budget lineCharge = 0) (five : budget hashCharge = 5) :
+    (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
+        Soundness.entry Soundness.transfer Soundness.idealEvidence
+        (Route.ofBounded Soundness.commitment_bounded)).error budget [] < 1 ∧
+      ∃ value, errorAt [] budget [] goal.error = some value ∧ 1 < value := by
+  refine ⟨?_, _, Soundness.errorAt_goal budget, ?_⟩
+  · rw [Soundness.deployed_error, noLine, five, show ((size : Nat) : ENNReal) = 256 from rfl]
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+  · rw [show Soundness.errorValue budget =
+      Soundness.errorOf (budget lineCharge) (budget hashCharge) from rfl, noLine, five]
+    exact Soundness.errorOf_edges.2.2.2.2.2.2.trans_le
+      (Soundness.errorOf_mono le_rfl (by omega))
+
+-- The goal bounds something at no query of the tree's hash and nine lines, and at ten lines its
+-- bound is above one.
+example : ∃ value, errorAt [] (fun charge => if charge = lineCharge then 9 else 0) [] goal.error =
+    some value ∧ value < 1 :=
+  (Soundness.error_range _).mpr (.inl ⟨by decide +kernel, by decide +kernel⟩)
+example : ¬ ∃ value, errorAt [] (fun charge => if charge = lineCharge then 10 else 0) []
+    goal.error = some value ∧ value < 1 := fun below => by
+  rcases (Soundness.error_range _).mp below with ⟨-, few⟩ | ⟨one, -⟩ | ⟨two, -⟩
+  · exact absurd few (by decide +kernel)
+  · exact absurd one (by decide +kernel)
+  · exact absurd two (by decide +kernel)
 
 end QuodSchemesTests.OpenedEntry.Soundness

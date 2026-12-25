@@ -22,10 +22,11 @@ gives the transcript (`speakerAt`).
 
 A run with no probability (`runFixed`, from what earlier runs left `runCached`): a handler answers
 the line's hash by the fixed function of the tests (`QuodLibraryTests.cellByte`), whose coins do not
-depend on the root; the hash of a leaf by one more than the sum of its bytes,
-and of a node by three times the left byte, the right byte and seven, under either key (`isLeaf`,
-`isNode`); an exit ends the run. The library of the run (`library`, at the kind of three) is that of
-the line's unit and of the tree's unit with its reader. -/
+depend on the root; the hash of a leaf by one more than the sum of its bytes, and of a node by three
+times the left byte, the right byte and seven, under each of these keys and under the key of a kind
+`entries` of another stage (`isLeaf`, `isNode`); an exit ends the run. The library of the run
+(`library`, at the kind of three) is that of the line's unit and of the tree's unit with its
+reader. -/
 
 namespace QuodLibraryTests.VectorStage
 
@@ -48,13 +49,17 @@ def vectorOf (length : Nat) : KindDecl where
 /-- The key of the use of the kind: the kind's. -/
 def vectorUse : Key := key% "vector"
 
-/-- Whether an operation is a hash of a leaf: under the tree's own key or under the use's. -/
+/-- Whether an operation is a hash of a leaf: under the tree's own key, or under the key of the use
+of the stage or of a kind `entries`. -/
 abbrev isLeaf (key : OperationKey) : Prop :=
-  key = (QuodLibrary.Tree.leafHash 1).key ∨ key = (leafHash vectorUse 1).key
+  key = (QuodLibrary.Tree.leafHash 1).key ∨ key = (leafHash vectorUse 1).key ∨
+    key = (leafHash (key% "entries") 1).key
 
-/-- Whether an operation is a hash of a node: under the tree's own key or under the use's. -/
+/-- Whether an operation is a hash of a node: under the tree's own key, or under the key of the use
+of the stage or of a kind `entries`. -/
 abbrev isNode (key : OperationKey) : Prop :=
-  key = (QuodLibrary.Tree.nodeHash 1).key ∨ key = (nodeHash vectorUse 1).key
+  key = (QuodLibrary.Tree.nodeHash 1).key ∨ key = (nodeHash vectorUse 1).key ∨
+    key = (nodeHash (key% "entries") 1).key
 
 /-- The declarations of the line's unit, of the tree's unit at one byte under its own keys and
 under the key of the use of the kind, and the kind. -/
