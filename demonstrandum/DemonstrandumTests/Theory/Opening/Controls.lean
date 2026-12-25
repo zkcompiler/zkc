@@ -152,7 +152,7 @@ theorem absent_unbroken (seen : Seen OneAnswer Unit fun _ => Empty)
 of classes. -/
 theorem absent_bounded {τ : Type} (tariff : Unit → Nat) (count work : Nat)
     (world : QueryImpl OneAnswer (StateT τ ProbComp)) (start : τ)
-    (classes : List (Key × (Unit → Bool))) :
+    (classes : List (Quod.Datum.Key × (Unit → Bool))) :
     (absent.game tariff count work world start classes).bounded fun _ => 0 :=
   absent.game_bounded_of_isEmpty tariff count work world start classes
 
