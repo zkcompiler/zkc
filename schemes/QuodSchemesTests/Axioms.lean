@@ -32,6 +32,18 @@ import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemes.OpenedEntry.Committed.Datum
+import QuodSchemes.OpenedEntry.Committed.Spec
+import QuodSchemes.OpenedEntry.Committed.Protocol
+import QuodSchemes.OpenedEntry.Committed.Generated
+import QuodSchemes.OpenedEntry.Committed.Relation
+import QuodSchemes.OpenedEntry.Committed.Evidence
+import QuodSchemes.OpenedEntry.Committed.Installation
+import QuodSchemes.OpenedEntry.Committed.Tree
+import QuodSchemes.OpenedEntry.Committed.Stage
+import QuodSchemes.OpenedEntry.Committed.Soundness
+import QuodSchemes.OpenedEntry.Committed.Knowledge
+import QuodSchemes.OpenedEntry.Committed.Completeness
 import QuodSchemesTests.OpenedEntry.Steps
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every

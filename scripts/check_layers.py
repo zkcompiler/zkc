@@ -232,6 +232,13 @@ APPROVED = {
         "QuodLibrary.Tree.Prover.Datum", "QuodLibrary.Tree.Wrapper", "QuodLibrary.Tree.Spec",
         "QuodLibrary.HashTree.Datum",
     }),
+    "QuodSchemes.OpenedEntry.Committed.Spec": frozenset({
+        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Committed.Datum",
+        "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
+        "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
+        "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
+        "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
+    }),
 }
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {

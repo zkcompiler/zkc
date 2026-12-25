@@ -13,22 +13,22 @@ import Demonstrandum.Semantics.Value
 
 The scheme's goal of soundness follows from `Demonstrandum.Opening.goal_of_deployed` at the table of
 the assembly's two services, the line's hash and the tree's hash
-(`QuodSchemes.OpenedEntry.Committed.table`). The scheme's verifier there is the verifier in hand that
-the reader of commitments gives (`QuodSchemes.OpenedEntry.Committed.Generated.generated`).
+(`QuodSchemes.OpenedEntry.Committed.table`). The scheme's verifier there is the verifier in hand
+that the reader of commitments gives (`QuodSchemes.OpenedEntry.Committed.Generated.generated`).
 
-Four routes meet. The entry (`entry`) goes from the game of soundness to the game over wire messages,
-whose hearing is that of the interaction at names compiled by the commitment's rules, read from
-chunks by the place (`wire`), over the line of tagged claims (`line`). It takes one premise, that
-the run of the verifier in hand accepts at most as often as the proof is accepted on that line, at
-every two caches (`Reads`). The transfer (`transfer`) goes to the ideal game and to the game of the
-commitment, at one value heard and one opening of three hashes. The evidence at the ideal game is
-the record of `QuodSchemes.OpenedEntry.Committed.Evidence` (`idealEvidence`), and the game of the
+Four routes meet. The entry (`entry`) goes from the game of soundness to the game over wire
+messages, whose hearing is that of the interaction at names compiled by the commitment's rules, read
+from chunks by the place (`wire`), over the line of tagged claims (`line`). It takes one premise,
+that the run of the verifier in hand accepts at most as often as the proof is accepted on that line,
+at every two caches (`Reads`). The transfer (`transfer`) goes to the ideal game and to the game of
+the commitment, at one value heard and one opening of three hashes. The evidence at the ideal game
+is the record of `QuodSchemes.OpenedEntry.Committed.Evidence` (`idealEvidence`), and the game of the
 commitment is bounded by the loss of the tree's hash (`commitment_bounded`).
 
 The error of the deployed route (`deployed_error`) is at most the goal's at every budget (`stated`):
 the route counts four more lines than are asked, as the goal does, three hashes more where the goal
-counts six, and two roots for each line asked and one more where the goal counts two more. So the statement of the goal at the scheme's assembly holds under `Reads`
-(`sound_of_reads`).
+counts six, and two roots for each line asked and one more where the goal counts two more. So the
+statement of the goal at the scheme's assembly holds under `Reads` (`sound_of_reads`).
 
 **Where the bound says something** (`error_range`). The goal's error is below one exactly at a
 budget of no query of the tree's hash and at most nine lines, of one query and at most five
@@ -195,8 +195,8 @@ theorem deployed_error (reads : Reads) (budget : Budget) :
     (deployedFrom policy names wire line drawing world ∅ classes valid (Tree.tariff L) 1 3
       (entry reads) transfer idealEvidence (Route.ofBounded commitment_bounded)).error budget [] =
       ((budget lineCharge + 4 : Nat) : ENNReal) * (4913 / 4096 * (1 / (size : ENNReal))) +
-        (((budget hashCharge + 3) * (3 * (budget hashCharge + 3) + (budget lineCharge * 2 + 1)) : Nat) :
-          ENNReal) / 256 := by
+        (((budget hashCharge + 3) *
+          (3 * (budget hashCharge + 3) + (budget lineCharge * 2 + 1)) : Nat) : ENNReal) / 256 := by
   have paidLines : table.counts budget cells = budget lineCharge := by
     simp only [ServiceTable.counts, ↓reduceIte]
     rfl
@@ -310,8 +310,9 @@ theorem goal_of_reads (reads : Reads) :
     names wire line drawing world ∅ classes valid (Tree.tariff L) 1 3 (entry reads) transfer
     idealEvidence (Route.ofBounded commitment_bounded) (stated reads)
 
-/-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly, where the
-run of the verifier in hand accepts at most as often as its proof on the line of wire messages. -/
+/-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly, where
+the run of the verifier in hand accepts at most as often as its proof on the line of wire
+messages. -/
 theorem sound_of_reads (reads : Reads) : statement request ⟨0, by decide⟩ :=
   (statement_iff request _).mpr ⟨rfl, covered, goal_of_reads reads⟩
 

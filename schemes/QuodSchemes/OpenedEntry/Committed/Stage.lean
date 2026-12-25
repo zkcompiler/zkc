@@ -11,8 +11,8 @@ import Quod.Bytes.Natural.Laws
 /-!
 # An entry opened: what the verifier in hand rests on
 
-Every condition that the laws of the wrapper ask of a stage holds of the scheme at the library of its
-table. The formats of the library read no primitive type (`canonical`), and a commitment and an
+Every condition that the laws of the wrapper ask of a stage holds of the scheme at the library of
+its table. The formats of the library read no primitive type (`canonical`), and a commitment and an
 occurrence at every label are said by the line and read back from their bytes (`said`, `exact`). The
 line's unit is installed (`lineInstalled`). The hearer performs the coin and the receipts and
 nothing else (`hears`), and the decision performs the kind's query and nothing else (`asks`). The
@@ -169,7 +169,8 @@ theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
     serves declared setups (Tree.shares L setups) (lineRoot purpose) 0 Generated.hearer decision []
     _ .bool typed hears asks given setupsReader (carried given.2.1)
 
-theorem verifier_checked : Generated.verifierCode.checked vocabulary false = true := by decide +kernel
+theorem verifier_checked : Generated.verifierCode.checked vocabulary false = true := by
+  decide +kernel
 
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
 else. -/

@@ -26,8 +26,9 @@ runs (`shares`). At fixed functions whose answers are the theory's, it decides t
 occurrence (`tests`), and the check of the rules passes exactly where every occurrence meets its
 condition (`separate`).
 
-The game of the commitment, at the tariff of three hashes at the kind's label, is bounded by the loss
-of the theory's hash (`bound`), at the classes that count every query of the tree's hash by one key.
+The game of the commitment, at the tariff of three hashes at the kind's label, is bounded by the
+loss of the theory's hash (`bounded`), at the classes that count every query of the tree's hash by
+one key.
 -/
 
 namespace QuodSchemes.OpenedEntry.Committed.Tree
@@ -356,8 +357,8 @@ def emptyDraws (index : PEmpty.{1}) : SampleableType (([]ₒ : OracleSpec PEmpty
 
 attribute [local instance] emptyDraws
 
-/-- **The game of the scheme's commitment is bounded by the loss of the tree's hash**, at the classes
-that count every query of the hash by one key. -/
+/-- **The game of the scheme's commitment is bounded by the loss of the tree's hash**, at the
+classes that count every query of the hash by one key. -/
 theorem bounded (counted : Key) (count work : Nat) :
     ((rules I).game (tariff I) count work Family.randomOracle ∅
       (twoClasses (Hashed.classes (Asked 1) counted) [])).bounded

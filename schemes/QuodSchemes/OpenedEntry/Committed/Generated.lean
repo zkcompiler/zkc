@@ -34,7 +34,8 @@ The program of the speaking group, the prover, is the one that projection gives 
 (`speakerCode`, restricted as `speaker`): it sends the vector of its witness as the kind's oracle
 message, hears the three coins, and gives the transcript. At such a registry the scheme's prover is
 the sender in hand around it (`proved`, from
-`QuodLibrary.Transport.generated_committedProver`), with the calling convention of the games (`proverInputs`).
+`QuodLibrary.Transport.generated_committedProver`), with the calling convention of the games
+(`proverInputs`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Committed.Generated
@@ -165,17 +166,17 @@ attribute [local irreducible] verifierCode
 /-- **The scheme's verifier is generated**: at a registry whose readers read its deployment with
 the reader of commitments at one slot of one byte and three coins that serves the tree, it is the
 verifier in hand. -/
-theorem generated {readers : List DeploymentReader}
+theorem generated {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
-    scheme.verifier vocabulary (.ofReaders readers) = some verifierCode :=
+    scheme.verifier vocabulary (.ofReaders readers sizes) = some verifierCode :=
   (generated_committedVerifier scheme readers rfl found rfl rfl decided chosen heard
     (by decide +kernel)).trans verifierCode_inHand
 
 /-- The games of the scheme take a Boolean claim, bytes of a proof and the vector as the
 witness, at such a registry. -/
-theorem inputs {readers : List DeploymentReader}
+theorem inputs {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
-    scheme.inputs vocabulary (.ofReaders readers) =
+    scheme.inputs vocabulary (.ofReaders readers sizes) =
       some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
   unfold CheckedScheme.inputs
   rw [generated found]
@@ -190,8 +191,8 @@ def proverCode : Resolved :=
 /-- What the program of the speaking group takes. -/
 theorem speaker_takes : speaker.signature.parameters = [.bool, vector] := by decide +kernel
 
-/-- What the program of the speaking group gives: the transcript, the output and the result of the one
-speaking role. -/
+/-- What the program of the speaking group gives: the transcript, the output and the result of the
+one speaking role. -/
 theorem speaker_gives : speaker.signature.result = .tuple [transcript, unit, .tuple [unit]] := by
   decide +kernel
 
@@ -210,17 +211,17 @@ attribute [local irreducible] proverCode
 /-- **The scheme's prover is generated**: at a registry whose readers read its deployment with the
 reader of commitments at one slot of one byte and three coins that serves the tree, it is the
 sender in hand. -/
-theorem proved {readers : List DeploymentReader}
+theorem proved {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
-    scheme.prover vocabulary (.ofReaders readers) = some proverCode :=
+    scheme.prover vocabulary (.ofReaders readers sizes) = some proverCode :=
   (generated_committedProver scheme readers rfl found rfl rfl decided chosen spoke).trans
     proverCode_inHand
 
 /-- The prover of the scheme takes a Boolean claim and the vector as the witness and gives bytes,
 as the games take them, at such a registry. -/
-theorem proverInputs {readers : List DeploymentReader}
+theorem proverInputs {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
-    scheme.proverInputs vocabulary (.ofReaders readers) =
+    scheme.proverInputs vocabulary (.ofReaders readers sizes) =
       some ⟨.bool, .bytes, vector.eval [] [] []⟩ := by
   unfold CheckedScheme.proverInputs
   rw [inputs found, proved found]
@@ -229,9 +230,9 @@ theorem proverInputs {readers : List DeploymentReader}
 /-- **The generated verifier and prover of the opened entry**, as the games read them, at such a
 registry: the scheme has no setup, the two programs are those in hand, the run is offline, and
 the calling convention takes a Boolean claim, bytes of a proof and the vector. -/
-theorem programs {readers : List DeploymentReader}
+theorem programs {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
-    scheme.GeneratedProver vocabulary (.ofReaders readers) verifierCode proverCode
+    scheme.GeneratedProver vocabulary (.ofReaders readers sizes) verifierCode proverCode
       ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
   ⟨rfl, generated found, proved found, by decide, proverInputs found⟩
 
