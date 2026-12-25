@@ -97,8 +97,8 @@ def purpose : List UInt8 := [3]
 /-- The class of the queries of the line's hash. -/
 def lineCharge : Key := key% "line.queries"
 
-/-- The class of the queries of the tree's hash. -/
-def hashCharge : Key := key% "tree.queries"
+/-- The class of the queries of the tree's hash, which is used under the key of the kind. -/
+def hashCharge : Key := key% "entries.queries"
 
 /-- The evidence's term: the lines asked, the three values that the extracting player hears and
 the one block, each at one in the size times the bias of a block of three slots of one byte,
@@ -229,8 +229,8 @@ def sampling : Sampling library.interpretation :=
 /-- The name of the service of the line's hash. -/
 def lineService : Key := key% "line"
 
-/-- The name of the service of the tree's hash. -/
-def hashService : Key := key% "tree"
+/-- The name of the service of the tree's hash: the key of the kind. -/
+def hashService : Key := key% "entries"
 
 /-- The names that the scheme is stated at: the three units, the line's hash on its one port,
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/
