@@ -8,7 +8,9 @@ public meta import QuodTests.Codec.Words
 Each program is code in hand as data: it is not checked and is not meant to run. Together the
 programs hold every constructor and every structure of the data, and no list of theirs is empty
 in all of them. Two neighbouring parts of one type hold two values, so that a reader that takes
-one for the other reads another value.
+one for the other reads another value. Of the node of a definition and of a package they hold each
+list with several items, in an order and with two neighbours that are equal, and each number above a
+machine's word (`nodes`); and they hold lists and bytes whose lengths take two digits (`lengths`).
 -/
 
 namespace QuodTests.Codec.Forms
@@ -21,10 +23,15 @@ public meta section
 
 def emptyHeader : Header := ⟨⟨[], [], [], []⟩, [], [], [], []⟩
 
+def emptyDef : Def := { emptyHeader with signature := ⟨0, [], .bool, ⟨[], []⟩⟩, body := .mk [] 0 }
+
+def emptyPackage : Package :=
+  { emptyHeader with
+    naturals := 0, parameters := [], state := .bool, uses := ⟨[], []⟩, operations := [] }
+
 /-- Code in hand with nothing bound, whose body is some statements. -/
 def holding (statements : List Statement) (result : Nat := 0) : Resolved :=
-  .mk { emptyHeader with
-    signature := ⟨0, [], .bool, ⟨[], []⟩⟩, body := .mk statements result } 0 [] [] [] []
+  .mk { emptyDef with body := .mk statements result } 0 [] [] [] []
 
 /-- Code in hand with nothing bound that computes natural expressions. -/
 def computing (values : List NatExpr) : Resolved :=
@@ -127,17 +134,52 @@ def package (below : List (ResolvedPackage × List Size)) : ResolvedPackage :=
 
 /-- Code in hand with a filler in a slot and packages in packages, each at leading naturals. -/
 def fillers : Resolved :=
-  .mk { emptyHeader with signature := ⟨0, [], .bool, ⟨[], []⟩⟩, body := .mk [] 0 }
-    3 [.nat, .bytes] [[.declared leaf, .ofKind node .query], []]
+  .mk emptyDef 3 [.nat, .bytes] [[.declared leaf, .ofKind node .query], []]
     [(holding [.exit .reject], [scaled, two]), (least, [])] [(package [(package [], [])], [table])]
+
+/-- Five leading naturals. -/
+def leading : List Size := [two, .mk [], .mk [], two, .mk []]
+
+/-- Five families. -/
+def families : List Ty := [.nat, .bool, .bool, .nat, .bool]
+
+/-- What the parameters of five interfaces are bound to, the first to five operations. -/
+def bindings : List (List OperationKey) :=
+  let first : OperationKey := .declared key% "a"
+  let second : OperationKey := .declared key% "b"
+  [[first, second, second, first, second], [second], [second], [], [first]]
+
+/-- What fills five slots. -/
+def definitions : List (Resolved × List Size) :=
+  let one := holding [.exit .stop]
+  [(least, leading), (one, []), (one, []), (least, []), (one, [two])]
+
+/-- What fills five slots for packages. -/
+def packages : List (ResolvedPackage × List Size) :=
+  let one (naturals : Nat) : ResolvedPackage := .mk emptyPackage naturals [] [] [] []
+  [(one 1, leading), (one 2, []), (one 2, []), (one 1, []), (one 2, [two])]
+
+/-- Code in hand with five of each thing that its node names, and a package with as many. -/
+def nodes : Resolved :=
+  let below : ResolvedPackage :=
+    .mk emptyPackage (2 ^ 64 + 2) families bindings definitions packages
+  .mk emptyDef (2 ^ 64 + 1) families bindings definitions ((below, []) :: packages)
+
+/-- Lengths of two digits: of a list and of a sequence of bytes in a body, and of a list in a
+node. -/
+def lengths : Resolved :=
+  let statements := .compute .bytes (.bytes ⟨Array.replicate 300 7⟩) ::
+    List.replicate 128 (.exit .stop)
+  .mk { emptyDef with body := .mk statements 0 } 0 (List.replicate 130 .nat) [] [] []
 
 /-- The programs by name. -/
 def programs : List (String × Resolved) := [
   ("form.least", least), ("form.naturals", naturals), ("form.types", types),
   ("form.expressions", expressions), ("form.statements", statements),
-  ("form.vocabulary", vocabulary), ("form.interfaces", interfaces), ("form.fillers", fillers)]
+  ("form.vocabulary", vocabulary), ("form.interfaces", interfaces), ("form.fillers", fillers),
+  ("form.nodes", nodes), ("form.lengths", lengths)]
 
-/-- The constructors that no program holds. -/
+/-- The constructors of code that no program holds. -/
 def unheld : List String :=
   let held := programs.flatMap (wordsOf ·.2)
   constructors.filter fun form => !held.contains form

@@ -15,15 +15,20 @@ which gives the meaning of code its formats and its ranks; and those of the test
 programs and write the files. The version of Lean counts, since Lean derives the text of a tree
 from the definitions. A program of a scheme is among the cases as bytes that are read and run: what
 Lean says of them does not rest on how the scheme's code is made, so no module that writes it is
-here.
+here. Its digest says whether it is the scheme's: the check asks that the verifier and the prover of
+each scheme are among the cases with the digests that the tests of the scheme pin.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
 of these counts, so a mistake about it asks for the cases once too often and not too seldom.
 
-`just cases` writes the cases with a build of Lean, and then the index with `--write`. An index
-that is written without the cases passes this check: it finds what was forgotten, and nothing
-else.
+`just cases` runs this script with `--write`: it builds the command that writes the cases, puts the
+files that the command writes in the place of those that are there, and writes the index of them.
+The index is written in no other way, so it is of what Lean wrote: a file of cases that is changed,
+left out or added by hand is refused, and `--write` brings back Lean's.
+
+    python3 scripts/check_native_cases.py            check the cases
+    python3 scripts/check_native_cases.py --write    write them and their index, then check
 """
 
 from __future__ import annotations
@@ -31,15 +36,17 @@ from __future__ import annotations
 from hashlib import sha256
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
+from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
 from check_layers import SOURCE_FOLDERS, imports_of
 from check_lean_hygiene import ROOT
 
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
-FILES = (
-    "fields.txt", "forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree.txt")
 
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
 # digest, and the meaning of code.
@@ -153,6 +160,24 @@ def modules() -> list[str]:
     return sorted({*reached(ANSWERS), *UNITS, *LIBRARIES, *PROGRAMS, *writers})
 
 
+def files() -> list[Path]:
+    """The files of cases that are there."""
+    return sorted(path for path in CASES.rglob("*.txt") if path != INDEX)
+
+
+def write_files() -> None:
+    """Let Lean write the files of cases, and put them in the place of those that are there."""
+    with TemporaryDirectory() as folder:
+        for command in (
+                ("lake", "build", "--iofail", COMMAND),
+                ("lake", "env", "lean", "--run", str(path_of(COMMAND)), folder)):
+            if subprocess.run(command, cwd=ROOT, check=False).returncode != 0:
+                raise SystemExit("error: Lean does not write the native cases")
+        for path in files():
+            path.unlink()
+        shutil.copytree(folder, CASES, dirs_exist_ok=True)
+
+
 def index() -> dict[str, str]:
     """What the index is to hold: a digest for each path."""
     digests = {}
@@ -161,9 +186,28 @@ def index() -> dict[str, str]:
         assert path is not None
         text = "\n".join(definitions(path.read_text(encoding="utf-8")))
         digests[path.relative_to(ROOT).as_posix()] = sha256(text.encode()).hexdigest()
-    for path in (TOOLCHAIN, *(CASES / name for name in FILES)):
+    for path in (TOOLCHAIN, *files()):
         digests[path.relative_to(ROOT).as_posix()] = sha256(path.read_bytes()).hexdigest()
     return digests
+
+
+def pinned() -> dict[str, str]:
+    """The digests that the tests of the schemes pin, by the names that the cases have for the
+    programs."""
+    found = {}
+    for scheme in sorted(path.name for path in SCHEMES.iterdir() if path.is_dir()):
+        for program, pin in zip(PROGRAMS_PINNED, pins(TESTS / scheme / "Digest.lean"), strict=True):
+            found[f"{scheme}.{program}"] = pin.hex()
+    return found
+
+
+def not_as_pinned(trees: str, digests_pinned: dict[str, str]) -> list[str]:
+    """The programs with a pinned digest that are not among the cases with that digest."""
+    lines = [line.split(" ", 1) for line in trees.splitlines()]
+    names, digests = (
+        [value for word, value in lines if word == kind] for kind in ("program", "digest"))
+    told = dict(zip(names, digests, strict=True))
+    return [name for name, pin in digests_pinned.items() if told.get(name) != pin]
 
 
 # Two sources, and whether the index tells them apart.
@@ -189,36 +233,56 @@ OWN_CASES: tuple[tuple[str, str, bool], ...] = (
 )
 
 
+# The programs of a file of cases, and those that are not found there with the digest 12.
+OWN_TREES: tuple[tuple[str, list[str]], ...] = (
+    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 12\n", []),
+    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 13\n", ["c"]),
+    ("program c\nbytes 00\ndigest 12\nwords program a\n", ["a"]),
+)
+
+
 def self_test() -> list[str]:
-    return [
+    failures = [
         f"self-test {number}: {first!r} and {second!r} are read as "
         f"{definitions(first)} and {definitions(second)}"
         for number, (first, second, apart) in enumerate(OWN_CASES, start=1)
         if (definitions(first) != definitions(second)) != apart]
+    return failures + [
+        f"self-test of the pins: of {trees!r} it finds {found}"
+        for trees, right in OWN_TREES
+        if (found := not_as_pinned(trees, {"a": "12", "c": "12"})) != right]
 
 
 def main() -> int:
+    arguments = sys.argv[1:]
+    if arguments not in ([], ["--write"]):
+        print(__doc__, file=sys.stderr)
+        return 2
     if failures := self_test():
         print("\n".join(failures), file=sys.stderr)
         return 1
+    if arguments:
+        write_files()
     computed = index()
-    if sys.argv[1:] == ["--write"]:
+    if arguments:
         INDEX.write_text(
             "".join(f"{digest} {path}\n" for path, digest in computed.items()), encoding="utf-8")
-        print(f"native cases: the index of {len(computed)} files is written")
-        return 0
     lines = INDEX.read_text(encoding="utf-8").splitlines()
     written = {path: digest for digest, path in (line.split(" ", 1) for line in lines)}
-    changed = sorted(
-        path for path in written.keys() | computed.keys()
-        if written.get(path) != computed.get(path))
-    if changed:
-        for path in changed:
-            print(f"error: {path}: not as it was when the native cases were written",
-                  file=sys.stderr)
+    errors = [
+        f"{path}: not as it was when the native cases were written"
+        for path in sorted(written.keys() | computed.keys())
+        if written.get(path) != computed.get(path)]
+    programs = pinned()
+    errors += [
+        f"{name}: not in the native cases with the digest that the tests of the scheme pin"
+        for name in not_as_pinned((CASES / "tree.txt").read_text(encoding="utf-8"), programs)]
+    if errors:
+        print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
         print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
         return 1
-    print(f"native cases: written by the definitions of this tree, {len(computed)} files")
+    print(f"native cases: written by the definitions of this tree, {len(computed)} files; "
+          f"{len(programs)} programs of the schemes have the digests that their tests pin")
     return 0
 
 
