@@ -27,8 +27,7 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 open QuodSchemes.OpenedEntry.Committed QuodSchemes.OpenedEntry.Committed.Protocol
 open QuodSchemes.OpenedEntry.Committed.Evidence QuodSchemes.OpenedEntry.Committed.Relation
 open QuodSchemes.OpenedEntry.Committed.Knowledge
-open QuodSchemes.OpenedEntry.Committed.Stage (L)
-open QuodSchemes.OpenedEntry.Committed.Soundness (coins)
+open QuodSchemes.OpenedEntry.Committed.Stage (L coins)
 
 attribute [local instance] coins
 

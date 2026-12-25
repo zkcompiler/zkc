@@ -317,8 +317,8 @@ theorem zeros_shares : CommitShare J Clear.g discard zeros (.tuple []) := by
     obtain rfl := sent_label payload
     rfl
 
--- At the test functions the proof of `5, 9, 4` opens the answer 4 against a commitment of zeros, and
--- the verifier rejects it. The proof of three zeros is accepted.
+-- At the test functions the proof of `5, 9, 4` opens the answer 4 against a commitment of zeros,
+-- and the verifier rejects it. The proof of three zeros is accepted.
 example : proofOf (senderAt [zeros] Clear.reader) 2 [5, 9, 4] =
     some [3, 0, 0, 0, 1, 4, 1, 4] := by decide +kernel
 example : verdictOf (verifierAt [zeros] Clear.reader) 2 [3, 0, 0, 0, 1, 4, 1, 4] =
@@ -326,8 +326,8 @@ example : verdictOf (verifierAt [zeros] Clear.reader) 2 [3, 0, 0, 0, 1, 4, 1, 4]
 example : (proofOf (senderAt [zeros] Clear.reader) 2 [0, 0, 0]).bind
     (verdictOf (verifierAt [zeros] Clear.reader) 2) = some true := by decide +kernel
 
-/-- The honest run of `zeros` at the vector `5, 9, 4`, from the cache `fixedLine` of the line's hash,
-is a refusal with certainty. -/
+/-- The honest run of `zeros` at the vector `5, 9, 4`, from the cache `fixedLine` of the line's
+hash, is a refusal with certainty. -/
 theorem zeros_refused : (Clear.services.model.honest (verifierAt [zeros] Clear.reader)
     (senderAt [zeros] Clear.reader) [] .bytes [.bytes ⟨#[]⟩, .tuple []]
       (.sequence #[.nat 5, .nat 9, .nat 4])).run (Clear.services.state fixedLine ∅) =

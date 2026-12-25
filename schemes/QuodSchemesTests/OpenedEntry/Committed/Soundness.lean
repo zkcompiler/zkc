@@ -39,7 +39,7 @@ open QuodSchemes.OpenedEntry.Committed.Stage (L)
 scheme's modules; the elaborator does not compute it. -/
 attribute [local irreducible] Generated.hearer Generated.decisionCode Generated.verifierCode
 
-attribute [local instance] Soundness.coins
+attribute [local instance] Stage.coins
 
 -- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
 example : statement request ⟨0, by decide⟩ := Soundness.sound_holds
@@ -156,7 +156,7 @@ open scoped Classical in
 of the deployed route is above the guess alone, so a goal whose error is the guess is not stated
 by the scheme's routes. -/
 example :
-    ¬ (deployedFrom Soundness.policy Soundness.names Soundness.wire Soundness.line
+    ¬ (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
         Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
         Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] ≤

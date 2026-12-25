@@ -372,8 +372,8 @@ end
 @[expose] public section
 
 open Demonstrandum.Opening (ComOf)
-open QuodSchemes.OpenedEntry.Committed.Stage (L)
-open QuodSchemes.OpenedEntry.Committed.Soundness (blockRatio coins)
+open QuodSchemes.OpenedEntry.Committed.Stage (L coins)
+open QuodSchemes.OpenedEntry.Committed.Soundness (blockRatio)
 open QuodSchemes.OpenedEntry.Committed.Tree (grounds)
 open scoped Classical
 

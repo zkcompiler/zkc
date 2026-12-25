@@ -5,13 +5,15 @@ public import QuodSchemes.OpenedEntry.Committed.Tree
 public import QuodLibrary.HashTree.Present
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Opening.InHand
+public import Demonstrandum.Bridge.Opening.Cells
+public import Demonstrandum.Bridge.World.Coins
 public import Demonstrandum.Semantics.Checked.EffectBound
 import Quod.Bytes.Natural.Laws
 
 /-!
-# An entry opened: what the verifier in hand rests on
+# An entry opened: what the wrappers in hand rest on
 
-Every condition that the laws of the wrapper ask of a stage holds of the scheme at the library of
+Every condition that the laws of the wrappers ask of a stage holds of the scheme at the library of
 its table. The formats of the library read no primitive type (`canonical`), and a commitment and an
 occurrence at every label are said by the line and read back from their bytes (`said`, `exact`). The
 line's unit is installed (`lineInstalled`). The hearer performs the coin and the receipts and
@@ -21,6 +23,11 @@ code of the setups gives the unit at any claim (`carried`).
 So the verifier in hand is the stage under the handler that hears the root and tests the occurrence,
 read by the line's reader from the bytes of the proof (`verifier_process`). It performs the hash of
 the line and the hashes of the tree and nothing else (`verifier_interface`).
+
+A table of the assembly's two services has a value at every cell of the line and at every query of
+the tree's hash (`Answers`). Its fixed functions answer the tree's hashes as the theory's primitive
+does at its side of them (`side`, `agrees`), so at every table the test of an occurrence decides
+what the rules of the commitment check there (`decides`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Committed.Stage
@@ -192,6 +199,49 @@ theorem paid (line : List UInt8) : within (table.linePorts.map (·.operation))
 theorem projected (line : List UInt8) :
     (table.linePort.project ⟨hashAt L lineInstalled.admitted line, paid line⟩).val =
       ⟨line.toArray⟩ := rfl
+
+/-! ## The answers of a table -/
+
+/-- The coins of the model are drawn by the uniform sampler of every coin type. -/
+@[instance_reducible]
+noncomputable def coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :=
+  table.sampling.uniform type
+
+/-- The rules of the scheme's commitment, over the primitive of the table's hashes. -/
+noncomputable abbrev policy : Opening.Rules table.prim (ComOf L grounds) (PayloadOf L)
+    (QueryPosition L) (AnswerOf L) (EvidenceOf L grounds) :=
+  Tree.rules L
+
+/-- A table of the assembly's two services: a value at every cell of the line and at every query of
+the tree's hash. -/
+abbrev Answers := (index : ByteArray ⊕ HashService.Asked table.hashes) → table.Cells.Range index
+
+/-- The answers of the tree's hash that a table gives. -/
+noncomputable def side (answers : Answers) : QueryImpl Tree.Family Id :=
+  ⟨fun asked => answers (.inr asked)⟩
+
+/-- The fixed functions of a table answer the tree's hashes as the theory's primitive. -/
+theorem agrees (answers : Answers) :
+    TreeAnswers L entries.key 1 (digestType 1) (table.fixedAt answers)
+      (Tree.treeAnswers (side answers)) where
+  type := rfl
+  leaf bytes := by
+    unfold askAt
+    rw [QuodLibrary.HashTree.ofValues_leaf (Tree.installed L)]
+    rfl
+  node left right := by
+    unfold askAt
+    rw [QuodLibrary.HashTree.ofValues_node (Tree.installed L)]
+    rfl
+
+/-- **At every table, the test of an occurrence decides what the rules check there.** -/
+theorem decides (answers : Answers) :
+    ∃ (valid : Occurrence L grounds → Prop) (_ : DecidablePred valid),
+      Tests L grounds (Tree.test L) (table.fixedAt answers) valid ∧
+        Opening.Separate policy (side answers) valid :=
+  ⟨Tree.valid L (side answers), Classical.decPred _,
+    Tree.tests L (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers),
+    Tree.separate L (side answers)⟩
 
 end
 

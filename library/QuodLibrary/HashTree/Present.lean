@@ -13,7 +13,7 @@ nothing. The rows kept of a tree of the theory (`rowsOf`) are complete (`Complet
 many as the depth, of lengths two to the depth down to two. Along a position, the item at the other
 position of each pair (`opposite`), row by row from the leaves (`select`), is the tree's siblings
 from the leaf up (`selects`), by the rows of two subtrees side by side (`joined`, `selected_left`,
-`selected_right`).
+`selected_right`). Both are as many as the depth (`select_length`, `siblings_length`).
 
 A round of the present's loop (`siblingRound`) at a row and a position gives half the position and
 the digest at the other position of its pair (`follow_one`), so the rounds over complete rows give
@@ -93,6 +93,13 @@ of the position's pair, or `zero` where the row has none, then half the position
 def select (zero : α) : List (List α) → Nat → List α
   | [], _ => []
   | row :: rest, p => row[opposite p]?.getD zero :: select zero rest (p / 2)
+
+/-- The siblings along a position are as many as the rows. -/
+theorem select_length (zero : α) (rows : List (List α)) (p : Nat) :
+    (select zero rows p).length = rows.length := by
+  induction rows generalizing p with
+  | nil => rfl
+  | cons row rest ih => rw [select, List.length_cons, ih, List.length_cons]
 
 /-- The other position of a pair is below a bound of pairs where the position is. -/
 theorem opposite_lt {p m : Nat} (ok : p < m * 2) : opposite p < m * 2 := by
@@ -174,6 +181,17 @@ theorem selects (zero : α) {d : Nat} (tree : DigestTree α d) (p : Nat) (lt : p
       rw [List.reverse_cons, ← ihr _ ok]
       simpa only [joined, Commitment.rowsOf, Nat.add_sub_of_le (Nat.le_of_not_lt high)] using
         selected_right zero (complete left) (complete right) left.digest right.digest (p - 2 ^ d) ok
+
+/-- The siblings of a tree at a position are as many as its depth. -/
+theorem siblings_length {d : Nat} (tree : DigestTree α d) (p : Nat) :
+    (tree.siblings p).length = d := by
+  induction tree generalizing p with
+  | leaf => rfl
+  | node _ _ _ hl hr =>
+    rw [DigestTree.siblings]
+    split
+    · rw [List.length_cons, hl]
+    · rw [List.length_cons, hr]
 
 /-! ## The chunk of a digest -/
 
