@@ -124,8 +124,6 @@ codec, the laws, the theory or the bridges.
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, and the laws of its three programs against the theory's tree |
 | `Flat`, `Clear` | a hash of the whole payload, and the payload in the clear, as commitments |
-| `Provider` | the provider of a kind of oracle message, over any commitment: the verifier's code and its law, and under `Prover` the prover's code and the goal of completeness over the law of its acceptance taken as a hypothesis; no scheme is deployed at it |
-| `Tree` | the unit of the tree for that provider: the check of a path, the tree as a commitment, and the goal of soundness of a scheme deployed at it; under `Prover` the prover's programs; no scheme is deployed at it |
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
 of the folder is that record with its meaning. `Catalogue/Datum` lists the records of the library
@@ -167,7 +165,7 @@ Hash supplies a random oracle port on a typed claim and commitment. Its
 fragment refers to the field without taking ownership of it. Group supplies a
 group over the field, written additively, with a generator, the subtraction and
 the inverse of the field, and the problem of the discrete logarithm. MessageHash
-supplies a random oracle port on a group element and a message. Tree supplies the hash of a
+supplies a random oracle port on a group element and a message. HashTree supplies the hash of a
 leaf and of a node as one random function at two ports, beside the line's hash in one model,
 each with a class of its own. Separate ports
 can share an instance, and each request, including a hit, uses the class of

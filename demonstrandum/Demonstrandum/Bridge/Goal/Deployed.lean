@@ -43,8 +43,7 @@ SKELETON: real. The goal of a verifier on hashed lines rests on the bound of the
 transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry
 of a provider that is not trivial is stated at a table of two services in
 `Demonstrandum.Bridge.Provider.Entry`, over a hearing of wire messages, from a comparison of the
-run of a verifier with the acceptance of that hearing replayed on the line, which the law of the
-provider's code gives (`QuodLibrary.Provider.providerCodeLaw`).
+run of a verifier with the acceptance of that hearing replayed on the line.
 -/
 
 namespace Demonstrandum
