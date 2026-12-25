@@ -212,6 +212,18 @@ theorem simulateQ_run_query_bind {σ β : Type}
   rw [simulateQ_query_bind, StateT.run_bind]
   rfl
 
+/-- A handler that passes an end on ends there, from every state. -/
+theorem run_exit_passed {σ α : Type}
+    (handler : QueryImpl (signature I) (StateT σ (Process I))) (which : Ending)
+    (passed : handler (.inr which) =
+      liftM (liftM ((signature I).query (.inr which)) : Process I (control.Range which)))
+    (state : σ) :
+    (simulateQ handler (exit which : Process I α)).run state = exit which := by
+  rw [simulateQ_exit, StateT.run_bind, passed]
+  unfold exit
+  simp only [liftM, monadLift, MonadLift.monadLift, StateT.run_lift, bind_assoc]
+  exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
+
 /-- The reader at a `receive`: the next chunk, read at the node's type. -/
 theorem lineReader_receive {Seed : Type} (profile : Nat)
     (draw : Nat → (type : CoinTypeOf vocabulary) → Seed → Option (CoinOf I type))

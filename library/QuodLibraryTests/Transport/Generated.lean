@@ -844,7 +844,10 @@ hearer and decision. -/
 theorem guessed_complete :
     GoalStatement (lineDeployments 1 1) table.model guessed ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
-  exact complete_of_line table guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl guessed_proved guess_passes
+  exact complete_of_line table guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl guessed_proved
+    (fun stated known related tape => by
+      rw [guessed_proved.unsampled (by decide +kernel)]
+      exact guess_passes stated known related)
     guess_readable guess_permitted guess_complete_stated
 
 /-- The goal of completeness stated at the assembly of the table. -/
