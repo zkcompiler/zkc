@@ -3,7 +3,7 @@
 use crate::file;
 use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
 use erat_run::{
-    Declared, End, Function, LIBRARY, Limit, Operation, Run, Unit, Use, Value, read_value,
+    Declared, End, Function, LIBRARY, Limit, Operation, Part, Run, Unit, Use, Value, read_value,
     unit_named,
 };
 use num_bigint::BigUint;
@@ -214,6 +214,9 @@ fn read_run(run: &mut RunCase, words: &[&str], line: &str) {
 pub static TESTS: Unit = Unit {
     name: "tests",
     version: 1,
+    part: Part::Protocol,
+    opens: 0,
+    meaning: None,
     declares: |_, _, _| None,
     function: |name| {
         let found: Function = match name {
@@ -235,6 +238,9 @@ pub static TESTS: Unit = Unit {
 pub static HASHES: Unit = Unit {
     name: "hashes",
     version: 3,
+    part: Part::Protocol,
+    opens: 1,
+    meaning: None,
     declares: |_, _, _| None,
     function: |_| None,
 };

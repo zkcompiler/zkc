@@ -1,0 +1,439 @@
+//! Instances of programs that are made here: what an instance and a prover are refused for, and
+//! what their programs are given.
+
+use erat::{Goal, Instance, Random, Refusal, Release, Theorem, digest_of, theorems};
+use erat_cases::build::{
+    compute, constant, empty, literal, natural, no_statics, program, size, tuple,
+};
+use erat_cases::release::{Items, instance};
+use erat_cases::runs::{LIMIT, key};
+use erat_cases::{hex, instances, programs};
+use erat_code::{
+    Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError, Resolved, Statement,
+    StaticArgs, StaticSignature, Ty, decode,
+};
+use erat_run::{End, Refused, Run};
+use num_bigint::BigUint;
+use sha2::{Digest as _, Sha256};
+
+/// A source whose bytes are all one.
+struct Ones;
+
+impl Random for Ones {
+    fn fill(&mut self, bytes: &mut [u8]) -> Run<()> {
+        bytes.fill(0xff);
+        Ok(())
+    }
+}
+
+/// A program of some parameters. Its result is the value at a position after its statements, where
+/// the last parameter is the nearest.
+fn taking(parameters: Vec<Ty>, result: Ty, statements: Vec<Statement>, at: u8) -> Resolved {
+    let mut code = program(Ty::Bool, 0, statements);
+    code.code.signature.parameters = parameters;
+    code.code.signature.result = result;
+    code.code.body.result = at.into();
+    code
+}
+
+/// A program that takes a tag, a claim and a proof and accepts.
+fn verifier(claim: Ty) -> Resolved {
+    taking(
+        vec![Ty::Bytes, claim, Ty::Bytes],
+        empty(),
+        vec![compute(empty(), tuple(&[]))],
+        0,
+    )
+}
+
+/// A program that takes a tag, a claim and a witness and gives one of them as the proof.
+fn prover(claim: Ty, witness: Ty, at: u8) -> Resolved {
+    taking(vec![Ty::Bytes, claim, witness], Ty::Bytes, vec![], at)
+}
+
+/// What a sample of a Boolean is asked by.
+fn sampling() -> Statement {
+    Statement::Op {
+        r#type: Ty::Bool,
+        key: OperationKey::Declared { key: key("sample") },
+        statics: StaticArgs {
+            families: vec![Ty::Bool],
+            ..no_statics()
+        },
+        arguments: vec![],
+    }
+}
+
+fn exit(which: Exit) -> Statement {
+    Statement::Exit { which }
+}
+
+fn released(items: &Items) -> Release {
+    Release::read(&items.text()).expect("a release")
+}
+
+/// The instance of a verifier with no naturals, or why it is refused.
+fn opened(verifier: &Resolved) -> Result<Instance, Refusal> {
+    let mut items = Items::default();
+    let code = items.program(verifier, vec![]);
+    let digest = items.instance(&instance(&[], code));
+    Instance::open(&released(&items), digest)
+}
+
+/// The digest of a program that nothing fills.
+fn digest(code: &Resolved) -> Digest {
+    Items::default().program(code, vec![])
+}
+
+/// A verifier takes a tag, a claim and a proof, and gives nothing.
+#[test]
+fn a_program_of_another_shape_is_no_verifier() {
+    let claims = [Ty::Bool, Ty::Nat, Ty::Bytes, empty()];
+    for claim in claims {
+        opened(&verifier(claim)).expect("a verifier");
+    }
+    let nothing = || vec![compute(empty(), tuple(&[]))];
+    let bytes = || Ty::Bytes;
+    for other in [
+        taking(vec![bytes(), bytes()], empty(), nothing(), 0),
+        taking(vec![bytes(); 4], empty(), nothing(), 0),
+        taking(vec![Ty::Bool, bytes(), bytes()], empty(), nothing(), 0),
+        taking(vec![bytes(), bytes(), Ty::Bool], empty(), nothing(), 0),
+        taking(vec![bytes(); 3], bytes(), vec![], 0),
+        taking(
+            vec![bytes(), bytes(), bytes()],
+            Ty::Tuple {
+                items: vec![bytes()],
+            },
+            vec![compute(
+                Ty::Tuple {
+                    items: vec![bytes()],
+                },
+                tuple(&[0]),
+            )],
+            0,
+        ),
+    ] {
+        let refused = opened(&other).expect_err("no verifier");
+        assert_eq!(refused, Refusal::Shape(digest(&other)));
+    }
+}
+
+/// A prover takes a tag, a claim of the instance and a witness, and gives bytes.
+#[test]
+fn a_program_of_another_shape_is_no_prover() {
+    let mut items = Items::default();
+    let code = items.program(&verifier(Ty::Bool), vec![]);
+    let whole = items.instance(&instance(&[], code));
+    let some = [prover(Ty::Bool, Ty::Nat, 2), prover(Ty::Bool, Ty::Bytes, 0)];
+    let some = some.map(|code| items.program(&code, vec![]));
+    let others = [
+        prover(Ty::Nat, Ty::Nat, 2),
+        prover(Ty::Bytes, Ty::Nat, 2),
+        taking(vec![Ty::Bytes, Ty::Bool, Ty::Bool], Ty::Bool, vec![], 0),
+        taking(vec![Ty::Bytes, Ty::Bool], Ty::Bytes, vec![], 1),
+        taking(vec![Ty::Bool, Ty::Bool, Ty::Bytes], Ty::Bytes, vec![], 0),
+        verifier(Ty::Bool),
+    ];
+    let others = others.map(|code| items.program(&code, vec![]));
+    let release = released(&items);
+    let whole = Instance::open(&release, whole).expect("an instance");
+    for digest in some {
+        whole.prover(&release, &digest).expect("a prover");
+    }
+    for digest in others {
+        let refused = whole.prover(&release, &digest).expect_err("no prover");
+        assert_eq!(refused, Refusal::Shape(digest));
+    }
+}
+
+/// A program is given the tag of the instance, then the claim, then a proof or a witness.
+#[test]
+fn a_program_is_given_the_tag_the_claim_and_the_witness() {
+    let mut items = Items::default();
+    let code = items.program(&verifier(Ty::Bytes), vec![]);
+    let digest = items.instance(&instance(&[], code));
+    let given = [2, 1, 0].map(|at| items.program(&prover(Ty::Bytes, Ty::Bytes, at), vec![]));
+    let release = released(&items);
+    let whole = Instance::open(&release, digest).expect("an instance");
+    let tag = Sha256::digest([&[0, 6], &digest.0[..]].concat());
+    assert_eq!(whole.tag().0[..], tag[..]);
+    let expected: [&[u8]; 3] = [&tag, b"claim", b"witness"];
+    for (prover, expected) in given.iter().zip(expected) {
+        let prover = whole.prover(&release, prover).expect("a prover");
+        let made = whole.prove(&prover, &mut Ones, [b"\x05claim", b"\x07witness"], LIMIT);
+        assert_eq!(made.as_deref(), Ok(expected));
+    }
+}
+
+/// The tag of a run of an instance that Lean closed is the one that Lean computes.
+#[test]
+fn the_tag_is_that_of_lean() {
+    let release = Release::read(&erat_cases::file("release/items.txt")).expect("a release");
+    for case in instances() {
+        let digest = Digest::named(&case.digest).expect("a digest");
+        let whole = Instance::open(&release, digest).expect("an instance");
+        assert_eq!(whole.tag().to_string(), case.tag);
+    }
+}
+
+/// A prover has random bytes and a verifier has none.
+#[test]
+fn a_verifier_samples_nothing() {
+    let mut items = Items::default();
+    let accepts = compute(empty(), tuple(&[]));
+    let three = |last| vec![Ty::Bytes, Ty::Bool, last];
+    let asks = taking(three(Ty::Bytes), empty(), vec![sampling(), accepts], 0);
+    let code = items.program(&asks, vec![]);
+    let whole = items.instance(&instance(&[], code));
+    let asks = items.program(
+        &taking(three(Ty::Bytes), Ty::Bytes, vec![sampling()], 1),
+        vec![],
+    );
+    let release = released(&items);
+    let whole = Instance::open(&release, whole).expect("an instance");
+    let prover = whole.prover(&release, &asks).expect("a prover");
+    let made = whole.prove(&prover, &mut Ones, [&[1], b"\x02hi"], LIMIT);
+    assert_eq!(made.as_deref(), Ok(&b"hi"[..]));
+    let refused = whole.verify(&[1], b"hi", LIMIT).expect_err("a sample");
+    let sample = OperationKey::Declared { key: key("sample") };
+    assert_eq!(refused, Refused::Operation(sample).into());
+}
+
+#[test]
+fn a_verdict_is_the_end_of_the_verifier() {
+    let accepted = opened(&verifier(Ty::Bool)).expect("an instance");
+    assert_eq!(accepted.verify(&[1], b"", LIMIT), Ok(()));
+    for (which, end) in [(Exit::Reject, End::Reject), (Exit::Stop, End::Stop)] {
+        let mut code = verifier(Ty::Bool);
+        code.code.body.statements.insert(0, exit(which));
+        let instance = opened(&code).expect("an instance");
+        assert_eq!(instance.verify(&[1], b"", LIMIT), Err(end));
+    }
+    let refused = accepted.verify(&[2], b"", LIMIT);
+    assert_eq!(refused, Err(Refused::Argument(1).into()));
+}
+
+/// An instance is read in a language, at as many naturals as its verifier takes, and with a
+/// verifier that declares nothing that no unit declares.
+#[test]
+fn an_instance_is_of_what_is_known_here() {
+    let refused = |code: &Resolved, change: &dyn Fn(&mut InstanceRecord)| {
+        let mut items = Items::default();
+        let mut record = instance(&[], items.program(code, vec![]));
+        change(&mut record);
+        let digest = items.instance(&record);
+        Instance::open(&released(&items), digest).expect_err("no instance that is served")
+    };
+    let good = verifier(Ty::Bool);
+    let language = |record: &mut InstanceRecord| record.language = 1_u8.into();
+    assert_eq!(refused(&good, &language), Refusal::Language(1_u8.into()));
+    let naturals = |record: &mut InstanceRecord| record.naturals = vec![1_u8.into()];
+    assert_eq!(refused(&good, &naturals), Refused::Naturals.into());
+    let format = |record: &mut InstanceRecord| {
+        record.deployment.choices.format = 1_u8.into();
+    };
+    assert_eq!(refused(&good, &format), Refusal::Format(1_u8.into()));
+
+    let mut code = verifier(Ty::Bool);
+    code.code.header.vocabulary.functions = vec![FunctionDecl {
+        key: key("seed.other"),
+        statics: StaticSignature {
+            naturals: 0_u8.into(),
+            families: vec![],
+        },
+        parameters: vec![],
+        result: Ty::Bool,
+        guarded: false,
+        statement_only: false,
+    }];
+    let unknown = Refused::Declaration(key("seed.other"));
+    assert_eq!(refused(&code, &|_| ()), unknown.into());
+}
+
+/// The types of a program are read with naturals of 1 MiB at the most.
+#[test]
+fn the_types_of_an_instance_have_a_limit() {
+    let below = |bits| Ty::Bounded {
+        bound: size(vec![(1, vec![], literal(bits))]),
+    };
+    let most = 8 << 20;
+    opened(&verifier(below(most - 1))).expect("an instance");
+    let refused = opened(&verifier(below(most))).expect_err("a long natural");
+    assert_eq!(refused, Refused::Limit.into());
+}
+
+/// A line of `theorems.txt` is what a theorem says, its name and its digests, with one space
+/// between two. A name has ASCII characters that are seen and no other.
+#[test]
+fn a_theorem_is_a_line() {
+    let [one, two] = [1, 2].map(|byte| Digest([byte; 32]));
+    let theorem = |name: &str, goal| Theorem {
+        name: name.into(),
+        instance: one,
+        goal,
+    };
+    let long = "A".repeat(200);
+    let text = format!("sound A.b_c' {one}\ncomplete !~ {one} {two}\nsound {long} {one}\n");
+    let read = vec![
+        theorem("A.b_c'", Goal::Sound),
+        theorem("!~", Goal::Complete(two)),
+        theorem(&long, Goal::Sound),
+    ];
+    assert_eq!(theorems(&text), Ok(read));
+    assert_eq!(theorems(""), Ok(vec![]));
+    let refused = Refusal::Line {
+        file: "theorems.txt",
+        number: 2,
+    };
+    for line in [
+        format!("sound  {one}"),
+        format!("complete  {one} {two}"),
+        format!("sound a\u{1b}[2J {one}"),
+        format!("sound a\tb {one}"),
+        // Another escape, a word from the right, a line of its own, and spaces.
+        format!("sound a\u{9b}2J {one}"),
+        format!("sound a\u{202e}b {one}"),
+        format!("sound a\u{2028}b {one}"),
+        format!("sound a\u{200b}b {one}"),
+        format!("sound a\u{a0}{two} {one}"),
+        format!("sound \u{3b1} {one}"),
+        format!("sound a {one} "),
+        format!("sound  a {one}"),
+        format!("Sound a {one}"),
+        format!("complete a {one} {two} {two}"),
+        format!("sound a {}", one.to_string().replace("0x", "0X")),
+    ] {
+        let text = format!("sound a {one}\n{line}\n");
+        assert_eq!(theorems(&text), Err(refused.clone()), "{line:?}");
+    }
+}
+
+/// A line of `items.txt` is the bytes of an item, two digits in lower case for each, and an item
+/// stands there once.
+#[test]
+fn an_item_is_a_line() {
+    let digest = |bytes: &[u8]| Digest(Sha256::digest(bytes).into());
+    let release = Release::read("00\nabcdef0123456789\n").expect("a release");
+    let left = [&[0][..], &[0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89]].map(digest);
+    assert_eq!(release.unused(), left.into_iter().min());
+    for line in [
+        "", "0", "0a0", "0A", "g0", "0g", " 00", "00 ", "0x00", "é", "00",
+    ] {
+        let refused = Release::read(&format!("00\n{line}\n")).expect_err("another line");
+        let file = "items.txt";
+        assert_eq!(refused, Refusal::Line { file, number: 2 }, "{line:?}");
+    }
+}
+
+/// A file of a release has 65,536 lines at the most.
+#[test]
+fn a_file_of_a_release_has_so_many_lines() {
+    let one = Digest([1; 32]);
+    let most = 1 << 16;
+    let items = |count: u32| {
+        let lines = (0..count).map(|number| hex(&number.to_be_bytes()) + "\n");
+        Release::read(&lines.collect::<String>()).map(|release| release.unused().is_some())
+    };
+    let named = |count: u32| {
+        let lines = (0..count).map(|number| format!("sound a{number} {one}\n"));
+        theorems(&lines.collect::<String>()).map(|theorems| theorems.len())
+    };
+    assert_eq!(items(most), Ok(true));
+    assert_eq!(items(most + 1), Err(Refusal::Lines("items.txt")));
+    assert_eq!(named(most), Ok(1 << 16));
+    assert_eq!(named(most + 1), Err(Refusal::Lines("theorems.txt")));
+}
+
+/// The bytes of an item are the canonical bytes of what its digest is named as, and no more.
+#[test]
+fn an_item_is_canonical() {
+    let mut items = Items::default();
+    let code = items.program(&verifier(Ty::Bool), vec![]);
+    let record = instance(&[], code);
+    let good = erat_code::encode_part(4, &record);
+    // The language in two bytes, a byte more, and a byte less.
+    let long = [&good[..2], &[0x80, 0], &good[3..]].concat();
+    let more = [&good[..], &[0]].concat();
+    let less = good[..good.len() - 1].to_vec();
+    for (bytes, why) in [
+        (long, ReadError::LongNatural),
+        (more, ReadError::Trailing(1)),
+        (less, ReadError::Truncated),
+    ] {
+        let digest = items.bytes(bytes);
+        let refused = Instance::open(&released(&items), digest).expect_err("another record");
+        assert_eq!(refused, Refusal::Item(digest, why));
+    }
+    // The digests of a definition and of a node are those of no instance.
+    for (digest, kind) in [(code, 2), (items.add(0, &verifier(Ty::Bool).code), 0_u8)] {
+        let refused = Instance::open(&released(&items), digest).expect_err("no record");
+        let Refusal::Item(of, ReadError::UnknownTag { tag, .. }) = refused else {
+            panic!("{refused}");
+        };
+        assert!(of == digest && tag == kind.into());
+    }
+}
+
+/// Each program of the cases is what its digest leads to in a release of its parts, with all that
+/// fills it.
+#[test]
+fn a_program_is_what_its_digest_leads_to() {
+    for program in programs() {
+        let code: Resolved = decode(&program.bytes).expect("a program of the cases");
+        let mut items = Items::default();
+        let digest = items.whole(&code);
+        assert_eq!(digest.to_string(), format!("0x{}", program.digest));
+        let release = released(&items);
+        assert_eq!(release.program(&digest), Ok(code), "{}", program.name);
+        assert_eq!(release.unused(), None, "{}", program.name);
+    }
+}
+
+/// A program shares its items and is written whole to be run. One that holds an item too often, or
+/// that is nested too deep, is refused before it is.
+#[test]
+fn a_program_that_is_too_large_is_refused() {
+    // Programs in each other, where each is filled some times by the one before it.
+    let nested = |fillers: usize, depth: usize| {
+        let (code, mut items) = (verifier(Ty::Bool), Items::default());
+        let mut digest = items.program(&code, vec![]);
+        for _ in 0..depth {
+            digest = items.program(&code, vec![(digest, vec![]); fillers]);
+        }
+        (digest, released(&items).program(&digest))
+    };
+    for (fillers, depth) in [(2, 6), (1, 64)] {
+        let (digest, built) = nested(fillers, depth);
+        assert_eq!(digest_of(&built.expect("a program")), digest);
+    }
+    for (fillers, depth) in [(2, 40), (1, 65)] {
+        let refused = nested(fillers, depth).1.expect_err("a large program");
+        assert!(matches!(refused, Refusal::Large(_)), "{refused}");
+    }
+}
+
+/// The items of a program have 16 MiB at the most, each counted as often as the program holds it.
+#[test]
+fn a_program_has_so_many_bytes() {
+    // A program whose two items have 64 KiB: a literal in it has what is left.
+    let holding = |bytes: usize| {
+        let literal = constant(BigUint::from(1_u8) << (7 * (bytes - 1)));
+        let mut items = Items::default();
+        let mut code = verifier(Ty::Bool);
+        code.code.body.statements = vec![natural(*literal)];
+        let digest = items.program(&code, vec![]);
+        // Each byte of the text is two digits, and each item has the end of its line.
+        ((items.text().len() - 2) / 2, items, digest)
+    };
+    let rest = holding(1 << 15).0 - (1 << 15);
+    let (length, mut items, digest) = holding((1 << 16) - rest);
+    assert_eq!(length, 1 << 16);
+    let mut filled = |count: usize| {
+        let root = items.program(&verifier(Ty::Bool), vec![(digest, vec![]); count]);
+        released(&items).program(&root)
+    };
+    assert_eq!(filled(255).expect("a program").slots.len(), 255);
+    let refused = filled(256).expect_err("a large program");
+    assert!(matches!(refused, Refusal::Large(_)), "{refused}");
+}

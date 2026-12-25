@@ -20,13 +20,25 @@
     clippy::unwrap_used
 )]
 
+mod command;
 mod deployment;
 mod digest;
+mod file;
 mod hash;
+mod instance;
+mod outcome;
+mod refusal;
+mod release;
 mod rule;
 mod sample;
+mod show;
 
+pub use command::run;
 pub use deployment::{Deployment, Use, World};
 pub use digest::digest_of;
 pub use hash::{HASHES, Hash, hash_named};
+pub use instance::Instance;
+pub use outcome::Outcome;
+pub use refusal::Refusal;
+pub use release::{Goal, ITEMS, Release, THEOREMS, Theorem, theorems};
 pub use sample::{ProverWorld, Random, System};

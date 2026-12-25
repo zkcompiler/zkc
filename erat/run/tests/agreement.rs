@@ -1,9 +1,13 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
+use erat_cases::file;
 use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, told};
 use erat_code::{Canonical, Resolved, decode};
-use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World};
+use erat_run::{
+    End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Units, Value, World,
+};
 use num_bigint::BigUint;
+use std::collections::BTreeSet;
 
 /// The answers that a case holds, each given where the case has the same question.
 struct Told<'c>(Compared<'c>);
@@ -98,6 +102,28 @@ fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
         });
     }
     assert!(refused > 0, "no run is refused");
+}
+
+/// The units here whose meaning is known are those of Lean's library, each with the part, the
+/// number of functions that it leaves open and the meaning that its record has there.
+#[test]
+fn the_units_have_the_records_of_lean() {
+    let line = |unit: &&Unit| {
+        let part = match unit.part {
+            Part::Transport => "transport",
+            Part::Commitment => "commitment",
+            Part::Protocol => "protocol",
+        };
+        let (name, version, opens) = (unit.name, unit.version, unit.opens);
+        let meaning = unit.meaning?;
+        Some(format!("unit {name} {version} {part} {opens} {meaning}"))
+    };
+    let ours: BTreeSet<String> = LIBRARY.iter().filter_map(line).collect();
+    let leans: BTreeSet<String> = file("units.txt").lines().map(String::from).collect();
+    assert_eq!(
+        ours, leans,
+        "a unit has another meaning, or a record that is not here"
+    );
 }
 
 /// A unit of the library declares at a use what Lean's record of the unit does.

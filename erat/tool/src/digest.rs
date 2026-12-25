@@ -9,13 +9,16 @@ use erat_code::{Canonical, Digest, Node, Resolved, ResolvedPackage, Size, encode
 use sha2::{Digest as _, Sha256};
 
 /// What the byte after the version says is hashed.
-const DEFINITION: u8 = 0;
-const PACKAGE: u8 = 1;
-const NODE_OF_DEFINITION: u8 = 2;
-const NODE_OF_PACKAGE: u8 = 3;
+pub(crate) const DEFINITION: u8 = 0;
+pub(crate) const PACKAGE: u8 = 1;
+pub(crate) const NODE_OF_DEFINITION: u8 = 2;
+pub(crate) const NODE_OF_PACKAGE: u8 = 3;
+pub(crate) const INSTANCE: u8 = 4;
+pub(crate) const DECLARATIONS: u8 = 5;
+pub(crate) const RUN: u8 = 6;
 
-/// The SHA-256 of a part, of which the byte says what it is.
-fn hashed(kind: u8, part: &impl Canonical) -> Digest {
+/// The SHA-256 of a part or a record, of which the byte says what it is.
+pub(crate) fn hashed(kind: u8, part: &impl Canonical) -> Digest {
     Digest(Sha256::digest(encode_part(kind, part)).into())
 }
 

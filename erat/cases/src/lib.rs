@@ -1,7 +1,7 @@
 //! The cases that Lean writes, read for the tests of the crates beside this one.
 //!
 //! The files stand beside this source. Here are those of the reader, whose lines
-//! `QuodSchemesTests.Support.ReaderCases` describes in Lean, and in [`runs`] those of the
+//! `QuodSchemesTests.Support.ReaderCases` describes in Lean, and in `runs` those of the
 //! interpreter. A file that is not as Lean writes it fails the test that reads it.
 
 #![forbid(unsafe_code)]
@@ -10,14 +10,23 @@
 #[cfg(feature = "runs")]
 pub mod build;
 #[cfg(feature = "runs")]
+pub mod command;
+#[cfg(feature = "runs")]
+pub mod release;
+#[cfg(feature = "runs")]
 pub mod runs;
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// Where a file or a folder of the cases stands.
+pub fn place(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(name)
+}
 
 /// The text of a file of cases.
 pub fn file(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+    let path = place(name);
     std::fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()))
 }
 
@@ -85,6 +94,88 @@ pub fn programs() -> Vec<Program> {
         .collect();
     assert!(!programs.is_empty(), "no program");
     programs
+}
+
+/// A claim at an instance of a scheme with the proof that a prover gives of it in Lean, as
+/// `instances.txt` has it.
+pub struct Instance {
+    /// The digest of the instance, as a statement in Lean has it.
+    pub digest: String,
+    /// The tag of a run of the instance.
+    pub tag: String,
+    /// The digest of the prover.
+    pub prover: String,
+    /// The format of the claim.
+    pub claim: Vec<u8>,
+    /// The format of a witness.
+    pub witness: Vec<u8>,
+    /// The proof.
+    pub proof: Vec<u8>,
+    /// Whether the verifier accepts it in Lean.
+    pub accepted: bool,
+}
+
+/// The cases of a file, each of as many lines as there are names: what stands after the names.
+fn cases<const N: usize>(name: &str, names: [&str; N]) -> Vec<[String; N]> {
+    let text = file(name);
+    let lines: Vec<&str> = text.lines().collect();
+    let (cases, []) = lines.as_chunks::<N>() else {
+        panic!("{name}: a piece of a case");
+    };
+    let value = |line: &str, kind: &str| match line.split_once(' ') {
+        Some((found, value)) if found == kind => value.into(),
+        _ => panic!("{name}: no {kind}: {line}"),
+    };
+    let case = |lines: &[&str; N]| std::array::from_fn(|at| value(lines[at], names[at]));
+    assert!(!cases.is_empty(), "{name}: no case");
+    cases.iter().map(case).collect()
+}
+
+/// Claims at the instances of the release that stands in the folder `release`.
+pub fn instances() -> Vec<Instance> {
+    let names = [
+        "instance", "tag", "prover", "claim", "witness", "proof", "accepted",
+    ];
+    let instance = |[digest, tag, prover, claim, witness, proof, accepted]: [String; 7]| Instance {
+        digest,
+        tag,
+        prover,
+        claim: unhex(&claim),
+        witness: unhex(&witness),
+        proof: unhex(&proof),
+        accepted: accepted.parse().expect("a Boolean"),
+    };
+    cases("instances.txt", names)
+        .into_iter()
+        .map(instance)
+        .collect()
+}
+
+/// A record of a deployment, as `deployments.txt` has it.
+pub struct Deployment {
+    /// Its name in the file.
+    pub name: String,
+    /// Its stored bytes.
+    pub bytes: Vec<u8>,
+    /// Whether Lean closes it at the records of the library.
+    pub closed: bool,
+    /// The words of the record.
+    pub words: String,
+}
+
+/// The records of deployments.
+pub fn deployments() -> Vec<Deployment> {
+    let names = ["deployment", "bytes", "closed", "words"];
+    let deployment = |[name, bytes, closed, words]: [String; 4]| Deployment {
+        name,
+        bytes: unhex(&bytes),
+        closed: closed.parse().expect("a Boolean"),
+        words,
+    };
+    cases("deployments.txt", names)
+        .into_iter()
+        .map(deployment)
+        .collect()
 }
 
 /// A damaged copy of the bytes of a program, with what Lean's reader makes of it.

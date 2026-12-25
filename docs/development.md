@@ -335,7 +335,7 @@ on cases that Lean writes.
 |---|---|---|
 | `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
-| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; and the digest of a program |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; the digest of a program; instances of schemes from a release; and the command `erat` |
 | `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
@@ -427,6 +427,77 @@ whatever was drawn before it, as a sample is in Lean (`Demonstrandum.Sampling.dr
 the source: each string that it gives is to be as likely as each other one of its length, whatever
 it gave before. A verifier has no source: its world answers hashes alone. Nothing hides a sample or
 a witness from one who measures the time of a run or reads its memory.
+
+**The command `erat`** proves and verifies with files. In `erat/`,
+`cargo build --release --locked --package erat` makes it, as `target/release/erat`:
+
+```
+erat verify --release DIR --instance 0x… --claim FILE --proof FILE [--limit BYTES]
+erat prove  --release DIR --instance 0x… --prover 0x… --claim FILE --witness FILE \
+            --proof FILE [--limit BYTES]
+erat show   --release DIR --instance 0x…
+erat check  --release DIR
+erat help
+```
+
+| Code of the exit | Means |
+|---|---|
+| 0 | the proof is accepted; of the other commands: it is done |
+| 1 | the proof is rejected; of `prove`: this claim and this witness give no proof that is accepted |
+| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a claim that is no value of its type, a file or a value above its limit, or other words than the commands take |
+| 3 | a file is not read or not written, what is done is not said, or a program stops or faults |
+
+Any other code is no answer: the command itself came to an end without one, as where the system has
+no memory for it. A verdict and what is done are said on the output, and a refusal and a failure
+among the errors. The path of a file is said in quotes, with each character that is not seen by its
+number, so the name of a file says nothing in the place of the command.
+
+A **release** (`tool/src/release.rs`) is a folder with two files of text, each of 64 MiB and 65,536
+lines at the most. `items.txt` has the sequences of bytes that are hashed for the digests of its
+theorems, each once and in hexadecimal on a line of its own: the records of instances, and the
+nodes, the definitions and the packages of their programs. `theorems.txt` has a line for each
+theorem: `sound`, its name in Lean and the digest of the instance, or `complete`, the same, and the
+digest of the prover. A name has ASCII characters that are seen and no other, so that no name looks
+like something else. Neither file is trusted. An item is taken by its SHA-256 alone, from the digest
+that is asked for on, so what a digest leads to is what was hashed for it. The digest to ask for is
+the one that stands in the statement of the theorem.
+
+`check` is given no digest and begins at those that `theorems.txt` names. It asks that each theorem
+leads to an instance that is served, that each of completeness leads to a prover of it, and that no
+item is left. It runs no program, but it reads the types that the programs take at the naturals of
+the instance, so how long it takes rests on the release. It does not see whether Lean has such
+theorems, which it says beside their names, as `show` does.
+
+An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
+units and their hashes are known here and its deployment is closed: what Lean asks of a closed
+deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again, but for the names under which
+queries are counted, which say nothing of a run. Each unit declares what the pin of its use says,
+and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the digest of the meaning
+that its functions are written for, as the unit's record in Lean has it
+(`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
+one: whoever writes it there reads whether the functions still have the meaning.
+
+`show` says what the record of an instance has, the type of a claim, and the theorems that the
+release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
+sequences the first eight items. The purpose of the line is what the record says: the verifier
+hashes the one that its code holds, and nothing compares the two, here or in Lean's `closed`.
+
+A claim and a witness are the format of a value of their types, at the naturals of the instance. A
+proof is its bytes alone. A program of the instance runs with the tag of a run
+(`Quod.Datum.runTag`), which stands in what is hashed for each coin. So the tag binds a proof to the
+instance where the verdict rests on a coin. Where it rests on none, as at a true claim of the
+repeated round, the verifier of another instance may accept the same proof.
+
+`prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
+from the operating system, and gives out a proof only where the verifier has accepted it. The proof
+goes to a new file. Where something is at its path, or no file can be made there, `prove` fails
+before the prover runs, and leaves what is there as it is. Only a regular file, or a link to one, is
+read, since another may have no end.
+
+The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
+has no more bytes. `verify` and `prove` run no code but what a digest of their words leads to, and
+do not know whether one was published. So how long a run takes, and how much memory, rests on the
+digest that is given, as what an accepted proof says does.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -532,10 +603,15 @@ kind of case, with bytes in hexadecimal:
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
 | `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
+| `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
+| `deployments.txt` | records of deployments, closed ones and others, with the words of each | the bytes written back, the words, and whether the deployment is served |
+| `release/` | a release of the repeated round, at two instances | what its digests lead to, whole |
+| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
 for another of the same shape writes every program back as it was; its words are others.
+`forms.txt` and the words hold the records of a deployment and of an instance too.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes
 of the program with its digest, the units of its deployment with what each declares, the naturals,
@@ -554,14 +630,23 @@ from a source that gives each string of a length once, and ask that each value c
 each other one; ask that no limit refuses one value of a type and gives another; and prove equal
 ratio with the random bytes of the operating system.
 
+A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files, and the tests run
+`erat` on them as a program of its own. They ask that a proof is made and verified with the verdict
+that Lean has, that each way to end has its code, and that a file or a word of the command that is
+wrong in one place is refused. Other tests run it on small verifiers that are written for them: they
+ask that each byte of a file counts, that a file above its limit or with no end is not read, that a
+file that is there is not written over, and that what is not said is not done. Tests of the crate
+make other releases and deployments, part by part, and ask for each refusal.
+
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the
 bytes claim allocates nothing, and that a refusal is printed in a line.
 
-`scripts/check_native_tests.py` seeds the mistakes of `scripts/native_mistakes.py` in copies of
-the workspace, one in each, and asks that a test fails on each copy. With `--every` it also
-exchanges each two neighbouring tags of every table and each two neighbouring parts of one type.
-With parts of names, of sources or of mistakes, it tries those alone.
+`scripts/check_native_tests.py` seeds the mistakes of `scripts/native_mistakes.py` and
+`scripts/native_tool_mistakes.py` in copies of the workspace, one in each, and asks that a test
+fails on each copy. With `--every` it also exchanges each two neighbouring tags of every table and
+each two neighbouring parts of one type. With parts of names, of sources or of mistakes, it tries
+those alone.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
 of the definitions of each module that an answer rests on, without its theorems and comments, and

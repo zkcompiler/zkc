@@ -1,6 +1,7 @@
 module
 
 public meta import QuodSchemesTests.Support.ReaderCases
+public meta import QuodSchemesTests.Support.ReleaseCases
 public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.RunHandles
 public meta import QuodSchemesTests.Support.RunHashes
@@ -21,6 +22,9 @@ lines are described in `QuodSchemesTests.Support.RunCases`:
 * `hashes.txt`: operations that a hash computes, and the functions of the line's unit;
 * `schemes.txt`: provers and verifiers of schemes;
 * `fields.txt`: the functions of the arithmetic unit, and a scheme over a field.
+
+`QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on: a release with
+its instances and deployments.
 -/
 
 open QuodSchemesTests.Support
@@ -40,6 +44,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ("schemes.txt", Task.spawn fun _ => RunSchemes.lines),
     ("fields.txt", Task.spawn fun _ => RunFields.lines)]
   ReaderCases.writeCases folder
+  ReleaseCases.write folder
   for (name, lines) in runs do
     ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
   return 0

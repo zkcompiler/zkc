@@ -1,0 +1,192 @@
+//! The command: what its words ask for.
+
+use crate::file;
+use crate::instance::Instance;
+use crate::outcome::Outcome;
+use crate::refusal::Refusal;
+use crate::release::{Goal, ITEMS, MOST_TEXT, Release, THEOREMS, Theorem, theorems};
+use crate::sample::System;
+use crate::show;
+use erat_code::Digest;
+use erat_run::Limit;
+use std::path::Path;
+
+/// How the command is called.
+const USAGE: &str = "\
+erat verify --release DIR --instance 0x… --claim FILE --proof FILE [--limit BYTES]
+erat prove  --release DIR --instance 0x… --prover 0x… --claim FILE --witness FILE --proof FILE \
+[--limit BYTES]
+erat show   --release DIR --instance 0x…
+erat check  --release DIR
+erat help";
+
+/// What a user of the command is to know of it.
+const HELP: &str = "\
+verify  says whether the verifier of an instance accepts a proof of a claim
+prove   writes a proof of a claim to a new file, where the verifier accepts it
+show    says what an instance is, and which theorems the release names for it
+check   asks that each theorem of a release leads to an instance that is served
+
+The code of the exit is 0 where a proof is accepted or a command is done, 1 where a proof is
+rejected, 2 where nothing is decided, and 3 where a file is not read or written, what is done is not
+said, or a program fails. Any other code is no answer.
+
+A digest says which program is run, and what an accepted proof says. Give one that stands in the
+statement of a theorem: the command does not know whether a digest does, and the theorems that a
+release names are not looked up. A prover is given the witness.
+
+The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
+run takes, and how much memory, rests on the program that the digest leads to. The digests that
+`check` starts from are those that the release names.";
+
+/// The limit of a run where the command names none: 1 MiB.
+const LIMIT: Limit = Limit(1 << 20);
+
+/// The options of a command, each with its value.
+struct Options<'a>(Vec<(&'a str, &'a str)>);
+
+impl<'a> Options<'a> {
+    /// The options that words are: each of those that a command needs once, and each of those that
+    /// it may have at most once.
+    fn read(words: &'a [String], needs: &[&str], may: &[&str]) -> Result<Self, Outcome> {
+        let mut options = vec![];
+        let (pairs, rest) = words.as_chunks::<2>();
+        let mut known = rest.is_empty();
+        for [name, value] in pairs {
+            let name = name.strip_prefix("--").unwrap_or_default();
+            known &= needs.contains(&name) || may.contains(&name);
+            known &= options.iter().all(|(other, _)| *other != name);
+            options.push((name, value.as_str()));
+        }
+        let given = |name: &&str| options.iter().any(|(other, _)| other == name);
+        if known && needs.iter().all(given) {
+            Ok(Self(options))
+        } else {
+            Err(usage())
+        }
+    }
+
+    fn find(&self, name: &str) -> Option<&'a str> {
+        let found = self.0.iter().find(|(other, _)| *other == name);
+        found.map(|(_, value)| *value)
+    }
+
+    fn value(&self, name: &str) -> Result<&'a str, Outcome> {
+        self.find(name).ok_or_else(usage)
+    }
+
+    fn digest(&self, name: &str) -> Result<Digest, Outcome> {
+        let form = "`0x` and 64 hexadecimal digits in lower case";
+        Digest::named(self.value(name)?)
+            .ok_or_else(|| Outcome::refused(format_args!("--{name} is to be a digest, {form}")))
+    }
+
+    fn limit(&self) -> Result<Limit, Outcome> {
+        match self.find("limit").map(str::parse) {
+            None => Ok(LIMIT),
+            Some(Ok(limit)) => Ok(Limit(limit)),
+            Some(Err(_)) => Err(Outcome::refused("--limit is to be a number of bytes")),
+        }
+    }
+
+    /// The text of a file of the release.
+    fn text(&self, name: &str) -> Result<String, Outcome> {
+        file::text(&Path::new(self.value("release")?).join(name), MOST_TEXT)
+    }
+
+    fn release(&self) -> Result<Release, Outcome> {
+        Ok(Release::read(&self.text(ITEMS)?)?)
+    }
+
+    fn theorems(&self) -> Result<Vec<Theorem>, Outcome> {
+        Ok(theorems(&self.text(THEOREMS)?)?)
+    }
+
+    /// The bytes of the file that an option names, no more than the limit of the run.
+    fn file(&self, name: &str, limit: Limit) -> Result<Vec<u8>, Outcome> {
+        file::read(Path::new(self.value(name)?), limit.0)
+    }
+}
+
+fn usage() -> Outcome {
+    Outcome::refused(format_args!(
+        "the words are none of these commands\n{USAGE}"
+    ))
+}
+
+/// Do what the words of a command ask for.
+pub fn run(words: &[String]) -> Outcome {
+    let done = match words.split_first() {
+        Some((command, rest)) => match command.as_str() {
+            "verify" => verify(rest),
+            "prove" => prove(rest),
+            "show" => shown(rest),
+            "check" => check(rest),
+            "help" if rest.is_empty() => Ok(format!("{USAGE}\n\n{HELP}")),
+            _ => Err(usage()),
+        },
+        None => Err(usage()),
+    };
+    done.map_or_else(|ended| ended, Outcome::Done)
+}
+
+fn verify(words: &[String]) -> Result<String, Outcome> {
+    let needs = ["release", "instance", "claim", "proof"];
+    let options = Options::read(words, &needs, &["limit"])?;
+    let (digest, limit) = (options.digest("instance")?, options.limit()?);
+    let instance = Instance::open(&options.release()?, digest)?;
+    let (claim, proof) = (options.file("claim", limit)?, options.file("proof", limit)?);
+    let verdict = instance.verify(&claim, &proof, limit);
+    verdict.map_err(Outcome::of_run)?;
+    Ok(format!("accepted\ninstance {digest}"))
+}
+
+fn prove(words: &[String]) -> Result<String, Outcome> {
+    let needs = ["release", "instance", "prover", "claim", "witness", "proof"];
+    let options = Options::read(words, &needs, &["limit"])?;
+    let (digest, limit) = (options.digest("instance")?, options.limit()?);
+    let prover = options.digest("prover")?;
+    let path = Path::new(options.value("proof")?);
+    file::can_be_made(path)?;
+    let release = options.release()?;
+    let instance = Instance::open(&release, digest)?;
+    let code = instance.prover(&release, &prover)?;
+    let (claim, witness) = (
+        options.file("claim", limit)?,
+        options.file("witness", limit)?,
+    );
+    let proof = instance
+        .prove(&code, &mut System, [&claim, &witness], limit)
+        .map_err(Outcome::of_run)?;
+    // A proof that the verifier does not accept is not given out: the prover makes one of a claim
+    // that is false as well.
+    let verdict = instance.verify(&claim, &proof, limit);
+    verdict.map_err(Outcome::of_run)?;
+    file::write(path, &proof)?;
+    Ok(format!("proved\ninstance {digest}\nprover {prover}"))
+}
+
+fn shown(words: &[String]) -> Result<String, Outcome> {
+    let options = Options::read(words, &["release", "instance"], &[])?;
+    let digest = options.digest("instance")?;
+    let instance = Instance::open(&options.release()?, digest)?;
+    Ok(show::instance(&instance, &options.theorems()?)?)
+}
+
+fn check(words: &[String]) -> Result<String, Outcome> {
+    let options = Options::read(words, &["release"], &[])?;
+    let (release, theorems) = (options.release()?, options.theorems()?);
+    if theorems.is_empty() {
+        return Err(Refusal::NoTheorem.into());
+    }
+    for theorem in &theorems {
+        let instance = Instance::open(&release, theorem.instance)?;
+        if let Goal::Complete(prover) = &theorem.goal {
+            instance.prover(&release, prover)?;
+        }
+    }
+    match release.unused() {
+        Some(digest) => Err(Refusal::Unused(digest).into()),
+        None => Ok(format!("whole\n{}", show::named(&theorems))),
+    }
+}

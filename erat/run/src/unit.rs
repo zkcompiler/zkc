@@ -11,7 +11,7 @@ use crate::primitive::{Basis, Primitive};
 use crate::value::Value;
 use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
 use erat_code::{
-    Atom, Bytes, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
+    Atom, Bytes, Digest, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
     StaticSignature, Term, Ty, TypeDecl, Vocabulary, natural_prefix,
 };
 use num_bigint::BigUint;
@@ -41,13 +41,33 @@ pub struct Declared {
     pub primitives: Vec<Primitive>,
 }
 
-/// A unit at a version.
+/// What a unit is for in a deployment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// It carries the proof and draws the coins of the verifier.
+    Transport,
+    /// It commits to the messages of a kind.
+    Commitment,
+    /// It declares what the protocol itself computes with or asks.
+    Protocol,
+}
+
+/// A unit at a version, as its record in Lean has it (`Quod.Datum.UnitRecord`), with what computes
+/// its functions.
 #[derive(Debug)]
 pub struct Unit {
     /// Its name.
     pub name: &'static str,
     /// Its version.
     pub version: u32,
+    /// What it is for.
+    pub part: Part,
+    /// How many functions it leaves open, each of which a use answers by the name of a hash.
+    pub opens: usize,
+    /// The digest of its meaning in Lean, which the functions here compute and the rule of a hash
+    /// asks: a record that has another digest means something else, and is not served. None for a
+    /// unit without a record.
+    pub meaning: Option<Digest>,
     /// What it declares at the key of a use, its arguments and the capacity of a block of coins;
     /// nothing where it does not take them.
     pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Declared>,
@@ -287,6 +307,9 @@ fn seed(width: Size, capacity: Size) -> Ty {
 pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
+    part: Part::Transport,
+    opens: 1,
+    meaning: Digest::named("0x48ebc90934403eefb397e4ce9bbda39c05ea56dcdf883c0ae8be2d20fea9671f"),
     declares: transport,
     function: |name| {
         let found: Function = match name {
@@ -377,6 +400,9 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
 pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
+    part: Part::Commitment,
+    opens: 1,
+    meaning: None,
     declares: tree,
     function: |_| None,
 };
@@ -407,6 +433,9 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
 pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
+    part: Part::Protocol,
+    opens: 0,
+    meaning: None,
     declares: arithmetic,
     function: |name| {
         let found: Function = match name {

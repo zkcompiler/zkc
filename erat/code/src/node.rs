@@ -13,6 +13,37 @@ use num_bigint::BigUint;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Digest(pub [u8; 32]);
 
+impl Digest {
+    /// The digest that a numeral in a statement of Lean is: `0x` and 64 hexadecimal digits in lower
+    /// case, the first byte highest. Nothing where a text is no such numeral.
+    pub const fn named(text: &str) -> Option<Self> {
+        let Some((b"0x", mut digits)) = text.as_bytes().split_first_chunk() else {
+            return None;
+        };
+        if digits.len() != 64 {
+            return None;
+        }
+        let (mut high, mut low) = (0_u128, 0_u128);
+        while let Some((digit, rest)) = digits.split_first() {
+            let value = match *digit {
+                b'0'..=b'9' => digit.wrapping_sub(b'0'),
+                b'a'..=b'f' => digit.wrapping_sub(b'a').wrapping_add(10),
+                _ => return None,
+            };
+            high = (high << 4) | (low >> 124);
+            low = (low << 4) | value as u128;
+            digits = rest;
+        }
+        match [high.to_be_bytes(), low.to_be_bytes()]
+            .as_flattened()
+            .first_chunk()
+        {
+            Some(bytes) => Some(Self(*bytes)),
+            None => None,
+        }
+    }
+}
+
 impl Canonical for Digest {
     fn read(from: &mut Reader<'_>) -> Result<Self> {
         from.fixed().map(Self)
