@@ -299,11 +299,20 @@ end
 
 end Joint
 
+/-- The operations that the signature of a description lists: in the interface of the decision, and
+in the record of each role. -/
+def DescriptionSignature.listed (signature : DescriptionSignature) : List OperationKey :=
+  signature.decisionInterface.keys ++
+    signature.roles.flatMap fun role => role.own.keys ++ Announcement.keys role.says
+
 /-- Check the records of the caller and every protocol slot, even unused slots. -/
 def Description.headerRules (d : Description) : List (Bool × CheckError) :=
-  [(d.signature.scoped d.vocabulary d.families d.interfaces, .scope "signature"),
-   (d.protocols.all (·.scoped d.vocabulary d.families d.interfaces), .scope "called description"),
-   (d.slots.all (·.scoped d.vocabulary d.families d.interfaces), .scope "slot"),
+  [(d.signature.scoped d.vocabulary d.families d.interfaces,
+     d.vocabulary.refusal d.signature.listed "signature"),
+   (d.protocols.all (·.scoped d.vocabulary d.families d.interfaces),
+     d.vocabulary.refusal (d.protocols.flatMap (·.listed)) "called description"),
+   (d.slots.all (·.scoped d.vocabulary d.families d.interfaces),
+     d.vocabulary.refusal (d.slots.flatMap (·.interface.keys)) "slot"),
    (d.signature.rolesValid d.interfaces, .role "record"),
    (d.signature.decisionInterface.localOnly d.interfaces, .role "decision"),
    (d.protocols.all (·.rolesValid d.interfaces), .role "called record"),

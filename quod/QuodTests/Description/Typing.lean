@@ -55,32 +55,53 @@ def forbidden (actor : Role) : Description :=
 
 -- Every operation that a record of a role or the interface of the decision lists is declared,
 -- whether or not a step performs it. Each of these is the three-move protocol with one listed
--- operation more, and is accepted over a vocabulary that declares it.
+-- operation more. It is refused for that operation, by its key or by that of its kind, and is
+-- accepted over a vocabulary that declares it.
 def drawKey : OperationKey := .declared key% "draw"
 
 def declaring (d : Description) : Description :=
   { d with vocabulary := { d.vocabulary with
     operations := [⟨drawKey, ⟨0, []⟩, [], .bool⟩], kinds := [Thread.codeword] } }
 
-def listing : List Description :=
-  let signature := Thread.schnorr.signature
+/-- A signature with one listed operation more, and the key of the declaration that it asks. -/
+def listing (signature : DescriptionSignature) : List (Key × DescriptionSignature) :=
   let roles (change : Role → Role) := { signature with roles := signature.roles.map change }
-  [{ signature with decisionInterface := [drawKey] },
-    roles fun role => { role with own := [Core.sample.key, drawKey] },
-    roles fun role => { role with own := [Core.sample.key, query] },
-    roles fun role => { role with says := role.says ++ [.fixed send] }].map
-      fun signature => { Thread.schnorr with signature }
+  let own (key : OperationKey) := roles fun role =>
+    { role with own := { role.own with keys := role.own.keys ++ [key] } }
+  [(key% "draw", { signature with decisionInterface := [drawKey] }), (key% "draw", own drawKey),
+    (key% "codeword", own query),
+    (key% "codeword", roles fun role => { role with says := role.says ++ [.fixed send] })]
 
-#guard listing.all fun d => d.typed = .error (.scope "signature") && passed (declaring d).check
+/-- Whether a description is refused for an operation at a place, and accepted where a vocabulary
+declares it. -/
+def refusedFor (key : Key) (place : String) (d : Description) : Bool :=
+  d.typed = .error (.undeclared key place) && passed (declaring d).check
 
--- The same of a protocol that the description may call and does not.
+#guard (listing Thread.schnorr.signature).all fun (key, signature) =>
+  refusedFor key "signature" { Thread.schnorr with signature }
+
+-- The same of a protocol that the description may call and does not, and of a slot.
 def mayCall (s : DescriptionSignature) : Description :=
-  { sumcheck .localOnly with protocols := (sumcheck .localOnly).protocols ++ [s] }
+  { Thread.schnorr with protocols := [s] }
 
-#guard passed (mayCall terminalSignature).check
-#guard (mayCall { terminalSignature with decisionInterface := [drawKey] }).typed =
-  .error (.scope "called description")
-#guard passed (declaring (mayCall { terminalSignature with decisionInterface := [drawKey] })).check
+#guard passed (mayCall Thread.schnorr.signature).check
+#guard (listing Thread.schnorr.signature).all fun (key, signature) =>
+  refusedFor key "called description" (mayCall signature)
+#guard [(key% "draw", drawKey), (key% "codeword", query)].all fun (key, operation) =>
+  refusedFor key "slot" { Thread.schnorr with
+    slots := Thread.schnorr.slots ++ [⟨0, [], .bool, [operation]⟩] }
+
+-- So is what a parameter of an interface is bound to where the description is linked.
+def openDecision : Description := { Thread.schnorr with
+  interfaces := [.queries]
+  signature := { Thread.schnorr.signature with decisionInterface := ⟨[], [.direct 0]⟩ } }
+
+def asking (key : OperationKey) : ResolvedDescription :=
+  .mk openDecision 0 [] [[key]] [(.mk Thread.check 0 [] [] [] [], [])] [] []
+
+#guard (asking query).checked (declaring openDecision).vocabulary
+#guard !(asking query).checked Thread.vocabulary
+#guard !(asking drawKey).checked (declaring openDecision).vocabulary
 
 -- Hearing is directional and has no meaning at an unrestricted or local parameter.
 def atBound (bound : InterfaceBound) (use : InterfaceUse) : Def :=

@@ -26,9 +26,10 @@ public section
   ∀ p bound, bs[p]? = some bound → ∀ key ∈ bindings.getD p [], bound.admits key = true
 
 /-- Bindings that the check of an instance admits are within their bounds. -/
-theorem honors_of_zip (bs : List InterfaceBound) (bindings : List (List OperationKey))
-    (count : bindings.length = bs.length)
-    (checked : (bs.zip bindings).all (fun b => b.2.all b.1.admits) = true) :
+theorem honors_of_zip {v : Vocabulary} (bs : List InterfaceBound)
+    (bindings : List (List OperationKey)) (count : bindings.length = bs.length)
+    (checked : (bs.zip bindings).all (fun b =>
+      b.2.all fun key => b.1.admits key && v.declaresOperation key) = true) :
     Honors bs bindings := by
   induction bs generalizing bindings with
   | nil => intro p b; simp
@@ -42,7 +43,8 @@ theorem honors_of_zip (bs : List InterfaceBound) (bindings : List (List Operatio
       | zero =>
         simp at found
         cases found
-        exact List.all_eq_true.mp checked.1
+        exact fun key member =>
+          (Bool.and_eq_true _ _ ▸ List.all_eq_true.mp checked.1 key member).1
       | succ p =>
         exact ih rest (by simpa using count) checked.2 p actual found
 

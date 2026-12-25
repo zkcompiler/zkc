@@ -180,6 +180,9 @@ what an operation or a call is given before it.
   same: a text and data that is written by hand are compared under it where their headers differ. Two headers under
   which the check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked
   code in hand means the same with its least headers (`meaning_least`).
+- The vocabulary of a definition declares each operation that its own interface, a slot or a package lists,
+  performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units and the
+  language declare. Data that is written by hand is refused for an operation without a declaration.
 
 A loop carries the `mut` names that its body updates, in the order in which they are declared, and collects one
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.

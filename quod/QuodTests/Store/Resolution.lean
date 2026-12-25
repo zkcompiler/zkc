@@ -126,6 +126,23 @@ def indirect : Store :=
 #guard refuses indirect (.code (name "predicate") (.role "statement only")) theory
 #guard (indirect.resolve theory root true).isSome
 
+/-! ## What an interface is bound to -/
+
+def asked : OperationKey := .declared key% "asked"
+
+/-- A definition that leaves what it asks to a parameter of its interface, at a binding. -/
+def bound (keys : List OperationKey) : Store :=
+  ⟨[(root, .linked ⟨source, 0, [], [keys], [], [], []⟩),
+    (source, .definition { constant true with
+      interfaces := [.any], signature := ⟨0, [], .bool, ⟨[], [.direct 0]⟩⟩ })]⟩
+
+-- The vocabulary of the link declares each operation that a parameter is bound to.
+#guard refuses (bound [asked]) (.bindings root)
+#guard refuses (bound [Core.sample.key, asked]) (.bindings root)
+#guard ((bound [asked]).resolve
+  { words with operations := [⟨asked, ⟨0, []⟩, [], .bool⟩] } root).isSome
+#guard ((bound [Core.sample.key]).resolve words root).isSome
+
 /-! ## Edge order and sharing -/
 
 def leaf (value : Bool) : Def :=
