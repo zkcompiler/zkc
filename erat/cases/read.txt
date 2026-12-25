@@ -9475,60 +9475,60 @@ turned:4 0 version 4
 turned:128 0 longNatural
 dropped 0 unknownTag Boolean 2
 cut 0 truncated
-turned:1 838 unknownTag type 101
-turned:2 838 unknownTag class_of_a_type 5
-turned:4 838 unknownTag class_of_a_type 256
-turned:128 838 truncated
-dropped 838 unknownTag class_of_a_type 3
-cut 838 truncated
-turned:1 1676 read c357a12083796b54 a58e508704a433e3
-turned:2 1676 read 5ced4e1278af9c83 f5da4bd438359794
-turned:4 1676 read 107d539b800c225e 2877a73af945066f
-turned:128 1676 read ea86445662c3bc98 ad7da6238d4eec0f
-dropped 1676 unknownTag Boolean 3
-cut 1676 truncated
-turned:1 2514 unknownTag atom_of_a_size 6
-turned:2 2514 unknownTag atom_of_a_size 6
-turned:4 2514 unknownTag atom_of_a_size 6
-turned:128 2514 unknownTag atom_of_a_size 4
-dropped 2514 unknownTag atom_of_a_size 4
-cut 2514 truncated
-turned:1 3352 read abab6efb84fbe8d9 b705663003c52a88
-turned:2 3352 read fb47a0684aad5e7b 77be9fc008bc7459
-turned:4 3352 read d8576aea5038e8b6 1124575c776ca99e
-turned:128 3352 read 739861a38acbf9cc 0056a3350f5204f4
-dropped 3352 unknownTag exit 6
-cut 3352 truncated
-turned:1 4190 unknownTag type 101
-turned:2 4190 unknownTag type 101
-turned:4 4190 read efb4c118872e8d12 8be38cd4f823084d
-turned:128 4190 unknownTag expression 261
-dropped 4190 unknownTag Boolean 2
-cut 4190 truncated
-turned:1 5028 unknownTag atom_of_a_size 5
-turned:2 5028 unknownTag atom_of_a_size 5
-turned:4 5028 unknownTag atom_of_a_size 5
-turned:128 5028 longNatural
-dropped 5028 unknownTag atom_of_a_size 5
-cut 5028 truncated
-turned:1 5866 unknownTag expression 10
-turned:2 5866 unknownTag atom_of_a_size 110
-turned:4 5866 unknownTag statement 98
-turned:128 5866 unknownTag atom_of_a_size 101
-dropped 5866 unknownTag statement 117
-cut 5866 truncated
-turned:1 6704 unknownTag Boolean 12
-turned:2 6704 unknownTag atom_of_a_size 7
-turned:4 6704 unknownTag atom_of_a_size 7
-turned:128 6704 unknownTag atom_of_a_size 6
-dropped 6704 unknownTag class_of_a_type 6
-cut 6704 truncated
-turned:1 7542 read cefdc5f56f1ba40f 57075cd2cb86d62a
-turned:2 7542 unknownTag atom_of_a_size 6
-turned:4 7542 unknownTag atom_of_a_size 6
-turned:128 7542 unknownTag type 263
-dropped 7542 unknownTag atom_of_a_size 6
-cut 7542 truncated
+turned:1 532 read 05c159d04d1b8f13 c1b76d2632dc332a
+turned:2 532 read 5b90bc285cc8d703 f8d86c0ba73aff7d
+turned:4 532 read c2682f44bf64c968 77e7387293424e73
+turned:128 532 read 9f44e68d581c78c9 c3d6b14811febc60
+dropped 532 unknownTag atom_of_a_size 4
+cut 532 truncated
+turned:1 1064 unknownTag Boolean 12
+turned:2 1064 unknownTag Boolean 7
+turned:4 1064 unknownTag type 12
+turned:128 1064 unknownTag type 12
+dropped 1064 unknownTag type 102
+cut 1064 truncated
+turned:1 1596 read ace70dc8e9ba0ee3 aced2727ea55bf31
+turned:2 1596 read cbcf0e632cf8bcf7 09adf02caf529701
+turned:4 1596 read b142114f7dfcbf71 41d17dc1d4b073f2
+turned:128 1596 read 2c9cfe13ffaceb01 82fd0eb773c9b2ff
+dropped 1596 unknownTag class_of_a_type 3
+cut 1596 truncated
+turned:1 2128 read 35e4399012bbb10c d72517bde13eb469
+turned:2 2128 read 4de7386d0bcbc264 31a885ed940a7a99
+turned:4 2128 read e65ac46189367de8 52a995c600c7d594
+turned:128 2128 read f09324e0879e8465 ee029d97f734fcbd
+dropped 2128 read aabe0b05066ae15a 3bca2b75799049a9
+cut 2128 truncated
+turned:1 2660 read e0d42423d6f8cecc f406228a182d71be
+turned:2 2660 read c0a651922aad883d acf161844789b52f
+turned:4 2660 read 1a53e01ccff534a9 76577565e8625db5
+turned:128 2660 longNatural
+dropped 2660 unknownTag class_of_a_type 5
+cut 2660 truncated
+turned:1 3192 unknownTag atom_of_a_size 114
+turned:2 3192 unknownTag atom_of_a_size 114
+turned:4 3192 read dc75bf7874de47c8 b99d2cab5e8a6f5b
+turned:128 3192 longNatural
+dropped 3192 unknownTag atom_of_a_size 114
+cut 3192 truncated
+turned:1 3724 unknownTag name_of_an_operation 2
+turned:2 3724 unknownTag name_of_an_operation 2
+turned:4 3724 unknownTag type 256
+turned:128 3724 unknownTag type 130
+dropped 3724 unknownTag atom_of_a_size 5
+cut 3724 truncated
+turned:1 4256 read 9fd0642ec45a21ff 0c5c0260713d59fa
+turned:2 4256 unknownTag Boolean 2
+turned:4 4256 unknownTag Boolean 4
+turned:128 4256 unknownTag Boolean 1536
+dropped 4256 unknownTag Boolean 12
+cut 4256 truncated
+turned:1 4788 unknownTag type 115
+turned:2 4788 unknownTag type 101
+turned:4 4788 unknownTag type 114
+turned:128 4788 truncated
+dropped 4788 unknownTag type 256
+cut 4788 truncated
 program opened-entry.prover
 turned:1 0 version 1
 turned:2 0 version 2
@@ -9536,57 +9536,57 @@ turned:4 0 version 4
 turned:128 0 longNatural
 dropped 0 unknownTag Boolean 2
 cut 0 truncated
-turned:1 1010 read 58dcfd5cbcc3eee8 dcb45fa2577451d9
-turned:2 1010 longNatural
-turned:4 1010 read 76de15c79e954e58 c16b9caeade9c195
-turned:128 1010 longNatural
-dropped 1010 longNatural
-cut 1010 truncated
-turned:1 2020 read cc696adc28679aba 37ed1c615c991112
-turned:2 2020 read c3683c89a10c5da2 59f344e4a8cc7612
-turned:4 2020 read 9f7c0409260607ec bf74b9ea385daa5c
-turned:128 2020 longNatural
-dropped 2020 unknownTag atom_of_a_size 7
-cut 2020 truncated
-turned:1 3030 read 00209ceecfbbe6bb 21629b2b49d96e15
-turned:2 3030 read fa0f915bdd4d82db 6d18ccd357f6f803
-turned:4 3030 unknownTag name_of_an_operation 3
-turned:128 3030 longNatural
-dropped 3030 unknownTag name_of_an_operation 3
-cut 3030 truncated
-turned:1 4040 unknownTag name_of_an_operation 6
-turned:2 4040 unknownTag name_of_an_operation 6
-turned:4 4040 unknownTag name_of_an_operation 4
-turned:128 4040 longNatural
-dropped 4040 unknownTag name_of_an_operation 6
-cut 4040 truncated
-turned:1 5050 unknownTag statement 256
-turned:2 5050 unknownTag atom_of_a_size 46
-turned:4 5050 unknownTag name_of_an_operation 116
-turned:128 5050 unknownTag atom_of_a_size 5
-dropped 5050 unknownTag statement 256
-cut 5050 truncated
-turned:1 6060 unknownTag type 256
-turned:2 6060 unknownTag type 15
-turned:4 6060 unknownTag atom_of_a_size 101
-turned:128 6060 unknownTag atom_of_a_size 115
-dropped 6060 unknownTag atom_of_a_size 115
-cut 6060 truncated
-turned:1 7070 read 6be60cc113a643ff 40ea5deffeea51c5
-turned:2 7070 read db20bebff42a99d0 a4771aebe4937087
-turned:4 7070 read fcf9179b29bd747f 3e45d2aabf6cd533
-turned:128 7070 longNatural
-dropped 7070 read b592335255e65249 73408d4744eed23e
-cut 7070 truncated
-turned:1 8080 unknownTag atom_of_a_size 5
-turned:2 8080 unknownTag atom_of_a_size 7
-turned:4 8080 unknownTag atom_of_a_size 7
-turned:128 8080 longNatural
-dropped 8080 unknownTag atom_of_a_size 6
-cut 8080 truncated
-turned:1 9090 unknownTag class_of_a_type 110
-turned:2 9090 unknownTag name_of_an_operation 115
-turned:4 9090 unknownTag class_of_a_type 110
-turned:128 9090 truncated
-dropped 9090 unknownTag type 115
-cut 9090 truncated
+turned:1 592 unknownTag static_expression 12
+turned:2 592 unknownTag Boolean 12
+turned:4 592 unknownTag atom_of_a_size 102
+turned:128 592 unknownTag expression 1536
+dropped 592 unknownTag expression 12
+cut 592 truncated
+turned:1 1184 unknownTag class_of_a_type 7
+turned:2 1184 unknownTag atom_of_a_size 101
+turned:4 1184 unknownTag atom_of_a_size 101
+turned:128 1184 unknownTag atom_of_a_size 110
+dropped 1184 unknownTag atom_of_a_size 110
+cut 1184 truncated
+turned:1 1776 read e08426ab7f8e6a93 4f1d2e142aed599d
+turned:2 1776 read 111513bddb2bcc73 803d483a248929d6
+turned:4 1776 read 31472e9e4020095e 909fe30738b3fc1c
+turned:128 1776 read 6f2292fe51b17a11 e1e24e85835b7a23
+dropped 1776 unknownTag name_of_an_operation 7
+cut 1776 truncated
+turned:1 2368 unknownTag class_of_a_type 110
+turned:2 2368 unknownTag class_of_a_type 110
+turned:4 2368 unknownTag class_of_a_type 4
+turned:128 2368 longNatural
+dropped 2368 unknownTag class_of_a_type 7
+cut 2368 truncated
+turned:1 2960 unknownTag atom_of_a_size 6
+turned:2 2960 unknownTag atom_of_a_size 6
+turned:4 2960 unknownTag atom_of_a_size 6
+turned:128 2960 unknownTag atom_of_a_size 5
+dropped 2960 unknownTag atom_of_a_size 5
+cut 2960 truncated
+turned:1 3552 read fb927102c0a68fca 2201babecf22dc3c
+turned:2 3552 read 7c03129a50a9d673 8faf81667f4f9fbe
+turned:4 3552 read f3d8953170c40773 b3f3abf94a5f41d5
+turned:128 3552 read 5888170ba9467dc3 8bacc4e351a93873
+dropped 3552 unknownTag class_of_a_type 3
+cut 3552 truncated
+turned:1 4144 unknownTag atom_of_a_size 101
+turned:2 4144 unknownTag atom_of_a_size 101
+turned:4 4144 unknownTag atom_of_a_size 5
+turned:128 4144 unknownTag atom_of_a_size 5
+dropped 4144 unknownTag atom_of_a_size 101
+cut 4144 truncated
+turned:1 4736 unknownTag atom_of_a_size 256
+turned:2 4736 read 3bb9eefd6d00c753 6e0d6d84c2e2600f
+turned:4 4736 unknownTag statement 256
+turned:128 4736 unknownTag atom_of_a_size 5
+dropped 4736 unknownTag atom_of_a_size 256
+cut 4736 truncated
+turned:1 5328 unknownTag atom_of_a_size 113
+turned:2 5328 unknownTag expression 12
+turned:4 5328 unknownTag atom_of_a_size 12
+turned:128 5328 longNatural
+dropped 5328 unknownTag expression 12
+cut 5328 truncated

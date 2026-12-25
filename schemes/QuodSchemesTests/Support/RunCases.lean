@@ -71,6 +71,13 @@ def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) 
     | none => .error s!"no unit takes the use {keyName use.key}"
   return ⟨capacity, placed⟩
 
+/-- The uses of a deployment that closes. An error where the choices do not close at the records of
+the units and the capacity. -/
+def closed (records : List UnitRecord) (capacity : Nat) (choices : DeploymentChoices) :
+    Except String Deployed :=
+  if (choices.close records capacity).isSome then deployed records capacity choices.all
+  else .error "the choices of a deployment do not close"
+
 /-- The one hash by its name: SHA-256 with a counter (`expand`). -/
 def sha : Implementation := .named key% "sha2-256.mgf1"
 

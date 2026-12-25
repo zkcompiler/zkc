@@ -169,6 +169,11 @@ fn named(name: &str) -> Key {
     Key(Bytes(name.as_bytes().to_vec()))
 }
 
+/// The key of a declaration of a use: the key of the use, a slash and the name.
+fn within(of: &Key, name: &str) -> Key {
+    Key(Bytes([&of.0.0, b"/".as_slice(), name.as_bytes()].concat()))
+}
+
 /// The sum of one term, or of none where the coefficient is zero.
 fn one_term(coefficient: BigUint, atoms: Vec<Atom>) -> Size {
     let exponent = Size { terms: vec![] };
@@ -217,9 +222,9 @@ fn function(name: &str, naturals: u8, parameters: Vec<Ty>, result: Ty) -> Functi
 }
 
 /// An operation with no static parameter.
-fn operation(name: &str, parameters: Vec<Ty>, reply: Ty) -> OperationDecl {
+fn operation(key: Key, parameters: Vec<Ty>, reply: Ty) -> OperationDecl {
     OperationDecl {
-        key: OperationKey::Declared { key: named(name) },
+        key: OperationKey::Declared { key },
         statics: OperationStatics {
             naturals: 0_u8.into(),
             types: vec![],
@@ -274,7 +279,7 @@ fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Vocab
     Some(Vocabulary {
         types: vec![],
         functions: vec![slot, function("frames.valid", 0, vec![Ty::Bytes], Ty::Bool)],
-        operations: vec![operation("line.hash", vec![Ty::Bytes], line)],
+        operations: vec![operation(named("line.hash"), vec![Ty::Bytes], line)],
         kinds: vec![],
     })
 }
@@ -324,9 +329,8 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
     bytes.ok_or(End::Fault("a byte that is none"))
 }
 
-/// The unit of the hash tree. Its arguments are the width of a digest, and then the width of a slot
-/// of the line and the numbers of handles and of openings, which its reader takes and which say
-/// nothing of what it declares.
+/// The unit of the hash tree. Its argument is the width of a digest. Its operations are declared
+/// under the key of the use, so two uses of it are two trees.
 pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
@@ -334,8 +338,8 @@ pub static TREE: Unit = Unit {
     function: |_| None,
 };
 
-fn tree(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
-    let [width, _, _, _] = arguments else {
+fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
+    let [width] = arguments else {
         return None;
     };
     let digest = || byte_string(literal(width));
@@ -343,8 +347,8 @@ fn tree(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
         types: vec![],
         functions: vec![],
         operations: vec![
-            operation("tree.leaf", vec![Ty::Bytes], digest()),
-            operation("tree.node", vec![digest(), digest()], digest()),
+            operation(within(of, "tree.leaf"), vec![Ty::Bytes], digest()),
+            operation(within(of, "tree.node"), vec![digest(), digest()], digest()),
         ],
         kinds: vec![],
     })

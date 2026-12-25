@@ -10,7 +10,8 @@ operations** (`commitMeaning`): the leaves of the items and one empty leaf asked
 the row of the items' leaves and of the empty leaf at each place past the length (`commitPath`),
 output as the root and the rows kept (`commitOutput`). The levels of a row (`levels`) are, one level
 at a time, the nodes of its consecutive pairs asked (`askNode`), the row kept first, and the root is
-the item of the last row of one.
+the item of the last row of one. The rows kept are complete, so what follows the levels or the
+commit is had at complete rows alone (`after_levels`, `after_commit`).
 
 The code of a level at a row of `2 ^ (d + 1)` digests is the nodes of its pairs, with the row kept
 (`levelRun`), and the rounds of the loop over the levels are the levels of the row (`loopLevels`).
@@ -159,6 +160,38 @@ def commitPath (install : TreeInstallation I use width) (profile : Nat) (s : Lay
   let own ← xs.mapM (askItem install profile _)
   let blank ← askLeaf install ByteArray.empty
   levels install (s.depth.eval ns []) (own ++ List.replicate (s.pad.eval ns []) blank)
+
+/-- What follows the levels of a row of `2 ^ d` digests is the same at two continuations that agree
+wherever the rows are complete at the depth `d`. -/
+theorem after_levels {α : Type} (install : TreeInstallation I use width)
+    {f g : D I width × List (List (D I width)) → Process I α} (d : Nat) (row : List (D I width))
+    (long : row.length = 2 ^ d) (same : ∀ made, Complete d made.2 → f made = g made) :
+    (levels install d row >>= f) = levels install d row >>= g := by
+  induction d generalizing row f g with
+  | zero => exact same _ rfl
+  | succ d ih =>
+    rw [levels, bind_assoc, bind_assoc]
+    refine after_map _ (askNode install) fun next size => ?_
+    rw [bind_assoc, bind_assoc]
+    refine ih next (by rw [size, pairs_length, long, Nat.pow_succ]; omega) fun made complete => ?_
+    rw [pure_bind, pure_bind]
+    exact same _ ⟨long, complete⟩
+
+/-- **What follows the commit under the unit's operations is the same at two continuations that
+agree wherever the rows kept are complete**, at a kind that the tree serves and items as many as the
+length. -/
+theorem after_commit {α : Type} (install : TreeInstallation I use width) (profile : Nat)
+    (shaped : shape? kind = some s) (ns : List Nat) {item : GroundTy}
+    (xs : List (El I.carrier item)) (long : xs.length = s.length.eval ns [])
+    {f g : D I width × List (List (D I width)) → Process I α}
+    (same : ∀ made, Complete (s.depth.eval ns []) made.2 → f made = g made) :
+    (commitPath install profile s ns xs >>= f) = commitPath install profile s ns xs >>= g := by
+  unfold commitPath
+  rw [bind_assoc, bind_assoc]
+  refine after_map xs (askItem install profile _) fun own size => ?_
+  rw [bind_assoc, bind_assoc]
+  refine bind_congr fun blank => after_levels install _ _ ?_ same
+  rw [List.length_append, size, long, List.length_replicate, sum shaped]
 
 /-- The root and the rows kept, as the commit's output in the universal form. -/
 def commitOutput (I : Interpretation v) (r : D I width × List (List (D I width))) : Value I :=

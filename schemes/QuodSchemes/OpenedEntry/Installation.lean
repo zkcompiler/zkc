@@ -1,6 +1,7 @@
 module
 
 public import QuodSchemes.OpenedEntry.Generated
+public import Demonstrandum.Bridge.Opening.Services
 public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Bridge.Goal.Route
@@ -13,13 +14,15 @@ checked independently of the proof of the goal. The scheme has no naturals, so e
 by the kernel at the scheme itself.
 
 The table of the assembly is the view of its two services, the line's hash and the tree's hash
-(`table`), whose assembly is the scheme's: the proof of the goal is stated at it. The library's
-readers read the scheme's deployment with the reader of the tree provider (`found`).
+(`treeHash`, `table`), whose assembly is the scheme's: the proof of the goal is stated at it. The
+cells of the line and the class that the tree's queries are counted under are apart (`apart`). The
+library's readers read the scheme's deployment with the reader of commitments (`found`).
 -/
 
 namespace QuodSchemes.OpenedEntry
 
-open Demonstrandum Quod.Datum QuodLibrary.Tree
+open Demonstrandum Demonstrandum.Opening Quod.Datum QuodLibrary.Transport
+open QuodLibrary.HashTree (Asked Digest leafPort nodePort treePort)
 open QuodSchemes.OpenedEntry.Generated
 
 public section
@@ -35,25 +38,46 @@ theorem distinct : assembly.names.units.Nodup := by
   rw [names]
   decide
 
-/-- The library's readers read the scheme's deployment with the reader of the tree provider at
-one slot of one byte and three coins, digests of one byte, one handle and one opening. -/
+/-- The library's readers read the scheme's deployment with the reader of commitments at one slot of
+one byte and three coins that serves the tree. -/
 theorem found : library.deploymentReaders.find? (·.reads scheme.deployment) =
-    some (providerReader 1 3 1 1 1) := rfl
+    some (commitmentReader 1 3 served) := by
+  have line : (lineReader 1 3).reads scheme.deployment = false := rfl
+  have tree : (commitmentReader 1 3 served).reads scheme.deployment = true := by decide +kernel
+  rw [show library.deploymentReaders = [lineReader 1 3, commitmentReader 1 3 served] from rfl,
+    List.find?_cons, line, List.find?_cons, tree]
+
+/-- The class under which the game of the commitment counts the queries of the tree's hash. -/
+@[expose] def treeCounted : Key := key% "nodes"
+
+/-- The name of the unit that owns the tree's hashes. -/
+abbrev treeOwner : UnitName := (QuodLibrary.HashTree.declarations entries.key 1).name
+
+/-- The tree's hash as a service: a random function at the bytes of a leaf and at two digests. -/
+@[expose] noncomputable def treeHash : HashService library.interpretation where
+  Input := Asked 1
+  Digest := Digest 1
+  name := hashService
+  charge := hashCharge
+  counted := treeCounted
+  ports := [leafPort treeOwner entries.key 1, nodePort treeOwner entries.key 1]
+  port := treePort library.interpretation leafFound nodeFound
 
 /-- The view of the assembly's two services: the line's hash, and the tree's hash at its leaves
 and its nodes. -/
-@[expose] noncomputable def table :
-    ProviderTable vocabulary ByteArray (QuodLibrary.Transport.Seed 1 3) (Asked 1) (Digest 1) where
+@[expose] noncomputable def table : ServiceTable vocabulary ByteArray (Seed 1 3) where
   library := library
   sampling := sampling
   lineName := lineService
   lineCharge := lineCharge
-  linePorts := [QuodLibrary.Transport.port 1 3]
-  linePort := QuodLibrary.Transport.linePort library.interpretation lineFound
-  hashName := hashService
-  hashCharge := hashCharge
-  hashPorts := [leafPort 1, nodePort 1]
-  hashPort := treePort library.interpretation leafFound nodeFound
+  linePorts := [port 1 3]
+  linePort := linePort library.interpretation lineFound
+  hashes := [treeHash]
+
+/-- The cells of the line and the class of the tree's queries are apart. -/
+theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
+  rw [show table.hashes.map (·.counted) = [treeCounted] from rfl]
+  decide +kernel
 
 /-- The table's assembly is the scheme's. -/
 theorem table_assembly : table.assembly = assembly := rfl

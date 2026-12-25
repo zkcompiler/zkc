@@ -17,7 +17,9 @@ or two different sequences of bytes among those that were hashed for them have o
 
 **The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the
 digest of the instance's digest and of what the setup of the scheme gave. A line holds the tag after
-its root, so each coin depends on it. No code computes the tag: whoever runs a verifier gives it.
+its root, so each coin depends on it. No program and no statement here calls `runTag`: a game lets
+the player choose the tag, and whoever runs a verifier gives it. A scheme with no setup and a setup
+that gave no bytes have one tag.
 -/
 
 namespace Quod.Datum

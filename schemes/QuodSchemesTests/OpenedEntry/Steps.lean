@@ -307,27 +307,27 @@ theorem opening_ideal (handles : HearsHandles read) (stated : Bool)
 /-- The reader of chunks of a line hears handles: a plain chunk reads as none, and a commitment
 as one only at its label. -/
 theorem heardChunk_hears {v : Vocabulary} {I : Interpretation v} (profile : Nat) :
-    HearsHandles (QuodLibrary.Provider.heardChunk I profile) := by
+    HearsHandles (heardChunk I profile) := by
   intro label heard value found
   cases heard with
   | plain chunk =>
-    rw [QuodLibrary.Provider.heardChunk_handle I profile label _ (by simp [Heard.kind])] at found
+    rw [heardChunk_handle I profile label _ (by simp [Heard.kind])] at found
     cases found
   | oracle other name =>
     by_cases same : other = label
     · subst same
-      have named : QuodLibrary.Provider.heardChunk I profile (handleOf other) (.oracle other name) =
+      have named : heardChunk I profile (handleOf other) (.oracle other name) =
           some (show Handle _ _ _ from ⟨name⟩) :=
         decode_encode I.carrier (handleOf other) (show Handle _ _ _ from ⟨name⟩)
       cases named.symm.trans found
       rfl
-    · rw [QuodLibrary.Provider.heardChunk_handle I profile label _
+    · rw [heardChunk_handle I profile label _
         (by simpa [Heard.kind] using same)] at found
       cases found
 
 /-- That reader hears plain values: at a type that is no handle's a commitment reads as nothing. -/
 theorem heardChunk_plain {v : Vocabulary} {I : Interpretation v} (profile : Nat) :
-    HearsPlain (QuodLibrary.Provider.heardChunk I profile) := by
+    HearsPlain (heardChunk I profile) := by
   intro type heard value other found
   cases heard with
   | plain chunk => exact ⟨chunk, rfl⟩
@@ -339,7 +339,7 @@ theorem heardChunk_plain {v : Vocabulary} {I : Interpretation v} (profile : Nat)
 
 section Names
 
-open QuodLibrary.Provider QuodSchemes.OpenedEntry.Evidence
+open QuodSchemes.OpenedEntry.Evidence
 
 /-- The message of the opening at the reader of chunks is the handle that the scheme's closed
 form hears: what follows it is in step where it is in step at every message of the label. -/

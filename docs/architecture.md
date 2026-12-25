@@ -59,6 +59,7 @@ of the meaning or a bridge.
 | `Bridge/Program` | a program read as a hearing, a speaking or a decision of the theory, and a process with every end read as a rejection |
 | `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
 | `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
+| `Bridge/Opening` | the game at a table of services, the line's hash and the hashes of the commitments, and the two handlers of the commitments, the one that checks and the one that commits |
 | `Bridge/Provider` | the game at two random functions, the line's and a commitment's, and the serving of vectors |
 | `Bridge/Goal` | the last steps: from a route of the theory to the statement of a goal |
 
@@ -82,18 +83,22 @@ the theory says.
 |---|---|---|---|---|
 | the programs generated from a description | the description itself | `Source` | generated, not written | yes, for every description |
 | the line: messages as bytes, coins from a hash | `Theory/Line`, `Theory/Transport` | `Bridge/Table`, `Bridge/Line` | [`QuodLibrary/Transport`](../library/QuodLibrary/Transport) | yes |
-| a provider: a vector heard as a commitment and read by openings | `Theory/Provider` | `Bridge/Provider` | [`QuodLibrary/Provider`](../library/QuodLibrary/Provider), and a commitment such as [`QuodLibrary/Tree`](../library/QuodLibrary/Tree) | the theory's bound and the law of the code at the verifier, yes; the law of the code at the prover is stated, and the [list of holes](holes.md) says whether it is open |
+| a commitment: an oracle message heard as a commitment, and each answer with its evidence | `Theory/Opening` | `Bridge/Opening` | [`QuodLibrary/Transport/Opening`](../library/QuodLibrary/Transport/Opening), [`QuodLibrary/Commitment`](../library/QuodLibrary/Commitment), and a commitment such as [`QuodLibrary/HashTree`](../library/QuodLibrary/HashTree) | the theory's transfer, the bound of the game of a hash, the laws of the wrappers and those of the tree's code, yes; that an honest run accepts is stated, and the [list of holes](holes.md) says whether it is open |
 
-A scheme whose stage sends an oracle message rests on two laws of the provider's code: one at
-the verifier, stated once for every commitment, which its soundness takes, and one at the
-prover, which its completeness takes. A scheme with no oracle message takes neither. Which
-declarations are open, and which goals rest on them, is said in one place, the
+A scheme whose stage sends an oracle message rests on two statements about the wrappers in hand,
+each made once over the code of a commitment: that the verifier accepts at most as often as the
+theory accepts the proof, which its soundness takes, and that the verifier accepts what the prover
+writes, which its completeness takes. The second is about a prover of the theory that draws
+nothing, so a commitment that draws a salt is outside it. A scheme with no oracle message takes
+neither. Which declarations are open, and which goals rest on them, is said in one place, the
 [list of holes](holes.md).
 
-A provider is written once over a commitment's code. A commitment supplies its code, its share
-(what its code is against the theory: its types and readers, the operation that asks its hash,
-its check and its answers) and its soundness. The binary hash tree is the one commitment of the
-library.
+The wrappers are written once over the code of a commitment: the commit, the answer at a
+position with its evidence, and the check. What a scheme takes of a commitment is that this code
+is a prover and a check of the theory's rules, and, for its soundness, the bound of the game of
+those rules. The library has the code of three commitments. Of the binary hash tree the laws of
+the three programs are proved; of a hash of the whole payload, the law of the check; of the
+payload in the clear, the laws of its rules, whose game no player wins.
 
 ## What has no code yet
 
