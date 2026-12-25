@@ -158,11 +158,13 @@ of the instances that use it.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement
-its content. The command `#language_recorded` in `QuodSchemesTests.Axioms` reports the number with
-a digest of them. Where a change of one gives a program or a statement another meaning, the number
-takes the next value, and the digests of all instances move. Where it says the same in other words,
-only the digest in the audit moves. No command tells the two cases apart: whoever moves the digest
-says in the pull request which it is.
+its content. Those that the meaning of a unit in the library's catalogue goes through are among
+them, such as the name under which a class of its queries is counted. The command
+`#language_recorded` in `QuodSchemesTests.Axioms` reports the number with a digest of them. Where a
+change of one gives a program or a statement another meaning, the number takes the next value, and
+the digests of all instances move. Where it says the same in other words, only the digest in the
+audit moves. No command tells the two cases apart: whoever moves the digest says in the pull request
+which it is.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
