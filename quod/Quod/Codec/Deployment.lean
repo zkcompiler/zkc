@@ -18,11 +18,11 @@ kernel computes the digest as a number from the packed bytes, compiled code from
 two are the same (`recordDigest_eq`).
 
 **Closing** a deployment (`DeploymentChoices.close`) writes out what follows from an author's
-choices at a list of records and a capacity: the pin of each use. It refuses keys out of order, a
-unit that the records do not have, a use where its unit has another part, one that does not answer
-what its unit leaves open, and arguments that the unit does not take. It refuses a kind without a
-commitment, a commitment to no kind of the deployment, and two classes of queries that would be
-counted under one name. A closed deployment is checked by closing its choices again
+choices at a list of records and a capacity: the pin of each use. It refuses keys out of order and
+two uses under one key, a unit that the records do not have, a use where its unit has another part,
+one that does not answer what its unit leaves open, and arguments that the unit does not take. It
+refuses a kind without a commitment, a commitment to no kind of the deployment, and two classes of
+queries that would be counted under one name. A closed deployment is checked by closing its choices again
 (`ClosedDeployment.closed`).
 -/
 

@@ -242,8 +242,8 @@ def lineUse : UnitUse := ⟨lineService, QuodLibrary.Transport.record.name, [1],
 one byte, two handles and openings. -/
 def treeUse : UnitUse := ⟨entries.key, (QuodLibrary.Tree.declarations 1).name, [1, 1, 1, 1], [sha]⟩
 
-/-- The use of the unit that declares the kind. -/
-def kindUse : UnitUse := ⟨entries.key, kindUnit.declarations.name, [], []⟩
+/-- The use of the unit that declares the kind, the kind of the vector that the prover sends. -/
+def kindUse : UnitUse := ⟨key% "vector", kindUnit.declarations.name, [], []⟩
 
 /-- **What an author chooses of the deployment**: the line at the purpose of the scheme, with the
 tree as the commitment to the kind of the entries. -/

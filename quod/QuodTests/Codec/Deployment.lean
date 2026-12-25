@@ -102,13 +102,13 @@ def kind (key : Key) : KindDecl :=
   ⟨key, ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat, Core.sequenceItem.key,
     ⟨[.literal 4], [.nat]⟩⟩
 
-/-- A record of a unit that declares two kinds and counts classes of queries. -/
-def kinds (classes : List Key) : UnitRecord where
+/-- A record of a unit that declares two kinds. -/
+def kinds : UnitRecord where
   name := ⟨key% "kinds", 1⟩
   part := .protocol
   opens := []
   settings := []
-  classes := classes
+  classes := []
   declares := fun _ _ _ =>
     let declared : Vocabulary := ⟨[], [], [], [kind key% "left", kind key% "right"]⟩
     some ⟨⟨key% "kinds", 1⟩, declared, declared⟩
@@ -116,7 +116,7 @@ def kinds (classes : List Key) : UnitRecord where
 
 def records : List UnitRecord :=
   [{ unit key% "b" .transport with classes := [key% "lines"] }, unit key% "hash" .commitment,
-    unit key% "tree" .commitment, loose, kinds []]
+    unit key% "tree" .commitment, loose, kinds]
 
 /-- A use at the argument 5, with a name for the function. -/
 def named (key unit : Key) : UnitUse := ⟨key, ⟨unit, 1⟩, [5], [.named key% "c"]⟩
@@ -202,17 +202,24 @@ example : closes [named key% "left" key% "b", named key% "right" key% "hash"]
     [both key% "both"] = false := by decide +kernel
 example : closes [] [named key% "tree" key% "tree"] = false := by decide +kernel
 
-/-! The unit of the kinds has the key of one of them. The commitment to that kind has the same key,
-and the two are told apart by where they stand, unless both count a class of one name. -/
+/-! A key names one use, whatever the part of its unit, and a class of queries has one name. -/
 
-/-- Whether the pair closes, the unit of the kinds under the key of the left one, where that unit
-counts classes of queries. -/
-def together (classes : List Key) : Bool :=
-  ((beside [named key% "left" key% "tree", named key% "right" key% "hash"]
-    [both key% "left"]).close (kinds classes :: records) 3).isSome
+-- The unit of the kinds under the key of one of them, and so under that of its commitment.
+example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
+    [both key% "left"] = false := by decide +kernel
 
-example : together [] = true := by decide +kernel
-example : together [key% "draws"] = true := by decide +kernel
-example : together [key% "queries"] = false := by decide +kernel
+/-- A unit that counts one class, whose name has a full stop. -/
+def dotted : UnitRecord := { loose with
+  name := ⟨key% "dotted", 1⟩
+  classes := [key% "low.queries"] }
+
+/-- Whether that unit closes under the key `e`, beside another unit under a key. -/
+def apart (key : Key) : Bool :=
+  ((beside [] [named key% "e" key% "dotted", named key key% "loose"]).close (dotted :: records)
+    3).isSome
+
+example : apart key% "high" = true := by decide +kernel
+-- Both would count their queries as `e.low.queries`.
+example : apart key% "e.low" = false := by decide +kernel
 
 end QuodTests.Codec.Deployment

@@ -133,12 +133,12 @@ What an author chooses of a deployment is data over the records: the profile of 
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, each under a key of its own. The `Spec` of a scheme names
-its choices, and an instance of the scheme is made from that value. Closing the choices at a list of
-records and a capacity writes a pin for each use: the digest of what its unit declares there and the
-digest of its unit's meaning. It refuses keys out of order, a unit in the place of another part, a
-kind without a commitment, a commitment to no kind, and two classes of queries that would be counted
-under one name.
+units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of a
+scheme names its choices, and an instance of the scheme is made from that value. Closing the choices
+at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
+there and the digest of its unit's meaning. It refuses keys out of order, two uses under one key, a
+unit in the place of another part, a kind without a commitment, a commitment to no kind, and two
+classes of queries that would be counted under one name.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning

@@ -14,11 +14,10 @@ a unit leaves open it names the implementation. A use stands where its unit has 
   without a line;
 - a commitment is used under the key of the kind of messages that it serves, so the choices say
   which commitment serves which kind;
-- a unit of the protocol itself is used under a key of its own.
+- a unit of the protocol itself, such as the one that declares a kind, is used under any other key.
 
-The unit that declares a kind and the commitment to that kind can have one key, since they stand in
-two lists. A kind without a commitment, and a commitment to no kind of the deployment, are refused
-by closing.
+A key names one use of the deployment. Closing refuses two uses under one key, a kind without a
+commitment, and a commitment to no kind of the deployment.
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -102,12 +101,11 @@ def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
   choices.parts.map (·.2)
 
 /-- Whether the keys of the uses are in order: those of the commitments in increasing order, those
-of the protocol's units too, and the transport's none of them. -/
+of the protocol's units too, and no two uses under one key. -/
 def DeploymentChoices.ordered (choices : DeploymentChoices) : Bool :=
   decide ((choices.commitments.map (·.key.code)).Pairwise (· < ·)) &&
     decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
-    choices.carrier.transport?.all fun transport =>
-      !((choices.commitments ++ choices.uses).map (·.key)).contains transport.key
+    decide (choices.all.map (·.key)).Nodup
 
 /-- Whether a use stands where its unit has its part, answers what the unit leaves open and gives it
 as many arguments as it names. -/
