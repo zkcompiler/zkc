@@ -1,0 +1,115 @@
+module
+
+import QuodSchemes.EqualRatioLine.Published
+import QuodSchemesTests.EqualRatioLine.Runs
+import Demonstrandum.Statement.Published.Laws
+
+/-!
+# What is published of equal ratio over the line, at a field of 31 bits
+
+The two statements over the integers modulo `2 ^ 31 - 1`, each in four bytes, at a slot of 8 bytes.
+Each names the instance by its digest. That the number is a prime is a theorem here
+(`QuodLibraryTests.Primes.small_prime`), so the statements have no premise.
+
+**The statement tells the field that the digest names.** The instance is sound and complete over no
+other: not where the primitive type is said to be the integers modulo another number, whatever the
+relation and the bound are. And at its own field a relation that every claim has a witness in is
+refused, as is a bound that is not below one.
+-/
+
+namespace QuodSchemesTests.EqualRatioLine.Published
+
+open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
+open QuodSchemes.EqualRatioLine.Published (Ratio)
+open QuodLibrary.Arithmetic (carrier)
+open QuodLibraryTests.Primes (small)
+
+/-- The type of a field element. -/
+abbrev one : GroundTy := .primitive key% "field"
+
+/-- The type of a claim. -/
+abbrev four : GroundTy := .tuple [one, one, one, one]
+
+/-- The arithmetic unit takes the prime of 31 bits in four bytes. -/
+theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
+
+/-! ## The statements -/
+
+/-- The digest of the generated verifier at a slot of 8 bytes. -/
+theorem verifier_number : (verifierCode 8).number =
+    ⟨0x968a2f06884bdffc43fb99e4dfa86791b21c08d722bcb7493f6f4da926fb5acf, by decide⟩ :=
+  Fin.ext (by decide +kernel)
+
+/-- The digest of the generated prover at a slot of 8 bytes. -/
+theorem prover_number : (proverCode 8).number =
+    ⟨0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921, by decide⟩ :=
+  Fin.ext (by decide +kernel)
+
+/-- The digest of the instance. -/
+theorem digest_small : (deployed 8 small 4).digest =
+    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2 := by
+  rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
+  decide +kernel
+
+/-- **Soundness of equal ratio over the line** modulo `2 ^ 31 - 1`: a player that hashes `q` lines
+makes the verifier accept a claim with no witness with a chance of at most
+`(q + 1) * (1 + 1 / 16 ^ 8) / (2 ^ 31 - 1)`. -/
+theorem sound_small : Sound QuodLibrary.catalogue
+    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
+  ⟨deployed 8 small 4, digest_small, Published.sound narrow takes (by decide +kernel)⟩
+
+/-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
+what the prover gives of a claim and its witness. -/
+theorem complete_small : Complete QuodLibrary.catalogue
+    0x8e094cb19e285dff9c2a504bcec46c9f95b9d98a414886d08c2149550126ece2
+    0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
+  ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
+    Published.complete narrow takes (by decide +kernel)⟩
+
+/-! ## The field that a statement tells -/
+
+/-- The types of a statement are those of the model, so a field is told by its number. -/
+theorem same_field {modulus other bytes : Nat} [NeZero modulus] [Fact modulus.Prime]
+    (inside : QuodLibrary.Arithmetic.Takes modulus bytes)
+    (same : carrier (ZMod other) = (deployedAssembly inside narrow).model.interpretation.carrier) :
+    other = modulus := by
+  have here : ZMod other = ZMod modulus := congrFun same key% "field"
+  simpa using congrArg Nat.card here
+
+example {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
+    (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) claim witness relation
+      bound := fun holds => by
+  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow)
+  exact apart (same_field takes same)
+
+example {other : Nat} (apart : other ≠ small) (prover : Resolved) (claim witness : GroundTy)
+    (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim witness
+      relation bound := fun holds => by
+  obtain ⟨-, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow)
+  exact apart (same_field takes same)
+
+/-! ## The relation and the bound -/
+
+-- A relation in which every claim has a witness, and a bound of one.
+example (bound : Budget → ENNReal) : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue
+    (carrier (ZMod small)) four one (fun _ _ => True) bound := fun holds => by
+  obtain ⟨_, none⟩ := holds.unrelated
+  exact none (0 : ZMod small) trivial
+example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod small)) four one
+    (Ratio (ZMod small)) fun _ => 1 := fun holds => lt_irrefl _ holds.below
+
+/-! ## The pins -/
+
+-- The pins of the instance are of the units of its model: what the transport declares at the slot,
+-- and what the arithmetic of a field declares.
+example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
+    [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
+  (runsAt takes narrow).pinned
+
+end QuodSchemesTests.EqualRatioLine.Published
