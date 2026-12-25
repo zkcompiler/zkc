@@ -38,7 +38,9 @@ mod table;
 #[cfg(feature = "words")]
 mod words;
 
-pub use bytes::{Bytes, Canonical, DEPTH, ReadError, Reader, Result, decode, encode};
+pub use bytes::{
+    Bytes, Canonical, DEPTH, ReadError, Reader, Result, decode, encode, natural_prefix,
+};
 pub use code::*;
 #[cfg(feature = "words")]
 pub use words::Words;

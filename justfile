@@ -39,7 +39,7 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
-# Check the index of the native cases, then lint and test the native reader. It builds no Lean.
+# Check the index of the native cases, then lint and test the native side. It builds no Lean.
 test-native:
     python3 scripts/check_native_cases.py
     cd erat && cargo fmt --check
@@ -48,10 +48,10 @@ test-native:
     cd erat && cargo test --locked
     python3 scripts/check_native_tests.py
 
-# Write the cases of the native reader and their index again. It builds the schemes.
+# Write the cases of the native side and their index again. It builds the schemes.
 cases:
-    lake build --iofail QuodSchemesTests.Support.WriteReaderCases
-    lake env lean --run schemes/QuodSchemesTests/Support/WriteReaderCases.lean erat/cases
+    lake build --iofail QuodSchemesTests.Support.WriteNativeCases
+    lake env lean --run schemes/QuodSchemesTests/Support/WriteNativeCases.lean erat/cases
     python3 scripts/check_native_cases.py --write
 
 # Check the public tree, documents, Lean sources, holes, layers, digests and native cases without a build.
