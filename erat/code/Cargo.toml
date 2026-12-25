@@ -15,5 +15,6 @@ num-bigint.workspace = true
 words = []
 
 [dev-dependencies]
+erat-cases = { path = "../cases" }
 erat-code = { path = ".", features = ["words"] }
 sha2.workspace = true

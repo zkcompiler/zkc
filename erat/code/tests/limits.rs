@@ -1,13 +1,11 @@
 //! What bytes of any origin can make the reader do: how deep it goes and how much it allocates.
 
-mod support;
-
+use erat_cases::{file, programs};
 use erat_code::{Canonical, DEPTH, ReadError, Resolved, Words, decode, encode};
 use std::{
     alloc::{GlobalAlloc, Layout, System},
     cell::Cell,
 };
-use support::{file, programs};
 
 // The allocator of this test program: the system's, with the bytes that each thread holds and the
 // most that it held. It is a part of the test and of nothing that is shipped.

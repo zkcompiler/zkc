@@ -178,6 +178,14 @@ fn write_count(count: usize, out: &mut Vec<u8>) {
     BigUint::from(count).write(out);
 }
 
+/// The natural at the front of some bytes, and the bytes after it; none where no natural in its
+/// shortest form stands there. It is the one reader of naturals, for the formats of values.
+pub fn natural_prefix(bytes: &[u8]) -> Option<(BigUint, &[u8])> {
+    let mut from = Reader::new(bytes);
+    let value = from.natural().ok()?;
+    Some((value, from.left))
+}
+
 /// A value with canonical bytes.
 pub trait Canonical: Sized {
     /// The value that stands at the front of the bytes.

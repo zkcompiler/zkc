@@ -1,15 +1,9 @@
 //! The reader and the writer against what Lean's do on the same bytes.
 
-mod support;
-
+use erat_cases::{Words, file, hex, programs};
 use erat_code::{ReadError, Resolved, Words as _, decode, encode};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use support::{Words, file, programs};
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
 
 fn words_of(code: &Resolved) -> String {
     let mut words = String::new();

@@ -2,10 +2,8 @@
 //! the test, and what it reads must be written as the bytes that it was read from: no two byte
 //! strings are read as one tree.
 
-mod support;
-
+use erat_cases::programs;
 use erat_code::{Resolved, decode, encode};
-use support::programs;
 
 /// Read some bytes: whether they were read.
 fn answered(bytes: &[u8]) -> bool {

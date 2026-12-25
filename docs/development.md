@@ -19,9 +19,9 @@
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
-| `erat/` | the native part, a Cargo workspace: the crate `erat-code` in `code/`, which reads and writes the canonical bytes of code in hand, and in `cases/` the cases that Lean writes for its tests |
+| `erat/` | [the native side](#the-native-side), a Cargo workspace: what reads code in hand from its canonical bytes and runs it, and the cases that Lean writes for its tests |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals and the list of holes |
-| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the list of modules, the check of the index of the native cases and the check that the native tests find a wrong reader |
+| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the list of modules, the check of the index of the native cases, and the check that the native tests find a mistake, with the mistakes |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -339,25 +339,82 @@ tree provider's loss, the honest proof of the generated prover accepted by the g
 verifier at fixed functions, and, at a speaking group that swaps the first position for the
 second in the view that it gives, the bound failing and that prover's proof refused.
 
-### The native reader
+### The native side
 
-`erat/` is a workspace for the native side, whose first crate is `erat-code`. It holds code in
-hand as data and gives it from its canonical bytes and back (`decode`, `encode`). Each type is
-one table (`code/src/code.rs`) with the order of its fields and the tags of its cases, from
-which the type, the reader, the writer and the names come. The crate uses no standard library
-and no `unsafe`, and depends on `num-bigint`, since a natural of code has no bound; its tests
-depend on `sha2` as well, an implementation of the digest that is not Lean's, and ask for the
-feature `words`, which gives the names of what a tree holds and is off for a user of the crate.
+`erat/` is a Cargo workspace: a second implementation of what a compiled program needs to run.
+Nothing of it is proved. [Its tests](#tests-of-the-native-side) compare it with Lean's definitions
+on cases that Lean writes.
 
-The crate gives the answer of Lean's reader on all bytes but one kind: it refuses code that is
-nested deeper than `DEPTH`, 128 levels, which bounds its stack. Each record and each case that
-stands in another counts as one level, so 61 branches in each other are read, each a statement
-in a body, and 124 fillers in each other; the programs of the schemes are at most 22 levels
-deep. Lean reads deeper code. Here such code is refused, with a reason of its own (`TooDeep`),
-and is never read as other code.
+| Crate | Folder | Holds |
+|---|---|---|
+| `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
+| `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash |
+| `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
 
-A change of the canonical bytes in `Quod.Codec` is made in the table too, and the cases are
-written again with it (`just cases`).
+No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
+`num-bigint` and `num-traits`, since a natural of code has no bound, and on `sha2`, an
+implementation of SHA-256 that is not Lean's.
+
+**The reader** (`erat-code`) gives code in hand from its canonical bytes and back (`decode`,
+`encode`). Each type is one table (`code/src/code.rs`) with the order of its fields and the tags
+of its cases, from which the type, the reader, the writer and the names come. The tests ask for
+the feature `words`, which gives the names of what a tree holds and is off for a user of the
+crate.
+
+It gives the answer of Lean's reader on all bytes but one kind: it refuses code that is
+nested deeper than `erat_code::DEPTH`, 128 levels, which bounds its stack. Each record and each
+case that stands in another counts as one level, so 61 branches in each other are read, each a
+statement in a body, and 124 fillers in each other; the programs of the schemes are at most 22
+levels deep. Lean reads deeper code. Here such code is refused, with a reason of its own
+(`TooDeep`), and is never read as other code.
+
+**The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
+value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
+follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
+ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
+(`Refused`) or needs more than the machine can count (`NotRun`): neither of the last two says what
+the program means. It is refused where a value is above the limit that the caller gives (`Limit`),
+where bodies are run in each other deeper than `erat_run::DEPTH`, 128, where packages hand on a
+type of more than `erat_run::TYPE_DEPTH`, 128, levels, where the code declares what no unit in use
+declares alike, and where nothing answers an operation. The declarations are compared before
+anything is run. What no package of the program provides is answered by the caller (`World`).
+
+The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
+a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
+among them, and the reply of a hash have no more items than that in all their sequences together.
+A run makes each value with the limit at hand, and what is surely above it, such as a power of two
+at a long exponent, is refused before it is computed. The equality of two types may be above the
+limit too, as where the bound of one is such a power: then the run is refused, and the types are
+not taken for different ones.
+
+The limit is for what an argument may say, which is how long naturals and strings are. It bounds
+neither the memory nor the time of a run. These are the program's: its code and its naturals say
+how many values it makes, of what types, and in how many rounds. A program can make many values in
+one step, or one that holds another twice at each of many levels; such a run takes long, or ends
+for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
+code, in a build without optimisation too.
+
+The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
+that the check refuses may end otherwise than its meaning, and may exhaust the stack.
+
+**The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
+answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
+of the operation; the number of bytes of its reply; and the frame of the format of each argument,
+where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
+the name of the unit and its version, the arguments of the use, and the key of the operation, as
+the data of the deployment has them (`Quod.Datum.UnitUse`). Each part ends where its own bytes
+say, so two operations that differ in one of these are asked at two inputs. Whether an operation
+has an input is decided at the types that it is asked at: where an argument may hold a handle, or
+the reply is not bytes, it has none and is refused.
+One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the input and a counter of four bytes,
+for each 32 bytes of the reply. In Lean the rule stands with the cases
+(`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and that a hash
+at these inputs is as good as one is assumed and not proved.
+
+A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
+of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
+with it (`just cases`).
 
 ### Open declarations
 
@@ -387,9 +444,9 @@ module of them.
 | `just test-library` | builds `QuodLibrary` and its tests |
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
-| `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on readers with a seeded mistake. It builds no Lean and is run by hand |
-| `just cases` | builds the module that writes the cases of the native reader, writes them to `erat/cases/` and then their index. It builds the schemes |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, and compares the Lean definitions that the native cases rest on with [their index](#tests-of-the-native-reader). These are source checks. The kernel checks the proofs |
+| `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
+| `just cases` | builds the module that writes the cases of the native side, writes them to `erat/cases/` and then their index. It builds the schemes |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, and compares the Lean definitions that the native cases rest on with [their index](#tests-of-the-native-side). These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -451,31 +508,51 @@ final goal theorems. The source checks require the `module` header, a directory
 per name component above the file, direct audit imports, and a `#rests_on_holes`
 command naming each library root. The commands run when the suites build.
 
-### Tests of the native reader
+### Tests of the native side
 
-`QuodSchemesTests.Support.ReaderCases` writes what Lean's reader and writer do, and the tests
-of `erat-code` compare the native ones with it. `erat/cases/` holds a file of text for each kind
-of case, with bytes in hexadecimal:
+`just cases` writes what the definitions of Lean do (`QuodSchemesTests.Support.WriteNativeCases`),
+and the tests in `erat/` compare the crates with it. `erat/cases/` holds a file of text for each
+kind of case, with bytes in hexadecimal:
 
 | File | Holds | Compared |
 |---|---|---|
 | `tree.txt` | programs: eight small ones that together hold every form of the language (`QuodTests.Codec.Forms`), and programs of the schemes | the bytes written back, and the words of the tree |
 | `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by a digest of its words, or the refusal with its reason |
-| `forms.txt` | each constructor and structure of the data, with the names of its parts | the tables of the crate |
+| `forms.txt` | each constructor and structure of the data, with the names of its parts | the tables of `erat-code` |
+| `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
+| `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
+| `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
 for another of the same shape writes every program back as it was; its words are others.
-Other tests of the crate ask that bytes that Lean gave no answer for are answered with no panic,
+
+A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes
+of the program, the units of its deployment with what each declares, the naturals, the arguments
+and the answer to each operation. The programs are code that the check accepts, but for some of
+`runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
+are not to agree. A run that the interpreter refuses at its limits has no case either, since
+Lean's meaning has no limits. Tests of the crate ask for each refusal; that each way of making a
+longer value is refused at a limit of one less than it needs, and at no higher one; that every
+case of `runs.txt` and `hashes.txt` ends as in Lean or is refused, whatever the limit is; and that
+the deepest run computes with the deepest code within three quarters of the stack that is said to
+hold it.
+
+Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the
-bytes claim allocates nothing, and that a refusal is printed in a line. `scripts/check_native_tests.py` seeds mistakes in a copy of the
-crate and asks that a test fails on each; with `--every` it exchanges each two neighbouring tags
-of every table and each two neighbouring parts of one type.
+bytes claim allocates nothing, and that a refusal is printed in a line.
+
+`scripts/check_native_tests.py` seeds the mistakes of `scripts/native_mistakes.py` in copies of
+the workspace, one in each, and asks that a test fails on each copy. With `--every` it also
+exchanges each two neighbouring tags of every table and each two neighbouring parts of one type.
+With parts of names, of sources or of mistakes, it tries those alone.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
 of the definitions of each module that an answer rests on, without its theorems and comments, and
-one of `lean-toolchain`, since Lean derives the words. `just check` and `just test-native` refuse
-a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written without
+one of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the
+meaning of code, the units of the cases and the modules that write the files. `just check` and
+`just test-native` refuse a change of one until `just cases` has written the cases again
+(`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written without
 the cases passes it. The bytes of a scheme's program are input here, so a change of a scheme
 leaves the cases right, and the next `just cases` brings its programs up to date.
 
@@ -486,7 +563,8 @@ documents, the Lean sources, the holes and the import layers. It runs neither th
 schemes' programs nor the index of the native cases, which `just check` runs locally. It runs on
 a self-hosted runner for a pull request into `main` or `next` and for a push to either, builds
 nothing and runs no native test. Run the affected libraries and tests locally, `just check`
-for every change, and `just test-native` for a change of the canonical bytes or of `erat/`. A change to shared semantics should include all four test
+for every change, and `just test-native` for a change of the canonical bytes, of the meaning of
+code, of a unit's functions or of `erat/`. A change to shared semantics should include all four test
 suites and, when the sandbox is available and the hole list is empty, `just check-sandbox`.
 Report the checks and any missing validation in the pull request. The build audits recorded
 axioms. The sandbox check also replays declarations through the kernel.
