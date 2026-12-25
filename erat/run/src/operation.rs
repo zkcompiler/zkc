@@ -4,6 +4,7 @@ use crate::end::{End, Refused, Run};
 use crate::format::{Written, write_value};
 use crate::ground::{Family, Ground, Scope};
 use crate::natural::{Limit, Natural};
+use crate::primitive::Basis;
 use crate::value::Value;
 use alloc::{rc::Rc, vec, vec::Vec};
 use erat_code::{OperationKey, Ty, Vocabulary};
@@ -19,8 +20,8 @@ pub struct Operation<'a> {
     pub types: Vec<Ground>,
     /// Its arguments.
     pub arguments: Vec<Value>,
-    /// The limit of the run, which the reply is made with.
-    pub limit: Limit,
+    /// What the types and the reply are made with.
+    pub(crate) basis: Basis,
     /// The vocabulary of the code that performs it.
     pub(crate) vocabulary: &'a Vocabulary,
 }
@@ -54,8 +55,13 @@ impl Operation<'_> {
             naturals: Rc::new(self.naturals.clone()),
             families: Rc::new(self.types.iter().cloned().map(Family::Constant).collect()),
             indices: vec![],
-            limit: self.limit,
+            basis: self.basis.clone(),
         }
+    }
+
+    /// The limit of the run, which the reply is made with.
+    pub fn limit(&self) -> Limit {
+        self.basis.limit
     }
 
     /// The types of the arguments and of the reply. A message of a kind is refused: what a kind's
@@ -88,7 +94,7 @@ impl Operation<'_> {
 
     /// The canonical bytes of the naturals and of the types.
     pub fn static_bytes(&self) -> Run<Vec<u8>> {
-        let mut out = Written::new(self.limit);
+        let mut out = Written::new(self.limit());
         out.naturals(&self.naturals)?;
         Ground::write_all(&self.types, &mut out)?;
         Ok(out.finish())
@@ -97,7 +103,7 @@ impl Operation<'_> {
     /// The arguments, each as the length of its format and the format. An operation that takes
     /// what may hold a handle is refused, since a handle has no bytes.
     pub fn argument_bytes(&self) -> Run<Vec<u8>> {
-        let mut out = Written::new(self.limit);
+        let mut out = Written::new(self.limit());
         let (parameters, _) = self.types()?;
         if parameters.len() != self.arguments.len() {
             return Err(End::Fault("another number of arguments of an operation"));
@@ -106,7 +112,7 @@ impl Operation<'_> {
             if ty.holds_handle()? {
                 return Err(Refused::NotBytes(self.key.clone()).into());
             }
-            out.string(&write_value(ty, value, self.limit)?)?;
+            out.string(&write_value(ty, value, self.limit())?)?;
         }
         Ok(out.finish())
     }

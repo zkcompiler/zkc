@@ -7,11 +7,12 @@
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
 use crate::natural::{Limit, Natural, at_place};
+use crate::primitive::{Basis, Primitive};
 use crate::value::Value;
-use alloc::{boxed::Box, vec, vec::Vec};
+use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
 use erat_code::{
     Atom, Bytes, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
-    StaticSignature, Term, Ty, Vocabulary, natural_prefix,
+    StaticSignature, Term, Ty, TypeDecl, Vocabulary, natural_prefix,
 };
 use num_bigint::BigUint;
 
@@ -31,6 +32,15 @@ pub struct Call<'a> {
 /// What computes a function.
 pub type Function = fn(Call<'_>) -> Run<Value>;
 
+/// What a unit declares at a use.
+#[derive(Debug, Clone)]
+pub struct Declared {
+    /// The types, the functions and the operations by name.
+    pub vocabulary: Vocabulary,
+    /// Each of the primitive types, with what its values are.
+    pub primitives: Vec<Primitive>,
+}
+
 /// A unit at a version.
 #[derive(Debug)]
 pub struct Unit {
@@ -40,7 +50,7 @@ pub struct Unit {
     pub version: u32,
     /// What it declares at the key of a use, its arguments and the capacity of a block of coins;
     /// nothing where it does not take them.
-    pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Vocabulary>,
+    pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Declared>,
     /// Its functions by name: one for each that it declares.
     pub function: fn(&[u8]) -> Option<Function>,
 }
@@ -55,7 +65,7 @@ pub struct Use {
     /// The arguments.
     pub arguments: Vec<BigUint>,
     /// What the unit declares there.
-    pub declared: Vocabulary,
+    pub declared: Declared,
 }
 
 /// The units that programs are run with. A program takes what a unit declares by its name alone,
@@ -63,6 +73,7 @@ pub struct Use {
 #[derive(Debug)]
 pub struct Units {
     uses: Vec<Use>,
+    primitives: Rc<Vec<Rc<Primitive>>>,
 }
 
 /// The names that a vocabulary declares, each kind of thing with a number of its own. A kind of
@@ -81,19 +92,27 @@ impl Units {
     /// Some units, or the name that two of them declare.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
         let mut seen = vec![];
-        for name in uses.iter().flat_map(|one| names(&one.declared)) {
+        for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
             if seen.contains(&name) {
                 return Err(Refused::Twice(name.1.clone()));
             }
             seen.push(name);
         }
-        Ok(Self { uses })
+        let primitives = uses.iter().flat_map(|one| &one.declared.primitives);
+        let primitives = Rc::new(primitives.cloned().map(Rc::new).collect());
+        Ok(Self { uses, primitives })
+    }
+
+    /// What the types and the values of a run with a limit are made with.
+    pub(crate) fn basis(&self, limit: Limit) -> Basis {
+        Basis::new(limit, self.primitives.clone())
     }
 
     /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
     /// here, and declared alike; the first that is not.
     pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
-        let has = |of: &dyn Fn(&Vocabulary) -> bool| self.uses.iter().any(|one| of(&one.declared));
+        let declared = self.uses.iter().map(|one| &one.declared.vocabulary);
+        let has = |of: &dyn Fn(&Vocabulary) -> bool| declared.clone().any(of);
         for ty in &own.types {
             if !has(&|unit| unit.types.contains(ty)) {
                 return Err(Refused::Declaration(ty.key.clone()));
@@ -114,24 +133,44 @@ impl Units {
         Ok(())
     }
 
+    /// Whether each primitive type that a type is written with is declared by a unit here; the
+    /// first that is not.
+    pub(crate) fn provide(&self, ty: &Ty) -> Result<(), Refused> {
+        match ty {
+            Ty::Primitive { key } if !self.primitives.iter().any(|own| own.key == *key) => {
+                Err(Refused::Declaration(key.clone()))
+            }
+            Ty::Sequence { item, .. } => self.provide(item),
+            Ty::Tuple { items: types }
+            | Ty::Variant { cases: types }
+            | Ty::Handle { types, .. } => types.iter().try_for_each(|ty| self.provide(ty)),
+            _ => Ok(()),
+        }
+    }
+
     /// The function of a name, of the unit that declares it.
     pub(crate) fn function(&self, key: &Key) -> Option<Function> {
-        let declares = |one: &&Use| one.declared.functions.iter().any(|own| own.key == *key);
-        let found = self.uses.iter().find(declares)?;
+        let found = self.uses.iter().find(|one| {
+            let mut declared = one.declared.vocabulary.functions.iter();
+            declared.any(|own| own.key == *key)
+        })?;
         (found.unit.function)(&key.0.0)
     }
 }
 
 impl Unit {
     /// A use of the unit at a key and arguments, in a deployment of a capacity. It is refused where
-    /// the unit does not take them.
+    /// the unit does not take them, or where a primitive type that it declares there has no value
+    /// or has one that its bytes do not hold.
     pub fn used(
         &'static self,
         key: Key,
         arguments: Vec<BigUint>,
         capacity: &BigUint,
     ) -> Result<Use, Refused> {
-        match (self.declares)(&key, &arguments, capacity) {
+        let declared = (self.declares)(&key, &arguments, capacity);
+        let fits = |declared: &Declared| declared.primitives.iter().all(Primitive::fits);
+        match declared.filter(fits) {
             Some(declared) => Ok(Use {
                 key,
                 unit: self,
@@ -147,7 +186,7 @@ impl Unit {
 }
 
 /// The units of the library.
-pub static LIBRARY: [&Unit; 2] = [&TRANSPORT, &TREE];
+pub static LIBRARY: [&Unit; 3] = [&ARITHMETIC, &TRANSPORT, &TREE];
 
 /// The unit of some units with a name and a version.
 pub fn unit_named(
@@ -259,7 +298,7 @@ pub static TRANSPORT: Unit = Unit {
     },
 };
 
-fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Vocabulary> {
+fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Declared> {
     let [width] = arguments else {
         return None;
     };
@@ -276,11 +315,15 @@ fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Vocab
         },
     );
     let line = seed(literal(width), literal(capacity));
-    Some(Vocabulary {
+    let vocabulary = Vocabulary {
         types: vec![],
         functions: vec![slot, function("frames.valid", 0, vec![Ty::Bytes], Ty::Bool)],
         operations: vec![operation(named("line.hash"), vec![Ty::Bytes], line)],
         kinds: vec![],
+    };
+    Some(Declared {
+        vocabulary,
+        primitives: vec![],
     })
 }
 
@@ -338,12 +381,12 @@ pub static TREE: Unit = Unit {
     function: |_| None,
 };
 
-fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
+fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
     let [width] = arguments else {
         return None;
     };
     let digest = || byte_string(literal(width));
-    Some(Vocabulary {
+    let vocabulary = Vocabulary {
         types: vec![],
         functions: vec![],
         operations: vec![
@@ -351,5 +394,64 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
             operation(within(of, "tree.node"), vec![digest(), digest()], digest()),
         ],
         kinds: vec![],
+    };
+    Some(Declared {
+        vocabulary,
+        primitives: vec![],
     })
+}
+
+/// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
+/// that an integer is written in. In Lean the unit is over a field, so the modulus of a scheme with
+/// a theorem is a prime, which is not asked here.
+pub static ARITHMETIC: Unit = Unit {
+    name: "arithmetic",
+    version: 1,
+    declares: arithmetic,
+    function: |name| {
+        let found: Function = match name {
+            b"field.add" => |call| elements(&call, Natural::sum_modulo),
+            b"field.mul" => |call| elements(&call, Natural::product_modulo),
+            _ => return None,
+        };
+        Some(found)
+    },
+};
+
+fn arithmetic(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
+    let [modulus, width] = arguments else {
+        return None;
+    };
+    let key = named("field");
+    let primitive = Primitive {
+        key: key.clone(),
+        size: modulus.clone(),
+        width: usize::try_from(width).ok()?,
+    };
+    let field = || Ty::Primitive { key: key.clone() };
+    let two = |name| function(name, 0, vec![field(), field()], field());
+    let vocabulary = Vocabulary {
+        types: vec![TypeDecl {
+            key: key.clone(),
+            coin: true,
+        }],
+        functions: vec![two("field.add"), two("field.mul")],
+        operations: vec![],
+        kinds: vec![],
+    };
+    Some(Declared {
+        vocabulary,
+        primitives: vec![primitive],
+    })
+}
+
+/// The value at the rank that two values of one type give, reduced by how many the type has.
+fn elements(call: &Call<'_>, give: fn(&Natural, &Natural, &BigUint) -> Run<Natural>) -> Run<Value> {
+    match call.arguments.as_slice() {
+        [Value::Primitive(ty, left), Value::Primitive(other, right)] if ty == other => {
+            let rank = give(left, right, &ty.size)?;
+            Ok(Value::Primitive(ty.clone(), rank))
+        }
+        _ => Err(ARGUMENTS),
+    }
 }

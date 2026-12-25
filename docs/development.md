@@ -338,12 +338,13 @@ on cases that Lean writes.
 |---|---|---|
 | `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
-| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; and the digest of a program |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; and the digest of a program |
 | `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
-`num-bigint` and `num-traits`, since a natural of code has no bound, and on `sha2`, an
-implementation of SHA-256 that is not Lean's.
+`num-bigint` and `num-traits`, since a natural of code has no bound, on `sha2`, an
+implementation of SHA-256 that is not Lean's, and on `getrandom`, which gives the random bytes of
+the operating system.
 
 **The reader** (`erat-code`) gives code in hand from its canonical bytes and back (`decode`,
 `encode`). Each type is one table (`code/src/code.rs`) with the order of its fields and the tags
@@ -367,16 +368,20 @@ digest that Lean computes, so it tells whether a program in hand is the one that
 value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
 follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
 ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
-(`Refused`) or needs more than the machine can count (`NotRun`): neither of the last two says what
-the program means. It is refused where a value is above the limit that the caller gives (`Limit`),
-where bodies are run in each other deeper than `erat_run::DEPTH`, 128, where packages hand on a
-type of more than `erat_run::TYPE_DEPTH`, 128, levels, where the code declares what no unit in use
-declares alike, and where nothing answers an operation. The declarations are compared before
-anything is run. What no package of the program provides is answered by the caller (`World`).
+(`Refused`), or it is not run to its end for want of something that the machine is to give, such as
+random bytes (`NotRun`): neither of the last two says what the program means. It is refused where a
+value is above the limit that the caller gives (`Limit`), where bodies are run in each other deeper
+than `erat_run::DEPTH`, 128, where packages hand on a type of more than `erat_run::TYPE_DEPTH`,
+128, levels, where the code declares what no unit in use declares alike, where an instance binds a
+primitive type that none declares, and where nothing answers an operation. The declarations are
+compared before anything is run. What no package of the program provides is answered by the caller
+(`World`).
 
 The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
 a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
-among them, and the reply of a hash have no more items than that in all their sequences together.
+among them, the reply of a hash and a sample have no more items than that in all their sequences
+together. Of a primitive type and of a type of bounded naturals the limit is asked before a value is
+made, of the greatest rank and of the bound, so it refuses each value of the type or none.
 A run makes each value with the limit at hand, and what is surely above it, such as a power of two
 at a long exponent, is refused before it is computed. The equality of two types may be above the
 limit too, as where the bound of one is such a power: then the run is refused, and the types are
@@ -392,6 +397,15 @@ code, in a build without optimisation too.
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
 
+**The values of a primitive type** are known by their ranks, the naturals below their number
+(`erat_run::Primitive`). A unit says how many there are and in how many bytes the rank of one is
+written, the low byte first, as a presented type has it in Lean
+(`QuodLibrary.Arithmetic.Presented`). A use is refused where a type has no value or one that these
+bytes do not hold. The unit `arithmetic` declares one such type, the field, and takes both numbers
+from its use. It adds and multiplies ranks and reduces them by the first number, so its elements are
+the integers modulo that number. Whether this is a prime is not looked at here: a theorem over the
+field asks for it.
+
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
 answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
 of the operation; the number of bytes of its reply; and the frame of the format of each argument,
@@ -405,6 +419,15 @@ One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the input and a counter
 for each 32 bytes of the reply. In Lean the rule stands with the cases
 (`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and that a hash
 at these inputs is as good as one is assumed and not proved.
+
+**The samples of a prover** (`tool/src/sample.rs`) are drawn from random bytes that the caller gives
+(`Random`), such as those of the operating system (`System`). A natural below a bound is drawn from
+as many bits as the greatest one has, and drawn again where it is not below the bound; where 256
+draws give none the run ends without a sample. So each value is as likely as each other one,
+whatever was drawn before it, as a sample is in Lean (`Demonstrandum.Sampling.draw`). That rests on
+the source: each string that it gives is to be as likely as each other one of its length, whatever
+it gave before. A verifier has no source: its world answers hashes alone. Nothing hides a sample or
+a witness from one who measures the time of a run or reads its memory.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -506,6 +529,7 @@ kind of case, with bytes in hexadecimal:
 | `forms.txt` | each constructor and structure of the data and of a node, with the names of its parts | the tables of `erat-code` |
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
+| `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
@@ -517,11 +541,17 @@ of the program with its digest, the units of its deployment with what each decla
 the arguments and the answer to each operation. The programs are code that the check accepts, but
 for some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
 are not to agree. A run that the interpreter refuses at its limits has no case either, since
-Lean's meaning has no limits. Tests of the crate ask for each refusal; that each way of making a
-longer value is refused at a limit of one less than it needs, and at no higher one; that every
-case of `runs.txt` and `hashes.txt` ends as in Lean or is refused, whatever the limit is; and that
-the deepest run computes with the deepest code within three quarters of the stack that is said to
-hold it.
+Lean's meaning has no limits. Tests of the crate ask for each refusal; that programs which make a
+longer value, by a function, by a form of the language, by a size or at a primitive type, are
+refused at a limit of one less than they need, and at no higher one; that every case of `runs.txt`,
+`hashes.txt` and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a
+mebibyte; and that the deepest run computes with the deepest code within three quarters of the stack
+that is said to hold it.
+
+What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
+from a source that gives each string of a length once, and ask that each value comes as often as
+each other one; ask that no limit refuses one value of a type and gives another; and prove equal
+ratio with the random bytes of the operating system.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the
@@ -535,11 +565,12 @@ With parts of names, of sources or of mistakes, it tries those alone.
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
 of the definitions of each module that an answer rests on, without its theorems and comments, and
 one of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the
-digest, the meaning of code, the units of the cases and the modules that write the files.
+digest, the meaning of code, the units and the fields of the cases, the libraries that the schemes
+of the cases are run in, and the modules that write the files.
 `just check` and `just test-native` refuse a change of one until `just cases` has written the cases
 again (`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written
 without the cases passes it. The bytes of a scheme's program are input here, so a change of a
-scheme leaves the cases right, and the next `just cases` brings its programs up to date.
+scheme's code leaves the cases right, and the next `just cases` brings its programs up to date.
 
 ## CI
 
