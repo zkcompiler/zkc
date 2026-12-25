@@ -110,8 +110,8 @@ private meta def under (what : MessageData) (libraries named : Array Name) (name
     if declaration.says matches .unseen _ then some declaration.name else none
   unless unseen.isEmpty do
     throwError "{what}: no body is seen here of {unseen.qsort Name.lt}. \
-      A module sees the bodies of another that it opens with `import all`, and no module that of an \
-      opaque definition."
+      A module sees the bodies of another that it opens with `import all`, and no module that of \
+      an opaque definition."
   return over.qsort fun one other => Name.lt one.name other.name
 
 /-- What `#hole_statements` reports of a declaration. -/
