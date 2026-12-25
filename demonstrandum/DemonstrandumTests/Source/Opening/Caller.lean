@@ -67,9 +67,9 @@ theorem idealBlocks (Digest : Type) (claim : Value) :
 /-- The caller's hearing at names draws only types that one slot supports, at most two in a block
 and two in all. -/
 theorem slots (claim : Value) :
-    (stage.hearing claim).permitsWithin (fun t => slotSupports 1 t = true) 2 2 :=
-  names_tells (coinTally_tells reader (coinReduces 1) 2) callerExport checked [] claim 0 1
-    (by kernel_rfl) trivial (fun _ => trivial)
+    (stage.hearing claim).permitsWithin (fun t => slotSupports model 1 t = true) 2 2 :=
+  names_tells (coinTally_tells reader (coinReduces model.ranks.sizes 1) 2) callerExport checked []
+    claim 0 1 (by kernel_rfl) trivial (fun _ => trivial)
 
 /-- At every claim and value of the layer, a path of the caller's ideal hearing ends at a packet
 that is accepted at an output exactly where the value is zero and the output is the empty tuple. -/
@@ -129,9 +129,9 @@ types that one slot supports, at most two in a block and two in all. -/
 theorem resources (claim : Value) :
     let h := ((provider Digest).compile format stage).hearing claim
     h.heardAtMost 2 ∧ h.blocksAtMost 1 ∧
-      h.permitsWithin (fun type => slotSupports 1 type = true) 2 2 :=
+      h.permitsWithin (fun type => slotSupports model 1 type = true) 2 2 :=
   (provider Digest).resources format stage 1 1 2 1 1 tariff
-    (fun type => slotSupports 1 type = true) claim (heard claim)
+    (fun type => slotSupports model 1 type = true) claim (heard claim)
     (rawBlocks claim) (slots claim) (callBounded reader)
 
 section Realization
