@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.HashTree.Datum
+public import QuodLibrary.HashTree.Spec
 public import QuodLibrary.Commitment.Law
 public import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Function
@@ -31,40 +31,11 @@ SKELETON: real.
 
 @[expose] public section
 
-/-! ## The digest, the climb and the steps of the check, at the key of the use -/
+/-! ## The climb and the steps of the check, at the key of the use -/
 
 namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
-
-/-- A digest: a natural below 256 at each byte. -/
-abbrev Digest (width : Nat) : Type := Fin width → Fin 256
-
-/-- A literal size evaluates to its value at any naturals and indices. -/
-private theorem literal_eval (value : Nat) (naturals indices : List Nat) :
-    (Size.literal value).eval naturals indices = value := by
-  rcases value with _ | value <;>
-    simp [Size.literal, Term.insert, Term.coefficient, Size.eval, Term.evalAll, Term.eval,
-      Atom.evalAll, Size.zero]
-
-/-- Functions on the positions below one length, at items all of one type, are the functions on the
-positions below an equal length to that type. -/
-private theorem fin_pi {length other : Nat} {item : Fin length → Type} {same : Type}
-    (equal : length = other) (each : ∀ position, item position = same) :
-    ((position : Fin length) → item position) = (Fin other → same) := by
-  subst equal
-  exact congrArg (fun item : Fin length → Type => (position : Fin length) → item position)
-    (funext each)
-
-/-- The values of the type of a digest, at any static values, are digests. -/
-theorem digest_values (carrier : Carriers) (width : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) :
-    Digest width = El carrier ((digest width).eval naturals families []) :=
-  (fin_pi (literal_eval width naturals []) fun _ =>
-    congrArg Fin (literal_eval 256 naturals _)).symm
-
-/-- The ground type of a digest. -/
-abbrev digestType (width : Nat) : GroundTy := (digest width).eval [] [] []
 
 /-! ## The theory's path as a climb from the leaf -/
 
