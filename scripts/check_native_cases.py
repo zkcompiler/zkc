@@ -46,8 +46,8 @@ ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
 UNITS = (
     "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
     "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Spec",
-    "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
-    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
+    "QuodLibrary.Transport.Unit", "QuodSchemesTests.OpenedEntry.Catalogue",
+    "DemonstrandumTests.Support.Kinds")
 # The programs that the cases take from other tests, and the words of a tree, alone.
 PROGRAMS = ("QuodTests.Codec.Forms", "QuodTests.Codec.Words", "QuodTests.Datum.Check.Holding")
 # The command that writes the files, with what it imports of its own folder.
