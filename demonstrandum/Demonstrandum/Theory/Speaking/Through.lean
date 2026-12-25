@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Theory.Interaction.Paths
 public import Demonstrandum.Theory.Speaking
 
 /-!
@@ -15,6 +16,9 @@ What a speaker carried to another wire and other own operations says (`Speaking.
 what the speaker says, with each value heard along its path through the map (`Path.mapHeard`),
 its own operations answered as the computations are, and its coins drawn at the path through
 the map (`Speaking.said_through`). No hypothesis: the law is an induction on the program.
+A coin of a path through a map is a coin of the path at the place that maps to its place
+(`Path.mapHeard_split`), and the map keeps the coins since the last value heard
+(`Path.coinsSince_mapHeard`).
 
 A computation under a function that answers every own operation (`answering`) is the
 computation answered by the function (`simulateQ_answering`): the form in which a prover that
@@ -47,6 +51,36 @@ theorem Path.mapHeard_id (path : Path Message CoinType Coin) :
     cases step <;> exact congrArg (List.cons _) same
 
 variable {ι κ : Type} {own : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ} {α β : Type}
+
+/-- A coin of a mapped path is a coin of the path, at the place that maps to its place. -/
+theorem Path.mapHeard_split (change : Message → Other) (path : Path Message CoinType Coin)
+    (more : Path Other CoinType Coin) (type : CoinType) (value : Coin type)
+    (rest : Path Other CoinType Coin)
+    (split : Path.mapHeard change path = more ++ .coin type value :: rest) :
+    ∃ before after, path = before ++ .coin type value :: after ∧
+      Path.mapHeard change before = more ∧ Path.mapHeard change after = rest := by
+  obtain ⟨before, tail, whole, first, second⟩ := List.map_eq_append_iff.mp split
+  obtain ⟨step, after, tailed, stepped, last⟩ := List.map_eq_cons_iff.mp second
+  subst whole tailed
+  cases step with
+  | heard message => cases stepped
+  | coin kind drawn =>
+    cases stepped
+    exact ⟨before, after, rfl, first, last⟩
+
+/-- The coins since the last value heard are those of the mapped path. -/
+theorem Path.coinsSince_mapHeard (change : Message → Other) (path : Path Message CoinType Coin) :
+    Path.coinsSince (Path.mapHeard change path) = Path.coinsSince path := by
+  induction path using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton path step same =>
+    rw [Path.mapHeard_append]
+    cases step with
+    | heard message =>
+      exact (Path.coinsSince_heard _ (change message)).trans (Path.coinsSince_heard _ _).symm
+    | coin type value =>
+      exact (Path.coinsSince_coin _ type value).trans
+        ((congrArg (· + 1) same).trans (Path.coinsSince_coin _ _ _).symm)
 
 /-! ## One function that answers -/
 
