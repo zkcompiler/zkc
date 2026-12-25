@@ -4,7 +4,7 @@ public meta import QuodLibraryTests.Support.Primes
 public meta import QuodSchemesTests.EqualRatioLine.Runs
 public meta import QuodSchemesTests.Support.RunFunctions
 public meta import QuodSchemesTests.Support.RunSchemes
-import Mathlib.Tactic.Primality
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Programs over a field as cases of the native interpreter
@@ -15,8 +15,7 @@ the line, at the two widths of a slot that the scheme is run at in Lean.
 
 The primes are the two of the tests, of 31 bits and of 255, and three small ones: two, whose coin
 is from one byte; and three and 257 in more bytes than their elements need, so that a padded format
-is read and written. That the modulus of 255 bits is a prime is proved here (`large_prime`), since
-a run needs a field to run over.
+is read and written.
 -/
 
 namespace QuodSchemesTests.Support.RunFields
@@ -29,25 +28,6 @@ open QuodLibrary.Arithmetic (Presented carrier residuesIn field)
 open QuodLibraryTests.Primes (large largeField small smallField)
 open QuodSchemes.EqualRatioLine (interpretation vocabulary proverCode verifierCode Decided)
 open QuodSchemesTests.EqualRatioLine (narrow wide)
-
-/-- The modulus of 255 bits is a prime, by a certificate of Lucas. -/
-theorem large_prime : Nat.Prime large := by
-  rw [large]
-  primality (cert := .witnesses [
-    .lucas ⟨2, [2, 3, 65147,
-      74058212732561358302231226437062788676166966415465897661863160754340907]⟩,
-    .lucas ⟨2, [2, 3, 353, 57467, 132049, 1923133, 31757755568855353,
-      75445702479781427272750846543864801]⟩,
-    .lucas ⟨7, [2, 3, 5, 75707, 72106336199, 1919519569386763]⟩,
-    .lucas ⟨10, [2, 3, 31, 107, 223, 4153, 430751]⟩,
-    .lucas ⟨2, [2, 3, 7, 19, 47, 127, 8574133]⟩,
-    .lucas ⟨7, [2, 13, 2773320623]⟩, .lucas ⟨5, [2, 2437, 569003]⟩,
-    .lucas ⟨2, [2, 3, 7, 103, 991]⟩, .lucas ⟨2, [2, 3, 43, 3727]⟩,
-    .lucas ⟨2, [2, 7, 97, 419]⟩, .lucas ⟨17, [2, 5, 1723]⟩, .lucas ⟨26, [2, 3, 7, 131]⟩,
-    .lucas ⟨2, [2, 37853]⟩, .lucas ⟨2, [2, 32573]⟩, .lucas ⟨2, [2, 59, 487]⟩,
-    .lucas ⟨2, [2, 9463]⟩, .lucas ⟨2, [2, 17, 479]⟩, .lucas ⟨3, [2, 3, 19, 83]⟩,
-    .lucas ⟨5, [2, 3, 173]⟩, .lucas ⟨3, [2, 3, 23]⟩, .lucas ⟨2, [2, 3, 7, 29]⟩,
-    .lucas ⟨3, [2, 3, 7, 41]⟩])
 
 public meta section
 
@@ -194,7 +174,6 @@ end Scheme
 /-! ## The cases -/
 
 instance : Fact (Nat.Prime 257) := ⟨by norm_num⟩
-instance : Fact (Nat.Prime large) := ⟨large_prime⟩
 
 /-- The lines of the file. -/
 def lines : Except String (List String) := do

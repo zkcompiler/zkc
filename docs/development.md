@@ -163,7 +163,8 @@ supply one type do not stand together, and the deployment then has no meaning. T
 field takes the modulus and the bytes of an element from its use, and asks only that there is a
 residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
 which the deployment names, so a published statement over a field proves it of that number, or takes
-it as a premise.
+it as a premise. The primes that schemes are deployed at are proved to be ones in
+`QuodLibrary.Arithmetic.Primes`.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -249,10 +250,12 @@ of completeness: the line's theorem reads the prover's program with its nonce ta
 and at every tape the response passes both checks. `Soundness` proves the goal of soundness: the
 verifier's two programs, read at the wire, are round by round sound, since at a claim with no
 witness and a commitment at most one coin has a response that is accepted.
-`Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot,
-modulus and number of bytes of an element that the unit takes, and shows that the model of the
-deployment is the scheme's over the integers modulo a prime. `Published` states the soundness and
-the completeness of the instance there, each from the goal.
+`Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot of
+some bytes, and at every modulus and number of bytes of an element that the unit takes, and shows
+that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
+states the soundness and the completeness of the instance there, each from the goal, and both at the
+digest of the instance over the integers modulo `2 ^ 255 - 19` at a slot of 64 bytes, with no
+premise (`sound_curve`, `complete_curve`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published

@@ -100,12 +100,29 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
-/-! Nor does what is published of equal ratio over the line, at every prime modulus, or its two
-statements modulo `2 ^ 31 - 1`, which rest on the three axioms too. -/
+/-! Nor does what is published of equal ratio over the line, at every prime modulus and at
+`2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. The four statements at a
+digest rest on the three axioms too. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.sound_curve' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.sound_curve
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.complete_curve' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.complete_curve
 
 /--
 info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,

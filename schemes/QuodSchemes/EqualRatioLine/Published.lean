@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Arithmetic.Primes
 public import QuodSchemes.EqualRatioLine.Instance
 import Demonstrandum.Statement.Published.Bounds
 import QuodSchemes.EqualRatioLine.Completeness
@@ -24,12 +25,17 @@ That the modulus is a prime is a premise. The digest names the modulus, and no u
 a prime, so who publishes a statement at a modulus proves it of that number.
 
 They follow from the scheme's goals (`sound_holds`, `complete_holds`).
+
+**At the field of the integers modulo `2 ^ 255 - 19`**, each in 32 bytes, and a slot of 64 bytes,
+the least that reduces to it, both are here as a user of the verifier reads them (`sound_curve`,
+`complete_curve`). Each names the instance by its digest and has no premise, since the number is
+proved a prime (`QuodLibrary.Arithmetic.Primes.curve_prime`).
 -/
 
 namespace QuodSchemes.EqualRatioLine.Published
 
 open Demonstrandum Quod.Datum
-open QuodLibrary.Arithmetic (Takes carrier)
+open QuodLibrary.Arithmetic (Primes.curve Takes carrier)
 
 public section
 
@@ -120,6 +126,50 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
         (prover_generated modulus (read decided (ZMod modulus) _)) rfl nofun
         (proverInputs modulus (read decided (ZMod modulus) _)))
       (errorAt_complete budget) player within
+
+/-! ## At the integers modulo `2 ^ 255 - 19` -/
+
+/-- What is decided at a slot of 64 bytes. -/
+theorem decided_curve : Decided 64 :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- The arithmetic unit takes the prime of 255 bits in 32 bytes. -/
+theorem takes_curve : Takes Primes.curve 32 := by decide +kernel
+
+/-- The digest of the generated verifier at a slot of 64 bytes. -/
+theorem verifier_number : (verifierCode 64).number =
+    ⟨0x4577df9c36a275ba973685a2fdf2497ce7a48dcd3e2cf4005c3a042c3c0a4829, by decide⟩ :=
+  Fin.ext (by decide +kernel)
+
+/-- The digest of the generated prover at a slot of 64 bytes. -/
+theorem prover_number : (proverCode 64).number =
+    ⟨0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a, by decide⟩ :=
+  Fin.ext (by decide +kernel)
+
+/-- The digest of the instance. -/
+theorem digest_curve : (deployed 64 Primes.curve 32).digest =
+    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3 := by
+  rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
+  decide +kernel
+
+/-- **Soundness of equal ratio over the line, as it is published**, over the integers modulo
+`2 ^ 255 - 19`: a player that hashes `q` lines makes the verifier accept a claim with no witness
+with a chance of at most `(q + 1) * (1 + 1 / 16 ^ 64) / (2 ^ 255 - 19)`. -/
+theorem sound_curve : Sound QuodLibrary.catalogue
+    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3
+    (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
+  ⟨deployed 64 Primes.curve 32, digest_curve, sound decided_curve takes_curve (by decide +kernel)⟩
+
+/-- **Completeness of equal ratio over the line, as it is published**, over the integers modulo
+`2 ^ 255 - 19`: the verifier always accepts what the prover gives of a claim and its witness. -/
+theorem complete_curve : Complete QuodLibrary.catalogue
+    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3
+    0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
+    (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
+  ⟨deployed 64 Primes.curve 32, proverCode 64, digest_curve, prover_number,
+    complete decided_curve takes_curve (by decide +kernel)⟩
 
 end
 

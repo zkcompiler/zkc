@@ -263,7 +263,8 @@ at a claim with no witness and a commitment, at most one field element is a coin
 response. Neither goal is selected. Both are
 [published](../schemes/QuodSchemes/EqualRatioLine/Published.lean) of the instance over the integers
 modulo a prime (`sound`, `complete`), at every slot that reduces to the prime and every number of
-bytes that holds its residues, and the tests name the instance modulo `2 ^ 31 - 1` by its digest.
+bytes that holds its residues, and as theorems that name the instance by its digest at the integers
+modulo `2 ^ 255 - 19` (`sound_curve`, `complete_curve`).
 
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
 the line, each at a challenge below a size, is not selected: its [statement at the scheme's

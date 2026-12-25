@@ -74,8 +74,9 @@ digest. The deployment names each unit that it uses with a pin: the digest of wh
 declares, and the digest of its meaning.
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
-has the same two statements over every field of prime order that a slot reduces to: the deployment
-gives the modulus, and the statement says that the primitive type is the integers modulo it.
+has the same two statements over every field of prime order that a slot reduces to, and at one digest
+over the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says
+that the primitive type is the integers modulo it.
 
 ## The components of a scheme
 

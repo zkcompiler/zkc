@@ -9,7 +9,7 @@ import Demonstrandum.Statement.Published.Laws
 
 The two statements over the integers modulo `2 ^ 31 - 1`, each in four bytes, at a slot of 8 bytes.
 Each names the instance by its digest. That the number is a prime is a theorem here
-(`QuodLibraryTests.Primes.small_prime`), so the statements have no premise.
+(`QuodLibrary.Arithmetic.Primes.mersenne_prime`), so the statements have no premise.
 
 **The statement tells the field that the digest names.** The instance is sound and complete over no
 other: not where the primitive type is said to be the integers modulo another number, whatever the
