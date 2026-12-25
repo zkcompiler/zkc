@@ -8,16 +8,15 @@ public import Demonstrandum.Theory.Oracle.Salt
 # An entry opened: knowledge at the ideal game of the commitment
 
 The relation has a witness that matters: a true claim is in it with a vector exactly where every
-entry of the vector is zero (`QuodSchemes.OpenedEntry.Relation.relates_iff`). The
-statement of straight-line knowledge here is at the ideal game of the scheme's commitment. The player
-of that game says each payload beside its commitment, and no hash is asked, so the bound does not
-depend on what a commitment is. That the payload behind a root is what the rules of the tree
-extract from the queries of its hash (`QuodSchemes.OpenedEntry.Tree.extract`) is said by the
-transfer of soundness and not by this statement. The extractor reads the vector that the payload
-holds, its answer at each position (`vectorOf`), from the commitment heard first on the path
-(`reading`), and the game is the state-restoration game of the interaction at that extractor
-(`knowledgeGame`), won where the decision accepts and the vector read is not in the relation with
-the claim.
+entry of the vector is zero (`QuodSchemes.OpenedEntry.Relation.relates_iff`). The statement of
+straight-line knowledge here is at the ideal game of the scheme's commitment. The player of that
+game says each payload beside its commitment, and no hash is asked, so the bound does not depend on
+what a commitment is. That the payload behind a root is what the rules of the tree extract from the
+queries of its hash (`QuodSchemes.OpenedEntry.Tree.extract`) is said by the transfer of soundness
+and not by this statement. The extractor reads the vector that the payload holds, its answer at
+each position (`vectorOf`), from the commitment heard first on the path (`reading`), and the game
+is the state-restoration game of the interaction at that extractor (`knowledgeGame`), won where the
+decision accepts and the vector read is not in the relation with the claim.
 
 The check reads one entry, so a vector that is zero at all positions but one is accepted with a
 true claim wherever the sum of the two positions is a zero, and elsewhere where the natural drawn
