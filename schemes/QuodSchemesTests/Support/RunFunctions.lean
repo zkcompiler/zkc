@@ -24,9 +24,8 @@ public meta section
 abbrev Value := Val counting.carrier
 
 /-- The unit whose functions and kinds the tests' interpretation has, with no hash. -/
-def deployment : List UnitUse :=
-  let vocabulary := QuodTests.Datum.Check.Provider.vocabulary
-  [⟨key% "tests", ⟨⟨key% "tests", 1⟩, vocabulary, vocabulary⟩, [], none⟩]
+def deployment : Deployed :=
+  ⟨0, [(⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩, QuodTests.Datum.Check.Provider.vocabulary)]⟩
 
 /-! ## Pieces -/
 

@@ -2,17 +2,15 @@
 
 use crate::hash::Hash;
 use crate::rule;
-use erat_code::{Key, OperationKey, Resolved};
+use erat_code::{OperationKey, Resolved};
 use erat_run::{Operation, Program, Refused, Run, Units, Value};
 
-/// A unit in a deployment.
+/// A use of a unit in a deployment, with what computes the operations of the unit.
 #[derive(Debug, Clone)]
 pub struct Use {
-    /// The name of the use, which the inputs of its hash hold.
-    pub key: Key,
-    /// The unit at its arguments.
+    /// The use.
     pub unit: erat_run::Use,
-    /// The hash function that computes the operations of the unit, if one does.
+    /// The hash function that computes the operations, if one does.
     pub hash: Option<&'static Hash>,
 }
 

@@ -251,9 +251,8 @@ fn a_declaration_that_no_unit_has_is_refused() {
         .expect("the program of the frames");
     let mut code: Resolved = decode(&framed.bytes).expect("a program of the cases");
     let line = |width: u8, capacity: u8| {
-        let arguments = [width.into(), capacity.into()];
-        let line = TRANSPORT.at(&arguments).expect("the line's unit");
-        Units::new(vec![line]).expect("one unit")
+        let line = TRANSPORT.used(key("line"), vec![width.into()], &capacity.into());
+        Units::new(vec![line.expect("a use of the line's unit")]).expect("one unit")
     };
     assert!(Program::new(&code, &line(2, 3)).is_ok());
     let refused = |code: &Resolved, units: Units, name| {

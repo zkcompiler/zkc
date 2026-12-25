@@ -7,7 +7,7 @@ use erat_code::{
     OperationKey, OperationStatics, Resolved, Signature, Size, Statement, StaticArgs, Ty,
     TypeClass, Vocabulary,
 };
-use erat_run::{End, LIBRARY, Refused, TRANSPORT, TREE, byte_string, unit_named};
+use erat_run::{End, LIBRARY, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named};
 use num_bigint::BigUint;
 
 fn literal(value: u32) -> Size {
@@ -21,14 +21,18 @@ fn literal(value: u32) -> Size {
 }
 
 fn sha256() -> Option<&'static Hash> {
-    Some(hash_named("sha2-256.mgf1").expect("a known hash"))
+    Some(hash_named(&key("sha2-256.mgf1")).expect("a known hash"))
 }
 
-fn library(name: &str, unit: &'static erat_run::Unit, arguments: &[u8]) -> Use {
-    let arguments: Vec<BigUint> = arguments.iter().map(|value| (*value).into()).collect();
+/// A use of a unit of the library with arguments that are each one.
+fn used(name: &str, unit: &'static Unit, arguments: usize) -> Result<erat_run::Use, Refused> {
+    let one = BigUint::from(1_u8);
+    unit.used(key(name), vec![one.clone(); arguments], &one)
+}
+
+fn library(name: &str, unit: &'static Unit, arguments: usize) -> Use {
     Use {
-        key: key(name),
-        unit: unit.at(&arguments).expect("a unit at its arguments"),
+        unit: used(name, unit, arguments).expect("a use that the unit takes"),
         hash: sha256(),
     }
 }
@@ -50,8 +54,8 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
         kinds: vec![],
     };
     Use {
-        key: key("notes"),
         unit: erat_run::Use {
+            key: key("notes"),
             unit: &HASHES,
             arguments: vec![],
             declared,
@@ -87,8 +91,9 @@ fn the_hash_is_mgf1_with_sha256() {
 
 #[test]
 fn names_that_are_not_known_are_refused() {
-    let unknown = hash_named("sha2-256.other").expect_err("no such hash");
-    assert_eq!(unknown, Refused::Hash("sha2-256.other".into()));
+    let other = key("sha2-256.other");
+    let unknown = hash_named(&other).expect_err("no such hash");
+    assert_eq!(unknown, Refused::Hash(other));
     for (name, version) in [
         ("transport", 2_u8),
         ("transport", 0),
@@ -100,23 +105,18 @@ fn names_that_are_not_known_are_refused() {
         assert_eq!(refused, Refused::Unit { name, version });
     }
     // A unit takes a number of arguments.
-    for (unit, arguments) in [
-        (&TRANSPORT, 1_usize),
-        (&TRANSPORT, 3),
-        (&TREE, 0),
-        (&TREE, 2),
-    ] {
-        let arguments = vec![BigUint::from(1_u8); arguments];
-        assert!(matches!(unit.at(&arguments), Err(Refused::Unit { .. })));
+    for (unit, arguments) in [(&TRANSPORT, 0), (&TRANSPORT, 2), (&TREE, 3), (&TREE, 5)] {
+        let refused = used("use", unit, arguments).expect_err("another number of arguments");
+        assert!(matches!(refused, Refused::Unit { .. }));
     }
 }
 
 #[test]
 fn two_uses_of_one_declaration_are_refused() {
-    let line = |name| library(name, &TRANSPORT, &[1, 1]);
+    let line = |name| library(name, &TRANSPORT, 1);
     let refused = Deployment::new(vec![line("first"), line("second")]).expect_err("two lines");
     assert_eq!(refused, Refused::Twice(key("seed.slot")));
-    let both = vec![line("line"), library("tree", &TREE, &[1])];
+    let both = vec![line("line"), library("tree", &TREE, 4)];
     assert!(Deployment::new(both).is_ok());
 }
 
@@ -271,7 +271,7 @@ fn an_operation_that_is_no_hash_is_refused() {
     let coin = OperationKey::Declared {
         key: Key(Bytes(b"coin".to_vec())),
     };
-    let deployment = Deployment::new(vec![library("line", &TRANSPORT, &[1, 1])]).expect("a line");
+    let deployment = Deployment::new(vec![library("line", &TRANSPORT, 1)]).expect("a line");
     for (operation, reply, vocabulary) in [(coin, Ty::Bool, empty()), (received, handle(), flag)] {
         let code = performing(operation.clone(), reply, vocabulary);
         let program = deployment.program(&code).expect("a program of known units");

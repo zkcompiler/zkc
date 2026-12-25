@@ -348,13 +348,14 @@ that the check refuses may end otherwise than its meaning, and may exhaust the s
 answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
 of the operation; the number of bytes of its reply; and the frame of the format of each argument,
 where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
-the name of the unit and its version, the arguments of the unit, and the key of the operation.
-Each part ends where its own bytes say, so two operations that differ in one of these are asked
-at two inputs. An operation that takes a value that may hold a handle, or whose reply is not
-bytes, has no input and is refused. One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the
-input and a counter of four bytes, for each 32 bytes of the reply. In Lean the rule stands with
-the cases (`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and
-that a hash at these inputs is as good as one is assumed and not proved.
+the name of the unit and its version, the arguments of the use, and the key of the operation, as
+the data of the deployment has them (`Quod.Datum.UnitUse`). Each part ends where its own bytes
+say, so two operations that differ in one of these are asked at two inputs. An operation that
+takes a value that may hold a handle, or whose reply is not bytes, has no input and is refused.
+One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the input and a counter of four bytes,
+for each 32 bytes of the reply. In Lean the rule stands with the cases
+(`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and that a hash
+at these inputs is as good as one is assumed and not proved.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again

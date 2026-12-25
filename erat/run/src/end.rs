@@ -1,6 +1,5 @@
 //! How a run ends without a result.
 
-use alloc::string::String;
 use core::fmt;
 use erat_code::{Key, OperationKey};
 use num_bigint::BigUint;
@@ -43,7 +42,7 @@ pub enum Refused {
     /// A hash that takes what has no bytes, or whose reply is not bytes.
     NotBytes(OperationKey),
     /// A hash function that is not known.
-    Hash(String),
+    Hash(Key),
     /// Another number of naturals than the code takes.
     Naturals,
     /// Another number of arguments than the code takes.
@@ -106,7 +105,7 @@ impl fmt::Display for Refused {
                     OperationName(key)
                 )
             }
-            Self::Hash(name) => write!(f, "no hash is known by the name {name:?}"),
+            Self::Hash(name) => write!(f, "no hash is known by the name {}", Name(name)),
             Self::Naturals => f.write_str("another number of naturals than the program takes"),
             Self::Arguments => f.write_str("another number of arguments than the program takes"),
             Self::Argument(position) => {

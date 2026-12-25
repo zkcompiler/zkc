@@ -1,5 +1,6 @@
 //! The hash functions that a deployment can name.
 
+use erat_code::Key;
 use erat_run::Refused;
 use sha2::{Digest, Sha256};
 
@@ -19,11 +20,11 @@ pub static HASHES: [Hash; 1] = [Hash {
 }];
 
 /// The hash function of a name.
-pub fn hash_named(name: &str) -> Result<&'static Hash, Refused> {
+pub fn hash_named(name: &Key) -> Result<&'static Hash, Refused> {
     let mut known = HASHES.iter();
     known
-        .find(|hash| hash.name == name)
-        .ok_or_else(|| Refused::Hash(name.into()))
+        .find(|hash| hash.name.as_bytes() == name.0.0)
+        .ok_or_else(|| Refused::Hash(name.clone()))
 }
 
 /// MGF1 of RFC 8017 with SHA-256: the hashes of the input and a counter of four bytes, the high

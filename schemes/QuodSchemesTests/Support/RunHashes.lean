@@ -1,6 +1,6 @@
 module
 
-public meta import QuodLibrary.Transport.Spec
+public meta import QuodLibrary.Transport.Unit
 public meta import QuodSchemesTests.Support.RunForms
 
 /-!
@@ -47,8 +47,8 @@ def hashes : Interpretation words where
   equal := fun _ => (inferInstance : DecidableEq Unit)
   functions := ()
 
-def hashesUse : List UnitUse :=
-  [⟨key% "tests", ⟨⟨key% "hashes", 3⟩, words, words⟩, [7, 300], some hashName⟩]
+def hashesUse : Deployed :=
+  ⟨5, [(⟨key% "tests", ⟨key% "hashes", 3⟩, [7, 300], [sha]⟩, words)]⟩
 
 /-- One operation with the parameters of the program as its arguments. -/
 def asking (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
@@ -119,8 +119,8 @@ def line (width capacity : Nat) : Except String (List String) :=
   if checked : (QuodLibrary.Transport.vocabulary width capacity).check = .ok () then do
     let I := lineAt width capacity checked
     let name := s!"line-{width}-{capacity}"
-    let deployment : List UnitUse := [⟨key% "line",
-      QuodLibrary.Transport.declarations width capacity, [width, capacity], some hashName⟩]
+    let record := QuodLibrary.Transport.record
+    let deployment ← deployed [record] capacity [⟨key% "line", record.name, [width], [sha]⟩]
     let nat := fun value : Nat => (.nat value : Val I.carrier)
     let slot := fun place => ((List.range width).map fun byte => nat ((10 * place + byte) % 256))
     let seed : Val I.carrier :=

@@ -38,20 +38,23 @@ pub struct Unit {
     pub name: &'static str,
     /// Its version.
     pub version: u32,
-    /// What it declares at its arguments; nothing where it takes no such arguments.
-    pub declarations: fn(&[BigUint]) -> Option<Vocabulary>,
+    /// What it declares at the key of a use, its arguments and the capacity of a block of coins;
+    /// nothing where it does not take them.
+    pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Vocabulary>,
     /// Its functions by name: one for each that it declares.
     pub function: fn(&[u8]) -> Option<Function>,
 }
 
-/// A unit at its arguments.
+/// A use of a unit in a deployment.
 #[derive(Debug, Clone)]
 pub struct Use {
+    /// The key of the use.
+    pub key: Key,
     /// The unit.
     pub unit: &'static Unit,
     /// The arguments.
     pub arguments: Vec<BigUint>,
-    /// What it declares at the arguments.
+    /// What the unit declares there.
     pub declared: Vocabulary,
 }
 
@@ -120,17 +123,26 @@ impl Units {
 }
 
 impl Unit {
-    /// The unit at arguments, or why it has none there.
-    pub fn at(&'static self, arguments: &[BigUint]) -> Result<Use, Refused> {
-        let declared = (self.declarations)(arguments).ok_or_else(|| Refused::Unit {
-            name: key(self.name),
-            version: self.version.into(),
-        })?;
-        Ok(Use {
-            unit: self,
-            arguments: arguments.to_vec(),
-            declared,
-        })
+    /// A use of the unit at a key and arguments, in a deployment of a capacity. It is refused where
+    /// the unit does not take them.
+    pub fn used(
+        &'static self,
+        key: Key,
+        arguments: Vec<BigUint>,
+        capacity: &BigUint,
+    ) -> Result<Use, Refused> {
+        match (self.declares)(&key, &arguments, capacity) {
+            Some(declared) => Ok(Use {
+                key,
+                unit: self,
+                arguments,
+                declared,
+            }),
+            None => Err(Refused::Unit {
+                name: named(self.name),
+                version: self.version.into(),
+            }),
+        }
     }
 }
 
@@ -153,7 +165,7 @@ pub fn unit_named(
         })
 }
 
-fn key(name: &str) -> Key {
+fn named(name: &str) -> Key {
     Key(Bytes(name.as_bytes().to_vec()))
 }
 
@@ -192,7 +204,7 @@ pub fn byte_string(length: Size) -> Ty {
 
 fn function(name: &str, naturals: u8, parameters: Vec<Ty>, result: Ty) -> FunctionDecl {
     FunctionDecl {
-        key: key(name),
+        key: named(name),
         statics: StaticSignature {
             naturals: naturals.into(),
             families: vec![],
@@ -207,7 +219,7 @@ fn function(name: &str, naturals: u8, parameters: Vec<Ty>, result: Ty) -> Functi
 /// An operation with no static parameter.
 fn operation(name: &str, parameters: Vec<Ty>, reply: Ty) -> OperationDecl {
     OperationDecl {
-        key: OperationKey::Declared { key: key(name) },
+        key: OperationKey::Declared { key: named(name) },
         statics: OperationStatics {
             naturals: 0_u8.into(),
             types: vec![],
@@ -226,11 +238,12 @@ fn seed(width: Size, capacity: Size) -> Ty {
     }
 }
 
-/// The unit of the line, at the width and the number of the slots of a seed.
+/// The unit of the line. Its argument is the width of a slot of a seed, which has as many slots as
+/// a block may have coins.
 pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
-    declarations: transport_declarations,
+    declares: transport,
     function: |name| {
         let found: Function = match name {
             b"seed.slot" => seed_slot,
@@ -241,8 +254,8 @@ pub static TRANSPORT: Unit = Unit {
     },
 };
 
-fn transport_declarations(arguments: &[BigUint]) -> Option<Vocabulary> {
-    let [width, capacity] = arguments else {
+fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Vocabulary> {
+    let [width] = arguments else {
         return None;
     };
     let empty = Ty::Tuple { items: vec![] };
@@ -311,16 +324,18 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
     bytes.ok_or(End::Fault("a byte that is none"))
 }
 
-/// The unit of the hash tree, at the width of a digest.
+/// The unit of the hash tree. Its arguments are the width of a digest, and then the width of a slot
+/// of the line and the numbers of handles and of openings, which its reader takes and which say
+/// nothing of what it declares.
 pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
-    declarations: tree_declarations,
+    declares: tree,
     function: |_| None,
 };
 
-fn tree_declarations(arguments: &[BigUint]) -> Option<Vocabulary> {
-    let [width] = arguments else {
+fn tree(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Vocabulary> {
+    let [width, _, _, _] = arguments else {
         return None;
     };
     let digest = || byte_string(literal(width));

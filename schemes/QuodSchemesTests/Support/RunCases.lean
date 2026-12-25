@@ -3,6 +3,7 @@ module
 public meta import Demonstrandum.Semantics.Function
 public meta import Demonstrandum.Statement.Registry
 public meta import Quod.Bytes.Digest
+public meta import Quod.Codec.Deployment
 public meta import Quod.Codec.Resolved
 public meta import Quod.Datum.Check.Total
 
@@ -13,11 +14,11 @@ A run of code in hand, written as lines of text from which the tests in `erat/` 
 again. A case holds what the run is given and what it is answered, so the native interpreter needs
 nothing else; and it holds what the run asked and how it ended, which the tests compare.
 
-A **deployment** says which units a program takes its functions and its hashes from: each use has
-a name, a unit at a version, the arguments of the unit, and the name of the hash that computes its
-operations. An operation of a unit that has a hash is answered by that hash at the input that the
-rule below makes. Every other operation is answered by a value that is chosen by a number, which
-the case holds.
+A **deployment** says which units a program takes its functions and its hashes from. It is uses of
+units (`Quod.Datum.UnitUse`), each with a key, a unit at a version, arguments and what answers what
+the unit leaves open, here the name of a hash. An operation of a unit whose use names the hash is
+answered by it at the input that the rule below makes. Every other operation is answered by a value
+that is chosen by a number, which the case holds.
 
 **The rule** (`input`) makes the bytes that a hash is asked at from an operation: the frame of a
 tag that says whose operation it is, the static naturals and types, the length of the reply, and
@@ -48,22 +49,30 @@ def operationName : OperationKey → String
   | .ofKind kind action => keyName kind ++ "." ++ match action with
     | .send => "send" | .receive => "receive" | .query => "query"
 
-/-- Naturals with a comma between two. -/
-def commas (numbers : List Nat) : String :=
-  if numbers.isEmpty then "-" else String.intercalate "," (numbers.map toString)
+/-- Words with a comma between two. -/
+def commas (words : List String) : String :=
+  if words.isEmpty then "-" else String.intercalate "," words
 
 /-! ## A deployment -/
 
-/-- A use of a unit: its name in the deployment, the unit with its declarations at the arguments,
-and the name of the hash that computes its operations, if it has one. -/
-structure UnitUse where
-  key : Key
-  unit : UnitData
-  arguments : List Nat
-  hash : Option String
+/-- What a case has of a deployment: the capacity of a block of coins, and each use with what its
+unit declares there. -/
+structure Deployed where
+  capacity : Nat
+  uses : List (UnitUse × Vocabulary)
 
-/-- The name of the one hash: SHA-256 with a counter (`expand`). -/
-def hashName : String := "sha2-256.mgf1"
+/-- Uses of units at the records of the units and a capacity. An error where a unit has no record,
+or does not take its use. -/
+def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) :
+    Except String Deployed := do
+  let placed ← uses.mapM fun use =>
+    match (UnitRecord.find? records use.unit).bind (·.declares use.key use.arguments capacity) with
+    | some unit => .ok (use, unit.owned)
+    | none => .error s!"no unit takes the use {keyName use.key}"
+  return ⟨capacity, placed⟩
+
+/-- The one hash by its name: SHA-256 with a counter (`expand`). -/
+def sha : Implementation := .named key% "sha2-256.mgf1"
 
 /-- As many bytes as asked from an input: the SHA-256 of the input and a counter of four bytes,
 the high byte first, for each block of 32 bytes. -/
@@ -72,13 +81,12 @@ def expand (input : List UInt8) (count : Nat) : List UInt8 :=
     sha256 (input ++
       [24, 16, 8, 0].map fun shift => ((block >>> shift) % 256).toUInt8)).take count
 
-/-- **The tag** of an operation: the name of the use that serves it, the unit with its version,
-the arguments of the unit, and the name of the operation. None where no use has it with a hash. -/
-def tag (deployment : List UnitUse) (key : OperationKey) : Option (List UInt8) := do
-  let use ← deployment.find? fun use =>
-    use.hash.isSome && use.unit.owned.operations.any (·.key == key)
-  pure (use.key.write ++ use.unit.name.key.write ++ writeNatural use.unit.name.version ++
-    writeList writeNatural use.arguments ++ key.write)
+/-- **The tag** of an operation: the key of the use that serves it, the unit with its version, the
+arguments of the use, and the key of the operation. None where no use that names the hash has it. -/
+def tag (deployment : Deployed) (key : OperationKey) : Option (List UInt8) := do
+  let (use, _) ← deployment.uses.find? fun (use, declared) =>
+    use.implementations == [sha] && declared.operations.any (·.key == key)
+  pure (use.key.write ++ use.unit.write ++ writeList writeNatural use.arguments ++ key.write)
 
 /-! ## The rule -/
 
@@ -196,7 +204,7 @@ where
 
 /-- The answer of the world to an operation, and the line of the case that says what was asked
 and answered. None where the operation takes what is no data, or a hash has no input for it. -/
-def answer (deployment : List UnitUse) (number : Nat) (operation : Operation I) :
+def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     Option (El I.carrier operation.reply × String) := do
   if !isData.allData (parameterTypes I operation) then none
   let key := operation.declaration.key
@@ -219,7 +227,7 @@ inductive Outcome (α : Type) where
   | unanswered
 
 /-- The run of a process in the world of a deployment, with the lines of what was asked. -/
-def runIn (deployment : List UnitUse) {α : Type} (process : Process I α) :
+def runIn (deployment : Deployed) {α : Type} (process : Process I α) :
     Outcome α × List String :=
   OracleComp.construct (C := fun _ => List String → Outcome α × List String)
     (fun value asked => (.ended (.ok value), asked.reverse))
@@ -238,12 +246,12 @@ structure Program where
   name : String
   code : Resolved
 
-/-- The line of a deployment and of each use. The declarations of a unit are those that it gives
-itself, at the arguments of the use. -/
-def deploymentLines (name : String) (deployment : List UnitUse) : List String :=
-  s!"deployment {name}" :: deployment.map fun use =>
-    s!"use {keyName use.key} {keyName use.unit.name.key} {use.unit.name.version} " ++
-      s!"{commas use.arguments} {use.hash.getD "-"} {hex use.unit.owned.write}"
+/-- The line of a deployment and of each use, with what its unit declares there itself. -/
+def deploymentLines (name : String) (deployment : Deployed) : List String :=
+  s!"deployment {name} {deployment.capacity}" :: deployment.uses.map fun (use, declared) =>
+    s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
+      s!"{commas (use.arguments.map toString)} " ++
+      s!"{commas (use.implementations.map fun (.named name) => keyName name)} {hex declared.write}"
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}"]
@@ -260,7 +268,7 @@ def groundTypes (program : Program) (naturals : List Nat) : List GroundTy × Gro
 error where the program is not checked code and nothing says so, where an argument is no value of
 its type, and where the run is a fault or the world has no answer: of such a run the two sides are
 not to agree. -/
-def runLines (deployment : List UnitUse) (program : Program) (name : String) (naturals : List Nat)
+def runLines (deployment : Deployed) (program : Program) (name : String) (naturals : List Nat)
     (arguments : List (Val I.carrier)) (checked : Bool := true) :
     Except String (Option (Val I.carrier) × List String) := do
   unless program.code.checked v false == checked do
@@ -281,7 +289,8 @@ def runLines (deployment : List UnitUse) (program : Program) (name : String) (na
     | .ended (.error .stop) => .ok (none, "stopped")
     | .ended (.error .fault) => .error s!"{name}: a fault"
     | .unanswered => .error s!"{name}: an operation has no answer"
-  return (value, [s!"run {name}", s!"naturals {commas naturals}"] ++ given ++ asked ++ [last])
+  let given := s!"naturals {commas (naturals.map toString)}" :: given
+  return (value, s!"run {name}" :: given ++ asked ++ [last])
 
 /-- A program with the runs that are made of it, each the naturals and the arguments. -/
 structure Runs where
@@ -290,7 +299,7 @@ structure Runs where
   inputs : List (List Nat × List (Val I.carrier))
 
 /-- The lines of a program and of its runs, which are named by their numbers. -/
-def Runs.lines (deployment : List UnitUse) (runs : Runs I) (checked : Bool := true) :
+def Runs.lines (deployment : Deployed) (runs : Runs I) (checked : Bool := true) :
     Except String (List String) := do
   let program : Program := ⟨runs.name, runs.code⟩
   let cases ← runs.inputs.zipIdx.mapM fun ((naturals, arguments), place) => do

@@ -9,15 +9,21 @@ use erat_code::{Canonical, OperationDecl, OperationKey, Size, Ty, TypeClass};
 use erat_run::{Ground, Operation, Refused, Run, Value};
 use num_bigint::BigUint;
 
-/// The tag of an operation: the name of the use, the unit with its version, the arguments of the
-/// unit, and the name of the operation.
+/// The tag of an operation: the key of the use, the unit with its version, the arguments of the use,
+/// and the key of the operation.
 fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
+    let erat_run::Use {
+        key: name,
+        unit,
+        arguments,
+        ..
+    } = &of.unit;
     let mut out = vec![];
-    of.key.write(&mut out);
-    BigUint::from(of.unit.unit.name.len()).write(&mut out);
-    out.extend_from_slice(of.unit.unit.name.as_bytes());
-    BigUint::from(of.unit.unit.version).write(&mut out);
-    of.unit.arguments.write(&mut out);
+    name.write(&mut out);
+    BigUint::from(unit.name.len()).write(&mut out);
+    out.extend_from_slice(unit.name.as_bytes());
+    BigUint::from(unit.version).write(&mut out);
+    arguments.write(&mut out);
     key.write(&mut out);
     out
 }

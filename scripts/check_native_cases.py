@@ -9,11 +9,11 @@ each module that an answer rests on, of the version of Lean and of each file of 
 check computes them again.
 
 The modules are those that the reader of code in hand, the digest and the meaning of code reach
-through their imports; the modules that say what a unit of the cases declares and what its
-functions compute; and those of the tests that choose the programs and write the files. The
-version of Lean counts, since Lean derives the text of a tree from the definitions. A program of a
-scheme is among the cases as bytes that are read and run: what Lean says of them does not rest on
-the scheme, so no module of one is here.
+through their imports; the modules that say what a use of a unit is, what a unit of the cases
+declares there and what its functions compute; and those of the tests that choose the programs and
+write the files. The version of Lean counts, since Lean derives the text of a tree from the
+definitions. A program of a scheme is among the cases as bytes that are read and run: what Lean
+says of them does not rest on the scheme, so no module that writes a scheme's code is here.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -41,10 +41,13 @@ FILES = ("forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
 # digest, and the meaning of code.
 ANSWERS = ("Quod.Codec.Resolved", "Quod.Bytes.Digest", "Demonstrandum.Semantics.Spec.Eval")
-# What the units of the cases declare and compute, alone. The last is the tests' own unit.
+# What a use of a unit is, and what the units of the cases declare and compute, alone. The last is
+# the tests' own unit.
 UNITS = (
-    "Quod.Datum.Selection", "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum",
-    "QuodLibrary.Transport.Spec", "QuodLibrary.Tree.Datum", "DemonstrandumTests.Support.Kinds")
+    "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
+    "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Spec",
+    "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
+    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
 # The programs that the cases take from other tests, and the words of a tree, alone.
 PROGRAMS = ("QuodTests.Codec.Forms", "QuodTests.Codec.Words", "QuodTests.Datum.Check.Holding")
 # The command that writes the files, with what it imports of its own folder.

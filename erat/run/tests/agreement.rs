@@ -1,6 +1,6 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
-use erat_cases::runs::{Answer, Compared, FILES, LIMIT, deployments};
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, UseLine, deployments};
 use erat_code::{Canonical, Resolved, decode};
 use erat_run::{Operation, Program, Run, Units, Value, World, read_value};
 use num_bigint::BigUint;
@@ -31,7 +31,8 @@ impl World for Told<'_> {
 /// Run each program of a file of cases on each of its runs.
 fn agrees(file: &str) {
     for deployment in deployments(file) {
-        let uses = deployment.uses.iter().map(|one| one.supplied()).collect();
+        let used = |one: &UseLine| one.supplied(&deployment.capacity);
+        let uses = deployment.uses.iter().map(used).collect();
         let units =
             Units::new(uses).unwrap_or_else(|why| panic!("{}: refused: {why}", deployment.name));
         for program in &deployment.programs {
@@ -62,14 +63,14 @@ fn the_programs_of_schemes_run_as_in_lean() {
     agrees("schemes.txt");
 }
 
-/// A unit of the library declares at its arguments what Lean's record of the unit does.
+/// A unit of the library declares at a use what Lean's record of the unit does.
 #[test]
 fn the_units_declare_what_they_do_in_lean() {
     let mut compared = vec![];
     for deployment in FILES.into_iter().flat_map(deployments) {
         for one in &deployment.uses {
             if !["tests", "hashes"].contains(&one.unit.as_str()) {
-                let ours = one.supplied();
+                let ours = one.supplied(&deployment.capacity);
                 assert_eq!(ours.declared, one.declared, "{}", one.unit);
                 for function in &ours.declared.functions {
                     let found = (ours.unit.function)(&function.key.0.0);

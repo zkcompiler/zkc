@@ -40,19 +40,19 @@ fn commas(text: &str) -> Vec<BigUint> {
     text.split(',').map(natural).collect()
 }
 
-/// The line `use`: a unit of a deployment.
+/// The line `use`: a use of a unit in a deployment.
 pub struct UseLine {
-    /// The name of the use.
+    /// The key of the use.
     pub key: Key,
     /// The name of the unit.
     pub unit: String,
     /// The version of the unit.
     pub version: BigUint,
-    /// The arguments of the unit.
+    /// The arguments of the use.
     pub arguments: Vec<BigUint>,
     /// The name of the hash that computes the operations of the unit, if one does.
-    pub hash: Option<String>,
-    /// What the unit declares at its arguments, as Lean says.
+    pub hash: Option<Key>,
+    /// What the unit declares there, as Lean says.
     pub declared: Vocabulary,
 }
 
@@ -60,6 +60,8 @@ pub struct UseLine {
 pub struct Deployment {
     /// Its name in the file.
     pub name: String,
+    /// The capacity of a block of coins.
+    pub capacity: BigUint,
     /// Its units.
     pub uses: Vec<UseLine>,
     /// The programs that are run with them.
@@ -120,8 +122,9 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
     for line in text.lines() {
         let words: Vec<&str> = line.split(' ').collect();
         match words.as_slice() {
-            ["deployment", name] => found.push(Deployment {
+            ["deployment", name, capacity] => found.push(Deployment {
                 name: (*name).into(),
+                capacity: capacity.parse().expect("a capacity"),
                 uses: vec![],
                 programs: vec![],
             }),
@@ -133,7 +136,7 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
                     unit: (*unit).into(),
                     version: version.parse().expect("a version"),
                     arguments: commas(arguments),
-                    hash: (*hash != "-").then(|| (*hash).into()),
+                    hash: (*hash != "-").then(|| key(hash)),
                     declared: decode(&stored).expect("a vocabulary"),
                 });
             }
@@ -202,7 +205,7 @@ fn read_run(run: &mut RunCase, words: &[&str], line: &str) {
 pub static TESTS: Unit = Unit {
     name: "tests",
     version: 1,
-    declarations: |_| None,
+    declares: |_, _, _| None,
     function: |name| {
         let found: Function = match name {
             b"flag.read" => |call| match call.arguments.as_slice() {
@@ -223,24 +226,30 @@ pub static TESTS: Unit = Unit {
 pub static HASHES: Unit = Unit {
     name: "hashes",
     version: 3,
-    declarations: |_| None,
+    declares: |_, _, _| None,
     function: |_| None,
 };
 
 impl UseLine {
-    /// The unit at its arguments: of the library as it is here, and of the tests as the case says.
-    pub fn supplied(&self) -> Use {
+    /// The use, in a deployment of a capacity: a unit of the library as it is here, and one of the
+    /// tests as the case says.
+    pub fn supplied(&self, capacity: &BigUint) -> Use {
         let unit = match self.unit.as_str() {
             "tests" => &TESTS,
             "hashes" => &HASHES,
             name => {
                 let unit = unit_named(&LIBRARY, &key(name), &self.version);
-                let used = unit.and_then(|unit| unit.at(&self.arguments));
-                return used.unwrap_or_else(|why| panic!("{name}: {why}"));
+                let used = |unit: &'static Unit| {
+                    unit.used(self.key.clone(), self.arguments.clone(), capacity)
+                };
+                return unit
+                    .and_then(used)
+                    .unwrap_or_else(|why| panic!("{name}: {why}"));
             }
         };
         assert_eq!(self.version, unit.version.into());
         Use {
+            key: self.key.clone(),
             unit,
             arguments: self.arguments.clone(),
             declared: self.declared.clone(),

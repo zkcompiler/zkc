@@ -5,15 +5,13 @@ use erat::{Deployment, Use, World, hash_named};
 use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex};
 use erat_code::{Resolved, decode};
 use erat_run::{Operation, Run, Value};
+use num_bigint::BigUint;
 
-fn use_of(line: &UseLine) -> Use {
+fn use_of(line: &UseLine, capacity: &BigUint) -> Use {
+    let hash = line.hash.as_ref();
     Use {
-        key: line.key.clone(),
-        unit: line.supplied(),
-        hash: line
-            .hash
-            .as_deref()
-            .map(|name| hash_named(name).expect("a known hash")),
+        unit: line.supplied(capacity),
+        hash: hash.map(|name| hash_named(name).expect("a known hash")),
     }
 }
 
@@ -50,9 +48,9 @@ impl erat_run::World for Checked<'_> {
 fn agrees(file: &str) -> usize {
     let mut hashes = 0;
     for case in deployments(file) {
-        let uses = case.uses.iter().map(use_of).collect();
-        let deployment =
-            Deployment::new(uses).unwrap_or_else(|why| panic!("{}: refused: {why}", case.name));
+        let uses = case.uses.iter().map(|line| use_of(line, &case.capacity));
+        let deployment = Deployment::new(uses.collect())
+            .unwrap_or_else(|why| panic!("{}: refused: {why}", case.name));
         for program in &case.programs {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");
             let ours = deployment

@@ -9,9 +9,9 @@ A package that holds a kind with a natural and a type: a cell, which is a row of
 asked of a handle is found at the natural and the type at which the handle was made, and two types
 are one where they are one at each position, however they are written.
 
-No checked code has a handle that its package did not make, or asks a handle at a type that is written
-otherwise than that of its making. Lean's interpreter is defined on such code as on any other, so
-the programs that show how a handle is found are not checked code.
+No checked code has a handle that its package did not make, or asks a handle at a type that is
+written otherwise than that of its making. Lean's interpreter is defined on such code as on any
+other, so the programs that show how a handle is found are not checked code.
 -/
 
 namespace QuodSchemesTests.Support.RunHandles
@@ -38,7 +38,7 @@ def cells : Interpretation words where
     FunctionMeaning DemonstrandumTests.Kinds.carrier cellRead), ())
 
 /-- The unit that declares the kind and its read. -/
-def deployment : List UnitUse := [⟨key% "tests", ⟨⟨key% "tests", 1⟩, words, words⟩, [], none⟩]
+def deployment : Deployed := ⟨0, [(⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩, words)]⟩
 
 /-- What a cell is at: the number of its items and their type. -/
 structure At where
