@@ -3,7 +3,7 @@ module
 public meta import QuodSchemes.OpenedEntry.Generated
 public meta import QuodSchemes.RepeatedRound.Installation
 public meta import QuodSchemesTests.OpenedEntry.Catalogue
-public meta import QuodSchemesTests.OpenedEntry.Swapped
+public meta import QuodSchemesTests.OpenedEntry.Speakers
 public meta import QuodSchemesTests.Support.RunCases
 
 /-!
@@ -46,9 +46,6 @@ def proveAndVerify {v : Vocabulary} (I : Interpretation v) (deployment : Deploye
     (← verify ".longer" tag claim (proof ++ [0])) ++
     (← verify ".input" (0 :: tag) claim proof) ++ stated.flatten ++ turned.flatten)
 
-/-- The use of the transport at chunks of one byte, which both schemes have. -/
-def line : UnitUse := ⟨key% "line", QuodLibrary.Transport.record.name, [1], [sha]⟩
-
 /-- The cases of a scheme: its deployment, and the prover and the verifier with their runs. -/
 def schemeLines (name : String) (deployment : Deployed) (prover verifier : Program)
     (runs : List (Except String (List String × List String))) : Except String (List String) := do
@@ -68,7 +65,7 @@ def parameters : List (Nat × Nat × Nat) :=
   [(0, 3, 1), (1, 3, 2), (2, 1, 1), (5, 3, 0), (24, 255, 200)]
 
 def lines : Except String (List String) := do
-  let deployment ← deployed QuodLibrary.catalogue.records 1 [line]
+  let deployment ← closed QuodLibrary.catalogue.records 1 choices
   let prover : Program := ⟨"repeated-round.prover", proverCode⟩
   let verifier : Program := ⟨"repeated-round.verifier", verifierCode⟩
   schemeLines "repeated-round" deployment prover verifier <|
@@ -84,17 +81,25 @@ end RepeatedRound
 namespace OpenedEntry
 
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Generated
-open QuodSchemesTests.OpenedEntry.Catalogue (catalogue treeUnit)
+open QuodSchemesTests.OpenedEntry.Catalogue (catalogue)
+open QuodSchemesTests.OpenedEntry.Speakers (around speakerSwapped)
 
-/-- The use of the tree: digests and slots of one byte, two handles and openings. -/
-def tree : UnitUse := ⟨key% "tree", treeUnit.record.name, [1, 1, 1, 1], [RunCases.sha]⟩
+/-- The use of the line that the runs have: that of the scheme (`choices`), of the library's
+transport. The line of the scheme is a unit of another name that declares the same. -/
+def line : UnitUse := { lineUse with unit := QuodLibrary.Transport.record.name }
 
 /-- The vectors that are committed. Each run is at an input of its own, so each has positions of
-its own. -/
-def vectors : List (List Nat) := [[0, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 70, 3, 4]]
+its own. The proof of the first is accepted at the other input of the run too, since a proof writes
+no position and all entries of that vector are the same; the proof of the second is refused there.
+The prover gives no proof of the last two, which have no entry zero. -/
+def vectors : List (List Nat) :=
+  [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 70, 3, 4]]
 
+/-- The runs of the scheme's programs. They are not runs of the instance: the native side has a row
+neither for the line of the scheme nor for the unit of the kind, which computes nothing and is left
+out. The tree is that of the scheme. -/
 def lines : Except String (List String) := do
-  let deployment ← deployed catalogue.records 3 [line, tree]
+  let deployment ← deployed catalogue.records 3 [line, treeUse]
   let prover : Program := ⟨"opened-entry.prover", proverCode⟩
   let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat) =>
@@ -103,14 +108,15 @@ def lines : Except String (List String) := do
   let honest ← schemeLines "opened-entry" deployment prover verifier <|
     vectors.zipIdx.map fun (vector, place) =>
       run prover s!"opened-entry.{place}" [7, place.toUInt8] vector
-  let some swapped := QuodSchemesTests.OpenedEntry.Swapped.proverSwapped
-    | throw "no prover around the swapped speaking group"
-  let swapped : Program := ⟨"opened-entry.prover-swapped", swapped⟩
-  -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
-  let (proved, verified) ← run swapped "opened-entry.swapped" [7, 0] [0, 1, 2, 3]
+  let swapped : Program := ⟨"opened-entry.prover-swapped", around speakerSwapped⟩
+  -- At the input and the vector of the second honest run. The verifier refuses this proof, where it
+  -- accepts the honest one.
+  let (proved, verified) ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0]
+  if verified.isEmpty then throw "the prover around the swapped speaking group gives no proof"
   -- No program is run at these, but the declarations of the units are compared.
   let wider ← deployed catalogue.records 11
-    [{ line with arguments := [3] }, { tree with arguments := [2, 3, 5, 7] }]
+    [{ line with arguments := [3] }, { treeUse with key := key% "codeword", arguments := [2] }]
+  -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ verified ++ programLines swapped ++ proved ++
     deploymentLines "opened-entry-wider" wider
 

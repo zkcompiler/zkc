@@ -205,8 +205,6 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
 # module, so a row stands for a module and for no declaration of it.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
-    # The audit reports a digest of what a hole states with every body that is under it.
-    "QuodLibraryTests.Axioms": frozenset({"QuodLibrary.Tree.Share"}),
 }
 
 # An approved typed goal reads the generic games and its own inputs. A
@@ -243,11 +241,9 @@ APPROVED = {
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
-        "QuodLibrary.Transport.Spec", "QuodLibrary.Provider.Datum",
-        "QuodLibrary.Provider.Wrapper", "QuodLibrary.Provider.Prover.Datum",
-        "QuodLibrary.Provider.Prover.Wrapper", "QuodLibrary.Tree.Datum",
-        "QuodLibrary.Tree.Prover.Datum", "QuodLibrary.Tree.Wrapper", "QuodLibrary.Tree.Spec",
-        "QuodLibrary.HashTree.Datum",
+        "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
+        "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
+        "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
     }),
 }
 # Check independence wherever the two proofs are meant to stand separately.

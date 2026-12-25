@@ -71,7 +71,7 @@ The folders of `Demonstrandum`:
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
-| `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
+| `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -102,8 +102,8 @@ round does to it. The demand of coins that admission reads is one such tally (`D
 of `Quod`). A checked description whose public verifiers only hear has the value of every tally
 that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of a tally that
 refuses something. A bound that is not here is a tally with the rules of the theorem, not a proof
-about one description. What the kind of an oracle message says is not among them: the bounds of
-handles speak of a provider, and stay with the scheme.
+about one description. What the kind of an oracle message says is not among them: how many answers
+the decision asks and what each costs speak of a commitment, and stay with the scheme.
 
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit at the root of its deployment, which is the deployment's purpose. The module that holds a
@@ -120,9 +120,12 @@ codec, the laws, the theory or the bridges.
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
-| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line |
-| `Provider` | the provider of a kind of oracle message, over any commitment: the verifier's code and its law, and under `Prover` the prover's code and the law of its acceptance |
-| `Tree` | the unit of the binary hash tree: the check of a path, the tree as a commitment for the provider, and the goal of soundness of a scheme deployed at it; under `Prover` the prover's programs |
+| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws |
+| `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws |
+| `HashTree` | the unit of the binary hash tree as a commitment: its code, and the laws of its three programs against the theory's tree |
+| `Flat`, `Clear` | a hash of the whole payload, and the payload in the clear, as commitments |
+| `Provider` | the provider of a kind of oracle message, over any commitment: the verifier's code and its law, and under `Prover` the prover's code and the goal of completeness over the law of its acceptance taken as a hypothesis; no scheme is deployed at it |
+| `Tree` | the unit of the tree for that provider: the check of a path, the tree as a commitment, and the goal of soundness of a scheme deployed at it; under `Prover` the prover's programs; no scheme is deployed at it |
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
 of the folder is that record with its meaning. `Catalogue/Datum` lists the records of the library
@@ -133,8 +136,9 @@ What an author chooses of a deployment is data over the records: the profile of 
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of a
-scheme names its choices, and an instance of the scheme is made from that value. Closing the choices
+units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of
+the repeated round and that of the opened entry name the choices of the scheme, and its instance is
+made from that value. Closing the choices
 at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
 there and the digest of its unit's meaning. It refuses keys out of order, two uses under one key, a
 unit in the place of another part, a kind without a commitment, a commitment to no kind, and two
@@ -177,7 +181,7 @@ that instance.
 | `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
-| `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
+| `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds the
 description and the linked check of a proof, `Spec` fixes the checked scheme, the assembly and
@@ -262,66 +266,67 @@ most one half where seventeen times their number is at most eight times the size
 completeness is zero.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
-oracle message of the tree unit's kind of fixed vectors, a vector of four naturals, and draws one
-block of three coins, two positions below the length and a natural below the size, and whose
-decision computes the position asked as the sum of the two positions by the core's functions,
-asks the vector there and accepts where the answer is the natural drawn, or the claim is true
-and the answer is zero. `Spec` fixes the checked scheme deployed at the tree provider over the
-line at one handle and one opening, its relation (the claim is true and every entry of the
-vector is zero), its goal of soundness, whose error is one in the size at the lines asked and
-four more, times the ratio of the bias of a block of three slots, and the tree provider's loss,
-and its goal of completeness with the error zero, the library of the transport unit, the tree
-unit with the reader of the tree provider's deployments and a unit of the kind, the
-assembly of two services, the line's hash and the tree's hash, and the statement over the
-assembly's registry. `Protocol` gives the decision of code as one query of the vector at the sum
-of the positions, by the core's sum of positions and its equality of data. `Relation` gives the
-relation's meaning: a true claim with a vector exactly where every entry is zero, and a false
-claim with none. `Generated` writes out the hearer,
-the decision and the speaking group's program that projection gives, the verifier and the prover
-that the tree's reader gives over them, the kinds of the hearer fixed by place, its bound of
-handles, and its bound of values heard, which is the opening's tally. `Evidence` gives the
-hearing of the ideal interaction at names in closed form, the decision's acceptance there exactly
-where the answer at the sum is the natural drawn or the claim is true and the answer is zero, the
-record of soundness at one block with the error one in the size, whatever the positions drawn,
-and the route from the ideal game of the tree provider at tagged claims with its error.
-`Installation` proves the installation of the assembly at a table of the two services, the
-admission and the coverage of the goals. `Soundness` proves the goal through the tree's goal and
-its statement at the scheme's assembly, with the goal's error equal to the error of the deployed
-route at every budget. `Knowledge` states straight-line knowledge at the ideal game of the tree
-provider, whose payload is what the provider's holding extracts from the queries of the tree's
-hash: the extractor reads the vector of the commitment heard first; the record of knowledge has
-the error of a block, three in four and one in a thousand and twenty-four, the chance over the
-block's three coins that a vector zero at all positions but one passes with a true claim, which
-bounds the rest of the block from each coin; and the state-restoration game of knowledge is
-bounded by the cells asked and one at that error, and at the scheme's table at that error
-times the ratio of the bias of a block of three slots. Knowledge at the
-committed game of the tree provider is not stated, and the template of straight-line knowledge of
-the model is not instantiated: its extractor is code that performs no operation, called on the
-proof, which holds the root and one opening and not the leaves. `Completeness` gives what the
-goal of completeness reads of the ideal interaction: at a related claim, a witness that is the
-vector of zeros with a true claim, the ideal decision accepts at every two positions and natural
-drawn, where the payload committed answers each entry of the witness, and it gives the empty
-tuple; at the scheme's table the payload is each entry's format at its leaf. `Prover` proves the
-goal of completeness, with the error zero, through the tree's goal of completeness and its
-statement at the scheme's assembly: the law of the prover's code at the generated verifier and
-prover, at the installation of the tree unit at the library; the
-speaking group's program that projection gives, written out and read by the steps
-of the interpreter as a program at the wire at names, which says the vector's leaves, awaits the
-three coins and returns the view; one bound of that program, that it passes the hearing at leaf
-payloads with no error, giving first the transcript's view at an end from which the tree
-provider compiles, with its one commitment and its one query; and every coin of the compiled
-interaction drawn at every seed, since a slot of one byte decodes every coin of the block. The
-tests show the player that commits zeros
-accepted with a false claim with exactly one in the size, the position asked computed from both
-coins (at positions one and two, the entry at three), the player that commits zero, zero, zero
-and five with a true claim attaining the error of knowledge of a block exactly, the vector of
-zeros in the relation, the error of the evidence of soundness at the scheme's table below the
-bound of knowledge there, a related claim accepted by the ideal interaction at the leaves of its
-witness, a vector with an entry zero that the relation of some entry zero would admit and that
-the ideal decision refuses, that the goal's error cannot leave out the
-tree provider's loss, the honest proof of the generated prover accepted by the generated
-verifier at fixed functions, and, at a speaking group that swaps the first position for the
-second in the view that it gives, the bound failing and that prover's proof refused.
+oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three
+coins, two positions below the length and a natural below the size, and whose decision computes
+the position asked as the sum of the two positions by the core's functions, asks the vector there
+and accepts where the answer is the natural drawn, or the claim is true and the answer is zero.
+`Spec` fixes the checked scheme deployed over the line with the hash tree as the commitment of the
+kind, its relation (the claim is true and every entry of the vector is zero), its goal of
+soundness, whose error is one in the size at the lines asked and four more, times the ratio of the
+bias of a block of three slots, and the loss of the tree's hash, and its goal of completeness with
+the error zero, the library of the transport unit with the reader of commitments, the unit of the
+tree at the key of the kind and a unit of the kind, the assembly of two services, the line's hash
+and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
+of code as one query of the vector at the sum of the positions, by the core's sum of positions and
+its equality of data. `Relation` gives the relation's meaning: a true claim with a vector exactly
+where every entry is zero, and a false claim with none. `Generated` writes out the hearer, the
+decision and the speaking group's program that projection gives, the verifier and the prover that
+the reader of commitments gives over them, and the kinds of the hearer fixed by place. `Evidence`
+gives the hearing of the ideal interaction at names in closed form, the decision's acceptance
+there exactly where the answer at the sum is the natural drawn or the claim is true and the answer
+is zero, the record of soundness at one block with the error one in the size, whatever the
+positions drawn, and the route from the ideal game at tagged claims with its error. `Installation`
+proves the installation of the assembly at a table of the two services, the admission and the
+coverage of the goals. `Tree` gives the rules of the commitment, the theory's tree over four
+naturals at the types of the code, with the bound of its game, and `Committing` its prover; the
+code of the use is both. `Stage` gives the conditions that the laws of the two wrappers ask of the
+scheme.
+
+`Soundness` proves the goal from the four routes of a deployment, and its statement at the
+scheme's assembly, with the error of the deployed route at most the goal's at every budget.
+`Knowledge` states straight-line knowledge at the ideal game of the commitment, where the player
+says each payload beside its commitment and no hash is asked: the extractor reads the vector of
+the commitment heard first; the record of knowledge has the error of a block, three in four and
+one in a thousand and twenty-four, the chance over the block's three coins that a vector zero at
+all positions but one passes with a true claim, which bounds the rest of the block from each coin;
+and the state-restoration game of knowledge is bounded by the cells asked and one at that error,
+and at the scheme's table at that error times the ratio of the bias of a block of three slots.
+Knowledge at the game over wire messages is not stated, and the template of straight-line
+knowledge of the model is not instantiated: its extractor is code that performs no operation,
+called on the proof, which holds the root and one opening and not the leaves. `Completeness` gives
+what the goal of completeness reads of the ideal interaction: at a related claim, a witness that
+is the vector of zeros with a true claim, the ideal decision accepts at every two positions and
+natural drawn, where the payload committed answers each entry of the witness, and it gives the
+empty tuple; the payload of a witness is the witness itself. `Speaker` reads the speaking group's
+program that projection gives, written out, by the steps of the interpreter: at names it sends the
+witness, awaits the three coins and gives the transcript, so at a related claim it ends the
+hearing where the ideal decision accepts. `Prover` proves the goal of completeness, with the error
+zero, and its statement at the scheme's assembly, from the statement of the library that the
+verifier in hand accepts every proof that the prover in hand writes, every premise of which the
+modules before it give; a slot of one byte gives every coin of the block.
+
+The tests show the player that commits zeros accepted with a false claim with exactly one in the
+size, the position asked computed from both coins (at positions one and two, the entry at three),
+the player that commits zero, zero, zero and five with a true claim attaining the error of
+knowledge of a block exactly, the vector of zeros in the relation, the error of the evidence of
+soundness at the scheme's table below the bound of knowledge there, a related claim accepted by
+the ideal interaction at its witness, a vector with an entry zero that the relation of some entry
+zero would admit and that the ideal decision refuses, that the goal's error cannot leave out the
+loss of the tree's hash, the honest proof of the generated prover accepted by the generated
+verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
+other speaking groups: one that commits another vector than its witness, at which that run is a
+refusal, and one that gives the second position for the first in its transcript, at which the
+premise of the speaking group fails.
 
 ### The native side
 

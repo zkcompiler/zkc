@@ -1,6 +1,7 @@
 module
 
-public import QuodSchemes.OpenedEntry.Soundness
+public import QuodSchemes.OpenedEntry.Evidence
+public import Demonstrandum.Bridge.Opening.Names
 
 /-!
 # An entry opened: completeness at the ideal interaction
@@ -12,15 +13,13 @@ at every two positions and natural drawn (`ideal_accepts_related`): a witness in
 the vector of zeros with a true claim, so the answer at the sum of any two positions is zero and
 the check passes, and the decision gives the empty tuple (`ideal_outputs_iff`).
 
-At the scheme's table the map writes each entry in the format of the profile at its leaf
-(`witnessLeaves`), which the tree provider reads back (`witnessLeaves_readsBack`). The scheme's
-goal of completeness is proved from this through the law of the prover's code, with the bound of
-the speaking group's program at the wire (`QuodSchemes.OpenedEntry.Prover`).
+A payload of the kind is a vector, so the payload of a witness is the witness itself, which the
+interpretation reads back (`witness_readsBack`).
 -/
 
 namespace QuodSchemes.OpenedEntry.Completeness
 
-open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
+open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 
@@ -61,10 +60,9 @@ def ReadsBack (commit : El I.carrier witnessType → Payload entriesLabel) : Pro
   ∀ witness place, answerNat (read entriesLabel (commit witness) (positionAt place)) =
     entryOf witness place
 
-/-- **The ideal decision accepts a related claim**, where the map of witnesses reads back: at
-the witness's payload, any two
-positions and any natural drawn, the decision gives the empty tuple, since a witness in the
-relation is zero at the sum of the positions and the claim is true. -/
+/-- **The ideal decision accepts a related claim**, where the map of witnesses reads back: at the
+witness's payload, any two positions and any natural drawn, the decision gives the empty tuple,
+since a witness in the relation is zero at the sum of the positions and the claim is true. -/
 theorem ideal_accepts_related (profile : Nat)
     (commit : El I.carrier witnessType → Payload entriesLabel) (readsBack : ReadsBack read commit)
     (tagged : List UInt8 × El I.carrier .bool) (witness : El I.carrier witnessType)
@@ -77,40 +75,11 @@ theorem ideal_accepts_related (profile : Nat)
     ((passes_iff _ _ _).mpr
       (.inr ⟨claimed, (readsBack witness (Fin.add first second)).trans (zero _)⟩))
 
-end
-
-/-! ## At the scheme's table -/
-
-@[expose] public section
-
-open QuodSchemes.OpenedEntry.Soundness (L coins nat_readsBack)
-
-attribute [local instance] coins
-
-/-- The leaves of the tree of a vector are as many as its entries. -/
-theorem leaves_length : 2 ^ (treeLayout L 0).depth entriesLabel = length := by
-  decide
-
-/-- **The payload of a witness at the tree provider**: each entry in the format of the profile at
-its leaf. -/
-noncomputable def witnessLeaves (witness : El L.carrier witnessType) :
-    Fin (2 ^ (treeLayout L 0).depth entriesLabel) → ByteArray :=
-  fun leaf => itemBytes L 0 .nat (entryOf witness (Fin.cast leaves_length leaf))
-
-/-- The tree provider reads back the payload of a witness. -/
-theorem witnessLeaves_readsBack : ReadsBack (treeProvider L 0 1).read witnessLeaves := by
-  intro witness place
-  have read : readValue L.formats 0 .nat (writeValue L.formats 0 .nat (entryOf witness place)) =
-      some (entryOf witness place, []) :=
-    nat_readsBack (entryOf witness place)
-  simp only [treeLayout, witnessLeaves, itemBytes, chunkReader, answerNat]
-  have index : Fin.cast leaves_length (vectorIndex L entriesLabel (positionAt place)) = place :=
-    Fin.ext (vectorIndex_of_nat (positionAt place) (index := place.val) rfl place.isLt)
-  have entry : entryOf witness (Fin.cast leaves_length
-      (vectorIndex L entriesLabel (positionAt place))) = entryOf witness place :=
-    congrArg (entryOf witness) index
-  erw [entry, read]
-  rfl
+/-- **The payload of a witness is the witness**: the interpretation reads each entry back at its
+position. -/
+theorem witness_readsBack (I : Interpretation vocabulary) :
+    ReadsBack I.read fun witness => (witness : PayloadOf I entriesLabel) :=
+  fun _ _ => rfl
 
 end
 

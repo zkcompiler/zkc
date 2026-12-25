@@ -184,15 +184,17 @@ theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
   cases line
   exact hash_answer _ installed admitted _ (by simp [within, hashAt, port]) rfl cache
 
-/-- A valid library holds the vocabulary of the unit that it supplies. -/
+/-- A valid library holds the vocabulary of the unit that it supplies, whatever deployments the
+unit's record reads. -/
 theorem holds_of_valid (library : Library v)
-    (valid : Ownership.valid v library.declarations = true)
-    (supplied : entry library.carrier width capacity ∈ library.units) :
+    (valid : Ownership.valid v library.declarations = true) (readers : List DeploymentReader)
+    (supplied : { entry library.carrier width capacity with deploymentReaders := readers } ∈
+      library.units) :
     v.holds (vocabulary width capacity) = true := by
   have owned := valid
   simp only [Ownership.valid, Bool.and_eq_true, List.all_eq_true] at owned
   have fits := owned.1.1.1.1.2 (entry library.carrier width capacity).declarations
-    (List.mem_map_of_mem supplied)
+    (List.mem_map.mpr ⟨_, supplied, rfl⟩)
   simp only [Ownership.fits, Bool.and_eq_true] at fits
   simpa [entry, declarations] using fits.1.1.1.1.2
 
@@ -208,10 +210,12 @@ theorem hash_admitted
   rw [Size.eval_literal]
   exact decide_eq_true (by norm_num)
 
-/-- The functions of the unit in a valid library have their meanings. -/
+/-- The functions of the unit in a valid library have their meanings, whatever deployments the
+unit's record reads. -/
 theorem lineFunctions_of_supplied (library : Library v)
-    (valid : Ownership.valid v library.declarations = true)
-    (supplied : entry library.carrier width capacity ∈ library.units) :
+    (valid : Ownership.valid v library.declarations = true) (readers : List DeploymentReader)
+    (supplied : { entry library.carrier width capacity with deploymentReaders := readers } ∈
+      library.units) :
     LineFunctions library.interpretation width capacity where
   chunked bytes := by
     exact (library.apply_of_valid valid supplied (key := chunked.key) (found := ⟨chunked,
@@ -238,6 +242,19 @@ theorem lineFunctions_of_supplied (library : Library v)
     · rename_i apart
       exact absurd rfl apart
 
+/-- **The installation at a library that supplies the unit with any readers of deployments**: a
+valid library whose vocabulary declares the hash, with the unit's declarations and functions among
+its units. -/
+theorem LineInstallation.ofReaders (library : Library v)
+    (valid : Ownership.valid v library.declarations = true)
+    (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
+    (readers : List DeploymentReader)
+    (supplied : { entry library.carrier width capacity with deploymentReaders := readers } ∈
+      library.units) :
+    LineInstallation library.interpretation width capacity :=
+  ⟨holds_of_valid library valid readers supplied, hash_admitted found,
+    lineFunctions_of_supplied library valid readers supplied⟩
+
 /-- **The installation at a library that supplies the unit**: a valid library whose vocabulary
 declares the hash, with the unit among its units. -/
 theorem LineInstallation.ofLibrary (library : Library v)
@@ -245,8 +262,7 @@ theorem LineInstallation.ofLibrary (library : Library v)
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
     (supplied : entry library.carrier width capacity ∈ library.units) :
     LineInstallation library.interpretation width capacity :=
-  ⟨holds_of_valid library valid supplied, hash_admitted found,
-    lineFunctions_of_supplied library valid supplied⟩
+  .ofReaders library valid found [lineReader width capacity] supplied
 
 /-- The installation of the unit in the library's own table. -/
 theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))

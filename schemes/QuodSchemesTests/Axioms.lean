@@ -36,9 +36,13 @@ import QuodSchemes.OpenedEntry.Generated
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation
+import QuodSchemes.OpenedEntry.Tree
+import QuodSchemes.OpenedEntry.Committing
+import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
+import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemesTests.OpenedEntry.Steps
 
@@ -51,13 +55,13 @@ it does not report rests on none. Which declarations are open, and what each owe
 (`sound_holds`, `complete_holds`), the goals of soundness and completeness of the
 repeated round at their statements at the scheme's assembly (`sound_holds`, `complete_holds`) and
 the goal of soundness of the opened entry (`sound_holds`) are not among those reported; the goal
-of completeness of the opened entry (`complete_holds`) is, through the law of the prover's code at
-the scheme (`proverLaw`). -/
+of completeness of the opened entry (`complete_holds`) is, through the acceptance of what the
+scheme's prover writes (`accepts`). -/
 
 /--
-info: [QuodSchemes.OpenedEntry.Prover.completeHolds,
- QuodSchemes.OpenedEntry.Prover.complete_holds,
- QuodSchemes.OpenedEntry.Prover.proverLaw]
+info: [QuodSchemes.OpenedEntry.Prover.accepts,
+ QuodSchemes.OpenedEntry.Prover.completeHolds,
+ QuodSchemes.OpenedEntry.Prover.complete_holds]
 -/
 #guard_msgs (whitespace := lax) in
 #rests_on_holes QuodSchemes
