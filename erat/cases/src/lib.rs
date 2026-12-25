@@ -12,6 +12,7 @@ pub mod build;
 #[cfg(feature = "runs")]
 pub mod runs;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// The text of a file of cases.
@@ -40,6 +41,8 @@ pub struct Program {
     pub name: String,
     /// Its canonical bytes.
     pub bytes: Vec<u8>,
+    /// Its digest, as hexadecimal digits.
+    pub digest: String,
     /// The words of its tree.
     pub words: Words,
 }
@@ -60,14 +63,20 @@ pub fn programs() -> Vec<Program> {
         .map(|line| line.split_once(' ').expect("a word and its value"))
         .collect();
     let programs: Vec<Program> = lines
-        .chunks(3)
+        .chunks(4)
         .map(|lines| match lines {
-            [("program", name), ("bytes", bytes), (kind, words)] => Program {
+            [
+                ("program", name),
+                ("bytes", bytes),
+                ("digest", digest),
+                (kind, words),
+            ] => Program {
                 name: (*name).into(),
                 bytes: unhex(bytes),
+                digest: (*digest).into(),
                 words: match *kind {
                     "words" => Words::InFull((*words).into()),
-                    "digest" => Words::Sha256((*words).into()),
+                    "sha256" => Words::Sha256((*words).into()),
                     other => panic!("{name}: no words but `{other}`"),
                 },
             },
@@ -76,4 +85,76 @@ pub fn programs() -> Vec<Program> {
         .collect();
     assert!(!programs.is_empty(), "no program");
     programs
+}
+
+/// A damaged copy of the bytes of a program, with what Lean's reader makes of it.
+pub struct Damaged {
+    /// The program, what was done to its bytes, and where.
+    pub name: String,
+    /// The bytes.
+    pub bytes: Vec<u8>,
+    /// The tree that Lean reads, or why Lean refuses the bytes.
+    pub answer: Result<Brief, String>,
+}
+
+/// What Lean says of a tree that it reads, each as the hexadecimal digits of eight bytes.
+pub struct Brief {
+    /// The front of the SHA-256 of its words.
+    pub words: String,
+    /// The front of its digest.
+    pub digest: String,
+}
+
+/// The damaged copies of `read.txt`, some of each program of `tree.txt`.
+pub fn damaged() -> Vec<Damaged> {
+    let whole: BTreeMap<String, Vec<u8>> = programs()
+        .into_iter()
+        .map(|program| (program.name, program.bytes))
+        .collect();
+    let mut found: Vec<Damaged> = vec![];
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut name = "";
+    let text = file("read.txt");
+    for line in text.lines() {
+        if let Some(program) = line.strip_prefix("program ") {
+            name = program;
+            continue;
+        }
+        let mut parts = line.splitn(3, ' ');
+        let (Some(what), Some(place), Some(answer)) = (parts.next(), parts.next(), parts.next())
+        else {
+            panic!("not a damaged copy: {line}");
+        };
+        let brief = |text: &str| {
+            let (words, digest) = text.split_once(' ').expect("the words and the digest");
+            Brief {
+                words: words.into(),
+                digest: digest.into(),
+            }
+        };
+        found.push(Damaged {
+            name: format!("{name}, {what} at {place}"),
+            bytes: damage(&whole[name], what, place.parse().expect("a place")),
+            answer: answer
+                .strip_prefix("read ")
+                .map(brief)
+                .ok_or_else(|| answer.into()),
+        });
+        *seen.entry(name).or_default() += 1;
+    }
+    for program in whole.keys() {
+        assert!(seen.contains_key(program.as_str()), "{program}: undamaged");
+    }
+    found
+}
+
+fn damage(whole: &[u8], what: &str, place: usize) -> Vec<u8> {
+    let mut bytes = whole.to_vec();
+    match (what, what.strip_prefix("turned:")) {
+        (_, Some(mask)) => bytes[place] ^= mask.parse::<u8>().expect("a mask"),
+        ("dropped", _) => drop(bytes.remove(place)),
+        ("cut", _) => bytes.truncate(place),
+        _ => panic!("no damage is named {what}"),
+    }
+    bytes
 }

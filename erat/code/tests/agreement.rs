@@ -1,8 +1,8 @@
 //! The reader and the writer against what Lean's do on the same bytes.
 
-use erat_cases::{Words, file, hex, programs};
-use erat_code::{ReadError, Resolved, Words as _, decode, encode};
-use sha2::{Digest, Sha256};
+use erat_cases::{Damaged, Words, damaged, file, hex, programs};
+use erat_code::{Digest, ReadError, Resolved, Words as _, decode, encode};
+use sha2::{Digest as _, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn words_of(code: &Resolved) -> String {
@@ -65,11 +65,28 @@ fn every_tree_has_the_words_of_lean() {
     }
 }
 
-/// The answer to some bytes as `read.txt` writes it.
-fn answer(bytes: &[u8]) -> String {
-    match decode::<Resolved>(bytes) {
+/// A digest is its 32 bytes with no length before them, and is printed with the first byte first,
+/// as a statement in Lean has it.
+#[test]
+fn a_digest_is_its_bytes() {
+    let digest = Digest(std::array::from_fn(|place| place as u8 + 1));
+    let stored = encode(&digest);
+    let bytes: Vec<u8> = (0..=32).collect();
+    assert_eq!(stored, bytes);
+    assert_eq!(decode(&stored), Ok(digest));
+    assert_eq!(decode::<Digest>(&stored[..32]), Err(ReadError::Truncated));
+    let longer = [stored, vec![33]].concat();
+    assert_eq!(decode::<Digest>(&longer), Err(ReadError::Trailing(1)));
+    let digits = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20";
+    assert_eq!(digest.to_string(), format!("0x{digits}"));
+}
+
+/// The answer to some bytes: the words of the tree that was read, in brief as the case has them,
+/// or why there is none, as Lean's reader says it.
+fn answer(bytes: &[u8]) -> Result<String, String> {
+    let refused = match decode::<Resolved>(bytes) {
         Ok(code) if encode(&code) == bytes => {
-            format!("read {}", &hex(&Sha256::digest(words_of(&code)))[..16])
+            return Ok(hex(&Sha256::digest(words_of(&code)))[..16].into());
         }
         Ok(_) => "read, and written as other bytes".into(),
         Err(ReadError::Truncated) => "truncated".into(),
@@ -80,51 +97,29 @@ fn answer(bytes: &[u8]) -> String {
         Err(ReadError::Version(found)) => format!("version {found}"),
         Err(ReadError::Trailing(left)) => format!("trailing {left}"),
         Err(ReadError::TooDeep) => "not read: too deep".into(),
-    }
-}
-
-fn damage(whole: &[u8], what: &str, place: usize) -> Vec<u8> {
-    let mut bytes = whole.to_vec();
-    match (what, what.strip_prefix("turned:")) {
-        (_, Some(mask)) => bytes[place] ^= mask.parse::<u8>().expect("a mask"),
-        ("dropped", _) => drop(bytes.remove(place)),
-        ("cut", _) => bytes.truncate(place),
-        _ => panic!("no damage is named {what}"),
-    }
-    bytes
+    };
+    Err(refused)
 }
 
 #[test]
 fn every_damaged_copy_has_the_answer_of_lean() {
-    let whole: BTreeMap<String, Vec<u8>> = programs()
-        .into_iter()
-        .map(|program| (program.name, program.bytes))
-        .collect();
-    let mut damaged = BTreeSet::new();
     let mut answers: BTreeMap<String, usize> = BTreeMap::new();
     let mut wrong = vec![];
-    let mut name = "";
-    let text = file("read.txt");
-    for line in text.lines() {
-        if let Some(program) = line.strip_prefix("program ") {
-            name = program;
-            continue;
-        }
-        let mut parts = line.splitn(3, ' ');
-        let (Some(what), Some(place), Some(leans)) = (parts.next(), parts.next(), parts.next())
-        else {
-            panic!("not a case: {line}");
-        };
-        let ours = answer(&damage(&whole[name], what, place.parse().expect("a place")));
+    for Damaged {
+        name,
+        bytes,
+        answer: leans,
+    } in damaged()
+    {
+        let (ours, leans) = (answer(&bytes), leans.map(|tree| tree.words));
         if ours != leans {
-            wrong.push(format!(
-                "{name}, {what} at {place}\n  here: {ours}\n  Lean: {leans}"
-            ));
+            wrong.push(format!("{name}\n  here: {ours:?}\n  Lean: {leans:?}"));
         }
-        damaged.insert(name);
-        *answers
-            .entry(leans.split(' ').next().unwrap_or_default().into())
-            .or_default() += 1;
+        let kind = leans.map_or_else(
+            |why| why.split(' ').next().unwrap_or_default().into(),
+            |_| "read".into(),
+        );
+        *answers.entry(kind).or_default() += 1;
     }
     println!("damaged copies by answer: {answers:?}");
     assert!(
@@ -133,12 +128,6 @@ fn every_damaged_copy_has_the_answer_of_lean() {
         wrong.len(),
         answers.values().sum::<usize>(),
         wrong[..wrong.len().min(5)].join("\n")
-    );
-    assert!(
-        whole
-            .keys()
-            .all(|program| damaged.contains(program.as_str())),
-        "a program undamaged"
     );
     for kind in [
         "read",
@@ -204,7 +193,9 @@ fn every_form_has_the_parts_of_lean() {
     let text = file("forms.txt");
     let mut leans: Vec<&str> = text.lines().collect();
     leans.sort();
-    assert_eq!(forms(), leans);
+    let mut ours = [forms(), erat_code::Node::forms()].concat();
+    ours.sort();
+    assert_eq!(ours, leans);
 }
 
 /// In how many programs of the cases each form occurs. A case is a word of the tree; a structure

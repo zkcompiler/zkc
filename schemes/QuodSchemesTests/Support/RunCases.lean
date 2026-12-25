@@ -2,8 +2,8 @@ module
 
 public meta import Demonstrandum.Semantics.Function
 public meta import Demonstrandum.Statement.Registry
-public meta import Quod.Bytes.Digest
 public meta import Quod.Codec.Deployment
+public meta import Quod.Codec.Digest
 public meta import Quod.Codec.Resolved
 public meta import Quod.Datum.Check.Total
 
@@ -254,7 +254,8 @@ def deploymentLines (name : String) (deployment : Deployed) : List String :=
       s!"{commas (use.implementations.map fun (.named name) => keyName name)} {hex declared.write}"
 
 def programLines (program : Program) : List String :=
-  [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}"]
+  [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",
+    s!"digest {program.code.digest.hex}"]
 
 /-- The types of the parameters and of the result of a program, at its naturals. -/
 def groundTypes (program : Program) (naturals : List Nat) : List GroundTy × GroundTy :=
