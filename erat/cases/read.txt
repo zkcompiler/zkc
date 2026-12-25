@@ -9102,7 +9102,129 @@ turned:4 385 truncated
 turned:128 385 truncated
 dropped 385 truncated
 cut 385 truncated
-program equal-ratio.verifier
+program form.nodes
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag type 98
+cut 0 truncated
+turned:1 63 unknownTag name_of_an_operation 2
+turned:2 63 unknownTag name_of_an_operation 2
+turned:4 63 unknownTag operation_of_a_kind 6
+turned:128 63 longNatural
+dropped 63 unknownTag name_of_an_operation 2
+cut 63 truncated
+turned:1 126 read 96ef1c2b76685f8c 016bf56e0b1d7ae8
+turned:2 126 read d7d5b14244fd7466 04a8098bdfd17e47
+turned:4 126 read 5bb76b4aa086905e e163aa9b63c58e48
+turned:128 126 longNatural
+dropped 126 unknownTag use_of_an_interface 3
+cut 126 truncated
+turned:1 189 truncated
+turned:2 189 trailing 46
+turned:4 189 trailing 88
+turned:128 189 longNatural
+dropped 189 trailing 429
+cut 189 truncated
+turned:1 252 unknownTag name_of_an_operation 2
+turned:2 252 unknownTag name_of_an_operation 2
+turned:4 252 unknownTag operation_of_a_kind 5
+turned:128 252 longNatural
+dropped 252 unknownTag name_of_an_operation 2
+cut 252 truncated
+turned:1 315 read 512d975050fdc2b0 0114fcc30f5d8cb1
+turned:2 315 read 89d3355e626bf351 842b664dcf81fe82
+turned:4 315 read a896da879abd7f09 96f7a50960201f07
+turned:128 315 longNatural
+dropped 315 unknownTag use_of_an_interface 3
+cut 315 truncated
+turned:1 378 truncated
+turned:2 378 truncated
+turned:4 378 trailing 75
+turned:128 378 longNatural
+dropped 378 trailing 80
+cut 378 truncated
+turned:1 441 truncated
+turned:2 441 truncated
+turned:4 441 unknownTag name_of_an_operation 2
+turned:128 441 longNatural
+dropped 441 truncated
+cut 441 truncated
+turned:1 504 truncated
+turned:2 504 truncated
+turned:4 504 truncated
+turned:128 504 longNatural
+dropped 504 unknownTag name_of_an_operation 2
+cut 504 truncated
+turned:1 567 truncated
+turned:2 567 truncated
+turned:4 567 truncated
+turned:128 567 truncated
+dropped 567 truncated
+cut 567 truncated
+program form.lengths
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag use_of_an_interface 3
+cut 0 truncated
+turned:1 72 read 2654a853eb146cdb c32a9cc62dcb8e91
+turned:2 72 read 426c56b3be029c7f da8ee6b52a23b34c
+turned:4 72 read 64c60a44978e6701 8c90c17a2cf03e2f
+turned:128 72 read a233f5445f23c2b8 632cd531f28c0ffb
+dropped 72 truncated
+cut 72 truncated
+turned:1 144 read 49fbfc0d733126c4 6cd9a9b95b1992d1
+turned:2 144 read 50182ed9cdc7ac5d ac394793fdd03fd5
+turned:4 144 read 999635f1a07a1c2e 8e4f95178e7a44d1
+turned:128 144 read 162d339e980c4994 f764136276374dc5
+dropped 144 truncated
+cut 144 truncated
+turned:1 216 read e534820b0f9adb57 ed6a470484d144f7
+turned:2 216 read 6c357226da1608ca 7157ad6765c2b71e
+turned:4 216 read 0cb32c9542f4f652 f89e75d67a0b55cd
+turned:128 216 read a6d8fd9f484bf871 9dfd78a752c4bfea
+dropped 216 truncated
+cut 216 truncated
+turned:1 288 read 2bd67271a339fe7c 45f4efba314c4152
+turned:2 288 read 66f2f433c065dde6 bbc452ce475ca5c4
+turned:4 288 read 34941ae21ef6cd7c 8d2284af1b05ead9
+turned:128 288 read c5310c0a60b0f4ae 0917bbdc7a20ce55
+dropped 288 truncated
+cut 288 truncated
+turned:1 360 read 577e5341a828ad1f a2d9922d0e46d55b
+turned:2 360 unknownTag exit 2
+turned:4 360 unknownTag exit 4
+turned:128 360 unknownTag exit 384
+dropped 360 unknownTag exit 3
+cut 360 truncated
+turned:1 432 read 2502ef36d068593e bc92095a2e443af8
+turned:2 432 unknownTag exit 2
+turned:4 432 unknownTag exit 4
+turned:128 432 unknownTag exit 384
+dropped 432 unknownTag exit 3
+cut 432 truncated
+turned:1 504 read 0f55164cbddb9634 269e55a90ab5de5f
+turned:2 504 unknownTag exit 2
+turned:4 504 unknownTag exit 4
+turned:128 504 unknownTag exit 384
+dropped 504 unknownTag exit 3
+cut 504 truncated
+turned:1 576 read 32a6ba18bfe05d15 c1a1510ce18f2a1b
+turned:2 576 unknownTag exit 2
+turned:4 576 unknownTag exit 4
+turned:128 576 longNatural
+dropped 576 truncated
+cut 576 truncated
+turned:1 648 read 39f69c10dfb8d7a8 0eaa3ebfb58ae1ac
+turned:2 648 read 492aeccfa6b0ae07 36b1da057eca3017
+turned:4 648 truncated
+turned:128 648 unknownTag type 129
+dropped 648 truncated
+cut 648 truncated
+program EqualRatio.verifier
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
@@ -9163,7 +9285,7 @@ turned:4 1404 read d9c23e20db9bdf2a c2b7d27b59acaca3
 turned:128 1404 longNatural
 dropped 1404 unknownTag statement 113
 cut 1404 truncated
-program equal-ratio.prover
+program EqualRatio.prover
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
@@ -9224,251 +9346,129 @@ turned:4 936 read f5f1795696a2f1dd 893de3f4af18db5f
 turned:128 936 read 944e58be49c6212e b1065fcee2ee7e75
 dropped 936 unknownTag type 102
 cut 936 truncated
-program schnorr.check
-turned:1 0 version 1
-turned:2 0 version 2
-turned:4 0 version 4
-turned:128 0 version 256
-dropped 0 version 2
-cut 0 truncated
-turned:1 95 unknownTag type 102
-turned:2 95 unknownTag type 102
-turned:4 95 unknownTag type 102
-turned:128 95 unknownTag type 644
-dropped 95 unknownTag type 102
-cut 95 truncated
-turned:1 190 unknownTag atom_of_a_size 105
-turned:2 190 unknownTag class_of_a_type 4
-turned:4 190 unknownTag class_of_a_type 101
-turned:128 190 truncated
-dropped 190 unknownTag Boolean 117
-cut 190 truncated
-turned:1 285 read d017753395266bc4 25c33015eb0d7f6c
-turned:2 285 read 033af3140027cd73 50071e9d6b4b692a
-turned:4 285 read b12082fbd156a65e a073625a70e93bb0
-turned:128 285 read 32895f8d7ab0d315 cae2637c49b588fa
-dropped 285 unknownTag name_of_an_operation 5
-cut 285 truncated
-turned:1 380 read a8aaa1a8803d5df4 3c499ec46f9da8c0
-turned:2 380 read 6d615497b4bc590c b8fe1404979b9f12
-turned:4 380 read b0e51a387865d9d8 cb8c0073bd67c01a
-turned:128 380 read 3851702d1eb2aa85 bc301bda2a9b3609
-dropped 380 unknownTag use_of_an_interface 5
-cut 380 truncated
-turned:1 475 unknownTag atom_of_a_size 105
-turned:2 475 unknownTag class_of_a_type 102
-turned:4 475 unknownTag class_of_a_type 101
-turned:128 475 truncated
-dropped 475 unknownTag class_of_a_type 46
-cut 475 truncated
-turned:1 570 read f1acde879cc1e693 a97cd925185a45b6
-turned:2 570 read 53bbe8b217cd97ed d5b04fcb4e5691c9
-turned:4 570 read 1252ea5e256990e6 bc437488f54e391f
-turned:128 570 read 0b8c2c0fd3c70be9 b36695279dd75f8c
-dropped 570 unknownTag Boolean 9
-cut 570 truncated
-turned:1 665 read 5487e1456c07029c d451852548bb3302
-turned:2 665 read 98b618cec3b56e18 a241217cb9604a4d
-turned:4 665 read 7febe7063e04681d 3b8e3821badccdf4
-turned:128 665 read 86cbf7cf7034d3af c5ee9a6e3f8c76ec
-dropped 665 unknownTag type 103
-cut 665 truncated
-turned:1 760 unknownTag use_of_an_interface 5
-turned:2 760 unknownTag name_of_an_operation 5
-turned:4 760 unknownTag name_of_an_operation 3
-turned:128 760 truncated
-dropped 760 unknownTag type 103
-cut 760 truncated
-turned:1 855 truncated
-turned:2 855 truncated
-turned:4 855 truncated
-turned:128 855 truncated
-dropped 855 unknownTag statement 117
-cut 855 truncated
-program schnorr.extractor
-turned:1 0 version 1
-turned:2 0 version 2
-turned:4 0 version 4
-turned:128 0 version 256
-dropped 0 version 2
-cut 0 truncated
-turned:1 45 unknownTag Boolean 100
-turned:2 45 unknownTag Boolean 9
-turned:4 45 unknownTag Boolean 105
-turned:128 45 truncated
-dropped 45 unknownTag Boolean 101
-cut 45 truncated
-turned:1 90 read 14acf13cb81c7e54 f69120d5a54e4206
-turned:2 90 read 85285d34ae101ced 02af233b46091d18
-turned:4 90 read 359c3bf3c2b08a03 0c141ee05a8a8de8
-turned:128 90 read a3eecb4fa4ee9bb9 a5a290698b395b24
-dropped 90 unknownTag class_of_a_type 5
-cut 90 truncated
-turned:1 135 read 059bc0307d25c4e6 8130845cfdbfa7f2
-turned:2 135 read 2c631a553942aa14 33df5ae75cbf9ba9
-turned:4 135 read 9be26a499ef308b4 39e4ceff9684d643
-turned:128 135 read 6ee9d7654045fe92 c0db876c90064ec7
-dropped 135 unknownTag type 102
-cut 135 truncated
-turned:1 180 read 0de86a1f15d19b00 df43797d827fc335
-turned:2 180 read b902e3f7b8f26589 7ccbbaedb67326be
-turned:4 180 read e9800f34d36dac29 1cc2a0af69a2b270
-turned:128 180 read ae6227040c145f55 c9c7be92ca096c63
-dropped 180 unknownTag type 103
-cut 180 truncated
-turned:1 225 read ab8b18143213489f 4dc74dfb1f563b58
-turned:2 225 read e9ddfe4b6882614e cbc88be99d7a40cf
-turned:4 225 read e855de2b5f0c02bd 0635064aaa4a4e96
-turned:128 225 read 96032c602cfe69a8 e6375682f8f070f9
-dropped 225 unknownTag Boolean 15
-cut 225 truncated
-turned:1 270 read 06476cd7fff6982e df0bf845bb7902b4
-turned:2 270 read 733769fd091ff1ab 80ef0834b2ad2be5
-turned:4 270 read 4a944fb4e7f8083e e64ae2194575d048
-turned:128 270 read ff45f304b46c37ab 34e96b61f3d4d965
-dropped 270 unknownTag class_of_a_type 4
-cut 270 truncated
-turned:1 315 unknownTag type 102
-turned:2 315 unknownTag type 102
-turned:4 315 unknownTag type 102
-turned:128 315 unknownTag type 644
-dropped 315 unknownTag type 102
-cut 315 truncated
-turned:1 360 unknownTag type 102
-turned:2 360 truncated
-turned:4 360 unknownTag statement 105
-turned:128 360 truncated
-dropped 360 read 95ba1787bc05734f 43936d8d4ce5e86f
-cut 360 truncated
-turned:1 405 read ce22f03e19676664 601c3e4cb6f70d4a
-turned:2 405 read 9ff60e770893c90d 4b0001c1be9f9770
-turned:4 405 read c34496adbc65f0f5 6230226b131beedc
-turned:128 405 read bc679ca4d3335929 037cc43ac2fc43eb
-dropped 405 unknownTag type 102
-cut 405 truncated
-program repeated-round.verifier
+program EqualRatioLine.verifier
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
 turned:128 0 longNatural
 dropped 0 unknownTag Boolean 2
 cut 0 truncated
-turned:1 438 read 2457455cff341bb6 a4da9aafdde616d6
-turned:2 438 read f4f46c59d3803ec2 762d5a86dba8e995
-turned:4 438 read ece78825b7868dee d69f81218ad2b366
-turned:128 438 read f187b9e0851a9632 b48be794eb6da53c
-dropped 438 unknownTag statement 12
-cut 438 truncated
-turned:1 876 read b9d80a8aeb0d9997 926720a43537f3d4
-turned:2 876 read f91f2c940e8418cc 2c5ff7ca6a4037a5
-turned:4 876 read e9ef9ba5f97765f0 1e433536ca844826
-turned:128 876 longNatural
-dropped 876 unknownTag atom_of_a_size 99
-cut 876 truncated
-turned:1 1314 read 257ebb69b4978536 ca4a41d960b253fd
-turned:2 1314 unknownTag class_of_a_type 6
-turned:4 1314 unknownTag atom_of_a_size 5
-turned:128 1314 unknownTag atom_of_a_size 6
-dropped 1314 unknownTag atom_of_a_size 5
-cut 1314 truncated
-turned:1 1752 read bc5224c0f679b7ae 883421eed241bc31
-turned:2 1752 unknownTag Boolean 2
-turned:4 1752 unknownTag Boolean 4
-turned:128 1752 unknownTag Boolean 128
-dropped 1752 unknownTag type 101
-cut 1752 truncated
-turned:1 2190 unknownTag class_of_a_type 5
-turned:2 2190 unknownTag class_of_a_type 5
-turned:4 2190 unknownTag class_of_a_type 5
-turned:128 2190 unknownTag class_of_a_type 5
-dropped 2190 unknownTag class_of_a_type 5
-cut 2190 truncated
-turned:1 2628 read 6005a5bf9249f4e0 0a309bba51a38bb1
-turned:2 2628 read ecd9e4c0b17fe501 bc0b3c8d24a82b63
-turned:4 2628 read d7aaa4d4da8d7a54 3defd7db22dbc2f3
-turned:128 2628 longNatural
-dropped 2628 unknownTag name_of_an_operation 108
-cut 2628 truncated
-turned:1 3066 read 9bcf634ce0efb6f8 4ba78cc1870b940a
-turned:2 3066 read 20833aeea97989b7 6c29eff600b2d701
-turned:4 3066 unknownTag statement 12
-turned:128 3066 unknownTag type 129
-dropped 3066 read 6394534c9a068159 86981d98c63893fc
-cut 3066 truncated
-turned:1 3504 read ab6b9c522e66d103 121bf1a882d620dc
-turned:2 3504 read 32fb62fd1015d9a2 d3d010d5c79c7c55
-turned:4 3504 read c7f9908f3a84b6d9 d8b1ec5fb47aad38
-turned:128 3504 read ad12c74960337fa0 5d85ac48f65abbea
-dropped 3504 unknownTag name_of_an_operation 6
-cut 3504 truncated
-turned:1 3942 unknownTag atom_of_a_size 110
-turned:2 3942 unknownTag atom_of_a_size 108
-turned:4 3942 unknownTag atom_of_a_size 108
-turned:128 3942 unknownTag atom_of_a_size 105
-dropped 3942 unknownTag name_of_an_operation 9
-cut 3942 truncated
-program repeated-round.prover
+turned:1 355 read 9a65fa8f7a66fc6d cdd90f6d6fa48098
+turned:2 355 read d42613ff26b4b075 b219fbd375042ec5
+turned:4 355 read cda153bbca5f108d c53f7034aec86444
+turned:128 355 longNatural
+dropped 355 unknownTag statement 12
+cut 355 truncated
+turned:1 710 read ebde8d82d61a2637 e7efcca485412178
+turned:2 710 read b279c4e770b5fc64 6cb2744f2feb3c21
+turned:4 710 read dbb801158bb01a60 2c319029e49d2d04
+turned:128 710 read bb85c07623935429 49a9f89985b8fa36
+dropped 710 unknownTag type 102
+cut 710 truncated
+turned:1 1065 unknownTag atom_of_a_size 105
+turned:2 1065 unknownTag atom_of_a_size 4
+turned:4 1065 read d94014db40eadeea 9ab4274b2faf9b2a
+turned:128 1065 unknownTag atom_of_a_size 5
+dropped 1065 unknownTag atom_of_a_size 5
+cut 1065 truncated
+turned:1 1420 unknownTag type 102
+turned:2 1420 unknownTag type 102
+turned:4 1420 unknownTag type 102
+turned:128 1420 unknownTag type 644
+dropped 1420 unknownTag type 102
+cut 1420 truncated
+turned:1 1775 read a323be6a7c6585b0 c1522b03c5b8429e
+turned:2 1775 read 174acad58bf1006e d2e4d02457690e37
+turned:4 1775 read 423c584e2be80686 c04ee0aaea551d67
+turned:128 1775 longNatural
+dropped 1775 read 43f121536519d678 04a6267671bc71d5
+cut 1775 truncated
+turned:1 2130 unknownTag atom_of_a_size 5
+turned:2 2130 unknownTag atom_of_a_size 105
+turned:4 2130 unknownTag atom_of_a_size 105
+turned:128 2130 truncated
+dropped 2130 unknownTag statement 101
+cut 2130 truncated
+turned:1 2485 unknownTag atom_of_a_size 108
+turned:2 2485 unknownTag atom_of_a_size 108
+turned:4 2485 unknownTag atom_of_a_size 108
+turned:128 2485 unknownTag atom_of_a_size 110
+dropped 2485 unknownTag atom_of_a_size 110
+cut 2485 truncated
+turned:1 2840 unknownTag atom_of_a_size 6
+turned:2 2840 read 7a0487fc6b7ea92d 30297273224e07e7
+turned:4 2840 unknownTag form_of_a_branch 3
+turned:128 2840 unknownTag type 387
+dropped 2840 unknownTag statement 111
+cut 2840 truncated
+turned:1 3195 read a85c4cb27f3c73fb 7a6fbdf63dc135bd
+turned:2 3195 read 6cad74574ef35aa0 2adc99be0e98d119
+turned:4 3195 read 38400bdc4b8a2711 b19195a4b0fbe4cc
+turned:128 3195 read f4cceac3c8b19c1e 0ac92d883067bea8
+dropped 3195 unknownTag atom_of_a_size 4
+cut 3195 truncated
+program EqualRatioLine.prover
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
 turned:128 0 longNatural
 dropped 0 unknownTag Boolean 2
 cut 0 truncated
-turned:1 294 read 62b693a79ce3324a cab1fecbac4fc82c
-turned:2 294 read 360ae3eb96fb21e2 99cdde2f6e8159c8
-turned:4 294 read 71ba2507e8d3ab4e 5d0be213828597b0
-turned:128 294 read b206ab186daa38d9 123183ec5f8e8658
-dropped 294 read 9a460af48540fc18 61ac10b2206d2800
-cut 294 truncated
-turned:1 588 unknownTag atom_of_a_size 6
-turned:2 588 read c5f51b50d893ac31 7da1e966a7e0f294
-turned:4 588 unknownTag atom_of_a_size 6
-turned:128 588 unknownTag type 643
-dropped 588 unknownTag atom_of_a_size 6
-cut 588 truncated
-turned:1 882 unknownTag use_of_an_interface 9
-turned:2 882 unknownTag use_of_an_interface 9
-turned:4 882 unknownTag use_of_an_interface 9
-turned:128 882 unknownTag use_of_an_interface 4
-dropped 882 unknownTag use_of_an_interface 4
-cut 882 truncated
-turned:1 1176 read ee3e047c0cbb19c9 8578c518ccff9e00
-turned:2 1176 read 5a1342b7b6f979d9 b4ea4be9a69d9481
-turned:4 1176 read 2887993628251a98 792f497e8f9c3948
-turned:128 1176 unknownTag atom_of_a_size 6
-dropped 1176 unknownTag atom_of_a_size 6
-cut 1176 truncated
-turned:1 1470 read d5cae055edbd00bf 2a1a3e697c8960c2
-turned:2 1470 read beef7d60773209ac 00ad63cbc4d490dd
-turned:4 1470 read 00db358fc8f2a964 174beba546144cbe
-turned:128 1470 read c03c9296744a998b c473fb0e0dba5415
-dropped 1470 unknownTag use_of_an_interface 2
-cut 1470 truncated
-turned:1 1764 read 31e97b4e55d91f13 0e8d43a628972cf9
-turned:2 1764 read 6521968405385102 9104e646f08f90ab
-turned:4 1764 read 0dbe28f6270d3d79 9a7f13283b5c4dff
-turned:128 1764 unknownTag name_of_an_operation 9
-dropped 1764 unknownTag name_of_an_operation 9
-cut 1764 truncated
-turned:1 2058 read c98e225c1d33a748 75b27aae2a33a508
-turned:2 2058 read 694cf1e701e05d3f 5f39718304190e00
-turned:4 2058 read e23038c94b697e9e adb48cb754d049dc
-turned:128 2058 read a1913d4177ce3a6d 1af352ed965d9b66
-dropped 2058 unknownTag class_of_a_type 5
-cut 2058 truncated
-turned:1 2352 unknownTag atom_of_a_size 7
-turned:2 2352 unknownTag atom_of_a_size 103
-turned:4 2352 unknownTag atom_of_a_size 116
-turned:128 2352 truncated
-dropped 2352 unknownTag atom_of_a_size 116
-cut 2352 truncated
-turned:1 2646 unknownTag atom_of_a_size 6
-turned:2 2646 unknownTag atom_of_a_size 6
-turned:4 2646 unknownTag atom_of_a_size 6
-turned:128 2646 unknownTag atom_of_a_size 6
-dropped 2646 unknownTag atom_of_a_size 6
-cut 2646 truncated
-program opened-entry.verifier
+turned:1 224 read da49fb35d6bdadb3 e8904c324e2d831b
+turned:2 224 read 26f7504f3521ed62 fab10129b4db270e
+turned:4 224 read 8d892056e2213eaa 61411e9e41402ebb
+turned:128 224 read f08eb3fbcbae4e3c 5d4d22ebb9c375b8
+dropped 224 unknownTag name_of_an_operation 102
+cut 224 truncated
+turned:1 448 read 69f407fbcf090bb6 4ed2a16c26bfd143
+turned:2 448 unknownTag atom_of_a_size 15
+turned:4 448 unknownTag Boolean 6
+turned:128 448 unknownTag type 263
+dropped 448 unknownTag atom_of_a_size 15
+cut 448 truncated
+turned:1 672 unknownTag class_of_a_type 4
+turned:2 672 unknownTag name_of_an_operation 2
+turned:4 672 unknownTag name_of_an_operation 2
+turned:128 672 unknownTag name_of_an_operation 115
+dropped 672 unknownTag Boolean 5
+cut 672 truncated
+turned:1 896 read 6f36aa24c053da6c 5205155422ff8dc2
+turned:2 896 read 7ead1f595a7efe3b 306b2d45c42a0720
+turned:4 896 read 93251880028879a5 3abc0d13b0150168
+turned:128 896 read 69e74210df49129c 29bd3df4185fba6c
+dropped 896 unknownTag type 102
+cut 896 truncated
+turned:1 1120 unknownTag atom_of_a_size 5
+turned:2 1120 unknownTag exit 6
+turned:4 1120 unknownTag name_of_an_operation 4
+turned:128 1120 longNatural
+dropped 1120 unknownTag atom_of_a_size 5
+cut 1120 truncated
+turned:1 1344 unknownTag atom_of_a_size 9
+turned:2 1344 unknownTag atom_of_a_size 9
+turned:4 1344 unknownTag atom_of_a_size 9
+turned:128 1344 unknownTag atom_of_a_size 101
+dropped 1344 unknownTag Boolean 256
+cut 1344 truncated
+turned:1 1568 unknownTag statement 12
+turned:2 1568 unknownTag atom_of_a_size 98
+turned:4 1568 unknownTag atom_of_a_size 12
+turned:128 1568 truncated
+dropped 1568 unknownTag atom_of_a_size 103
+cut 1568 truncated
+turned:1 1792 unknownTag atom_of_a_size 108
+turned:2 1792 unknownTag atom_of_a_size 64
+turned:4 1792 unknownTag atom_of_a_size 64
+turned:128 1792 longNatural
+dropped 1792 unknownTag name_of_an_operation 9
+cut 1792 truncated
+turned:1 2016 unknownTag exit 3
+turned:2 2016 unknownTag exit 3
+turned:4 2016 unknownTag atom_of_a_size 6
+turned:128 2016 truncated
+dropped 2016 unknownTag atom_of_a_size 6
+cut 2016 truncated
+program OpenedEntry.verifier
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
@@ -9529,7 +9529,7 @@ turned:4 4788 unknownTag type 114
 turned:128 4788 truncated
 dropped 4788 unknownTag type 256
 cut 4788 truncated
-program opened-entry.prover
+program OpenedEntry.prover
 turned:1 0 version 1
 turned:2 0 version 2
 turned:4 0 version 4
@@ -9590,3 +9590,369 @@ turned:4 5328 unknownTag atom_of_a_size 12
 turned:128 5328 longNatural
 dropped 5328 unknownTag expression 12
 cut 5328 truncated
+program RepeatedRound.verifier
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 438 read 2457455cff341bb6 a4da9aafdde616d6
+turned:2 438 read f4f46c59d3803ec2 762d5a86dba8e995
+turned:4 438 read ece78825b7868dee d69f81218ad2b366
+turned:128 438 read f187b9e0851a9632 b48be794eb6da53c
+dropped 438 unknownTag statement 12
+cut 438 truncated
+turned:1 876 read b9d80a8aeb0d9997 926720a43537f3d4
+turned:2 876 read f91f2c940e8418cc 2c5ff7ca6a4037a5
+turned:4 876 read e9ef9ba5f97765f0 1e433536ca844826
+turned:128 876 longNatural
+dropped 876 unknownTag atom_of_a_size 99
+cut 876 truncated
+turned:1 1314 read 257ebb69b4978536 ca4a41d960b253fd
+turned:2 1314 unknownTag class_of_a_type 6
+turned:4 1314 unknownTag atom_of_a_size 5
+turned:128 1314 unknownTag atom_of_a_size 6
+dropped 1314 unknownTag atom_of_a_size 5
+cut 1314 truncated
+turned:1 1752 read bc5224c0f679b7ae 883421eed241bc31
+turned:2 1752 unknownTag Boolean 2
+turned:4 1752 unknownTag Boolean 4
+turned:128 1752 unknownTag Boolean 128
+dropped 1752 unknownTag type 101
+cut 1752 truncated
+turned:1 2190 unknownTag class_of_a_type 5
+turned:2 2190 unknownTag class_of_a_type 5
+turned:4 2190 unknownTag class_of_a_type 5
+turned:128 2190 unknownTag class_of_a_type 5
+dropped 2190 unknownTag class_of_a_type 5
+cut 2190 truncated
+turned:1 2628 read 6005a5bf9249f4e0 0a309bba51a38bb1
+turned:2 2628 read ecd9e4c0b17fe501 bc0b3c8d24a82b63
+turned:4 2628 read d7aaa4d4da8d7a54 3defd7db22dbc2f3
+turned:128 2628 longNatural
+dropped 2628 unknownTag name_of_an_operation 108
+cut 2628 truncated
+turned:1 3066 read 9bcf634ce0efb6f8 4ba78cc1870b940a
+turned:2 3066 read 20833aeea97989b7 6c29eff600b2d701
+turned:4 3066 unknownTag statement 12
+turned:128 3066 unknownTag type 129
+dropped 3066 read 6394534c9a068159 86981d98c63893fc
+cut 3066 truncated
+turned:1 3504 read ab6b9c522e66d103 121bf1a882d620dc
+turned:2 3504 read 32fb62fd1015d9a2 d3d010d5c79c7c55
+turned:4 3504 read c7f9908f3a84b6d9 d8b1ec5fb47aad38
+turned:128 3504 read ad12c74960337fa0 5d85ac48f65abbea
+dropped 3504 unknownTag name_of_an_operation 6
+cut 3504 truncated
+turned:1 3942 unknownTag atom_of_a_size 110
+turned:2 3942 unknownTag atom_of_a_size 108
+turned:4 3942 unknownTag atom_of_a_size 108
+turned:128 3942 unknownTag atom_of_a_size 105
+dropped 3942 unknownTag name_of_an_operation 9
+cut 3942 truncated
+program RepeatedRound.prover
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 294 read 62b693a79ce3324a cab1fecbac4fc82c
+turned:2 294 read 360ae3eb96fb21e2 99cdde2f6e8159c8
+turned:4 294 read 71ba2507e8d3ab4e 5d0be213828597b0
+turned:128 294 read b206ab186daa38d9 123183ec5f8e8658
+dropped 294 read 9a460af48540fc18 61ac10b2206d2800
+cut 294 truncated
+turned:1 588 unknownTag atom_of_a_size 6
+turned:2 588 read c5f51b50d893ac31 7da1e966a7e0f294
+turned:4 588 unknownTag atom_of_a_size 6
+turned:128 588 unknownTag type 643
+dropped 588 unknownTag atom_of_a_size 6
+cut 588 truncated
+turned:1 882 unknownTag use_of_an_interface 9
+turned:2 882 unknownTag use_of_an_interface 9
+turned:4 882 unknownTag use_of_an_interface 9
+turned:128 882 unknownTag use_of_an_interface 4
+dropped 882 unknownTag use_of_an_interface 4
+cut 882 truncated
+turned:1 1176 read ee3e047c0cbb19c9 8578c518ccff9e00
+turned:2 1176 read 5a1342b7b6f979d9 b4ea4be9a69d9481
+turned:4 1176 read 2887993628251a98 792f497e8f9c3948
+turned:128 1176 unknownTag atom_of_a_size 6
+dropped 1176 unknownTag atom_of_a_size 6
+cut 1176 truncated
+turned:1 1470 read d5cae055edbd00bf 2a1a3e697c8960c2
+turned:2 1470 read beef7d60773209ac 00ad63cbc4d490dd
+turned:4 1470 read 00db358fc8f2a964 174beba546144cbe
+turned:128 1470 read c03c9296744a998b c473fb0e0dba5415
+dropped 1470 unknownTag use_of_an_interface 2
+cut 1470 truncated
+turned:1 1764 read 31e97b4e55d91f13 0e8d43a628972cf9
+turned:2 1764 read 6521968405385102 9104e646f08f90ab
+turned:4 1764 read 0dbe28f6270d3d79 9a7f13283b5c4dff
+turned:128 1764 unknownTag name_of_an_operation 9
+dropped 1764 unknownTag name_of_an_operation 9
+cut 1764 truncated
+turned:1 2058 read c98e225c1d33a748 75b27aae2a33a508
+turned:2 2058 read 694cf1e701e05d3f 5f39718304190e00
+turned:4 2058 read e23038c94b697e9e adb48cb754d049dc
+turned:128 2058 read a1913d4177ce3a6d 1af352ed965d9b66
+dropped 2058 unknownTag class_of_a_type 5
+cut 2058 truncated
+turned:1 2352 unknownTag atom_of_a_size 7
+turned:2 2352 unknownTag atom_of_a_size 103
+turned:4 2352 unknownTag atom_of_a_size 116
+turned:128 2352 truncated
+dropped 2352 unknownTag atom_of_a_size 116
+cut 2352 truncated
+turned:1 2646 unknownTag atom_of_a_size 6
+turned:2 2646 unknownTag atom_of_a_size 6
+turned:4 2646 unknownTag atom_of_a_size 6
+turned:128 2646 unknownTag atom_of_a_size 6
+dropped 2646 unknownTag atom_of_a_size 6
+cut 2646 truncated
+program Schnorr.verifier
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 version 256
+dropped 0 version 2
+cut 0 truncated
+turned:1 184 read 9911a27b9f9ca6a6 528ca366e3172cc8
+turned:2 184 read 5f6881f7229d3519 169447abe4800675
+turned:4 184 read 159b5ffcaa93247d 1fe8c2a7c9df0003
+turned:128 184 read 61bc769b9eb91661 a455d2fa5f01087d
+dropped 184 unknownTag Boolean 11
+cut 184 truncated
+turned:1 368 unknownTag type 112
+turned:2 368 unknownTag type 102
+turned:4 368 unknownTag type 114
+turned:128 368 truncated
+dropped 368 unknownTag type 101
+cut 368 truncated
+turned:1 552 read 796381356463bdeb e93faaa04fd97bab
+turned:2 552 read a2e06f46d79146ba fc2e36bc1a6c9a3f
+turned:4 552 read 0b55245a87d5f9c0 c414f0bf2768fbaa
+turned:128 552 read 07823cddfc4edd44 d19cf2cdf34a14cf
+dropped 552 unknownTag class_of_a_type 5
+cut 552 truncated
+turned:1 736 read 945a54550a223994 0e691877f0baecc6
+turned:2 736 read 279799f40b69f445 cd143611c9915b35
+turned:4 736 read d09b0e391874af61 b66ca280734a247f
+turned:128 736 read 61d28f525ec26ccf fb6775b6e30e1f7a
+dropped 736 unknownTag use_of_an_interface 109
+cut 736 truncated
+turned:1 920 read 167a20b8c3ed00ba 27a94ec2887c6eab
+turned:2 920 read 76e31e6b6228eb19 1538de38e0e3a354
+turned:4 920 read aa91fe711e056712 d6298db019e89eb6
+turned:128 920 read 3763f130f8bff718 50cfb788a84ca329
+dropped 920 unknownTag class_of_a_type 5
+cut 920 truncated
+turned:1 1104 read 438314042cc4b6d1 90157e2d42b36bee
+turned:2 1104 read 4e7aeb8f48fef0f5 553bee63d633a54f
+turned:4 1104 read b43ab9ab203d5599 b333d00fc6eccc83
+turned:128 1104 read 39752a589af1ae39 afac3e7756cd6205
+dropped 1104 unknownTag type 103
+cut 1104 truncated
+turned:1 1288 unknownTag statement 102
+turned:2 1288 unknownTag statement 102
+turned:4 1288 read ff159ee71307addb 43214af9285d56eb
+turned:128 1288 longNatural
+dropped 1288 unknownTag atom_of_a_size 5
+cut 1288 truncated
+turned:1 1472 read 3316e073fd18d4cf 5148ca43fd2e1196
+turned:2 1472 read 8eed34a13ba1c3f0 ccbcd7d49db7d1a3
+turned:4 1472 read 132f37d929830e8a 55ba2a4b98fe24e9
+turned:128 1472 read 0c9d7512a1765b19 a674cd300253f2cc
+dropped 1472 unknownTag class_of_a_type 5
+cut 1472 truncated
+turned:1 1656 unknownTag type 112
+turned:2 1656 unknownTag type 103
+turned:4 1656 unknownTag type 114
+turned:128 1656 truncated
+dropped 1656 unknownTag type 11
+cut 1656 truncated
+program Schnorr.prover
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 version 256
+dropped 0 version 2
+cut 0 truncated
+turned:1 120 read cdd4b946a4de56f0 060c4ecb88cd792a
+turned:2 120 read 2bc3ca5061f6ae05 d50c688c97912388
+turned:4 120 read fc4497679f89fdf0 5eed68ae893f113a
+turned:128 120 read d55657aaecc8be72 923947ec5132cdb4
+dropped 120 unknownTag class_of_a_type 5
+cut 120 truncated
+turned:1 240 read 24ccd2b4c684526a c917e86a5bc6a17f
+turned:2 240 read 13562f1b5204dd30 c010921d950a9749
+turned:4 240 read 38c00725d9af8379 4f66e55586ea3c2d
+turned:128 240 read add9080092536a3b a207e024515afa3f
+dropped 240 unknownTag type 103
+cut 240 truncated
+turned:1 360 read 08e3e8d11afeeafa 9b5f815fa5c17aba
+turned:2 360 read fa5628f929760d44 fcfc13564aa4c862
+turned:4 360 read 63fb9d1c9592e7d6 6656348bbef7964d
+turned:128 360 read 10d46bf8f32c9da1 f8dbba5c8cbbf27f
+dropped 360 unknownTag name_of_an_operation 4
+cut 360 truncated
+turned:1 480 unknownTag type 102
+turned:2 480 unknownTag type 102
+turned:4 480 unknownTag type 102
+turned:128 480 unknownTag type 644
+dropped 480 unknownTag type 102
+cut 480 truncated
+turned:1 600 read e0807ac098b5ce29 49dd94f6fd4f5723
+turned:2 600 read ace33da2e3d7e822 d38d9235a8ff5b07
+turned:4 600 read 562db52c14419d32 eccb0f2e1de1b251
+turned:128 600 read 314ec6fdafe0791c 176ce49ab8a174c9
+dropped 600 unknownTag type 102
+cut 600 truncated
+turned:1 720 read 3b93f47d3879bed7 bd92347a08f8483e
+turned:2 720 read 1e0394b33b51de9e 0e80039ba00eb0a7
+turned:4 720 read a5d12050a94307c8 27881306135806c8
+turned:128 720 read 55282a4736e8e857 153246a5869f4e4e
+dropped 720 unknownTag class_of_a_type 5
+cut 720 truncated
+turned:1 840 unknownTag type 102
+turned:2 840 unknownTag type 102
+turned:4 840 unknownTag type 102
+turned:128 840 unknownTag type 644
+dropped 840 unknownTag type 102
+cut 840 truncated
+turned:1 960 unknownTag type 103
+turned:2 960 unknownTag statement 117
+turned:4 960 unknownTag atom_of_a_size 114
+turned:128 960 longNatural
+dropped 960 unknownTag type 103
+cut 960 truncated
+turned:1 1080 read 0d136b8b00672bbd d888d2177c91da53
+turned:2 1080 read 49dc52faf6925e66 082d4513bebbab41
+turned:4 1080 read 7dc0c494319669a4 ba17226a4d35614c
+turned:128 1080 read 7b497bda44786460 9508ecac25877071
+dropped 1080 unknownTag type 102
+cut 1080 truncated
+program Schnorr.check
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 version 256
+dropped 0 version 2
+cut 0 truncated
+turned:1 95 unknownTag type 102
+turned:2 95 unknownTag type 102
+turned:4 95 unknownTag type 102
+turned:128 95 unknownTag type 644
+dropped 95 unknownTag type 102
+cut 95 truncated
+turned:1 190 unknownTag atom_of_a_size 105
+turned:2 190 unknownTag class_of_a_type 4
+turned:4 190 unknownTag class_of_a_type 101
+turned:128 190 truncated
+dropped 190 unknownTag Boolean 117
+cut 190 truncated
+turned:1 285 read d017753395266bc4 25c33015eb0d7f6c
+turned:2 285 read 033af3140027cd73 50071e9d6b4b692a
+turned:4 285 read b12082fbd156a65e a073625a70e93bb0
+turned:128 285 read 32895f8d7ab0d315 cae2637c49b588fa
+dropped 285 unknownTag name_of_an_operation 5
+cut 285 truncated
+turned:1 380 read a8aaa1a8803d5df4 3c499ec46f9da8c0
+turned:2 380 read 6d615497b4bc590c b8fe1404979b9f12
+turned:4 380 read b0e51a387865d9d8 cb8c0073bd67c01a
+turned:128 380 read 3851702d1eb2aa85 bc301bda2a9b3609
+dropped 380 unknownTag use_of_an_interface 5
+cut 380 truncated
+turned:1 475 unknownTag atom_of_a_size 105
+turned:2 475 unknownTag class_of_a_type 102
+turned:4 475 unknownTag class_of_a_type 101
+turned:128 475 truncated
+dropped 475 unknownTag class_of_a_type 46
+cut 475 truncated
+turned:1 570 read f1acde879cc1e693 a97cd925185a45b6
+turned:2 570 read 53bbe8b217cd97ed d5b04fcb4e5691c9
+turned:4 570 read 1252ea5e256990e6 bc437488f54e391f
+turned:128 570 read 0b8c2c0fd3c70be9 b36695279dd75f8c
+dropped 570 unknownTag Boolean 9
+cut 570 truncated
+turned:1 665 read 5487e1456c07029c d451852548bb3302
+turned:2 665 read 98b618cec3b56e18 a241217cb9604a4d
+turned:4 665 read 7febe7063e04681d 3b8e3821badccdf4
+turned:128 665 read 86cbf7cf7034d3af c5ee9a6e3f8c76ec
+dropped 665 unknownTag type 103
+cut 665 truncated
+turned:1 760 unknownTag use_of_an_interface 5
+turned:2 760 unknownTag name_of_an_operation 5
+turned:4 760 unknownTag name_of_an_operation 3
+turned:128 760 truncated
+dropped 760 unknownTag type 103
+cut 760 truncated
+turned:1 855 truncated
+turned:2 855 truncated
+turned:4 855 truncated
+turned:128 855 truncated
+dropped 855 unknownTag statement 117
+cut 855 truncated
+program Schnorr.extractor
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 version 256
+dropped 0 version 2
+cut 0 truncated
+turned:1 45 unknownTag Boolean 100
+turned:2 45 unknownTag Boolean 9
+turned:4 45 unknownTag Boolean 105
+turned:128 45 truncated
+dropped 45 unknownTag Boolean 101
+cut 45 truncated
+turned:1 90 read 14acf13cb81c7e54 f69120d5a54e4206
+turned:2 90 read 85285d34ae101ced 02af233b46091d18
+turned:4 90 read 359c3bf3c2b08a03 0c141ee05a8a8de8
+turned:128 90 read a3eecb4fa4ee9bb9 a5a290698b395b24
+dropped 90 unknownTag class_of_a_type 5
+cut 90 truncated
+turned:1 135 read 059bc0307d25c4e6 8130845cfdbfa7f2
+turned:2 135 read 2c631a553942aa14 33df5ae75cbf9ba9
+turned:4 135 read 9be26a499ef308b4 39e4ceff9684d643
+turned:128 135 read 6ee9d7654045fe92 c0db876c90064ec7
+dropped 135 unknownTag type 102
+cut 135 truncated
+turned:1 180 read 0de86a1f15d19b00 df43797d827fc335
+turned:2 180 read b902e3f7b8f26589 7ccbbaedb67326be
+turned:4 180 read e9800f34d36dac29 1cc2a0af69a2b270
+turned:128 180 read ae6227040c145f55 c9c7be92ca096c63
+dropped 180 unknownTag type 103
+cut 180 truncated
+turned:1 225 read ab8b18143213489f 4dc74dfb1f563b58
+turned:2 225 read e9ddfe4b6882614e cbc88be99d7a40cf
+turned:4 225 read e855de2b5f0c02bd 0635064aaa4a4e96
+turned:128 225 read 96032c602cfe69a8 e6375682f8f070f9
+dropped 225 unknownTag Boolean 15
+cut 225 truncated
+turned:1 270 read 06476cd7fff6982e df0bf845bb7902b4
+turned:2 270 read 733769fd091ff1ab 80ef0834b2ad2be5
+turned:4 270 read 4a944fb4e7f8083e e64ae2194575d048
+turned:128 270 read ff45f304b46c37ab 34e96b61f3d4d965
+dropped 270 unknownTag class_of_a_type 4
+cut 270 truncated
+turned:1 315 unknownTag type 102
+turned:2 315 unknownTag type 102
+turned:4 315 unknownTag type 102
+turned:128 315 unknownTag type 644
+dropped 315 unknownTag type 102
+cut 315 truncated
+turned:1 360 unknownTag type 102
+turned:2 360 truncated
+turned:4 360 unknownTag statement 105
+turned:128 360 truncated
+dropped 360 read 95ba1787bc05734f 43936d8d4ce5e86f
+cut 360 truncated
+turned:1 405 read ce22f03e19676664 601c3e4cb6f70d4a
+turned:2 405 read 9ff60e770893c90d 4b0001c1be9f9770
+turned:4 405 read c34496adbc65f0f5 6230226b131beedc
+turned:128 405 read bc679ca4d3335929 037cc43ac2fc43eb
+dropped 405 unknownTag type 102
+cut 405 truncated

@@ -22,8 +22,8 @@ impl Canonical for Digest {
     }
 }
 
-/// The digest as a statement in Lean has it: a numeral of 64 hexadecimal digits, the first byte
-/// highest.
+/// The digest as the numeral that Lean has for it (`Quod.Datum.Resolved.digestNumber`), in
+/// hexadecimal: 64 digits, those of the first byte first.
 impl fmt::Display for Digest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("0x")?;
