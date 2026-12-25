@@ -251,6 +251,12 @@ forks the adversary, so no model covers the goal and the
 cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
 for generated programs are separate.
 
+`QuodSchemes.EqualRatioLine` is the same protocol deployed over the line, with the same check and
+relation: its proof is bytes, and its challenge is reduced from a hash of the bytes heard. Its two
+goals are [stated](../schemes/QuodSchemes/EqualRatioLine/Spec.lean), with the error of soundness
+`(q + 1) / card F` times the ratio of the bias of a slot, and neither is proved, so neither is
+selected.
+
 The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
 the line, each at a challenge below a size, is not selected: its [statement at the scheme's
 assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count

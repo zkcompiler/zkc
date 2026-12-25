@@ -15,7 +15,7 @@ An element is written as its rank, in that many bytes, the low byte first (`Pres
 read takes that many bytes and refuses a natural that is no rank, one at or above the number of
 elements, so an element has one sequence of bytes (`Presented.read`). The format is the same at
 every profile. The number of bytes of an element is not the number of bytes of a slot that a coin
-is reduced from, which is larger (`Demonstrandum.reduces`).
+is reduced from, which is asked to reduce to the number of elements (`Demonstrandum.reduces`).
 
 The unit's carriers hold the field at one key and the type of one value at every other. Another
 key is not ranked, and its value is written as no bytes (`ranks`, `formats`).
