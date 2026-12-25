@@ -1,0 +1,16 @@
+[package]
+name = "erat"
+description = "Programs in hand run with the hashes of a deployment"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+erat-code = { path = "../code" }
+erat-run = { path = "../run" }
+num-bigint.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+erat-cases = { path = "../cases", features = ["runs"] }
