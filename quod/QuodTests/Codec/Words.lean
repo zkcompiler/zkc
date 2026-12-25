@@ -2,7 +2,7 @@ module
 
 public meta import Lean.Elab.Term
 public meta import Quod.Bytes.Digest
-public meta import Quod.Codec.Resolved
+public meta import Quod.Codec.Digest
 
 /-!
 # Code in hand as words
@@ -77,12 +77,12 @@ section
 
 open Lean Elab Meta
 
-/-- The forms of the type `root` and of every type of the data that is a part of one, sorted. A
-key and a sequence of bytes have no form: they are written as their bytes. -/
-def formsFrom (root : Name) : MetaM (List String) := do
+/-- The forms of some types and of every type of the data that is a part of one, sorted. A key, a
+digest and a sequence of bytes have no form: they are written as their bytes. -/
+def formsFrom (roots : List Name) : MetaM (List String) := do
   let mut lines : Array String := #[]
-  let mut seen : NameSet := NameSet.empty.insert ``Key
-  let mut waiting := [root]
+  let mut seen : NameSet := NameSet.empty.insert ``Key |>.insert ``Digest
+  let mut waiting := roots
   while !waiting.isEmpty do
     let type := waiting.head!
     waiting := waiting.tail!
@@ -101,14 +101,15 @@ def formsFrom (root : Name) : MetaM (List String) := do
       waiting := waiting ++ below.filter (`Quod.Datum).isPrefixOf
   return (lines.qsort (· < ·)).toList
 
-/-- The forms of a type and of its parts, as a list of strings. -/
-elab "forms_of% " type:ident : term => do
-  return toExpr (← formsFrom (← realizeGlobalConstNoOverloadWithInfo type))
+/-- The forms of some types and of their parts, as a list of strings. -/
+elab "forms_of% " types:ident+ : term => do
+  return toExpr (← formsFrom (← types.mapM (realizeGlobalConstNoOverloadWithInfo ·)).toList)
 
 end
 
-/-- The forms of code in hand: a line for each, its name and then the names of its parts. -/
-def language : List String := forms_of% Resolved
+/-- The forms of code in hand and of a node: a line for each, its name and then the names of its
+parts. -/
+def language : List String := forms_of% Resolved Node
 
 /-- The forms that are constructors of a type with a choice, by name: each is a word of a
 value that holds it. -/
@@ -117,6 +118,7 @@ def constructors : List String :=
 
 #guard language.contains "Statement.loop type bound state initial over item body"
 #guard language.contains "Def header signature body"
+#guard language.contains "Node part naturals families interfaces slots packages"
 #guard constructors.contains "BranchForm.variant"
 
 end

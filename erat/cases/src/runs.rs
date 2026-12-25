@@ -74,6 +74,8 @@ pub struct ProgramCase {
     pub name: String,
     /// Its canonical bytes.
     pub bytes: Vec<u8>,
+    /// Its digest, as hexadecimal digits.
+    pub digest: String,
     /// Its runs.
     pub runs: Vec<RunCase>,
 }
@@ -143,9 +145,13 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
             ["program", name] => last(&mut found).programs.push(ProgramCase {
                 name: (*name).into(),
                 bytes: vec![],
+                digest: String::new(),
                 runs: vec![],
             }),
             ["bytes", bytes] => last(&mut last(&mut found).programs).bytes = unhex(bytes),
+            ["digest", digest] => {
+                last(&mut last(&mut found).programs).digest = (*digest).into();
+            }
             ["run", name] => last(&mut last(&mut found).programs).runs.push(RunCase {
                 name: (*name).into(),
                 naturals: vec![],

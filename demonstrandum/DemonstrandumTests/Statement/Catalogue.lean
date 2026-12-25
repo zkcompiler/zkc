@@ -4,6 +4,7 @@ import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Support.Catalogue
 import DemonstrandumTests.Support.Hidden
 meta import DemonstrandumTests.Support.TermDigest
+meta import Mathlib.Tactic.IrreducibleDef
 
 /-!
 # The digest of a unit's meaning, compared with its record
@@ -60,7 +61,8 @@ digest does not cover, or is of the module of the command. -/
 
 /--
 error: overUnseen: no body is seen here of [DemonstrandumTests.Support.Catalogue.single].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #meanings_recorded unseen
@@ -260,7 +262,8 @@ both a digest. -/
 /--
 error: DemonstrandumTests.Support.Hidden.stated:
 no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #stated_apart Support.Hidden.stated near
@@ -268,10 +271,39 @@ A module sees the bodies of another that it opens with `import all`.
 /--
 error: DemonstrandumTests.Support.Hidden.above:
 no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #stated_apart near Support.Hidden.above
+
+/-! So is a statement over a proposition or an instance whose body is not seen: neither is a proof,
+which its statement alone would tell. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.holds: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.holds near
+
+/-- error: DemonstrandumTests.Support.Hidden.ofInstance: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.ofInstance near
+
+/-! And over a definition that has its body from a module of this package, whatever library its name
+is below: a digest covers by name what the modules of a library declare. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.named: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.named near
+
+/-! A definition whose value Lean keeps from every module has no body here either, in the module that
+declares it. -/
+
+irreducible_def sealed : Nat := 5
+theorem ofSealed : sealed = sealed := rfl
+
+/-- error: DemonstrandumTests.Statement.Catalogue.ofSealed: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart ofSealed near
 
 /-! A statement over a declaration of a library that is neither of this package nor among those that
 a digest covers by name has no digest. -/
@@ -335,6 +367,50 @@ end
 end
   inductive Box | mk (number : Int)
   theorem stated (box : Box) : box = box := rfl
+end
+
+-- A definition that one declaration under the statement names alone: a theorem in what it states, a
+-- constructor, a definition or an inductive type in its type.
+#variants_apart stated
+  def size : Nat := 3
+  theorem below : 2 < size := by decide
+  def top : Fin 3 := ⟨2, below⟩
+  theorem stated : top = top := rfl
+end
+  def size : Nat := 2 + 1
+  theorem below : 2 < size := by decide
+  def top : Fin 3 := ⟨2, below⟩
+  theorem stated : top = top := rfl
+end
+
+#variants_apart stated
+  def Count : Type := Nat
+  inductive Box | mk (number : Count)
+  theorem stated (box : Box) : box = box := rfl
+end
+  def Count : Type := Int
+  inductive Box | mk (number : Count)
+  theorem stated (box : Box) : box = box := rfl
+end
+
+#variants_apart stated
+  def Count : Type := Nat
+  def many : Count := Nat.succ 4
+  theorem stated : Nat.succ many = 6 := rfl
+end
+  def Count : Type := id Nat
+  def many : Count := Nat.succ 4
+  theorem stated : Nat.succ many = 6 := rfl
+end
+
+#variants_apart stated
+  def Index : Type := Bool
+  inductive Held : Index → Type
+  theorem stated (held : Held true) : held = held := rfl
+end
+  def Index : Type := id Bool
+  inductive Held : Index → Type
+  theorem stated (held : Held true) : held = held := rfl
 end
 
 -- An argument of a type that is an index in one variant and a parameter in the other. Lean makes a

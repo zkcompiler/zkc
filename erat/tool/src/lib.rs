@@ -21,8 +21,10 @@
 )]
 
 mod deployment;
+mod digest;
 mod hash;
 mod rule;
 
 pub use deployment::{Deployment, Use, World};
+pub use digest::digest_of;
 pub use hash::{HASHES, Hash, hash_named};
