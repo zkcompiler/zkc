@@ -20,7 +20,7 @@ passed the datum's checks, and where the text gives the code of all that one cal
 that the store asks (`checked_of_elaborateWith`). That the code and the description say what the text says is
 compared in tests and not proved.
 
-The four schemes of the repository are also written as texts, and the kernel finds that each text gives the
+Four schemes of the repository are also written as texts, and the kernel finds that each text gives the
 descriptions that its scheme is written with: the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), the
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), the
@@ -161,7 +161,9 @@ what an operation or a call is given before it.
   that is `= given` has no body here and is taken by its head.
 - The code of a definition holds the whole vocabulary of the text, and a slot for each definition
   that it calls, in the order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The
-  names of what fills the slots stand beside the code.
+  names of what fills the slots stand beside the code. `Def.least` gives the same definition with the declarations
+  that it mentions alone, and so do `Description.least` and `Resolved.least`: a text and data that is written by hand
+  are compared under it where their headers differ, and `meaning_least` proves that the meaning stays.
 
 A loop carries the `mut` names that its body updates, in the order in which they are declared, and collects one
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.

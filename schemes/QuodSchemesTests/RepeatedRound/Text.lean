@@ -1,5 +1,6 @@
 module
 
+import Quod.Description.Least
 import QuodLibrary.Transport.Datum
 import QuodSchemes.RepeatedRound.Spec
 import QuodSchemesTests.Support.Units
@@ -10,9 +11,9 @@ import QuodTests.Support.SourceText
 # The repeated round as a text
 
 The text says the two protocols, the definitions that they call and the relation. The kernel finds
-that the descriptions are the written ones. Of the definitions and the relation it finds everything
-the same but the vocabulary in the header: a text gives each item the vocabulary of the whole text,
-and the written ones hold none.
+that the descriptions are the written ones, and that the definitions and the relation are the
+written ones with the least vocabulary of each: a text gives every item the vocabulary of the whole
+text, and the written ones hold none.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Text
@@ -63,13 +64,25 @@ example : valueOf (·.protocols.map (·.code)) (elaborateWith units text) =
     some [round, QuodSchemes.RepeatedRound.repeated] := by
   kernel_rfl
 
-example : valueOf (·.definitions.map (·.code.map bare)) (elaborateWith units text) =
-    some [some (bare passes), some (bare holds)] := by
+/-- With their least vocabularies the definitions and the relation are the written ones. -/
+example : valueOf (·.definitions.map (·.code.map (·.least))) (elaborateWith units text) =
+    some [some passes.least, some holds.least] := by
   kernel_rfl
 
-example : valueOf (·.relations.map fun made => (made.protocol, made.definition.code.map bare))
+example : valueOf (·.relations.map fun made => (made.protocol, made.definition.code.map (·.least)))
       (elaborateWith units text) =
-    some [(key% "Repeated", some relation)] := by
+    some [(key% "Repeated", some relation.least)] := by
+  kernel_rfl
+
+/-- And so are the linked protocols and the linked relation, which a scheme holds, with the least
+vocabulary at every item of their trees. -/
+example : valueOf (·.protocols.map (·.linked.map (·.least))) (elaborateWith units text) =
+    some [some roundLinked.least, some repeatedLinked.least] := by
+  kernel_rfl
+
+example : valueOf (·.relations.map (·.definition.linked.map (·.least)))
+      (elaborateWith units text) =
+    some [some relationR.least] := by
   kernel_rfl
 
 /-- The headers that differ: a definition and a relation of the text hold its whole vocabulary, and
