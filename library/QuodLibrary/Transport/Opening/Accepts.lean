@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Transport.Opening.Reads
 public import Demonstrandum.Bridge.Opening.CommittingStage
+public import Demonstrandum.Bridge.Program.Samples
 public import Demonstrandum.Theory.Opening.Completeness
 
 /-!
@@ -18,14 +19,16 @@ four more.
   the kinds are at every table (`Demonstrandum.Opening.Commits`).
 - **The check of each kind** (`decides`): the premise of the comparison of the verifier
   (`reads_of_inHand`), that the test decides at every table what the rules check.
-- **The author's premise** (`passes`): at every table and every choice of the coins, the speaker at
-  names ends the hearing of the stage, with its oracle messages in the clear, at a transcript that
-  the ideal decision gives a value at. It is a premise at one claim and witness, so a scheme gives
-  it where its relation holds.
+- **The author's premise** (`passes`): at every table, every choice of the coins and every tape of
+  the speaker's samples (`Demonstrandum.resolved`), the speaker at names ends the hearing of the
+  stage, with its oracle messages in the clear, at a transcript that the ideal decision gives a
+  value at. It is a premise at one claim and witness, so a scheme gives it where its relation
+  holds.
 - **The slots** (`permits`): a slot of the line gives each coin that the hearing draws.
 
-The speaker's own operations are answered by the table's functions. A speaker that draws a sample
-of its own is not covered: that law is owed and not stated here.
+The speaker's own operations are answered by the table's functions. The sender in hand performs
+only what the table serves (`provided`), and no service answers a sample, so a speaker that draws a
+sample is not covered: that law is owed and not stated here.
 
 With `Demonstrandum.Opening.ServiceTable.complete_of_accepts` the conclusion is the goal of
 completeness, with no error, of a scheme whose generated programs are the two wrappers.
@@ -143,7 +146,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
         (choose : Path (Heard (List UInt8) OracleLabel
             (ComOf a.model.interpretation (groundsOf uses)))
           (CoinTypeOf v) (CoinOf a.model.interpretation) →
-          (type : CoinTypeOf v) → CoinOf a.model.interpretation type),
+          (type : CoinTypeOf v) → CoinOf a.model.interpretation type)
+        (tape : Tape a.model.interpretation),
       ∃ output, Ends
         (((namesOf a.model.interpretation profile hearer decision naturals claim).over
           (Provider.Unsalted (SentOf a.model.interpretation (groundsOf uses)))).hearing given.2.1)
@@ -155,9 +159,10 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
             (Heard.mapHandle (A.root ⟨fun q => table (.inr q)⟩)) path) type))
           ((·.1) <$> (simulateQ (speakingNames a.model.interpretation (groundsOf uses) profile)
             (givenView a.model.interpretation <$>
-              meaning a.model.interpretation speaker (naturals ++ roles)
-                [encode a.model.interpretation.carrier claim given.2.1,
-                  encode a.model.interpretation.carrier witness given.2.2.1])).run 0) []))
+              resolved a.model.interpretation tape
+                (meaning a.model.interpretation speaker (naturals ++ roles)
+                  [encode a.model.interpretation.carrier claim given.2.1,
+                    encode a.model.interpretation.carrier witness given.2.2.1]))).run 0) []))
     (permits : ((namesOf a.model.interpretation profile hearer decision naturals claim).hearing
       given.2.1).permits
         (fun type => slotSupports a.model.interpretation width type = true) capacity)

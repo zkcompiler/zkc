@@ -9,11 +9,12 @@ public import QuodLibraryTests.Transport.Opening.InHandReads
 payload in the clear.
 
 **The premises of the stage.** A slot of the line gives the one coin that the hearing draws
-(`permitted`). At names the speaker says its vector as the kind's oracle message and awaits the
-coin (`tree_names`, `clear_names`). So at any coins chosen along the path it ends the hearing, and
-the decision, which asks the payload twice at the position and compares nothing, gives the unit
-there (`speaker_ends`). At every table of cells the programs of each use are the theory's prover
-(`Tree.commitsTable`, `Clear.commitsTable`).
+(`permitted`). The speaker asks no sample, so at every tape it is itself (`speaker_resolved`), and
+at names it says its vector as the kind's oracle message and awaits the coin (`tree_names`,
+`clear_names`). So at any coins chosen along the path it ends the hearing, and the decision, which
+asks the payload twice at the position and compares nothing, gives the unit there (`speaker_ends`).
+At every table of cells the programs of each use are the theory's prover (`Tree.commitsTable`,
+`Clear.commitsTable`).
 
 **Acceptance** (`Tree.inHand_accepts`, `Clear.inHand_accepts`): `accepts_of_inHand` at the stage,
 with every premise had from the stage's own facts.
@@ -126,21 +127,30 @@ def reread (vector : Vector) : Vector :=
 theorem reread_eq (vector : Vector) : reread vector = vector :=
   Option.get_of_eq_some _ (decode_encode J.carrier witness vector)
 
-/-- At the grounds of the tree, the speaker at names is `told` of its vector. -/
-theorem tree_names (vector : Vector) :
+/-- The speaker of the stage asks no sample, so at every tape it is itself. -/
+theorem speaker_resolved (stated known : Val J.carrier) (tape : Tape J) :
+    resolved J tape (meaning J (speakerAt 3) [] [stated, known]) =
+      meaning J (speakerAt 3) [] [stated, known] :=
+  resolved_of_only (by decide +kernel) (speaks stated known) tape
+
+/-- At the grounds of the tree and at every tape, the speaker at names is `told` of its vector. -/
+theorem tree_names (vector : Vector) (tape : Tape J) :
     (·.1) <$> (simulateQ (speakingNames J (groundsOf Run.uses) 0) (givenView J <$>
-      meaning J (speakerAt 3) [] [encode J.carrier claim (),
-        encode J.carrier witness vector])).run 0 =
+      resolved J tape (meaning J (speakerAt 3) [] [encode J.carrier claim (),
+        encode J.carrier witness vector]))).run 0 =
       told (uses := Run.uses) (by decide +kernel) vector := by
+  rw [speaker_resolved]
   refine Eq.trans ?_ (congrArg (told _) (reread_eq vector))
   kernel_rfl
 
-/-- At the grounds of the payload in the clear, the speaker at names is `told` of its vector. -/
-theorem clear_names (vector : Vector) :
+/-- At the grounds of the payload in the clear and at every tape, the speaker at names is `told` of
+its vector. -/
+theorem clear_names (vector : Vector) (tape : Tape J) :
     (·.1) <$> (simulateQ (speakingNames J (groundsOf Run.clear) 0) (givenView J <$>
-      meaning J (speakerAt 3) [] [encode J.carrier claim (),
-        encode J.carrier witness vector])).run 0 =
+      resolved J tape (meaning J (speakerAt 3) [] [encode J.carrier claim (),
+        encode J.carrier witness vector]))).run 0 =
       told (uses := Run.clear) (by decide +kernel) vector := by
+  rw [speaker_resolved]
   refine Eq.trans ?_ (congrArg (told _) (reread_eq vector))
   kernel_rfl
 
@@ -206,7 +216,8 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case proved => decide +kernel
   case provided => decide +kernel
   case passes =>
-    exact fun _ _ => speaker_ends (by decide +kernel) provider.read _ _ _ (tree_names given.2.2.1)
+    exact fun _ _ tape =>
+      speaker_ends (by decide +kernel) provider.read _ _ _ (tree_names given.2.2.1 tape)
   case permits => exact permitted given.2.1
 
 end QuodLibraryTests.Commitment.Premises.Tree
@@ -265,7 +276,8 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case proved => decide +kernel
   case provided => decide +kernel
   case passes =>
-    exact fun _ _ => speaker_ends (by decide +kernel) provider.read _ _ _ (clear_names given.2.2.1)
+    exact fun _ _ tape =>
+      speaker_ends (by decide +kernel) provider.read _ _ _ (clear_names given.2.2.1 tape)
   case permits => exact permitted given.2.1
 
 end QuodLibraryTests.Commitment.Premises.Clear

@@ -24,8 +24,8 @@ scheme:
 - **The speaking group.** At a related claim and witness its program at names ends the hearing at a
   transcript that the ideal decision accepts
   (`QuodSchemes.OpenedEntry.Committed.Speaker.speaker_ends`). The relation is used here and nowhere
-  else. The program performs the kind's send and the coin and nothing else (`speaks`), and gives
-  three values (`triple`).
+  else. The program performs the kind's send and the coin and nothing else (`speaks`), so it is
+  itself at every tape of samples (`speaker_resolved`), and it gives three values (`triple`).
 - **The slots.** The hearing draws one block of two positions below four and a natural below the
   size, and a slot of one byte gives each of them (`permits`).
 - **The sender in hand** is checked code, and it performs the hash of the line and the hashes of the
@@ -71,6 +71,12 @@ theorem speaks (stated known : Val L.carrier) :
     Effects.Only ([Core.send.key, Core.getCoin.key] ++ uses.map (.ofKind ·.kind.key .send) ++ [])
       (meaning L speaker [0, 1] [stated, known]) :=
   (Effects.of_checked L false _ speaker_checked [0, 1] [stated, known]).mono (by decide +kernel)
+
+/-- The speaking group's program asks no sample, so at every tape it is itself. -/
+theorem speaker_resolved (stated known : Val L.carrier) (tape : Tape L) :
+    resolved L tape (meaning L speaker [0, 1] [stated, known]) =
+      meaning L speaker [0, 1] [stated, known] :=
+  resolved_of_only (by decide +kernel) (speaks stated known) tape
 
 /-- The speaking group's program gives a tuple of three values. -/
 theorem triple (stated : El L.carrier .bool) (known : El L.carrier witnessType) :
@@ -132,9 +138,10 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
     Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
     hears asks speaks triple carried paid projected decides commits checked covered proved provided
-    given (fun answers choose => ⟨.tuple [], speaker_ends 0 (table.fixedAt answers)
-      (fun path type => choose (Path.mapHeard (Heard.mapHandle
-        ((Tree.prover L).root (side answers))) path) type) given.2.1 given.2.2.1 related⟩)
+    given (fun answers choose tape => ⟨.tuple [], (speaker_resolved _ _ tape).symm ▸
+      speaker_ends 0 (table.fixedAt answers) (fun path type => choose (Path.mapHeard
+        (Heard.mapHandle ((Tree.prover L).root (side answers))) path) type)
+          given.2.1 given.2.2.1 related⟩)
     (permits given.2.1) lineCache hashCache
 
 /-! ## The goal -/

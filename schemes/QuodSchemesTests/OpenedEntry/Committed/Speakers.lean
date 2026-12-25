@@ -199,16 +199,16 @@ noncomputable def zeros : SentOf L grounds entriesLabel :=
 noncomputable abbrev sentPath : Path (Named L) (CoinTypeOf vocabulary) (CoinOf L) :=
   [.heard (.oracle entriesLabel ((), zeros))]
 
-/-- What the swapped speaking group says at names against a chooser of coins, at the true claim and
-the vector of zeros: along the path of the three coins chosen, the view of the second position
-twice. -/
+/-- What the swapped speaking group says at names against a chooser of coins and at a tape, at the
+true claim and the vector of zeros: along the path of the three coins chosen, the view of the second
+position twice. -/
 theorem swapped_said (fixed : (operation : Operation L) → Option (El L.carrier operation.reply))
     (choose : Path (Named L) (CoinTypeOf vocabulary) (CoinOf L) →
-      (type : CoinTypeOf vocabulary) → CoinOf L type) :
+      (type : CoinTypeOf vocabulary) → CoinOf L type) (tape : Tape L) :
     Speaking.said (fixedAll L fixed) (fun path type => some (choose path type))
       ((·.1) <$> (simulateQ (speakingNames L grounds 0)
-        (givenView L <$> meaning L speakerSwapped [0, 1]
-          [encode L.carrier .bool true, encode L.carrier witnessType zeroVector])).run 0) [] =
+        (givenView L <$> resolved L tape (meaning L speakerSwapped [0, 1]
+          [encode L.carrier .bool true, encode L.carrier witnessType zeroVector]))).run 0) [] =
     let first : Fin length := choose sentPath positionCoin
     let second : Fin length := choose (sentPath ++ [.coin positionCoin first]) positionCoin
     let drawn : Fin size := choose (sentPath ++ [.coin positionCoin first,
@@ -216,11 +216,12 @@ theorem swapped_said (fixed : (operation : Operation L) → Option (El L.carrier
     some (openedView second second drawn, fullPath ((), zeros) first second drawn) := by
   kernel_rfl
 
-/-- **The premise of the speaking group fails at the swapped program**: at every table, at the true
-claim and the vector of zeros, which are related, and at the chooser by length, the hearing ends
-with the positions one and two, and the program gives two and two. -/
-theorem swapped_fails (answers : Answers) : ¬ ∀ (choose : Path Wire (CoinTypeOf vocabulary)
-      (CoinOf L) → (type : CoinTypeOf vocabulary) → CoinOf L type), ∃ output,
+/-- **The premise of the speaking group fails at the swapped program**: at every table and every
+tape, at the true claim and the vector of zeros, which are related, and at the chooser by length,
+the hearing ends with the positions one and two, and the program gives two and two. -/
+theorem swapped_fails (answers : Answers) (tape : Tape L) :
+    ¬ ∀ (choose : Path Wire (CoinTypeOf vocabulary) (CoinOf L) →
+      (type : CoinTypeOf vocabulary) → CoinOf L type), ∃ output,
     Ends (((namesOf L 0 Generated.hearer decision [] .bool).over
         (Provider.Unsalted (SentOf L grounds))).hearing true)
       (fun transcript view => view = transcript.1 ∧
@@ -230,12 +231,12 @@ theorem swapped_fails (answers : Answers) : ¬ ∀ (choose : Path Wire (CoinType
         (fun path type => some (choose (Path.mapHeard
           (Heard.mapHandle ((Tree.prover L).root (side answers))) path) type))
         ((·.1) <$> (simulateQ (speakingNames L grounds 0)
-          (givenView L <$> meaning L speakerSwapped [0, 1]
+          (givenView L <$> resolved L tape (meaning L speakerSwapped [0, 1]
             [encode L.carrier .bool true,
-              encode L.carrier witnessType zeroVector])).run 0) []) := by
+              encode L.carrier witnessType zeroVector]))).run 0) []) := by
   intro passes
   obtain ⟨output, result, path, transcript, said, reached, given, -⟩ := passes chooseByLength
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((swapped_said _ _).symm.trans said))
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((swapped_said _ _ _).symm.trans said))
   have closed := idealNames_hearing (I := L) (Tree.sent L).read (fun _ => Unit) 0 ([], true)
   obtain ⟨held, first, second, drawn, along, rfl⟩ := idealHearing_done
     ((congrArg (fun hearing => Hearing.advance hearing _) closed).symm.trans reached)
