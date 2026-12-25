@@ -24,6 +24,8 @@ import Demonstrandum.Bridge.Opening.Services
 import Demonstrandum.Bridge.Opening.Charges
 import Demonstrandum.Bridge.Opening.Entry
 import Demonstrandum.Bridge.Opening.Cells
+import Demonstrandum.Bridge.Opening.Search
+import Demonstrandum.Bridge.Opening.Complete
 import Demonstrandum.Bridge.Opening.Goal
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Goal.Generated
