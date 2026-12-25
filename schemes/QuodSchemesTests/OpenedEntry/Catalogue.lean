@@ -6,10 +6,11 @@ public import QuodLibrary.Catalogue
 /-!
 # The units of the opened entry as a catalogue
 
-The records and the meanings of the two units that the opened entry uses beside the transport: the
-hash tree, at a width of digests, the slot of the line, and the handles and openings of its reader,
-and the kind of its sequence of entries. With the units of the library they are the catalogue that
-its deployment is closed at (`QuodSchemesTests.OpenedEntry.Instance`).
+The records and the meanings of the three units that the opened entry uses: the line whose readers
+of deployments read one with a commitment for each kind, at the units that the scheme serves; the
+hash tree, which is used under the key of the kind that it commits; and the kind of the scheme's
+sequence of entries. With the units of the library they are the catalogue that its deployment is
+closed at (`QuodSchemesTests.OpenedEntry.Instance`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Catalogue
@@ -19,33 +20,65 @@ open QuodLibrary
 
 @[expose] public section
 
-/-- The meaning of the tree at a use: its functions, and the hash of its leaves and nodes as one
-random function, counted under the key of the use. -/
-def treeMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
+/-- The meaning of the line at a use: that of the library's transport, with the reader of
+commitments at the units that the scheme serves. -/
+def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   match use.arguments with
-  | [width, slot, handles, openings] => some {
-      spec := Tree.entryWithReader _ width slot capacity handles openings
+  | [width] => some {
+      spec := Transport.entryCommitted _ width capacity served
       aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
       services := fun {v} I =>
-        if found : v.operationInScope? (Tree.leafHash width).key = some (Tree.leafHash width) ∧
-            v.operationInScope? (Tree.nodeHash width).key = some (Tree.nodeHash width) then
-          some [Tree.oracle I found.1 found.2 use.key (use.key.counted key% "queries")]
+        if found : v.operationInScope? (Transport.hash width capacity).key =
+            some (Transport.hash width capacity) then
+          some [Transport.oracle I found use.key (use.key.counted Transport.queries)]
+        else none }
+  | _ => none
+
+/-- The unit of the line with commitments. It declares what the library's transport declares. -/
+def lineUnit : CatalogueUnit where
+  record := { Transport.record with
+    name := ⟨key% "transport.commitments", 1⟩
+    meaning := 0x77f75770cc04f604f98e6017cbdc651d86c1fd7ce882d07e1cfc4526702b5556 }
+  meaning := lineMeaning
+  declared := by
+    intro use capacity placed means
+    unfold lineMeaning at means
+    split at means
+    · rename_i width given
+      cases means
+      simp only [Transport.record, given]
+      rfl
+    · cases means
+
+/-- The meaning of the tree at a use: the hash of its leaves and nodes, which it declares under the
+key of the use, as one random function, counted under that key. -/
+def treeMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
+  match use.arguments with
+  | [width] => some {
+      spec := HashTree.entry _ use.key width
+      aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
+      services := fun {v} I =>
+        if found : v.operationInScope? (HashTree.leafHash use.key width).key =
+              some (HashTree.leafHash use.key width) ∧
+            v.operationInScope? (HashTree.nodeHash use.key width).key =
+              some (HashTree.nodeHash use.key width) then
+          some [HashTree.oracle I found.1 found.2 use.key (use.key.counted key% "queries")]
         else none }
   | _ => none
 
 /-- The unit of the tree. -/
 def treeUnit : CatalogueUnit where
   record := {
-    name := (Tree.declarations 0).name
+    name := ⟨HashTree.commitmentUnit.name, 1⟩
     part := .commitment
     opens := [.bytes]
-    settings := [key% "digest", key% "slot", key% "handles", key% "openings"]
+    settings := [key% "digest"]
     classes := [key% "queries"]
-    declares := fun _ arguments _ =>
+    declares := fun use arguments _ =>
       match arguments with
-      | [width, _, _, _] => some (Tree.declarations width)
+      | [width] => some (HashTree.declarations use width)
       | _ => none
-    meaning := 0xb4846dc8e07f2b38284be1a48b5041269fb62176dbd7ea8dfd8ef24655fcedc4 }
+    meaning := 0x4b5662e9cd88e8b8e01186fe412a5c205313d2e9f3fb46e22bd43b78e3dd1e34 }
   meaning := treeMeaning
   declared := by
     intro use capacity placed means
@@ -85,7 +118,7 @@ def kindEntry : CatalogueUnit where
       match arguments with
       | [] => some kindUnit.declarations
       | _ => none
-    meaning := 0xf2be0c6fcfeb3ecf7ac3a1eaee78104e5e990cd948252ca97ed829551eeb53b8 }
+    meaning := 0xab1cb675459043dd409f4f32c7da1c91621a898f4aefa0f00ce4bcbe37d65845 }
   meaning := kindMeaning
   declared := by
     intro use capacity placed means
@@ -96,8 +129,8 @@ def kindEntry : CatalogueUnit where
       simp only [given]
     · cases means
 
-/-- The units of the library and the two of the opened entry. -/
-def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [treeUnit, kindEntry]
+/-- The units of the library and the three of the opened entry. -/
+def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [lineUnit, treeUnit, kindEntry]
 
 end
 

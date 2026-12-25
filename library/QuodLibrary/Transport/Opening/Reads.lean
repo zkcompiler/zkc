@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Transport.Opening.Law
 public import QuodLibrary.Commitment.Reader
+public import QuodLibrary.Commitment.Tagged
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Opening.InHand
 public import Demonstrandum.Bridge.Opening.Cells
@@ -19,8 +20,8 @@ of soundness (`Demonstrandum.Opening.ServiceTable.entry`) for the code that a sc
 fixed answer settles to it, and the cell of a block settles to the table's seed at its address.
 Where the wrapper's process, settled at a table's fixed functions, ends in an acceptance, the
 program of the proof on the line gives `true` at that table, at the interaction of the hearer's and
-the decision's names (`taggedNames`), given a condition that the test decides there and that the
-rules check.
+the decision's names (`QuodLibrary.Commitment.taggedNames`), given a condition that the test decides
+there and that the rules check.
 
 **The comparison** (`reads_of_wrapper`, `reads_of_verifier`): for the wrapper's process, then for
 any checked code that means that process, with its interface served by the table. The conclusion
@@ -86,15 +87,6 @@ theorem lineCell_settles {width capacity : Nat}
   obtain ⟨index, property⟩ := cell
   subst at_
   erw [cast_cast, cast_eq]
-
-/-- The interaction at names of a hearer and a decision of code at tagged claims: the interaction at
-the claim, whatever the tag. -/
-noncomputable def taggedNames (I : Interpretation v) (profile : Nat) (hearer decision : Resolved)
-    (naturals : List Nat) (claim : GroundTy) :
-    NamedInteraction (List UInt8) OracleLabel (CoinTypeOf v) (CoinOf I) (QueryPosition I)
-      (AnswerOf I) (List UInt8 × El I.carrier claim) (Val I.carrier) (Val I.carrier) where
-  hearing x := (namesOf I profile hearer decision naturals claim).hearing x.2
-  decision x := (namesOf I profile hearer decision naturals claim).decision x.2
 
 /-- **The verifier's wrapper at a table accepts only where the proof is accepted on the line.** -/
 theorem verifier_at_table {width capacity : Nat}

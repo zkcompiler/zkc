@@ -1,48 +1,45 @@
 module
 
 public import QuodSchemes.OpenedEntry.Datum
-public import QuodLibrary.Transport.Spec
-public import QuodLibrary.Tree.Spec
+public import QuodLibrary.Transport.Opening.Spec
+public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
 
 /-!
 # What the goals of the opened entry assert
 
-The scheme is the opening of an entry deployed at the tree provider over the line: the prover's
-oracle message, a vector of four naturals, is committed as the root of a tree of hashes, and the
-entry that the decision asks is opened against it. The relation is that the claim is true and
-every entry of the vector is zero, and the goals are soundness and completeness. Its verifier is
-generated: the registry of deployments of the assembly reads the deployment at the tree provider
-with the reader that the tree unit supplies, into the verifier in hand around the programs that
-projection gives (`QuodLibrary.Provider.providerInHand`, at the tree's code). Its prover is
-generated alike, the prover in hand around the program of the speaking group that projection gives
-(`QuodLibrary.Tree.proverInHand`).
+The scheme is the opening of an entry deployed over the line with a tree of hashes as the
+commitment of its kind: the prover's oracle message, a vector of four naturals, is committed as the
+root of the tree, and the entry that the decision asks is opened against it when it is asked. The
+relation is that the claim is true and every entry of the vector is zero, and the goals are
+soundness and completeness. Its verifier is generated: the registry of deployments of the assembly
+reads the deployment with the reader of the line with commitments that the line's unit supplies
+(`QuodLibrary.Transport.commitmentReader`), into the verifier in hand around the programs that
+projection gives. Its prover is generated alike, the sender in hand around the program of the
+speaking group that projection gives.
 
-The error of soundness is the error of the deployed route at the tree provider, written with the
-counts of the model's two classes, the queries of the line's hash (`lineCharge`) and of the tree's
-hash (`hashCharge`). Its first term is the author's evidence at the ideal game of the tree
-provider: a false claim is accepted only where the natural drawn is the entry at the position
-computed from the two positions drawn, one in the size at each line asked, at each value that the
-extracting player hears and at the one block, times the bias of a block of three slots of one byte,
-`(17 / 16) ^ 3` (`guessError`). The sizes of the three coins divide 256, so the slots draw them
-uniformly and the factor is slack: the line's drawing has one ratio for every coin type
-(`Demonstrandum.slotRatio`), and the evidence is stated at that drawing. Its second term is the
-tree provider's loss at one opening of each handle, over digests of one byte: the queries of the
-tree's hash with the hashes of the openings, and the roots noted at the lines asked (`lossError`).
-The constants are those of the deployment: the interaction hears one commitment, so the compiled
-interaction hears at most two messages, the commitment and its one opening; the tree of a vector of
-four entries has depth two.
+The error of soundness is written with the counts of the model's two classes, the queries of the
+line's hash (`lineCharge`) and of the tree's hash (`hashCharge`). Its first term is the author's
+evidence at the ideal game: a false claim is accepted only where the natural drawn is the entry at
+the position computed from the two positions drawn, one in the size, times the bias of a block of
+three slots of one byte, `(17 / 16) ^ 3` (`guessError`). The sizes of the three coins divide 256,
+so the slots draw them uniformly and the factor is slack: the line's drawing has one ratio for
+every coin type (`Demonstrandum.slotRatio`), and the evidence is stated at that drawing. Its second
+term bounds the loss of the tree over digests of one byte (`lossError`). The deployed route pays
+less: the decision asks one entry of a tree of depth two, so the opening costs three hashes, and
+two values are heard, the root and the opening. The counts of the goal allow twice the hashes of
+the opening and as many more roots.
 
 The error of completeness is zero: a slot of one byte reduces to every coin of the block, two
 positions below four and a natural below 256, at every byte, so the honest prover's proof of a
 related claim is always accepted.
 
-The assembly is the library of the transport unit at one slot of one byte and three coins, the
-tree unit at digests of one byte with the reader of the tree provider at one handle and one
-opening, and the unit of the kind, with the line's hash and the tree's hash
-as its two random functions. The vocabulary declares no primitive type, so no format of one is
-ever read: a Boolean claim, the chunks of a proof and the entries are written by the core.
+The assembly is the library of the line's unit at one slot of one byte and three coins, with the
+reader of commitments that serves the tree at digests of one byte, of the unit of the tree at the
+key of the kind, and of the unit of the kind, with the line's hash and the tree's hash as its two
+random functions. The vocabulary declares no primitive type, so no format of one is ever read: a
+Boolean claim, the chunks of a proof and the entries are written by the core.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -100,8 +97,8 @@ def purpose : List UInt8 := [3]
 /-- The class of the queries of the line's hash. -/
 def lineCharge : Key := key% "line.queries"
 
-/-- The class of the queries of the tree's hash. -/
-def hashCharge : Key := key% "tree.queries"
+/-- The class of the queries of the tree's hash, which is used under the key of the kind. -/
+def hashCharge : Key := key% "entries.queries"
 
 /-- The evidence's term: the lines asked, the three values that the extracting player hears and
 the one block, each at one in the size times the bias of a block of three slots of one byte,
@@ -110,8 +107,8 @@ def guessError : Error :=
   .mul (.add (.count lineCharge) (.ratio (.literal 4) (.literal 1)))
     (.mul (.ratio (.literal 4913) (.literal 4096)) (.ratio (.literal 1) (.literal size)))
 
-/-- The queries of the tree's hash, with the six hashes of the openings of two messages at
-depth two, a leaf and two nodes each: `hashes + 6`. -/
+/-- The queries of the tree's hash, and six more, twice the hashes of the one opening at
+depth two, a leaf and two nodes: `hashes + 6`. -/
 def hashAsked : Error := .add (.count hashCharge) (.ratio (.literal 6) (.literal 1))
 
 /-- The roots noted: the lines asked at each of two messages, and the two messages:
@@ -120,12 +117,12 @@ def rootsNoted : Error :=
   .add (.mul (.count lineCharge) (.ratio (.literal 2) (.literal 1)))
     (.ratio (.literal 2) (.literal 1))
 
-/-- The tree provider's loss over digests of one byte: `asked * (3 * asked + noted) / 256`. -/
+/-- The bound of the tree's loss over digests of one byte: `asked * (3 * asked + noted) / 256`. -/
 def lossError : Error :=
   .mul (.mul hashAsked (.add (.mul (.ratio (.literal 3) (.literal 1)) hashAsked) rootsNoted))
     (.ratio (.literal 1) (.literal 256))
 
-/-- Soundness, with the error of the deployed route at the tree provider. -/
+/-- Soundness, with an error that bounds that of the deployed route. -/
 def goal : Goal Resolved where
   property := Property.soundness
   construction := none
@@ -140,11 +137,19 @@ def complete : Goal Resolved where
   reductions := []
   error := .ratio (.literal 0) (.literal 1)
 
-/-- **The scheme**: the opening of an entry deployed at the tree provider over the line, at one
-slot of one byte and three coins, with its two goals. -/
+/-- The units of commitments that the reader serves: the tree at digests of one byte. -/
+def served : List QuodLibrary.Transport.ServedUnit :=
+  [⟨QuodLibrary.HashTree.commitmentUnit, QuodLibrary.HashTree.hashKey, [1]⟩]
+
+/-- The provider of the kind: the tree. -/
+def providers : List ProviderChoice :=
+  [⟨entries.key, QuodLibrary.HashTree.commitmentUnit.name, QuodLibrary.HashTree.hashKey⟩]
+
+/-- **The scheme**: the opening of an entry deployed over the line, at one slot of one byte and
+three coins, with the tree as the commitment of its kind, with its two goals. -/
 def scheme : CheckedScheme :=
-  ⟨[openingLinked], relationR, QuodLibrary.Tree.providerDeployment purpose 0 1 3 entries.key, [],
-    [goal, complete]⟩
+  ⟨[openingLinked], relationR,
+    QuodLibrary.Transport.commitmentDeployment purpose 0 1 3 providers, [], [goal, complete]⟩
 
 /-- The formats of the library. The vocabulary declares no primitive type, so none of these is
 ever read. -/
@@ -185,15 +190,15 @@ theorem readersAligned : ReadersAligned vocabulary := by
     Core.sequenceItem, Ty.evalAll, Ty.eval, length, four]
   rfl
 
-/-- The library: the transport unit at one slot of one byte and three coins, the tree unit at
-digests of one byte with the reader of the tree provider at one handle and one opening, and
-the unit of the kind. -/
+/-- The library: the line's unit at one slot of one byte and three coins with the reader of
+commitments that serves the tree, the unit of the tree at the key of the kind and digests of one
+byte, and the unit of the kind. -/
 def library : Library vocabulary where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 3, QuodLibrary.Tree.entryWithReader _ 1 1 3 1 1,
-    kindUnit]
+  units := [QuodLibrary.Transport.entryCommitted _ 1 3 served,
+    QuodLibrary.HashTree.entry _ entries.key 1, kindUnit]
   formats := formats
   readers := readersAligned
   supplied := by decide +kernel
@@ -204,13 +209,13 @@ theorem lineFound : vocabulary.operationInScope? (QuodLibrary.Transport.hash 1 3
   decide +kernel
 
 /-- The hash of a leaf is in scope of the vocabulary. -/
-theorem leafFound : vocabulary.operationInScope? (QuodLibrary.Tree.leafHash 1).key =
-    some (QuodLibrary.Tree.leafHash 1) := by
+theorem leafFound : vocabulary.operationInScope? (QuodLibrary.HashTree.leafHash entries.key 1).key =
+    some (QuodLibrary.HashTree.leafHash entries.key 1) := by
   decide +kernel
 
 /-- The hash of a node is in scope of the vocabulary. -/
-theorem nodeFound : vocabulary.operationInScope? (QuodLibrary.Tree.nodeHash 1).key =
-    some (QuodLibrary.Tree.nodeHash 1) := by
+theorem nodeFound : vocabulary.operationInScope? (QuodLibrary.HashTree.nodeHash entries.key 1).key =
+    some (QuodLibrary.HashTree.nodeHash entries.key 1) := by
   decide +kernel
 
 /-- The vocabulary declares no primitive type, so no primitive coin type. -/
@@ -224,17 +229,20 @@ def sampling : Sampling library.interpretation :=
 /-- The name of the service of the line's hash. -/
 def lineService : Key := key% "line"
 
-/-- The name of the service of the tree's hash. -/
-def hashService : Key := key% "tree"
+/-- The name of the service of the tree's hash: the key of the kind. -/
+def hashService : Key := key% "entries"
 
 /-- The names that the scheme is stated at: the three units, the line's hash on its one port,
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/
 def request : ModelRequest where
-  units := [(QuodLibrary.Transport.declarations 1 3).name, (QuodLibrary.Tree.declarations 1).name,
-    kindUnit.declarations.name]
+  units := [(QuodLibrary.Transport.declarations 1 3).name,
+    (QuodLibrary.HashTree.declarations entries.key 1).name, kindUnit.declarations.name]
   services := [⟨lineService, Ideal.oracleKey, lineCharge, [QuodLibrary.Transport.port 1 3]⟩,
     ⟨hashService, Ideal.oracleKey, hashCharge,
-      [QuodLibrary.Tree.leafPort 1, QuodLibrary.Tree.nodePort 1]⟩]
+      [QuodLibrary.HashTree.leafPort (QuodLibrary.HashTree.declarations entries.key 1).name
+          entries.key 1,
+        QuodLibrary.HashTree.nodePort (QuodLibrary.HashTree.declarations entries.key 1).name
+          entries.key 1]⟩]
   problems := []
 
 /-- The line's hash, a random function, its queries charged to `lineCharge`. -/
@@ -243,7 +251,7 @@ def lineRecipe : Ideal.Recipe library.interpretation :=
 
 /-- The tree's hash, a random function, its queries charged to `hashCharge`. -/
 def hashRecipe : Ideal.Recipe library.interpretation :=
-  QuodLibrary.Tree.oracle library.interpretation leafFound nodeFound hashService hashCharge
+  QuodLibrary.HashTree.oracle library.interpretation leafFound nodeFound hashService hashCharge
 
 def assembly : Assembly vocabulary where
   library := library
@@ -254,7 +262,7 @@ def model := assembly.model
 
 /-- The statement of the goal of the scheme at a request of names and a position: the statement
 over the registry of the assembly's one model, whose registry of deployments holds the reader of
-the tree provider that the tree unit supplies. -/
+commitments that the line's unit supplies. -/
 def statement (names : ModelRequest) (position : Fin scheme.goals.length) : Prop :=
   assembly.statement names scheme position
 

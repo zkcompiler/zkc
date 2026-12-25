@@ -25,8 +25,7 @@ position is and however it is distributed. The route from the ideal game (`evide
 
 namespace QuodSchemes.OpenedEntry.Evidence
 
-open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Tree OracleSpec OracleComp
-open QuodLibrary.Provider
+open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Commitment OracleSpec OracleComp
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Relation
 
@@ -43,8 +42,7 @@ variable {I : Interpretation vocabulary}
 noncomputable abbrev idealNames (I : Interpretation vocabulary) (profile : Nat) :
     NamedInteraction (List UInt8) OracleLabel (CoinTypeOf vocabulary) (CoinOf I) (QueryPosition I)
       (AnswerOf I) (List UInt8 × El I.carrier .bool) (Val I.carrier) (Val I.carrier) :=
-  (namesOf I profile hearer decision [] .bool).comap
-    (Prod.snd : List UInt8 × El I.carrier .bool → El I.carrier .bool)
+  taggedNames I profile hearer decision [] .bool
 
 /-- The view of the opening at two positions and a natural drawn: the first handle, the two
 positions and the natural. -/
@@ -432,7 +430,7 @@ label, two positions and the natural that the payload answers at their sum. -/
 def guessed (tagged : List UInt8 × El I.carrier .bool)
     (path : Path (Heard (List UInt8) OracleLabel (Salted (fun _ => Unit) Payload))
       (CoinTypeOf vocabulary) (CoinOf I)) (_ : Unit) : Prop :=
-  QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType tagged ∨
+  taggedValid I relationR [] .bool witnessType tagged ∨
     ∃ (held : Unit × Payload entriesLabel) (first second : Fin length) (drawn : Fin size),
       path = fullPath held first second drawn ∧
         answerNat (read entriesLabel held.2 (positionAt (first + second))) = drawn.val
@@ -441,7 +439,7 @@ def guessed (tagged : List UInt8 × El I.carrier .bool)
 the sum of the positions. -/
 theorem guessed_at {tagged : List UInt8 × El I.carrier .bool}
     {held : Unit × Payload entriesLabel} {first second : Fin length} {drawn : Fin size}
-    (invalid : ¬ QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType tagged)
+    (invalid : ¬ taggedValid I relationR [] .bool witnessType tagged)
     (holds : guessed read tagged (fullPath held first second drawn) ()) :
     answerNat (read entriesLabel held.2 (positionAt (first + second))) = drawn.val := by
   rcases holds with valid | ⟨held', first', second', drawn', same, answered⟩
@@ -460,7 +458,7 @@ size. -/
 noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (profile : Nat) :
     RoundByRound ((idealNames I profile).acceptance.ideal (fun _ => Unit) read)
       (fun tagged (_ : Unit) =>
-        QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType tagged)
+        taggedValid I relationR [] .bool witnessType tagged)
       (fun _ (_ : Unit) => True) (Backward.unit _ (CoinTypeOf vocabulary) (CoinOf I) _)
       (fun _ _ => 1 / (size : ENNReal)) where
   holds := guessed read
@@ -478,7 +476,7 @@ noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (profile
     · exact .inr ⟨held, first, second, drawn, rfl, answered⟩⟩
   bound tagged path hearing found atCoin := by
     rw [idealAcceptance_hearing] at found
-    by_cases valid : QuodLibrary.Provider.taggedValid I relationR [] .bool witnessType tagged
+    by_cases valid : taggedValid I relationR [] .bool witnessType tagged
     · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_not _ _ fun drawn event => ?_) zero_le
       obtain ⟨_, _, fresh⟩ := event
       exact fresh ⟨(), Backward.unit_along _ _ _ _, .inl valid⟩
