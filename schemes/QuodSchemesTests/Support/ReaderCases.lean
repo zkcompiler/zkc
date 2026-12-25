@@ -1,10 +1,12 @@
 module
 
 public meta import Quod.Codec.Digest
-public meta import QuodSchemes.EqualRatio.Generated
-public meta import QuodSchemes.OpenedEntry.Generated
-public meta import QuodSchemes.RepeatedRound.Installation
 public meta import QuodSchemes.Schnorr.Datum
+public meta import QuodSchemesTests.EqualRatio.Programs
+public meta import QuodSchemesTests.EqualRatioLine.Programs
+public meta import QuodSchemesTests.OpenedEntry.Programs
+public meta import QuodSchemesTests.RepeatedRound.Programs
+public meta import QuodSchemesTests.Schnorr.Programs
 public meta import QuodTests.Codec.Forms
 
 /-!
@@ -16,10 +18,16 @@ the folder that is given:
 
 * `forms.txt`: the forms of the language with the names of their parts;
 * `tree.txt`: programs, each with its name, its stored bytes, its digest and the words of its
-  tree, in full for a small program and by their SHA-256 for a program of a scheme;
-* `read.txt`: damaged copies of the bytes of each program, each with what was done at which
-  place and the answer of the reader: of the tree that was read, the first eight bytes of the
-  SHA-256 of its words and the first eight of its digest, or why the bytes were refused.
+  tree, in full for a short program and by their SHA-256 for a longer one;
+* `read.txt`: damaged copies of the bytes of each program, at every place of a short one and at
+  about ten of a longer one, each with what was done at which place and the answer of the reader: of
+  the tree that was read, the first eight bytes of the SHA-256 of its words and the first eight of
+  its digest, or why the bytes were refused.
+
+The programs are small ones that hold every form of the language
+(`QuodTests.Codec.Forms`) and those of the schemes. Of each scheme they are the verifier and the
+prover whose digests its tests pin, named by the folder of the scheme:
+`scripts/check_native_cases.py` compares the digests here with the pinned ones.
 
 A copy that is read is also written, and no file is written unless each gives its own bytes
 again.
@@ -31,18 +39,26 @@ open Quod.Datum QuodTests.Codec
 
 public meta section
 
-/-- The programs of the schemes by name. -/
-def schemePrograms : List (String × Resolved) := [
-  ("equal-ratio.verifier", QuodSchemes.EqualRatio.linkedVerify),
-  ("equal-ratio.prover", QuodSchemes.EqualRatio.linkedProve),
-  ("schnorr.check", QuodSchemes.Schnorr.linkedCheckSignature),
-  ("schnorr.extractor", QuodSchemes.Schnorr.linkedExtract),
-  ("repeated-round.verifier", QuodSchemes.RepeatedRound.verifierCode),
-  ("repeated-round.prover", QuodSchemes.RepeatedRound.proverCode),
-  ("opened-entry.verifier", QuodSchemes.OpenedEntry.Generated.verifierCode),
-  ("opened-entry.prover", QuodSchemes.OpenedEntry.Generated.proverCode)]
+/-- The programs by name: the small ones, the verifier and the prover of each scheme, and two more
+functions of the scheme of signatures. -/
+def programs : List (String × Resolved) := Forms.programs ++ [
+  ("EqualRatio.verifier", EqualRatio.Programs.verifier),
+  ("EqualRatio.prover", EqualRatio.Programs.prover),
+  ("EqualRatioLine.verifier", EqualRatioLine.Programs.verifier),
+  ("EqualRatioLine.prover", EqualRatioLine.Programs.prover),
+  ("OpenedEntry.verifier", OpenedEntry.Programs.verifier),
+  ("OpenedEntry.prover", OpenedEntry.Programs.prover),
+  ("RepeatedRound.verifier", RepeatedRound.Programs.verifier),
+  ("RepeatedRound.prover", RepeatedRound.Programs.prover),
+  ("Schnorr.verifier", Schnorr.Programs.verifier),
+  ("Schnorr.prover", Schnorr.Programs.prover),
+  ("Schnorr.check", QuodSchemes.Schnorr.linkedCheckSignature),
+  ("Schnorr.extractor", QuodSchemes.Schnorr.linkedExtract)]
 
 def stored (code : Resolved) : List UInt8 := Bytes.encode Resolved.write code
+
+/-- Whether a program is short: its bytes are 400 or fewer. -/
+def short (code : Resolved) : Bool := (stored code).length ≤ 400
 
 def sha256 (text : String) : ByteArray := Sha256.hash text.toUTF8
 
@@ -93,22 +109,22 @@ def damagedAt (bytes : List UInt8) (place : Nat) : Except String (List String) :
   damages.mapM fun damage => do
     return s!"{damage.name} {place} {← answer (damage.apply bytes place)}"
 
-/-- The answers on the copies of a program that are damaged at every `step`-th place, a task
-for each place. -/
-def damaged (step : Nat) (name : String) (code : Resolved) :
-    List (Task (Except String (List String))) :=
+/-- The answers on the damaged copies of a program, a task for each place: at every place of a
+short program and at about ten of a longer one. -/
+def damaged (name : String) (code : Resolved) : List (Task (Except String (List String))) :=
   let bytes := stored code
+  let step := if short code then 1 else bytes.length / 10 + 1
   let places := (List.range ((bytes.length + step - 1) / step)).map (step * ·)
   .pure (.ok [s!"program {name}"]) ::
     places.map fun place => Task.spawn fun _ => damagedAt bytes place
 
 /-! ## The files -/
 
-/-- A program with the words of its tree, in full where `inFull` says so. -/
-def tree (inFull : Bool) (name : String) (code : Resolved) : List String :=
+/-- A program with the words of its tree, in full for a short one. -/
+def tree (name : String) (code : Resolved) : List String :=
   let text := words code
   [s!"program {name}", s!"bytes {Bytes.hex ⟨(stored code).toArray⟩}", s!"digest {code.digest.hex}",
-    if inFull then s!"words {text}" else s!"sha256 {Bytes.hex (sha256 text)}"]
+    if short code then s!"words {text}" else s!"sha256 {Bytes.hex (sha256 text)}"]
 
 /-- The value of each task, in order, or the first error. -/
 def gather {α : Type} (tasks : List (Task (Except String α))) : IO (List α) :=
@@ -117,16 +133,10 @@ def gather {α : Type} (tasks : List (Task (Except String α))) : IO (List α) :
 def writeLines (path : System.FilePath) (lines : List String) : IO Unit :=
   IO.FS.writeFile path (String.intercalate "\n" lines ++ "\n")
 
-/-- About ten places of a program of a scheme are damaged. -/
-def step (code : Resolved) : Nat := (stored code).length / 10 + 1
-
 /-- Write the files of cases to a folder. -/
 def writeCases (folder : System.FilePath) : IO Unit := do
-  let trees :=
-    Forms.programs.map (fun (name, code) => Task.spawn fun _ => .ok (tree true name code)) ++
-    schemePrograms.map (fun (name, code) => Task.spawn fun _ => .ok (tree false name code))
-  let reads := Forms.programs.flatMap (fun (name, code) => damaged 1 name code) ++
-    schemePrograms.flatMap (fun (name, code) => damaged (step code) name code)
+  let trees := programs.map fun (name, code) => Task.spawn fun _ => .ok (tree name code)
+  let reads := programs.flatMap fun (name, code) => damaged name code
   IO.FS.createDirAll folder
   writeLines (folder / "forms.txt") language
   writeLines (folder / "tree.txt") (← gather trees).flatten

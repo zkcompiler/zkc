@@ -44,8 +44,7 @@ fn every_damaged_copy_has_the_digest_of_lean() {
     assert!(read > 1000, "only {read} damaged copies are read");
 }
 
-/// The programs and their damaged copies differ in every part that code has. Two that have one
-/// digest have the same bytes.
+/// Of the programs and their damaged copies, two that have one digest have the same bytes.
 #[test]
 fn another_program_has_another_digest() {
     let mut named: BTreeMap<Digest, Vec<u8>> = BTreeMap::new();

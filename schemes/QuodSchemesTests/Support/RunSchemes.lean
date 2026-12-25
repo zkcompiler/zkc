@@ -13,6 +13,10 @@ The prover and the verifier of the repeated round and of the opened entry, each 
 SHA-256 as its hash. A prover is run on a claim and a witness, and the verifier on the proof that
 it gives and on damaged copies of it: each byte turned, the last one left out, a byte added, and
 the proof at another claim and another input of the run.
+
+The runs of a scheme are to show that its verifier accepts a proof and that it refuses one after
+each kind of damage. Whether they do rests on the coins, and so on every byte that is hashed.
+`schemeLines` is an error where no run shows one of these.
 -/
 
 namespace QuodSchemesTests.Support.RunSchemes
@@ -22,37 +26,67 @@ open QuodSchemesTests.Support.RunCases
 
 public meta section
 
-/-- A prover's run and the verifier's runs on the proof that it gives, if it gives one: the lines
-of the first, and of the second. The arguments are the input of the run, the claim and the
-witness. The proof is also tried at another input of the run and at the other claims given. Of a
-long proof one byte in so many is turned as is given. -/
+/-- The run of a prover, and the runs of a verifier on the proof that it gives, if it gives one. -/
+structure Tried where
+  /-- The lines of the prover's run. -/
+  proved : List String
+  /-- The lines of the verifier's runs. -/
+  verified : List String := []
+  /-- Of each run of the verifier, what was done to the proof, and whether it was accepted. -/
+  ends : List (String × Bool) := []
+
+/-- What is done to a proof before the verifier is run on it, beside nothing. -/
+def damages : List String := [".cut", ".longer", ".input", ".claim", ".turned"]
+
+/-- What the runs of a verifier do not show of it: that it accepts a proof as it is given, or that
+it refuses one after some damage. -/
+def unshown (ends : List (String × Bool)) : List String :=
+  (if ends.contains ("", true) then [] else ["a proof that is accepted"]) ++
+    (damages.filter fun damage => !ends.contains (damage, false)).map
+      (s!"a proof that is refused after {·}")
+
+#guard unshown (("", true) :: damages.map (·, false)) == []
+#guard unshown (("", false) :: damages.map (·, false)) == ["a proof that is accepted"]
+#guard damages.all fun damage =>
+  unshown (("", true) :: damages.map fun other => (other, other == damage)) ==
+    [s!"a proof that is refused after {damage}"]
+
+/-- A prover's run and the verifier's runs on the proof that it gives, if it gives one. The
+arguments are the input of the run, the claim and the witness. The proof is also tried at another
+input of the run and at the other claims given. Of a long proof one byte in so many is turned as is
+given. -/
 def proveAndVerify {v : Vocabulary} (I : Interpretation v) (deployment : Deployed)
     (prover verifier : Program) (name : String) (naturals : List Nat) (tag : List UInt8)
     (claim witness : Val I.carrier) (others : List (Val I.carrier)) (each : Nat := 1) :
-    Except String (List String × List String) := do
+    Except String Tried := do
   let bytes := fun raw : List UInt8 => (Val.bytes ⟨raw.toArray⟩ : Val I.carrier)
   let (given, proved) ←
     runLines I deployment prover s!"{name}.prove" naturals [bytes tag, claim, witness]
-  let some (.bytes proof) := given | return (proved, [])
+  let some (.bytes proof) := given | return { proved }
   let proof := proof.data.toList
-  let verify := fun (what : String) (tag : List UInt8) (claim : Val I.carrier)
+  let verify := fun (damage place : String) (tag : List UInt8) (claim : Val I.carrier)
       (proof : List UInt8) => do
-    return (← runLines I deployment verifier s!"{name}.verify{what}" naturals
-      [bytes tag, claim, bytes proof]).2
-  let turned ← ((List.range proof.length).filter (· % each == 0)).mapM fun place =>
-    verify s!".turned-{place}" tag claim (proof.modify place (· ^^^ 1))
-  let stated ← others.zipIdx.mapM fun (other, place) =>
-    verify s!".claim-{place}" tag other proof
-  return (proved, (← verify "" tag claim proof) ++ (← verify ".cut" tag claim proof.dropLast) ++
-    (← verify ".longer" tag claim (proof ++ [0])) ++
-    (← verify ".input" (0 :: tag) claim proof) ++ stated.flatten ++ turned.flatten)
+    let (result, lines) ← runLines I deployment verifier s!"{name}.verify{damage}{place}" naturals
+      [bytes tag, claim, bytes proof]
+    return (lines, damage, result.isSome)
+  let stated := others.zipIdx.map fun (other, place) =>
+    verify ".claim" s!"-{place}" tag other proof
+  let turned := ((List.range proof.length).filter (· % each == 0)).map fun place =>
+    verify ".turned" s!"-{place}" tag claim (proof.modify place (· ^^^ 1))
+  let runs ← ([verify "" "" tag claim proof, verify ".cut" "" tag claim proof.dropLast,
+    verify ".longer" "" tag claim (proof ++ [0]), verify ".input" "" (0 :: tag) claim proof] ++
+    stated ++ turned).mapM id
+  return { proved, verified := runs.flatMap (·.1), ends := runs.map (·.2) }
 
-/-- The cases of a scheme: its deployment, and the prover and the verifier with their runs. -/
+/-- The cases of a scheme: its deployment, and the prover and the verifier with their runs. An error
+where the runs do not show all that they are for. -/
 def schemeLines (name : String) (deployment : Deployed) (prover verifier : Program)
-    (runs : List (Except String (List String × List String))) : Except String (List String) := do
+    (runs : List (Except String Tried)) : Except String (List String) := do
   let runs ← runs.mapM id
-  return deploymentLines name deployment ++ programLines prover ++ runs.flatMap (·.1) ++
-    programLines verifier ++ runs.flatMap (·.2)
+  if let some what := (unshown (runs.flatMap (·.ends))).head? then
+    throw s!"{name}: no run shows {what}"
+  return deploymentLines name deployment ++ programLines prover ++ runs.flatMap (·.proved) ++
+    programLines verifier ++ runs.flatMap (·.verified)
 
 /-! ## The repeated round -/
 
@@ -112,13 +146,14 @@ def lines : Except String (List String) := do
   let swapped : Program := ⟨"opened-entry.prover-swapped", around speakerSwapped⟩
   -- At the input and the vector of the second honest run. The verifier refuses this proof, where it
   -- accepts the honest one.
-  let (proved, verified) ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0]
-  if verified.isEmpty then throw "the prover around the swapped speaking group gives no proof"
+  let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0]
+  unless changed.ends.contains ("", false) do
+    throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared.
   let wider ← deployed catalogue.records 11
     [{ line with arguments := [3] }, { treeUse with key := key% "codeword", arguments := [2] }]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
-  return honest ++ verified ++ programLines swapped ++ proved ++
+  return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++
     deploymentLines "opened-entry-wider" wider
 
 end OpenedEntry

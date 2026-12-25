@@ -37,16 +37,18 @@ MEMORY = 4 << 20
 SECONDS = 300
 # What a mistake is, its source, the text there and the text that is put for it.
 Mistake = tuple[str, str, str, str]
-# The tests of each package by the time they take: the next is run where the ones before it find
-# nothing. A mistake in one package is looked for by the tests of that package and of those that
-# rest on it, its own first.
+# The tests of the sources whose paths begin so, by the time they take: the next is run where the
+# ones before it find nothing. A mistake in one package is looked for by the tests of that package
+# and of those that rest on it, its own first; one in the digest, which no other source of the
+# package uses, by the test of the digest alone.
 TESTS = {
-    "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
-             ("erat", "digest")),
-    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "elements"),
-            ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals")),
-    "tool": (("erat", "agreement"), ("erat", "refusals"), ("erat", "sample"),
-             ("erat", "digest")),
+    "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
+              ("erat", "digest")),
+    "run/": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "elements"),
+             ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals")),
+    "tool/": (("erat", "agreement"), ("erat", "refusals"), ("erat", "sample"),
+              ("erat", "digest")),
+    "tool/src/digest.rs": (("erat", "digest"),),
 }
 # The sources that hold tables of canonical bytes.
 TABLES = ("code/src/code.rs", "code/src/node.rs")
@@ -143,6 +145,11 @@ def lay(folder: Path, mistake: Mistake | None) -> None:
             copy.write_bytes(content)
 
 
+def tests_of(source: str) -> tuple[tuple[str, str], ...]:
+    """The tests that look for a mistake in a source: those of the longest beginning of its path."""
+    return TESTS[max((start for start in TESTS if source.startswith(start)), key=len)]
+
+
 def found_by(folder: Path, mistake: Mistake | None) -> tuple[bool, str]:
     """Whether the tests do what they should of a copy with a mistake, or with none, and what
     they did."""
@@ -150,7 +157,7 @@ def found_by(folder: Path, mistake: Mistake | None) -> tuple[bool, str]:
         lay(folder, mistake)
     except ValueError as error:
         return False, str(error)
-    for package, test in EVERY_TEST if mistake is None else TESTS[mistake[1].split("/")[0]]:
+    for package, test in EVERY_TEST if mistake is None else tests_of(mistake[1]):
         chosen = ("--package", package, "--test", test)
         code, _, errors = cargo(folder, "--no-run", *chosen)
         if code != 0:

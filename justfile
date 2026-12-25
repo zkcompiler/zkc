@@ -50,8 +50,6 @@ test-native:
 
 # Write the cases of the native side and their index again. It builds the schemes.
 cases:
-    lake build --iofail QuodSchemesTests.Support.WriteNativeCases
-    lake env lean --run schemes/QuodSchemesTests/Support/WriteNativeCases.lean erat/cases
     python3 scripts/check_native_cases.py --write
 
 # Check the public tree, documents, Lean sources, holes, layers, digests and native cases without a build.
