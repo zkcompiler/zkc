@@ -7,10 +7,10 @@
 //!
 //! The interpreter is for code that Lean's check accepts, and asks nothing of that check. A run of
 //! such code ends with a result or an [`End`], whatever its naturals, its arguments and the answers
-//! of the world are, and a thread's usual stack holds it. A run of other code may end otherwise than
-//! Lean's meaning of it, or nest a value so deep that no stack holds it. The time and the memory
-//! that a run takes are the program's: a loop has as many rounds as its bound says. What a run
-//! refuses is a [`Refused`], which is no verdict of the program.
+//! of the world are, and a thread's usual stack holds it. A run of other code may end otherwise
+//! than Lean's meaning of it, or nest a value so deep that no stack holds it. The time and the
+//! memory that a run takes are the program's: a loop has as many rounds as its bound says. What a
+//! run refuses is a [`Refused`], which is no verdict of the program.
 //!
 //! The crate uses no standard library, only an allocator.
 

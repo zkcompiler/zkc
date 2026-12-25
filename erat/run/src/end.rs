@@ -51,8 +51,8 @@ pub enum Refused {
     Argument(usize),
     /// A natural or a string of bytes that is longer than the limit of the run.
     Limit,
-    /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a type
-    /// that is deeper than [`crate::TYPE_DEPTH`].
+    /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a
+    /// type that is deeper than [`crate::TYPE_DEPTH`].
     Depth,
 }
 

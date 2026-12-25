@@ -215,8 +215,8 @@ impl<'w> Machine<'w> {
         Ok(result)
     }
 
-    /// The value of a statement. Each form that runs a body does it in a function of its own, so the
-    /// stack of a body in another holds what the one form needs.
+    /// The value of a statement. Each form that runs a body does it in a function of its own, so
+    /// the stack of a body in another holds what the one form needs.
     fn statement(
         &mut self,
         statement: &Statement,
