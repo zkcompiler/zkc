@@ -40,7 +40,7 @@ ANSWERS = ("Quod.Codec.Resolved", "Quod.Bytes.Digest")
 # What chooses the programs and the damage and writes the files, alone.
 WRITERS = (
     "QuodTests.Codec.Words", "QuodTests.Codec.Forms", "QuodSchemesTests.Support.ReaderCases",
-    "QuodSchemesTests.Support.WriteReaderCases")
+    "QuodSchemesTests.Support.WriteNativeCases")
 # The version of Lean, which derives the words of a tree from the definitions.
 TOOLCHAIN = ROOT / "lean-toolchain"
 
