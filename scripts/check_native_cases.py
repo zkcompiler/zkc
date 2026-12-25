@@ -50,10 +50,10 @@ UNITS = (
     "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
     "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
     "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
-    "QuodLibrary.Catalogue", "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum",
-    "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
-    "QuodLibrary.Tree.Spec", "QuodSchemesTests.OpenedEntry.Catalogue",
-    "DemonstrandumTests.Support.Kinds")
+    "QuodLibrary.Catalogue", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
+    "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Opening.Spec",
+    "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Unit",
+    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
 # What a library of units is, with the meaning that it gives code, and the libraries that the
 # schemes of the cases are run in, alone.
 LIBRARIES = (
