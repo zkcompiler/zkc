@@ -37,7 +37,7 @@ descriptions that its scheme is written with: the
 - `//` starts a comment. A comment holds no control character, and none that a viewer may
   show as nothing, as the end of a line or in another order.
 - `<` and `>` are brackets, and the language has no other use for them.
-- `use`, `relation` and `of` are words where the grammar has them, and names elsewhere.
+- `use`, `relation`, `of` and `oracle` are words where the grammar has them, and names elsewhere.
 
 ## The grammar
 
@@ -104,10 +104,19 @@ else of a unit. What a unit declares, and which function each of its operators s
 beside the text ([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers,
 as those of a line on the width of a slot, the unit is given at its numbers, and the text does not say them.
 
-A unit that is not given, or is given at another version, is refused. So are two units that declare one type, one
-function, one operation or one kind in two ways, or give one operator two meanings on the same types. One name may
-stand for one of each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that
-is given without units, and refuses a line with `use`.
+A text uses a unit once. A unit that is not given, or is given at another version, is refused, and so is a name and
+version under which two units are given. A unit declares whatever its declarations name, also what is another unit's,
+or it is refused, whatever stands beside it. Two units are refused that declare one type, one function, one operation
+or one kind in two ways, or that give one operator two meanings on the same types. One name may stand for one of
+each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without
+units, and refuses a line with `use`.
+
+A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
+units that declare one function alike. The assembly of a goal asks that, and has one owner for each declaration
+([`Ownership.valid`](../demonstrandum/Demonstrandum/Statement/Ownership.lean)).
+
+The units of the library say no operator. The tests of the schemes say those that their texts are read with
+([`Units`](../schemes/QuodSchemesTests/Support/Units.lean)).
 
 ## Names
 
@@ -141,10 +150,10 @@ what an operation or a call is given before it.
 
 - `and`, `or` and `if` compute the operand or the branch that decides and no other. `==` compares two values of
   one type of data. A static natural stands for a value of the type `nat`.
-- `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which: with
-  `use arithmetic 1` and `use group 1`, `z * g` is `field::mul(z, g)` of two values of the field and
-  `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of the function. An operator
-  that no unit in use gives for the two types is refused. There is no negation of a value.
+- `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which. With
+  the operators that the tests of the schemes give to `arithmetic` and `group`, `z * g` is `field::mul(z, g)` of two
+  values of the field, and `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of
+  the function. An operator that no unit in use gives for the two types is refused. There is no negation of a value.
 - `xs[e]` reads the item at an expression of static naturals that is known to be below the length. Under
   `for i in 0..n`, `xs[i]` with `n` items reads the item that the round is given.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition
@@ -219,9 +228,13 @@ it for. `return (a, b)` under a head `-> (b: …, a: …)` is refused, since `a`
 
 ```
 relation SameRatio of EqualRatio:
-    first = x * claim.0
-    second = x * claim.1
-    return claim.2 == first and claim.3 == second
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    first = x * g
+    second = x * h
+    return bool::and(u == first, v == second)
 ```
 
 A relation says which witnesses are witnesses of a claim of a protocol. It is code of two parameters: the claim, which
