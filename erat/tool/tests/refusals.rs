@@ -113,7 +113,7 @@ fn names_that_are_not_known_are_refused() {
         assert_eq!(refused, Refused::Unit { name, version });
     }
     // A unit takes a number of arguments.
-    for (unit, arguments) in [(&TRANSPORT, 0), (&TRANSPORT, 2), (&TREE, 3), (&TREE, 5)] {
+    for (unit, arguments) in [(&TRANSPORT, 0), (&TRANSPORT, 2), (&TREE, 0), (&TREE, 2)] {
         let refused = used("use", unit, arguments).expect_err("another number of arguments");
         assert!(matches!(refused, Refused::Unit { .. }));
     }
@@ -124,8 +124,13 @@ fn two_uses_of_one_declaration_are_refused() {
     let line = |name| library(name, &TRANSPORT, 1);
     let refused = Deployment::new(vec![line("first"), line("second")]).expect_err("two lines");
     assert_eq!(refused, Refused::Twice(key("seed.slot")));
-    let both = vec![line("line"), library("tree", &TREE, 4)];
+    let both = vec![line("line"), library("tree", &TREE, 1)];
     assert!(Deployment::new(both).is_ok());
+    // A tree declares its hashes under the key of its use, so two uses of it declare no one name.
+    let tree = |name| library(name, &TREE, 1);
+    assert!(Deployment::new(vec![tree("first"), tree("second")]).is_ok());
+    let refused = Deployment::new(vec![tree("first"), tree("first")]).expect_err("one key twice");
+    assert_eq!(refused, Refused::Twice(key("first/tree.leaf")));
 }
 
 /// An operation has an input where it takes data and its reply is bytes, at the types that it is
