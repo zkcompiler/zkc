@@ -31,8 +31,12 @@ def typed : OperationDecl :=
   ⟨.declared key% "hash.typed", ⟨0, [.data]⟩, [.parameter 0 [], .bytes], digest (.literal 32)⟩
 def sized : OperationDecl :=
   ⟨.declared key% "hash.sized", ⟨1, []⟩, [.bytes], digest (.parameter 0)⟩
+/-- A hash whose reply is strings that are each one byte longer than the one before. -/
+def stepped : OperationDecl :=
+  ⟨.declared key% "hash.stepped", ⟨1, []⟩, [.bytes],
+    .sequence (digest (.index 0)) (.parameter 0)⟩
 
-def words : Vocabulary := ⟨[], [], [sized, typed], []⟩
+def words : Vocabulary := ⟨[], [], [sized, typed, stepped], []⟩
 
 def hashes : Interpretation words where
   checked := by decide +kernel
@@ -70,6 +74,11 @@ def types : List (Runs hashes) :=
 def widths : List (Runs hashes) :=
   [0, 1, 16, 32, 33, 64, 130, 300].map fun width =>
     ⟨s!"hash.sized.{width}", asking words sized [width] [], [([], [bytes [1, 2, 3]])]⟩
+
+/-- Replies whose items differ in their lengths, the first of no byte. -/
+def steps : List (Runs hashes) :=
+  [1, 2, 5].map fun count =>
+    ⟨s!"hash.stepped.{count}", asking words stepped [count] [], [([], [bytes [1, 2, 3]])]⟩
 
 /-! ## The line's unit -/
 
@@ -130,7 +139,7 @@ def line (width capacity : Nat) : Except String (List String) :=
 
 /-- The cases of the rule. -/
 def lines : Except String (List String) := do
-  let direct ← (types ++ widths).mapM (Runs.lines hashes hashesUse)
+  let direct ← (types ++ widths ++ steps).mapM (Runs.lines hashes hashesUse)
   return deploymentLines "hashes" hashesUse ++ direct.flatten ++ (← line 2 3) ++ (← line 16 40)
 
 end

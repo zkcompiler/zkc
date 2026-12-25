@@ -9,10 +9,6 @@ use erat_code::{Canonical, OperationDecl, OperationKey, Size, Ty, TypeClass};
 use erat_run::{Ground, Operation, Refused, Run, Value};
 use num_bigint::BigUint;
 
-/// The most bytes of a reply. A type says how long a reply is, so a program could ask for one
-/// that no machine holds.
-const REPLY_LIMIT: usize = 1 << 24;
-
 /// The tag of an operation: the name of the use, the unit with its version, the arguments of the
 /// unit, and the name of the operation.
 fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
@@ -21,7 +17,7 @@ fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
     BigUint::from(of.unit.unit.name.len()).write(&mut out);
     out.extend_from_slice(of.unit.unit.name.as_bytes());
     BigUint::from(of.unit.unit.version).write(&mut out);
-    of.arguments.write(&mut out);
+    of.unit.arguments.write(&mut out);
     key.write(&mut out);
     out
 }
@@ -74,17 +70,17 @@ fn is_256(size: &Size) -> bool {
         && one.atoms.is_empty() && one.exponent.terms.is_empty())
 }
 
-/// The number of bytes that fill a type.
-pub(crate) fn byte_count(ty: &Ground, key: &OperationKey) -> Run<usize> {
+/// The number of bytes that fill the type of a reply. A type may say that it has more items than a
+/// machine holds, and items of no bytes are items too: so those of every sequence are taken from
+/// how many are `left`, and a reply of more is refused.
+pub(crate) fn byte_count(ty: &Ground, key: &OperationKey, left: &mut usize) -> Run<usize> {
     match ty {
         Ground::Bounded(bound) if *bound == 256_u16.into() => Ok(1),
         Ground::Sequence(length, ..) => {
+            *left = left.checked_sub(*length).ok_or(Refused::Limit)?;
             let mut total = 0_usize;
             for place in 0..*length {
-                total = total.saturating_add(byte_count(&ty.item(place)?, key)?);
-                if total > REPLY_LIMIT {
-                    return Err(Refused::Limit.into());
-                }
+                total = total.saturating_add(byte_count(&ty.item(place)?, key, left)?);
             }
             Ok(total)
         }

@@ -1,19 +1,15 @@
 //! Deployed programs against Lean's runs of them: here the hashes are computed, and each input is
 //! compared with the one that the rule makes in Lean.
 
-#[path = "../../run/tests/support/mod.rs"]
-mod support;
-
 use erat::{Deployment, Use, World, hash_named};
+use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex};
 use erat_code::{Resolved, decode};
 use erat_run::{Operation, Run, Value};
-use support::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex};
 
 fn use_of(line: &UseLine) -> Use {
     Use {
         key: line.key.clone(),
         unit: line.supplied(),
-        arguments: line.arguments.clone(),
         hash: line
             .hash
             .as_deref()

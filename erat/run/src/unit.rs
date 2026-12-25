@@ -6,7 +6,7 @@
 
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
-use crate::natural::{count, sum};
+use crate::natural::{at_place, sum};
 use crate::value::{Text, Value};
 use alloc::{boxed::Box, vec, vec::Vec};
 use erat_code::{
@@ -28,6 +28,9 @@ pub struct Call<'a> {
     pub limit: usize,
 }
 
+/// What computes a function.
+pub type Function = fn(Call<'_>) -> Run<Value>;
+
 /// A unit at a version.
 #[derive(Debug)]
 pub struct Unit {
@@ -37,8 +40,8 @@ pub struct Unit {
     pub version: u32,
     /// What it declares at its arguments; nothing where it takes no such arguments.
     pub declarations: fn(&[BigUint]) -> Option<Vocabulary>,
-    /// What a function of it gives, by the name of the function.
-    pub apply: fn(&[u8], Call<'_>) -> Run<Value>,
+    /// Its functions by name: one for each that it declares.
+    pub function: fn(&[u8]) -> Option<Function>,
 }
 
 /// A unit at its arguments.
@@ -46,8 +49,74 @@ pub struct Unit {
 pub struct Use {
     /// The unit.
     pub unit: &'static Unit,
+    /// The arguments.
+    pub arguments: Vec<BigUint>,
     /// What it declares at the arguments.
     pub declared: Vocabulary,
+}
+
+/// The units that programs are run with. A program takes what a unit declares by its name alone,
+/// so no two units here declare one name.
+#[derive(Debug)]
+pub struct Units {
+    uses: Vec<Use>,
+}
+
+/// The names that a vocabulary declares, each kind of thing with a number of its own. A kind of
+/// oracle message is not among them: no unit computes one.
+fn names(declared: &Vocabulary) -> impl Iterator<Item = (u8, &Key)> {
+    let types = declared.types.iter().map(|one| (0, &one.key));
+    let functions = declared.functions.iter().map(|one| (1, &one.key));
+    let operations = declared.operations.iter().filter_map(|one| match &one.key {
+        OperationKey::Declared { key } => Some((2, key)),
+        OperationKey::OfKind { .. } => None,
+    });
+    types.chain(functions).chain(operations)
+}
+
+impl Units {
+    /// Some units, or the name that two of them declare.
+    pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
+        let mut seen = vec![];
+        for name in uses.iter().flat_map(|one| names(&one.declared)) {
+            if seen.contains(&name) {
+                return Err(Refused::Twice(name.1.clone()));
+            }
+            seen.push(name);
+        }
+        Ok(Self { uses })
+    }
+
+    /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
+    /// here, and declared alike; the first that is not.
+    pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
+        let has = |of: &dyn Fn(&Vocabulary) -> bool| self.uses.iter().any(|one| of(&one.declared));
+        for ty in &own.types {
+            if !has(&|unit| unit.types.contains(ty)) {
+                return Err(Refused::Declaration(ty.key.clone()));
+            }
+        }
+        for function in &own.functions {
+            if !has(&|unit| unit.functions.contains(function)) {
+                return Err(Refused::Declaration(function.key.clone()));
+            }
+        }
+        for operation in &own.operations {
+            if !has(&|unit| unit.operations.contains(operation)) {
+                let (OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. }) =
+                    &operation.key;
+                return Err(Refused::Declaration(key.clone()));
+            }
+        }
+        Ok(())
+    }
+
+    /// The function of a name, of the unit that declares it.
+    pub(crate) fn function(&self, key: &Key) -> Option<Function> {
+        let declares = |one: &&Use| one.declared.functions.iter().any(|own| own.key == *key);
+        let found = self.uses.iter().find(declares)?;
+        (found.unit.function)(&key.0.0)
+    }
 }
 
 impl Unit {
@@ -59,6 +128,7 @@ impl Unit {
         })?;
         Ok(Use {
             unit: self,
+            arguments: arguments.to_vec(),
             declared,
         })
     }
@@ -161,7 +231,14 @@ pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
     declarations: transport_declarations,
-    apply: transport,
+    function: |name| {
+        let found: Function = match name {
+            b"seed.slot" => seed_slot,
+            b"frames.valid" => frames_valid,
+            _ => return None,
+        };
+        Some(found)
+    },
 };
 
 fn transport_declarations(arguments: &[BigUint]) -> Option<Vocabulary> {
@@ -189,19 +266,36 @@ fn transport_declarations(arguments: &[BigUint]) -> Option<Vocabulary> {
     })
 }
 
-fn transport(name: &[u8], call: Call<'_>) -> Run<Value> {
-    match (name, call.arguments.as_slice()) {
-        (b"frames.valid", [Value::Bytes(text)]) => Ok(Value::Bool(are_frames(text.as_slice()))),
-        (b"seed.slot", [Value::Sequence(seed), Value::Nat(position)]) => {
-            let Some(slot) = count(position).ok().and_then(|place| seed.get(place)) else {
-                return Ok(Value::none());
-            };
-            let next = Value::Nat(sum(position.clone(), 1_u8.into()));
-            let bytes = Value::Bytes(Text::new(bytes_of(slot)?));
-            Ok(Value::some(Value::tuple(vec![bytes, next])))
+const ARGUMENTS: End = End::Fault("the arguments of a function of a unit");
+
+/// The slot of a seed at a position with the next position; nothing past the last slot.
+fn seed_slot(call: Call<'_>) -> Run<Value> {
+    let [Value::Sequence(seed), Value::Nat(position)] = call.arguments.as_slice() else {
+        return Err(ARGUMENTS);
+    };
+    let Some(slot) = at_place(seed, position) else {
+        return Ok(Value::none());
+    };
+    let next = Value::Nat(sum(position, &1_u8.into()));
+    let bytes = Value::Bytes(Text::new(bytes_of(slot)?));
+    Ok(Value::some(Value::tuple(vec![bytes, next])))
+}
+
+/// Whether bytes are strings end to end, each its length and then its bytes.
+fn frames_valid(call: Call<'_>) -> Run<Value> {
+    let [Value::Bytes(text)] = call.arguments.as_slice() else {
+        return Err(ARGUMENTS);
+    };
+    let mut left = text.as_slice();
+    while !left.is_empty() {
+        let after = natural_prefix(left)
+            .and_then(|(length, rest)| rest.get(usize::try_from(length).ok()?..));
+        match after {
+            Some(rest) => left = rest,
+            None => return Ok(Value::Bool(false)),
         }
-        _ => Err(End::Fault("no function of the unit, or its arguments")),
     }
+    Ok(Value::Bool(true))
 }
 
 /// The bytes of a sequence of naturals below 256.
@@ -217,25 +311,12 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
     bytes.ok_or(End::Fault("a byte that is none"))
 }
 
-/// Whether bytes are strings end to end, each its length and then its bytes.
-fn are_frames(mut bytes: &[u8]) -> bool {
-    while !bytes.is_empty() {
-        let after = natural_prefix(bytes)
-            .and_then(|(length, rest)| rest.get(usize::try_from(length).ok()?..));
-        match after {
-            Some(rest) => bytes = rest,
-            None => return false,
-        }
-    }
-    true
-}
-
 /// The unit of the hash tree, at the width of a digest.
 pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
     declarations: tree_declarations,
-    apply: |_, _| Err(End::Fault("a function of a unit that has none")),
+    function: |_| None,
 };
 
 fn tree_declarations(arguments: &[BigUint]) -> Option<Vocabulary> {

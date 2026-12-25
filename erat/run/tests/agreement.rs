@@ -1,11 +1,9 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
-mod support;
-
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, deployments};
 use erat_code::{Canonical, Resolved, decode};
-use erat_run::{Operation, Program, Run, Value, World, read_value};
+use erat_run::{Operation, Program, Run, Units, Value, World, read_value};
 use num_bigint::BigUint;
-use support::{Answer, Compared, FILES, LIMIT, deployments};
 
 /// The answers that a case holds, each given where the case has the same question.
 struct Told<'c>(Compared<'c>);
@@ -33,10 +31,12 @@ impl World for Told<'_> {
 /// Run each program of a file of cases on each of its runs.
 fn agrees(file: &str) {
     for deployment in deployments(file) {
+        let uses = deployment.uses.iter().map(|one| one.supplied()).collect();
+        let units =
+            Units::new(uses).unwrap_or_else(|why| panic!("{}: refused: {why}", deployment.name));
         for program in &deployment.programs {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");
-            let uses = deployment.uses.iter().map(|one| one.supplied()).collect();
-            let ours = Program::new(&code, uses)
+            let ours = Program::new(&code, &units)
                 .unwrap_or_else(|why| panic!("{}: refused: {why}", program.name));
             for run in &program.runs {
                 let mut world = Told(Compared::new(run));
@@ -69,7 +69,12 @@ fn the_units_declare_what_they_do_in_lean() {
     for deployment in FILES.into_iter().flat_map(deployments) {
         for one in &deployment.uses {
             if !["tests", "hashes"].contains(&one.unit.as_str()) {
-                assert_eq!(one.supplied().declared, one.declared, "{}", one.unit);
+                let ours = one.supplied();
+                assert_eq!(ours.declared, one.declared, "{}", one.unit);
+                for function in &ours.declared.functions {
+                    let found = (ours.unit.function)(&function.key.0.0);
+                    assert!(found.is_some(), "{}: no {:?}", one.unit, function.key);
+                }
                 compared.push(one.unit.clone());
             }
         }

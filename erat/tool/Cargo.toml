@@ -11,3 +11,6 @@ erat-code = { path = "../code" }
 erat-run = { path = "../run" }
 num-bigint.workspace = true
 sha2.workspace = true
+
+[dev-dependencies]
+erat-cases = { path = "../cases", features = ["runs"] }

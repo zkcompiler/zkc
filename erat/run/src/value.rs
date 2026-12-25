@@ -34,14 +34,8 @@ impl Text {
         }
     }
 
-    /// This string and then another. Where nothing else holds this one, it grows in place.
-    pub(crate) fn then(mut self, other: &Self) -> Self {
-        if self.start == 0
-            && let Some(data) = Rc::get_mut(&mut self.data)
-        {
-            data.extend_from_slice(other.as_slice());
-            return self;
-        }
+    /// This string and then another.
+    pub(crate) fn then(&self, other: &Self) -> Self {
         Self::new([self.as_slice(), other.as_slice()].concat())
     }
 }

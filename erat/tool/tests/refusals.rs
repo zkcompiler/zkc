@@ -1,9 +1,7 @@
 //! What a deployment and a deployed run are refused for, and the hash on its own.
 
-#[path = "../../run/tests/support/mod.rs"]
-mod support;
-
 use erat::{Deployment, Hash, Use, World, hash_named};
+use erat_cases::runs::{HASHES, LIMIT, hex, key};
 use erat_code::{
     Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, OperationDecl,
     OperationKey, OperationStatics, Resolved, Signature, Size, Statement, StaticArgs, Ty,
@@ -11,7 +9,6 @@ use erat_code::{
 };
 use erat_run::{End, LIBRARY, Refused, TRANSPORT, TREE, byte_string, unit_named};
 use num_bigint::BigUint;
-use support::{HASHES, LIMIT, hex, key};
 
 fn literal(value: u32) -> Size {
     Size {
@@ -32,7 +29,6 @@ fn library(name: &str, unit: &'static erat_run::Unit, arguments: &[u8]) -> Use {
     Use {
         key: key(name),
         unit: unit.at(&arguments).expect("a unit at its arguments"),
-        arguments,
         hash: sha256(),
     }
 }
@@ -57,9 +53,9 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
         key: key("notes"),
         unit: erat_run::Use {
             unit: &HASHES,
+            arguments: vec![],
             declared,
         },
-        arguments: vec![],
         hash: sha256(),
     }
 }
@@ -162,6 +158,35 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
     let mut one = hashing(vec![], vec![handle()], digest());
     one.hash = None;
     assert!(Deployment::new(vec![one]).is_ok());
+}
+
+/// A reply is of no more bytes than the limit of the run, and of no more items, those of no bytes
+/// among them.
+#[test]
+fn a_reply_above_the_limit_is_refused() {
+    let rows = |count, width| Ty::Sequence {
+        item: Box::new(byte_string(literal(width))),
+        length: literal(count),
+    };
+    for (reply, items) in [
+        (byte_string(literal(100)), 100),
+        (rows(100, 0), 100),
+        (rows(10, 9), 100),
+    ] {
+        let one = hashing(vec![], vec![], reply.clone());
+        let code = performing(
+            OperationKey::Declared { key: key("note") },
+            reply,
+            one.unit.declared.clone(),
+        );
+        let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
+        let program = deployment
+            .program(&code)
+            .expect("a program of a known unit");
+        let at = |limit| program.run(&mut World(&deployment), &[], &[], limit);
+        assert_eq!(at(items), Ok(vec![]));
+        assert_eq!(at(items - 1), Err(End::Refused(Refused::Limit)));
+    }
 }
 
 /// A program of one operation at no argument.

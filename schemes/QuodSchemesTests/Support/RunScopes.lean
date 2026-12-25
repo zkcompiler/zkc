@@ -144,6 +144,16 @@ def underCall : Resolved :=
       (slots := [callee.signature]) (packages := [counted.signature])) 0 [] []
     [(alone callee, [])] [(.mk counted 0 [] [] [] [], [])]
 
+/-- A program that is an instance itself: its own natural comes before that of the run, and is the
+length of the row that its family of types is. -/
+def instanced : Runs counting :=
+  let used : Ty := .parameter 0 []
+  let result : Ty := .tuple [used, .nat]
+  ⟨"scope.instance", .mk { program 1 [used] result [
+      natural (.parameter 0), .compute result (.tuple [1, 0])] with
+    families := [⟨0, .data⟩] } 1 [.sequence .nat (.parameter 0)] [] [] [],
+    [([2, 3], [row [nat 5, nat 6]])]⟩
+
 /-- A verifier: the claim is the sum of the two loops at a count, and any other is rejected. -/
 def claimed : Runs counting := ⟨"scope.claimed", .mk (program 1 [.nat] empty [
     natural (.literal 0), .call .nat 0 [.parameter 0] [0],
@@ -159,7 +169,7 @@ def all : List (Runs counting) := [
   ⟨"scope.read-type", readAt, counts [bytes [1], nat 0]⟩,
   ⟨"scope.function-natural", boundAt, counts [nat 1, nat 0]⟩, parts,
   ⟨"scope.leading", leading, counts [nat 5]⟩, ⟨"scope.bound", bound, [([], [nat 5])]⟩,
-  ⟨"scope.under-call", underCall, [([], [nat 5])]⟩, claimed]
+  ⟨"scope.under-call", underCall, [([], [nat 5])]⟩, instanced, claimed]
 
 end
 

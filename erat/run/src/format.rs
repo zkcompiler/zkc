@@ -5,6 +5,7 @@ use crate::ground::Ground;
 use crate::natural::{divided, is_zero};
 use crate::value::{Text, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
+use core::borrow::Borrow;
 use erat_code::{Canonical, natural_prefix};
 use num_bigint::BigUint;
 
@@ -22,19 +23,16 @@ pub fn write_value(ty: &Ground, value: &Value, out: &mut Vec<u8>) -> Run<()> {
             out.extend_from_slice(bytes);
         }
         (Ground::Sequence(length, ..), Value::Sequence(items)) if items.len() == *length => {
-            for (place, item) in items.iter().enumerate() {
-                write_value(&ty.item(place)?, item, out)?;
-            }
+            let types = (0..*length).map(|place| ty.item(place));
+            return write_items(types, items, out);
         }
         (Ground::Tuple(types), Value::Tuple(items)) if items.len() == types.len() => {
-            for (ty, item) in types.iter().zip(items.iter()) {
-                write_value(ty, item, out)?;
-            }
+            return write_items(types.iter().map(Ok), items, out);
         }
         (Ground::Variant(cases), Value::Inject(position, payload)) => {
-            let ty = cases.get(*position).ok_or(End::Fault("no such case"))?;
             BigUint::from(*position).write(out);
-            write_value(ty, payload, out)?;
+            let ty = cases.get(*position).ok_or(End::Fault("no such case"));
+            return write_value(ty?, payload, out);
         }
         (Ground::Handle(label), Value::Handle(other, _)) if label == other => {}
         (Ground::Primitive(_), _) => return Err(PRIMITIVE),
@@ -43,65 +41,82 @@ pub fn write_value(ty: &Ground, value: &Value, out: &mut Vec<u8>) -> Run<()> {
     Ok(())
 }
 
+/// The formats of some values, one after the other.
+fn write_items<T: Borrow<Ground>>(
+    types: impl Iterator<Item = Run<T>>,
+    items: &[Value],
+    out: &mut Vec<u8>,
+) -> Run<()> {
+    for (ty, item) in types.zip(items) {
+        write_value(ty?.borrow(), item, out)?;
+    }
+    Ok(())
+}
+
 /// The value of a type at the front of some bytes, and the bytes after it; nothing where no
 /// value stands there.
 pub fn read_value<'a>(ty: &Ground, bytes: &'a [u8]) -> Run<Option<(Value, &'a [u8])>> {
-    /// What was read, or the answer that nothing was.
-    macro_rules! read {
-        ($read:expr) => {
-            match $read {
-                Some(read) => read,
-                None => return Ok(None),
-            }
+    match ty {
+        Ground::Bool | Ground::Nat | Ground::Bounded(_) | Ground::Bytes => Ok(plain(ty, bytes)),
+        Ground::Sequence(length, ..) => {
+            let types = (0..*length).map(|place| ty.item(place));
+            read_items(types, Value::sequence, bytes)
+        }
+        Ground::Tuple(types) => read_items(types.iter().map(Ok), Value::tuple, bytes),
+        Ground::Variant(cases) => read_case(cases, bytes),
+        Ground::Handle(_) => Ok(None),
+        Ground::Primitive(_) => Err(PRIMITIVE),
+    }
+}
+
+/// The value of a type that holds no other.
+fn plain<'a>(ty: &Ground, bytes: &'a [u8]) -> Option<(Value, &'a [u8])> {
+    if matches!(ty, Ground::Bool) {
+        return match bytes.split_first()? {
+            (0, rest) => Some((Value::Bool(false), rest)),
+            (1, rest) => Some((Value::Bool(true), rest)),
+            _ => None,
         };
     }
-    Ok(Some(match ty {
-        Ground::Bool => match bytes.split_first() {
-            Some((0, rest)) => (Value::Bool(false), rest),
-            Some((1, rest)) => (Value::Bool(true), rest),
-            _ => return Ok(None),
-        },
-        Ground::Nat => {
-            let (value, rest) = read!(natural_prefix(bytes));
-            (Value::Nat(value), rest)
-        }
-        Ground::Bounded(bound) => {
-            let (value, rest) = read!(natural_prefix(bytes).filter(|(value, _)| value < bound));
-            (Value::Nat(value), rest)
-        }
+    let (value, rest) = natural_prefix(bytes)?;
+    match ty {
+        Ground::Bounded(bound) if value >= *bound => None,
+        // The natural is the length of the string.
         Ground::Bytes => {
-            let (length, rest) = read!(natural_prefix(bytes));
-            let length = read!(usize::try_from(length).ok());
-            let (text, rest) = read!(rest.split_at_checked(length));
-            (Value::Bytes(Text::new(text.to_vec())), rest)
+            let (text, rest) = rest.split_at_checked(usize::try_from(value).ok()?)?;
+            Some((Value::Bytes(Text::new(text.to_vec())), rest))
         }
-        Ground::Sequence(length, ..) => {
-            let (mut items, mut left) = (vec![], bytes);
-            for place in 0..*length {
-                let (item, rest) = read!(read_value(&ty.item(place)?, left)?);
-                items.push(item);
-                left = rest;
-            }
-            (Value::sequence(items), left)
-        }
-        Ground::Tuple(types) => {
-            let (mut items, mut left) = (vec![], bytes);
-            for ty in types {
-                let (item, rest) = read!(read_value(ty, left)?);
-                items.push(item);
-                left = rest;
-            }
-            (Value::tuple(items), left)
-        }
-        Ground::Variant(cases) => {
-            let (position, rest) = read!(natural_prefix(bytes));
-            let position = read!(usize::try_from(position).ok());
-            let (payload, rest) = read!(read_value(read!(cases.get(position)), rest)?);
-            (Value::Inject(position, Rc::new(payload)), rest)
-        }
-        Ground::Handle(_) => return Ok(None),
-        Ground::Primitive(_) => return Err(PRIMITIVE),
-    }))
+        _ => Some((Value::Nat(value), rest)),
+    }
+}
+
+/// The values of some types, one after the other, as one value.
+fn read_items<T: Borrow<Ground>>(
+    types: impl Iterator<Item = Run<T>>,
+    whole: fn(Vec<Value>) -> Value,
+    mut bytes: &[u8],
+) -> Run<Option<(Value, &[u8])>> {
+    let mut items = vec![];
+    for ty in types {
+        let Some((item, rest)) = read_value(ty?.borrow(), bytes)? else {
+            return Ok(None);
+        };
+        items.push(item);
+        bytes = rest;
+    }
+    Ok(Some((whole(items), bytes)))
+}
+
+/// The case of a variant: its position and then its payload.
+fn read_case<'a>(cases: &[Ground], bytes: &'a [u8]) -> Run<Option<(Value, &'a [u8])>> {
+    let position = natural_prefix(bytes);
+    let position = position.and_then(|(place, rest)| Some((usize::try_from(place).ok()?, rest)));
+    let found = position.and_then(|(place, rest)| Some((place, cases.get(place)?, rest)));
+    let Some((place, ty, rest)) = found else {
+        return Ok(None);
+    };
+    let payload = read_value(ty, rest)?;
+    Ok(payload.map(|(payload, rest)| (Value::Inject(place, Rc::new(payload)), rest)))
 }
 
 /// The value at the front of a string with the rest of the string, as the variant that
@@ -120,21 +135,22 @@ pub(crate) fn read_text(ty: &Ground, text: &Text) -> Run<Value> {
 /// A coin of a type from bytes: they are one natural, the low byte first, reduced by the size of
 /// the type. Only where that is uniform enough: the size divides the number of strings of this
 /// length, or its square is at most that number.
-pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8]) -> Option<Value> {
-    let size = match ty {
-        Ground::Bool => 2_u8.into(),
-        Ground::Bounded(bound) => bound.clone(),
-        _ => return None,
-    };
-    let sixteen = BigUint::from(16_u8).pow(u32::try_from(bytes.len()).ok()?);
-    let strings = sixteen.pow(2);
-    let (_, rest) = divided(&strings, &size)?;
-    if !is_zero(&rest) && size > sixteen {
+pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8]) -> Run<Option<Value>> {
+    Ok(match ty {
+        Ground::Bool => reduced(bytes, &2_u8.into()).map(|drawn| Value::Bool(!is_zero(&drawn))),
+        Ground::Bounded(bound) => reduced(bytes, bound).map(Value::Nat),
+        Ground::Primitive(_) => return Err(PRIMITIVE),
+        _ => None,
+    })
+}
+
+/// The natural of some bytes reduced by a size, where they reduce to it.
+fn reduced(bytes: &[u8], size: &BigUint) -> Option<BigUint> {
+    let root = BigUint::from(16_u8).pow(u32::try_from(bytes.len()).ok()?);
+    let (_, rest) = divided(&root.pow(2), size)?;
+    if !is_zero(&rest) && *size > root {
         return None;
     }
-    let (_, drawn) = divided(&BigUint::from_bytes_le(bytes), &size)?;
-    Some(match ty {
-        Ground::Bool => Value::Bool(!is_zero(&drawn)),
-        _ => Value::Nat(drawn),
-    })
+    let (_, drawn) = divided(&BigUint::from_bytes_le(bytes), size)?;
+    Some(drawn)
 }

@@ -6,16 +6,16 @@ use crate::ground::{Family, Ground, Scope};
 use crate::machine::Machine;
 use crate::natural::count;
 use crate::operation::World;
-use crate::unit::Use;
+use crate::unit::Units;
 use alloc::{rc::Rc, vec, vec::Vec};
-use erat_code::{Header, OperationKey, Resolved, ResolvedPackage, Size, Vocabulary};
+use erat_code::{Header, Resolved, ResolvedPackage, Size, Vocabulary};
 use num_bigint::BigUint;
 
-/// Code in hand, each of whose declarations is one of a unit in use.
+/// Code in hand, each of whose declarations is one of a unit.
 #[derive(Debug)]
 pub struct Program<'a> {
     code: &'a Resolved,
-    uses: Vec<Use>,
+    units: &'a Units,
 }
 
 /// The parts of code that hold a vocabulary.
@@ -43,31 +43,11 @@ fn vocabularies(code: &Resolved) -> impl Iterator<Item = &Vocabulary> {
 
 impl<'a> Program<'a> {
     /// The program of some code with units. Each primitive type, function and operation that the
-    /// code declares is to be declared by a unit in use, and declared alike. A kind of oracle
-    /// message needs no unit, since nothing computes it: a package provides it.
-    pub fn new(code: &'a Resolved, uses: Vec<Use>) -> Result<Self, Refused> {
-        let declared =
-            |has: &dyn Fn(&Vocabulary) -> bool| uses.iter().any(|one| has(&one.declared));
-        for own in vocabularies(code) {
-            for ty in &own.types {
-                if !declared(&|unit| unit.types.contains(ty)) {
-                    return Err(Refused::Declaration(ty.key.clone()));
-                }
-            }
-            for function in &own.functions {
-                if !declared(&|unit| unit.functions.contains(function)) {
-                    return Err(Refused::Declaration(function.key.clone()));
-                }
-            }
-            for operation in &own.operations {
-                if !declared(&|unit| unit.operations.contains(operation)) {
-                    let (OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. }) =
-                        &operation.key;
-                    return Err(Refused::Declaration(key.clone()));
-                }
-            }
-        }
-        Ok(Self { code, uses })
+    /// code declares is to be declared by a unit, and declared alike. A kind of oracle message
+    /// needs no unit, since nothing computes it: a package provides it.
+    pub fn new(code: &'a Resolved, units: &'a Units) -> Result<Self, Refused> {
+        vocabularies(code).try_for_each(|own| units.declare(own))?;
+        Ok(Self { code, units })
     }
 
     /// The scope of the signature at naturals: those of the instance stand first in them.
@@ -86,7 +66,7 @@ impl<'a> Program<'a> {
 
     /// Run the program at naturals on arguments, each the format of a value of its type: the
     /// format of the result. No natural and no string of bytes that the run computes is longer
-    /// than the limit, in bytes.
+    /// than the limit, in bytes, and neither is a reply of the world to be.
     pub fn run(
         &self,
         world: &mut dyn World,
@@ -106,7 +86,7 @@ impl<'a> Program<'a> {
                 _ => return Err(Refused::Argument(place).into()),
             }
         }
-        let mut machine = Machine::new(world, &self.uses, limit);
+        let mut machine = Machine::new(world, self.units, limit);
         let result = machine.definition(self.code, naturals, values, None)?;
         let mut out = vec![];
         write_value(&Ground::of(&signature.result, &scope)?, &result, &mut out)?;

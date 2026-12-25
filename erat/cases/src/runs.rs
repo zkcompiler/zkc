@@ -1,35 +1,30 @@
-//! The files of runs that Lean writes (`QuodSchemesTests.Support.RunCases`), read as they are.
+//! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
-// Each test program uses a part of what is here.
-#![allow(dead_code)]
-
+use crate::file;
 use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
-use erat_run::{Call, End, LIBRARY, Operation, Run, Unit, Use, Value, unit_named};
+use erat_run::{End, Function, LIBRARY, Operation, Run, Unit, Use, Value, unit_named};
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
-use std::path::PathBuf;
 
+/// The files of runs.
 pub const FILES: [&str; 3] = ["runs.txt", "hashes.txt", "schemes.txt"];
 
 /// What a run may make: nothing in a case is near it.
 pub const LIMIT: usize = 1 << 20;
 
+/// Bytes as hexadecimal digits, and a dash for none.
 pub fn hex(bytes: &[u8]) -> String {
     if bytes.is_empty() {
         return "-".into();
     }
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    crate::hex(bytes)
 }
 
-pub fn unhex(text: &str) -> Vec<u8> {
+fn unhex(text: &str) -> Vec<u8> {
     if text == "-" {
         return vec![];
     }
-    assert!(text.len().is_multiple_of(2), "half a byte in {text}");
-    (0..text.len())
-        .step_by(2)
-        .map(|at| u8::from_str_radix(&text[at..at + 2], 16).expect("two hexadecimal digits"))
-        .collect()
+    crate::unhex(text)
 }
 
 /// Bytes as a case names them: their number and the first eight bytes of their SHA-256.
@@ -47,42 +42,65 @@ fn commas(text: &str) -> Vec<BigUint> {
 
 /// The line `use`: a unit of a deployment.
 pub struct UseLine {
+    /// The name of the use.
     pub key: Key,
+    /// The name of the unit.
     pub unit: String,
+    /// The version of the unit.
     pub version: BigUint,
+    /// The arguments of the unit.
     pub arguments: Vec<BigUint>,
+    /// The name of the hash that computes the operations of the unit, if one does.
     pub hash: Option<String>,
     /// What the unit declares at its arguments, as Lean says.
     pub declared: Vocabulary,
 }
 
+/// The units of some programs, and the programs.
 pub struct Deployment {
+    /// Its name in the file.
     pub name: String,
+    /// Its units.
     pub uses: Vec<UseLine>,
+    /// The programs that are run with them.
     pub programs: Vec<ProgramCase>,
 }
 
+/// A program with its runs.
 pub struct ProgramCase {
+    /// Its name in the file.
     pub name: String,
+    /// Its canonical bytes.
     pub bytes: Vec<u8>,
+    /// Its runs.
     pub runs: Vec<RunCase>,
 }
 
+/// A run of a program in Lean.
 pub struct RunCase {
+    /// Its name in the file.
     pub name: String,
+    /// The naturals that the program is given.
     pub naturals: Vec<BigUint>,
+    /// The formats of the arguments.
     pub arguments: Vec<Vec<u8>>,
+    /// What the run asked, in order.
     pub asked: Vec<Asked>,
+    /// How the run ended, as the file says it.
     pub end: String,
 }
 
 /// An operation that the world answered.
 pub struct Asked {
+    /// Its name.
     pub operation: String,
+    /// Its static values and its arguments, in brief.
     pub question: String,
+    /// What it was answered.
     pub answer: Answer,
 }
 
+/// The answer to an operation.
 pub enum Answer {
     /// The format of the reply.
     Given(Vec<u8>),
@@ -90,16 +108,14 @@ pub enum Answer {
     Hashed(String, Vec<u8>),
 }
 
+/// The key of a name.
 pub fn key(text: &str) -> Key {
     Key(Bytes(text.as_bytes().to_vec()))
 }
 
-pub fn deployments(file: &str) -> Vec<Deployment> {
-    let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "cases", file]
-        .iter()
-        .collect();
-    let text =
-        std::fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()));
+/// The deployments of a file of runs.
+pub fn deployments(name: &str) -> Vec<Deployment> {
+    let text = file(name);
     let mut found: Vec<Deployment> = vec![];
     for line in text.lines() {
         let words: Vec<&str> = line.split(' ').collect();
@@ -146,7 +162,7 @@ pub fn deployments(file: &str) -> Vec<Deployment> {
         .flat_map(|one| &one.programs)
         .flat_map(|one| &one.runs);
     let ended = runs.inspect(|run| assert!(!run.end.is_empty(), "{}: no end", run.name));
-    assert!(ended.count() > 0, "{file}: no run");
+    assert!(ended.count() > 0, "{name}: no run");
     found
 }
 
@@ -187,7 +203,20 @@ pub static TESTS: Unit = Unit {
     name: "tests",
     version: 1,
     declarations: |_| None,
-    apply: tests,
+    function: |name| {
+        let found: Function = match name {
+            b"flag.read" => |call| match call.arguments.as_slice() {
+                [Value::Bool(payload), Value::Tuple(_)] => Ok(Value::Bool(*payload)),
+                _ => Err(End::Fault("the arguments of a function of the tests")),
+            },
+            b"count.next" => |call| match call.arguments.as_slice() {
+                [Value::Nat(count)] => Ok(Value::Nat(count + 1_u8)),
+                _ => Err(End::Fault("the arguments of a function of the tests")),
+            },
+            _ => return None,
+        };
+        Some(found)
+    },
 };
 
 /// A unit of hashes alone.
@@ -195,16 +224,8 @@ pub static HASHES: Unit = Unit {
     name: "hashes",
     version: 3,
     declarations: |_| None,
-    apply: |_, _| Err(End::Fault("a function of a unit that has none")),
+    function: |_| None,
 };
-
-fn tests(name: &[u8], call: Call<'_>) -> Run<Value> {
-    match (name, call.arguments.as_slice()) {
-        (b"flag.read", [Value::Bool(payload), Value::Tuple(_)]) => Ok(Value::Bool(*payload)),
-        (b"count.next", [Value::Nat(count)]) => Ok(Value::Nat(count + 1_u8)),
-        _ => Err(End::Fault("no function of the tests")),
-    }
-}
 
 impl UseLine {
     /// The unit at its arguments: of the library as it is here, and of the tests as the case says.
@@ -221,12 +242,14 @@ impl UseLine {
         assert_eq!(self.version, unit.version.into());
         Use {
             unit,
+            arguments: self.arguments.clone(),
             declared: self.declared.clone(),
         }
     }
 }
 
 impl RunCase {
+    /// The formats of the arguments, as a program takes them.
     pub fn argument_slices(&self) -> Vec<&[u8]> {
         self.arguments.iter().map(Vec::as_slice).collect()
     }
@@ -240,7 +263,7 @@ pub fn end_of(result: &Run<Vec<u8>>) -> String {
     }
 }
 
-pub fn operation_name(key: &OperationKey) -> String {
+fn operation_name(key: &OperationKey) -> String {
     let text = |key: &Key| String::from_utf8(key.0.0.clone()).expect("a name that is text");
     match key {
         OperationKey::Declared { key } => text(key),
@@ -251,7 +274,7 @@ pub fn operation_name(key: &OperationKey) -> String {
 }
 
 /// What an operation asks: its static values and its arguments.
-pub fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
+fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
     let mut out = vec![];
     operation.write_statics(&mut out)?;
     operation.write_arguments(&mut out)?;
@@ -260,11 +283,14 @@ pub fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
 
 /// The operations that a run asked, compared with those of its case one by one.
 pub struct Compared<'c> {
+    /// The run of the case.
     pub run: &'c RunCase,
+    /// How many operations were compared.
     pub next: usize,
 }
 
 impl<'c> Compared<'c> {
+    /// A comparison with a run of a case, from its first operation.
     pub fn new(run: &'c RunCase) -> Self {
         Self { run, next: 0 }
     }

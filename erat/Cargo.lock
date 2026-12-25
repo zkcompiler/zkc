@@ -56,6 +56,17 @@ dependencies = [
 name = "erat"
 version = "0.0.0"
 dependencies = [
+ "erat-cases",
+ "erat-code",
+ "erat-run",
+ "num-bigint",
+ "sha2",
+]
+
+[[package]]
+name = "erat-cases"
+version = "0.0.0"
+dependencies = [
  "erat-code",
  "erat-run",
  "num-bigint",
@@ -66,6 +77,7 @@ dependencies = [
 name = "erat-code"
 version = "0.0.0"
 dependencies = [
+ "erat-cases",
  "erat-code",
  "num-bigint",
  "sha2",
@@ -75,10 +87,10 @@ dependencies = [
 name = "erat-run"
 version = "0.0.0"
 dependencies = [
+ "erat-cases",
  "erat-code",
  "num-bigint",
  "num-traits",
- "sha2",
 ]
 
 [[package]]

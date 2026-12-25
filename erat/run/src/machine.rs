@@ -5,7 +5,7 @@ use crate::end::{End, Refused, Run};
 use crate::ground::{Family, Ground, Scope};
 use crate::natural::{at_place, count, natural, size, sizes};
 use crate::operation::{Operation, World};
-use crate::unit::{Call, Use};
+use crate::unit::{Call, Units};
 use crate::value::{Label, Text, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::cell::Cell;
@@ -67,7 +67,7 @@ struct Site<'s, 'c> {
 
 pub(crate) struct Machine<'w> {
     world: &'w mut dyn World,
-    uses: &'w [Use],
+    units: &'w Units,
     limit: usize,
     depth: usize,
 }
@@ -135,27 +135,28 @@ impl<'s, 'c> Site<'s, 'c> {
     }
 
     fn label(&self, kind: &Key, statics: &StaticArgs) -> Run<Rc<Label>> {
-        Ok(Rc::new(Label {
-            kind: kind.clone(),
-            naturals: self.sizes(&statics.naturals)?,
-            types: self.types(&statics.families)?,
-        }))
+        let scope = self.environment.scope(self.indices);
+        Label::of(kind, &statics.naturals, &statics.families, &scope).map(Rc::new)
     }
 }
 
+/// A loop or a search as it is written: its bound, the positions of the first state and of the
+/// sequences, and the body.
+type Written<'c> = (&'c Size, &'c BigUint, &'c [BigUint], &'c Body);
+
 /// The rounds of a loop or a search.
-struct Rounds<'v> {
+struct Rounds<'c> {
     count: usize,
     over: Vec<Rc<Vec<Value>>>,
     initial: Value,
-    body: &'v Body,
+    body: &'c Body,
 }
 
 impl<'w> Machine<'w> {
-    pub(crate) fn new(world: &'w mut dyn World, uses: &'w [Use], limit: usize) -> Self {
+    pub(crate) fn new(world: &'w mut dyn World, units: &'w Units, limit: usize) -> Self {
         Self {
             world,
-            uses,
+            units,
             limit,
             depth: 0,
         }
@@ -208,6 +209,8 @@ impl<'w> Machine<'w> {
         Ok(result)
     }
 
+    /// The value of a statement. Each form that runs a body does it in a function of its own, so the
+    /// stack of a body in another holds what the one form needs.
     fn statement(
         &mut self,
         statement: &Statement,
@@ -221,27 +224,13 @@ impl<'w> Machine<'w> {
                 naturals,
                 arguments,
                 ..
-            } => {
-                let (callee, leading) = at_place(site.environment.slots, slot)
-                    .ok_or(End::Fault("a slot out of scope"))?;
-                let naturals = site.naturals(leading, naturals)?;
-                self.definition(callee, &naturals, all(values, arguments)?, site.under)
-            }
+            } => self.call(slot, naturals, arguments, site, values),
             Statement::Op {
                 key,
                 statics,
                 arguments,
                 ..
-            } => {
-                let operation = Operation {
-                    key,
-                    naturals: site.sizes(&statics.naturals)?,
-                    types: site.types(&statics.families)?,
-                    arguments: all(values, arguments)?,
-                    vocabulary: site.environment.vocabulary,
-                };
-                self.perform(operation, site.under)
-            }
+            } => self.operation(key, statics, arguments, site, values),
             Statement::Exit { which } => Err(match which {
                 Exit::Reject => End::Reject,
                 Exit::Stop => End::Stop,
@@ -258,20 +247,14 @@ impl<'w> Machine<'w> {
                 over,
                 body,
                 ..
-            } => {
-                let rounds = rounds(bound, initial, over, body, site, values)?;
-                self.repeat(rounds, site, values)
-            }
+            } => self.repeat((bound, initial, over, body), site, values),
             Statement::Search {
                 bound,
                 initial,
                 over,
                 body,
                 ..
-            } => {
-                let rounds = rounds(bound, initial, over, body, site, values)?;
-                self.search(rounds, site, values)
-            }
+            } => self.search((bound, initial, over, body), site, values),
             Statement::Run {
                 body,
                 package,
@@ -279,34 +262,58 @@ impl<'w> Machine<'w> {
                 arguments,
                 state,
                 ..
-            } => {
-                let (filler, leading) = at_place(site.environment.packages, package)
-                    .ok_or(End::Fault("a package out of scope"))?;
-                let frame = Frame {
-                    outside: site.under,
-                    package: &filler.code,
-                    environment: environment(
-                        &filler.naturals,
-                        &filler.families,
-                        &site.naturals(leading, naturals)?,
-                        &filler.slots,
-                        &filler.packages,
-                        &filler.code.header.vocabulary,
-                    )?,
-                    arguments: all(values, arguments)?,
-                    state: Cell::new(Some(at(values, state)?.clone())),
-                    held: Cell::new(vec![]),
-                };
-                if frame.package.naturals != frame.environment.naturals.len().into()
-                    || frame.package.parameters.len() != frame.arguments.len()
-                {
-                    return Err(End::Fault("the arguments of a package"));
-                }
-                let under = Some(&frame);
-                let result = self.body(body, Site { under, ..site }, values)?;
-                Ok(Value::tuple(vec![result, frame.take_state()?]))
-            }
+            } => self.within(body, package, (naturals, arguments, state), site, values),
         }
+    }
+
+    /// Call what fills a slot.
+    fn call(
+        &mut self,
+        slot: &BigUint,
+        naturals: &[Size],
+        arguments: &[BigUint],
+        site: Site<'_, '_>,
+        values: &[Value],
+    ) -> Run<Value> {
+        let (callee, leading) =
+            at_place(site.environment.slots, slot).ok_or(End::Fault("a slot out of scope"))?;
+        let naturals = site.naturals(leading, naturals)?;
+        self.definition(callee, &naturals, all(values, arguments)?, site.under)
+    }
+
+    /// Perform an operation.
+    fn operation(
+        &mut self,
+        key: &OperationKey,
+        statics: &StaticArgs,
+        arguments: &[BigUint],
+        site: Site<'_, '_>,
+        values: &[Value],
+    ) -> Run<Value> {
+        let operation = Operation {
+            key,
+            naturals: site.sizes(&statics.naturals)?,
+            types: site.types(&statics.families)?,
+            arguments: all(values, arguments)?,
+            limit: self.limit,
+            vocabulary: site.environment.vocabulary,
+        };
+        self.perform(operation, site.under)
+    }
+
+    /// Run a body under a package: its result with the package's last state.
+    fn within(
+        &mut self,
+        body: &Body,
+        package: &BigUint,
+        given: (&[Size], &[BigUint], &BigUint),
+        site: Site<'_, '_>,
+        values: &mut Vec<Value>,
+    ) -> Run<Value> {
+        let frame = frame(package, given, site, values)?;
+        let under = Some(&frame);
+        let result = self.body(body, Site { under, ..site }, values)?;
+        Ok(Value::tuple(vec![result, frame.take_state()?]))
     }
 
     fn branch(
@@ -338,14 +345,15 @@ impl<'w> Machine<'w> {
 
     fn repeat(
         &mut self,
-        rounds: Rounds<'_>,
+        written: Written<'_>,
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
+        let rounds = &rounds(written, site, values)?;
         let mut carried = rounds.initial.clone();
         let mut items = vec![];
         for round in 0..rounds.count {
-            let (next, item) = pair(self.round(&rounds, round, carried, site, values)?)?;
+            let (next, item) = pair(self.round(rounds, round, carried, site, values)?)?;
             carried = next;
             items.push(item);
         }
@@ -354,13 +362,14 @@ impl<'w> Machine<'w> {
 
     fn search(
         &mut self,
-        rounds: Rounds<'_>,
+        written: Written<'_>,
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
+        let rounds = &rounds(written, site, values)?;
         let mut carried = rounds.initial.clone();
         for round in 0..rounds.count {
-            match self.round(&rounds, round, carried, site, values)? {
+            match self.round(rounds, round, carried, site, values)? {
                 Value::Inject(0, next) => carried = (*next).clone(),
                 found @ Value::Inject(1, _) => return Ok(found),
                 _ => return Err(End::Fault("a round of a search")),
@@ -413,15 +422,15 @@ impl<'w> Machine<'w> {
                 let scope = site.environment.scope(site.indices);
                 let family = |ty: &Ty| Family::Written(Rc::new(ty.clone()), scope.clone());
                 let families: Vec<_> = statics.families.iter().map(family).collect();
-                self.apply(
-                    key,
-                    Call {
-                        naturals: &site.sizes(&statics.naturals)?,
-                        families: &families,
-                        arguments: all(values, arguments)?,
-                        limit: self.limit,
-                    },
-                )?
+                let function = core_functions::function(&key.0.0)
+                    .or_else(|| self.units.function(key))
+                    .ok_or(End::Fault("a function that is not declared"))?;
+                function(Call {
+                    naturals: &site.sizes(&statics.naturals)?,
+                    families: &families,
+                    arguments: all(values, arguments)?,
+                    limit: self.limit,
+                })?
             }
             Expression::Natural { value } => {
                 Value::Nat(natural(value, &site.environment.naturals, site.indices)?)
@@ -452,17 +461,6 @@ impl<'w> Machine<'w> {
         })
     }
 
-    /// A function is of the unit in use that declares it, and else of the core.
-    fn apply(&self, key: &Key, call: Call<'_>) -> Run<Value> {
-        let name = &key.0.0;
-        let declares = |one: &&Use| one.declared.functions.iter().any(|own| own.key == *key);
-        if let Some(one) = self.uses.iter().find(declares) {
-            return (one.unit.apply)(name, call);
-        }
-        core_functions::apply(name, call)
-            .unwrap_or(Err(End::Fault("a function that is not declared")))
-    }
-
     /// Perform an operation: by the nearest package around it that provides it, or by the world.
     fn perform(&mut self, operation: Operation<'_>, under: Option<&Frame<'_, '_>>) -> Run<Value> {
         let mut next = under;
@@ -476,46 +474,67 @@ impl<'w> Machine<'w> {
         self.world.answer(&operation)
     }
 
-    /// Perform an operation that a package provides. Of a kind that the package holds, it makes
-    /// the handle itself, and what is held of a handle stands where a provider has the handle.
+    /// Perform an operation that a package provides, by its body there. Of a kind that the package
+    /// holds, the package makes the handles and knows what is held of each.
     fn provided(
         &mut self,
         body: &Body,
         operation: Operation<'_>,
         frame: &Frame<'_, '_>,
     ) -> Run<Value> {
-        let state = frame.take_state()?;
-        let held = match operation.key {
+        let holds = |kind| frame.package.holds.iter().any(|(held, _)| held == kind);
+        match operation.key {
             OperationKey::OfKind {
                 kind,
                 operation: action,
-            } if frame.package.holds.iter().any(|(held, _)| held == kind) => Some((kind, action)),
-            _ => None,
-        };
-        let Some((kind, action)) = held else {
-            let given = [vec![state], operation.arguments].concat();
-            return self.operate(body, (operation.naturals, operation.types), frame, given);
-        };
-        let label = Rc::new(Label {
-            kind: kind.clone(),
-            naturals: operation.naturals.clone(),
-            types: operation.types.clone(),
-        });
-        let statics = (operation.naturals, operation.types);
-        if matches!(action, KindOperation::Query) {
-            let [Value::Handle(_, name), index] = operation.arguments.as_slice() else {
-                return Err(End::Fault("the arguments of a query"));
-            };
-            let table = frame.held.take();
-            let found = match at_place(&table, name) {
-                Some((of, value)) if *of == label => value.clone(),
-                _ => return Err(End::Reject),
-            };
-            frame.held.set(table);
-            return self.operate(body, statics, frame, vec![state, found, index.clone()]);
+            } if holds(kind) => {
+                let label = Label {
+                    kind: kind.clone(),
+                    naturals: operation.naturals.clone(),
+                    types: operation.types.clone(),
+                };
+                if matches!(action, KindOperation::Query) {
+                    self.queried(&label, body, operation, frame)
+                } else {
+                    self.made(label, body, operation, frame)
+                }
+            }
+            _ => self.operate(body, operation, frame),
         }
-        let given = [vec![state], operation.arguments].concat();
-        let value = self.operate(body, statics, frame, given)?;
+    }
+
+    /// Answer a query of a kind that a package holds: what is held of the handle stands in the
+    /// body where a provider has the handle. One that the package did not make is a rejection.
+    fn queried(
+        &mut self,
+        label: &Label,
+        body: &Body,
+        mut operation: Operation<'_>,
+        frame: &Frame<'_, '_>,
+    ) -> Run<Value> {
+        let [Value::Handle(_, name), index] = operation.arguments.as_slice() else {
+            return Err(End::Fault("the arguments of a query"));
+        };
+        let table = frame.held.take();
+        let found = match at_place(&table, name) {
+            Some((of, value)) if **of == *label => value.clone(),
+            _ => return Err(End::Reject),
+        };
+        frame.held.set(table);
+        operation.arguments = vec![found, index.clone()];
+        self.operate(body, operation, frame)
+    }
+
+    /// Make a handle of a kind that a package holds. The body gives what is held of it.
+    fn made(
+        &mut self,
+        label: Label,
+        body: &Body,
+        operation: Operation<'_>,
+        frame: &Frame<'_, '_>,
+    ) -> Run<Value> {
+        let value = self.operate(body, operation, frame)?;
+        let label = Rc::new(label);
         let mut table = frame.held.take();
         let name = table.len();
         table.push((label.clone(), value));
@@ -524,20 +543,19 @@ impl<'w> Machine<'w> {
     }
 
     /// Run the body of a package's operation and keep the next state. The body reads the
-    /// package's naturals and then the operation's, and the types alike, and runs outside the
-    /// package.
+    /// package's naturals and then the operation's, and the types alike; its values are the
+    /// package's arguments, the state and the operation's arguments. It runs outside the package.
     fn operate(
         &mut self,
         body: &Body,
-        (naturals, types): (Vec<BigUint>, Vec<Ground>),
+        operation: Operation<'_>,
         frame: &Frame<'_, '_>,
-        given: Vec<Value>,
     ) -> Run<Value> {
         let around = &frame.environment;
-        let types = types.into_iter().map(Family::Constant);
+        let types = operation.types.into_iter().map(Family::Constant);
         let environment = Environment {
             own: around.own.clone(),
-            naturals: Rc::new([around.naturals.as_slice(), naturals.as_slice()].concat()),
+            naturals: Rc::new([around.naturals.as_slice(), &operation.naturals].concat()),
             families: Rc::new(around.families.iter().cloned().chain(types).collect()),
             slots: around.slots,
             packages: around.packages,
@@ -548,7 +566,8 @@ impl<'w> Machine<'w> {
             indices: &[],
             under: frame.outside,
         };
-        let mut values = [frame.arguments.clone(), given].concat();
+        let state = vec![frame.take_state()?];
+        let mut values = [frame.arguments.clone(), state, operation.arguments].concat();
         let (next, reply) = pair(self.body(body, site, &mut values)?)?;
         frame.state.set(Some(next));
         Ok(reply)
@@ -563,14 +582,44 @@ impl Frame<'_, '_> {
     }
 }
 
-fn rounds<'v>(
-    bound: &Size,
-    initial: &BigUint,
-    over: &[BigUint],
-    body: &'v Body,
+/// The package at a position while a body runs under it. It is given naturals, arguments and the
+/// position of its first state.
+fn frame<'f, 'c>(
+    package: &BigUint,
+    (naturals, arguments, state): (&[Size], &[BigUint], &BigUint),
+    site: Site<'f, 'c>,
+    values: &[Value],
+) -> Run<Frame<'f, 'c>> {
+    let (filler, leading) =
+        at_place(site.environment.packages, package).ok_or(End::Fault("a package out of scope"))?;
+    let frame = Frame {
+        outside: site.under,
+        package: &filler.code,
+        environment: environment(
+            &filler.naturals,
+            &filler.families,
+            &site.naturals(leading, naturals)?,
+            &filler.slots,
+            &filler.packages,
+            &filler.code.header.vocabulary,
+        )?,
+        arguments: all(values, arguments)?,
+        state: Cell::new(Some(at(values, state)?.clone())),
+        held: Cell::new(vec![]),
+    };
+    if frame.package.naturals != frame.environment.naturals.len().into()
+        || frame.package.parameters.len() != frame.arguments.len()
+    {
+        return Err(End::Fault("the arguments of a package"));
+    }
+    Ok(frame)
+}
+
+fn rounds<'c>(
+    (bound, initial, over, body): Written<'c>,
     site: Site<'_, '_>,
     values: &[Value],
-) -> Run<Rounds<'v>> {
+) -> Run<Rounds<'c>> {
     let items = |value: Value| match value {
         Value::Sequence(items) => Ok(items),
         _ => Err(End::Fault("a loop over no sequence")),

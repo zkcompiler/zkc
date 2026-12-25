@@ -19,6 +19,8 @@ pub struct Operation<'a> {
     pub types: Vec<Ground>,
     /// Its arguments.
     pub arguments: Vec<Value>,
+    /// The limit of the run: a reply is to be of no more bytes, and no more items.
+    pub limit: usize,
     /// The vocabulary of the code that performs it.
     pub(crate) vocabulary: &'a Vocabulary,
 }

@@ -257,13 +257,14 @@ def groundTypes (program : Program) (naturals : List Nat) : List GroundTy × Gro
     (code.signature.parameters.map ground, ground code.signature.result)
 
 /-- The value that a run of a program returns, if it returns one, and the lines of the case. An
-error where the program is not checked code, where an argument is no value of its type, and where
-the world has no answer: of such a run the two sides are not to agree. -/
+error where the program is not checked code and nothing says so, where an argument is no value of
+its type, and where the run is a fault or the world has no answer: of such a run the two sides are
+not to agree. -/
 def runLines (deployment : List UnitUse) (program : Program) (name : String) (naturals : List Nat)
-    (arguments : List (Val I.carrier)) :
+    (arguments : List (Val I.carrier)) (checked : Bool := true) :
     Except String (Option (Val I.carrier) × List String) := do
-  unless program.code.checked v false do
-    throw s!"{program.name}: not checked code"
+  unless program.code.checked v false == checked do
+    throw s!"{program.name}: whether it is checked code is not what is said"
   let (parameters, result) := groundTypes program naturals
   unless parameters.length == arguments.length do
     throw s!"{name}: another number of arguments"
@@ -278,7 +279,7 @@ def runLines (deployment : List UnitUse) (program : Program) (name : String) (na
       | none => .error s!"{name}: the result is no value of its type"
     | .ended (.error .reject) => .ok (none, "rejected")
     | .ended (.error .stop) => .ok (none, "stopped")
-    | .ended (.error .fault) => .error s!"{name}: checked code faults"
+    | .ended (.error .fault) => .error s!"{name}: a fault"
     | .unanswered => .error s!"{name}: an operation has no answer"
   return (value, [s!"run {name}", s!"naturals {commas naturals}"] ++ given ++ asked ++ [last])
 
@@ -289,10 +290,12 @@ structure Runs where
   inputs : List (List Nat × List (Val I.carrier))
 
 /-- The lines of a program and of its runs, which are named by their numbers. -/
-def Runs.lines (deployment : List UnitUse) (runs : Runs I) : Except String (List String) := do
+def Runs.lines (deployment : List UnitUse) (runs : Runs I) (checked : Bool := true) :
+    Except String (List String) := do
   let program : Program := ⟨runs.name, runs.code⟩
   let cases ← runs.inputs.zipIdx.mapM fun ((naturals, arguments), place) => do
-    return (← runLines I deployment program s!"{runs.name}.{place}" naturals arguments).2
+    let name := s!"{runs.name}.{place}"
+    return (← runLines I deployment program name naturals arguments checked).2
   return programLines program ++ cases.flatten
 
 end Run

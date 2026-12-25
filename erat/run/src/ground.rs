@@ -4,7 +4,7 @@ use crate::end::{End, Run};
 use crate::natural::{at_place, count, size, sizes};
 use crate::value::Label;
 use alloc::{rc::Rc, vec, vec::Vec};
-use erat_code::{Canonical, Key, Ty};
+use erat_code::{Canonical, Key, Size, Ty};
 use num_bigint::BigUint;
 
 /// What a written type is read in.
@@ -16,6 +16,34 @@ pub struct Scope {
     pub families: Rc<Vec<Family>>,
     /// The public naturals, the innermost first.
     pub indices: Vec<BigUint>,
+}
+
+impl Scope {
+    fn size(&self, value: &Size) -> Run<BigUint> {
+        size(value, &self.naturals, &self.indices)
+    }
+
+    fn sizes(&self, all: &[Size]) -> Run<Vec<BigUint>> {
+        sizes(all, &self.naturals, &self.indices)
+    }
+
+    /// The type of the family at a position at arguments.
+    fn parameter(&self, position: &BigUint, arguments: &[Size]) -> Run<Ground> {
+        let family = at_place(&self.families, position);
+        let family = family.ok_or(End::Fault("a family out of scope"))?;
+        family.at(&self.sizes(arguments)?)
+    }
+}
+
+impl Label {
+    /// The kind at written static values in a scope.
+    pub(crate) fn of(kind: &Key, naturals: &[Size], types: &[Ty], scope: &Scope) -> Run<Self> {
+        Ok(Self {
+            kind: kind.clone(),
+            naturals: scope.sizes(naturals)?,
+            types: Ground::all(types, scope)?,
+        })
+    }
 }
 
 /// A family of types.
@@ -97,36 +125,32 @@ impl PartialEq for Ground {
 impl Ground {
     /// The type that a written type is in a scope.
     pub fn of(ty: &Ty, scope: &Scope) -> Run<Self> {
-        let size = |value| size(value, &scope.naturals, &scope.indices);
-        Ok(match ty {
-            Ty::Bool => Self::Bool,
-            Ty::Nat => Self::Nat,
-            Ty::Bytes => Self::Bytes,
-            Ty::Bounded { bound } => Self::Bounded(size(bound)?),
-            Ty::Primitive { key } => Self::Primitive(key.clone()),
-            Ty::Sequence { item, length } => Self::Sequence(
-                count(&size(length)?)?,
-                Rc::new((**item).clone()),
-                Rc::new(scope.clone()),
-            ),
-            Ty::Tuple { items } => Self::Tuple(Self::all(items, scope)?),
-            Ty::Variant { cases } => Self::Variant(Self::all(cases, scope)?),
+        match ty {
+            Ty::Bool => Ok(Self::Bool),
+            Ty::Nat => Ok(Self::Nat),
+            Ty::Bytes => Ok(Self::Bytes),
+            Ty::Primitive { key } => Ok(Self::Primitive(key.clone())),
+            Ty::Bounded { bound } => scope.size(bound).map(Self::Bounded),
+            Ty::Sequence { item, length } => {
+                let length = scope.size(length).and_then(|length| count(&length));
+                let (item, scope) = (Rc::new((**item).clone()), Rc::new(scope.clone()));
+                length.map(|length| Self::Sequence(length, item, scope))
+            }
+            Ty::Tuple { items } => Self::all(items, scope).map(Self::Tuple),
+            Ty::Variant { cases } => Self::all(cases, scope).map(Self::Variant),
             Ty::Parameter {
                 position,
                 arguments,
-            } => at_place(&scope.families, position)
-                .ok_or(End::Fault("a family out of scope"))?
-                .at(&sizes(arguments, &scope.naturals, &scope.indices)?)?,
+            } => scope.parameter(position, arguments),
             Ty::Handle {
                 kind,
                 naturals,
                 types,
-            } => Self::Handle(Rc::new(Label {
-                kind: kind.clone(),
-                naturals: sizes(naturals, &scope.naturals, &scope.indices)?,
-                types: Self::all(types, scope)?,
-            })),
-        })
+            } => {
+                let label = Label::of(kind, naturals, types, scope);
+                label.map(|label| Self::Handle(Rc::new(label)))
+            }
+        }
     }
 
     /// The types that written types are in a scope.

@@ -46,5 +46,7 @@ pub use ground::{Family, Ground, Scope};
 pub use machine::DEPTH;
 pub use operation::{Operation, World};
 pub use program::Program;
-pub use unit::{Call, LIBRARY, TRANSPORT, TREE, Unit, Use, byte_string, unit_named};
+pub use unit::{
+    Call, Function, LIBRARY, TRANSPORT, TREE, Unit, Units, Use, byte_string, unit_named,
+};
 pub use value::{Label, Text, Value};

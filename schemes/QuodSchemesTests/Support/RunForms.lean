@@ -65,7 +65,7 @@ def sizes : List (Runs counting) :=
   let first := Size.parameter 0
   let second := Size.parameter 1
   [("sum", .sum ((Size.index 0).add first) second),
-    ("nested", .sum (.sum ((Size.index 0).mul (.index 1)) first) second),
+    ("nested", .sum (.sum (((Size.index 0).mul (.index 1)).add (.index 0)) first) second),
     ("two", (Size.two first).mul second), ("select", .select [5, 9, 40] first),
     ("polynomial", (first.mul first).add ((Size.literal 3).mul second))].map fun (name, size) =>
       let type : Ty := .variant [empty, .bounded size]

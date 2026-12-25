@@ -1,6 +1,7 @@
 module
 
 public meta import QuodSchemesTests.Support.ReaderCases
+public meta import QuodSchemesTests.Support.RunHandles
 public meta import QuodSchemesTests.Support.RunHashes
 public meta import QuodSchemesTests.Support.RunSchemes
 public meta import QuodSchemesTests.Support.RunScopes
@@ -14,7 +15,8 @@ and no module imports this one: a file with a `main` of its own can import the c
 Beside the files of the reader (`QuodSchemesTests.Support.ReaderCases`) it writes the runs, whose
 lines are described in `QuodSchemesTests.Support.RunCases`:
 
-* `runs.txt`: the functions of the core, the forms of the language and the forms in one another;
+* `runs.txt`: the functions of the core, the forms of the language, the forms in one another, and
+  handles with static values;
 * `hashes.txt`: operations that a hash computes, and the functions of the line's unit;
 * `schemes.txt`: provers and verifiers of schemes.
 -/
@@ -25,7 +27,8 @@ open QuodSchemesTests.Support
 public meta def formLines : Except String (List String) := do
   let programs := RunFunctions.all ++ RunForms.all ++ RunScopes.all
   let lines ← programs.mapM (·.lines DemonstrandumTests.Kinds.counting RunFunctions.deployment)
-  return RunCases.deploymentLines "forms" RunFunctions.deployment ++ lines.flatten
+  return RunCases.deploymentLines "forms" RunFunctions.deployment ++ lines.flatten ++
+    (← RunHandles.lines)
 
 /-- Write the files of cases to the folder that is given, the runs of each file in a task. -/
 public meta def main (arguments : List String) : IO UInt32 := do
