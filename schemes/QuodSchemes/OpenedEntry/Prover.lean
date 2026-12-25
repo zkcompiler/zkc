@@ -33,8 +33,8 @@ scheme:
 
 So from every two caches every outcome of the honest run is an acceptance (`accepts`), and the goal
 holds with the error zero at the registry of the assembly's deployments (`completeHolds`), and with
-it its statement at the scheme's assembly (`complete_holds`). `docs/holes.md` says what of
-`QuodLibrary.Transport.accepts_of_inHand` is open.
+it its statement at the scheme's assembly (`complete_holds`), by
+`QuodLibrary.Transport.accepts_of_inHand`.
 -/
 
 namespace QuodSchemes.OpenedEntry.Prover
