@@ -27,7 +27,8 @@ proved:
 
 Additional rules for imports and coverage
 
-- a module opens another privately (`import all`) only where the list below says so;
+- a module opens another privately (`import all`) only where the list below says so, and the list
+  has no row beside;
 - the generic statement and each approved scheme statement reach only the layers a
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
@@ -200,7 +201,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
 }
 
-# The modules that open another privately, each with what it opens.
+# The modules that open another privately, each with what it opens. An opening shows the whole of a
+# module, so a row stands for a module and for no declaration of it.
 PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
     # The audit reports a digest of what a hole states with every body that is under it.
@@ -450,6 +452,18 @@ def check_proofs(modules: dict[str, list[Import]], statement: str, proofs: tuple
     return findings
 
 
+def check_openings(
+        modules: dict[str, list[Import]], listed: dict[str, frozenset[str]]) -> list[str]:
+    """The rows of the list of private openings that no module bears out."""
+    findings: list[str] = []
+    for module in sorted(listed):
+        opened = {target for target, privately in modules.get(module, []) if privately}
+        findings += [
+            f"{module}: is listed as opening {target} privately and does not"
+            for target in sorted(listed[module] - opened)]
+    return findings
+
+
 def check_coverage(modules: dict[str, list[Import]]) -> list[str]:
     """Refuse stale local imports and gaps in the coverage of the axiom audits."""
     local = {root for roots in SOURCE_FOLDERS.values() for root in roots}
@@ -628,6 +642,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a module opens another privately",
      {"Demonstrandum.Semantics.Branch": [("Demonstrandum.Semantics.Spec.Eval", True)]},
      "opens Demonstrandum.Semantics.Spec.Eval privately"),
+    ("a module that is listed for one opening opens another module",
+     {"Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", True), ("Quod.Bytes.Natural", True)]},
+     "opens Quod.Bytes.Natural privately"),
     ("a unit specification imports the codec",
      {"QuodLibrary.Hash.Spec": [("Quod.Codec.Resolved", False)]}, "which its layer does not"),
     ("an approved scheme statement imports the codec",
@@ -664,6 +681,7 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
 
 ACCEPTED: dict[str, list[Import]] = {
     "Quod.Codec.Key": [("Quod.Datum.Key", False), ("Quod.Bytes.Frame", False)],
+    "Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", True)],
     "Demonstrandum.Game": [("Quod.Datum.Key", False), ("VCVio.OracleComp.OracleComp", False)],
     "Demonstrandum.Game.Laws": [("Demonstrandum.Game", False)],
     "Demonstrandum.Semantics.Format": [("Quod.Bytes.Natural.Laws", False)],
@@ -709,6 +727,15 @@ def self_test() -> list[str]:
             failures.append(f"self-test: not refused: {label}")
     for finding in check_imports(ACCEPTED):
         failures.append(f"self-test: refused what the table allows: {finding}")
+    listed = {"Quod.Codec.Key": frozenset({"Quod.Datum.Key"})}
+    if check_openings({"Quod.Codec.Key": [("Quod.Datum.Key", True)]}, listed):
+        failures.append("self-test: a listed opening that a module has is refused")
+    for label, bare in (
+        ("a plain import", {"Quod.Codec.Key": [("Quod.Datum.Key", False)]}),
+        ("no such module", {}),
+    ):
+        if not check_openings(bare, listed):
+            failures.append(f"self-test: a row of the private openings is not refused: {label}")
     header = (
         "module\n\npublic import Quod.Datum.Key\nmeta import Quod.Datum.Def\n"
         "public meta import Quod.Datum.Ty\nimport all Quod.Datum.Core\n\n"
@@ -852,6 +879,7 @@ def main() -> int:
         if module in AUDITS:
             findings += check_audit_command(module, tokens)
     findings += check_imports(modules)
+    findings += check_openings(modules, PRIVATE_OPENINGS)
     findings += check_coverage(modules)
     statements = {STATEMENT: frozenset(), **APPROVED}
     findings += check_scheme_roots(modules, APPROVED)
