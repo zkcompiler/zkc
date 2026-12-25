@@ -44,6 +44,12 @@ name of a handle is a natural, and the handle that a name names is at the binder
 handle type well formed at the place whose kind and static arguments the expression writes,
 as a function's application writes its static arguments.
 
+The header and the signature are checked beside the body. A type that they write is well formed,
+and each operation that an interface lists and each kind that the signature of a package holds is
+declared (`Interface.scoped`, `PackageSignature.scoped`), whether or not the body performs it. So
+the check asks for a declaration of everything that the item mentions, and of the rest of its
+vocabulary only that it is a vocabulary (`Def.check_iff`).
+
 A package may hold a kind (`Package.holds`): the interpreter then makes the handles of the kind
 and keeps a value for each. The bodies of such a kind have the value held in place of the handle
 and give the value held in place of the reply (`Package.shape`), so none is given a handle that
@@ -380,21 +386,37 @@ end
 
 /-! ## A definition and a package -/
 
-/-- Whether a signature of a slot is written over its own naturals and the families of what
-holds it, with the parameters of its interface among those of what holds it. -/
+/-- Whether an operation is in scope of an item with this vocabulary: the vocabulary or the core
+declares it. -/
+def Vocabulary.declaresOperation (vocabulary : Vocabulary) (key : OperationKey) : Bool :=
+  (vocabulary.operationInScope? key).isSome
+
+/-- Whether an item with this vocabulary and these parameters of interfaces may write an
+interface: each operation that it lists is in scope, and each use of a parameter is of one that
+there is and can be read in this direction. -/
+def Interface.scoped (vocabulary : Vocabulary) (bounds : List InterfaceBound)
+    (interface : Interface) : Bool :=
+  interface.keys.all vocabulary.declaresOperation && interface.wellScoped bounds
+
+/-- Whether a signature of a definition or of a slot is written over its own naturals and the
+families of what holds it, with an interface that what holds it may write: each operation that the
+interface lists is declared, whether or not a body performs it. -/
 def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
     (interfaces : List InterfaceBound) (signature : Signature) : Bool :=
   (signature.result :: signature.parameters).all
       (vocabulary.forms signature.naturals families 0) &&
-    signature.interface.wellScoped interfaces
+    signature.interface.scoped vocabulary interfaces
 
 /-- Whether a signature of a package is written over its own naturals and the families of
-what holds it. -/
+what holds it, with each operation that it provides or leaves unbound and each kind that it holds
+declared. -/
 def PackageSignature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
     (interfaces : List InterfaceBound) (signature : PackageSignature) : Bool :=
   (signature.state :: signature.parameters).all
       (vocabulary.forms signature.naturals families 0) &&
-    signature.uses.wellScoped interfaces
+    (signature.uses.scoped vocabulary interfaces &&
+      signature.provides.all vocabulary.declaresOperation &&
+      signature.holds.all fun kind => (vocabulary.kind? kind).isSome)
 
 /-- The rules of a header: the signatures of its slots and packages are in scope. -/
 def Header.rules (header : Header) : List (Bool × CheckError) :=

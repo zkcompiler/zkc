@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Least
 public import Quod.Datum.Check.Code
+import Quod.Datum.Check.Least
 import Quod.Datum.Equality
 import QuodTests.Support.KernelRfl
 
@@ -10,8 +11,9 @@ import QuodTests.Support.KernelRfl
 
 One vocabulary with more than any definition here mentions, and definitions that mention a
 declaration in each way: by code, by a type, by an interface, and through another declaration.
-The least vocabulary of each is computed and passes the check. Without any one declaration of it
-the check refuses the definition, but where only an interface lists the operation.
+The least vocabulary of each is computed and passes the check, and without any one declaration of
+it the check refuses the definition. Two headers of one body have one least vocabulary where the
+check passes both and one vocabulary holds both, and controls leave each of the two out.
 -/
 
 namespace QuodTests.Datum.Least
@@ -156,9 +158,15 @@ def asksNothing : Def := ofOne .bool .bool [ask.key] (.mk [] 0)
 example : keys asksNothing.least.vocabulary =
     ([key% "letter"], [key% "word.at"], [ask.key], [word.key]) := by kernel_rfl
 
-/-- What only an interface lists is kept, and the check does not ask for it: the operation, and
-with it the kind, the function and the type that are there for it. -/
-example : passesWith asksNothing = (true, 1) := by kernel_rfl
+/-- What only an interface lists is kept, and the check asks for it: the operation, and with it the
+kind, the function and the type that are there for it. -/
+example : passesWith asksNothing = (true, 0) := by kernel_rfl
+
+/-- The same of a definition that performs nothing itself and may call what asks. -/
+def callsNothing : Def := { same with slots := [⟨0, [aWord], .bool, [ask.key]⟩] }
+
+example : keys callsNothing.least.vocabulary = keys asksNothing.least.vocabulary := by kernel_rfl
+example : passesWith callsNothing = (true, 0) := by kernel_rfl
 
 /-- Nothing is mentioned, and nothing is kept. -/
 example : (ofOne .bool .bool [] (.mk [] 0)).least.vocabulary = .none := by kernel_rfl
@@ -179,14 +187,55 @@ def quiet : Def := { read with vocabulary := { wide with operations := [] } }
 /-- Two definitions that differ in what their headers declare have one least vocabulary. -/
 example : quiet ≠ read ∧ quiet.least = read.least := by decide +kernel
 
+/-- The same by the law, whose premises are computed here: the check passes both, and one
+vocabulary holds both. -/
+example : quiet.least = read.least :=
+  Def.least_eq (whole := wide) (statement := false) (reading := false) rfl (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- Where a header declares less than the body mentions, the check refuses the definition, and the
+least vocabulary is another. -/
+def silent : Def := { asksNothing with vocabulary := { wide with operations := [] } }
+
+example : silent.check = .error (.scope "signature") ∧ silent.least ≠ asksNothing.least := by
+  decide +kernel
+
+/-- Two headers that declare one key in two ways: the check passes both, no vocabulary holds both,
+and the least vocabularies differ. -/
+def plainLetters : Def := { same with vocabulary := ⟨[⟨key% "letter", false⟩], [], [], []⟩ }
+
+example : passed same.check = true ∧ passed plainLetters.check = true ∧
+    wide.holds plainLetters.vocabulary = false ∧ plainLetters.least ≠ same.least := by
+  decide +kernel
+
+/-- Without a declaration a vocabulary has the others. -/
+example : wide.without (.kind riddle.key) = { wide with kinds := [word, wide.kinds[1]] } ∧
+    wide.without (.operation ask.key) = { wide with operations := wide.operations.tail } := by
+  decide +kernel
+
+/-- What `passesWith` counts, by the law: the kind that only a kind mentions cannot be left out. -/
+example : ({ asked with vocabulary := asked.least.vocabulary.without (.kind word.key) } :
+    Def).check ≠ .ok () :=
+  Def.least_erased (statement := false) (by decide +kernel)
+    (kept := (.kind word.key, word.mentions)) (by decide +kernel)
+
 /-- The least vocabulary of the least one is the same. -/
 example : [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least.least) =
     [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least) := by kernel_rfl
 
-/-- What is mentioned and not declared stays so, and the check refuses the least one too. -/
-def undeclared : Def := { read with vocabulary := { wide with kinds := [] } }
+/-- What is mentioned and not declared stays so: the check passes the vocabulary and refuses the
+definition, with its least vocabulary too. -/
+def undeclared : Def := { read with vocabulary := { wide with operations := [], kinds := [] } }
 
-example : passed undeclared.check = false ∧ passed undeclared.least.check = false := by
+example : undeclared.vocabulary.check = .ok () ∧
+    undeclared.check = .error (.scope "signature") ∧
+    undeclared.least.check = .error (.scope "signature") := by decide +kernel
+
+/-- The check reads a whole vocabulary, also what nothing mentions: an operation on a word is no
+operation where no kind of words is declared. With the least vocabulary the definition passes. -/
+def spoiled : Def := { same with vocabulary := { wide with kinds := [] } }
+
+example : spoiled.check = .error (.scope "operation") ∧ spoiled.least.check = .ok () := by
   decide +kernel
 
 /-! ## Packages and code in hand -/
@@ -224,6 +273,10 @@ example : whole.checked wide = true ∧ whole.least.checked wide = true := by de
 example : keys choosing.least.vocabulary =
     ([key% "colour", key% "letter"], [], [choose.key], []) := by kernel_rfl
 
+/-- A package passes the check with its least vocabulary, and with no declaration of it left out. -/
+example : choosing.least.check = .ok () ∧ ((oneLess choosing.least.vocabulary).any fun vocabulary =>
+    passed ({ choosing with vocabulary } : Package).check) = false := by decide +kernel
+
 /-- The least vocabulary stands at every definition and package of the tree. -/
 example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] [], [])]
     [(.mk choosing.least 0 [] [] [] [], [])] := rfl
@@ -231,5 +284,10 @@ example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] []
 /-- Code in hand and its least differ in the headers alone. -/
 example : whole.least ≠ whole ∧ whole.least.bare = whole.bare :=
   ⟨by decide +kernel, whole.bare_mapVocabulary _ _⟩
+
+/-- So the two have one least, by the law on code in hand that is checked in one vocabulary. -/
+example : whole.least.least = whole.least :=
+  Resolved.least_eq (whole := wide) (statement := false) (reading := false) _ _
+    (whole.bare_mapVocabulary _ _) (by decide +kernel) (by decide +kernel)
 
 end QuodTests.Datum.Least
