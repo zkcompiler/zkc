@@ -45,6 +45,7 @@ mod ground;
 mod machine;
 mod natural;
 mod operation;
+mod primitive;
 mod program;
 mod unit;
 mod value;
@@ -55,8 +56,10 @@ pub use ground::{Family, Ground, Scope};
 pub use machine::{DEPTH, TYPE_DEPTH};
 pub use natural::{Limit, Natural};
 pub use operation::{Operation, World};
+pub use primitive::{Basis, Primitive};
 pub use program::Program;
 pub use unit::{
-    Call, Function, LIBRARY, TRANSPORT, TREE, Unit, Units, Use, byte_string, unit_named,
+    ARITHMETIC, Call, Declared, Function, LIBRARY, TRANSPORT, TREE, Unit, Units, Use, byte_string,
+    unit_named,
 };
 pub use value::{Label, Row, Text, Value};

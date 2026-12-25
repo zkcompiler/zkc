@@ -24,7 +24,7 @@ pub struct Deployment {
 impl Use {
     /// This use with its hash, where the hash computes an operation.
     fn serves(&self, key: &OperationKey) -> Option<(&Self, &'static Hash)> {
-        let mut declared = self.unit.declared.operations.iter();
+        let mut declared = self.unit.declared.vocabulary.operations.iter();
         let hash = self.hash?;
         declared.any(|own| own.key == *key).then_some((self, hash))
     }
@@ -49,7 +49,7 @@ impl Deployment {
     pub fn asked(&self, operation: &Operation<'_>) -> Run<(&'static Hash, Vec<u8>, usize)> {
         let serving = self.uses.iter().find_map(|one| one.serves(operation.key));
         let (of, hash) = serving.ok_or_else(|| Refused::Operation(operation.key.clone()))?;
-        let mut left = operation.limit.0;
+        let mut left = operation.limit().0;
         let count = rule::byte_count(&operation.reply()?, operation.key, &mut left)?;
         Ok((hash, rule::input(of, operation, count)?, count))
     }

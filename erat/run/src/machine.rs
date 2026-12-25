@@ -5,6 +5,7 @@ use crate::end::{End, Refused, Run};
 use crate::ground::{Family, Ground, Scope};
 use crate::natural::{Limit, Natural, Numbers, at_place, rounds};
 use crate::operation::{Operation, World};
+use crate::primitive::Basis;
 use crate::unit::{Call, Units};
 use crate::value::{Label, Row, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
@@ -43,8 +44,8 @@ struct Environment<'c> {
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
     vocabulary: &'c Vocabulary,
-    /// The limit of the run.
-    limit: Limit,
+    /// What the types and the values of the run are made with.
+    basis: Basis,
 }
 
 impl Environment<'_> {
@@ -53,7 +54,7 @@ impl Environment<'_> {
             naturals: self.naturals.clone(),
             families: self.families.clone(),
             indices: indices.to_vec(),
-            limit: self.limit,
+            basis: self.basis.clone(),
         }
     }
 }
@@ -82,7 +83,7 @@ struct Site<'s, 'c> {
 pub(crate) struct Machine<'w> {
     world: &'w mut dyn World,
     units: &'w Units,
-    limit: Limit,
+    basis: Basis,
     depth: usize,
 }
 
@@ -118,7 +119,7 @@ fn environment<'c>(
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
     vocabulary: &'c Vocabulary,
-    limit: Limit,
+    basis: &Basis,
 ) -> Run<Environment<'c>> {
     let own = usize::try_from(own).ok();
     let (own, rest) = own
@@ -127,11 +128,11 @@ fn environment<'c>(
     Ok(Environment {
         own: own.to_vec(),
         naturals: Rc::new(rest.to_vec()),
-        families: Family::bound(families, own, limit),
+        families: Family::bound(families, own, basis),
         slots,
         packages,
         vocabulary,
-        limit,
+        basis: basis.clone(),
     })
 }
 
@@ -140,7 +141,7 @@ impl<'s, 'c> Site<'s, 'c> {
         Numbers {
             naturals: &self.environment.naturals,
             indices: self.indices,
-            limit: self.environment.limit,
+            limit: self.environment.basis.limit,
         }
     }
 
@@ -153,7 +154,7 @@ impl<'s, 'c> Site<'s, 'c> {
         let instance = Numbers {
             naturals: &self.environment.own,
             indices: &[],
-            limit: self.environment.limit,
+            limit: self.environment.basis.limit,
         };
         let mut naturals = instance.sizes(leading)?;
         naturals.extend(self.numbers().sizes(given)?);
@@ -179,13 +180,17 @@ struct Rounds<'c> {
 }
 
 impl<'w> Machine<'w> {
-    pub(crate) fn new(world: &'w mut dyn World, units: &'w Units, limit: Limit) -> Self {
+    pub(crate) fn new(world: &'w mut dyn World, units: &'w Units, basis: Basis) -> Self {
         Self {
             world,
             units,
-            limit,
+            basis,
             depth: 0,
         }
+    }
+
+    fn limit(&self) -> Limit {
+        self.basis.limit
     }
 
     /// Run a definition in hand at naturals on arguments.
@@ -204,7 +209,7 @@ impl<'w> Machine<'w> {
             &code.slots,
             &code.packages,
             &definition.header.vocabulary,
-            self.limit,
+            &self.basis,
         )?;
         if definition.signature.naturals != environment.naturals.len().into()
             || definition.signature.parameters.len() != arguments.len()
@@ -326,7 +331,7 @@ impl<'w> Machine<'w> {
             naturals: site.numbers().sizes(&statics.naturals)?,
             types,
             arguments: all(values, arguments)?,
-            limit: self.limit,
+            basis: self.basis.clone(),
             vocabulary: site.environment.vocabulary,
         };
         self.perform(operation, site.under)
@@ -381,7 +386,7 @@ impl<'w> Machine<'w> {
         values: &mut Vec<Value>,
     ) -> Run<Value> {
         // The items are a sequence, so the limit is one of the rounds too.
-        let count = self.limit.count(&site.numbers().size(written.0)?)?;
+        let count = self.limit().count(&site.numbers().size(written.0)?)?;
         let rounds = &over(count, written, values)?;
         let mut carried = rounds.initial.clone();
         let mut items = vec![];
@@ -390,7 +395,7 @@ impl<'w> Machine<'w> {
             carried = next;
             items.push(item);
         }
-        let items = Value::sequence(items, self.limit)?;
+        let items = Value::sequence(items, self.limit())?;
         Ok(Value::tuple(vec![carried, items]))
     }
 
@@ -425,7 +430,7 @@ impl<'w> Machine<'w> {
         values: &mut Vec<Value>,
     ) -> Run<Value> {
         let after = rounds.count.saturating_sub(round).saturating_sub(1);
-        let index = |count: usize| Natural::new(count, self.limit);
+        let index = |count: usize| Natural::new(count, self.limit());
         let mut indices = vec![index(round)?, index(after)?];
         indices.extend_from_slice(site.indices);
         let before = values.len();
@@ -465,14 +470,14 @@ impl<'w> Machine<'w> {
                     naturals: &site.numbers().sizes(&statics.naturals)?,
                     families: &families,
                     arguments: all(values, arguments)?,
-                    limit: self.limit,
+                    limit: self.limit(),
                 })?
             }
             Expression::Natural { value } => Value::Nat(site.numbers().natural(value)?),
             Expression::Boolean { value } => Value::Bool(*value),
-            Expression::Bytes { value } => Value::bytes(value.0.clone(), self.limit)?,
+            Expression::Bytes { value } => Value::bytes(value.0.clone(), self.limit())?,
             Expression::Tuple { items } => Value::tuple(all(values, items)?),
-            Expression::Sequence { items } => Value::sequence(all(values, items)?, self.limit)?,
+            Expression::Sequence { items } => Value::sequence(all(values, items)?, self.limit())?,
             Expression::Project { tuple, position } => match at(values, tuple)? {
                 Value::Tuple(items) => at_place(items, position).cloned().ok_or(End::SCOPE)?,
                 _ => return Err(End::Fault("an item of no tuple")),
@@ -572,7 +577,7 @@ impl<'w> Machine<'w> {
         let value = self.operate(body, operation, frame)?;
         let label = Rc::new(label);
         let mut table = frame.held.take();
-        let name = Natural::new(table.len(), self.limit)?;
+        let name = Natural::new(table.len(), self.limit())?;
         table.push((label.clone(), value));
         frame.held.set(table);
         Ok(Value::Handle(label, name))
@@ -596,7 +601,7 @@ impl<'w> Machine<'w> {
             slots: around.slots,
             packages: around.packages,
             vocabulary: around.vocabulary,
-            limit: self.limit,
+            basis: self.basis.clone(),
         };
         let site = Site {
             environment: &environment,
@@ -639,7 +644,7 @@ fn frame<'f, 'c>(
             &filler.slots,
             &filler.packages,
             &filler.code.header.vocabulary,
-            site.environment.limit,
+            &site.environment.basis,
         )?,
         arguments: all(values, arguments)?,
         state: Cell::new(Some(at(values, state)?.clone())),
