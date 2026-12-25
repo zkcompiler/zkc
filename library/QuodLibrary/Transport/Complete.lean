@@ -3,24 +3,28 @@ module
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Sender
 public import QuodLibrary.Transport.Wrapper
+public import Demonstrandum.Bridge.Line.Sampled
 public import Demonstrandum.Bridge.Line.Speaker
+public import Demonstrandum.Bridge.World.Sampled
 public import Demonstrandum.Theory.Compose.Heard
 public import Demonstrandum.Bridge.Table.Completeness
 
 /-!
 # The completeness of a scheme deployed over the line
 
-A scheme deployed over the line meets its goal of completeness where its author has a bound on
-the program that projection gives of its speaking group: read at the wire
-(`Demonstrandum.classify`), the program fails the hearing of the claim and the decision with no
-chance at a related claim and witness (`Demonstrandum.FailsAtMost`), no own operation answered.
-The other half is a fact of the hearing alone: every value that it hears on the way to an end
-reads back from its chunk (`Demonstrandum.Hearing.HearsOnly`). The line adds no error: a slot
-gives a coin of every type that it supports at every seed, so the goal has no error where the
-line's slots permit the hearing (`complete_of_line`). What the statement layer computes of the
-scheme and its prover is one structure of facts of data (`LineProved`, over `LineDeployed`),
-which gives the generated prover (`LineProved.prover`) and that the speaking group's program
-only says values and hears coins (`LineProved.speaks`).
+A scheme deployed over the line meets its goal of completeness where its author has a bound on the
+program that projection gives of its speaking group: read at the wire (`Demonstrandum.classify`),
+the program fails the hearing of the claim and the decision with no chance at a related claim and
+witness (`Demonstrandum.FailsAtMost`), no own operation answered. A program that draws values of
+its own is read with its samples taken from a tape (`Demonstrandum.resolved`), and the bound is
+asked at every tape, so nothing is asked of what the model draws. The other half is a fact of the
+hearing alone: every value that it hears on the way to an end reads back from its chunk
+(`Demonstrandum.Hearing.HearsOnly`). The line adds no error: a slot gives a coin of every type that
+it supports at every seed, so the goal has no error where the line's slots permit the hearing
+(`complete_of_line`). What the statement layer computes of the scheme and its prover is one
+structure of facts of data (`LineProved`, over `LineDeployed`), which gives the generated prover
+(`LineProved.prover`) and that the speaking group's program only says values, hears coins and
+samples (`LineProved.speaks`).
 
 The two sides of the line at a table of answers of the hash (`sidesAt`) are the speaking group's
 program under the writer and the wrapper's theory side on the proof that it writes, each asking
@@ -31,10 +35,13 @@ with a path that ends the hearing at a transcript at which the decision returns 
 every coin of that path is the line's choice (`Demonstrandum.chooser_returns`); the writer says
 the chunks of its values (`Demonstrandum.writer_of_chooser`); and the reader hears them back
 (`Demonstrandum.reader_of_path`). At a model, every
-outcome of the honest run of the generated prover and verifier leaves a later cache, and has the
-verdict of the outcome of the two sides at every table that agrees with that cache
-(`lineSides`): the run at the world follows the two sides (`Follows`), since the world answers a
-cell by the random function at the cell's bytes.
+outcome of the honest run of the generated prover and verifier leaves a later cache, and at some
+tape has the verdict of the outcome of the two sides at every table that agrees with that cache
+(`lineSides`). Every outcome of the run is one of the run with the samples read from some tape
+(`Demonstrandum.Model.run_resolved`); reading samples from a tape passes through the writer
+(`Demonstrandum.lineWriter_resolved`) and leaves the wrapper's side as it is
+(`lineProcess_untaken`); and the run at the world follows the two sides (`Follows`), since the
+world answers a cell by the random function at the cell's bytes.
 
 The line's slots permit a hearing where no block of it has more coins than the capacity, each
 of a type that a slot of the width reduces to (`Demonstrandum.Hearing.permits`,
@@ -187,18 +194,6 @@ theorem follows_openBlock {a : OracleTable v ByteArray (Seed width capacity)}
   | some opened => exact follows_quiet a .done
   | none => exact (follows_cell table root input said).map _
 
-/-- A handler that passes an end on ends there, from every state. -/
-theorem run_exit_passed {σ α : Type}
-    (handler : QueryImpl (signature I) (StateT σ (Process I))) (which : Ending)
-    (passed : handler (.inr which) =
-      liftM (liftM ((signature I).query (.inr which)) : Process I (control.Range which)))
-    (state : σ) :
-    (simulateQ handler (exit which : Process I α)).run state = exit which := by
-  rw [simulateQ_exit, StateT.run_bind, passed]
-  unfold exit
-  simp only [liftM, monadLift, MonadLift.monadLift, StateT.run_lift, bind_assoc]
-  exact congrArg _ (funext fun impossible => nomatch (impossible : Empty))
-
 /-- The writer of a proof passes an end on. -/
 theorem lineWriter_exit {Seed α : Type} (profile : Nat)
     (draw : Nat → (type : CoinTypeOf v) → Seed → Option (CoinOf I type))
@@ -311,6 +306,75 @@ theorem follows_reader {a : OracleTable v ByteArray (Seed width capacity)} (tabl
       simp only [ends, lineReader_exit]
       exact follows_quiet a .exit
 
+/-- The cell of the line asks only the hash. -/
+theorem lineCell_only {a : OracleTable v ByteArray (Seed width capacity)} (table : LineTable a)
+    (root input : List UInt8) (before : List (List UInt8)) :
+    Effects.Only [(hash width capacity).key]
+      (lineCell a.model.interpretation table.installation.admitted root input before) :=
+  (only_perform _).map _
+
+/-- The hash of the line is no sample. -/
+theorem sample_apart : Core.sample.key ∉ [(hash width capacity).key] := by
+  intro member
+  cases List.mem_singleton.mp member
+
+/-- **The wrapper's theory side asks no sample**: the reader of the line over a program that
+hears and draws, and a decision that ends with a value or an exit, are left as they are by the
+reading of samples. -/
+theorem lineProcess_untaken {a : OracleTable v ByteArray (Seed width capacity)}
+    (table : LineTable a) (profile : Nat) (root input : List UInt8)
+    (hearing : Process a.model.interpretation (Val a.model.interpretation.carrier))
+    (decision : Val a.model.interpretation.carrier →
+      Process a.model.interpretation (Val a.model.interpretation.carrier))
+    (only : Effects.Only [Core.coin.key, Core.receive.key] hearing)
+    (decides : ∀ transcript, ∃ outcome, decision transcript = orEnd outcome)
+    (proof : List UInt8) :
+    Untaken (lineProcess a.model.interpretation profile table.installation.admitted root input
+      hearing decision proof) := by
+  unfold lineProcess
+  split
+  · refine (lineReader_untaken profile _ _ sample_apart (lineCell_only table root input)
+      hearing only _).bind fun result => ?_
+    refine Untaken.of_only (keys := []) List.not_mem_nil
+      (Effects.Only.bind ?_ fun transcript => ?_)
+    · unfold readerEnd
+      split
+      · exact .done
+      · exact .exit
+    · obtain ⟨outcome, decided⟩ := decides transcript
+      rw [decided]
+      exact .orEnd
+  · exact Untaken.of_only (keys := []) List.not_mem_nil .exit
+
+/-- **The theory's side of the honest run, read at a tape**, is the writer over the speaking
+program at the tape, and then the wrapper's theory side on the proof that it writes. -/
+theorem resolved_sides {a : OracleTable v ByteArray (Seed width capacity)} (table : LineTable a)
+    (profile : Nat) (root input : List UInt8)
+    (speaking hearing : Process a.model.interpretation (Val a.model.interpretation.carrier))
+    (decision : Val a.model.interpretation.carrier →
+      Process a.model.interpretation (Val a.model.interpretation.carrier))
+    (only : Effects.Only [Core.coin.key, Core.receive.key] hearing)
+    (decides : ∀ transcript, ∃ outcome, decision transcript = orEnd outcome)
+    (tape : Tape a.model.interpretation) :
+    resolved a.model.interpretation tape
+        ((simulateQ (senderTheory a.model.interpretation profile
+          table.installation.admitted root input) speaking).run ⟨[], none⟩ >>= fun ended =>
+            lineProcess a.model.interpretation profile table.installation.admitted root input
+              hearing decision ended.2.proof) =
+      (simulateQ (senderTheory a.model.interpretation profile
+        table.installation.admitted root input)
+          (resolved a.model.interpretation tape speaking)).run ⟨[], none⟩ >>= fun ended =>
+            lineProcess a.model.interpretation profile table.installation.admitted root input
+              hearing decision ended.2.proof := by
+  refine (resolved_then _
+    (rest := fun ended : Val a.model.interpretation.carrier × WriterState (Seed width capacity) =>
+      lineProcess a.model.interpretation profile table.installation.admitted root input hearing
+        decision ended.2.proof)
+    (fun ended => lineProcess_untaken table profile root input hearing decision only decides
+      ended.2.proof) tape).trans ?_
+  exact congrArg (· >>= _) (lineWriter_resolved profile _ _ sample_apart
+    (lineCell_only table root input) speaking ⟨[], none⟩ tape)
+
 /-- The theory's side of the honest run at the world, the writer and then the wrapper's theory
 side on the proof that it writes, follows the two sides at each table. -/
 theorem follows_sides {a : OracleTable v ByteArray (Seed width capacity)} (table : LineTable a)
@@ -402,26 +466,30 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
 
 /-- **The law of the two sides at a model**: at the table of the line, from every state of the
 hash, every outcome of the honest run of the sender and the wrapper of the line leaves the state
-of a later cache, and its verdict is that of the outcome of the two sides at every table of
-answers that agrees with that cache. The speaking group's program says values and hears coins,
-the hearing program hears and draws, and the decision ends with a value or an exit at every
-transcript.
+of a later cache, and at some tape its verdict is that of the outcome of the two sides, the
+speaking group's program read at the tape, at every table of answers that agrees with that cache.
+The speaking group's program says values, hears coins and samples, the hearing program hears and
+draws, and the decision ends with a value or an exit at every transcript.
 
 The sender's equation (`senderInstance_process`) and the wrapper's (`lineInstance_world`) make
 the honest run the model's run of the writer and then the wrapper's theory side on the proof.
-That run follows the two sides (`follows_sides`): the world's answer to a cell is the random
-function at the cell's bytes (`follows_cell`), the writer and the reader pass every other node on
-(`follows_writer`, `follows_reader`), and following is kept by sequencing (`Follows.bind`). -/
+Every outcome of that run is one of the run at some tape (`Demonstrandum.Model.run_resolved`),
+which is the writer over the program at the tape and then the wrapper's side
+(`Demonstrandum.lineWriter_resolved`, `lineProcess_untaken`). That run follows the two sides
+(`follows_sides`): the world's answer to a cell is the random function at the cell's bytes
+(`follows_cell`), the writer and the reader pass every other node on (`follows_writer`,
+`follows_reader`), and following is kept by sequencing (`Follows.bind`). -/
 theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : LineTable a)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (purpose : List UInt8) (profile : Nat) (hearing decision speaker : Resolved)
     (naturals : List Nat) (roles : Nat) (claimType transcriptType outputType witnessType : Ty)
     (keys : List OperationKey) (claim witness : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
-    (speaks : ∀ stated known, Effects.Only [Core.send.key, Core.getCoin.key]
-      (meaning a.model.interpretation speaker (naturals ++ List.range roles)
-        [encode a.model.interpretation.carrier claim stated,
-          encode a.model.interpretation.carrier witness known]))
+    (speaks : ∀ stated known,
+      Effects.Only [Core.send.key, Core.getCoin.key, Core.sample.key]
+        (meaning a.model.interpretation speaker (naturals ++ List.range roles)
+          [encode a.model.interpretation.carrier claim stated,
+            encode a.model.interpretation.carrier witness known]))
     (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
       (meaning a.model.interpretation hearing naturals
         [encode a.model.interpretation.carrier claim stated]))
@@ -439,14 +507,15 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run (a.state cache)),
-      ∃ last, ended.2 = a.state last ∧ ∀ answer, Agrees answer last →
+      ∃ last, ended.2 = a.state last ∧ ∃ tape, ∀ answer, Agrees answer last →
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         sidesAt a.model.interpretation profile
             (lineRoot purpose).data.toList
             (lineInput a.model.interpretation profile naturals claim given.1 given.2.1) answer
-            (meaning a.model.interpretation speaker (naturals ++ List.range roles)
-              [encode a.model.interpretation.carrier claim given.2.1,
-                encode a.model.interpretation.carrier witness given.2.2.1])
+            (resolved a.model.interpretation tape
+              (meaning a.model.interpretation speaker (naturals ++ List.range roles)
+                [encode a.model.interpretation.carrier claim given.2.1,
+                  encode a.model.interpretation.carrier witness given.2.2.1]))
             (meaning a.model.interpretation hearing naturals
               [encode a.model.interpretation.carrier claim given.2.1])
             (fun transcript => meaning a.model.interpretation decision naturals
@@ -458,9 +527,11 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     transcriptType outputType witnessType keys claim witness typed given] at member
   erw [StateT.run_map, support_map] at member
   obtain ⟨run, inside, rfl⟩ := member
-  obtain ⟨last, same, agree⟩ := follows_sides table profile _ _ _ _ _ (speaks _ _) (only _)
-    (decides _) cache run inside
-  exact ⟨last, same, fun answer agrees => ⟨run.1, (agree answer agrees).2, rfl⟩⟩
+  obtain ⟨tape, inside⟩ := a.model.run_resolved (fun _ _ => Classical.ofNonempty) _ _ run inside
+  erw [resolved_sides table profile _ _ _ _ _ (only _) (decides _) tape] at inside
+  obtain ⟨last, same, agree⟩ := follows_sides table profile _ _ _ _ _
+    (resolved_only (speaks _ _) (by simp) tape) (only _) (decides _) cache run inside
+  exact ⟨last, same, tape, fun answer agrees => ⟨run.1, (agree answer agrees).2, rfl⟩⟩
 
 /-- **At every table of answers of the hash, the two sides return a value where the speaking
 program passes**: the program, read at the wire, fails the hearing of the claim and the decision
@@ -568,20 +639,23 @@ theorem sidesAt_returns [∀ type, SampleableType (CoinOf I type)] (profile : Na
 
 /-- **An honest run at a related claim accepts**: at the table of the line, from every state of
 the hash, every outcome of the honest run of the sender and the wrapper of the line at a related
-claim is an acceptance, where the line's slots permit the hearing.
+claim is an acceptance, where the line's slots permit the hearing and the speaking group's
+program, its samples read from a tape, fails the hearing with no chance at every tape.
 
-A table of answers that agrees with the later cache has the two sides return a value
-(`sidesAt_returns`), which is the verdict of the outcome (`lineSides`): an acceptance. -/
+A table of answers that agrees with the later cache has the two sides return a value at the tape
+of the outcome (`sidesAt_returns`), which is the verdict of the outcome (`lineSides`): an
+acceptance. -/
 theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
     (table : LineTable a) [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (purpose : List UInt8) (profile : Nat) (hearing decision speaker : Resolved)
     (naturals : List Nat) (roles : Nat) (claimType transcriptType outputType witnessType : Ty)
     (keys : List OperationKey) (claim witness : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
-    (speaks : ∀ stated known, Effects.Only [Core.send.key, Core.getCoin.key]
-      (meaning a.model.interpretation speaker (naturals ++ List.range roles)
-        [encode a.model.interpretation.carrier claim stated,
-          encode a.model.interpretation.carrier witness known]))
+    (speaks : ∀ stated known,
+      Effects.Only [Core.send.key, Core.getCoin.key, Core.sample.key]
+        (meaning a.model.interpretation speaker (naturals ++ List.range roles)
+          [encode a.model.interpretation.carrier claim stated,
+            encode a.model.interpretation.carrier witness known]))
     (only : ∀ stated, Effects.Only [Core.coin.key, Core.receive.key]
       (meaning a.model.interpretation hearing naturals
         [encode a.model.interpretation.carrier claim stated]))
@@ -590,12 +664,13 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
         meaning a.model.interpretation decision naturals
           [encode a.model.interpretation.carrier claim stated, transcript] = orEnd outcome)
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness])
-    (passes : FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+    (passes : ∀ tape, FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
       ((valueInteraction a.model.interpretation hearing decision naturals claim).hearing given.2.1)
       (simulateQ (classify a.model.interpretation)
-        (meaning a.model.interpretation speaker (naturals ++ List.range roles)
-          [encode a.model.interpretation.carrier claim given.2.1,
-            encode a.model.interpretation.carrier witness given.2.2.1]))
+        (resolved a.model.interpretation tape
+          (meaning a.model.interpretation speaker (naturals ++ List.range roles)
+            [encode a.model.interpretation.carrier claim given.2.1,
+              encode a.model.interpretation.carrier witness given.2.2.1])))
       (fun transcript _ =>
         (valueInteraction a.model.interpretation hearing decision naturals claim).accepts
           given.2.1 transcript ()) 0)
@@ -617,13 +692,13 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
         (encode a.model.interpretation.carrier witness given.2.2.1)).run (a.state cache)),
       ended.1 = true := by
   intro ended member
-  obtain ⟨last, same, agree⟩ := lineSides a table purpose profile hearing decision speaker
+  obtain ⟨last, same, tape, agree⟩ := lineSides a table purpose profile hearing decision speaker
     naturals roles claimType transcriptType outputType witnessType keys claim witness typed speaks
     only decides given cache ended member
   obtain ⟨outcome, sides, reads⟩ := agree (fun line => (last line).getD default)
     fun line seed held => by simp [held]
-  obtain ⟨value, returned⟩ := sidesAt_returns profile _ _ _ passes readable (only given.2.1)
-    permits _
+  obtain ⟨value, returned⟩ := sidesAt_returns profile _ _ _ (passes tape) readable
+    (only given.2.1) permits _
   rw [returned] at sides
   cases outcome with
   | ok accepted =>
@@ -637,8 +712,8 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
 /-- **A scheme deployed over the line at a table, with its prover**: a scheme deployed over the
 line (`LineDeployed`) whose claim's stage has a speaking group. Projection gives the group's
 program, of the claim and one witness; the calling convention of the prover has the types of the
-games; and the program's interface has the saying of a value and the hearing of a coin and
-nothing else. Each field is a fact of data. -/
+games; and the program's interface has the saying of a value, the hearing of a coin and the
+sample, and nothing else. Each field is a fact of data. -/
 structure LineProved (a : OracleTable v ByteArray (Seed width capacity)) (scheme : CheckedScheme)
     (purpose : List UInt8) (profile : Nat) (stage : ResolvedDescription)
     (hearing decision speaker : Resolved) (claimSlot witnessSlot : Ty)
@@ -650,9 +725,9 @@ structure LineProved (a : OracleTable v ByteArray (Seed width capacity)) (scheme
   shaped : speaker.signature.parameters = [claimSlot, witnessSlot]
   /-- The calling convention of the prover. -/
   convention : scheme.proverInputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩
-  /-- The program's interface has the saying of a value and the hearing of a coin and nothing
-  else. -/
-  sends : speaker.signature.interface.keys ⊆ [Core.send.key, Core.getCoin.key]
+  /-- The program's interface has the saying of a value, the hearing of a coin and the sample,
+  and nothing else. -/
+  sends : speaker.signature.interface.keys ⊆ [Core.send.key, Core.getCoin.key, Core.sample.key]
 
 namespace LineProved
 
@@ -690,28 +765,40 @@ theorem prover (line : LineProved a scheme purpose profile stage hearing decisio
   ⟨line.bare, line.generated, line.proving, by rw [line.deployed]; simp [lineDeployment],
     line.convention⟩
 
-/-- The speaking group's program of a scheme deployed over the line only says values and hears
-coins, at every interpretation, naturals and arguments. -/
+/-- The speaking group's program of a scheme deployed over the line only says values, hears
+coins and samples, at every interpretation, naturals and arguments. -/
 theorem speaks (line : LineProved a scheme purpose profile stage hearing decision speaker
     claimSlot witnessSlot claim witness) (I : Interpretation v) (naturals : List Nat)
     (arguments : List (Val I.carrier)) :
-    Effects.Only [Core.send.key, Core.getCoin.key] (meaning I speaker naturals arguments) :=
+    Effects.Only [Core.send.key, Core.getCoin.key, Core.sample.key]
+      (meaning I speaker naturals arguments) :=
   (CheckedScheme.speaker_only I line.spoke naturals arguments).mono line.sends
+
+/-- The speaking group's program of a scheme deployed over the line is itself at every tape,
+where its interface has no sample. -/
+theorem unsampled (line : LineProved a scheme purpose profile stage hearing decision speaker
+    claimSlot witnessSlot claim witness)
+    (quiet : Core.sample.key ∉ speaker.signature.interface.keys) (I : Interpretation v)
+    (naturals : List Nat) (arguments : List (Val I.carrier)) (tape : Tape I) :
+    resolved I tape (meaning I speaker naturals arguments) =
+      meaning I speaker naturals arguments :=
+  resolved_of_only quiet (CheckedScheme.speaker_only I line.spoke naturals arguments) tape
 
 end LineProved
 
 /-- **The goal of completeness of a scheme deployed over the line**, with no error, from a bound
-on the program that projection gives of its speaking group: read at the wire, it fails the
-hearing of the claim and the decision with no chance at every claim and witness that the
-scheme's relation relates, no own operation answered.
+on the program that projection gives of its speaking group: with its samples read from a tape and
+read at the wire, it fails the hearing of the claim and the decision with no chance at every
+tape and at every claim and witness that the scheme's relation relates, no own operation
+answered. A program that asks no sample is itself at every tape
+(`Demonstrandum.resolved_of_only`).
 
-The scheme is deployed over the line with its prover (`LineProved`, the facts of data of the
-scheme at the table): the speaking group's program says values and hears coins, and takes the
-claim and one witness; the hearing program hears and draws; the decision asks nothing. Beside
-it, every value that the hearing program hears on the way to an end reads back from its chunk;
-and the line's slots permit the hearing: no block has more coins than the capacity, each of a
-type that a slot of the width reduces to, so that every coin is drawn at every seed and the line
-adds no error.
+The scheme is deployed over the line with its prover (`LineProved`, the facts of data of the scheme
+at the table): the speaking group's program says values, hears coins and samples, and takes the
+claim and one witness; the hearing program hears and draws; the decision asks nothing. Beside it,
+every value that the hearing program hears on the way to an end reads back from its chunk; and the
+line's slots permit the hearing: no block has more coins than the capacity, each of a type that a
+slot of the width reduces to, so that every coin is drawn at every seed and the line adds no error.
 The goal's error has a value at every budget, and the advantage of every player is zero. -/
 theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
@@ -726,14 +813,15 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (passes : ∀ stated known, relates a.model.interpretation scheme.relation scheme.naturals
         [encode a.model.interpretation.carrier claim stated,
           encode a.model.interpretation.carrier witness known] →
-      FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      ∀ tape, FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
         ((valueInteraction a.model.interpretation hearing decision scheme.naturals claim).hearing
           stated)
         (simulateQ (classify a.model.interpretation)
-          (meaning a.model.interpretation speaker
-            (scheme.naturals ++ List.range stage.source.signature.roles.length)
-            [encode a.model.interpretation.carrier claim stated,
-              encode a.model.interpretation.carrier witness known]))
+          (resolved a.model.interpretation tape
+            (meaning a.model.interpretation speaker
+              (scheme.naturals ++ List.range stage.source.signature.roles.length)
+              [encode a.model.interpretation.carrier claim stated,
+                encode a.model.interpretation.carrier witness known])))
         (fun transcript _ =>
           (valueInteraction a.model.interpretation hearing decision scheme.naturals claim).accepts
             stated transcript ()) 0)
