@@ -318,7 +318,7 @@ on cases that Lean writes.
 |---|---|---|
 | `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
-| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; and the digest of a program |
 | `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
@@ -337,6 +337,11 @@ case that stands in another counts as one level, so 61 branches in each other ar
 statement in a body, and 124 fillers in each other; the programs of the schemes are at most 22
 levels deep. Lean reads deeper code. Here such code is refused, with a reason of its own
 (`TooDeep`), and is never read as other code.
+
+**The digest of a program** (`tool/src/digest.rs`) is computed from the code that was read, as
+`Quod.Codec.Digest` defines it: a SHA-256 for each definition and each package, and one for each of
+them in use, over a record that names by digest what it is made of (`erat_code::Node`). It is the
+digest that Lean computes, so it tells whether a program in hand is the one that a statement names.
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
 value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
@@ -476,9 +481,9 @@ kind of case, with bytes in hexadecimal:
 
 | File | Holds | Compared |
 |---|---|---|
-| `tree.txt` | programs: eight small ones that together hold every form of the language (`QuodTests.Codec.Forms`), and programs of the schemes | the bytes written back, and the words of the tree |
-| `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by a digest of its words, or the refusal with its reason |
-| `forms.txt` | each constructor and structure of the data, with the names of its parts | the tables of `erat-code` |
+| `tree.txt` | programs: eight small ones that together hold every form of the language (`QuodTests.Codec.Forms`), and programs of the schemes | the bytes written back, the words of the tree, and the digest of the program |
+| `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by the front of the SHA-256 of its words and of its digest, or the refusal with its reason |
+| `forms.txt` | each constructor and structure of the data and of a node, with the names of its parts | the tables of `erat-code` |
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
@@ -488,9 +493,9 @@ that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that 
 for another of the same shape writes every program back as it was; its words are others.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes
-of the program, the units of its deployment with what each declares, the naturals, the arguments
-and the answer to each operation. The programs are code that the check accepts, but for some of
-`runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
+of the program with its digest, the units of its deployment with what each declares, the naturals,
+the arguments and the answer to each operation. The programs are code that the check accepts, but
+for some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
 are not to agree. A run that the interpreter refuses at its limits has no case either, since
 Lean's meaning has no limits. Tests of the crate ask for each refusal; that each way of making a
 longer value is refused at a limit of one less than it needs, and at no higher one; that every
@@ -510,11 +515,11 @@ With parts of names, of sources or of mistakes, it tries those alone.
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
 of the definitions of each module that an answer rests on, without its theorems and comments, and
 one of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the
-meaning of code, the units of the cases and the modules that write the files. `just check` and
-`just test-native` refuse a change of one until `just cases` has written the cases again
-(`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written without
-the cases passes it. The bytes of a scheme's program are input here, so a change of a scheme
-leaves the cases right, and the next `just cases` brings its programs up to date.
+digest, the meaning of code, the units of the cases and the modules that write the files.
+`just check` and `just test-native` refuse a change of one until `just cases` has written the cases
+again (`scripts/check_native_cases.py`). It finds what was forgotten: an index that is written
+without the cases passes it. The bytes of a scheme's program are input here, so a change of a
+scheme leaves the cases right, and the next `just cases` brings its programs up to date.
 
 ## CI
 

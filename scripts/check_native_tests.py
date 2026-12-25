@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the tests of the native side find a wrong reader, interpreter or hash rule.
+"""Check that the tests of the native side find a wrong reader, interpreter, digest or hash rule.
 
 A mistake is seeded: a copy of the workspace `erat/` is changed at one place, and its tests are
 to fail. The mistakes stand in `native_mistakes.py`. One whose place is not in the source, or is
@@ -41,17 +41,21 @@ Mistake = tuple[str, str, str, str]
 # nothing. A mistake in one package is looked for by the tests of that package and of those that
 # rest on it, its own first.
 TESTS = {
-    "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage")),
+    "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
+             ("erat", "digest")),
     "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "depth"),
             ("erat", "agreement"), ("erat", "refusals")),
-    "tool": (("erat", "agreement"), ("erat", "refusals")),
+    "tool": (("erat", "agreement"), ("erat", "refusals"), ("erat", "digest")),
 }
+# The sources that hold tables of canonical bytes.
+TABLES = ("code/src/code.rs", "code/src/node.rs")
 # The tests that a copy with no change passes: all of them.
 EVERY_TEST = tuple(dict.fromkeys(test for tests in TESTS.values() for test in tests))
 
 
-def every_exchange(source: str) -> list[Mistake]:
+def every_exchange(name_of_source: str) -> list[Mistake]:
     """Each two neighbouring tags of a table, and each two neighbouring parts of one type."""
+    source = (ERAT / name_of_source).read_text(encoding="utf-8")
     found: list[Mistake] = []
     for table in re.finditer(r"canonical! \{.*?\n\}\n", source, re.S):
         text = table[0]
@@ -63,7 +67,7 @@ def every_exchange(source: str) -> list[Mistake]:
                 text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
                 + text[second.end(1):])
             what = f"{name[1]}: the tags of {first[2]} and {second[2]}"
-            found.append((what, "code/src/code.rs", text, changed))
+            found.append((what, name_of_source, text, changed))
         plain = re.sub(r"///[^\n]*", lambda note: " " * len(note[0]), text)
         parts = list(re.finditer(
             r"((?:r#)?\b[a-z]\w*): ([\w<>(), ]+?),?(?=\s*(?:(?:r#)?[a-z]\w*:|\}))", plain))
@@ -75,7 +79,7 @@ def every_exchange(source: str) -> list[Mistake]:
                 text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
                 + text[second.end(1):])
             what = f"{name[1]}: the parts {first[1]} and {second[1]}"
-            found.append((what, "code/src/code.rs", text, changed))
+            found.append((what, name_of_source, text, changed))
     return found
 
 
@@ -162,7 +166,7 @@ def main() -> int:
     mistakes: list[Mistake] = [
         (what, name, old, new) for name, places in MISTAKES.items() for what, old, new in places]
     if "--every" in sys.argv[1:]:
-        mistakes += every_exchange((ERAT / "code" / "src" / "code.rs").read_text(encoding="utf-8"))
+        mistakes += [one for source in TABLES for one in every_exchange(source)]
     parts = [part for part in sys.argv[1:] if part != "--every"]
     if parts:
         mistakes = [
