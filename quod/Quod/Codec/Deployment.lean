@@ -13,9 +13,9 @@ Each is read back from its bytes (`ClosedDeployment.read_write` and the laws bef
 
 **The digest of a record** (`recordDigest`) is the SHA-256 of the version of the form, a byte that
 says what follows, and the bytes. The byte goes on from those of the parts of code
-(`Quod.Codec.Digest`): 4 is an instance (`Quod.Codec.Instance`) and 5 is what a unit declares. The
-kernel computes the digest as a number from the packed bytes, compiled code from the bytes, and the
-two are the same (`recordDigest_eq`).
+(`Quod.Codec.Digest`): 4 is an instance and 6 a run of one (`Quod.Codec.Instance`), and 5 is what a
+unit declares. The kernel computes the digest as a number from the packed bytes, compiled code from
+the bytes, and the two are the same (`recordDigest_eq`).
 
 **Closing** a deployment (`DeploymentChoices.close`) writes out what follows from an author's
 choices at a list of records and a capacity: the pin of each use. It refuses keys out of order and

@@ -364,7 +364,7 @@ text uses:
   `ResolvedDescription.checked` in the vocabulary of the text;
 - a scheme holds such a description and such code, and its deployment has the keys of its uses in
   order, has each unit in the part that its record says, and gives it what the record asks, but that
-  an implementation may be missing.
+  an implementation may be missing; a commitment has the key of a kind of the vocabulary.
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/

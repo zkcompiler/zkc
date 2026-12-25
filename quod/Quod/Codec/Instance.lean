@@ -14,6 +14,10 @@ holds the bytes of a record and the code of its verifier computes the digest wit
 **The digest names the instance** (`Instance.digest`): two instances with one digest are the same,
 or two different sequences of bytes among those that were hashed for them have one SHA-256
 (`Instance.eq_or_collide`).
+
+**The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the digest
+of the instance's digest and of what the setup of the scheme gave. A line holds the tag after its
+root, so each coin depends on it. No code computes the tag: whoever runs a verifier gives it.
 -/
 
 namespace Quod.Datum
@@ -91,9 +95,27 @@ def inputs (whole : Instance) : List (List UInt8) :=
 
 end Instance
 
+/-- **The tag of a run** of an instance with this digest, where the setup of the scheme gave these
+bytes: none where the scheme has no setup. -/
+def runTag (whole : DigestNumber) (setup : List UInt8) : DigestNumber :=
+  recordDigest 6 (DigestNumber.write whole ++ setup)
+
 end
 
 public section
+
+/-- **Two runs with one tag** are of instances with one digest and of one output of a setup, or what
+was hashed for the two tags collides. -/
+theorem runTag_eq_or_collide {first second : DigestNumber} {gave other : List UInt8}
+    (same : runTag first gave = runTag second other) :
+    (first = second ∧ gave = other) ∨
+      Sha256.Collide (partInput 6 (DigestNumber.write first ++ gave))
+        (partInput 6 (DigestNumber.write second ++ other)) := by
+  refine (recordDigest_eq_or_collide same).imp_left fun equal => ?_
+  have front := DigestNumber.read_write first gave
+  rw [equal, DigestNumber.read_write second other] at front
+  have both := Prod.mk.inj (Except.ok.inj front)
+  exact ⟨both.1.symm, both.2.symm⟩
 
 /-- **Two instances with one digest are the same, or two different sequences of bytes that were
 hashed, one for each, have one SHA-256.** -/

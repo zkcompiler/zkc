@@ -17,9 +17,10 @@ of units, each under a key of its own. What a unit asks of a use is in its recor
 beside the text: the settings, which are numbers, and what the unit leaves open, which the name of
 an implementation answers. A text says each by its name, in the order of the record, and it says all
 implementations of a use or none. What a use is in the deployment is the part of its unit, which the
-record has: the transport of a line, a commitment, which is used under the key of the kind that it
-serves, or a unit of the protocol. A text has no form for the capacity of a block of coins, which
-closing a deployment is given, nor for a pin and a digest, which are computed.
+record has: the transport of a line, a commitment, or a unit of the protocol. A commitment is used
+under the key of the kind that it serves, which a unit of the text declares. A text has no form for
+the capacity of a block of coins, which closing a deployment is given, nor for a pin and a digest,
+which are computed.
 
 **A goal** is a property and a bound of what a player gains. A bound is an expression over the
 static naturals, over classes of queries, `line::queries` for the class `queries` of the use `line`,
@@ -98,18 +99,23 @@ structure ReadUse where
 def ofPart (part : UnitPart) (uses : List ReadUse) : List ReadUse :=
   uses.filter (·.record.part == part)
 
-/-- A use of a unit in a deployment. -/
-def readUse (records : List UnitRecord) (item : DeploymentUse) : Except Refusal ReadUse := do
+/-- A use of a unit in a deployment, where these are the kinds of the text. A commitment stands
+under the key of one of them. -/
+def readUse (kinds : List Key) (records : List UnitRecord) (item : DeploymentUse) :
+    Except Refusal ReadUse := do
   let place := item.unit.name.position
   let record ← givenUnder (·.name) records item.unit
   let (arguments, settings) ← numbersFirst place record.settings item.settings
   let implementations ← answers place record.opens settings
-  return ⟨place, ⟨item.key.key, record.name, arguments, implementations⟩, record⟩
+  if record.part = .commitment → item.key.key ∈ kinds then
+    return ⟨place, ⟨item.key.key, record.name, arguments, implementations⟩, record⟩
+  else refuse item.key.position (.unknown .kind)
 
 /-- The uses of a deployment. -/
-def readUses (records : List UnitRecord) : List DeploymentUse → Except Refusal (List ReadUse)
+def readUses (kinds : List Key) (records : List UnitRecord) :
+    List DeploymentUse → Except Refusal (List ReadUse)
   | [] => .ok []
-  | first :: rest => do return (← readUse records first) :: (← readUses records rest)
+  | first :: rest => do return (← readUse kinds records first) :: (← readUses kinds records rest)
 
 /-- Uses in increasing order of their keys with one more. -/
 def orderedWith (use : UnitUse) : List UnitUse → List UnitUse
@@ -148,11 +154,11 @@ def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
     | transport :: _ => refuse transport.position .transport
 
 /-- **What a text chooses of a deployment**, and the classes of queries that its uses count. The
-commitments and the units of the protocol stand in the order of their keys, whatever the order of the
-text, and no two uses have one key. -/
-def readDeployment (records : List UnitRecord) (item : DeploymentItem) :
+commitments and the units of the protocol stand in the order of their keys, whatever the order of
+the text, and no two uses have one key. -/
+def readDeployment (kinds : List Key) (records : List UnitRecord) (item : DeploymentItem) :
     Except Refusal (DeploymentChoices × List Key) := do
-  let uses ← readUses records item.uses
+  let uses ← readUses kinds records item.uses
   let (carrier, format) ← readCarrier item (ofPart .transport uses)
   let choices : DeploymentChoices :=
     ⟨format, carrier, inOrder (ofPart .commitment uses), inOrder (ofPart .protocol uses)⟩
@@ -230,7 +236,8 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   if relation.protocol ≠ protocol.name then
     refuse item.relation.position (.relationOf relation.protocol)
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
-  let (deployment, classes) ← readDeployment environment.records item.deployment
+  let (deployment, classes) ←
+    readDeployment (environment.vocabulary.kinds.map (·.key)) environment.records item.deployment
   let scope := Scope.of (protocol.naturals.map fun key => ⟨place, key, false⟩)
   return {
     name := item.name.key
@@ -246,11 +253,12 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
 /-! ## A deployment that is read fits the records -/
 
 /-- A use in a part of a deployment fits the record of its unit, but that it may answer nothing of
-what the unit leaves open. -/
-structure Fitting (records : List UnitRecord) (part : UnitPart) (use : UnitUse)
+what the unit leaves open, and a commitment serves one of these kinds. -/
+structure Fitting (kinds : List Key) (records : List UnitRecord) (part : UnitPart) (use : UnitUse)
     (record : UnitRecord) : Prop where
   found : UnitRecord.find? records use.unit = some record
   part : record.part = part
+  serves : record.part = .commitment → use.key ∈ kinds
   arguments : use.arguments.length = record.settings.length
   implementations :
     use.implementations = [] ∨ use.implementations.length = record.opens.length
@@ -263,9 +271,10 @@ structure SchemeDefinition.Checked (vocabulary : Vocabulary) (records : List Uni
   relation : InHand vocabulary scheme.relation
   /-- The uses stand in the order of their keys, and no two have one key. -/
   ordered : scheme.deployment.ordered = true
-  /-- A use stands where its unit has its part, with the arguments that the unit takes. -/
+  /-- A use stands where its unit has its part, with the arguments that the unit takes, and a
+  commitment under the key of a kind of the vocabulary. -/
   uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
-    ∃ record, Fitting records part use record
+    ∃ record, Fitting (vocabulary.kinds.map (·.key)) records part use record
 
 theorem length_of_numbersFirst {place : Position} : ∀ {keys : List Key}
     {settings rest : List Setting} {numbers : List Nat},
@@ -306,26 +315,30 @@ theorem find_of_givenUnder {α : Type} {name : α → UnitName} {entries : List 
   · nomatch accepted
   · split at accepted <;> nomatch accepted
 
-theorem fitting_of_readUse {records : List UnitRecord} {item : DeploymentUse} {read : ReadUse}
-    (accepted : readUse records item = .ok read) :
-    Fitting records read.record.part read.use read.record := by
+theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {item : DeploymentUse}
+    {read : ReadUse} (accepted : readUse kinds records item = .ok read) :
+    Fitting kinds records read.record.part read.use read.record := by
   obtain ⟨record, found, accepted⟩ := of_bind accepted
   obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := of_bind accepted
   obtain ⟨implementations, said, accepted⟩ := of_bind accepted
-  cases accepted
-  exact {
-    found := find_of_givenUnder found
-    part := rfl
-    arguments := length_of_numbersFirst numbers
-    implementations := by
-      unfold answers at said
-      split at said
-      · cases said; exact .inl rfl
-      · exact .inr (length_of_allAnswers said) }
+  split at accepted
+  case isFalse => nomatch accepted
+  next serves =>
+    cases accepted
+    exact {
+      found := find_of_givenUnder found
+      part := rfl
+      serves
+      arguments := length_of_numbersFirst numbers
+      implementations := by
+        unfold answers at said
+        split at said
+        · cases said; exact .inl rfl
+        · exact .inr (length_of_allAnswers said) }
 
-theorem fitting_of_readUses {records : List UnitRecord} : ∀ {items : List DeploymentUse}
-    {uses : List ReadUse}, readUses records items = .ok uses →
-      ∀ read ∈ uses, Fitting records read.record.part read.use read.record
+theorem fitting_of_readUses {kinds : List Key} {records : List UnitRecord} :
+    ∀ {items : List DeploymentUse} {uses : List ReadUse}, readUses kinds records items = .ok uses →
+      ∀ read ∈ uses, Fitting kinds records read.record.part read.use read.record
   | [], _, accepted => by cases accepted; exact fun _ none => nomatch none
   | _ :: _, _, accepted => by
     obtain ⟨first, here, accepted⟩ := of_bind accepted
@@ -383,15 +396,16 @@ theorem mem_of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {
 
 /-- **A deployment that is read** has its uses in order, and each fits the record of its unit and
 stands in the part that the record has. -/
-theorem fitting_of_readDeployment {records : List UnitRecord} {item : DeploymentItem}
-    {choices : DeploymentChoices} {classes : List Key}
-    (accepted : readDeployment records item = .ok (choices, classes)) :
+theorem fitting_of_readDeployment {kinds : List Key} {records : List UnitRecord}
+    {item : DeploymentItem} {choices : DeploymentChoices} {classes : List Key}
+    (accepted : readDeployment kinds records item = .ok (choices, classes)) :
     choices.ordered = true ∧ ∀ part use, (part, use) ∈ choices.parts →
-      ∃ record, Fitting records part use record := by
+      ∃ record, Fitting kinds records part use record := by
   obtain ⟨uses, read, accepted⟩ := of_bind accepted
   obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := of_bind accepted
-  have fits {part : UnitPart} {use : UnitUse} (there : ∃ found ∈ ofPart part uses, found.use = use) :
-      ∃ record, Fitting records part use record := by
+  have fits {part : UnitPart} {use : UnitUse}
+      (there : ∃ found ∈ ofPart part uses, found.use = use) :
+      ∃ record, Fitting kinds records part use record := by
     obtain ⟨found, member, same⟩ := there
     obtain ⟨member, stands⟩ := List.mem_filter.mp member
     have here := fitting_of_readUses read found member

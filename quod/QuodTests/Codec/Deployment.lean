@@ -76,6 +76,18 @@ def elsewhere : ClosedDeployment :=
 
 example : { record with deployment := elsewhere }.digest ≠ record.digest := by decide +kernel
 
+/-! ## The tag of a run -/
+
+-- SHA-256 of the version, the byte 6, the 32 bytes of the number one, and two bytes of a setup,
+-- computed by another program.
+example : runTag 1 [2, 3] =
+    0x2950906873de8699e2d1af424c6dec383e98113c9c6454e8b51011e7e4499a03 := by decide +kernel
+-- Without a setup no byte follows the instance's digest, and another setup is another run.
+example : runTag record.digest [] = recordDigest 6 (DigestNumber.write record.digest) := by
+  rw [runTag, List.append_nil]
+example : runTag 1 [2] ≠ runTag 1 [2, 3] ∧ runTag 1 [] ≠ runTag 1 [0] ∧
+    runTag 1 [2] ≠ runTag 2 [2] := by decide +kernel
+
 /-! ## Closing -/
 
 /-- A record of a unit that takes one argument and leaves a function open: it declares one function
