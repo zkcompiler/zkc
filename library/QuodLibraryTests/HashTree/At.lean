@@ -2,7 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Labels
 public import QuodLibrary.Commitment.Presentation
-public import QuodLibrary.HashTree.Port
+public import QuodLibrary.HashTree.Spec
 public import DemonstrandumTests.Theory.Opening.Repeated
 public import DemonstrandumTests.Support.KernelRfl
 
@@ -293,18 +293,10 @@ open QuodLibraryTests.VectorStage (byteSum digestOf)
 /-- The keys of the tree's two hashes at the use of the stage and the width 1. -/
 abbrev hashKeys := [(HashTree.leafHash vectorUse 1).key, (HashTree.nodeHash vectorUse 1).key]
 
-/-- What the tree's hash is asked at, as an input: the bytes of a leaf as a list, or two digests. -/
-def asInput : QuodLibrary.HashTree.Asked 1 → Input
-  | .inl bytes => .inl bytes.data.toList
-  | .inr pair => .inr pair
-
-/-- The tree's two hashes as one random function at `Input`: an operation of `hashKeys` is asked at
-the input that the library's projection of the tree gives, by `asInput`. -/
-def port : Ideal.Port J hashKeys Input Word where
-  project op :=
-    let asked :=
-      (QuodLibrary.HashTree.treePort J (use := vectorUse) (width := 1) rfl rfl).project op
-    ⟨asInput asked.val, asked.property⟩
+/-- The tree's two hashes as one random function: an operation of `hashKeys` is asked at the input
+that the library's projection of the tree gives. -/
+def port : Ideal.Port J hashKeys Input Word :=
+  QuodLibrary.HashTree.treePort J (use := vectorUse) (width := 1) rfl rfl
 
 /-- The fixed functions at answers of the tree's primitive: at an operation of `hashKeys`, the
 answer at its input; none at any other operation. -/

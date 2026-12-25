@@ -2,7 +2,7 @@ module
 
 public import Quod.Description.Linked
 public import QuodLibrary.Transport.Datum
-public import QuodLibrary.Tree.Datum
+public import QuodLibrary.HashTree.Datum
 
 /-!
 # An entry opened: the description
@@ -27,9 +27,9 @@ a value below a bound (`Core.boundedIs`), and tests the answer for zero by the c
 of data at the naturals (`Core.dataEq`).
 
 The descriptions are over the vocabulary of the transport unit at one slot of one byte and a
-capacity of three coins, so that one block of three coins fits a line, of the tree unit at
-digests of one byte, so that the scheme can be deployed at the tree provider over the line, and
-of the kind.
+capacity of three coins, so that one block of three coins fits a line, of the hashes of a tree
+under the key of the kind at digests of one byte, so that the scheme can be deployed over the line
+with the vector committed by a tree, and of the kind.
 -/
 namespace QuodSchemes.OpenedEntry
 
@@ -54,11 +54,12 @@ def entries : KindDecl where
   read := Core.sequenceItem.key
   readArgs := ⟨[.literal length], [.nat]⟩
 
-/-- The vocabulary: the transport unit's at one slot of one byte and three coins, the tree
-unit's at digests of one byte, and the kind. -/
+/-- The vocabulary: the transport unit's at one slot of one byte and three coins, the tree's
+hashes under the key of the kind at digests of one byte, and the kind. -/
 def vocabulary : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
-    [QuodLibrary.Transport.hash 1 3, QuodLibrary.Tree.leafHash 1, QuodLibrary.Tree.nodeHash 1],
+    [QuodLibrary.Transport.hash 1 3, QuodLibrary.HashTree.leafHash entries.key 1,
+      QuodLibrary.HashTree.nodeHash entries.key 1],
     [entries]⟩
 
 /-- The empty tuple. -/
