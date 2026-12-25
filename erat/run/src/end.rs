@@ -49,7 +49,8 @@ pub enum Refused {
     Arguments,
     /// The argument at a position is not the format of a value of its type.
     Argument(usize),
-    /// A natural or a string of more bytes than the limit of the run, or a sequence of more items.
+    /// A natural or a string of more bytes than the limit of the run, or a sequence of more items;
+    /// or more items in all the sequences of a value that is read, or of the reply of a hash.
     Limit,
     /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a
     /// type that is deeper than [`crate::TYPE_DEPTH`].

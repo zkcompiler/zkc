@@ -478,6 +478,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("bodies have no limit of depth", "if self.depth >= DEPTH", "if false"),
         ("bodies have a limit of one level more", "if self.depth >= DEPTH",
          "if self.depth > DEPTH"),
+        ("bodies are run so deep that the stack does not hold them",
+         "pub const DEPTH: usize = 128;", "pub const DEPTH: usize = 192;"),
+        ("types are so deep that the stack does not hold what walks them",
+         "pub const TYPE_DEPTH: usize = 128;", "pub const TYPE_DEPTH: usize = 256;"),
         ("a body that was left still counts", "self.depth = self.depth.saturating_sub(1);", ""),
     ),
     "tool/src/hash.rs": (

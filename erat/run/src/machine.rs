@@ -18,15 +18,20 @@ use num_bigint::BigUint;
 /// How deep bodies are run in each other: an arm in the body around it, the round of a loop, the
 /// code in a slot, and the body of a package's operation. Code that was read is of bounded depth,
 /// but an operation of a package may perform one of the package around it, so the depth of a run
-/// is not bounded by that of the code. A deeper run is refused, which bounds the stack: a
-/// thread's usual 2 MiB hold it in a build without optimisation too.
-pub const DEPTH: usize = 192;
+/// is not bounded by that of the code. A deeper run is refused.
+///
+/// This and [`TYPE_DEPTH`] bound the stack of a run: a thread's usual 2 MiB hold it, in a build
+/// without optimisation too. There a body takes up to 6 KB, a level of a type up to 3.2 KB and one
+/// of a size in it up to 1.4 KB. A type has the levels of one that an operation is asked at and
+/// those that code writes around it, of which there are fewer than `erat_code::DEPTH`. All of it at
+/// its most is about 1.7 MB.
+pub const DEPTH: usize = 128;
 
 /// How many levels a type has that an operation is asked at. The body of a package's operation may
 /// ask the package around it at a type that holds the one that it was asked at, so such a type
-/// grows with the run as well. Any other type is one of the code around one of these or around
-/// another one of the code, so this bounds each type of a run of code that was read.
-pub const TYPE_DEPTH: usize = 256;
+/// grows with the run as well. Any other type is one that code writes around one of these, so this
+/// bounds the levels of each type of a run of code that was read.
+pub const TYPE_DEPTH: usize = 128;
 
 /// What linking binds, at the naturals of an instance.
 struct Environment<'c> {

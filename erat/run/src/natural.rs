@@ -8,9 +8,9 @@ use num_bigint::BigUint;
 use num_traits::{CheckedEuclid, CheckedSub, Pow};
 
 /// The limit of a run: the most bytes of a natural and of a string, and the most items of a
-/// sequence. A [`Natural`], a [`Text`](crate::Text) and a [`Row`](crate::Row) are made with the
-/// limit, or are a part of one that was, and there is no other way. So no value of a run is above
-/// it.
+/// sequence. A [`Natural`], a [`Text`](crate::Text) and a [`Row`](crate::Row) are made with a
+/// limit, or are a part of one that was, and there is no other way. A run makes each with its own;
+/// what a world replies the world makes, with the limit that the operation names.
 #[derive(Debug, Clone, Copy)]
 pub struct Limit(pub usize);
 

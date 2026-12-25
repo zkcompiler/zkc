@@ -69,8 +69,9 @@ impl<'a> Program<'a> {
 
     /// Run the program at naturals on arguments, each the format of a value of its type: the
     /// format of the result. A run that would make a natural or a string of more bytes than the
-    /// limit, or a sequence of more items, is refused; so are longer naturals and arguments that it
-    /// is given, and a longer result.
+    /// limit, or a sequence of more items, is refused. So is one that is given a longer natural or
+    /// an argument with one, or an argument whose sequences have more items in all, and one whose
+    /// result has a longer format.
     pub fn run(
         &self,
         world: &mut dyn World,

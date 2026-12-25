@@ -342,18 +342,25 @@ follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lea
 ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
 (`Refused`) or needs more than the machine can count (`NotRun`): neither of the last two says what
 the program means. It is refused where a value is above the limit that the caller gives (`Limit`),
-where bodies are run in each other deeper than `erat_run::DEPTH`, 192, where packages hand on a
-type of more than `erat_run::TYPE_DEPTH`, 256, levels, where the code declares what no unit in use
+where bodies are run in each other deeper than `erat_run::DEPTH`, 128, where packages hand on a
+type of more than `erat_run::TYPE_DEPTH`, 128, levels, where the code declares what no unit in use
 declares alike, and where nothing answers an operation. The declarations are compared before
 anything is run. What no package of the program provides is answered by the caller (`World`).
 
 The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
-a sequence and the most rounds of a loop. A value of a run is made only with the limit at hand,
-and what is surely above it, such as a power of two at a long exponent, is refused before it is
-computed. So the limit bounds the memory of each natural, string and sequence, and the two depths
-bound the stack; how many values a run makes and how long it takes are the program's. The equality
-of two types may be above the limit too, as where the bound of one is such a power: then the run
-is refused, and the types are not taken for different ones.
+a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
+among them, and the reply of a hash have no more items than that in all their sequences together.
+A run makes each value with the limit at hand, and what is surely above it, such as a power of two
+at a long exponent, is refused before it is computed. The equality of two types may be above the
+limit too, as where the bound of one is such a power: then the run is refused, and the types are
+not taken for different ones.
+
+The limit is for what an argument may say, which is how long naturals and strings are. It bounds
+neither the memory nor the time of a run. These are the program's: its code and its naturals say
+how many values it makes, of what types, and in how many rounds. A program can make many values in
+one step, or one that holds another twice at each of many levels; such a run takes long, or ends
+for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
+code, in a build without optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
@@ -484,9 +491,10 @@ and the answer to each operation. The programs are code that the check accepts, 
 `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
 are not to agree. A run that the interpreter refuses at its limits has no case either, since
 Lean's meaning has no limits. Tests of the crate ask for each refusal; that each way of making a
-longer value ends at a limit as long as the longest value and is refused at one less; that every
+longer value is refused at a limit of one less than it needs, and at no higher one; that every
 case of `runs.txt` and `hashes.txt` ends as in Lean or is refused, whatever the limit is; and that
-the deepest run computes with the deepest code within the stack of a thread.
+the deepest run computes with the deepest code within three quarters of the stack that is said to
+hold it.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the

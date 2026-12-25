@@ -8,6 +8,8 @@
 #![deny(missing_docs)]
 
 #[cfg(feature = "runs")]
+pub mod build;
+#[cfg(feature = "runs")]
 pub mod runs;
 
 use std::path::Path;

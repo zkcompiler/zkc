@@ -42,8 +42,8 @@ Mistake = tuple[str, str, str, str]
 # rest on it, its own first.
 TESTS = {
     "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage")),
-    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat", "agreement"),
-            ("erat", "refusals")),
+    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "depth"),
+            ("erat", "agreement"), ("erat", "refusals")),
     "tool": (("erat", "agreement"), ("erat", "refusals")),
 }
 # The tests that a copy with no change passes: all of them.
