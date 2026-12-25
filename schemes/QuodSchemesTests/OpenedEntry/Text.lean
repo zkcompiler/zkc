@@ -1,5 +1,6 @@
 module
 
+import Quod.Description.Least
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Tree.Datum
 import QuodSchemes.OpenedEntry.Spec
@@ -11,8 +12,8 @@ import QuodTests.Support.SourceText
 # The opened entry as a text
 
 The text says the protocol, its check and the relation. The kernel finds that the description is
-the written one, and that the check and the relation are the written ones but for the vocabulary in
-the header. The kind of the oracle message is what a unit declares, so the text uses the unit of the
+the written one, and that the check and the relation are the written ones with the least vocabulary
+of each. The kind of the oracle message is what a unit declares, so the text uses the unit of the
 kind beside those of the line and the tree.
 -/
 
@@ -68,13 +69,25 @@ example : valueOf (·.vocabulary) (elaborateWith units text) = some vocabulary :
 example : valueOf (·.protocols.map (·.code)) (elaborateWith units text) = some [opening] := by
   kernel_rfl
 
-example : valueOf (·.definitions.map (·.code.map bare)) (elaborateWith units text) =
-    some [some (bare accepts)] := by
+/-- With their least vocabularies the check and the relation are the written ones. -/
+example : valueOf (·.definitions.map (·.code.map (·.least))) (elaborateWith units text) =
+    some [some accepts.least] := by
   kernel_rfl
 
-example : valueOf (·.relations.map fun made => (made.protocol, made.definition.code.map bare))
+example : valueOf (·.relations.map fun made => (made.protocol, made.definition.code.map (·.least)))
       (elaborateWith units text) =
-    some [(key% "Opening", some relation)] := by
+    some [(key% "Opening", some relation.least)] := by
+  kernel_rfl
+
+/-- And so are the linked protocol and the linked relation, which a scheme holds, with the least
+vocabulary at every item of their trees. -/
+example : valueOf (·.protocols.map (·.linked.map (·.least))) (elaborateWith units text) =
+    some [some openingLinked.least] := by
+  kernel_rfl
+
+example : valueOf (·.relations.map (·.definition.linked.map (·.least)))
+      (elaborateWith units text) =
+    some [some relationR.least] := by
   kernel_rfl
 
 /-- The headers that differ: the check and the relation of the text hold its whole vocabulary, the
