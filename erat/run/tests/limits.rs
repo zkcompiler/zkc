@@ -401,13 +401,31 @@ fn sending(ty: Ty) -> Statement {
     }
 }
 
-/// The nearest value put into tuples of one item, one in the other, with the type that it has at
-/// last.
+/// The type of the sequences of one item.
+fn row(ty: Ty) -> Ty {
+    Ty::Sequence {
+        item: Box::new(ty),
+        length: literal(1),
+    }
+}
+
+/// The nearest value put into values that hold one, one in the other and of each form in turn, with
+/// the type that it has at last.
 fn wrapped(mut ty: Ty, wraps: usize) -> (Ty, Vec<Statement>) {
     let mut statements = vec![];
-    for _ in 0..wraps {
-        ty = Ty::Tuple { items: vec![ty] };
-        statements.push(compute(ty.clone(), tuple(&[0])));
+    for wrap in 0..wraps {
+        let items = positions(&[0]);
+        let first = Expression::Inject {
+            position: 0_u8.into(),
+            payload: 0_u8.into(),
+        };
+        let value;
+        (ty, value) = match wrap % 3 {
+            0 => (Ty::Tuple { items: vec![ty] }, Expression::Tuple { items }),
+            1 => (row(ty), Expression::Sequence { items }),
+            _ => (Ty::Variant { cases: vec![ty] }, first),
+        };
+        statements.push(compute(ty.clone(), value));
     }
     (ty, statements)
 }
@@ -420,15 +438,23 @@ fn asked() -> Ty {
     }
 }
 
-/// Bodies under a package, one in the other, with a `send` of an empty tuple in the inmost. The
-/// body of the package's operation does something with the value and sends what is nearest then at
-/// some type, which the package around takes; so the run is about twice as deep as the code. The
-/// operation of the outermost package only does something with the value.
-fn relayed(levels: usize, relay: (Ty, Vec<Statement>), last: Vec<Statement>) -> Resolved {
+/// Bodies under a package, one in the other, with a `send` in the inmost of an empty tuple that is
+/// wrapped some times. The body of the package's operation does something with the value and sends
+/// what is nearest then at some type, which the package around takes; so the run is about twice as
+/// deep as the code. The operation of the outermost package only does something with the value.
+fn relayed(
+    levels: usize,
+    wraps: usize,
+    relay: (Ty, Vec<Statement>),
+    last: Vec<Statement>,
+) -> Resolved {
     let ran = Ty::Tuple {
         items: vec![empty(), empty()],
     };
-    let mut statements = vec![compute(empty(), tuple(&[])), sending(empty())];
+    let (ty, wrapping) = wrapped(empty(), wraps);
+    let mut statements = least();
+    statements.extend(wrapping);
+    statements.push(sending(ty));
     for level in 0..levels {
         let inner = Body {
             statements,
@@ -648,10 +674,17 @@ fn the_deepest_body_computes_with_the_deepest_code() {
     let code = nested(DEPTH - 1, looped, statements);
     on_a_thread(move || assert_eq!(run(&code, &[], &[&[]], LIMIT), Ok(vec![])));
 
+    // Each package but the outermost wraps the value twice more.
     let levels = (DEPTH - 1) / 2;
-    let wraps = (TYPE_DEPTH - 1) / (levels - 1);
-    let code = relayed(levels, wrapped(asked(), wraps), deep(asked()));
-    on_a_thread(move || assert_eq!(run(&code, &[], &[&[0]], LIMIT), Ok(vec![0])));
+    let wraps = TYPE_DEPTH - 1 - 2 * (levels - 1);
+    on_a_thread(move || {
+        let at = |wraps| {
+            let code = relayed(levels, wraps, wrapped(asked(), 2), deep(asked()));
+            run(&code, &[], &[&[0]], LIMIT)
+        };
+        assert_eq!(at(wraps), Ok(vec![0]));
+        assert_eq!(at(wraps + 1), Err(End::Refused(Refused::Depth)));
+    });
 }
 
 /// Bodies count to the limit and no further, in whatever form one stands in the other.
@@ -665,7 +698,7 @@ fn a_run_is_refused_where_it_is_too_deep() {
         (called, DEPTH - 1, &[]),
         // The program, the bodies around the `send`, and then the body of each package's operation.
         (
-            |levels| relayed(levels, (asked(), vec![]), vec![]),
+            |levels| relayed(levels, 0, (asked(), vec![]), vec![]),
             (DEPTH - 1) / 2,
             &[0],
         ),
@@ -683,10 +716,7 @@ fn a_run_is_refused_where_it_is_too_deep() {
 #[test]
 fn an_operation_is_refused_at_a_type_that_is_too_deep() {
     let tuple: fn(Ty) -> Ty = |ty| Ty::Tuple { items: vec![ty] };
-    let row: fn(Ty) -> Ty = |ty| Ty::Sequence {
-        item: Box::new(ty),
-        length: literal(1),
-    };
+    let row: fn(Ty) -> Ty = row;
     let variant: fn(Ty) -> Ty = |ty| Ty::Variant { cases: vec![ty] };
     let handle: fn(Ty) -> Ty = |ty| Ty::Handle {
         kind: key("cell"),
@@ -698,7 +728,7 @@ fn an_operation_is_refused_at_a_type_that_is_too_deep() {
         for outermost in [form, row] {
             let at = |levels, wraps| {
                 let ty = outermost((1..wraps).fold(asked(), |ty, _| form(ty)));
-                let code = relayed(levels, (ty, vec![]), vec![]);
+                let code = relayed(levels, 0, (ty, vec![]), vec![]);
                 run(&code, &[], &[&[0]], LIMIT)
             };
             // The empty tuple is one level, and each package but the outermost adds its own.
@@ -710,7 +740,7 @@ fn an_operation_is_refused_at_a_type_that_is_too_deep() {
     }
     // The type is a row of the type that the instance of the package binds.
     let bound = |wraps| {
-        let mut code = relayed(2, (row(asked()), vec![]), vec![]);
+        let mut code = relayed(2, 0, (row(asked()), vec![]), vec![]);
         let family = (0..wraps).fold(Ty::Bool, |ty, _| tuple(ty));
         code.packages[0].0.families.push(family);
         run(&code, &[], &[&[0]], LIMIT)

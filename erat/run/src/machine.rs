@@ -24,7 +24,8 @@ pub const DEPTH: usize = 192;
 
 /// How many levels a type has that an operation is asked at. The body of a package's operation may
 /// ask the package around it at a type that holds the one that it was asked at, so such a type
-/// grows with the run as well. No other type of code that was read has this many levels.
+/// grows with the run as well. Any other type is one of the code around one of these or around
+/// another one of the code, so this bounds each type of a run of code that was read.
 pub const TYPE_DEPTH: usize = 256;
 
 /// What linking binds, at the naturals of an instance.
