@@ -104,12 +104,12 @@ else of a unit. What a unit declares, and which function each of its operators s
 beside the text ([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers,
 as those of a line on the width of a slot, the unit is given at its numbers, and the text does not say them.
 
-A text uses a unit once. A unit that is not given, or is given at another version, is refused, and so is a name and
-version under which two units are given. A unit declares whatever its declarations name, also what is another unit's,
-or it is refused, whatever stands beside it. Two units are refused that declare one type, one function, one operation
-or one kind in two ways, or that give one operator two meanings on the same types. One name may stand for one of
-each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without
-units, and refuses a line with `use`.
+A second line with `use` for one unit is refused. So is a unit that is not given, or is given at another version, and
+a name and version under which two units are given. A unit declares whatever its declarations name, also what is
+another unit's, or it is refused, whatever stands beside it. Two units are refused that declare one type, one
+function, one operation or one kind in two ways, or that give one operator two meanings on the same types. One name
+may stand for one of each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary
+that is given without units, and refuses a line with `use`.
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. The assembly of a goal asks that, and has one owner for each declaration

@@ -110,9 +110,9 @@ def unitOf (units : List TextUnit) (item : UseItem) : Except Refusal TextUnit :=
     | some other => refuse item.name.position (.otherVersion other.declarations.name.version)
     | none => refuse item.name.position (.unknown .unit)
 
-/-- The declarations around a text with those of one more unit. Each rule of the check of a
-vocabulary is on one declaration and what it names, or on the order of the keys, so what two units
-declare together passes it where each does. -/
+/-- The declarations around a text with those of one more unit, which pass the check of a
+vocabulary by themselves. What the units declare together stands in the header of the code of each
+definition and of the description of each protocol, and is checked there. -/
 def Environment.using (environment : Environment) (units : List TextUnit) (item : UseItem) :
     Except Refusal Environment := do
   let position := item.name.position
