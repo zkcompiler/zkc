@@ -3,6 +3,7 @@ module
 public import Quod.Frontend.Code
 public import Quod.Frontend.Parse
 public import Quod.Frontend.Relation
+public import Quod.Frontend.Scheme
 public import Quod.Frontend.Unit
 
 /-!
@@ -39,6 +40,7 @@ structure Module where
   definitions : List Definition
   protocols : List ProtocolDefinition
   relations : List Relation
+  schemes : List SchemeDefinition
 
 /-- The declarations after one more. -/
 def declare (environment : Environment) (item : Item) : Except Refusal Environment :=
@@ -56,16 +58,20 @@ def declare (environment : Environment) (item : Item) : Except Refusal Environme
   | .relation item => do
     let made ← relate environment item
     return { environment with relations := environment.relations ++ [made] }
+  | .scheme item => do
+    let made ← assemble environment item
+    return { environment with schemes := environment.schemes ++ [made] }
 
 /-- The declarations after a list of them. -/
 def declareAll : Environment → List Item → Except Refusal Environment
   | environment, [] => .ok environment
   | environment, first :: rest => do declareAll (← declare environment first) rest
 
-/-- What a tree says, at a vocabulary and with the units that it can use besides. -/
-def elaborateFile (vocabulary : Vocabulary) (units : List TextUnit) (file : File) :
-    Except Refusal Module := do
-  let around ← Environment.usingAll units { vocabulary } file.uses
+/-- What a tree says, at a vocabulary, with the units that it can use besides and the records of
+those that a deployment can use. -/
+def elaborateFile (vocabulary : Vocabulary) (units : List TextUnit) (records : List UnitRecord)
+    (file : File) : Except Refusal Module := do
+  let around ← Environment.usingAll units { vocabulary, records } file.uses
   let made ← declareAll around file.items
   return {
     name := file.name.key
@@ -74,27 +80,22 @@ def elaborateFile (vocabulary : Vocabulary) (units : List TextUnit) (file : File
     types := made.types
     definitions := made.definitions
     protocols := made.protocols
-    relations := made.relations }
+    relations := made.relations
+    schemes := made.schemes }
 
-/-- **What a text says**, beside the units that it can use, or the place at which the text is
-refused. -/
-def elaborateWith (units : List TextUnit) (text : List Nat) : Except Refusal Module := do
-  elaborateFile ⟨[], [], [], []⟩ units (← parse text)
+/-- **What a text says**, beside the units that it can use and the records of those that a
+deployment can use, or the place at which the text is refused. -/
+def elaborateWith (units : List TextUnit) (text : List Nat) (records : List UnitRecord := []) :
+    Except Refusal Module := do
+  elaborateFile ⟨[], [], [], []⟩ units records (← parse text)
 
 /-- What a text says at a vocabulary that is given. A text that says itself which units it uses is
 refused. -/
-def elaborate (vocabulary : Vocabulary) (text : List Nat) : Except Refusal Module := do
-  elaborateFile vocabulary [] (← parse text)
+def elaborate (vocabulary : Vocabulary) (text : List Nat) (records : List UnitRecord := []) :
+    Except Refusal Module := do
+  elaborateFile vocabulary [] records (← parse text)
 
 /-! ## What an accepted text gives is checked -/
-
-/-- What a computation has done where it was not refused. -/
-theorem of_bind {α β : Type} {first : Except Refusal α} {next : α → Except Refusal β} {result : β}
-    (accepted : first.bind next = .ok result) :
-    ∃ value, first = .ok value ∧ next value = .ok result := by
-  cases first with
-  | error => nomatch accepted
-  | ok value => exact ⟨value, rfl, accepted⟩
 
 /-- Whether every definition, protocol and relation of the declarations is checked, in the
 vocabulary around them. -/
@@ -104,6 +105,8 @@ structure Environment.Checked (environment : Environment) : Prop where
   protocols : ∀ protocol ∈ environment.protocols, protocol.Checked environment.vocabulary
   relations : ∀ relation ∈ environment.relations,
     relation.definition.Checked environment.vocabulary
+  schemes : ∀ scheme ∈ environment.schemes,
+    scheme.Checked environment.vocabulary environment.records
 
 theorem checked_of_checkedDefinition {environment : Environment} {head : Head} {code : Def}
     {calls : List Key} {made : Definition} (before : environment.Checked)
@@ -201,6 +204,41 @@ theorem checked_of_relate {environment : Environment} {item : RelationItem} {mad
     exact checked_of_defineBody before given
   · nomatch accepted
 
+theorem checked_of_assemble {environment : Environment} {item : SchemeItem}
+    {made : SchemeDefinition} (before : environment.Checked)
+    (accepted : assemble environment item = .ok made) :
+    made.Checked environment.vocabulary environment.records := by
+  unfold assemble at accepted
+  dsimp only at accepted
+  split at accepted
+  case h_2 => nomatch accepted
+  next protocol found =>
+    split at accepted
+    · nomatch accepted
+    split at accepted
+    case h_2 => nomatch accepted
+    next stage whole =>
+      split at accepted
+      case h_2 => nomatch accepted
+      next relation there =>
+        split at accepted
+        · nomatch accepted
+        split at accepted
+        case h_2 => nomatch accepted
+        next related linked =>
+          obtain ⟨⟨deployment, classes⟩, read, accepted⟩ := of_bind accepted
+          obtain ⟨goals, -, accepted⟩ := of_bind accepted
+          cases accepted
+          obtain ⟨ordered, transport, uses⟩ := fitting_of_readDeployment read
+          have stageOf := before.protocols protocol (List.mem_of_find?_eq_some found)
+          have relationOf := before.relations relation (List.mem_of_find?_eq_some there)
+          exact {
+            stages := List.forall_mem_singleton.mpr (stageOf.linked stage whole)
+            relation := relationOf.linked related linked
+            ordered
+            transport
+            uses }
+
 theorem of_mem_append {α : Type} {holds : α → Prop} {entries : List α} {last : α}
     (before : ∀ entry ∈ entries, holds entry) (here : holds last) :
     ∀ entry ∈ entries ++ [last], holds entry := by
@@ -210,46 +248,64 @@ theorem of_mem_append {α : Type} {holds : α → Prop} {entries : List α} {las
   · cases List.mem_singleton.mp new
     exact here
 
-/-- One more declaration keeps everything checked, and the vocabulary as it is. -/
+/-- One more declaration keeps everything checked, and the vocabulary and the records as they
+are. -/
 theorem checked_of_declare {environment made : Environment} {item : Item}
     (accepted : declare environment item = .ok made) (before : environment.Checked) :
-    made.Checked ∧ made.vocabulary = environment.vocabulary := by
+    made.Checked ∧ made.vocabulary = environment.vocabulary ∧
+      made.records = environment.records := by
   unfold declare at accepted
   split at accepted
   · nomatch accepted
   split at accepted
   · obtain ⟨type, -, accepted⟩ := of_bind accepted
     cases accepted
-    exact ⟨⟨before.definitions, before.protocols, before.relations⟩, rfl⟩
+    exact ⟨⟨before.definitions, before.protocols, before.relations, before.schemes⟩, rfl, rfl⟩
   · obtain ⟨definition, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_define before given
-    exact ⟨⟨of_mem_append before.definitions here, before.protocols, before.relations⟩, rfl⟩
+    exact ⟨⟨of_mem_append before.definitions here, before.protocols, before.relations,
+      before.schemes⟩, rfl, rfl⟩
   · obtain ⟨protocol, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_performing before given
-    exact ⟨⟨before.definitions, of_mem_append before.protocols here, before.relations⟩, rfl⟩
+    exact ⟨⟨before.definitions, of_mem_append before.protocols here, before.relations,
+      before.schemes⟩, rfl, rfl⟩
   · obtain ⟨relation, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_relate before given
-    exact ⟨⟨before.definitions, before.protocols, of_mem_append before.relations here⟩, rfl⟩
+    exact ⟨⟨before.definitions, before.protocols, of_mem_append before.relations here,
+      before.schemes⟩, rfl, rfl⟩
+  · obtain ⟨scheme, given, accepted⟩ := of_bind accepted
+    cases accepted
+    have here := checked_of_assemble before given
+    exact ⟨⟨before.definitions, before.protocols, before.relations,
+      of_mem_append before.schemes here⟩, rfl, rfl⟩
 
 theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Environment},
     declareAll environment items = .ok made → environment.Checked →
-      made.Checked ∧ made.vocabulary = environment.vocabulary
-  | [], _, _, accepted, before => by cases accepted; exact ⟨before, rfl⟩
+      made.Checked ∧ made.vocabulary = environment.vocabulary ∧
+        made.records = environment.records
+  | [], _, _, accepted, before => by cases accepted; exact ⟨before, rfl, rfl⟩
   | _ :: _, _, _, accepted, before => by
     obtain ⟨next, first, accepted⟩ := of_bind accepted
-    obtain ⟨checked, same⟩ := checked_of_declare first before
-    obtain ⟨last, others⟩ := checked_of_declareAll accepted checked
-    exact ⟨last, others.trans same⟩
+    obtain ⟨checked, vocabulary, records⟩ := checked_of_declare first before
+    obtain ⟨last, others, same⟩ := checked_of_declareAll accepted checked
+    exact ⟨last, others.trans vocabulary, same.trans records⟩
+
+/-- Whether nothing of a text is declared, and these are the records of units. -/
+structure Environment.Undeclared (records : List UnitRecord) (environment : Environment) :
+    Prop where
+  definitions : environment.definitions = []
+  protocols : environment.protocols = []
+  relations : environment.relations = []
+  schemes : environment.schemes = []
+  records : environment.records = records
 
 /-- One more unit in use declares nothing of the text. -/
-theorem undeclared_of_using {units : List TextUnit} {environment made : Environment}
-    {item : UseItem} (empty : environment.definitions = [] ∧ environment.protocols = [] ∧
-      environment.relations = [])
-    (accepted : environment.using units item = .ok made) :
-    made.definitions = [] ∧ made.protocols = [] ∧ made.relations = [] := by
+theorem undeclared_of_using {units : List TextUnit} {records : List UnitRecord}
+    {environment made : Environment} {item : UseItem} (empty : environment.Undeclared records)
+    (accepted : environment.using units item = .ok made) : made.Undeclared records := by
   obtain ⟨unit, -, accepted⟩ := of_bind accepted
   split at accepted
   · nomatch accepted
@@ -257,57 +313,71 @@ theorem undeclared_of_using {units : List TextUnit} {environment made : Environm
   · nomatch accepted
   obtain ⟨meanings, -, accepted⟩ := of_bind accepted
   cases accepted
-  exact empty
+  exact ⟨empty.definitions, empty.protocols, empty.relations, empty.schemes, empty.records⟩
 
 /-- The units in use declare nothing of the text. -/
-theorem undeclared_of_usingAll {units : List TextUnit} : ∀ {uses : List UseItem}
-    {environment made : Environment},
-    environment.definitions = [] ∧ environment.protocols = [] ∧ environment.relations = [] →
-    Environment.usingAll units environment uses = .ok made →
-    made.definitions = [] ∧ made.protocols = [] ∧ made.relations = []
+theorem undeclared_of_usingAll {units : List TextUnit} {records : List UnitRecord} :
+    ∀ {uses : List UseItem} {environment made : Environment},
+    environment.Undeclared records → Environment.usingAll units environment uses = .ok made →
+    made.Undeclared records
   | [], _, _, empty, accepted => by cases accepted; exact empty
   | _ :: _, _, _, empty, accepted => by
     obtain ⟨next, first, accepted⟩ := of_bind accepted
     exact undeclared_of_usingAll (undeclared_of_using empty first) accepted
 
+/-- Whether everything that a text gives is checked, in the vocabulary of the text and at the
+records of the units that a deployment can use. -/
+structure Module.Checked (records : List UnitRecord) (made : Module) : Prop where
+  definitions : ∀ definition ∈ made.definitions, definition.Checked made.vocabulary
+  protocols : ∀ protocol ∈ made.protocols, protocol.Checked made.vocabulary
+  relations : ∀ relation ∈ made.relations, relation.definition.Checked made.vocabulary
+  schemes : ∀ scheme ∈ made.schemes, scheme.Checked made.vocabulary records
+
 /-- What a tree gives is checked, in the vocabulary that it is read at. -/
-theorem checked_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit} {file : File}
-    {made : Module} (accepted : elaborateFile vocabulary units file = .ok made) :
-    (∀ definition ∈ made.definitions, definition.Checked made.vocabulary) ∧
-      (∀ protocol ∈ made.protocols, protocol.Checked made.vocabulary) ∧
-      ∀ relation ∈ made.relations, relation.definition.Checked made.vocabulary := by
+theorem checked_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit}
+    {records : List UnitRecord} {file : File} {made : Module}
+    (accepted : elaborateFile vocabulary units records file = .ok made) :
+    made.Checked records := by
   obtain ⟨around, used, accepted⟩ := of_bind accepted
   obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
-  obtain ⟨definitions, protocols, relations⟩ := undeclared_of_usingAll ⟨rfl, rfl, rfl⟩ used
-  obtain ⟨checked, same⟩ := checked_of_declareAll declared
-    ⟨by simp [definitions], by simp [protocols], by simp [relations]⟩
-  rw [← same]
-  exact ⟨checked.definitions, checked.protocols, checked.relations⟩
+  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
+  obtain ⟨checked, vocabulary, same⟩ := checked_of_declareAll declared
+    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
+      by simp [empty.schemes]⟩
+  have schemes := checked.schemes
+  rw [same, empty.records] at schemes
+  exact {
+    definitions := vocabulary ▸ checked.definitions
+    protocols := vocabulary ▸ checked.protocols
+    relations := vocabulary ▸ checked.relations
+    schemes := vocabulary ▸ schemes }
 
 /-- **What an accepted text gives is checked** (`Definition.Checked`,
-`ProtocolDefinition.Checked`), in the vocabulary of the units that the text uses:
+`ProtocolDefinition.Checked`, `SchemeDefinition.Checked`), in the vocabulary of the units that the
+text uses:
 
 - the code of a definition or a relation whose body the text gives has passed `Def.check`;
 - the description of a protocol has passed `Description.check`, and the code of each check and
   choice that the protocol writes in place `Def.check`;
 - where the text gives the code of everything that a definition, a relation or a protocol calls,
   `linked` is that code or description with what it calls, and it passes `Resolved.checked` or
-  `ResolvedDescription.checked` in the vocabulary of the text.
+  `ResolvedDescription.checked` in the vocabulary of the text;
+- a scheme holds such a description and such code, and its deployment has the keys of its uses in
+  order and gives each unit what its record asks, but that an implementation may be missing.
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/
-theorem checked_of_elaborateWith {units : List TextUnit} {text : List Nat} {made : Module}
-    (accepted : elaborateWith units text = .ok made) :
-    (∀ definition ∈ made.definitions, definition.Checked made.vocabulary) ∧
-      (∀ protocol ∈ made.protocols, protocol.Checked made.vocabulary) ∧
-      ∀ relation ∈ made.relations, relation.definition.Checked made.vocabulary := by
+theorem checked_of_elaborateWith {units : List TextUnit} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
 
 /-- The vocabulary of a text that is read at a given one is the given one. -/
-theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat} {made : Module}
-    (accepted : elaborate vocabulary text = .ok made) : made.vocabulary = vocabulary := by
+theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborate vocabulary text records = .ok made) : made.vocabulary = vocabulary := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   obtain ⟨around, used, accepted⟩ := of_bind accepted
   obtain ⟨environment, -, accepted⟩ := of_bind accepted
@@ -317,12 +387,9 @@ theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat} {mad
   | cons first rest => rw [uses] at used; nomatch used
 
 /-- `checked_of_elaborateWith` of a text that is read at a given vocabulary. -/
-theorem checked_of_elaborate {vocabulary : Vocabulary} {text : List Nat} {made : Module}
-    (accepted : elaborate vocabulary text = .ok made) :
-    (∀ definition ∈ made.definitions, definition.Checked vocabulary) ∧
-      (∀ protocol ∈ made.protocols, protocol.Checked vocabulary) ∧
-      ∀ relation ∈ made.relations, relation.definition.Checked vocabulary := by
-  rw [← vocabulary_of_elaborate accepted]
+theorem checked_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborate vocabulary text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
 

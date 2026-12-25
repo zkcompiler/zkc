@@ -31,6 +31,8 @@ inductive Stage where
   | code
   /-- Who holds and who says what in a protocol. -/
   | protocol
+  /-- What a scheme is made of: its protocol, its relation, its deployment and its goals. -/
+  | scheme
   deriving DecidableEq
 
 /-- What a name may be the name of. -/
@@ -44,6 +46,10 @@ inductive Noun where
   | protocol
   | role
   | unit
+  | relation
+  | carrier
+  /-- A class of queries that a unit of the deployment counts. -/
+  | queries
   deriving DecidableEq
 
 /-- A rule of the language that a text breaks. -/
@@ -61,6 +67,11 @@ inductive Rule where
   | closing
   /-- A bracket that nothing closes. -/
   | opening
+  /-- A string holds the characters of ASCII that are shown, but for the quote and `\`, and each
+  other byte as `\x` and two hexadecimal digits with small letters. -/
+  | stringCharacter
+  /-- A string that no quote closes on its line. -/
+  | openString
   /-- One given token stands here and no other. -/
   | expected (tok : Tok)
   /-- A list goes on with a comma or ends with this bracket. -/
@@ -88,6 +99,8 @@ inductive Rule where
   | unread
   /-- The version of a unit is a number. -/
   | version
+  /-- A setting is a number or a string. -/
+  | settingValue
   /-- The reading needs more calls than a text of its length is given (`treeOf`). -/
   | depth
   /-- The name stands for nothing of this kind here. -/
@@ -212,17 +225,36 @@ inductive Rule where
   | related
   /-- A relation asks no operation. -/
   | relationAsks
+  /-- The relation of a scheme is of the protocol of the scheme, and this one is of another. -/
+  | relationOf (protocol : Key)
+  /-- The protocol of a scheme gives no result. -/
+  | verdict
+  /-- A scheme holds all its code. -/
+  | elsewhere
+  /-- The setting of this name stands here, a string or a number. -/
+  | setting (key : Key) (string : Bool)
+  /-- No further setting stands here. -/
+  | settings
+  /-- One use of a line is of a transport, and none is where there is no line. -/
+  | transport
+  /-- A goal is of a property for which a text has a form. -/
+  | property
+  /-- A bound is made of naturals, of classes of queries, and of `+`, `*`, `/`, and `^` between two
+  naturals. -/
+  | bound
+  /-- A bound is divided by a natural. -/
+  | divisor
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
 def Rule.stage : Rule → Stage
-  | .character | .hiddenCharacter | .indentation | .leadingZero | .closing | .opening => .text
+  | .character | .hiddenCharacter | .indentation | .leadingZero | .closing | .opening
+  | .stringCharacter | .openString => .text
   | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
-  | .version | .depth => .tree
+  | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
-  | .operatorOf _
-  | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -231,6 +263,8 @@ def Rule.stage : Rule → Stage
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
+  | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport | .property
+  | .bound | .divisor => .scheme
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -245,6 +279,14 @@ def Refusal.stage (refusal : Refusal) : Stage := refusal.rule.stage
 def refuse {α : Type} (position : Position) (rule : Rule) : Except Refusal α :=
   .error ⟨position, rule⟩
 
+/-- What a computation has done where it was not refused. -/
+theorem of_bind {α β : Type} {first : Except Refusal α} {next : α → Except Refusal β} {result : β}
+    (accepted : first.bind next = .ok result) :
+    ∃ value, first = .ok value ∧ next value = .ok result := by
+  cases first with
+  | error => nomatch accepted
+  | ok value => exact ⟨value, rfl, accepted⟩
+
 end
 
 /-! What follows is how a refusal is shown. Nothing that the kernel evaluates goes through it. -/
@@ -258,11 +300,17 @@ def written (key : Key) : String :=
 /-- A symbol or a word as the text writes it. -/
 def plain (key : Key) : String := "`" ++ key.name?.getD "?" ++ "`"
 
+/-- A byte in a string, as the text writes it. -/
+def writtenByte (byte : UInt8) : String :=
+  if isPlain byte.toNat then String.singleton (Char.ofNat byte.toNat)
+  else "\\x" ++ String.ofList [Nat.digitChar (byte.toNat / 16), Nat.digitChar (byte.toNat % 16)]
+
 /-- What a token is, in words. -/
 def Tok.shown : Tok → String
   | .word key | .symbol key => plain key
   | .name key | .path key => written key
   | .number value => s!"`{value}`"
+  | .string bytes => "`\"" ++ String.join (bytes.map writtenByte) ++ "\"`"
   | .newline => "the end of the line"
   | .indent => "a suite indented by four spaces"
   | .dedent => "the end of the suite"
@@ -277,6 +325,7 @@ def Stage.shown : Stage → String
   | .type => "type"
   | .code => "code"
   | .protocol => "protocol"
+  | .scheme => "scheme"
 
 /-- What a name may be the name of, in words. -/
 def Noun.shown : Noun → String
@@ -289,6 +338,9 @@ def Noun.shown : Noun → String
   | .protocol => "protocol"
   | .role => "role"
   | .unit => "unit"
+  | .relation => "relation"
+  | .carrier => "carrier of a proof (`transcript`, `channel` or `line`)"
+  | .queries => "class of queries"
 
 /-- What the check of the datum says. -/
 def checkShown : CheckError → String
@@ -309,14 +361,17 @@ def Rule.message : Rule → String
   | .leadingZero => "a number is written without a zero in front"
   | .closing => "this closes no bracket of its form"
   | .opening => "nothing closes this bracket"
+  | .stringCharacter => "a string holds characters of ASCII that are shown, and each other " ++
+      "byte, `\"` and `\\` among them, as `\\x` and two hexadecimal digits with small letters"
+  | .openString => "no quote closes this string on its line"
   | .expected tok => s!"{tok.shown} is expected"
   | .commaOr bracket => s!"a comma or {plain bracket} is expected"
   | .name => "a name is expected"
   | .newName => "a new name is expected: no path, no word of the language and no type of it"
   | .expression => "an expression is expected"
   | .statement => "a statement is expected"
-  | .declaration => "a declaration is expected: `type`, `def`, `protocol` or `relation`; the " ++
-      "lines with `use` stand before the declarations"
+  | .declaration => "a declaration is expected: `type`, `def`, `protocol`, `relation` or " ++
+      "`scheme`; the lines with `use` stand before the declarations"
   | .partNumber => "the number of a part is expected"
   | .dropped => "`_` stands for a part of a tuple, and a whole value takes a name"
   | .twice => "this name stands in the list before"
@@ -326,6 +381,7 @@ def Rule.message : Rule → String
   | .eventHeld => "the event says who holds this, and `@` does not"
   | .unread => "the tree of the text does not hold this token"
   | .version => "the version of the unit is expected, a number"
+  | .settingValue => "a number or a string is expected"
   | .depth => "the text nests too deep"
   | .unknown noun => s!"no {noun.shown} has this name here"
   | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
@@ -401,6 +457,19 @@ def Rule.message : Rule → String
   | .related => "a relation is of a protocol with one role beside a public verifier that holds " ++
       "no input alone"
   | .relationAsks => "a relation asks no operation, and this one does"
+  | .relationOf protocol => s!"this relation is of {written protocol}, and not of the protocol " ++
+      "of the scheme"
+  | .verdict => "the protocol of a scheme gives no result: the verifier accepts where it comes " ++
+      "to its end"
+  | .elsewhere => "a scheme holds all its code, and this calls a definition that is `= given`"
+  | .setting key string => s!"{written key} stands here, with a " ++
+      s!"{if string then "string" else "number"}: settings have one order, and none is left out"
+  | .settings => "no further setting stands here"
+  | .transport => "a line has one use of a transport, and `transcript` and `channel` have none"
+  | .property => "a goal is of `soundness` or of `completeness`"
+  | .bound => "a bound is made of numbers, static naturals, classes of queries, `+`, `*`, `/`, " ++
+      "and `^` between two naturals"
+  | .divisor => "a bound is divided by a natural"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=

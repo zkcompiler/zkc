@@ -39,6 +39,7 @@ def Operator.token : Operator → Tok
   | .plus => .symbol key% "+"
   | .minus => .symbol key% "-"
   | .times => .symbol key% "*"
+  | .over => .symbol key% "/"
   | .power => .symbol key% "^"
 
 /-- `in 0..`, which stands before the bound of every repetition. -/
@@ -225,6 +226,49 @@ def Code.tokens (code : Code) (rest : List Tok) : List Tok :=
   | .line value => .symbol key% ":" :: value.tokens (.newline :: rest)
   | .suite body => suiteTokens body rest
 
+/-- The lines of a suite that has some. -/
+def linesTokens {α : Type} (tokens : α → List Tok → List Tok) : List α → List Tok → List Tok
+  | [], rest => rest
+  | first :: others, rest => tokens first (linesTokens tokens others rest)
+
+/-- A unit, by its name and its version. -/
+def UseItem.tokens (item : UseItem) (rest : List Tok) : List Tok :=
+  item.name.tokens (.number item.version :: rest)
+
+/-- A setting. -/
+def Setting.tokens (setting : Setting) (rest : List Tok) : List Tok :=
+  setting.name.tokens (.symbol key% "=" :: (match setting.value with
+    | .number value => .number value
+    | .string bytes => .string bytes) :: rest)
+
+/-- Settings in brackets, and nothing for none. -/
+def settingTokens (settings : List Setting) (rest : List Tok) : List Tok :=
+  match settings with
+  | [] => rest
+  | _ => inBrackets Setting.tokens settings rest
+
+/-- A unit that a deployment uses, and the end of the line. -/
+def DeploymentUse.tokens (item : DeploymentUse) (rest : List Tok) : List Tok :=
+  item.key.tokens (.symbol key% "=" ::
+    item.unit.tokens (settingTokens item.settings (.newline :: rest)))
+
+/-- A deployment. -/
+def DeploymentItem.tokens (item : DeploymentItem) (rest : List Tok) : List Tok :=
+  item.carrier.tokens (settingTokens item.settings (match item.uses with
+    | [] => .newline :: rest
+    | uses => inSuite (linesTokens DeploymentUse.tokens uses (.dedent :: rest))))
+
+/-- A goal, and the end of the line. -/
+def GoalItem.tokens (item : GoalItem) (rest : List Tok) : List Tok :=
+  .name key% "goal" :: item.property.tokens
+    (.symbol key% "<=" :: item.bound.tokens (.newline :: rest))
+
+/-- What stands in the suite of a scheme. -/
+def SchemeItem.suiteTokens (item : SchemeItem) (rest : List Tok) : List Tok :=
+  .name key% "relation" :: .symbol key% "=" :: item.relation.tokens (.newline ::
+    .name key% "deployment" :: .symbol key% "=" ::
+      item.deployment.tokens (linesTokens GoalItem.tokens item.goals rest))
+
 /-- A declaration. -/
 def Item.tokens : Item → List Tok → List Tok
   | .type item, rest =>
@@ -246,6 +290,10 @@ def Item.tokens : Item → List Tok → List Tok
     let named := .name key% "relation" :: item.name.tokens
       (.name key% "of" :: item.protocol.tokens (item.code.tokens rest))
     if item.exported then .word key% "pub" :: named else named
+  | .scheme item, rest =>
+    let named := .name key% "scheme" :: item.name.tokens
+      (.name key% "of" :: item.protocol.tokens (inSuite (item.suiteTokens (.dedent :: rest))))
+    if item.exported then .word key% "pub" :: named else named
 
 /-- Declarations in order. -/
 def itemTokens : List Item → List Tok → List Tok
@@ -256,8 +304,7 @@ def itemTokens : List Item → List Tok → List Tok
 def useTokens : List UseItem → List Tok → List Tok
   | [], rest => rest
   | first :: others, rest =>
-    .name key% "use" :: first.name.tokens
-      (.number first.version :: .newline :: useTokens others rest)
+    .name key% "use" :: first.tokens (.newline :: useTokens others rest)
 
 /-- **The tokens of a text**, from its tree. -/
 def File.tokens (file : File) : List Tok :=

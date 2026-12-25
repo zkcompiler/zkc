@@ -341,6 +341,7 @@ import Quod.Frontend.Parse
 import Quod.Frontend.Protocol
 import Quod.Frontend.Refusal
 import Quod.Frontend.Relation
+import Quod.Frontend.Scheme
 import Quod.Frontend.Site
 import Quod.Frontend.Size
 import Quod.Frontend.State

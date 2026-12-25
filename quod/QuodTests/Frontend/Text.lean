@@ -44,6 +44,64 @@ example :
         .symbol key% ">", .symbol key% ":", .symbol key% "_", .newline, .finish] := by
   kernel_rfl
 
+-- `<=` is one symbol and opens no bracket. One stroke is a symbol, and two start a comment.
+example :
+    valueOf (·.map (·.tok)) (tokensOf (characters% "a <= b / c// d")) =
+      some [
+        .name key% "a", .symbol key% "<=", .name key% "b", .symbol key% "/", .name key% "c",
+        .newline, .finish] := by
+  kernel_rfl
+
+/-! ## Strings -/
+
+-- A string is one token of the bytes that it stands for. Neither a bracket nor two strokes have a
+-- meaning in it, and the token after it stands where the text has it.
+example :
+    tokensOf (characters% "f(\"a//(]\\x0a\\xff ~\", b) // c") =
+      .ok [
+        ⟨⟨1, 1⟩, .name key% "f"⟩, ⟨⟨1, 2⟩, .symbol key% "("⟩,
+        ⟨⟨1, 3⟩, .string [97, 47, 47, 40, 93, 10, 255, 32, 126]⟩, ⟨⟨1, 20⟩, .symbol key% ","⟩,
+        ⟨⟨1, 22⟩, .name key% "b"⟩, ⟨⟨1, 23⟩, .symbol key% ")"⟩, ⟨⟨1, 24⟩, .newline⟩,
+        ⟨⟨1, 24⟩, .finish⟩] := by
+  kernel_rfl
+
+example :
+    tokensOf (characters% "\"\"  // d") =
+      .ok [⟨⟨1, 1⟩, .string []⟩, ⟨⟨1, 3⟩, .newline⟩, ⟨⟨1, 3⟩, .finish⟩] := by
+  kernel_rfl
+
+-- The quote and the stroke back are written by their numbers.
+example :
+    valueOf (·.map (·.tok)) (tokensOf (characters% "\"\\x22\\x5c\\x00\"")) =
+      some [.string [34, 92, 0], .newline, .finish] := by
+  kernel_rfl
+
+-- A string ends on its line.
+example : refusedAt .text 1 3 .openString (tokensOf (characters% "a \"b\nc\"")) = true := by
+  kernel_rfl
+
+-- A quote that nothing closes: the string is not read as ended by the end of the text.
+example : refusedAt .text 1 1 .openString (tokensOf (characters% "\"b\\x22")) = true := by
+  kernel_rfl
+
+/-- Whether a string that holds these characters after two others is refused at the first of
+them. -/
+def noString (characters : List Nat) : Bool :=
+  refusedAt .text 1 4 .stringCharacter (tokensOf ((characters% "\"ab") ++ characters ++ [34]))
+
+-- A character beside those of ASCII, a hidden one, a tab and the last of ASCII.
+example : [0x00E9, 0x202E, 0x200B, 0x0009, 0x007F, 0x1F600].all (noString [·]) = true := by
+  kernel_rfl
+
+-- A stroke back without `x`, one digit, a large letter, and the end of the string.
+example : [characters% "\\n", characters% "\\\\", characters% "\\x4", characters% "\\x4g",
+    characters% "\\x0A", characters% "\\X0a", characters% "\\"].all noString = true := by
+  kernel_rfl
+
+-- A character that is written as itself is not written by its number, so bytes have one string.
+example : [characters% "\\x41", characters% "\\x20", characters% "\\x7e"].all noString = true := by
+  kernel_rfl
+
 /-! ## Lines and suites -/
 
 -- Lines with a comment or with nothing are no lines, at any column. Two suites end at once.
@@ -89,9 +147,6 @@ example :
 /-! ## Texts that have no tokens -/
 
 example : refusedAt .text 1 3 .character (tokensOf (characters% "a ? b")) = true := by kernel_rfl
-
--- One stroke starts no comment, and the language has no quotient.
-example : refusedAt .text 1 3 .character (tokensOf (characters% "a / b")) = true := by kernel_rfl
 
 -- A letter that is not of the English alphabet is no part of a name.
 example : refusedAt .text 1 2 .character (tokensOf (characters% "aé")) = true := by kernel_rfl
@@ -154,5 +209,9 @@ example : refusedAt .text 1 2 .opening (tokensOf (characters% "f(a, g(b\nc")) = 
 
 #guard (Refusal.mk ⟨3, 7⟩ .leadingZero).shown =
   "3:7: text: a number is written without a zero in front"
+
+-- A token is shown as a text writes it.
+#guard [Tok.string [97, 34, 10, 255], .path key% "a.b", .symbol key% "<="].map Tok.shown =
+  ["`\"a\\x22\\x0a\\xff\"`", "`a::b`", "`<=`"]
 
 end QuodTests.Frontend.Text

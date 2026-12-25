@@ -24,8 +24,8 @@ roles, stored messages and decisions.
 
 These results concern typed execution in Lean. The frontend turns the definitions, the
 relations and the protocols of a [text of the language](docs/language.md) into code
-and descriptions. Schemes in a text, general deployment from a description, release
-checking and native execution are still ahead on this branch.
+and descriptions, and its schemes into deployments and goals. General deployment from a
+description, release checking and native execution are still ahead on this branch.
 Of the native side, `erat` holds the reader and writer of the canonical bytes of code,
 which is tested against Lean's and rests on no proof.
 The [table of holes](docs/holes.md) lists the proofs that are still open; the

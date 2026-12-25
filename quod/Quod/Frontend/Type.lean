@@ -1,7 +1,9 @@
 module
 
 public import Quod.Datum.Core
+public import Quod.Datum.Deployment
 public import Quod.Datum.Resolved
+public import Quod.Datum.Scheme
 public import Quod.Description.Linked
 public import Quod.Frontend.Size
 
@@ -99,6 +101,24 @@ structure Relation where
   protocol : Key
   definition : Definition
 
+/-- A scheme of the file: what it claims of a protocol, and how it is deployed. Its static naturals
+are those of the protocol, and what it holds of code is in hand with everything that is called. -/
+structure SchemeDefinition where
+  name : Key
+  /-- Whether the declaration is marked with `pub`. -/
+  exported : Bool
+  /-- The name of the protocol. -/
+  protocol : Key
+  /-- The name of the relation. -/
+  related : Key
+  /-- The names of its static naturals. -/
+  naturals : List Key
+  /-- The description of the protocol. -/
+  stages : List ResolvedDescription
+  relation : Resolved
+  deployment : DeploymentChoices
+  goals : List (Goal Resolved)
+
 /-- What an operator between two values stands for: a function on two types. -/
 structure Meaning where
   operator : Operator
@@ -116,6 +136,9 @@ structure Environment where
   definitions : List Definition := []
   protocols : List ProtocolDefinition := []
   relations : List Relation := []
+  schemes : List SchemeDefinition := []
+  /-- The records of the units that a deployment can use. -/
+  records : List UnitRecord := []
   /-- What the units in use give the operators to stand for. -/
   meanings : List Meaning := []
 
@@ -137,7 +160,7 @@ and of the file. -/
 def Environment.names (environment : Environment) : List Key :=
   namesOf Core.vocabulary ++ namesOf environment.vocabulary ++ environment.types.map (·.name) ++
     environment.definitions.map (·.name) ++ environment.protocols.map (·.name) ++
-    environment.relations.map (·.definition.name)
+    environment.relations.map (·.definition.name) ++ environment.schemes.map (·.name)
 
 /-- The scope of a declaration with this name and these static naturals. A name stands for one
 thing, so none of the naturals has the name of a declaration. -/
