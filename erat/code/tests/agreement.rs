@@ -1,7 +1,8 @@
 //! The reader and the writer against what Lean's do on the same bytes.
 
 use erat_cases::{Damaged, Words, damaged, file, hex, programs};
-use erat_code::{Digest, ReadError, Resolved, Words as _, decode, encode};
+use erat_code::{Bytes, Digest, Exit, ReadError, Resolved, Words as _, decode, encode};
+use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -65,8 +66,8 @@ fn every_tree_has_the_words_of_lean() {
     }
 }
 
-/// A digest is its 32 bytes with no length before them, and is printed with the first byte first,
-/// as a statement in Lean has it.
+/// A digest is its 32 bytes with no length before them, and is printed as the numeral that Lean has
+/// for it, with the first byte first.
 #[test]
 fn a_digest_is_its_bytes() {
     let digest = Digest(std::array::from_fn(|place| place as u8 + 1));
@@ -79,6 +80,21 @@ fn a_digest_is_its_bytes() {
     assert_eq!(decode::<Digest>(&longer), Err(ReadError::Trailing(1)));
     let digits = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20";
     assert_eq!(digest.to_string(), format!("0x{digits}"));
+}
+
+/// The bytes of a list are those of its length as a natural and then those of its items, and so
+/// are the bytes of a sequence of bytes. The cases have lengths of one digit and of two.
+#[test]
+fn a_length_is_a_natural() {
+    for length in [0, 1, 127, 128, 16_383, 16_384, 2_097_151, 2_097_152] {
+        let stored = [encode(&BigUint::from(length)), vec![1; length]].concat();
+        let list = vec![Exit::Reject; length];
+        assert!(encode(&list) == stored, "a list of {length}");
+        assert!(decode(&stored) == Ok(list), "a list of {length}");
+        let bytes = Bytes(vec![1; length]);
+        assert!(encode(&bytes) == stored, "{length} bytes");
+        assert!(decode(&stored) == Ok(bytes), "{length} bytes");
+    }
 }
 
 /// The answer to some bytes: the words of the tree that was read, in brief as the case has them,
