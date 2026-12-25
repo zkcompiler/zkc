@@ -53,24 +53,10 @@ public meta section
 
 /-! ## The deployment -/
 
-/-- The record of the arithmetic unit at the integers modulo a number: its settings are the modulus
-and the number of bytes that an integer is written in. It is of the tests alone. -/
-def arithmetic : UnitRecord where
-  name := QuodLibrary.Arithmetic.declarations.name
-  part := .protocol
-  opens := []
-  settings := [key% "modulus", key% "bytes"]
-  classes := []
-  declares := fun _ arguments _ =>
-    if arguments.length = 2 then some QuodLibrary.Arithmetic.declarations else none
-  meaning := 0
-
-/-- The units of equal ratio over the line, at a modulus in a number of bytes and a width of a
-slot. -/
+/-- The units of equal ratio over the line, at a modulus in a number of bytes and a width of a slot:
+those of the deployment that the scheme chooses there, closed. -/
 def units (modulus bytes width : Nat) : Except String Deployed :=
-  deployed (arithmetic :: QuodLibrary.catalogue.records) 1
-    [⟨key% "field", arithmetic.name, [modulus, bytes], []⟩,
-      ⟨key% "line", QuodLibrary.Transport.record.name, [width], [sha]⟩]
+  closed QuodLibrary.catalogue.records 1 (QuodSchemes.EqualRatioLine.choices width modulus bytes)
 
 section Functions
 
