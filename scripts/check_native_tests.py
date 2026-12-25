@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Check that the tests of the native reader find a wrong reader.
+"""Check that the tests of the native side find a wrong reader, interpreter or hash rule.
 
 A mistake is seeded: a copy of the workspace `erat/` is changed at one place, and its tests are
-to fail. The mistakes are the ones that no program written back would show, two tags of one table
-exchanged or two neighbouring fields of one type, and mistakes in the reader itself. A mistake
-whose place is not in the sources, one that does not compile and one that no test finds fail
+to fail. Of the reader the mistakes are the ones that no program written back would show, two tags
+of one table exchanged or two neighbouring fields of one type, and mistakes in the reader itself.
+Of the interpreter each takes one point of the meaning for another: an order, a scope, an edge or
+an end; and of the rule each leaves one part out of a hash's input or takes a name that is not
+known. They stand in `native_mistakes.py`. A mistake whose place is not in the sources, one that does not compile and one that no test finds fail
 this check; so does the copy with no change, if a test fails on it, in a folder of its own or in
 one in which a copy with a mistake was tested before it.
 
@@ -25,64 +27,21 @@ import shutil
 import subprocess
 import sys
 
+from native_mistakes import EXCHANGED, INTERPRETER, Mistake, READER, RULE
+
 ERAT = Path(__file__).resolve().parent.parent / "erat"
 WORK = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "mistakes"
-WORKERS = 6
-# The tests by the time they take: the next is run where the ones before it find nothing.
-TESTS = ("agreement", "limits", "damage")
-
-Mistake = tuple[str, str, str, str]  # what it is, the source, the text there, the text put for it
-
-# Two tags, or two neighbouring fields, of one shape: the bytes are written back as they were.
-EXCHANGED: tuple[Mistake, ...] = (
-    ("the tags of the exits", "code.rs", "0 Stop,|1 Reject,", "1 Stop,|0 Reject,"),
-    ("the tags of a send and a receive", "code.rs", "0 Send,|1 Receive,", "1 Send,|0 Receive,"),
-    ("the tags of a sum and a difference", "code.rs", "3 Add|4 Sub", "4 Add|3 Sub"),
-    ("the tags of a tuple and a variant type", "code.rs", "6 Tuple { items: Vec<Ty> }|7 Variant",
-     "7 Tuple { items: Vec<Ty> }|6 Variant"),
-    ("the tags of the naturals and of bytes", "code.rs", "1 Nat,|3 Bytes,", "3 Nat,|1 Bytes,"),
-    ("the fields `guarded` and `statement_only`", "code.rs", "guarded: bool,|statement_only: bool,",
-     "statement_only: bool,|guarded: bool,"),
-)
-READER: tuple[Mistake, ...] = (
-    ("a longer form of a natural is read", "bytes.rs", "digits.len() > 1 &&", "false &&"),
-    ("a natural is cut to 63 bits", "bytes.rs", "BigUint::from_radix_le(&digits, 128)",
-     "BigUint::from_radix_le(digits.get(..9).unwrap_or(&digits), 128)"),
-    ("a natural is cut to 84 bits", "bytes.rs", "BigUint::from_radix_le(&digits, 128)",
-     "BigUint::from_radix_le(digits.get(..12).unwrap_or(&digits), 128)"),
-    ("a natural is cut to 126 bits", "bytes.rs", "BigUint::from_radix_le(&digits, 128)",
-     "BigUint::from_radix_le(digits.get(..18).unwrap_or(&digits), 128)"),
-    ("a natural is cut to 259 bits", "bytes.rs", "BigUint::from_radix_le(&digits, 128)",
-     "BigUint::from_radix_le(digits.get(..37).unwrap_or(&digits), 128)"),
-    ("a count above the bytes left is read", "bytes.rs", "*count <= self.left.len()",
-     "*count > 0 || true"),
-    ("a count of one above the bytes left is read", "bytes.rs", "*count <= self.left.len()",
-     "*count <= self.left.len().saturating_add(1)"),
-    ("a list takes room by its count", "bytes.rs",
-     "let mut items = vec![];\n        for _ in 0..from.count()? {",
-     "let count = from.count()?;\n        let mut items = Self::with_capacity(count);\n"
-     "        for _ in 0..count {"),
-    ("bytes that are left are not seen", "bytes.rs", "if from.left.is_empty()", "if true"),
-    ("the version is not looked at", "bytes.rs", "if version != BigUint::from(VERSION)",
-     "if false"),
-    ("a version of a million or more is read", "bytes.rs", "if version != BigUint::from(VERSION)",
-     "if version != BigUint::from(VERSION) && version < BigUint::from(1_000_000_u32)"),
-    ("nesting has no limit", "bytes.rs", "if self.depth >= DEPTH", "if false"),
-    ("nesting has a limit of one level more", "bytes.rs", "if self.depth >= DEPTH",
-     "if self.depth > DEPTH"),
-    ("nesting has half the limit", "bytes.rs", "if self.depth >= DEPTH",
-     "if self.depth >= DEPTH / 2"),
-    ("a level that was left still counts", "bytes.rs", "self.depth.saturating_sub(1)",
-     "self.depth"),
-    ("any tag but zero is true", "bytes.rs", "Ok(1) => Ok(true),\n            Ok(tag) =>",
-     "Ok(1..) => Ok(true),\n            #[allow(unreachable_patterns)]\n            Ok(tag) =>"),
-    ("a refusal names another kind", "code.rs", '"class of a type"', '"type"'),
-    ("a natural is written up to its digit 12", "bytes.rs",
-     "out.extend(digits.into_iter().map(|digit| digit | 128));",
-     "out.extend(digits.into_iter().take(11).map(|digit| digit | 128));"),
-    ("a count is written with one more", "bytes.rs", "write_count(self.0.len(), out)",
-     "write_count(self.0.len().saturating_add(1), out)"),
-)
+WORKERS = 8
+# The tests of each package by the time they take: the next is run where the ones before it find
+# nothing. A mistake in one package is looked for by the tests of that package and of those that
+# rest on it, its own first.
+TESTS = {
+    "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage")),
+    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat", "agreement")),
+    "tool": (("erat", "agreement"), ("erat", "refusals")),
+}
+# The tests that a copy with no change passes: all of them.
+EVERY_TEST = tuple(dict.fromkeys(test for tests in TESTS.values() for test in tests))
 
 
 def every_exchange(source: str) -> list[Mistake]:
@@ -98,7 +57,7 @@ def every_exchange(source: str) -> list[Mistake]:
                 text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
                 + text[second.end(1):])
             what = f"{name[1]}: the tags of {first[2]} and {second[2]}"
-            found.append((what, "code.rs", text, changed))
+            found.append((what, "code/src/code.rs", text, changed))
         plain = re.sub(r"///[^\n]*", lambda note: " " * len(note[0]), text)
         parts = list(re.finditer(
             r"((?:r#)?\b[a-z]\w*): ([\w<>(), ]+?),?(?=\s*(?:(?:r#)?[a-z]\w*:|\}))", plain))
@@ -110,7 +69,7 @@ def every_exchange(source: str) -> list[Mistake]:
                 text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
                 + text[second.end(1):])
             what = f"{name[1]}: the parts {first[1]} and {second[1]}"
-            found.append((what, "code.rs", text, changed))
+            found.append((what, "code/src/code.rs", text, changed))
     return found
 
 
@@ -148,17 +107,19 @@ def found_by(folder: Path, mistake: Mistake | None) -> tuple[bool, str]:
         copy_function=shutil.copyfile)
     if mistake is not None:
         _, name, old, new = mistake
-        source = folder / "erat" / "code" / "src" / name
+        source = folder / "erat" / name
         try:
             text = changed(source.read_text(encoding="utf-8"), old, new)
             source.write_text(text, encoding="utf-8")
         except ValueError as error:
             return False, str(error)
-    built = cargo(folder, "--no-run")
+    tests = EVERY_TEST if mistake is None else TESTS[mistake[1].split("/")[0]]
+    packages = dict.fromkeys(package for package, _ in tests)
+    built = cargo(folder, "--no-run", *(word for one in packages for word in ("--package", one)))
     if built.returncode:
         return False, "does not compile:\n" + built.stderr[-1500:]
-    for test in TESTS:
-        ran = cargo(folder, "--test", test)
+    for package, test in tests:
+        ran = cargo(folder, "--package", package, "--test", test)
         if ran.returncode:
             failed = sorted(re.findall(r"^test (\w+) \.\.\. FAILED", ran.stdout, re.M))
             return mistake is not None, ", ".join(failed) or f"{test} ends with no result"
@@ -166,7 +127,7 @@ def found_by(folder: Path, mistake: Mistake | None) -> tuple[bool, str]:
 
 
 def main() -> int:
-    mistakes: list[Mistake] = [*EXCHANGED[1:], *READER]
+    mistakes: list[Mistake] = [*EXCHANGED[1:], *READER, *INTERPRETER, *RULE]
     if sys.argv[1:] == ["--every"]:
         mistakes += every_exchange((ERAT / "code" / "src" / "code.rs").read_text(encoding="utf-8"))
     folders: SimpleQueue[Path] = SimpleQueue()
