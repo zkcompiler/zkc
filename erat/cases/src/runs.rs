@@ -2,12 +2,15 @@
 
 use crate::file;
 use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
-use erat_run::{End, Function, LIBRARY, Limit, Operation, Run, Unit, Use, Value, unit_named};
+use erat_run::{
+    Declared, End, Function, LIBRARY, Limit, Operation, Run, Unit, Use, Value, read_value,
+    unit_named,
+};
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 
 /// The files of runs.
-pub const FILES: [&str; 3] = ["runs.txt", "hashes.txt", "schemes.txt"];
+pub const FILES: [&str; 4] = ["fields.txt", "runs.txt", "hashes.txt", "schemes.txt"];
 
 /// The limit of a run of a case: Lean's meaning has none, and nothing in a case is above it.
 pub const LIMIT: Limit = Limit(1 << 20);
@@ -258,7 +261,10 @@ impl UseLine {
             key: self.key.clone(),
             unit,
             arguments: self.arguments.clone(),
-            declared: self.declared.clone(),
+            declared: Declared {
+                vocabulary: self.declared.clone(),
+                primitives: vec![],
+            },
         }
     }
 }
@@ -291,6 +297,14 @@ fn operation_name(key: &OperationKey) -> String {
 /// What an operation asks: its static values and its arguments.
 fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
     Ok([operation.static_bytes()?, operation.argument_bytes()?].concat())
+}
+
+/// The reply to an operation that a case tells as the format of the reply.
+pub fn told(operation: &Operation<'_>, format: &[u8]) -> Run<Value> {
+    let reply = read_value(&operation.reply()?, format, operation.limit())?;
+    let (value, left) = reply.expect("a reply of its type");
+    assert!(left.is_empty(), "bytes after a reply: {}", hex(format));
+    Ok(value)
 }
 
 /// The operations that a run asked, compared with those of its case one by one.

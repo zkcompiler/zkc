@@ -43,9 +43,10 @@ Mistake = tuple[str, str, str, str]
 TESTS = {
     "code": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
              ("erat", "digest")),
-    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "depth"),
-            ("erat", "agreement"), ("erat", "refusals")),
-    "tool": (("erat", "agreement"), ("erat", "refusals"), ("erat", "digest")),
+    "run": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "elements"),
+            ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals")),
+    "tool": (("erat", "agreement"), ("erat", "refusals"), ("erat", "sample"),
+             ("erat", "digest")),
 }
 # The sources that hold tables of canonical bytes.
 TABLES = ("code/src/code.rs", "code/src/node.rs")

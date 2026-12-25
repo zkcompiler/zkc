@@ -2,9 +2,9 @@
 //! compared with the one that the rule makes in Lean.
 
 use erat::{Deployment, Use, World, hash_named};
-use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex};
+use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, told};
 use erat_code::{Resolved, decode};
-use erat_run::{Operation, Run, Value};
+use erat_run::{End, Operation, Refused, Run, Value};
 use num_bigint::BigUint;
 
 fn use_of(line: &UseLine, capacity: &BigUint) -> Use {
@@ -19,14 +19,20 @@ fn use_of(line: &UseLine, capacity: &BigUint) -> Use {
 struct Checked<'c> {
     deployment: &'c Deployment,
     compared: Compared<'c>,
+    /// How many replies the case told: those of operations that no hash computes in Lean.
+    told: usize,
 }
 
 impl erat_run::World for Checked<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         let name = &self.compared.run.name;
         let at = self.compared.next;
-        let Answer::Hashed(input, output) = &self.compared.next(operation)?.answer else {
-            panic!("{name}: operation {at} is no hash in Lean");
+        let (input, output) = match &self.compared.next(operation)?.answer {
+            Answer::Hashed(input, output) => (input, output),
+            Answer::Given(format) => {
+                self.told += 1;
+                return told(operation, format);
+            }
         };
         let (hash, ours, count) = self.deployment.asked(operation)?;
         assert_eq!(
@@ -61,12 +67,18 @@ fn agrees(file: &str) -> usize {
                 let mut world = Checked {
                     deployment: &deployment,
                     compared: Compared::new(run),
+                    told: 0,
                 };
                 let checked = ours.run(&mut world, &run.naturals, &arguments, LIMIT);
                 world.compared.finish(&checked);
-                hashes += world.compared.next;
+                hashes += world.compared.next - world.told;
                 let plain = ours.run(&mut World(&deployment), &run.naturals, &arguments, LIMIT);
-                assert_eq!(plain, checked, "{}: with no comparison", run.name);
+                if world.told == 0 {
+                    assert_eq!(plain, checked, "{}: with no comparison", run.name);
+                } else {
+                    let refused = matches!(plain, Err(End::Refused(Refused::Operation(_))));
+                    assert!(refused, "{}: what no hash computes: {plain:?}", run.name);
+                }
             }
         }
     }
@@ -76,6 +88,12 @@ fn agrees(file: &str) -> usize {
 #[test]
 fn the_rule_makes_the_inputs_that_it_makes_in_lean() {
     assert!(agrees("hashes.txt") > 0);
+}
+
+/// A scheme over a field among them. The case tells what its prover samples.
+#[test]
+fn deployed_programs_over_a_field_run_as_in_lean() {
+    assert!(agrees("fields.txt") > 0);
 }
 
 #[test]
