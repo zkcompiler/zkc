@@ -157,7 +157,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
-| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals stated |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, its goal of completeness, and its goal of soundness stated |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed at the tree provider over the line |
@@ -193,7 +193,9 @@ compare sizes do not compute at an open width: they are premises (`Decided`), wh
 decides at each width. `Code` gives the meaning of each program on a claim. `Hearing` reads the
 programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
 one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
-block of coins, a slot that gives them, and bytes that read back. No proof of either goal is given.
+block of coins, a slot that gives them, and bytes that read back. `Completeness` proves the goal
+of completeness: the line's theorem reads the prover's program with its nonce taken from a tape,
+and at every tape the response passes both checks. No proof of the goal of soundness is given.
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and derive the
 statement of soundness from a round-by-round record of the interaction.

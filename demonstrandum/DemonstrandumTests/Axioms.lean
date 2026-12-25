@@ -178,13 +178,16 @@ import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
 import Demonstrandum.Bridge.World.Worlds
+import Demonstrandum.Bridge.World.Sampled
 import Demonstrandum.Bridge.World.Store
 import Demonstrandum.Bridge.Program.Rejecting
+import Demonstrandum.Bridge.Program.Samples
 import Demonstrandum.Bridge.World.Simulates
 import Demonstrandum.Bridge.World.PackageLaw
 import Demonstrandum.Bridge.Line.Address
 import Demonstrandum.Bridge.Line.HeardValues
 import Demonstrandum.Bridge.Line.LineReader
+import Demonstrandum.Bridge.Line.Sampled
 import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker
 import Demonstrandum.Bridge.Table.Completeness
