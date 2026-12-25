@@ -183,8 +183,17 @@ example : [.bool, .bounded (.parameter 99), .sequence .bool (.index 7),
     [.ok (), .error (.scope "held"), .error (.scope "held"), .error (.scope "held")] := by
   decide +kernel
 example : (holding [(key% "none", .bool)] []).heldRules.map (·.2) =
-    [.order "holds", .role "queried", .role "taken", .role "held", .undeclared key% "none"] := by
+    [.order "holds", .role "queried", .role "taken", .role "held",
+      .undeclared key% "none" "held"] := by
   decide +kernel
+
+/-- A package that holds a flag and answers its query alone, over a vocabulary. -/
+def holdsFlag (vocabulary : Vocabulary) : Package :=
+  { holding [(flag.key, .bool)] [(flagQuery, answerBody)] with vocabulary }
+
+-- The rules of what is held ask for the kind's declaration, which nothing before them asks.
+example : ((holdsFlag vocabulary).check, (holdsFlag { vocabulary with kinds := [mark] }).check) =
+    (.ok (), .error (.undeclared flag.key "held")) := by decide +kernel
 
 /-- A kind with a natural and a type parameter of a class: a sequence, read whole. -/
 def cell (bound : TypeClass) : KindDecl where

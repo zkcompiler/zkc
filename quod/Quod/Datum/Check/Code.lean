@@ -46,9 +46,11 @@ as a function's application writes its static arguments.
 
 The header and the signature are checked beside the body. A type that they write is well formed,
 and each operation that an interface lists and each kind that the signature of a package holds is
-declared (`Interface.scoped`, `PackageSignature.scoped`), whether or not the body performs it. So
-the check asks for a declaration of everything that the item mentions, and of the rest of its
-vocabulary only that it is a vocabulary (`Def.check_iff`).
+declared (`Interface.scoped`, `PackageSignature.scoped`), whether or not the body performs it. An
+item that lists an operation with no declaration is refused for the operation, by its key and the
+place at which it is listed (`Vocabulary.refusal`). So the check asks for a declaration of
+everything that the item mentions, and of the rest of its vocabulary only that it is a vocabulary
+(`Def.check_iff`).
 
 A package may hold a kind (`Package.holds`): the interpreter then makes the handles of the kind
 and keeps a value for each. The bodies of such a kind have the value held in place of the handle
@@ -112,7 +114,7 @@ def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (t
     Expression → Except CheckError Unit
   | .function key statics arguments =>
     match place.vocabulary.functionInScope? key with
-    | none => .error (.undeclared key)
+    | none => .error (.undeclared key "function")
     | some declaration =>
       firstRefused ([(place.statement || !declaration.statementOnly, .role "statement only")] ++
         place.staticRules indices declaration.statics statics ++
@@ -296,7 +298,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
          (signature.interface.inside allowed, .role "interface")])
   | .op type key statics arguments =>
     match place.vocabulary.operationInScope? key with
-    | none => .error (.undeclared (match key with | .declared key => key | .ofKind kind _ => kind))
+    | none => .error (.undeclared key.declaration "operation")
     | some declaration =>
       firstRefused ([(allowed.keys.contains key, .role "operation")] ++
         place.staticRules indices declaration.statics.signature statics ++
@@ -386,11 +388,6 @@ end
 
 /-! ## A definition and a package -/
 
-/-- Whether an operation is in scope of an item with this vocabulary: the vocabulary or the core
-declares it. -/
-def Vocabulary.declaresOperation (vocabulary : Vocabulary) (key : OperationKey) : Bool :=
-  (vocabulary.operationInScope? key).isSome
-
 /-- Whether an item with this vocabulary and these parameters of interfaces may write an
 interface: each operation that it lists is in scope, and each use of a parameter is of one that
 there is and can be read in this direction. -/
@@ -407,6 +404,15 @@ def Signature.scoped (vocabulary : Vocabulary) (families : List FamilySignature)
       (vocabulary.forms signature.naturals families 0) &&
     signature.interface.scoped vocabulary interfaces
 
+/-- Whether the state and the parameters of a signature of a package are written over its own
+naturals and the families of what holds it, and what holds it may write the interface that it
+leaves unbound. -/
+def PackageSignature.written (vocabulary : Vocabulary) (families : List FamilySignature)
+    (interfaces : List InterfaceBound) (signature : PackageSignature) : Bool :=
+  (signature.state :: signature.parameters).all
+      (vocabulary.forms signature.naturals families 0) &&
+    signature.uses.scoped vocabulary interfaces
+
 /-- Whether a signature of a package is written over its own naturals and the families of
 what holds it, with each operation that it provides or leaves unbound and each kind that it holds
 declared. -/
@@ -418,12 +424,27 @@ def PackageSignature.scoped (vocabulary : Vocabulary) (families : List FamilySig
       signature.provides.all vocabulary.declaresOperation &&
       signature.holds.all fun kind => (vocabulary.kind? kind).isSome)
 
+/-- Why an item is refused that lists these operations at a place, where the signature there is not
+in scope: the first of them that has no declaration, or, if each has one, what else the signature
+writes. -/
+def Vocabulary.refusal (vocabulary : Vocabulary) (listed : List OperationKey) (place : String) :
+    CheckError :=
+  match listed.find? fun key => !vocabulary.declaresOperation key with
+  | some key => .undeclared key.declaration place
+  | none => .scope place
+
+/-- The operations that the signature of a package lists: those that it leaves unbound, those that
+it provides, and the query of each kind that it holds, which has a declaration where the kind has
+one. -/
+def PackageSignature.listed (signature : PackageSignature) : List OperationKey :=
+  signature.uses.keys ++ signature.provides ++ signature.holds.map (.ofKind · .query)
+
 /-- The rules of a header: the signatures of its slots and packages are in scope. -/
 def Header.rules (header : Header) : List (Bool × CheckError) :=
   [(header.slots.all (·.scoped header.vocabulary header.families header.interfaces),
-     .scope "slot"),
+     header.vocabulary.refusal (header.slots.flatMap (·.interface.keys)) "slot"),
    (header.packages.all (·.scoped header.vocabulary header.families header.interfaces),
-     .scope "package")]
+     header.vocabulary.refusal (header.packages.flatMap (·.listed)) "package")]
 
 /-- The place of the body of a definition. It provides no kind. -/
 def Def.place (definition : Def) (statement : Bool) : Place :=
@@ -437,8 +458,8 @@ as it does a relation. -/
 def Def.check (definition : Def) (statement : Bool := false) : Except CheckError Unit := do
   definition.vocabulary.check
   firstRefused (definition.toHeader.rules ++
-    [(definition.signature.scoped definition.vocabulary definition.families
-        definition.interfaces, .scope "signature")])
+    [(definition.signature.scoped definition.vocabulary definition.families definition.interfaces,
+      definition.vocabulary.refusal definition.signature.interface.keys "signature")])
   let result ← (definition.place statement).checkBody definition.signature.interface 0
     definition.signature.parameters.reverse definition.body
   firstRefused [(result == definition.signature.result, .type "result")]
@@ -533,8 +554,7 @@ package does not hold the operation's kind. -/
 def Package.checkOperation (package : Package) (statement : Bool)
     (entry : OperationKey × Body) : Except CheckError Unit :=
   match package.vocabulary.operationInScope? entry.1 with
-  | none =>
-    .error (.undeclared (match entry.1 with | .declared key => key | .ofKind kind _ => kind))
+  | none => .error (.undeclared entry.1.declaration "operation")
   | some declaration => do
     let shape := package.shape declaration
     let result ← (package.place declaration statement).checkBody package.uses 0
@@ -546,7 +566,7 @@ vocabulary declares the kind, the type is written over the package's static para
 the kind's, and it is data at their classes, so that no handle is kept in the value. -/
 def Package.heldScoped (package : Package) (entry : Key × Ty) : List (Bool × CheckError) :=
   match package.vocabulary.kind? entry.1 with
-  | none => [(false, .undeclared entry.1)]
+  | none => [(false, .undeclared entry.1 "held")]
   | some kind =>
     let families := package.families ++ kind.statics.signature.families
     [(package.vocabulary.forms (package.naturals + kind.statics.naturals) families 0 entry.2,
@@ -577,13 +597,16 @@ theorem Package.heldRules_none {package : Package} (none : package.holds = []) :
   simp only [Package.heldRules, none, List.isEmpty_nil, ↓reduceIte]
 
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
-signatures that it holds and its own are in scope, each operation is provided once, it holds
-kinds within the rules of what is held, and the body of each operation is one. -/
+signatures that it holds are in scope, its own types and what it leaves unbound are, each operation
+is provided once, it holds kinds within the rules of what is held, and the body of each operation is
+one. An operation that it provides is found declared where the body is checked
+(`Package.checkOperation`), and a kind that it holds where the value held is (`Package.heldScoped`),
+so the signature of a checked package is in scope too (`Package.scoped_of_check`). -/
 def Package.check (package : Package) (statement : Bool := false) : Except CheckError Unit := do
   package.vocabulary.check
   firstRefused (package.toHeader.rules ++
-    (package.signature.scoped package.vocabulary package.families package.interfaces,
-       .scope "signature") ::
+    (package.signature.written package.vocabulary package.families package.interfaces,
+       package.vocabulary.refusal package.uses.keys "signature") ::
      ((package.operations.map (·.1)).Nodup, .order "operations") :: package.heldRules)
   package.operations.forM (package.checkOperation statement)
 

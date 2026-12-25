@@ -48,14 +48,6 @@ theorem forM_congr {ε α : Type} {first second : α → Except ε Unit} : {item
 
 end Check
 
-/-- What the types of a list mention is what each of them mentions. -/
-theorem Ty.mentions_of_all {declared : Mention → Bool} : {types : List Ty} →
-    (Ty.mentionsAll types).all declared = true → ∀ type ∈ types, type.mentions.all declared = true
-  | [], _ => fun _ none => nomatch none
-  | _ :: _, all => by
-    rw [Ty.mentionsAll, List.all_append, Bool.and_eq_true] at all
-    exact List.forall_mem_cons.mpr ⟨all.1, Ty.mentions_of_all all.2⟩
-
 /-! ## Types -/
 
 section
@@ -297,6 +289,21 @@ theorem Statement.mentions_type {declared : Mention → Bool} {statement : State
     rw [Statement.mentions, List.all_append, Bool.and_eq_true] at all
     exact all.1
 
+/-- An operation has one check with a vocabulary and with a part of it that declares what the
+operation mentions. -/
+theorem Place.checkOp_over (held : place.vocabulary.holds part = true) {allowed : Interface}
+    {indices : Nat} {context : List Ty} {type : Ty} {key : OperationKey} {statics : StaticArgs}
+    {arguments : List Nat} (performed : part.declaresOperation key = true)
+    (declared : statics.mentions.all part.declaresMention = true) :
+    (place.over part).checkStatement allowed indices context (.op type key statics arguments) =
+      place.checkStatement allowed indices context (.op type key statics arguments) := by
+  unfold Place.checkStatement
+  dsimp only
+  rw [Vocabulary.operationInScope?_eq held performed]
+  split
+  · rfl
+  · rw [Place.staticRules_over held declared]
+
 mutual
 
 /-- The check of a statement has one result with a vocabulary and with a part of it that declares
@@ -319,12 +326,7 @@ theorem Place.checkStatement_over (held : place.vocabulary.holds part = true)
   | .op _ _ _ _, declared => by
     rw [Statement.mentions, List.cons_append, List.all_cons, List.all_append, Bool.and_eq_true,
       Bool.and_eq_true, Vocabulary.declaresMention_mention] at declared
-    unfold Place.checkStatement
-    dsimp only
-    rw [Vocabulary.operationInScope?_eq held declared.1]
-    split
-    · rfl
-    · rw [Place.staticRules_over held declared.2.2]
+    exact Place.checkOp_over held declared.1 declared.2.2
   | .branch _ _ _ arms, declared => by
     rw [Statement.mentions, List.all_append, Bool.and_eq_true] at declared
     rw [Place.checkStatement, Place.checkStatement]
@@ -419,6 +421,23 @@ theorem Vocabulary.declaresOperation_eq (held : whole.holds part = true)
   Check.all_congr fun key member => congrArg Option.isSome
     (Vocabulary.operationInScope?_eq held (List.all_eq_true.mp declared key member))
 
+/-- Where each operation listed is declared, an item is refused for what else the signature
+writes. -/
+theorem Vocabulary.refusal_of_declared {vocabulary : Vocabulary} {listed : List OperationKey}
+    {place : String} (declared : listed.all vocabulary.declaresOperation = true) :
+    vocabulary.refusal listed place = .scope place := by
+  have found : (listed.find? fun key => !vocabulary.declaresOperation key) = Option.none :=
+    List.find?_eq_none.mpr fun key member => by
+      simp only [List.all_eq_true.mp declared key member, Bool.not_true, Bool.false_eq_true,
+        not_false_eq_true]
+  rw [Vocabulary.refusal, found]
+
+theorem Vocabulary.refusal_over (held : whole.holds part = true) {listed : List OperationKey}
+    {place : String} (declared : listed.all part.declaresOperation = true) :
+    part.refusal listed place = whole.refusal listed place := by
+  rw [refusal_of_declared declared,
+    refusal_of_declared ((Vocabulary.declaresOperation_eq held declared).symm.trans declared)]
+
 theorem Interface.scoped_over (held : whole.holds part = true) {bounds : List InterfaceBound}
     {interface : Interface} (declared : interface.mentions.all part.declaresMention = true) :
     interface.scoped part bounds = interface.scoped whole bounds := by
@@ -434,12 +453,42 @@ theorem Signature.scoped_over (held : whole.holds part = true) {families : List 
   unfold Signature.scoped
   rw [Vocabulary.formsAll_eq held declared.1, Interface.scoped_over held declared.2]
 
+theorem Signature.keys_declared {signature : Signature}
+    (declared : signature.mentions.all part.declaresMention = true) :
+    signature.interface.keys.all part.declaresOperation = true := by
+  rw [Signature.mentions, List.all_append, Bool.and_eq_true, Interface.mentions,
+    part.declaresMention_all] at declared
+  exact declared.2
+
+theorem PackageSignature.listed_declared {signature : PackageSignature}
+    (declared : signature.mentions.all part.declaresMention = true) :
+    signature.listed.all part.declaresOperation = true := by
+  rw [PackageSignature.mentions, List.all_append, List.all_append, List.all_append,
+    Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Interface.mentions,
+    part.declaresMention_all, part.declaresMention_all, List.all_map] at declared
+  obtain ⟨⟨⟨_, provides⟩, uses⟩, holds⟩ := declared
+  rw [PackageSignature.listed, List.all_append, List.all_append, Bool.and_eq_true,
+    Bool.and_eq_true, List.all_map]
+  exact ⟨⟨uses, provides⟩, List.all_eq_true.mpr fun kind member =>
+    (part.declaresMention_mention (.ofKind kind .query)).symm.trans
+      (List.all_eq_true.mp holds kind member)⟩
+
 theorem PackageSignature.provides_declared {signature : PackageSignature}
     (declared : signature.mentions.all part.declaresMention = true) :
     signature.provides.all part.declaresOperation = true := by
   rw [PackageSignature.mentions, List.all_append, List.all_append, List.all_append,
     Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, part.declaresMention_all] at declared
   exact declared.1.1.2
+
+theorem PackageSignature.written_over (held : whole.holds part = true)
+    {families : List FamilySignature} {bounds : List InterfaceBound}
+    {signature : PackageSignature}
+    (declared : signature.mentions.all part.declaresMention = true) :
+    signature.written part families bounds = signature.written whole families bounds := by
+  rw [PackageSignature.mentions, List.all_append, List.all_append, List.all_append,
+    Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at declared
+  unfold PackageSignature.written
+  rw [Vocabulary.formsAll_eq held declared.1.1.1, Interface.scoped_over held declared.1.2]
 
 theorem PackageSignature.scoped_over (held : whole.holds part = true)
     {families : List FamilySignature} {bounds : List InterfaceBound}
@@ -473,7 +522,11 @@ theorem Header.rules_over {header : Header} (held : header.vocabulary.holds part
   rw [Check.all_congr fun signature member =>
       Signature.scoped_over held (declared.1 signature member),
     Check.all_congr fun signature member =>
-      PackageSignature.scoped_over held (declared.2 signature member)]
+      PackageSignature.scoped_over held (declared.2 signature member),
+    Vocabulary.refusal_over held (List.all_flatMap.trans (List.all_eq_true.mpr
+      fun signature member => Signature.keys_declared (declared.1 signature member))),
+    Vocabulary.refusal_over held (List.all_flatMap.trans (List.all_eq_true.mpr
+      fun signature member => PackageSignature.listed_declared (declared.2 signature member)))]
 
 theorem Header.provides_declared {header : Header}
     (declared : header.mentions.all part.declaresMention = true) :
@@ -510,8 +563,10 @@ theorem Def.check_iff {definition : Def} {statement : Bool}
     unfold Def.check
     rw [well, rules]
     dsimp only
-    rw [Signature.scoped_over held signature, show ({ definition with vocabulary := part } :
-      Def).place statement = (definition.place statement).over part from rfl, typed]
+    rw [Signature.scoped_over held signature,
+      Vocabulary.refusal_over held (Signature.keys_declared signature),
+      show ({ definition with vocabulary := part } :
+        Def).place statement = (definition.place statement).over part from rfl, typed]
     exact checked
 
 /-- What the bodies of a list mention is what each of them mentions. -/
@@ -549,9 +604,9 @@ theorem Package.check_iff {package : Package} {statement : Bool}
     rw [List.all_map, List.all_eq_true] at kinds
     have rules : ({ package with vocabulary := part } : Package).toHeader.rules =
         package.toHeader.rules := Header.rules_over held header
-    have written : ({ package with vocabulary := part } : Package).signature.scoped part
-        package.families package.interfaces = package.signature.scoped package.vocabulary
-          package.families package.interfaces := PackageSignature.scoped_over held signature
+    have written : ({ package with vocabulary := part } : Package).signature.written part
+        package.families package.interfaces = package.signature.written package.vocabulary
+          package.families package.interfaces := PackageSignature.written_over held signature
     have entries : ∀ entry ∈ package.holds,
         ({ package with vocabulary := part } : Package).heldScoped entry =
           package.heldScoped entry := by
@@ -589,7 +644,7 @@ theorem Package.check_iff {package : Package} {statement : Bool}
     unfold Package.check
     rw [well, rules, holding, Check.forM_congr operations]
     dsimp only
-    rw [written]
+    rw [written, Vocabulary.refusal_over (listed := package.uses.keys) held performs]
     exact checked
 
 end

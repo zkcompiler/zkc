@@ -9,6 +9,7 @@ import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.PackageStep
+import Quod.Datum.Check.Mentions
 public import Demonstrandum.Semantics.Checked.HeldTypes
 public import Demonstrandum.Semantics.Checked.Iteration
 public import Demonstrandum.Semantics.Checked.Safe
@@ -75,11 +76,10 @@ theorem rules_of_packageCheck {package : Package} {statement : Bool}
     (∀ rule ∈ package.toHeader.rules, rule.1 = true) ∧
       package.signature.scoped package.vocabulary package.families
         package.interfaces = true := by
+  refine ⟨fun rule member => ?_, Package.scoped_of_check checked⟩
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, rules, -⟩ := ok_of_bind passed
-  have all := holds_of_firstRefused _ rules
-  exact ⟨fun rule member => all rule (List.mem_append_left _ member),
-    all _ (List.mem_append_right _ List.mem_cons_self)⟩
+  exact holds_of_firstRefused _ rules rule (List.mem_append_left _ member)
 
 /-- The body of each operation of a checked package passes its check. -/
 theorem checkOperation_of_check {package : Package} {statement : Bool}

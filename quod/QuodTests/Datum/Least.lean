@@ -202,8 +202,8 @@ example : quiet.vocabulary.holds read.least.vocabulary = true :=
 least vocabulary is another. -/
 def silent : Def := { asksNothing with vocabulary := { wide with operations := [] } }
 
-example : silent.check = .error (.scope "signature") ∧ silent.least ≠ asksNothing.least := by
-  decide +kernel
+example : silent.check = .error (.undeclared key% "ask" "signature") ∧
+    silent.least ≠ asksNothing.least := by decide +kernel
 
 /-- Two headers that declare one key in two ways: the check passes both, no vocabulary holds both,
 and the least vocabularies differ. -/
@@ -235,8 +235,23 @@ definition, with its least vocabulary too. -/
 def undeclared : Def := { read with vocabulary := { wide with operations := [], kinds := [] } }
 
 example : undeclared.vocabulary.check = .ok () ∧
-    undeclared.check = .error (.scope "signature") ∧
-    undeclared.least.check = .error (.scope "signature") := by decide +kernel
+    undeclared.check = .error (.undeclared word.key "signature") ∧
+    undeclared.least.check = .error (.undeclared word.key "signature") := by decide +kernel
+
+/-- **With which vocabularies the check passes a definition, by the law**: with one that declares
+what the definition mentions, though it is not the least; and with none that leaves out something
+mentioned, though it is a vocabulary. -/
+def enough : Vocabulary := { wide with
+  types := wide.types.tail, functions := wide.functions.take 2, operations := [], kinds := [word] }
+
+example : ({ read with vocabulary := enough } : Def).check = .ok () ∧
+    enough ≠ read.least.vocabulary :=
+  ⟨(Def.check_iff (statement := false) (by decide +kernel) (by decide +kernel)).mpr
+    ⟨by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+
+example : undeclared.check ≠ .ok () := fun passes =>
+  absurd ((Def.check_iff (definition := read) (statement := false) (by decide +kernel)
+    (by decide +kernel)).mp passes).2 (by decide +kernel)
 
 /-- The check reads a whole vocabulary, also what nothing mentions: an operation on a word is no
 operation where no kind of words is declared. With the least vocabulary the definition passes. -/
@@ -285,6 +300,33 @@ example : keys choosing.least.vocabulary =
 example : choosing.least.check = .ok () ∧ ((oneLess choosing.least.vocabulary).any fun vocabulary =>
     passed ({ choosing with vocabulary } : Package).check) = false := by decide +kernel
 example : choosing.least.check = .ok () := Package.least_check (by decide +kernel)
+
+/-- The same by the law, of the operation that the package answers. -/
+example : ({ choosing with
+    vocabulary := choosing.least.vocabulary.without (.operation choose.key) } :
+      Package).check ≠ .ok () :=
+  Package.least_erased (statement := false) (by decide +kernel)
+    (kept := (.operation choose.key, choose.mentions)) (by decide +kernel)
+
+/-- With another vocabulary that declares what the package mentions the check passes it, so that
+one holds the least; with one that does not declare the letter it is refused. -/
+def colours : Vocabulary := { wide with functions := [], operations := [choose], kinds := [] }
+
+example : ({ choosing with vocabulary := colours } : Package).check = .ok () :=
+  (Package.check_iff (statement := false) (by decide +kernel) (by decide +kernel)).mpr
+    ⟨by decide +kernel, by decide +kernel⟩
+
+example : colours.holds choosing.least.vocabulary = true ∧
+    colours ≠ choosing.least.vocabulary :=
+  ⟨Package.least_held (statement := false) (reading := false) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel), by decide +kernel⟩
+
+example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check =
+    .error (.undeclared choose.key.declaration "operation") := by decide +kernel
+example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check ≠
+    .ok () := fun passes =>
+  absurd ((Package.check_iff (package := choosing) (statement := false) (by decide +kernel)
+    (by decide +kernel)).mp passes).2 (by decide +kernel)
 
 /-- The least vocabulary stands at every definition and package of the tree. -/
 example : whole.least = .mk under.least 0 [] [] [(.mk chosen.least 0 [] [] [] [], [])]

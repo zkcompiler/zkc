@@ -81,7 +81,7 @@ example : (over [] field [.compute field (.function key% "group.generator" noSta
     .error (.type "result") := rfl
 -- A key with no declaration in scope.
 example : (over [] group [.compute group (.function key% "group.unit" noStatics [])]).check =
-    .error (.undeclared key% "group.unit") := rfl
+    .error (.undeclared key% "group.unit" "function") := rfl
 -- Static arguments of another number than declared.
 example : (over [] group
     [.compute group (.function key% "group.generator" ⟨[.literal 1], []⟩ [])]).check =
@@ -266,7 +266,7 @@ example : (over [] (.parameter 0 []) [draw (.parameter 0 [])] 0 [Core.coin.key] 
 -- An operation with no declaration in scope; a reply bound at another type; an argument of
 -- another type.
 example : (over [] field [.op field (.declared key% "draw") ⟨[], [field]⟩ []]).check =
-    .error (.undeclared key% "draw") := rfl
+    .error (.undeclared key% "draw" "operation") := rfl
 example : (over [] group [.op group Core.coin.key ⟨[], [field]⟩ []] 0 [Core.coin.key]).check =
     .error (.type "reply") := rfl
 example : (over [group] unit [say field] 0 [Core.send.key]).check =
@@ -276,7 +276,7 @@ example : (over [group] unit [say field] 0 [Core.send.key]).check =
 
 Every operation that an interface lists has a declaration in scope, whether or not a body performs
 it: in the signature of a definition, of a slot and of a package. So has every kind that a package
-holds. -/
+holds. The refusal names the operation, or its kind, and the place that lists it. -/
 
 /-- An operation that no vocabulary here declares but `withDraw`. -/
 def drawKey : OperationKey := .declared key% "draw"
@@ -292,23 +292,31 @@ def idle (keys : List OperationKey) (slots : List Signature := [])
     (packages : List PackageSignature := []) : Def :=
   over [] unit [nothing] 0 keys 0 slots packages
 
-example : (idle [drawKey]).check = .error (.scope "signature") := rfl
+example : (idle [drawKey]).check = .error (.undeclared key% "draw" "signature") := rfl
 example : (withDraw (idle [drawKey])).check = .ok () := by decide +kernel
-example : (idle [] [⟨0, [], field, [drawKey]⟩]).check = .error (.scope "slot") := rfl
+example : (idle [] [⟨0, [], field, [drawKey]⟩]).check =
+    .error (.undeclared key% "draw" "slot") := rfl
 example : (withDraw (idle [] [⟨0, [], field, [drawKey]⟩])).check = .ok () := by decide +kernel
 -- What a package provides, and what it leaves unbound.
 example : ([⟨0, [], .bool, [drawKey], ⟨[], []⟩, []⟩, ⟨0, [], .bool, [], [drawKey], []⟩] :
     List PackageSignature).map (fun signature => ((idle [] [] [signature]).check,
       (withDraw (idle [] [] [signature])).check)) =
-    List.replicate 2 (.error (.scope "package"), .ok ()) := by decide +kernel
+    List.replicate 2 (.error (.undeclared key% "draw" "package"), .ok ()) := by decide +kernel
 -- An operation of a kind has a declaration where its kind has, and a package holds a declared
 -- kind.
 def queriesWord : Def := idle [.ofKind key% "codeword" .query]
 def holdsWord : Def := idle [] [] [⟨0, [], .bool, [], ⟨[], []⟩, [key% "codeword"]⟩]
 example : (queriesWord.check, (withKind queriesWord).check) =
-    (.error (.scope "signature"), .ok ()) := by decide +kernel
+    (.error (.undeclared key% "codeword" "signature"), .ok ()) := by decide +kernel
 example : (holdsWord.check, (withKind holdsWord).check) =
-    (.error (.scope "package"), .ok ()) := by decide +kernel
+    (.error (.undeclared key% "codeword" "package"), .ok ()) := by decide +kernel
+-- Of the operations listed it is the first with no declaration. Where each has one, the refusal is
+-- of what else the signature writes: a use of a parameter that there is not, or a type.
+example : (idle [Core.sample.key, drawKey, .ofKind key% "codeword" .query]).check =
+    .error (.undeclared key% "draw" "signature") := rfl
+example : [over [] unit [nothing] 0 ⟨[Core.sample.key], [.direct 0]⟩,
+      over [.bounded (.parameter 0)] unit [nothing] 0 [Core.sample.key]].map (·.check) =
+    List.replicate 2 (.error (.scope "signature")) := by decide +kernel
 
 /-! ### A branch -/
 
@@ -549,6 +557,15 @@ def published : OperationKey × Body := (Core.sendTo.key, .mk [
   .compute .nat (.natural (.add (.parameter 1) (.parameter 2))),
   .compute (.tuple [.bool, unit]) (.tuple [3, 1])] 0)
 
+/-- The operation that no vocabulary here declares but `declaringDraw`, answered by a sample. -/
+def drawn : OperationKey × Body := (drawKey, .mk [
+  .op field Core.sample.key ⟨[], [field]⟩ [],
+  .compute (.tuple [.bool, field]) (.tuple [1, 0])] 0)
+
+/-- The package over the vocabulary that declares the operation. -/
+def declaringDraw (package : Package) : Package :=
+  { package with vocabulary := (withDraw (idle [])).vocabulary }
+
 example : (providing [sampled, published] [Core.sample.key, Core.send.key]).check = .ok () := rfl
 -- An operation's body performs what the package uses and no more.
 example : (providing [sampled]).check = .error (.role "operation") := rfl
@@ -562,9 +579,13 @@ example : (providing [(Core.sendTo.key, .mk [
 -- An operation provided twice, and one with no declaration.
 example : (providing [sampled, sampled] [Core.sample.key]).check =
     .error (.order "operations") := rfl
-example : (providing [(drawKey, .mk [] 0)]).check = .error (.scope "signature") := rfl
+example : (providing [drawn] [Core.sample.key]).check =
+    .error (.undeclared key% "draw" "operation") := rfl
+example : (declaringDraw (providing [drawn] [Core.sample.key])).check = .ok () := by
+  decide +kernel
 -- One that the package uses and that has no declaration, though no body performs it.
-example : (providing [] [drawKey]).check = .error (.scope "signature") := rfl
+example : (providing [] [drawKey]).check = .error (.undeclared key% "draw" "signature") := rfl
+example : (declaringDraw (providing [] [drawKey])).check = .ok () := by decide +kernel
 example : (providing []).check = .ok () := rfl
 example : ({ providing [] with state := .bounded (.parameter 1) } : Package).check =
     .error (.scope "signature") := rfl
@@ -591,6 +612,28 @@ example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).c
     vocabulary = false := by decide
 -- No filler for the slot.
 example : (Resolved.mk calling 0 [] [] [] []).checked vocabulary = false := by decide
+-- A parameter of an interface is bound to operations that the vocabulary of the use declares,
+-- within the parameter's bound. The item lists none by itself and declares nothing, and is one item
+-- in all of these but for its bound.
+def performing (bound : InterfaceBound) (keys : List OperationKey) : Resolved :=
+  .mk { over [] unit [nothing] 0 ⟨[], [.direct 0]⟩ with
+    vocabulary := ⟨[], [], [], []⟩, interfaces := [bound] } 0 [] [keys] [] []
+def declared (vocabulary : Vocabulary) (code : Resolved) : Bool × Bool × Bool :=
+  (passed code.source.check, code.fits Thread.vocabulary, code.checked vocabulary)
+example : [performing .any [drawKey], performing .localOnly [Core.sample.key, drawKey]].map
+      (declared (withDraw (idle [])).vocabulary) =
+    List.replicate 2 (true, false, true) := by decide +kernel
+example : [performing .queries [.ofKind key% "codeword" .query],
+      performing .sent [.ofKind key% "codeword" .send]].map (declared Instance.withCodeword) =
+    List.replicate 2 (true, false, true) := by decide +kernel
+example : ([InterfaceBound.queries, .localOnly].map fun bound =>
+    (performing bound [Core.sample.key]).checked vocabulary) = [false, true] := by decide +kernel
+-- So is what a package in hand leaves to a parameter.
+def relaying (keys : List OperationKey) : ResolvedPackage :=
+  .mk { providing [] ⟨[], [.direct 0]⟩ with interfaces := [.any] } 0 [] [keys] [] []
+example : ((relaying [drawKey]).checked vocabulary,
+    (relaying [drawKey]).checked (withDraw (idle [])).vocabulary,
+    (relaying [Core.sample.key]).checked vocabulary) = (false, true, true) := by decide +kernel
 -- Code that only a statement reads is checked so with everything under it.
 example : (Resolved.mk logarithm 0 [] [] [] []).checked secret true = true := by decide
 example : (Resolved.mk logarithm 0 [] [] [] []).checked secret = false := by decide
