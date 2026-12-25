@@ -182,14 +182,17 @@ elab_rules : command
     if first.whole == second.whole then
       throwError "one digest is reported of {stated.getId} in the two variants"
 
+/-- The libraries of the language, of the semantics and of the published statements. -/
+private meta def languageLibraries : Array Name := #[`Quod, `Demonstrandum]
+
 /-- The libraries of units, whose declarations the digest of a unit's meaning covers. -/
 private meta def unitLibraries : Array Name :=
   #[`QuodLibrary, `QuodSchemes, `DemonstrandumTests, `QuodLibraryTests, `QuodSchemesTests]
 
 /-- The libraries of which a meaning may name a declaration that its digest covers by name alone:
-the language and the semantics, which the number of the language names
-(`Quod.Datum.languageVersion`), and the packages. -/
-private meta def namedLibraries : Array Name := #[`Quod, `Demonstrandum] ++ packages
+the language and the semantics, of which `#language_recorded` reports a digest beside the number of
+the language, and the packages. -/
+private meta def namedLibraries : Array Name := languageLibraries ++ packages
 
 /-- The 64 digits of a number of 32 bytes. -/
 private meta def digits (number : Nat) : String :=
@@ -236,6 +239,30 @@ elab "#meanings_recorded " catalogue:ident : command => do
     unless found && rest.isAppOf ``List.nil do throwError "no list of units"
     return wrong
   unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
+
+/-- Reports the number of the language (`Quod.Datum.languageVersion`) with a digest of what it
+stands for: every declaration of `Quod` and of `Demonstrandum` that is under the given ones, through
+the libraries of units too. Where the digest changes, a program or a statement about one may mean
+something else, and then the number takes the next value. Where the change says the same in other
+words, the digest alone moves. No command tells the two cases apart. A declaration under the given
+ones whose body is not seen here is refused. -/
+elab "#language_recorded " declarations:ident+ : command => do
+  let environment ← getEnv
+  let roots ← declarations.mapM fun declaration =>
+    liftCoreM <| resolveGlobalConstNoOverload declaration
+  let (version, over) ← liftTermElabM do
+    let some version ← (Meta.evalNat (← Meta.whnfD (.const `Quod.Datum.languageVersion []))).run
+      | throwError "the number of the language is no numeral"
+    return (version, ← under m!"the language" libraries packages roots)
+  let language := over.filter fun declaration =>
+    match environment.getModuleIdxFor? declaration.name with
+    | some index =>
+      languageLibraries.any (·.isPrefixOf environment.header.moduleNames[index.toNat]!)
+    | none => false
+  match digestOver [] (mkRawNatLit version) language.toList with
+  | .error reason => throwError reason
+  | .ok digest =>
+    logInfo m!"language {version}: 0x{digest.hex}, over {language.size} declarations"
 
 /-! ## Equations and names -/
 

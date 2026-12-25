@@ -69,7 +69,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
@@ -78,6 +78,9 @@ The modules under `Semantics` do not import `Demonstrandum.Probability`, and no 
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
 imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
 takes the layer of its folder, and an import that the table does not have is refused.
+`Statement/Published` is a layer of its own: it names programs by digest, so it imports the
+canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
+not.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -148,10 +151,17 @@ numeral, string and name in full, and each declaration with what it is and its u
 in order. What a meaning names of `Quod`, of `Demonstrandum`, of the toolchain and of the packages
 is in it by name alone. A declaration of any other module is refused, and so is a definition whose
 body the audit does not see, since its module keeps the body to itself and the audit does not open
-the module (`import all`). The number of the language (`Quod.Datum.languageVersion`) stands for the
-semantics, and no command compares that number with them. A change that gives the unit another
-meaning takes another version of the unit. A change that says the same in other words takes the new
-digest in the record, and moves the digests of the instances that use it.
+the module (`import all`). A change that gives the unit another meaning takes another version of the
+unit. A change that says the same in other words takes the new digest in the record, and moves the
+digests of the instances that use it.
+
+The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
+declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement
+its content. The command `#language_recorded` in `QuodSchemesTests.Axioms` reports the number with
+a digest of them. Where a change of one gives a program or a statement another meaning, the number
+takes the next value, and the digests of all instances move. Where it says the same in other words,
+only the digest in the audit moves. No command tells the two cases apart: whoever moves the digest
+says in the pull request which it is.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
@@ -259,6 +269,13 @@ The error of soundness is the queries and the
 rounds each at one in the size times the ratio of the bias of a slot, seventeen sixteenths, at
 most one half where seventeen times their number is at most eight times the size; the error of
 completeness is zero.
+`Instance` holds the scheme's choices of a deployment closed at the library's catalogue, and the
+instance at every count and every top value, with what a published statement asks of it.
+`Published` states the soundness and the completeness of the instance at two rounds and challenges
+of a whole byte at its digest, each from the goal at the scheme's assembly. The tests show the same
+at other naturals, the instances of which nothing is published, and that a verifier that accepts
+everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
+says nothing one of completeness.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of the tree unit's kind of fixed vectors, a vector of four naturals, and draws one
@@ -391,6 +408,15 @@ new digest. In this order:
 2. Put the printed digests in `QuodSchemesTests.<scheme>.Digest`, and run
    `just check-digests` and `just test-schemes`: the script and the kernel each compute them
    again.
+3. Where the scheme is published, as `RepeatedRound` is, build
+   `QuodSchemesTests.<scheme>.Instance`. It imports nothing that names a digest, and its refusal
+   says the new digests of the scheme's instances. Put them there, and with those of the programs in
+   `QuodSchemes.<scheme>.Published` and `QuodSchemesTests.<scheme>.Published`, where the kernel
+   computes them again.
+
+The digest of an instance moves also with the pins of its deployment: with what a unit declares, and
+with the digest of a unit's meaning. Then the third step alone is needed. A published theorem at the
+digest that was is a theorem about the instance that was.
 
 ## Tests
 

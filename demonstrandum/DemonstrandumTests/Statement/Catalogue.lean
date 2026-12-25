@@ -16,7 +16,8 @@ full, and refuses a meaning that its digest would not cover.
 The digest is that of `DemonstrandumTests.Support.TermDigest`, which `#hole_statements` reports too.
 Its controls are here: at the terms and at what a declaration says (`digestOver`), at the statements
 of declarations (`#stated_apart`), and at a statement in the same words over another declaration
-(`#variants_apart`).
+(`#variants_apart`). `#language_recorded` reports the same digest of what is under a declaration in
+the language and the semantics.
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
@@ -28,8 +29,8 @@ open Lean (Expr Level Name mkApp2 mkConst mkRawNatLit mkStrLit)
 #meanings_recorded right
 
 /--
-error: changed: recorded 0x8a935edd954d7f0cf8412f634ade189c03ad2d163d13b5ed8f30b28975928a23,
-and its meaning has 0x5a904ba302c8301ec26736c88ed89c4bbe7991489327c89ef0567a7ae87d14f6
+error: changed: recorded 0x51ae86c05c6880456c4f2c0d2020bdca6677f81b17cffb9de092df12a71e5fab,
+and its meaning has 0xe93e9736ea82d63a220f66e96768002eedb6faa986d35111c0149cea44030d76
 -/
 #guard_msgs (whitespace := lax) in
 #meanings_recorded wrong
@@ -39,11 +40,11 @@ are told apart where nothing else differs. -/
 
 #meanings_recorded firsts
 
-/-- error: far: recorded 0xa6ecb88230689f2c -/
+/-- error: far: recorded 0x69e1f04320fbf456 -/
 #guard_msgs (substring := true) in
 #meanings_recorded justFar
 
-/-- error: zone: recorded 0xc53e9ba77ddd7893 -/
+/-- error: zone: recorded 0x83c48e8d9c721b65 -/
 #guard_msgs (substring := true) in
 #meanings_recorded justZone
 
@@ -87,6 +88,35 @@ and a meaning is read from another
 /-- error: overLevel: a universe level is not determined -/
 #guard_msgs in
 #meanings_recorded undetermined
+
+/-! The number of the language is reported with a digest of the declarations under the given ones,
+one here, and what a declaration of the tests names is found through it. A declaration whose body
+is not seen is refused, and so is an unknown one. -/
+
+/--
+info: language 0: 0x14da77add4542b28a54b69152fe2f6f01476e534ff3646db124db21208d022ad,
+over 1 declarations
+-/
+#guard_msgs (whitespace := lax) in
+#language_recorded languageVersion
+
+/--
+info: language 0: 0x14da77add4542b28a54b69152fe2f6f01476e534ff3646db124db21208d022ad,
+over 1 declarations
+-/
+#guard_msgs (whitespace := lax) in
+#language_recorded ofLanguage
+
+/--
+error: the language: no body is seen here of [Quod.Datum.Digest.of].
+A module sees the bodies of another that it opens with `import all`.
+-/
+#guard_msgs (whitespace := lax) in
+#language_recorded Digest.of
+
+/-- error: Unknown constant `nowhere` -/
+#guard_msgs in
+#language_recorded nowhere
 
 /-! ## The digest of terms -/
 
