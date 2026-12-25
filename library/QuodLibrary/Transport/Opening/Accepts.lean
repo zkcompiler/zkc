@@ -16,7 +16,8 @@ four more.
 
 - **The prover of each kind** (`opens`, `commits`): a prover of the theory whose openings the rules
   accept at every answers of the hashes (`Demonstrandum.Opening.Opens`), and which the programs of
-  the kinds are at every table (`Demonstrandum.Opening.Commits`).
+  the kinds are at every table (`Demonstrandum.Opening.Commits`). These programs declare no sample
+  (`unsampled`).
 - **The check of each kind** (`decides`): the premise of the comparison of the verifier
   (`reads_of_inHand`), that the test decides at every table what the rules check.
 - **The author's premise** (`passes`): at every table, every choice of the coins and every tape of
@@ -26,9 +27,9 @@ four more.
   holds.
 - **The slots** (`permits`): a slot of the line gives each coin that the hearing draws.
 
-The speaker's own operations are answered by the table's functions. The sender in hand performs
-only what the table serves (`provided`), and no service answers a sample, so a speaker that draws a
-sample is not covered: that law is owed and not stated here.
+The speaker's own operations are answered by the table's functions, and its samples are read from
+the tape. No service answers a sample: the model draws it. So the sender in hand performs only
+samples and what the table serves (`provided`).
 
 With `Demonstrandum.Opening.ServiceTable.complete_of_accepts` the conclusion is the goal of
 completeness, with no error, of a scheme whose generated programs are the two wrappers.
@@ -41,6 +42,7 @@ SKELETON: the statement is real; whether its proof is open is said in `docs/hole
 namespace QuodLibrary.Transport
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
+open QuodLibrary.Commitment (proversAsk)
 open Demonstrandum.Opening.ServiceTable
 
 set_option warn.sorry false in
@@ -51,14 +53,19 @@ rules check, the speaker at names ends the hearing at a transcript that the idea
 value at, and a slot gives each coin of the hearing, every outcome of the honest run is an
 acceptance.
 
-HOLE(wrapper.accepts): the proof. At a table that extends the two caches, the sender is the line's
-sender at the speaking group under the handler that commits (`senderInHand_process`). On the wire
-that group is the prover of the theory speaking at names, by the equation of the speaker
-(`committing_speaker`) and the equivalence of the decision (`committing_decision_table`), read from
-the theory to the code. That speaking ends the compiled hearing at a transcript that the compiled
-decision gives a value at (`speaking_ends`), so the sender ends with a proof. The verifier, the
-stage under the handler that checks (`verifierInHand_process`), hears that wire from the proof
-(`checked_hearer`) and decides as the compiled decision does (`checked_decision`). -/
+The programs of the kinds declare no sample (`unsampled`). At a table's functions, which answer
+none, `commits` makes them the theory's prover, which has no randomness of its own, so a commitment
+that draws a salt is outside this statement with or without that premise.
+
+HOLE(wrapper.accepts): the proof. At a table that extends the two caches and a tape that gives the
+samples (`Demonstrandum.Model.run_resolved`), the sender is the line's sender at the speaking group
+at that tape, under the handler that commits (`senderInHand_process`). On the wire that group is the
+prover of the theory speaking at names, by the equation of the speaker (`committing_speaker`) and
+the equivalence of the decision (`committing_decision_table`), read from the theory to the code.
+That speaking ends the compiled hearing at a transcript that the compiled decision gives a value at
+(`speaking_ends`), so the sender ends with a proof. The verifier, the stage under the handler that
+checks (`verifierInHand_process`), hears that wire from the proof (`checked_hearer`) and decides as
+the compiled decision does (`checked_decision`). -/
 theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (a : ServiceTable v ByteArray (QuodLibrary.Transport.Seed width capacity))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
@@ -90,6 +97,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (programs : Programs a.model.interpretation (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
+    (unsampled : Core.sample.key ∉ proversAsk uses)
     (setups : SetupsOf a.model.interpretation uses)
     (checkShares : ∀ entry ∈ withSetups a.model.interpretation setups,
       CheckShare a.model.interpretation (groundsOf uses) test entry.1 entry.2)
@@ -140,7 +148,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (proved : (senderInHand vocabulary uses own root profile width capacity speaker decision
       reader naturals.length roles proving).checked v false = true)
     (provided : (senderInHand vocabulary uses own root profile width capacity speaker decision
-      reader naturals.length roles proving).signature.interface.keys ⊆ a.served)
+      reader naturals.length roles proving).signature.interface.keys ⊆ Core.sample.key :: a.served)
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness])
     (passes : ∀ (table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
         (choose : Path (Heard (List UInt8) OracleLabel

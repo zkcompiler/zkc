@@ -12,17 +12,20 @@ payload in the clear.
 (`permitted`). The speaker asks no sample, so at every tape it is itself (`speaker_resolved`), and
 at names it says its vector as the kind's oracle message and awaits the coin (`tree_names`,
 `clear_names`). So at any coins chosen along the path it ends the hearing, and the decision, which
-asks the payload twice at the position and compares nothing, gives the unit there (`speaker_ends`).
-At every table of cells the programs of each use are the theory's prover (`Tree.commitsTable`,
-`Clear.commitsTable`).
+asks the payload twice at the position and compares nothing, gives the unit there (`speaker_ends`,
+`endsAt_of_told`). At every table of cells the programs of each use are the theory's prover
+(`Tree.commitsTable`, `Clear.commitsTable`).
 
 **Acceptance** (`Tree.inHand_accepts`, `Clear.inHand_accepts`): `accepts_of_inHand` at the stage,
 with every premise had from the stage's own facts.
 
-**Control** (`zeros`): the payload in the clear with a commit that gives three zeros. The
-programs of that code are `discard`, which are not the prover's (`zeros_shares`,
-`different_commit`), and the conclusion is false of it: from the cache of the line's hash
-`fixedLine`, the honest run of the vector `5, 9, 4` ends in a refusal with certainty
+**Control** (`zeros`): the payload in the clear with a commit that gives three zeros. Of the
+premises of `accepts_of_inHand` one fails at it, `commits`: the programs of that code are `discard`
+(`zeros_shares`), which at no table are the prover's (`zeros_commits`). Every other premise holds:
+those on the rules, the prover, the test, the programs and the speaking group by `zeros_rest`, over
+the grounds of the payload in the clear (`zeros_grounds`), and the others where
+`zeros_accepts_of_commits` gives them. The conclusion is false of it: from the cache of the line's
+hash `fixedLine`, the honest run of the vector `5, 9, 4` ends in a refusal with certainty
 (`zeros_refused`, `zeros_unaccepted`). -/
 
 @[expose] public section
@@ -118,6 +121,44 @@ theorem speaker_ends (read : (label : OracleLabel) → SentOf J (groundsOf uses)
 
 end Speaks
 
+/-- A speaking group at names over grounds, at a vector and a tape of its samples. -/
+noncomputable abbrev atNames (g : Grounds) (speaker : Resolved) (vector : Vector) (tape : Tape J) :=
+  (·.1) <$> (simulateQ (speakingNames J g 0) (givenView J <$>
+    resolved J tape (meaning J speaker [] [encode J.carrier claim (),
+      encode J.carrier witness vector]))).run 0
+
+/-- **The premise `passes` of `accepts_of_inHand` at the stage, at one vector and one tape**: at
+every table and every choice of the coins the speaking group at names ends the hearing at a
+transcript that the ideal decision gives a value at. -/
+def EndsAt {hashes : List (HashService J)} {g : Grounds}
+    (P : Opening.Rules (table hashes).prim (ComOf J g) (SentOf J g) (QueryPosition J) (AnswerOf J)
+      (EvidenceOf J g))
+    (A : Opening.Prover (table hashes).prim (ComOf J g) (SentOf J g) (QueryPosition J)
+      (EvidenceOf J g))
+    (speaker : Resolved) (vector : Vector) (tape : Tape J) : Prop :=
+  ∀ (cells : (index : ByteArray ⊕ HashService.Asked hashes) → (table hashes).Cells.Range index)
+    (choose : Path (Heard (List UInt8) OracleLabel (ComOf J g)) (CoinTypeOf (jointAt 3))
+      (CoinOf J) → (type : CoinTypeOf (jointAt 3)) → CoinOf J type), ∃ output,
+    Ends ((names.over (Provider.Unsalted (SentOf J g))).hearing ())
+      (fun transcript view => view = transcript.1 ∧
+        (names.ideal (fun _ => Unit) P.read).accepts () transcript output)
+      (Speaking.said (fixedAll J ((table hashes).fixedAt cells))
+        (fun path type => some (choose (Path.mapHeard
+          (Heard.mapHandle (A.root ⟨fun q => cells (.inr q)⟩)) path) type))
+        (atNames g speaker vector tape) [])
+
+/-- A speaking group that at names is `told` of a vector, its own or another, ends the hearing. -/
+theorem endsAt_of_told {hashes : List (HashService J)} {uses : List Use}
+    {P : Opening.Rules (table hashes).prim (ComOf J (groundsOf uses)) (SentOf J (groundsOf uses))
+      (QueryPosition J) (AnswerOf J) (EvidenceOf J (groundsOf uses))}
+    {A : Opening.Prover (table hashes).prim (ComOf J (groundsOf uses)) (SentOf J (groundsOf uses))
+      (QueryPosition J) (EvidenceOf J (groundsOf uses))}
+    {speaker : Resolved} {vector spoken : Vector} {tape : Tape J}
+    {serves : (groundsOf uses).serves served = true}
+    (same : atNames (groundsOf uses) speaker vector tape = told serves spoken) :
+    EndsAt P A speaker vector tape :=
+  fun _ _ => speaker_ends serves P.read _ _ _ same
+
 /-- A vector, written in the universal form and read back. -/
 def reread (vector : Vector) : Vector :=
   (decode J.carrier witness (encode J.carrier witness vector)).get
@@ -135,22 +176,18 @@ theorem speaker_resolved (stated known : Val J.carrier) (tape : Tape J) :
 
 /-- At the grounds of the tree and at every tape, the speaker at names is `told` of its vector. -/
 theorem tree_names (vector : Vector) (tape : Tape J) :
-    (·.1) <$> (simulateQ (speakingNames J (groundsOf Run.uses) 0) (givenView J <$>
-      resolved J tape (meaning J (speakerAt 3) [] [encode J.carrier claim (),
-        encode J.carrier witness vector]))).run 0 =
+    atNames (groundsOf Run.uses) (speakerAt 3) vector tape =
       told (uses := Run.uses) (by decide +kernel) vector := by
-  rw [speaker_resolved]
+  rw [atNames, speaker_resolved]
   refine Eq.trans ?_ (congrArg (told _) (reread_eq vector))
   kernel_rfl
 
 /-- At the grounds of the payload in the clear and at every tape, the speaker at names is `told` of
 its vector. -/
 theorem clear_names (vector : Vector) (tape : Tape J) :
-    (·.1) <$> (simulateQ (speakingNames J (groundsOf Run.clear) 0) (givenView J <$>
-      resolved J tape (meaning J (speakerAt 3) [] [encode J.carrier claim (),
-        encode J.carrier witness vector]))).run 0 =
+    atNames (groundsOf Run.clear) (speakerAt 3) vector tape =
       told (uses := Run.clear) (by decide +kernel) vector := by
-  rw [speaker_resolved]
+  rw [atNames, speaker_resolved]
   refine Eq.trans ?_ (congrArg (told _) (reread_eq vector))
   kernel_rfl
 
@@ -200,12 +237,13 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens reads
-    0 exact canonical said test programs serves declared setups shares commitShares Run.root
-    (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes claim
-    witness typedInHand typedSenderInHand rfl [] local_ ?hears ?asks speaks triple ?carried
+    0 exact canonical said test programs serves declared ?unsampled setups shares commitShares
+    Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes
+    claim witness typedInHand typedSenderInHand rfl [] local_ ?hears ?asks speaks triple ?carried
     ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided given ?passes
     ?permits lc cache
   case apart => decide +kernel
+  case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
@@ -216,8 +254,7 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case proved => decide +kernel
   case provided => decide +kernel
   case passes =>
-    exact fun _ _ tape =>
-      speaker_ends (by decide +kernel) provider.read _ _ _ (tree_names given.2.2.1 tape)
+    exact fun cells choose tape => endsAt_of_told (tree_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1
 
 end QuodLibraryTests.Commitment.Premises.Tree
@@ -260,12 +297,13 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear provider prover keptAs opens
-    reads 0 exact canonical said test clearPrograms serves declared setups shares commitShares
-    Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes
-    claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_ ?hears ?asks speaks triple
-    ?carried ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided given
-    ?passes ?permits lc cache
+    reads 0 exact canonical said test clearPrograms serves declared ?unsampled setups shares
+    commitShares Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes
+    senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_ ?hears ?asks
+    speaks triple ?carried ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided
+    given ?passes ?permits lc cache
   case apart => decide +kernel
+  case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
@@ -276,8 +314,7 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case proved => decide +kernel
   case provided => decide +kernel
   case passes =>
-    exact fun _ _ tape =>
-      speaker_ends (by decide +kernel) provider.read _ _ _ (clear_names given.2.2.1 tape)
+    exact fun cells choose tape => endsAt_of_told (clear_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1
 
 end QuodLibraryTests.Commitment.Premises.Clear
@@ -288,9 +325,12 @@ namespace QuodLibraryTests.Commitment.Premises.Controls
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
-open QuodLibraryTests.VectorStage (jointAt)
+open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt)
 open QuodLibraryTests.Transport.Opening
+open QuodLibraryTests.Transport.Opening.Refused (served)
+open QuodLibraryTests.Commitment.Premises.Finite (LC)
 open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine)
+open scoped Classical
 
 /-- The payload in the clear with a commit that gives three zeros, whatever the payload. -/
 def zeros : Use := ⟨Run.kind, { Clear.code [] [] Run.kind with
@@ -318,8 +358,7 @@ theorem zeros_grounds : groundsOf [zeros] = Clear.g := by
   congr 1 <;> funext label <;> rcases at_ label with ⟨one, two⟩ | ⟨one, two⟩ <;>
     simp only [one, two] <;> rfl
 
-/-- **The commit and the present of `zeros` are the programs `discard`**, which do not commit as the
-prover of the payload in the clear (`different_commit`). -/
+/-- The commit and the present of `zeros` are the programs `discard`. -/
 theorem zeros_shares : CommitShare J Clear.g discard zeros (.tuple []) := by
   constructor
   · intro label payload _
@@ -328,6 +367,92 @@ theorem zeros_shares : CommitShare J Clear.g discard zeros (.tuple []) := by
   · intro label payload kept index _
     obtain rfl := sent_label payload
     rfl
+
+/-- A table of cells of the services of the payload in the clear. -/
+abbrev Cells :=
+  (index : ByteArray ⊕ HashService.Asked Clear.services.hashes) → Clear.services.Cells.Range index
+
+/-- **The premise `commits` fails at `zeros`, at every table**: `discard` commits three zeros, and
+the prover of the payload in the clear commits the payload. -/
+theorem zeros_commits (cells : Cells) : ¬ Commits J Clear.g discard Clear.prover Clear.keptAs
+    (Clear.services.fixedAt cells) ⟨fun q => cells (.inr q)⟩ := by
+  intro commits
+  have bad := commits.commit served sent
+  have eq := congrArg (fun made => made.map fun x => (show Vector from x.1) 0) bad
+  cases eq
+
+/-- What `accepts_of_inHand` asks at `zeros`, over the grounds `g`, of the rules, the prover, the
+test, the programs and the speaking group, but `commits`. That premise is had where the programs
+`discard` are the prover of the payload in the clear at every table. -/
+def Rest (g : Grounds) : Prop :=
+  ∃ (P : Opening.Rules Clear.services.prim (ComOf J g) (SentOf J g) (QueryPosition J) (AnswerOf J)
+      (EvidenceOf J g))
+    (A : Opening.Prover Clear.services.prim (ComOf J g) (SentOf J g) (QueryPosition J)
+      (EvidenceOf J g))
+    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf J g label)
+    (test : Occurrence J g → Process J Bool) (programs : Programs J g),
+    Opening.Opens P A ∧
+    (∀ label payload index, P.read label payload index = J.read label payload.val index) ∧
+    (∀ label (value : El J.carrier (g.occurrence (v := jointAt 3) label)),
+      chunkReader J 0 _ (writeValue J.formats 0 _ value) = some value) ∧
+    g.Said J 0 ∧
+    CheckShare J g test zeros (.tuple []) ∧ CommitShare J g programs zeros (.tuple []) ∧
+    (∀ cells : Cells, ∃ (valid : Occurrence J g → Prop) (_ : DecidablePred valid),
+      Tests J g test (Clear.services.fixedAt cells) valid ∧
+        Opening.Separate P ⟨fun q => cells (.inr q)⟩ valid) ∧
+    (∀ vector tape, EndsAt (hashes := []) P A (speakerAt 3) vector tape) ∧
+    ((∀ cells : Cells, Commits J Clear.g discard Clear.prover Clear.keptAs
+        (Clear.services.fixedAt cells) ⟨fun q => cells (.inr q)⟩) →
+      ∀ cells : Cells, Commits J g programs A keptAs (Clear.services.fixedAt cells)
+        ⟨fun q => cells (.inr q)⟩)
+
+/-- **Every premise that `Rest` names holds at `zeros`**, as at the payload in the clear. -/
+theorem zeros_rest : Rest (groundsOf [zeros]) := by
+  rw [zeros_grounds]
+  exact ⟨Clear.provider, Clear.prover, Clear.keptAs, Clear.test, discard, Clear.opens, Clear.reads,
+    Clear.exact, Clear.said, Clear.shares _ (List.mem_singleton_self _), zeros_shares,
+    Clear.decides, fun vector tape => endsAt_of_told (clear_names vector tape), id⟩
+
+/-- **`zeros` has every premise of `accepts_of_inHand` but `commits`**: were its programs the
+prover's at every table, which they are at none (`zeros_commits`), the verifier would accept what
+its sender writes. -/
+theorem zeros_accepts_of_commits
+    (commits : ∀ cells : Cells, Commits J Clear.g discard Clear.prover Clear.keptAs
+      (Clear.services.fixedAt cells) ⟨fun q => cells (.inr q)⟩)
+    (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
+    (cache : Clear.services.prim.QueryCache) :
+    ∀ ended ∈ support ((Clear.services.model.honest (verifierAt [zeros] Clear.reader)
+        (senderAt [zeros] Clear.reader) [] .bytes
+        [encode J.carrier .bytes given.1, encode J.carrier claim given.2.1]
+        (encode J.carrier witness given.2.2.1)).run (Clear.services.state lc cache)),
+      ended.1 = true := by
+  obtain ⟨P, A, keptAs, test, programs, opens, reads, exact_, said, checkShare, commitShare,
+    decides, passes, same⟩ := zeros_rest
+  refine @accepts_of_inHand _ 1 1 Clear.services
+    (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
+    Clear.serviceInstalled ?apart install (jointAt 3) Tree.holds [zeros] P A keptAs opens reads
+    0 exact_ canonical said test programs ?serves ?declared ?unsampled ((), ()) ?checkShares
+    ?commitShares Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
+    verifierTypes senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_
+    ?hears ?asks speaks triple ?carried ?paid ?projected decides (same commits) ?checked ?covered
+    ?proved ?provided given ?passes ?permits lc cache
+  case apart => decide +kernel
+  case serves => decide +kernel
+  case declared => decide +kernel
+  case unsampled => decide +kernel
+  case checkShares => exact fun _ member => List.mem_singleton.mp member ▸ checkShare
+  case commitShares => exact fun _ member => List.mem_singleton.mp member ▸ commitShare
+  case hears => exact fun stated => hears stated
+  case asks => exact fun stated view => decision_only stated view
+  case carried => exact fun stated => Clear.carried stated
+  case paid => exact fun _ => rfl
+  case projected => exact fun _ => rfl
+  case checked => decide +kernel
+  case covered => decide +kernel
+  case proved => decide +kernel
+  case provided => decide +kernel
+  case passes => exact fun cells choose tape => passes given.2.2.1 tape cells choose
+  case permits => exact permitted given.2.1
 
 -- At the test functions the proof of `5, 9, 4` opens the answer 4 against a commitment of zeros,
 -- and the verifier rejects it. The proof of three zeros is accepted.

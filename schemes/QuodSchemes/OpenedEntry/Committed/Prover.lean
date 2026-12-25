@@ -18,7 +18,7 @@ scheme:
 
 - **The prover of the kind.** At every table the programs of the use are the theory's prover of the
   tree (`commits`), whose openings the rules of the commitment accept
-  (`QuodSchemes.OpenedEntry.Committed.Tree.opens`).
+  (`QuodSchemes.OpenedEntry.Committed.Tree.opens`). They declare no sample (`unsampled`).
 - **The check of the kind.** At every table the test of an occurrence decides what the rules check
   (`QuodSchemes.OpenedEntry.Committed.Stage.decides`), as for soundness.
 - **The speaking group.** At a related claim and witness its program at names ends the hearing at a
@@ -103,6 +103,9 @@ theorem permits (stated : El L.carrier .bool) :
   · exact ⟨by decide +kernel, fun _ => ⟨by decide +kernel, fun _ => ⟨by decide +kernel,
       fun _ => trivial⟩⟩⟩
 
+/-- The programs of the use declare no sample. -/
+theorem unsampled : Core.sample.key ∉ proversAsk uses := by decide +kernel
+
 /-- **At every table the programs of the use are the theory's prover of the tree.** -/
 theorem commits (answers : Answers) :
     Commits L grounds (Tree.programs L) (Tree.prover L) (Tree.keptAs L) (table.fixedAt answers)
@@ -128,13 +131,13 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   have checked := verifier_checked
   have covered := verifier_interface
   have proved := prover_checked
-  have provided := prover_interface
+  have provided := List.subset_cons_of_subset Core.sample.key prover_interface
   unfold Generated.verifierCode at checked covered ⊢
   unfold Generated.proverCode at proved provided ⊢
   exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
     vocabulary_holds uses (Tree.sent L) (Tree.prover L) (Tree.keptAs L) (Tree.opens L)
     (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said (Tree.test L) (Tree.programs L) serves
-    declared setups (Tree.shares L setups) (Tree.commitShares L setups) (lineRoot purpose)
+    declared unsampled setups (Tree.shares L setups) (Tree.commitShares L setups) (lineRoot purpose)
     Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
     hears asks speaks triple carried paid projected decides commits checked covered proved provided
