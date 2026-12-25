@@ -1,8 +1,9 @@
 //! Types at the naturals and the families of a run.
 
-use crate::end::{End, Run};
+use crate::end::{End, Refused, Run};
 use crate::format::Written;
-use crate::natural::{Limit, Natural, Numbers, at_place};
+use crate::natural::{Natural, Numbers, at_place};
+use crate::primitive::{Basis, Primitive};
 use crate::value::{Label, all_same};
 use alloc::{rc::Rc, vec, vec::Vec};
 use erat_code::{Key, Size, Ty};
@@ -17,8 +18,8 @@ pub struct Scope {
     pub families: Rc<Vec<Family>>,
     /// The public naturals, the innermost first.
     pub indices: Vec<Natural>,
-    /// The limit of the run.
-    pub limit: Limit,
+    /// What the types of the run are made with.
+    pub basis: Basis,
 }
 
 impl Scope {
@@ -26,7 +27,7 @@ impl Scope {
         Numbers {
             naturals: &self.naturals,
             indices: &self.indices,
-            limit: self.limit,
+            limit: self.basis.limit,
         }
     }
 
@@ -91,8 +92,8 @@ pub enum Ground {
     Bounded(Natural),
     /// Strings of bytes.
     Bytes,
-    /// A type that a vocabulary declares.
-    Primitive(Key),
+    /// A type that a unit declares.
+    Primitive(Rc<Primitive>),
     /// Sequences of a length, with the written type of an item and what it is read in.
     Sequence(Natural, Rc<Ty>, Rc<Scope>),
     /// Tuples.
@@ -110,7 +111,7 @@ impl Ground {
             Ty::Bool => Ok(Self::Bool),
             Ty::Nat => Ok(Self::Nat),
             Ty::Bytes => Ok(Self::Bytes),
-            Ty::Primitive { key } => Ok(Self::Primitive(key.clone())),
+            Ty::Primitive { key } => scope.basis.primitive(key).map(Self::Primitive),
             Ty::Bounded { bound } => scope.numbers().size(bound).map(Self::Bounded),
             Ty::Sequence { item, length } => {
                 let length = scope.numbers().size(length);
@@ -141,19 +142,31 @@ impl Ground {
 
     /// The types of the items of a sequence, one after the other. A sequence of more items than
     /// the limit of the run is refused, since no value of the run is of its type.
-    pub fn items(&self) -> Run<impl Iterator<Item = Run<Self>>> {
+    pub fn items(&self) -> Run<impl ExactSizeIterator<Item = Run<Self>>> {
         let Self::Sequence(length, item, scope) = self else {
             return Err(End::Fault("the items of no sequence"));
         };
-        let length = scope.limit.count(length)?;
+        let length = scope.basis.limit.count(length)?;
         Ok((0..length).map(move |place| Self::item(item, scope, place, length)))
+    }
+
+    /// The same where the sequence stands in a value that is made in one step: its items are taken
+    /// from how many are `left` for all the sequences of that value, and more are refused. An item
+    /// may be of no bytes, so no bytes bound them.
+    pub fn items_within<'a>(
+        &'a self,
+        left: &mut usize,
+    ) -> Run<impl ExactSizeIterator<Item = Run<Self>> + use<'a>> {
+        let items = self.items()?;
+        *left = left.checked_sub(items.len()).ok_or(Refused::Limit)?;
+        Ok(items)
     }
 
     /// The type of the item of a sequence at a position. The nearest index is the number of the
     /// items before it, and the next one that of the items after it.
     fn item(item: &Ty, scope: &Scope, place: usize, length: usize) -> Run<Self> {
         let after = length.saturating_sub(place).saturating_sub(1);
-        let index = |count: usize| Natural::new(count, scope.limit);
+        let index = |count: usize| Natural::new(count, scope.basis.limit);
         let mut indices = vec![index(place)?, index(after)?];
         indices.extend_from_slice(&scope.indices);
         Self::of(
@@ -214,9 +227,9 @@ impl Ground {
                 out.natural(bound)
             }
             Self::Bytes => out.byte(3),
-            Self::Primitive(key) => {
+            Self::Primitive(ty) => {
                 out.byte(4)?;
-                out.string(&key.0.0)
+                out.string(&ty.key.0.0)
             }
             Self::Sequence(length, ..) => {
                 out.byte(5)?;

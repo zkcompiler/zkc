@@ -10,10 +10,12 @@ check computes them again.
 
 The modules are those that the reader of code in hand, the digest and the meaning of code reach
 through their imports; the modules that say what a use of a unit is, what a unit of the cases
-declares there and what its functions compute; and those of the tests that choose the programs and
-write the files. The version of Lean counts, since Lean derives the text of a tree from the
-definitions. A program of a scheme is among the cases as bytes that are read and run: what Lean
-says of them does not rest on the scheme, so no module that writes a scheme's code is here.
+declares there and what its functions compute; those that say in which library a scheme is run,
+which gives the meaning of code its formats and its ranks; and those of the tests that choose the
+programs and write the files. The version of Lean counts, since Lean derives the text of a tree
+from the definitions. A program of a scheme is among the cases as bytes that are read and run: what
+Lean says of them does not rest on how the scheme's code is made, so no module that writes it is
+here.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -36,7 +38,8 @@ from check_lean_hygiene import ROOT
 
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
-FILES = ("forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree.txt")
+FILES = (
+    "fields.txt", "forms.txt", "hashes.txt", "read.txt", "runs.txt", "schemes.txt", "tree.txt")
 
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
 # digest, and the meaning of code.
@@ -45,11 +48,23 @@ ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
 # the tests' own unit.
 UNITS = (
     "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
-    "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Spec",
-    "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
-    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
-# The programs that the cases take from other tests, and the words of a tree, alone.
-PROGRAMS = ("QuodTests.Codec.Forms", "QuodTests.Codec.Words", "QuodTests.Datum.Check.Holding")
+    "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+    "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
+    "QuodLibrary.Catalogue", "QuodLibrary.HashTree.Datum", "QuodLibrary.Transport.Datum",
+    "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Unit", "QuodLibrary.Tree.Datum",
+    "QuodLibrary.Tree.Spec", "QuodSchemesTests.OpenedEntry.Catalogue",
+    "DemonstrandumTests.Support.Kinds")
+# What a library of units is, with the meaning that it gives code, and the libraries that the
+# schemes of the cases are run in, alone.
+LIBRARIES = (
+    "Demonstrandum.Statement.Catalogue", "Demonstrandum.Statement.Ownership",
+    "QuodSchemes.EqualRatioLine.Spec", "QuodSchemes.OpenedEntry.Spec",
+    "QuodSchemes.RepeatedRound.Spec")
+# The programs that the cases take from other tests, the fields of the tests, and the words of a
+# tree, alone.
+PROGRAMS = (
+    "QuodLibraryTests.Support.Primes", "QuodTests.Codec.Forms", "QuodTests.Codec.Words",
+    "QuodTests.Datum.Check.Holding")
 # The command that writes the files, with what it imports of its own folder.
 COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
 # The version of Lean, which derives the words of a tree from the definitions.
@@ -135,7 +150,7 @@ def reached(roots: tuple[str, ...], within: str = "") -> set[str]:
 def modules() -> list[str]:
     """The modules that the index is of."""
     writers = reached((COMMAND,), COMMAND.rpartition(".")[0])
-    return sorted({*reached(ANSWERS), *UNITS, *PROGRAMS, *writers})
+    return sorted({*reached(ANSWERS), *UNITS, *LIBRARIES, *PROGRAMS, *writers})
 
 
 def index() -> dict[str, str]:

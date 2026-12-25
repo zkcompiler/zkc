@@ -19,7 +19,8 @@ pub enum End {
     Fault(&'static str),
     /// The run was asked for something that is not served here.
     Refused(Refused),
-    /// The run needs more than this machine can count or hold.
+    /// The run needs what this machine does not give it: a count above those that it has, memory
+    /// for the bytes of an element, or random bytes that a sample comes from.
     NotRun(&'static str),
 }
 
@@ -33,7 +34,8 @@ pub enum Refused {
         /// The version that is asked for.
         version: BigUint,
     },
-    /// Something that the code declares and no unit in use declares alike.
+    /// Something that the code declares and no unit in use declares alike, or a primitive type that
+    /// an instance names and no unit in use declares.
     Declaration(Key),
     /// An operation that nothing answers.
     Operation(OperationKey),
@@ -50,7 +52,8 @@ pub enum Refused {
     /// The argument at a position is not the format of a value of its type.
     Argument(usize),
     /// A natural or a string of more bytes than the limit of the run, or a sequence of more items;
-    /// or more items in all the sequences of a value that is read, or of the reply of a hash.
+    /// a primitive type of which a rank has more bytes; or more items in all the sequences of a
+    /// value that is read, of the reply of a hash or of a sample.
     Limit,
     /// Bodies are run in each other deeper than [`crate::DEPTH`], or an operation is asked at a
     /// type that is deeper than [`crate::TYPE_DEPTH`].
