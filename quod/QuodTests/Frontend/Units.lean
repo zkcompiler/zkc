@@ -181,6 +181,53 @@ def relation(use: bool, of: bool) -> bool: use and of")) = some 1 := by kernel_r
 example : refused .name (.twoDeclarations key% "field.mul") (characters% "use arithmetic 1
 use ¶other 1") := by kernel_rfl
 
+/-- A unit of this name that declares these alone. -/
+def declaring (name : Key) (declared : Vocabulary) : TextUnit := ⟨⟨⟨name, 1⟩, declared, declared⟩, []⟩
+
+/-- Whether the second of two units is refused, for what the two declare in two ways. -/
+def clash (key : Key) (first second : Vocabulary) : Bool :=
+  refusedIn (elaborateWith [declaring key% "one" first, declaring key% "two" second]) .name
+    (.twoDeclarations key) (characters% "use one 1
+use ¶two 1")
+
+def draw (reply : Ty) : OperationDecl := ⟨.declared key% "a", ⟨0, []⟩, [.nat], reply⟩
+
+/-- Some Booleans as an oracle message. -/
+def bits (length : Size) : KindDecl :=
+  ⟨key% "a", ⟨0, []⟩, .sequence .bool length, .bounded length, .bool, Core.sequenceItem.key,
+    ⟨[length], [.bool]⟩⟩
+
+-- A type, a function, an operation and a kind.
+example : clash key% "a" ⟨[⟨key% "a", true⟩], [], [], []⟩ ⟨[⟨key% "a", false⟩], [], [], []⟩ := by
+  kernel_rfl
+
+example : clash key% "a" ⟨[], [function key% "a" [.nat] .nat], [], []⟩
+    ⟨[], [function key% "a" [.nat] .bool], [], []⟩ := by kernel_rfl
+
+example : clash key% "a" ⟨[], [], [draw .nat], []⟩ ⟨[], [], [draw .bool], []⟩ := by kernel_rfl
+
+example : clash key% "a" ⟨[], [], [], [bits (.literal 2)]⟩ ⟨[], [], [], [bits (.literal 3)]⟩ := by
+  kernel_rfl
+
+-- One name for one of each: the place says which is meant.
+example : valueOf (·.definitions.map fun made => made.code.map fun code =>
+      (code.signature.parameters, code.signature.interface.keys, code.body)) (elaborateWith [
+    declaring key% "one" ⟨[⟨key% "a", true⟩], [], [], []⟩,
+    declaring key% "two" ⟨[], [function key% "a" [.nat] .nat], [], []⟩,
+    declaring key% "three" ⟨[], [], [draw .nat], []⟩,
+    declaring key% "four" ⟨[], [], [], [bits (.literal 2)]⟩] (characters% "module m
+use one 1
+use two 1
+use three 1
+use four 1
+
+def f(x: a, w: Oracle<a>, n: nat) -> nat:
+    y <- ask a(n)
+    return a(y)
+")) = some [some ([.primitive key% "a", .handle key% "a" [] [], .nat], [.declared key% "a"], .mk [
+      .op .nat (.declared key% "a") ⟨[], []⟩ [0],
+      .compute .nat (.function key% "a" ⟨[], []⟩ [0])] 0)] := by kernel_rfl
+
 example : refused .name (.twoMeanings key% "field.div") (characters% "use arithmetic 1
 use ¶second 1") := by kernel_rfl
 

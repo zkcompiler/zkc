@@ -97,7 +97,7 @@ inductive Rule where
   | used
   /-- The unit has another version than the text asks for. -/
   | otherVersion (version : Nat)
-  /-- Two units in use declare one name in two ways. -/
+  /-- Two units in use declare one type, function, operation or kind in two ways. -/
   | twoDeclarations (key : Key)
   /-- Two units in use give one operator two meanings on values of the same types. -/
   | twoMeanings (function : Key)

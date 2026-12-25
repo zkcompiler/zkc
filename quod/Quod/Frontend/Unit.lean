@@ -13,7 +13,8 @@ data that are given beside the text (`TextUnit`). A unit whose declarations depe
 the width of a hash, is given at its numbers.
 
 The vocabulary of a text is what its units declare, dependencies among it, in increasing order of
-keys. Two units may declare one name if they declare it alike.
+keys. Two units may declare one type, function, operation or kind if they declare it alike. A name
+may stand for one of each: the place in a text says which of the four it names.
 -/
 
 namespace Quod.Frontend
@@ -51,7 +52,8 @@ def together {α : Type} [DecidableEq α] (key : α → Key) (all : List α) :
 does not pass the check, whatever its order. -/
 def operationKey (operation : OperationDecl) : Key := operation.key.listed?.getD ⟨0⟩
 
-/-- What two vocabularies declare, or a key that they declare in two ways. -/
+/-- What two vocabularies declare, or the key of a type, a function, an operation or a kind that
+they declare in two ways. -/
 def joinedVocabulary (first second : Vocabulary) : Except Key Vocabulary := do
   return {
     types := ← together (·.key) first.types second.types

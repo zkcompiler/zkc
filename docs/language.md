@@ -87,9 +87,10 @@ statics   = "<" expr { "," expr } ">"
 arguments = "(" [ expr { "," expr } ] ")"
 ```
 
-Operators bind in the order in which `operator` lists them, the loosest first. `not` stands between `and` and
-`==`. `or`, `and` and `^` group to the right, `+`, `-` and `*` to the left, and a comparison is not compared
-again. Sizes, types and values share one form of expression, and the place says which of them is meant.
+From the loosest to the tightest, the operators are `or`, `and`, `not`, `==`, `+` and `-`, which bind alike, `*`
+and `^`. `or`, `and` and `^` group to the right, `+`, `-` and `*` to the left: `a + b - c` is `(a + b) - c`. A
+comparison is not compared again, and `not` at its right side stands in brackets, `x == (not y)`. Sizes, types and
+values share one form of expression, and the place says which of them is meant.
 
 The suite `name suite` is the block of a role. It holds bindings, updates, samples and questions, and `@` stands
 nowhere in it. A list of new names holds no name twice.
@@ -103,14 +104,15 @@ else of a unit. What a unit declares, and which function each of its operators s
 beside the text ([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers,
 as those of a line on the width of a slot, the unit is given at its numbers, and the text does not say them.
 
-A unit that is not given, or is given at another version, is refused. So are two units that declare one name in two
-ways, or give one operator two meanings on the same types. `elaborate` reads a text at a vocabulary that is
-given without units, and refuses a line with `use`.
+A unit that is not given, or is given at another version, is refused. So are two units that declare one type, one
+function, one operation or one kind in two ways, or give one operator two meanings on the same types. One name may
+stand for one of each, and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that
+is given without units, and refuses a line with `use`.
 
 ## Names
 
-A declaration speaks of the declarations before it, and no two declarations have one name. A name stands for one
-thing: no static natural, parameter, role, port, result, index or value is given a name that is in scope, that of
+A declaration speaks of the declarations before it, and no two declarations have one name. A name that a text gives
+stands for one thing: no static natural, parameter, role, port, result, index or value is given a name that is in scope, that of
 the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`). Only a `mut` name
 changes, and only by `:=`.
 

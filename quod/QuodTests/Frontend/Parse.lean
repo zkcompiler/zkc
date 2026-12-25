@@ -191,12 +191,19 @@ example :
 example : groupsAs (characters% "a - b - c + d") (characters% "(((a - b) - c) + d)") = true := by
   kernel_rfl
 
+example : groupsAs (characters% "a + b - c") (characters% "((a + b) - c)") = true := by kernel_rfl
+
 example :
     groupsAs (characters% "a + b * 2 ^ n - 1 == c")
       (characters% "(((a + (b * (2 ^ n))) - 1) == c)") = true := by
   kernel_rfl
 
 example : groupsAs (characters% "2 ^ 2 ^ n") (characters% "(2 ^ (2 ^ n))") = true := by kernel_rfl
+
+example : groupsAs (characters% "a == (not b)") (characters% "(a == (not b))") = true := by
+  kernel_rfl
+
+example : refusedAt .tree 1 6 .expression (read (characters% "a == not b")) = true := by kernel_rfl
 
 example :
     groupsAs (characters% "if a then b else c + d") (characters% "(if a then b else (c + d))") =
