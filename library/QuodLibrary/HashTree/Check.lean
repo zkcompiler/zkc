@@ -6,6 +6,7 @@ public import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Function
 public import Demonstrandum.Semantics.Positions
 public import Demonstrandum.Semantics.Plain
+import Demonstrandum.Semantics.Spec.UseKey
 
 /-!
 # The tree's check is the theory's check of a path
@@ -158,6 +159,34 @@ structure TreeInstallation {v : Vocabulary} (I : Interpretation v) (use : Key) (
   leafAdmitted : admits v (leafHash use width) [] [] = true
   /-- The hash of a node is admitted at no static value. -/
   nodeAdmitted : admits v (nodeHash use width) [] [] = true
+
+/-- At an installation, the hash of a leaf is the vocabulary's operation of its key. -/
+theorem TreeInstallation.leafFound {v : Vocabulary} {I : Interpretation v} {use : Key}
+    {width : Nat} (install : TreeInstallation I use width) :
+    v.operationInScope? (leafHash use width).key = some (leafHash use width) :=
+  found_of_admits install.leafAdmitted
+
+/-- At an installation, the hash of a node is the vocabulary's operation of its key. -/
+theorem TreeInstallation.nodeFound {v : Vocabulary} {I : Interpretation v} {use : Key}
+    {width : Nat} (install : TreeInstallation I use width) :
+    v.operationInScope? (nodeHash use width).key = some (nodeHash use width) :=
+  found_of_admits install.nodeAdmitted
+
+/-- **The keys of the two hashes are apart**, at every use and width: two declarations of one use
+have two keys. -/
+theorem keys_apart (use : Key) (width : Nat) :
+    (leafHash use width).key ≠ (nodeHash use width).key := fun same =>
+  absurd (Key.within_injective use (OperationKey.declared.inj same)) (by decide +kernel)
+
+/-- The hash of a leaf is no operation of the interaction. -/
+theorem leaf_plain (use : Key) (width : Nat) :
+    Core.isInteraction (leafHash use width).key = false :=
+  Core.isInteraction_within use _
+
+/-- The hash of a node is no operation of the interaction. -/
+theorem node_plain (use : Key) (width : Nat) :
+    Core.isInteraction (nodeHash use width).key = false :=
+  Core.isInteraction_within use _
 
 
 /-! ## The steps of the check -/

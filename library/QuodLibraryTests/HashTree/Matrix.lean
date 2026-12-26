@@ -7,16 +7,19 @@ public import QuodLibraryTests.Support.VectorStage
 
 /-! The tree at every label, at the matrix of the folding description: a kind with two naturals, an
 exponent and a count of rows. The use of the matrix's tree, alone, serves every label of the kind
-(`serves`), with the sizes of its layout in scope at every list of two naturals (`scope`). At fixed
+(`serves`). At fixed
 functions that answer the two hashes by the tree's port (`fixed`), which are the theory's answers
 at a digest of one byte (`same`), the four laws hold at every list of naturals: the test that the
 code gives decides the condition of an occurrence, the game of the commitment is bounded by the
 loss of the hash, the theory's prover opens the rules, and the two programs that the code gives are
 that prover. The tariff of an opening is one more than the depth at the label's naturals.
 
+The sizes of the layout are in scope at every served label, from the vocabulary's check alone.
+
 Controls: beside the flat hash of a layer the tree's use is not alone; the tree serves the use of
 the flat hash at no key, profile, width, types or layout; it serves no use at an interpretation
-whose formats read nothing; fixed functions that answer nothing are not the theory's answers. -/
+whose formats read nothing; fixed functions that answer nothing are not the theory's answers; with
+no natural given the sizes of the layout are out of scope. -/
 
 namespace QuodLibraryTests.HashTree.Matrix
 
@@ -39,47 +42,33 @@ theorem serves : Serves J use matrix.key 0 1 [] layout where
 
 theorem holds : vocabulary.holds (space matrix.key 1 []) = true := by decide +kernel
 
-theorem scope (label : Served [use] use) : Scoped layout label.val.naturals := by
-  have count := label.facts.2.2
-  constructor <;> rw [count] <;> decide +kernel
-
 def setups : SetupsOf J [use] := ((), ())
 
 theorem apart : ([use].map (·.kind.key)).Nodup := List.nodup_singleton _
 
 theorem inside : (use, Val.tuple []) ∈ withSetups J setups := List.mem_singleton.mpr rfl
 
-theorem leafFound : vocabulary.operationInScope? (leafHash matrix.key 1).key =
-    some (leafHash matrix.key 1) := by decide +kernel
-
-theorem nodeFound : vocabulary.operationInScope? (nodeHash matrix.key 1).key =
-    some (nodeHash matrix.key 1) := by decide +kernel
-
-theorem keysApart : (leafHash matrix.key 1).key ≠ (nodeHash matrix.key 1).key := by decide +kernel
-
-theorem outside : ∀ key ∈ hashKeys matrix.key 1, Core.isInteraction key = false := by
-  decide +kernel
+theorem install : TreeInstallation J matrix.key 1 := installed (types := []) holds
 
 /-- The fixed functions of answers of the hashes. -/
 noncomputable def fixed (answers : QueryImpl (Family 1) Id) (operation : Operation J) :
     Option (El J.carrier operation.reply) :=
-  portAnswers J leafFound nodeFound (treeAnswers answers) operation
+  portAnswers J install.leafFound install.nodeFound (treeAnswers answers) operation
 
 theorem same (answers : QueryImpl (Family 1) Id) :
     TreeAnswers J matrix.key 1 (digestType 1) (fixed answers)
       (answersAlong (digestIs J 1) (treeAnswers answers)) :=
-  portAnswers_same J leafFound nodeFound (installed (types := []) holds) keysApart _
+  portAnswers_same J install.leafFound install.nodeFound install _
 
 theorem quiet (answers : QueryImpl (Family 1) Id) (operation : Operation J)
     (is : Core.isInteraction operation.declaration.key = true) : fixed answers operation = none :=
-  portAnswers_quiet J leafFound nodeFound _ operation is outside
+  portAnswers_quiet J install.leafFound install.nodeFound _ operation is
 
 open scoped Classical in
 example (answers : QueryImpl (Family 1) Id) :
     Tests J (groundsOf [use]) (testOf J setups) (fixed answers)
       (serves.valid (alone_single use) answers) :=
-  serves.tests (alone_single use) setups apart inside holds scope answers
-    (same answers) (quiet answers)
+  serves.tests (alone_single use) setups apart inside holds answers (same answers)
 
 -- The bound of the commitment's game, at every count of openings and of hashes.
 example (counted : Key) (count work : Nat) :=
@@ -92,7 +81,7 @@ example : Opening.Opens (sentRules J (groundsOf_only J [use]) (serves.rules (alo
 example (answers : QueryImpl (Family 1) Id) :
     Commits J (groundsOf [use]) (programsOf J setups) (serves.prover (alone_single use))
       (serves.keptAs (alone_single use)) (fixed answers) answers :=
-  serves.commits (alone_single use) holds setups apart inside scope answers
+  serves.commits (alone_single use) holds setups apart inside answers
     (same answers) (quiet answers)
 
 /-! The depth of the tree is that of the label's naturals: at two columns the tariff of an opening
@@ -103,6 +92,11 @@ def at_ (exponent rows : Nat) : Served [use] use := ⟨⟨matrix.key, [exponent,
 
 example : serves.tariff (alone_single use) (at_ 1 1).val = 2 :=
   serves.tariff_served (alone_single use) (at_ 1 1)
+
+example : Scoped layout (at_ 3 5).val.naturals := serves.scope (at_ 3 5)
+
+-- Control: with no natural given, the sizes of the layout are out of scope: they name the exponent.
+example : ¬ Scoped layout [] := fun inScope => absurd inScope.length (by decide +kernel)
 
 example : serves.tariff (alone_single use) (at_ 3 5).val = 4 :=
   serves.tariff_served (alone_single use) (at_ 3 5)

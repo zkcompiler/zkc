@@ -130,6 +130,22 @@ theorem kept_type : (groundsOf uses).kept label.val =
   rw [Size.eval_two, Size.eval_add, Size.eval_index, Size.eval_literal]
   rfl
 
+/-- **The sizes of the layout are in scope at a served label**: the check of the vocabulary asks
+it of the kind's index, whose bound is the layout's length, and a served label has as many naturals
+as the kind. -/
+theorem scope : Scoped layout label.val.naturals := by
+  have rule := holds_of_firstRefused _ I.checked
+    (v.kinds.all fun kind => [kind.payload, kind.index, kind.answer].all
+        (v.forms kind.statics.naturals kind.statics.signature.families 0),
+      v.refusal (v.kinds.flatMap fun kind =>
+        Ty.mentionsAll [kind.payload, kind.index, kind.answer]) "kind")
+    (by simp [Vocabulary.formRules])
+  have forms := List.all_eq_true.mp rule use.kind (List.mem_of_find?_eq_some serves.declared)
+  have index := Vocabulary.wellScoped_of_forms
+    (List.all_eq_true.mp forms use.kind.index (by simp))
+  rw [(parts serves.shaped).2.1, Ty.wellScoped, ← label.facts.2.2] at index
+  exact Scoped.of_length (layout_of_shape serves.shaped) index
+
 /-- The length at a served label is within two to the depth. -/
 theorem fits : lengthAt layout label.val ≤ 2 ^ depthAt layout label.val :=
   (Nat.le_add_right _ _).trans_eq (sum serves.shaped label.val.naturals)
@@ -242,19 +258,15 @@ theorem setup_unit (setups : SetupsOf I uses) {setup : Val I.carrier}
 
 /-- **The test that the code gives settles to whether the theory's path recomputes the root**, at
 a served label: at the commitment, the position, the answer and the evidence as the presentation
-gives them to the theory's tree, and at fixed functions whose answers are the theory's and that
-give nothing at an operation of the interaction. -/
+gives them to the theory's tree, and at fixed functions whose answers are the theory's. -/
 theorem test_settled (setups : SetupsOf I uses)
     (apart : (uses.map (·.kind.key)).Nodup) {setup : Val I.carrier}
     (inside : (use, setup) ∈ withSetups I setups)
     (holds : v.holds (space key width types) = true)
-    (scope : Scoped layout label.val.naturals)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     {answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id}
     (same : TreeAnswers I key width (digestType width) fixed
       (answersAlong (digestIs I width) answers))
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none)
     (com : ComOf I (groundsOf uses) label.val) (place : QueryPosition I label.val)
     (answer : AnswerOf I label.val) (proof : EvidenceOf I (groundsOf uses) label.val) :
     simulateQ (settling I fixed) (testOf I setups ⟨label.val, com, place, answer, proof⟩) =
@@ -274,7 +286,8 @@ theorem test_settled (setups : SetupsOf I uses)
     (answer_type (serves.found label) label.facts.2.1) answer
   have proofAt := encode_cast (carrier := I.carrier) (serves.evidence_type label) proof
   rw [← comAt, ← placeAt, ← answerAt, ← proofAt, serves.coded]
-  have run := checkMeaning (I := I) (use := key) (types := types) scope serves.shaped holds
+  have run := checkMeaning (I := I) (use := key) (types := types) (serves.scope label)
+    serves.shaped holds
     label.facts.2.2 profile (serves.root label com)
     ((serves.presented uses).position label place).val
     ((serves.presented uses).position label place).isLt
@@ -299,7 +312,7 @@ theorem test_settled (setups : SetupsOf I uses)
   have read : ∀ bit : Bool, orEnd (inScope (decode I.carrier .bool (.bool bit))) =
       (pure bit : Process I Bool) := fun _ => rfl
   refine (congrArg (simulateQ (settling I fixed)) ((bind_congr read).trans (bind_pure _))).trans ?_
-  refine (checkPath_settled same quiet _ profile _ _ _ _).trans (congrArg pure ?_)
+  refine (checkPath_settled same _ profile _ _ _ _).trans (congrArg pure ?_)
   apply Bool.eq_iff_iff.mpr
   rw [decide_eq_true_eq]
   refine (@decide_eq_true_iff _ (El.decEq I.carrier I.equal (digestType width) _ _)).trans ?_

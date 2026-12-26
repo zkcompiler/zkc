@@ -153,10 +153,9 @@ noncomputable def programs : Programs I (groundsOf uses) where
       (listed (serves.rowsAt served kept)) ((serves.presented uses).position served place).val))
 
 /-- **The code of the use runs the two programs**, at any values of the setups, where the keys of
-the kinds are apart and the sizes of every served label are in scope. -/
+the kinds are apart. -/
 theorem shares (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
-    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
-    (scope : ∀ label : Served uses use, Scoped layout label.val.naturals) :
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups) :
     ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) (serves.programs alone holds) entry.1 entry.2 := by
   intro entry member
@@ -176,7 +175,7 @@ theorem shares (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodu
     change meaning I use.code.commit label.naturals
       [.tuple [], encode I.carrier (label.payload v) payload.val] = _
     rw [serves.coded, serves.written_items served payload.val]
-    refine (commitMeaning (scope served) serves.shaped holds served.facts.2.2 profile
+    refine (commitMeaning (serves.scope served) serves.shaped holds served.facts.2.2 profile
       (serves.items served payload.val) List.length_ofFn).trans ?_
     refine Eq.trans ?_ (Functor.map_map _ _ _).symm
     rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
@@ -213,7 +212,7 @@ theorem shares (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodu
       encode I.carrier ((groundsOf uses).evidence label) <$> pure (serves.evidenceAt served
         (select (fallback I width) (listed (serves.rowsAt served kept)) place.val))
     rw [serves.coded, keptIs, indexIs, map_pure]
-    refine (presentAt (scope served) serves.shaped holds served.facts.2.2 profile _ _
+    refine (presentAt (serves.scope served) serves.shaped holds served.facts.2.2 profile _ _
       (listed_complete _) place.val place.isLt).trans (congrArg pure ?_)
     exact (written_siblings long).trans (encode_cast (serves.evidence_type served).symm _).symm
 
@@ -273,12 +272,10 @@ theorem commits_programs (answers : QueryImpl (Family width) Id)
 
 include holds in
 /-- **The programs that the code gives are the prover**, with the tree kept as its rows: at any
-values of the setups, keys of the kinds apart, sizes of every served label in scope, and fixed
-functions whose answers are the theory's and that give nothing at an operation of the
-interaction. -/
+values of the setups, keys of the kinds apart, and fixed functions whose answers are the theory's
+and that give nothing at an operation of the interaction. -/
 theorem commits (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
     {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
-    (scope : ∀ label : Served uses use, Scoped layout label.val.naturals)
     (answers : QueryImpl (Family width) Id)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (same : TreeAnswers I key width (digestType width) fixed
@@ -287,7 +284,7 @@ theorem commits (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nod
       fixed operation = none) :
     Commits I (groundsOf uses) (programsOf I setups) (serves.prover alone) (serves.keptAs alone)
       fixed answers := by
-  rw [programsOf_of_shares setups apart (serves.shares alone holds setups apart inside scope)]
+  rw [programsOf_of_shares setups apart (serves.shares alone holds setups apart inside)]
   exact serves.commits_programs alone holds answers same quiet
 
 end Serves

@@ -242,7 +242,7 @@ theorem decides (answers : Answers) :
       Tests L grounds (testOf L setups) (table.fixedAt answers) valid ∧
         Opening.Separate policy (side answers) valid :=
   ⟨Tree.valid (side answers), Classical.decPred _,
-    Tree.tests setups (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers),
+    Tree.tests setups (side answers) (agrees answers),
     Tree.separate (side answers)⟩
 
 end

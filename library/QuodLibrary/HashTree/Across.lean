@@ -180,22 +180,19 @@ theorem valid_iff (answers : QueryImpl (Family width) Id) (label : Served uses u
     exact iff_of_false (by simp) other
 
 /-- **The test that the code gives decides the condition of an occurrence**, at fixed functions
-whose answers are the theory's and that give nothing at an operation of the interaction. -/
+whose answers are the theory's. -/
 theorem tests (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
     {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
     (holds : v.holds (space key width types) = true)
-    (scope : ∀ label : Served uses use, Scoped layout label.val.naturals)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (Family width) Id)
     (same : TreeAnswers I key width (digestType width) fixed
-      (answersAlong (digestIs I width) (treeAnswers answers)))
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none) :
+      (answersAlong (digestIs I width) (treeAnswers answers))) :
     Tests I (groundsOf uses) (testOf I setups) fixed (serves.valid alone answers) := by
   rintro ⟨label, com, place, answer, proof⟩
   by_cases served : useAt? uses label = some use
   · refine (serves.test_settled (label := ⟨label, served⟩) setups apart inside holds
-      (scope ⟨label, served⟩) same quiet com place answer proof).trans (congrArg pure ?_)
+      same com place answer proof).trans (congrArg pure ?_)
     apply Bool.eq_iff_iff.mpr
     rw [decide_eq_true_eq, decide_eq_true_eq]
     exact (serves.valid_iff alone answers ⟨label, served⟩ com place answer proof).symm

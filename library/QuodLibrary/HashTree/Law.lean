@@ -152,21 +152,71 @@ theorem settled {α : Type}
         exact (pure_bind (m := Process I) reply fun reply =>
           simulateQ (settling I fixed) (next reply)).trans (ih reply given)
 
+/-- Fixed functions with nothing at an operation of the interaction. -/
+def quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
+    (operation : Operation I) : Option (El I.carrier operation.reply) :=
+  if Core.isInteraction operation.declaration.key then none else fixed operation
+
+/-- The handler that settles reads no fixed function at an operation of the interaction. -/
+theorem settling_quieted
+    (fixed : (operation : Operation I) → Option (El I.carrier operation.reply)) :
+    settling I (quieted fixed) = settling I fixed := by
+  apply QueryImpl.ext
+  rintro (operation | which)
+  · change (if Core.isInteraction operation.declaration.key then perform operation else _) =
+      (if Core.isInteraction operation.declaration.key then perform operation else _)
+    cases plain : Core.isInteraction operation.declaration.key with
+    | true => rfl
+    | false =>
+      have unchanged : quieted fixed operation = fixed operation := by
+        unfold quieted
+        exact ite_eq_right (by rw [plain]; simp)
+      rw [unchanged]
+  · rfl
+
+/-- An operation that is not of the interaction, asked at values, has the answer of the fixed
+functions with nothing at the interaction. -/
+theorem ask_quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
+    (key : OperationKey) (values : List (Val I.carrier)) (operation : Operation I)
+    (given : Operation.ofValues I key [] [] values = .ok operation)
+    (plain : Core.isInteraction operation.declaration.key = false) :
+    simulateQ (fixedAll I (quieted fixed)) (askAt I key values) =
+      simulateQ (fixedAll I fixed) (askAt I key values) := by
+  have unchanged : quieted fixed operation = fixed operation := by
+    unfold quieted
+    exact ite_eq_right (by rw [plain]; simp)
+  unfold askAt
+  rw [given]
+  dsimp only
+  rw [simulateQ_map, simulateQ_map, simulateQ_perform, simulateQ_perform]
+  exact congrArg (encode I.carrier operation.reply <$> ·) unchanged
+
+/-- Fixed functions whose answers are the theory's are so with nothing at the interaction: the
+two hashes are no operations of the interaction. -/
+theorem quieted_same {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
+    (install : TreeInstallation I use width)
+    (same : TreeAnswers I use width (digestType width) fixed answers) :
+    TreeAnswers I use width (digestType width) (quieted fixed) answers where
+  type := same.type
+  leaf bytes := (ask_quieted fixed _ _ _ (ofValues_leaf install bytes)
+    (leaf_plain use width)).trans (same.leaf bytes)
+  node left right := (ask_quieted fixed _ _ _ (ofValues_node install left right)
+    (node_plain use width)).trans (same.node left right)
+
 /-- **The check of a path settles to whether the theory's path recomputes the root**, at fixed
-functions whose answers are the theory's and that give nothing at an operation of the
-interaction. -/
+functions whose answers are the theory's. -/
 theorem checkPath_settled {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
     (same : TreeAnswers I use width (digestType width) fixed answers)
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none)
     (install : TreeInstallation I use width) (profile : Nat) (root : D I width) (index : Nat)
     {item : GroundTy} (answer : El I.carrier item) (siblings : List (D I width)) :
     simulateQ (settling I fixed) (checkPath install profile root index answer siblings) =
       pure (equal I (simulateQ answers
         (pathRoot (writeValue I.formats profile item answer) siblings.reverse
           index)).run root) := by
-  refine settled quiet _ _ ?_
-  rw [checkPath, simulateQ_map, response_path same install]
+  rw [← settling_quieted]
+  refine settled (fixed := quieted fixed)
+    (fun operation is => by unfold quieted; exact ite_eq_left is) _ _ ?_
+  rw [checkPath, simulateQ_map, response_path (quieted_same install same) install]
   rfl
 
 end QuodLibrary.HashTree
