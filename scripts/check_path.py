@@ -4,13 +4,14 @@
     python3 scripts/check_path.py
 
 Each of the four results is reached at the text of the repeated round, and the equal ratio over the
-line is proved from its own. The opened entry is refused, whose deployment has a commitment beside
-the line. Three texts could be taken for the released one: that with a smaller bound, that with
-another relation and that with no goal have the digests of its instance, and are incomplete. Three
-native tools could be taken for `erat`: one takes every proof and spoils the one that it makes, one
-rejects every proof, and one spoils its proof and then rejects it, as Lean does. The command fails
-with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
-verifies.
+line is proved from its own. With a bound that reads the size of its field and the slot of its line
+it is the same instance, and is incomplete: the published form of a goal reads the static naturals
+alone. The opened entry is refused, whose deployment has a commitment beside the line. Three texts
+could be taken for the released one: that with a smaller bound, that with another relation and that
+with no goal have the digests of its instance, and are incomplete. Three native tools could be taken
+for `erat`: one takes every proof and spoils the one that it makes, one rejects every proof, and one
+spoils its proof and then rejects it, as Lean does. The command fails with each. It runs the tool
+that Cargo names. The file of the witness is gone when the native tool verifies.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -57,6 +58,10 @@ def elements(*numbers: int) -> str:
 RATIO = ROOT / "schemes" / "QuodSchemes" / "EqualRatioLine" / "equal_ratio_line.quod"
 RELATED = ("-", elements(3, 5, 7 * 3, 7 * 5), elements(7))
 RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
+# Its bound with two numbers that no program reads.
+COUNTED = """    share = 2 ^ (4 * line::slot)
+    goal soundness <= (line::queries + 1) * ((share + 1) / share * (1 / size<field>))
+"""
 
 # Its deployment has a tree of hashes as a commitment beside the line.
 OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
@@ -226,8 +231,14 @@ def main() -> int:
                         runs, ERAT=erat)
             return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
 
+        whole_ratio = RATIO.read_text(encoding="utf-8")
+        start, end = (whole_ratio.index(f"    goal {name}") for name in ("soundness", "complete"))
+        counted = own / "counted.quod"
+        counted.write_text(whole_ratio[:start] + COUNTED + whole_ratio[end:], encoding="utf-8")
+
         with ThreadPoolExecutor(max_workers=4) as pool:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
+            numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
             opened = pool.submit(run, path(OPENED, "Entry", ("-", "true", "[0, 0, 0, 0]")), runs)
             tools = pool.map(with_tool, enumerate(TOOLS))
             for case, result in zip(CASES, pool.map(ended, enumerate(CASES)), strict=True):
@@ -239,6 +250,12 @@ def main() -> int:
             compare("the equal ratio over the line", ratio.result(), 0, (
                 f"soundness: {RATIO_THEOREMS}sound_p25519_goal",
                 f"completeness: {RATIO_THEOREMS}complete_p25519_goal", "proved:"))
+            compare("a bound that reads the size of a field", numbers.result(), 1, (
+                f"soundness: {NONE} this goal; {RATIO_THEOREMS}sound_p25519_goal is about this "
+                f"instance with another bound\ncompleteness: {RATIO_THEOREMS}complete_p25519_goal",
+                f"incomplete: {NONE} soundness"))
+            if digests(numbers.result()) != digests(ratio.result()):
+                wrong.append("a bound that reads the size of a field: another instance")
             compare("a scheme with a commitment", opened.result(), 2,
                     ("refused: Entry is not over a line alone",))
 

@@ -12,9 +12,10 @@ from. `Module.data` gives the declarations of that module (`Quod.Printer.Source`
 of a relation its code (`check.code`), of a protocol `Round` its description (`Round.description`),
 and of each the same with everything that it calls (`check.linked`); and of a scheme `Rounds` its
 stages, its relation, what it chooses of the deployment and its goals (`Rounds.stages`,
-`Rounds.relation`, `Rounds.choices`, `Rounds.goals`). So each name of the text stands before a
-second part, and any name of a text can: neither a word of Lean nor another name of the module is in
-its way, nor is a name of one part that a module written by hand has in the same namespace.
+`Rounds.relation`, `Rounds.choices`, `Rounds.goals`), and where the goals read numbers beside the
+static naturals, these numbers (`Rounds.numbers`). So each name of the text stands before a second
+part, and any name of a text can: neither a word of Lean nor another name of the module is in its
+way, nor is a name of one part that a module written by hand has in the same namespace.
 
 A declaration of the text that has no body has no code, and one that calls it is not whole. Neither
 has data (`Module.unfinished`). Of the rest of the text the lines with `use` and the names of types
@@ -69,14 +70,17 @@ def ProtocolDefinition.data : ProtocolDefinition → List Declaration
       (some (.description code)) (linked.map .protocol)
 
 def SchemeDefinition.data : SchemeDefinition → List Declaration
-  | ⟨name, _, protocol, related, naturals, stages, relation, deployment, goals⟩ =>
+  | ⟨name, _, protocol, related, naturals, stages, relation, deployment, numbers, goals⟩ =>
     let head := s!"the scheme `{shown name}{shownAll "<" ">" naturals}`"
     [⟨leanName name "stages", s!"The stages of {head}, the last of `{shown protocol}`.",
         .stages stages⟩,
       ⟨leanName name "relation", s!"The relation of {head}, `{shown related}`.", .code relation⟩,
       ⟨leanName name "choices", s!"What is chosen of the deployment of {head}.",
-        .choices deployment⟩,
-      ⟨leanName name "goals", s!"The goals of {head}.", .goals goals⟩]
+        .choices deployment⟩] ++
+      (if numbers.isEmpty then [] else [⟨leanName name "numbers",
+        s!"The numbers that the goals of {head} read after its static naturals.",
+        .numbers numbers⟩]) ++
+      [⟨leanName name "goals", s!"The goals of {head}.", .goals goals⟩]
 
 /-- **The data that a text gives**, each value under its name. -/
 def Module.data : Module → List Declaration

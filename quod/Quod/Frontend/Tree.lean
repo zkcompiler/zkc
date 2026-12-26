@@ -262,7 +262,13 @@ structure GoalItem where
   property : Name
   bound : Exp
 
-/-- `scheme S of P`, and a suite with its relation, its deployment and its goals. -/
+/-- `guess = 1 / size<field>`: a part of the bounds of a scheme, under a name. -/
+structure PartItem where
+  name : Name
+  bound : Exp
+
+/-- `scheme S of P`, and a suite with its relation, its deployment, the parts of its bounds that
+have names, and its goals. -/
 structure SchemeItem where
   position : Position
   exported : Bool
@@ -271,6 +277,7 @@ structure SchemeItem where
   protocol : Name
   relation : Name
   deployment : DeploymentItem
+  parts : List PartItem
   goals : List GoalItem
 
 /-- A declaration of a text. -/

@@ -23,11 +23,17 @@ under the key of the kind that it serves, which a unit of the text declares. A u
 alone, and says nothing of a unit that no such line names. A text has no form for the capacity of a
 block of coins, which closing a deployment is given, nor for a pin and a digest, which are computed.
 
-**A goal** is a property and a bound of what a player gains. A bound is an expression over the
-static naturals, over classes of queries, `line::queries` for the class `queries` of the use `line`,
-and over numbers. An expression of naturals alone is a natural, which `/` makes a ratio; another
-one is what `Quod.Datum.Error` has. A scheme has at most one goal of each property. Whether a
-divisor is zero is not asked: at naturals at which one is, the bound has no value.
+**A goal** is a property and a bound of what a player gains. A bound is an expression over literals,
+the static naturals, classes of queries, `line::queries` for the class `queries` of the use `line`,
+and two sorts of numbers that no program of the scheme reads (`Quod.Datum.Number`): `line::slot` is
+what the deployment gives the use `line` for its setting `slot`, and `size<T>` is how many values
+the type `T` has, of which a coin can be drawn. An expression of naturals and numbers is a natural,
+which `/` makes a ratio; another one is what `Quod.Datum.Error` has. A scheme has at most one goal
+of each property. Whether a divisor is zero is not asked: where one is, the bound has no value.
+
+**A part of a bound** can have a name, in a line of its own before the goals. A name stands for what
+its expression is, for the parts after it and for all goals, and the data that a text gives holds
+no such name.
 
 What is proved of a scheme that is accepted is in `Quod.Frontend.Scheme.Laws`.
 -/
@@ -112,12 +118,14 @@ def sameVersion (place : Position) (units : List UnitName) (unit : UnitName) :
   | none => .ok ()
 
 /-- A use of a unit in a deployment, where these are the kinds of the text and the units that the
-text uses. A commitment stands under the key of one of the kinds. -/
+text uses. A commitment stands under the key of one of the kinds. The settings and the classes of
+the unit have different names, so that each is one thing in a bound. -/
 def readUse (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
     (item : DeploymentUse) : Except Refusal ReadUse := do
   let place := item.unit.name.position
   let record ← givenUnder (·.name) records item.unit
   sameVersion place units record.name
+  if ¬(record.settings ++ record.classes).Nodup then refuse place .twoSettings
   let (arguments, settings) ← numbersFirst place record.settings item.settings
   let implementations ← answers place record.opens settings
   if record.part = .commitment → item.key.key ∈ kinds then
@@ -167,23 +175,22 @@ def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
     | [] => return (carrier, format)
     | transport :: _ => refuse transport.position .transport
 
-/-- **What a text chooses of a deployment**, and the classes of queries that its uses count. The
-commitments and the units of the protocol stand in the order of their keys, whatever the order of
-the text, and no two uses have one key. -/
+/-- **What a text chooses of a deployment**, with its uses as they are read. The commitments and the
+units of the protocol stand in the order of their keys, whatever the order of the text, and no two
+uses have one key. -/
 def readDeployment (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
-    (item : DeploymentItem) : Except Refusal (DeploymentChoices × List Key) := do
+    (item : DeploymentItem) : Except Refusal (DeploymentChoices × List ReadUse) := do
   let uses ← readUses kinds units records item.uses
   let (carrier, format) ← readCarrier item (ofPart .transport uses)
   let choices : DeploymentChoices :=
     ⟨format, carrier, inOrder (ofPart .commitment uses), inOrder (ofPart .protocol uses)⟩
-  if choices.ordered then
-    return (choices, uses.flatMap fun read => read.record.classes.map read.use.key.counted)
+  if choices.ordered then return (choices, uses)
   else refuse ((repeated [] (item.uses.map (·.key))).getD item.carrier.position) .twice
 
-/-! ## The goals -/
+/-! ## The bounds -/
 
-/-- What an expression in a bound is: a natural that is computed from the static naturals, or an
-error. -/
+/-- What an expression in a bound is: a natural that is computed from the static naturals and the
+numbers of the scheme, or an error. -/
 inductive Amount where
   | natural (value : NatExpr)
   | error (value : Error)
@@ -193,48 +200,124 @@ def Amount.toError : Amount → Error
   | .natural value => .ratio value (.literal 1)
   | .error value => value
 
-/-- **What an expression in a bound is**, over static naturals and classes of queries. -/
-def amountOf (scope : Scope) (classes : List Key) : Exp → Except Refusal Amount
-  | .number _ value => .ok (.natural (.literal value))
-  | .group _ inner => amountOf scope classes inner
-  | .use name [] none =>
-    if name.path then
-      if classes.contains name.key then .ok (.error (.count name.key))
-      else refuse name.position (.unknown .queries)
-    else match scope.find? name.key with
-      | some natural => .ok (.natural natural.value)
-      | none => refuse name.position (.unknown .natural)
-  | .binary operator place left right => do
-    let first ← amountOf scope classes left
-    let second ← amountOf scope classes right
-    match operator, first, second with
-    | .plus, .natural first, .natural second => return .natural (.add first second)
-    | .plus, _, _ => return .error (.add first.toError second.toError)
-    | .times, .natural first, .natural second => return .natural (.mul first second)
-    | .times, _, _ => return .error (.mul first.toError second.toError)
-    | .power, .natural first, .natural second => return .natural (.pow first second)
-    | .over, .natural first, .natural second => return .error (.ratio first second)
-    | .over, .error first, .natural second =>
-      return .error (.mul first (.ratio (.literal 1) second))
-    | .over, _, .error _ => refuse right.position .divisor
-    | _, _, _ => refuse place .bound
-  | other => refuse other.position .bound
+/-- What a bound can speak of. -/
+structure BoundScope where
+  environment : Environment
+  /-- The static naturals of the protocol, and the names that no part can have. -/
+  statics : Scope
+  /-- The classes of queries that the uses count, each as a bound names it: `line::queries`. -/
+  classes : List Key
+  /-- The arguments of the uses, each under the name that a bound has for it: `line::slot`. -/
+  settings : List (Key × Number)
+  /-- The parts in the lines before, the latest first. -/
+  parts : List (Key × Amount) := []
 
-/-- A goal of a scheme. -/
-def readGoal (scope : Scope) (classes : List Key) (item : GoalItem) :
-    Except Refusal (Goal Resolved) := do
+/-- The classes of queries that a use counts, as a bound names them. -/
+def ReadUse.classes (read : ReadUse) : List Key :=
+  read.record.classes.map read.use.key.counted
+
+/-- The arguments of a use, each under the name that a bound has for it. -/
+def ReadUse.settings (read : ReadUse) : List (Key × Number) :=
+  read.record.settings.zipIdx.map fun (name, place) =>
+    (read.use.key.counted name, .setting read.use.key place)
+
+/-- A number in a bound, where `numbers` are those that were read before it: the parameter of its
+place among them, after the static naturals. The numbers are listed once each. -/
+def BoundScope.numbered (scope : BoundScope) (numbers : List Number) (number : Number) :
+    Amount × List Number :=
+  (.natural (.parameter (scope.statics.naturals.length + numbers.idxOf number)),
+    if number ∈ numbers then numbers else numbers ++ [number])
+
+/-- How many values a type has, as a number of a bound. A coin of the type can be drawn. -/
+def BoundScope.valuesOf (scope : BoundScope) (written : Exp) : Except Refusal Number := do
+  let type ← headType scope.environment scope.statics scope.statics.naturals.length written
+  if type.isCoin scope.environment.vocabulary.coinType fun _ => false then return .values type
+  else refuse written.position .coins
+
+/-- What an operator makes of two amounts, where these are the places of the operator and of what
+stands at its right. -/
+def combined (operator : Operator) (place right : Position) :
+    (first second : Amount) → Except Refusal Amount
+  | .natural first, .natural second => match operator with
+    | .plus => .ok (.natural (.add first second))
+    | .times => .ok (.natural (.mul first second))
+    | .power => .ok (.natural (.pow first second))
+    | .over => .ok (.error (.ratio first second))
+    | _ => refuse place .bound
+  | first, second => match operator, second with
+    | .plus, _ => .ok (.error (.add first.toError second.toError))
+    | .times, _ => .ok (.error (.mul first.toError second.toError))
+    | .over, .natural second => .ok (.error (.mul first.toError (.ratio (.literal 1) second)))
+    | .over, .error _ => refuse right .divisor
+    | _, _ => refuse place .bound
+
+/-- **What an expression in a bound is**, and the numbers that were read, before it and in it. -/
+def amountOf (scope : BoundScope) :
+    (numbers : List Number) → Exp → Except Refusal (Amount × List Number)
+  | numbers, .number _ value => .ok (.natural (.literal value), numbers)
+  | numbers, .group _ inner => amountOf scope numbers inner
+  | numbers, .use name [] none =>
+    if name.path then
+      if scope.classes.contains name.key then .ok (.error (.count name.key), numbers)
+      else match scope.settings.lookup name.key with
+        | some number => .ok (scope.numbered numbers number)
+        | none => refuse name.position (.unknown .ofUse)
+    else match scope.statics.find? name.key with
+      | some natural => .ok (.natural natural.value, numbers)
+      | none => match scope.parts.lookup name.key with
+        | some part => .ok (part, numbers)
+        | none => refuse name.position (.unknown .part)
+  | numbers, .use name statics none =>
+    if name.path || name.key ≠ key% "size" then refuse name.position .bound
+    else match statics with
+      | [written] => do return scope.numbered numbers (← scope.valuesOf written)
+      | _ => refuse name.position (.statics 1)
+  | numbers, .binary operator place left right => do
+    let (first, numbers) ← amountOf scope numbers left
+    let (second, numbers) ← amountOf scope numbers right
+    return (← combined operator place right.position first second, numbers)
+  | _, other => refuse other.position .bound
+
+/-- The names that a bound reads which are no path: of static naturals and of parts. -/
+def Exp.reads : Exp → List Key
+  | .use name [] none => if name.path then [] else [name.key]
+  | .group _ inner => inner.reads
+  | .binary _ _ left right => left.reads ++ right.reads
+  | _ => []
+
+/-- **The parts of the bounds**, each over those before it, and the numbers that were read. The name
+of a part is new, and a part after it or a goal reads it, where `read` are the names that the goals
+read. -/
+def readParts (scope : BoundScope) (read : List Key) :
+    (parts : List (Key × Amount)) → List Number → List PartItem →
+      Except Refusal (List (Key × Amount) × List Number)
+  | parts, numbers, [] => .ok (parts, numbers)
+  | parts, numbers, first :: rest => do
+    let name := first.name
+    if scope.statics.uses name.key || parts.any (·.1 = name.key) then refuse name.position .used
+    if !(rest.flatMap (·.bound.reads) ++ read).contains name.key then refuse name.position .idle
+    let (amount, numbers) ← amountOf { scope with parts } numbers first.bound
+    readParts scope read ((name.key, amount) :: parts) numbers rest
+
+/-! ## The goals -/
+
+/-- A goal of a scheme, and the numbers that were read, before it and in it. -/
+def readGoal (scope : BoundScope) (numbers : List Number) (item : GoalItem) :
+    Except Refusal (Goal Resolved × List Number) := do
   let place := item.property.position
   if [Property.soundness, Property.completeness].contains item.property.key then
-    let bound ← amountOf scope classes item.bound
-    return { property := item.property.key, construction := none, error := bound.toError }
+    let (bound, numbers) ← amountOf scope numbers item.bound
+    return (⟨item.property.key, none, [], bound.toError⟩, numbers)
   else refuse place .property
 
-/-- The goals of a scheme. -/
-def readGoals (scope : Scope) (classes : List Key) :
-    List GoalItem → Except Refusal (List (Goal Resolved))
-  | [] => .ok []
-  | first :: rest => do
-    return (← readGoal scope classes first) :: (← readGoals scope classes rest)
+/-- The goals of a scheme, and the numbers that were read. -/
+def readGoals (scope : BoundScope) :
+    List Number → List GoalItem → Except Refusal (List (Goal Resolved) × List Number)
+  | numbers, [] => .ok ([], numbers)
+  | numbers, first :: rest => do
+    let (goal, numbers) ← readGoal scope numbers first
+    let (goals, numbers) ← readGoals scope numbers rest
+    return (goal :: goals, numbers)
 
 /-! ## The scheme -/
 
@@ -254,9 +337,15 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
   let scope ←
     environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
-  let (deployment, classes) ← readDeployment (environment.vocabulary.kinds.map (·.key))
+  let (deployment, uses) ← readDeployment (environment.vocabulary.kinds.map (·.key))
     environment.units environment.records item.deployment
-  let goals ← readGoals scope classes item.goals
+  let bounds : BoundScope := {
+    environment
+    statics := { scope with taken := item.deployment.uses.map (·.key.key) ++ scope.taken }
+    classes := uses.flatMap (·.classes)
+    settings := uses.flatMap (·.settings) }
+  let (parts, numbers) ← readParts bounds (item.goals.flatMap (·.bound.reads)) [] [] item.parts
+  let (goals, numbers) ← readGoals { bounds with parts } numbers item.goals
   if (goals.map (·.property)).Nodup then
     return {
       name := item.name.key
@@ -267,6 +356,7 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
       stages := [stage]
       relation := related
       deployment
+      numbers
       goals }
   else refuse ((repeated [] (item.goals.map (·.property))).getD place) .twice
 

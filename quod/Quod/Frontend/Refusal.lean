@@ -38,6 +38,8 @@ inductive Stage where
 /-- What a name may be the name of. -/
 inductive Noun where
   | natural
+  /-- A static natural or, in a bound, a part of the bounds in a line before. -/
+  | part
   | type
   | kind
   | function
@@ -48,8 +50,8 @@ inductive Noun where
   | unit
   | relation
   | carrier
-  /-- A class of queries that a unit of the deployment counts. -/
-  | queries
+  /-- A class of queries that a use of the deployment counts, or a setting of a use. -/
+  | ofUse
   deriving DecidableEq
 
 /-- A rule of the language that a text breaks. -/
@@ -123,6 +125,9 @@ inductive Rule where
   | twoDeclarations (key : Key)
   /-- The units in use give one operator two meanings on values of the same types. -/
   | twoMeanings (function : Key)
+  /-- The settings and the classes of queries of a unit that a deployment uses have different names,
+  since a bound reads both of them after the key of the use. -/
+  | twoSettings
   /-- What a unit owns is among what it declares, alike. -/
   | owned (key : Key)
   /-- An operator of a unit stands for a function that the unit owns, of two values and with no
@@ -134,8 +139,8 @@ inductive Rule where
   | fixed
   /-- A name is declared with `mut` and never updated. -/
   | neverUpdated
-  /-- A name is given to a value that has one or to a part of a value, and nothing reads it: no
-  part of the result would say so. -/
+  /-- A name is given to a value that has one, to a part of a value or to a part of a bound, and
+  nothing reads it: no part of the result would say so. -/
   | idle
   /-- `asks` lists other operations than the body asks. -/
   | asks
@@ -261,6 +266,8 @@ inductive Rule where
   | bound
   /-- A bound is divided by a natural. -/
   | divisor
+  /-- A bound reads how many values a type has where a coin of the type can be drawn. -/
+  | coins
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
@@ -271,8 +278,8 @@ def Rule.stage : Rule → Stage
   | .declaration | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld
   | .unread | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .inScope _ | .otherVersion _ | .twoUnits | .twoDeclarations _
-  | .twoMeanings _ | .owned _ | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle
-  | .asks => .name
+  | .twoMeanings _ | .twoSettings | .owned _ | .operatorOf _ | .twoOperations | .fixed
+  | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -282,7 +289,7 @@ def Rule.stage : Rule → Stage
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
   | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport
-  | .twoVersions _ _ _ | .property | .bound | .divisor => .scheme
+  | .twoVersions _ _ _ | .property | .bound | .divisor | .coins => .scheme
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -348,6 +355,7 @@ def Stage.shown : Stage → String
 /-- What a name may be the name of, in words. -/
 def Noun.shown : Noun → String
   | .natural => "static natural"
+  | .part => "static natural and no part of the bounds in a line before"
   | .type => "type"
   | .kind => "kind of oracle message"
   | .function => "function"
@@ -358,7 +366,7 @@ def Noun.shown : Noun → String
   | .unit => "unit"
   | .relation => "relation"
   | .carrier => "carrier of a proof (`transcript`, `channel` or `line`)"
-  | .queries => "class of queries"
+  | .ofUse => "class of queries and no setting of a use"
 
 /-- What is mentioned, in words: the sort of its declaration and its key. An operation of a kind is
 mentioned as its kind. -/
@@ -421,6 +429,8 @@ def Rule.message : Rule → String
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
   | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
       "another meaning on the same types, from this unit or from one in use before it"
+  | .twoSettings => "two settings or classes of queries of this unit have one name, and a bound " ++
+      "could not say which is meant"
   | .owned key => s!"this unit owns {written key} and does not declare it, or declares it otherwise"
   | .operatorOf function => s!"this unit gives an operator for {written function}: " ++
       "`+`, `-`, `*` and `^` stand for functions that the unit owns, of two values and with no " ++
@@ -428,8 +438,8 @@ def Rule.message : Rule → String
   | .twoOperations => "an operation and the query of a kind have this name"
   | .fixed => "only a name that is declared with `mut` is updated"
   | .neverUpdated => "this name is never updated, so it is not `mut`"
-  | .idle => "nothing reads this name, and the value has another name or is a part: " ++
-      "write `_` for a part, or leave the line out"
+  | .idle => "nothing reads this name, and nothing else would say so: write `_` for a part of a " ++
+      "tuple, or leave the line out"
   | .asks => "the body asks other operations than `asks` says"
   | .size => "a size is expected: a number, a static natural, or `+`, `-`, `*` and `2 ^` of sizes"
   | .difference => "this difference is not known to be a natural"
@@ -504,9 +514,12 @@ def Rule.message : Rule → String
   | .twoVersions unit text deployment => s!"the text uses {written unit} at version {text}, " ++
       s!"and its deployment at version {deployment}"
   | .property => "a goal is of `soundness` or of `completeness`"
-  | .bound => "a bound is made of numbers, static naturals, classes of queries, `+`, `*`, `/`, " ++
-      "and `^` between two naturals"
+  | .bound => "a bound is made of numbers, static naturals, `size<T>`, settings and classes of " ++
+      "queries of the uses, parts in the lines before, `+`, `*`, `/`, and `^` between two naturals"
   | .divisor => "a bound is divided by a natural"
+  | .coins => "`size` is of a type whose values a verifier can draw: `bool`, `index<n>` where " ++
+      "`n` is not zero whatever its naturals are, a type that a unit declares so, and tuples " ++
+      "and sequences of these"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=
