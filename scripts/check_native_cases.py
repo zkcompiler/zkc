@@ -13,11 +13,13 @@ meaning of code and what a hash answers reach through their imports; the modules
 of a unit is, which units the library has, what a unit of the cases declares there and what its
 functions compute; those that say in which library a scheme is run, which gives the meaning of code
 its formats and its ranks; and those of the tests that choose the programs and write the files. The
-version of Lean counts, since Lean derives the text of a tree from the definitions. A program of a
-scheme and what its author chooses of a deployment are among the cases as bytes that are read and
-run: what Lean says of them does not rest on how they are made, so no module that writes them is
-here. The digest of a program says whether it is the scheme's: the check asks that the verifier and
-the prover of each scheme are among the cases with the digests that the tests of the scheme pin.
+units are listed here by name, and the check asks that each module that the catalogue of the library
+imports is among the modules, so no unit of the library is left out. The version of Lean counts,
+since Lean derives the text of a tree from the definitions. A program of a scheme and what its
+author chooses of a deployment are among the cases as bytes that are read and run: what Lean says of
+them does not rest on how they are made, so no module that writes them is here. The digest of a
+program says whether it is the scheme's: the check asks that the verifier and the prover of each
+scheme are among the cases with the digests that the tests of the scheme pin.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -55,20 +57,24 @@ INDEX = CASES / "sources.txt"
 ANSWERS = (
     "Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval",
     "Demonstrandum.Statement.Rule.Answer")
+# The units of the library.
+CATALOGUE = "QuodLibrary.Catalogue"
 # What a use of a unit is, and what the units of the library and of the cases declare and compute,
 # alone. The last is the tests' own unit.
 UNITS = (
     "Quod.Datum.Selection", "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
     "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
-    "QuodLibrary.Catalogue", "QuodLibrary.Catalogue.Datum", "QuodLibrary.HashTree.Datum",
+    "QuodLibrary.Arithmetic.Unit", CATALOGUE, "QuodLibrary.Catalogue.Datum",
+    "QuodLibrary.HashTree.Datum",
     "QuodLibrary.HashTree.Spec", "QuodLibrary.Transport.Datum",
     "QuodLibrary.Transport.Opening.Spec", "QuodLibrary.Transport.Spec",
     "QuodLibrary.Transport.Unit", "QuodSchemesTests.OpenedEntry.Catalogue",
     "DemonstrandumTests.Support.Kinds")
 # What a library of units is, with the meaning that it gives code, and the libraries that the
-# schemes of the cases are run in, alone.
+# schemes of the cases are run in, alone. That of equal ratio is with its instance.
 LIBRARIES = (
     "Demonstrandum.Statement.Catalogue", "Demonstrandum.Statement.Ownership",
+    "Demonstrandum.Statement.Supplied", "QuodSchemes.EqualRatioLine.Instance",
     "QuodSchemes.EqualRatioLine.Spec", "QuodSchemes.OpenedEntry.Spec",
     "QuodSchemes.RepeatedRound.Spec")
 # The programs that the cases take from other tests, the fields of the tests, and the words of a
@@ -164,6 +170,11 @@ def modules() -> list[str]:
     return sorted({*reached(ANSWERS), *UNITS, *LIBRARIES, *PROGRAMS, *writers})
 
 
+def units_left_out(catalogue: str, listed: set[str]) -> list[str]:
+    """The modules that a catalogue of units imports and that are not listed."""
+    return [name for name, _ in imports_of(catalogue) if name not in listed]
+
+
 def files() -> list[Path]:
     """The files of cases that are there."""
     return sorted(path for path in CASES.rglob("*.txt") if path != INDEX)
@@ -242,12 +253,23 @@ OWN_TREES: tuple[tuple[str, list[str]], ...] = (
 )
 
 
+# A catalogue, the modules of an index, and those that the index leaves out.
+OWN_UNITS: tuple[tuple[str, set[str], list[str]], ...] = (
+    ("module\n\npublic import A.Unit\npublic import B.Unit\n", {"A.Unit", "B.Unit"}, []),
+    ("module\n\npublic import A.Unit\npublic import B.Unit\n", {"A.Unit", "B.Datum"}, ["B.Unit"]),
+)
+
+
 def self_test() -> list[str]:
     failures = [
         f"self-test {number}: {first!r} and {second!r} are read as "
         f"{definitions(first)} and {definitions(second)}"
         for number, (first, second, apart) in enumerate(OWN_CASES, start=1)
         if (definitions(first) != definitions(second)) != apart]
+    failures += [
+        f"self-test of the units: of {catalogue!r} it finds {found}"
+        for catalogue, listed, right in OWN_UNITS
+        if (found := units_left_out(catalogue, listed)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES
@@ -261,6 +283,12 @@ def main() -> int:
         return 2
     if failures := self_test():
         print("\n".join(failures), file=sys.stderr)
+        return 1
+    catalogue = path_of(CATALOGUE)
+    assert catalogue is not None
+    if units := units_left_out(catalogue.read_text(encoding="utf-8"), set(modules())):
+        print(f"error: a unit of the library is in no list here: {', '.join(units)}",
+              file=sys.stderr)
         return 1
     if arguments:
         write_files()

@@ -6,9 +6,10 @@ public import Quod.Datum.Unit
 # A deployment as data
 
 What an author chooses of a deployment (`DeploymentChoices`): the profile of the formats, how the
-proof is carried, and the uses of units. A use has a key, so one unit can be used twice, where it
-declares under the key of the use, as a tree declares its hashes. Of what a unit leaves open a use
-names the implementation. A use stands where its unit has its part (`UnitPart`):
+proof is carried, and the uses of units. A use has a key, so one unit can be used twice, where what
+it declares and the name that it declares it as (`UnitData.name`) are under the key of the use, as
+those of a tree are. Of what a unit leaves open a use names the implementation. A use stands where
+its unit has its part (`UnitPart`):
 
 - a line holds the use of its transport, so there is no line without a transport and no transport
   without a line;
@@ -17,8 +18,8 @@ names the implementation. A use stands where its unit has its part (`UnitPart`):
 - a unit of the protocol itself, such as the one that declares a kind, is used under any other key.
 
 A key names one use of the deployment, and the empty key none. Closing refuses two uses under one
-key, a kind that two uses declare, a kind without a commitment, a commitment to no kind of the
-deployment, and a profile of formats that is not known (`formats`).
+key, uses that together declare no vocabulary, a kind without a commitment, a commitment to no kind
+of the deployment, and a profile of formats that is not known (`formats`).
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -118,12 +119,12 @@ def UnitUse.fits (use : UnitUse) (record : UnitRecord) (part : UnitPart) : Bool 
   record.part == part && use.implementations.length == record.opens.length &&
     use.arguments.length == record.settings.length
 
-/-- Whether the commitments serve the kinds that the uses declare: no kind is declared twice, each
-has a commitment under its key, and each commitment has a kind. -/
+/-- Whether the commitments serve the kinds that the uses declare: each kind has a commitment under
+its key, and each commitment has a kind. -/
 def DeploymentChoices.serves (choices : DeploymentChoices) (kinds : List KindDecl) : Bool :=
   let served := choices.commitments.map (·.key)
-  let declared : List Key := kinds.map (·.key)
-  decide declared.Nodup && declared.all served.contains && served.all declared.contains
+  let declared := kinds.map (·.key)
+  declared.all served.contains && served.all declared.contains
 
 /-- The names under which the uses count their classes of queries, at the records of their units in
 the same order. -/

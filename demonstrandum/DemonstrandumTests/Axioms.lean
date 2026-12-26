@@ -88,8 +88,8 @@ import Demonstrandum.Statement.Rule.Answer
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
 import Demonstrandum.Statement.Published
-import Demonstrandum.Statement.Published.Bounds
 import Demonstrandum.Statement.Published.Laws
+import Demonstrandum.Statement.Supplied
 import Demonstrandum.Statement.Scheme
 import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
@@ -184,6 +184,7 @@ import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker
 import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
+import Demonstrandum.Publication
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
@@ -312,6 +313,7 @@ import Quod.Bytes.Packed
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
 import Quod.Datum.Instance
+import Quod.Datum.Joined
 import Quod.Datum.Key
 import Quod.Datum.Least
 import Quod.Datum.NatExpr
@@ -726,6 +728,25 @@ controls: their modules rest on no hole. -/
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Source.Follows DemonstrandumTests.Source.FollowsLoop
+
+/-! The passage from the statement of a goal to what is published of an instance, for a scheme with
+no setup and a goal whose error names no advantage of a solver. -/
+
+/--
+info: 'Demonstrandum.Publishes.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Publishes.sound
+
+/--
+info: 'Demonstrandum.Publishes.complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Publishes.complete
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

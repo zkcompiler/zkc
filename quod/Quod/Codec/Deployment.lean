@@ -3,6 +3,7 @@ module
 public import Quod.Codec.Digest
 public import Quod.Codec.Vocabulary
 public import Quod.Datum.Deployment
+public import Quod.Datum.Joined
 
 /-!
 # The canonical bytes of a deployment, its digests and its closing
@@ -24,16 +25,18 @@ choices at a list of records and a capacity: the pin of each use. It refuses:
   the empty key;
 - a unit that the records do not have, a use where its unit has another part, one that does not
   answer what its unit leaves open, and arguments that the unit does not take;
-- a kind that two uses declare, a kind without a commitment, a commitment to no kind of the
-  deployment, and two classes of queries that would be counted under one name.
+- uses that together declare what is no vocabulary, as two that declare one key;
+- a kind without a commitment, a commitment to no kind of the deployment, and two classes of queries
+  that would be counted under one name.
 
 A closed deployment is checked by closing its choices again (`ClosedDeployment.closed`).
 
 **What closing does not look at.** It takes the capacity as it is given: where a block of the
 verifier has more coins the verifier rejects, and a scheme is not admitted there
-(`Demonstrandum.Scheme.admitted`). It takes the name of a function as it is written, since no name
-is known here: whoever runs the verifier refuses one that they do not know. Whether the uses mean
-something together is a question to the meanings of their units
+(`Demonstrandum.CheckedScheme.admitted`). It takes the name of a function as it is written, since no
+name is known here: what is published of an instance asks that each is known
+(`Demonstrandum.HashRule.known`), and whoever runs the verifier refuses one that they do not know.
+Whether the uses make a model together is a question to the meanings of their units
 (`Demonstrandum.Catalogue.assembly`).
 -/
 
@@ -339,7 +342,7 @@ def DeploymentChoices.close (choices : DeploymentChoices) (records : List UnitRe
     (capacity : Nat) : Option ClosedDeployment :=
   if formats.contains choices.format && choices.ordered then
     (choices.found records capacity).bind fun found =>
-      if choices.serves (found.flatMap (·.2.owned.kinds)) &&
+      if UnitData.together (found.map (·.2)) && choices.serves (found.flatMap (·.2.owned.kinds)) &&
           decide (choices.counted (found.map (·.1))).Nodup then
         some ⟨choices, capacity, found.map fun (record, data) => ⟨data.digest, record.meaning⟩⟩
       else none
@@ -366,21 +369,28 @@ theorem UnitData.eq_or_collide {first second : UnitData} (same : first.digest = 
   have both := Prod.mk.inj (Except.ok.inj front)
   exact ⟨both.1.symm, Vocabulary.read_write.injective both.2.symm⟩
 
+/-- What closing gives: the choices and the capacity, with the pin of each use at what the records
+give of it. -/
+theorem DeploymentChoices.found_of_close {choices : DeploymentChoices} {records : List UnitRecord}
+    {capacity : Nat} {deployment : ClosedDeployment}
+    (closes : choices.close records capacity = some deployment) :
+    ∃ found, choices.found records capacity = some found ∧ deployment =
+      ⟨choices, capacity, found.map fun (record, data) => ⟨data.digest, record.meaning⟩⟩ := by
+  unfold DeploymentChoices.close at closes
+  split at closes
+  · obtain ⟨found, here, rest⟩ := Option.bind_eq_some_iff.mp closes
+    split at rest
+    · exact ⟨found, here, (Option.some.inj rest).symm⟩
+    · cases rest
+  · cases closes
+
 /-- What closing gives is closed. -/
 theorem DeploymentChoices.closed_of_close {choices : DeploymentChoices} {records : List UnitRecord}
     {capacity : Nat} {deployment : ClosedDeployment}
     (closes : choices.close records capacity = some deployment) :
     deployment.closed records = true := by
-  have parts : deployment.choices = choices ∧ deployment.capacity = capacity := by
-    unfold DeploymentChoices.close at closes
-    split at closes
-    · obtain ⟨found, -, rest⟩ := Option.bind_eq_some_iff.mp closes
-      split at rest
-      · obtain rfl := Option.some.inj rest
-        exact ⟨rfl, rfl⟩
-      · cases rest
-    · cases closes
-  rw [ClosedDeployment.closed, parts.1, parts.2, closes]
+  obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close closes
+  rw [ClosedDeployment.closed, closes]
   exact beq_self_eq_true _
 
 end

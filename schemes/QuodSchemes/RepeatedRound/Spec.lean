@@ -4,6 +4,7 @@ public import QuodSchemes.RepeatedRound.Datum
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Demonstrandum.Statement.Supplied
 public import Quod.Datum.Deployment
 
 /-!
@@ -103,10 +104,9 @@ def lineUse : UnitUse :=
 /-- **What an author chooses of the deployment**: the line at the purpose of the scheme. -/
 def choices : DeploymentChoices := ⟨0, .line purpose lineUse, [], []⟩
 
-/-- The formats of the library. The vocabulary declares no primitive type, so none of these is
-ever read. -/
-def formats : Formats (fun _ => Unit) :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
+/-- The formats of the library: those where no unit supplies a primitive type. The vocabulary
+declares none, so none of these is ever read. -/
+def formats : Formats (fun _ => Unit) := SuppliedType.formats []
 
 /-- The library: the transport unit alone, at one slot of one byte. -/
 def library : Library vocabulary where

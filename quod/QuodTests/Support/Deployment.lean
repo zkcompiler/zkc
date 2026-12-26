@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Joined
 public import Quod.Description.Packing
 public import Quod.Description.Linked
 public import QuodTests.Description.Calls
@@ -149,18 +150,12 @@ def wrapper : Def where
 
 end Prover
 
-/-- A list in increasing order of a number, with one item more at its place. The kernel computes
-it. -/
-def placed {Item : Type} (number : Item → Nat) (item : Item) : List Item → List Item
-  | [] => [item]
-  | next :: rest =>
-    if number item ≤ number next then item :: next :: rest else next :: placed number item rest
-
+/-- A vocabulary with what the byte wrappers declare. -/
 def extend (v : Vocabulary) : Vocabulary :=
   { v with
-    functions := byteVocabulary.functions.foldr (placed (·.key.code)) v.functions
-    operations := byteVocabulary.operations.foldr
-      (placed fun operation => (operation.key.listed?.map (·.code)).getD 0) v.operations }
+    functions := orderBy (·.key.code) (byteVocabulary.functions ++ v.functions)
+    operations := orderBy (fun operation => (operation.key.listed?.map (·.code)).getD 0)
+      (byteVocabulary.operations ++ v.operations) }
 
 /-- A verifier initializer for any number of unit witnesses. -/
 def unitWitnesses (count : Nat) : Resolved :=

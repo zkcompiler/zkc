@@ -70,10 +70,11 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
+| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; the schemes, their tests and those of `Demonstrandum` import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -81,7 +82,8 @@ imports is in `scripts/check_layers.py`, which `just check-layers` runs: a modul
 takes the layer of its folder, and an import that the table does not have is refused.
 `Statement/Published` is a layer of its own: it names programs by digest, so it imports the
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
-not.
+not. `Publication` is a layer above the two: it imports the bridges and what is published, and
+neither imports it. The tests of a unit reach neither of the two, not through other tests either.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -120,7 +122,7 @@ codec, the laws, the theory or the bridges.
 
 | Folder | Content |
 |---|---|
-| `Arithmetic` | the unit of a field, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
+| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
@@ -139,10 +141,10 @@ proof is carried, and the uses of units. A line holds the use of its transport. 
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
 units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of
-the repeated round and that of the opened entry name the choices of the scheme, and its instance is
-made from that value. Closing the choices
-at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
-there and the digest of its unit's meaning. What closing refuses is in the text of its module
+the repeated round, that of the opened entry and that of the equal ratio over the line name the
+choices of the scheme, and its instance is made from that value. Closing the choices at a list of
+records and a capacity writes a pin for each use: the digest of what its unit declares there and the
+digest of its unit's meaning. What closing refuses is in the text of its module
 ([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
 refused later:
 
@@ -150,11 +152,25 @@ refused later:
 | --- | --- |
 | the name of a function that nobody knows, the empty name too | what is published of an instance, which asks that each use names one function at most, and one that is known (`Demonstrandum.HashRule.known`), and who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
-| units that make no model together, such as two that declare one operation | the meaning of a deployment, which is none, so no statement is published of it |
+| a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
+| units that make no model together, such as two that answer one operation, or one that says of another's declaration what that one does not | the meaning of a deployment, which is none, so no statement is published of it |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
 
 A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
 every coin would be the same.
+
+A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
+that stands at its key, the equality of its values, their format with its two laws, and their ranks
+where coins are drawn from it. The types of the units of a deployment are together the carriers of
+its model, so a unit is given at any carriers that hold its own types at their keys. Two units that
+supply one type do not stand together, and the deployment then has no meaning. The arithmetic of a
+field takes the modulus and the bytes of an element from its use, and asks only that there is a
+residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
+which the deployment names, so a published statement over a field proves it of that number, or takes
+it as a premise. The primes that schemes are deployed at are proved to be ones in
+`QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
+same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
+scalars of a curve and its base field, has no deployment with this version of the unit.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -210,7 +226,7 @@ that instance.
 | Folder | Content |
 |---|---|
 | `EqualRatio` | equal ratio over a field, with the transcript as the proof |
-| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, and its two goals |
+| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, its two goals, and what is published of it at a prime modulus |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
@@ -251,9 +267,17 @@ of completeness: the line's theorem reads the prover's program with its nonce ta
 and at every tape the response passes both checks. `Soundness` proves the goal of soundness: the
 verifier's two programs, read at the wire, are round by round sound, since at a claim with no
 witness and a commitment at most one coin has a response that is accepted.
+`Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot of
+some bytes, and at every modulus and number of bytes of an element that the unit takes, and shows
+that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
+states the soundness and the completeness of the instance there, each from the goal
+(`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
+`2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
-goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes.
+goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
+statements at the digest of the instance. They show that the statement tells its field: the instance
+is sound and complete over the integers modulo no other number.
 
 In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
 value below the size, one more than the top value, and draws one, and compares the two by the
@@ -297,9 +321,10 @@ rounds each at one in the size times the ratio of the bias of a slot, seventeen 
 most one half where seventeen times their number is at most eight times the size; the error of
 completeness is zero.
 `Instance` holds the scheme's choices of a deployment closed at the library's catalogue, and the
-instance at every count and every top value, with what a published statement asks of it.
-`Published` states the soundness and the completeness of the instance at two rounds and challenges
-of a whole byte at its digest, each from the goal at the scheme's assembly. The tests show the same
+instance at every count and every top value, with its generated programs and what the scheme's
+relation computes. `Published` states the soundness and the completeness of the instance at two
+rounds and challenges of a whole byte at its digest, each from the goal at the scheme's assembly
+(`Demonstrandum.Publication`). The tests show the same
 at other naturals, the instances of which nothing is published, and that a verifier that accepts
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness.
@@ -538,13 +563,17 @@ theorems. It tells each instance that no theorem of soundness is named for, as `
 An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
 units and their hashes are known here, its proofs are carried by a line, and its deployment is
 closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
-but for the names under which queries are counted, which say nothing of a run. Each unit declares
+but for three things. The names under which queries are counted are not read, which say nothing of a
+run. A use of `arithmetic` whose element has more bytes than this machine counts is refused, and
+Lean closes it. And where Lean checks what the units declare together as one vocabulary, it is asked
+alone that no two declare one name: what each unit of the library declares passes that check by
+itself, and none declares a kind, which a function of another unit could read. Each unit declares
 what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
 holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
 it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
-new one: whoever writes it there reads whether the functions still have the meaning. The rows of
-`tree` and `arithmetic` have none, since Lean's library has no record of these units, and an
-instance that uses one is not served.
+new one: whoever writes it there reads whether the functions still have the meaning. The row of
+`tree` has none, since Lean's library has no record of this unit, and an instance that uses it is
+not served.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -700,12 +729,12 @@ kind of case, with bytes in hexadecimal:
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, types that hold a handle among them, under tags of up to 300 bytes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
 | `names.txt` | the names of the functions of a hash that are known | the names in `HASHES` |
-| `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
 | `deployments.txt` | records of deployments, closed ones and others, with the words of each | the bytes written back, the words, and whether the deployment is served |
-| `release/` | a release of the repeated round, at two instances | what its digests lead to, whole |
-| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes |
+| `release/` | a release of the repeated round at two instances, and of equal ratio over the line at the instance that is published, modulo `2 ^ 255 - 19` | what its digests lead to, whole |
+| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag

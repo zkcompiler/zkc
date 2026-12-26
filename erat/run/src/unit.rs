@@ -309,7 +309,7 @@ pub static TRANSPORT: Unit = Unit {
     version: 1,
     part: Part::Transport,
     opens: 1,
-    meaning: Digest::named("0xf97ebd08f7456a0ed4c29cd8b7110a46d8f9238d3cd1ea7932636593f5280c65"),
+    meaning: Digest::named("0x23dffe83e62e3d4d9049f10efd205e56c66053ecc7ebc85a1d18266a9fcb7f01"),
     declares: transport,
     function: |name| {
         let found: Function = match name {
@@ -431,14 +431,15 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
 }
 
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
-/// that an integer is written in. In Lean the unit is over a field, so the modulus of a scheme with
-/// a theorem is a prime, which is not asked here.
+/// that an integer is written in, which hold each of them. Whether the modulus is a prime is not
+/// asked, here or in Lean's library: a theorem over a field proves it of the modulus that it names.
+/// A number of bytes that no `usize` holds is refused here, and Lean's library takes it.
 pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
     part: Part::Protocol,
     opens: 0,
-    meaning: None,
+    meaning: Digest::named("0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f"),
     declares: arithmetic,
     function: |name| {
         let found: Function = match name {

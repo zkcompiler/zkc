@@ -1,5 +1,6 @@
 module
 
+public import QuodSchemes.OpenedEntry.Generated
 public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.Catalogue
 
@@ -7,10 +8,11 @@ public import QuodLibrary.Catalogue
 # The units of the opened entry as a catalogue
 
 The records and the meanings of the three units that the opened entry uses: the line whose readers
-of deployments read one with a commitment for each kind, at the units that the scheme serves; the
-hash tree, which is used under the key of the kind that it commits; and the kind of the scheme's
-sequence of entries. With the units of the library they are the catalogue that its deployment is
-closed at (`QuodSchemesTests.OpenedEntry.Instance`).
+of deployments read one with a commitment for each kind, at the units that the scheme serves, and
+which carries the scheme's verifier and no other; the hash tree, which is used under the key of the
+kind that it commits; and the kind of the scheme's sequence of entries. With the units of the
+library they are the catalogue that its deployment is closed at
+(`QuodSchemesTests.OpenedEntry.Instance`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Catalogue
@@ -22,15 +24,18 @@ open QuodLibrary
 
 /-- What the line supplies at the key of a use, for slots of a number of bytes and seeds of a number
 of slots: what the library's transport supplies, with the reader of commitments at the units that
-the scheme serves. -/
+the scheme serves. It carries the scheme's generated verifier alone, at the scheme's purpose. -/
 def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
-  spec := Transport.entryCommitted _ width capacity served
+  declarations := Transport.declarations width capacity
+  spec carrier _ := Transport.entryCommitted carrier width capacity served
   aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services {v} I :=
     if found : v.operationInScope? (Transport.hash width capacity).key =
         some (Transport.hash width capacity) then
       some [Transport.oracle I found key (key.counted Transport.hashClass)]
     else none
+  carries start format verifier :=
+    decide (start = purpose ∧ format = 0 ∧ verifier = Generated.verifierCode)
 
 /-- The meaning of the line at a use. -/
 def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
@@ -42,7 +47,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 def lineUnit : CatalogueUnit where
   record := { Transport.record with
     name := ⟨key% "transport.commitments", 1⟩
-    meaning := 0x0969495eb91be3cfa1c67cc0c1069f881f0773c1c19c29971eccd7b4f4c29e61 }
+    meaning := 0x1081c70b8055aa4a24b01de0ab3931f0b5eb16b207ec48019a430c0226947be4 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means
@@ -67,7 +72,8 @@ def lineUnit : CatalogueUnit where
 /-- What the tree supplies at the key of a use, for digests of a number of bytes: the hash of its
 leaves and nodes, which it declares under that key, as one random function, counted under it. -/
 def treePlaced (width : Nat) (key : Key) : PlacedUnit where
-  spec := HashTree.entry _ key width
+  declarations := HashTree.declarations key width
+  spec carrier _ := HashTree.entry carrier key width
   aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services {v} I :=
     if found : v.operationInScope? (HashTree.leafHash key width).key =
@@ -95,7 +101,7 @@ def treeUnit : CatalogueUnit where
       match arguments with
       | [width] => if width = 0 then none else some (HashTree.declarations use width)
       | _ => none
-    meaning := 0xc1778423ee9a211b9e2441785a00fd00e0cf773e6dd7a9739aab1ccbd410a733 }
+    meaning := 0xcc985ad9dc38faed16515272689ebebada9ef4372b25902944b201dd19a177fc }
   meaning := treeMeaning
   declared := by
     intro use capacity placed means
@@ -121,7 +127,8 @@ def treeUnit : CatalogueUnit where
 def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
   match use.arguments with
   | [] => some {
-      spec := kindUnit
+      declarations := kindUnit.declarations
+      spec := fun _ _ => { declarations := kindUnit.declarations, functions := () }
       aligned := fun v =>
         if item : v.functionInScope? entries.read = some Core.sequenceItem then some ⟨by
           intro kind inside declaration found
@@ -145,7 +152,7 @@ def kindEntry : CatalogueUnit where
       match arguments with
       | [] => some kindUnit.declarations
       | _ => none
-    meaning := 0x0982d50ffb169072224ef4f11449d4361f5e4d2162f7b8433d5980395b455dd6 }
+    meaning := 0x46d16289ef5d1e8520b2d7bff72ec8deecc653b16d4f1909f78c97af365ace9b }
   meaning := kindMeaning
   declared := by
     intro use capacity placed means

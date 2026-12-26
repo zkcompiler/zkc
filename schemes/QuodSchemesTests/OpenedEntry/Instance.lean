@@ -1,9 +1,16 @@
 module
 
+import Demonstrandum.Publication
 import DemonstrandumTests.Support.RestsOn
+import QuodSchemes.OpenedEntry.Prover
+import QuodSchemes.OpenedEntry.Relation
+import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemesTests.OpenedEntry.Catalogue
 import QuodSchemesTests.OpenedEntry.Programs
 import Quod.Codec.Instance
+meta import QuodSchemesTests.OpenedEntry.Catalogue
+meta import QuodSchemesTests.OpenedEntry.Programs
+meta import Quod.Codec.Instance
 
 /-!
 # The opened entry as an instance
@@ -26,6 +33,11 @@ gives the same uses in the same order, and so the same meaning, and closing refu
 **Closing does not say that a deployment is that of the scheme.** Over the library's transport,
 whose readers serve no commitment, it closes and has a meaning, and the scheme is not admitted there
 (`unread`). So it is at blocks of fewer coins than the scheme's verifier draws in one.
+
+**The two goals are published of the instance** by the theorems that publish those of the schemes
+over the line alone (`publishes`, `sound`, `complete`). The verifier here opens a commitment and
+makes handles, the error of soundness counts the queries of two hashes, and the passage from a goal
+to an instance is the same.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Instance
@@ -37,8 +49,16 @@ open Catalogue (catalogue lineUnit treeUnit kindEntry)
 
 #meanings_recorded catalogue
 
+/-- What the deployment places: the transport, the tree and the kind. -/
+def units : List PlacedUnit := (choices.all.mapM (catalogue.place 3)).get (by decide +kernel)
+
+theorem together : PlacedUnit.Together units := .of_found rfl
+
 /-- **The catalogue gives the scheme's model**: its vocabulary, and its assembly. -/
-theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, assembly⟩ := rfl
+theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, assembly⟩ :=
+  Catalogue.assembly_of_together (placed := units) rfl together rfl
+    (services := assembly.services) rfl
+    (PlacedUnit.sampling_eq together (fun _ => rfl) assembly.sampling) assembly_valid
 
 /-! ## Closing -/
 
@@ -137,5 +157,40 @@ example : closable unread = true ∧ admits unread = some false := by decide +ke
 
 /-- The opened entry deployed: it has no naturals. -/
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
+
+-- Its digest, by compiled code.
+/-- info: 0xe24bfa49cbc1ae7c0523e0026950ef43b669e87b08f5d22533a0dc3ddbf226a1 -/
+#guard_msgs in
+#eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
+
+/-! ## What is published of it -/
+
+/-- The relation: the claim is true and the four naturals of the witness are zero. -/
+def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
+
+/-- What the instance and the scheme at its assembly have in common. -/
+theorem publishes : Publishes assembly scheme catalogue placed (types := plainCarriers)
+    (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
+  formed := by decide +kernel
+  meant := ⟨assembly, meant, rfl⟩
+  verifier := (Generated.programs found).verifier
+  alone := by decide +kernel
+  rightly := by decide +kernel
+  naturals := rfl
+  computes := ⟨rfl, Relation.relates_iff⟩
+
+/-- **Soundness of the instance**, at the goal's error: the guess at each line hashed, and the loss
+of the tree. -/
+theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ => .nat) Zeros
+    Soundness.errorValue :=
+  publishes.sound Soundness.sound_holds rfl Soundness.errorAt_goal
+    ⟨false, fun _ related => Bool.false_ne_true related.1⟩
+    ((Soundness.errorOf_mono (Nat.zero_le 9) le_rfl).trans_lt Soundness.errorOf_edges.1)
+
+/-- **Completeness of the instance and the generated prover**, with no error. -/
+theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
+    (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
+  publishes.complete Prover.complete_holds rfl (Generated.programs found) (by decide +kernel)
+    Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 end QuodSchemesTests.OpenedEntry.Instance

@@ -29,6 +29,13 @@ fn one() -> Instance {
     instances.find(|case| case.accepted).expect("a proof")
 }
 
+/// A claim at the instance over a field, with a proof that is accepted. Its prover samples.
+fn over_a_field() -> Instance {
+    let mut instances = instances().into_iter();
+    let field = instances.find(|case| case.accepted && case.samples);
+    field.expect("a proof")
+}
+
 /// The line under which the theorems of a release are told.
 const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
@@ -36,8 +43,9 @@ const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 const WHOLE: &str = "whole\nnot checked: that the programs are well typed, and that a verifier \
                      hashes the purpose of its line";
 
-/// One call makes a proof from files and one verifies it, with the verdict that Lean has. A proof
-/// that the verifier rejects is not given out.
+/// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
+/// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
+/// given out.
 #[test]
 fn a_proof_is_made_and_verified_from_files() {
     let (files, release) = (files("made"), release());
@@ -67,7 +75,8 @@ fn a_proof_is_made_and_verified_from_files() {
         if case.accepted {
             let proved = format!("proved\ninstance {digest}\nprover {prover}\n");
             assert_eq!(made, (0, proved));
-            assert_eq!(fs::read(&proof).expect("a proof"), case.proof);
+            let same = fs::read(&proof).expect("a proof") == case.proof;
+            assert_eq!(same, !case.samples);
             let accepted = (0, format!("accepted\ninstance {digest}\n"));
             assert_eq!(erat(&of.verify()), accepted);
             assert_eq!(lean, accepted);
@@ -88,7 +97,45 @@ fn a_proof_is_made_and_verified_from_files() {
         verdicts[usize::from(case.accepted)] += 1;
     }
     let [rejected, accepted] = verdicts;
-    assert!(rejected > 1 && accepted > 3, "{verdicts:?}");
+    assert!(rejected > 2 && accepted > 4, "{verdicts:?}");
+}
+
+/// An element of a claim and of a witness is below the modulus that the instance names, the prime
+/// `2^255 - 19`.
+#[test]
+fn an_element_at_the_modulus_is_no_value() {
+    let (files, release, case) = (files("elements"), release(), over_a_field());
+    let mut modulus = [0xff; 32];
+    modulus[0] = 0xed;
+    modulus[31] = 0x7f;
+    let mut below = modulus;
+    below[0] = 0xec;
+    let first = |element: [u8; 32]| [&element, &case.claim[32..]].concat();
+    let proof = files.with("proof", &case.proof);
+    let verify = |claim: &[u8]| {
+        let of = Of {
+            release: &release,
+            instance: &case.digest,
+            claim: &files.with("claim", claim),
+            proof: &proof,
+        };
+        erat(&of.verify())
+    };
+    let accepted = format!("accepted\ninstance {}\n", case.digest);
+    assert_eq!(verify(&case.claim), (0, accepted));
+    assert_eq!(verify(&first(below)), (1, "rejected\n".into()));
+    let no_value = |of: &str| (2, format!("refused: the {of} is no value of its type\n"));
+    assert_eq!(verify(&first(modulus)), no_value("claim"));
+    let made = files.at("made");
+    let of = Of {
+        release: &release,
+        instance: &case.digest,
+        claim: &files.with("claim", &case.claim),
+        proof: &made,
+    };
+    let witness = files.with("witness", &modulus);
+    assert_eq!(erat(&of.prove(&case.prover, &witness)), no_value("witness"));
+    assert!(!fs::exists(&made).expect("a folder"));
 }
 
 /// What is no verdict has a code of its own, and says why.
@@ -317,7 +364,7 @@ fn an_instance_without_a_theorem_of_soundness_is_told() {
     let (sound, complete) = (of("sound"), of("complete"));
     let mut digests: Vec<_> = sound.iter().map(|line| digest(line)).collect();
     digests.sort();
-    assert!(digests.len() == 2 && complete.len() == 2, "{theorems}");
+    assert!(digests.len() == 3 && complete.len() == 3, "{theorems}");
     for kept in [&[][..], &sound[..1], &sound[1..], &sound[..]] {
         let left: Vec<_> = kept.iter().map(|line| digest(line)).collect();
         let theorems = [&complete[..], kept].concat().concat();
@@ -395,29 +442,48 @@ fn a_release_names_instances_that_are_served() {
 #[test]
 fn an_instance_is_shown() {
     let (release, theorems) = (release(), file("release/theorems.txt"));
-    let Instance { digest, .. } = one();
-    let (code, said) = erat(&["show", "--release", &release, "--instance", &digest]);
-    assert_eq!(code, 0, "{said}");
-    let verifier = said.lines().find(|line| line.starts_with("verifier 0x"));
-    let mut lines = vec![
-        &*format!("instance {digest}"),
-        "language 0",
-        "format 0",
-        "line 02, not compared with the purpose that the verifier hashes",
-        r#"transport "line": "transport" 1 at (1) with ("sha2-256.mgf1")"#,
-        "coins 1",
-        "naturals 24, 255",
-        verifier.expect("a verifier"),
-        "claim bool",
-        NAMED,
-    ]
-    .into_iter()
-    .map(String::from)
-    .collect::<Vec<_>>();
-    let named = theorems.lines().filter(|theorem| theorem.contains(&digest));
-    lines.extend(named.map(String::from));
-    assert!(lines.len() > 10, "no theorem of the instance");
-    assert_eq!(said, lines.join("\n") + "\n");
+    let digest = one().digest;
+    let prime = (BigUint::from(1_u8) << 255_u8) - 19_u8;
+    let arithmetic = format!(r#"unit "arithmetic": "arithmetic" 1 at ({prime}, 32) with ()"#);
+    for (digest, purpose, uses, naturals, claim) in [
+        (
+            &digest,
+            "02",
+            &[r#"transport "line": "transport" 1 at (1) with ("sha2-256.mgf1")"#][..],
+            "naturals 24, 255",
+            "claim bool",
+        ),
+        (
+            &over_a_field().digest,
+            "04",
+            &[
+                r#"transport "line": "transport" 1 at (64) with ("sha2-256.mgf1")"#,
+                &arithmetic,
+            ],
+            "naturals ",
+            r#"claim ("field", "field", "field", "field")"#,
+        ),
+    ] {
+        let (code, said) = erat(&["show", "--release", &release, "--instance", digest]);
+        assert_eq!(code, 0, "{said}");
+        let verifier = said.lines().find(|line| line.starts_with("verifier 0x"));
+        let first = format!("instance {digest}");
+        let line =
+            format!("line {purpose}, not compared with the purpose that the verifier hashes");
+        let named: Vec<_> = theorems
+            .lines()
+            .filter(|line| line.contains(digest))
+            .collect();
+        assert_eq!(named.len(), 2, "the theorems of the instance");
+        let lines = [
+            &[&*first, "language 0", "format 0", &line],
+            uses,
+            &["coins 1", naturals, verifier.expect("a verifier"), claim],
+            &[NAMED],
+            &named,
+        ];
+        assert_eq!(said, lines.concat().join("\n") + "\n");
+    }
 
     // The theorems are a part of what is said.
     let files = files("shown");

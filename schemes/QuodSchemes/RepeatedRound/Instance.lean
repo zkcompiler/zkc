@@ -1,9 +1,9 @@
 module
 
+public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
 public import QuodSchemes.RepeatedRound.Installation
-import Demonstrandum.Bridge.World.Total
 
 /-!
 # The repeated round as an instance
@@ -13,10 +13,11 @@ blocks of one coin, is `deployment`, and with a count of rounds, a top value of 
 generated verifier it is the instance `deployed`. The catalogue gives the deployment the scheme's
 vocabulary and assembly, by computation in the kernel (`meant`).
 
-What a published statement asks of an instance, of a prover and of a relation holds here at every
-count of rounds and every top value (`runsAt`, `proves`, `computes`), each decided by the kernel at
-no natural. This module names no digest, so it builds where a program is another than the one whose
-digest is published (`QuodSchemes.RepeatedRound.Published`).
+At every count of rounds and every top value the instance is well formed (`formed`), its verifier is
+the one that is generated from the scheme, beside the generated prover (`programs`), and the
+scheme's relation computes that the claim is true (`computes`). This module names no digest, so it
+builds where a program is another than the one whose digest is published
+(`QuodSchemes.RepeatedRound.Published`).
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -52,50 +53,30 @@ theorem named : HashRule.known choices = true := by decide +kernel
 theorem deployment_choices : deployment.choices = choices ∧ deployment.capacity = 1 := by
   decide +kernel
 
-/-- What the transport supplies at its use. -/
-def placed : PlacedUnit :=
-  (QuodLibrary.catalogue.place 1 lineUse).get (by decide +kernel)
+/-- What the deployment places: the transport alone. -/
+def units : List PlacedUnit := [QuodLibrary.Transport.placed 1 1 lineUse.key]
+
+theorem together : PlacedUnit.Together units := .of_found rfl
 
 /-- **The catalogue gives the deployment the scheme's model**: its vocabulary, and its assembly. -/
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
     some ⟨vocabulary, assembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
-  exact Catalogue.assembly_of_valid (placed := [placed]) (together := assembly) rfl rfl
-    assembly_valid
+  exact Catalogue.assembly_of_together (placed := units) rfl together rfl (services := [service])
+    rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
 
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
     DeploymentChoices.closed_of_close closes, deployment_choices, carried, named]
 
-/-- Every run of the generated verifier ends with a verdict, at every count and every top value: it
-is checked code that makes no handle, nothing in its reach stops a run, and the model answers every
-operation that it may ask. -/
-theorem verifier_total (count top : Nat) :
-    model.total verifierCode [count, top] .bool .bytes := by
-  have runs := verifier_runs count top
-  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
-  exact model.total_of_stopFree verifierCode [count, top] .bool .bytes runs.1.1
-    (by decide +kernel) (by decide +kernel) runs.1.2 rfl rfl runs.2
-
-/-- The generated verifier runs alone. -/
-theorem verifier_alone : verifierCode.alone = true := by decide +kernel
-
-/-- What is asked of the instance holds at every count of rounds and every top value. -/
-theorem runsAt (count top : Nat) :
-    (deployed count top).RunsAt QuodLibrary.catalogue .bool assembly where
-  formed := formed count top
-  meant := meant
-  verifies := ⟨verifier_runs count top, verifier_alone, rfl, rfl⟩
-  total := verifier_total count top
-
-/-- The generated prover runs alone. -/
-theorem prover_alone : proverCode.alone = true := by decide +kernel
-
-/-- The generated prover is a program of the model at every count and every top value. -/
-theorem proves (count top : Nat) : assembly.model.IsProgram proverCode [count, top]
-    [.bytes, .bool, .bounded (challengeSize top)] .bytes :=
-  ⟨prover_runs count top, prover_alone, rfl, rfl⟩
+/-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, at
+every count of rounds and every top value. -/
+theorem programs (count top : Nat) :
+    (scheme count top).GeneratedProver vocabulary assembly.deployments verifierCode proverCode
+      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  ⟨rfl, Generated.generated count top read, Generated.proved count top read, nofun,
+    Generated.proverInputs count top read⟩
 
 /-- The scheme's relation computes that the claim is true. -/
 theorem computes (count top : Nat) : Computes assembly.model.interpretation relationR [count, top]

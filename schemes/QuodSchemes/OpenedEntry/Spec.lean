@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Opening.Spec
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Demonstrandum.Statement.Supplied
 public import Quod.Datum.Deployment
 
 /-!
@@ -156,10 +157,9 @@ def scheme : CheckedScheme :=
   ⟨[openingLinked], relationR,
     QuodLibrary.Transport.commitmentDeployment purpose 0 1 3 providers, [], [goal, complete]⟩
 
-/-- The formats of the library. The vocabulary declares no primitive type, so none of these is
-ever read. -/
-def formats : Formats (fun _ => Unit) :=
-  ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
+/-- The formats of the library: those where no unit supplies a primitive type. The vocabulary
+declares none, so none of these is ever read. -/
+def formats : Formats (fun _ => Unit) := SuppliedType.formats []
 
 /-- The unit of the kind, which declares it and gives no function. -/
 def kindUnit : UnitSpec (fun _ => Unit) where

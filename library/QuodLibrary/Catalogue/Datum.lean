@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Arithmetic.Datum
 public import QuodLibrary.Transport.Datum
 
 /-!
@@ -15,7 +16,7 @@ namespace QuodLibrary
 @[expose] public section
 
 /-- **The records of the units of the library.** -/
-def records : List Quod.Datum.UnitRecord := [Transport.record]
+def records : List Quod.Datum.UnitRecord := [Transport.record, Arithmetic.record]
 
 end
 

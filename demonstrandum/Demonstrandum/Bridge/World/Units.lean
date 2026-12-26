@@ -17,6 +17,9 @@ A key that a unit declares twice is found at its first declaration, by the unit 
 interpretation alike; a key that two units declare gives no meaning, and a library has a meaning
 for every function of its vocabulary, so no two units of a library declare one key of it.
 
+Whether units own a vocabulary, and whether services route its operations, does not depend on the
+order of the units (`Ownership.valid_perm`, `Ownership.routes_perm`).
+
 SKELETON: real.
 -/
 
@@ -25,6 +28,29 @@ namespace Demonstrandum
 open Quod.Datum
 
 public section
+
+namespace Ownership
+
+/-- Whether a list is exactly what is expected does not depend on its order. -/
+theorem exactly_perm {α : Type} [DecidableEq α] (expected : List α) {supplied other : List α}
+    (same : supplied.Perm other) : exactly expected supplied = exactly expected other := by
+  have held : supplied.contains = other.contains := funext fun entry => by
+    rw [Bool.eq_iff_iff, List.contains_iff_mem, List.contains_iff_mem, same.mem_iff]
+  simp only [exactly, same.nodup_iff, same.all_eq, held]
+
+/-- Whether units own a vocabulary does not depend on their order. -/
+theorem valid_perm (whole : Vocabulary) {units others : List UnitData} (same : units.Perm others) :
+    valid whole units = valid whole others := by
+  simp only [valid, (same.map _).nodup_iff, same.all_eq, exactly_perm _ (same.flatMap_right _)]
+
+/-- Whether services route the operations of units does not depend on the order of the units. -/
+theorem routes_perm {units others : List UnitData} (same : units.Perm others)
+    (services : List ServiceName) : routes units services = routes others services := by
+  have owned : owns units = owns others := funext fun _ => same.any_eq
+  have served : service units = service others := funext fun _ => by simp only [service, owned]
+  simp only [routes, served]
+
+end Ownership
 
 variable {v : Vocabulary} {carrier : Carriers}
 
@@ -133,7 +159,8 @@ theorem Library.apply_of_valid (library : Library v)
     | some entry =>
       rw [found', Option.map_some] at listed
       have keyed : decide (entry.1.key = key) = true :=
-        List.find?_some (p := fun declaration : FunctionDecl => decide (declaration.key = key)) listed.symm
+        List.find?_some (p := fun declaration : FunctionDecl => decide (declaration.key = key))
+          listed.symm
       exact absurd (List.mem_map.mpr ⟨entry.1, List.mem_of_find?_eq_some listed.symm,
         of_decide_eq_true keyed⟩) noncore
   unfold Interpretation.apply Interpretation.typed?

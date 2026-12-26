@@ -46,7 +46,8 @@ theorem isLine_lineEntry (width capacity : Nat) (purpose : List UInt8) (format :
 /-- What the unit supplies at the key of a use, for slots of a number of bytes and seeds of a
 number of slots. -/
 def placed (width capacity : Nat) (key : Key) : PlacedUnit where
-  spec := entry _ width capacity
+  declarations := declarations width capacity
+  spec carrier _ := entry carrier width capacity
   aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services {v} I :=
     if found : v.operationInScope? (hash width capacity).key = some (hash width capacity) then
