@@ -10,8 +10,11 @@ matrix's tree serves, before the side of the labels that no commitment serves, i
 label of code over the hashes of that table (`whole`): its rules extract, its loss is the tree's
 with nothing added, its condition and its tariff at a label are those of the side of the label,
 the test that the code gives decides its condition as the test of a deployment, its honest prover
-opens its rules, and the two programs that the code gives are the programs of a deployment. Two
-sides beside each other over the sum of two primitives say the same with no table.
+opens its rules, and the two programs that the code gives are the programs of a deployment. The
+two sides beside each other over the sum of two primitives say the same with no table.
+
+Every instance here is one commitment beside none: no two commitments stand together in this
+module.
 
 Controls: the labels of code are not all without a commitment, so the side of no commitment is no
 side of every label; among the two uses of the folding description the labels that the tree's use
@@ -136,7 +139,8 @@ example (answers : QueryImpl Family Id) :
       (loud (first answers) sent sentReply) answers :=
   fun commits => loud_speaks (first answers) commits.quiet
 
-/-! Two sides beside each other, over the sum of the tree's primitive and that of no hash. -/
+/-! The tree's side beside that of no commitment, over the sum of the tree's primitive and that
+of no hash. -/
 
 /-- The side of the labels that the use does not serve: no commitment. -/
 noncomputable abbrev nothing : Side J (groundsOf [use])
@@ -208,8 +212,17 @@ example (answers : QueryImpl (Hashes + None) Id) (label : OracleLabel) (mine : M
   honestAt_first (lab := fun label : OracleLabel => label) Mine (serves.prover [use]) idle.prover
     answers mine payload place
 
--- Control: at a label that the use does not serve no payload is sent, so the provers have no
--- occurrence there.
+-- At a label that the use does not serve it is the occurrence of the prover of no commitment.
+example (answers : QueryImpl (Hashes + None) Id) (label : OracleLabel) (apart : ¬ Mine label)
+    (payload : SentOf J (groundsOf [use]) label) (place : QueryPosition J label) :
+    honestAt (proverBeside (lab := fun label : OracleLabel => label) Mine
+        (serves.prover [use]) idle.prover) answers label payload place =
+      ⟨label, (honestAt idle.prover ⟨fun asked => answers (.inr asked)⟩ ⟨label, apart⟩
+        payload place).2⟩ :=
+  honestAt_second (lab := fun label : OracleLabel => label) Mine (serves.prover [use]) idle.prover
+    answers apart payload place
+
+-- Control: at such a label no payload is sent, so the provers have no occurrence there.
 example (label : { label : OracleLabel // ¬ Mine label })
     (payload : SentOf J (groundsOf [use]) label.val) : False :=
   noSent_of_unserved unserved label payload

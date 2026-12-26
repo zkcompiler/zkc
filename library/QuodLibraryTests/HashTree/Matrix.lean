@@ -30,8 +30,9 @@ the tree serves the use of the flat hash at no key, profile, width, types or lay
 use at an interpretation whose formats read nothing; fixed functions that answer nothing are not
 the theory's answers; with no natural given the sizes of the layout are out of scope, and so they
 are at a layout whose length names a natural that is not given; at two widths one use has one key
-for a leaf; the loud functions are not nothing at the interaction, and the law of the two programs
-is false at them. -/
+for a leaf; the loud functions are not nothing at the interaction, so no programs are the programs
+of a deployment at them; a label of a layer is not of the kind of the matrix's use, so the law of
+the code's programs at a label says nothing of this use there. -/
 
 namespace QuodLibraryTests.HashTree.Matrix
 
@@ -115,8 +116,41 @@ example (label : Served [use] use) (payload : SentOf J (groundsOf [use]) label.v
       serves.presenting label kept index :=
   serves.programs_present holds setups apart inside label payload kept index
 
--- The prover's occurrence meets the side's condition, and its commitment is the root of the tree
--- that it builds.
+-- They are the programs that the COMMIT and the PRESENT of the use are, by the law of the code's
+-- programs at a label of the use's kind.
+example (label : Served [use] use) (payload : SentOf J (groundsOf [use]) label.val)
+    {program : Process J
+      (ComOf J (groundsOf [use]) label.val × KeptOf J (groundsOf [use]) label.val)}
+    (share : meaning J use.code.commit label.val.naturals
+        [Val.tuple [], encode J.carrier (label.val.payload _) payload.val] =
+      (fun made => Val.tuple [encode J.carrier _ made.1, encode J.carrier _ made.2]) <$>
+        program) :
+    (programsOf J setups).commit label.val payload = program :=
+  programsOf_commit setups apart inside payload label.facts.1.symm share
+
+example (label : Served [use] use) (payload : SentOf J (groundsOf [use]) label.val)
+    (kept : KeptOf J (groundsOf [use]) label.val) (index : QueryPosition J label.val)
+    {program : Process J (EvidenceOf J (groundsOf [use]) label.val)}
+    (share : meaning J use.code.present label.val.naturals
+        [Val.tuple [], encode J.carrier (label.val.payload _) payload.val,
+          encode J.carrier _ kept, encode J.carrier _ index.val] =
+      encode J.carrier _ <$> program) :
+    (programsOf J setups).present label.val payload kept index = program :=
+  programsOf_present setups apart inside payload kept index label.facts.1.symm share
+
+-- Control: a label of a layer is not of the kind of the matrix's use, which that law asks.
+example : (⟨layer.key, [1], []⟩ : OracleLabel).kind ≠ use.kind.key := by decide +kernel
+
+-- At answers of the hash, the prover commits by the root of the tree that it builds, and keeps
+-- the tree.
+example (answers : QueryImpl Hashes Id) (label : Served [use] use)
+    (payload : SentOf J (groundsOf [use]) label.val) :
+    (simulateQ answers ((serves.prover [use]).commit label payload)).run =
+      (serves.comOf label (serves.built answers label payload.val).digest,
+        serves.built answers label payload.val) :=
+  serves.committed_built answers label payload
+
+-- The prover's occurrence meets the side's condition.
 example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served [use] use)
     (payload : SentOf J (groundsOf [use]) label.val) (place : QueryPosition J label.val) :
     (serves.side [use] counted).valid answers

@@ -379,7 +379,7 @@ its equality of data. `Relation` gives the relation's meaning: a true claim with
 where every entry is zero, and a false claim with none. `Generated` takes the hearer, the
 decision and the speaking group's program from projection, and gives the verifier and the prover
 that the reader of commitments gives over them, and the kinds of the hearer fixed by place;
-`Speaker` writes out the speaking group's program. `Evidence`
+`Speaker` writes out the speaking group's program and gives its meaning at names. `Evidence`
 gives the hearing of the ideal interaction at names in closed form, the decision's acceptance
 there exactly where the answer at the sum is the natural drawn or the claim is true and the answer
 is zero, the record of soundness at one block with the error one in the size, whatever the
@@ -387,8 +387,8 @@ positions drawn, and the route from the ideal game at tagged claims with its err
 proves the installation of the assembly at a table of the two services, the admission and the
 coverage of the goals. `Tree` gives the side of every label of code, the library's tree at the labels that the
 use serves beside the labels with no commitment: the rules of the commitment at the types of the
-code, with the bound of its game, its test and its honest prover; the code of the use is all
-three. `Stage` gives the conditions that the laws of the two wrappers ask of the
+code, with the bound of its game, its test and its honest prover; the code of the use is what
+the test and the prover's two programs are. `Stage` gives the conditions that the laws of the two wrappers ask of the
 scheme.
 
 `Soundness` proves the goal from the four routes of a deployment, and its statement at the
