@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Clear.Datum
 public import QuodLibrary.Flat.Datum
 public import QuodLibrary.Transport.Opening.Datum
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The commitments of three kinds, the packages that keep them, the two wrappers and the choice
 of a unit for each kind, checked.
@@ -16,7 +17,8 @@ language's checks, and so they do with no use, where the wrappers are those of t
 The choice of a unit: four of the eight deployments of the three kinds by the tree and the flat
 hash are taken, and a deployment with a kind that has no choice, with a unit that is not there or
 with a wrong number of arguments is refused. The payload in the clear is chosen beside two trees
-and refused with an argument, and both wrappers pass their checks there.
+and refused with an argument, and both wrappers pass their checks there. A unit is given what the
+kind mentions: the code at a kind of words declares the words and no other type.
 
 Two trees of 16 and of 32 bytes are two uses in one vocabulary: each declares the tree's hashes
 under its own key, the vocabulary is one of units and both packages pass their checks. Under one
@@ -202,6 +204,33 @@ example : [clearUses, uses? (Clear.commitmentUnit :: units) exampleVocabulary 0
 -- The wrappers at the payload in the clear beside two trees.
 example : clearUses.any (fun uses => verifierChecks lineVocabulary uses &&
     senderChecks lineVocabulary uses) = true := by decide +kernel
+
+/-! ## What a unit is given -/
+
+/-- Vectors of three words. -/
+def wordKind : KindDecl where
+  key := key% "words"
+  statics := ⟨0, []⟩
+  payload := .sequence (.primitive key% "word") (.literal 3)
+  index := .bounded (.literal 3)
+  answer := .primitive key% "word"
+  read := Core.sequenceItem.key
+  readArgs := ⟨[.literal 3], [.primitive key% "word"]⟩
+
+/-- A vocabulary with the kind, its words and types of the keys given. -/
+def withWords (others : List Key) : Vocabulary :=
+  { types := ⟨key% "word", true⟩ :: others.map (⟨·, true⟩), functions := [],
+    operations := [Flat.payloadHash wordKind.key 32], kinds := [wordKind] }
+
+/-- The uses of the kind in such a vocabulary by the flat hash. -/
+def wordUses (others : List Key) : Option (List Use) :=
+  uses? units (withWords others) 0 [⟨wordKind.key, key% "flat", [32]⟩]
+
+-- The code declares the words, which the kind mentions, and not the type that it does not mention.
+example : (withWords [key% "other"]).check = .ok () := by decide +kernel
+example : (wordUses []).map (·.map (·.code.vocabulary.types.map (·.key))) =
+    some [[key% "word"]] := by decide +kernel
+example : wordUses [key% "other"] = wordUses [] := by kernel_rfl
 
 /-! ## Two trees of two widths -/
 

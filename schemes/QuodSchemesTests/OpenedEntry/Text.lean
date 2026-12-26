@@ -144,8 +144,9 @@ example : schemes (·.deployment) = some [choices] := by
 example : valueOf (·.vocabulary) (elaborateWith units text records) = some vocabulary := by
   kernel_rfl
 
-/-- **The text gives the written protocol.** -/
-example : valueOf (·.protocols.map (·.code)) (elaborateWith units text records) =
+/-- **The text gives the written protocol**, with its least vocabulary, which is what it has as it
+is written. -/
+example : valueOf (·.protocols.map (·.code.least)) (elaborateWith units text records) =
     some [opening] := by
   kernel_rfl
 
@@ -160,15 +161,16 @@ example : valueOf (·.relations.map fun made => (made.protocol, made.definition.
     some [(key% "Opening", some relation.least)] := by
   kernel_rfl
 
-/-- The headers that differ: the check and the relation of the text hold its whole vocabulary, the
-written check holds the kind alone, and the written relation nothing. -/
-example : valueOf (fun made => (made.definitions ++ made.relations.map (·.definition)).map
-      (·.code.map (·.vocabulary))) (elaborateWith units text records) =
-    some [some vocabulary, some vocabulary] := by
+/-- The headers that differ: the protocol, the check and the relation of the text hold its whole
+vocabulary, the written protocol and check hold the kind alone, and the written relation nothing. -/
+example : valueOf (fun made => made.protocols.map (some ·.code.vocabulary) ++
+      (made.definitions ++ made.relations.map (·.definition)).map (·.code.map (·.vocabulary)))
+      (elaborateWith units text records) =
+    some [some vocabulary, some vocabulary, some vocabulary] := by
   kernel_rfl
 
-example : [accepts, relation].map (·.vocabulary) =
-    [⟨[], [], [], [entries]⟩, ⟨[], [], [], []⟩] := rfl
+example : opening.vocabulary = header ∧ [accepts, relation].map (·.vocabulary) =
+    [header, ⟨[], [], [], []⟩] := ⟨rfl, rfl⟩
 
 /-! ## Texts of other protocols -/
 

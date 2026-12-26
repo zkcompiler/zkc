@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Binders
 public import Quod.Datum.Check.Code
+public import Quod.Datum.Least
 
 /-!
 # What a commitment gives as code, and the uses of a deployment
@@ -15,10 +16,11 @@ code is one for a kind in a vocabulary: the programs are checked code there and 
 that the kind and the types fix (`checkSlot`, `commitSlot`, `presentSlot`).
 
 A use of a deployment is a kind with the code that serves it (`Use`). A unit of the library that
-implements kinds gives a function from a deployment's profile, the unit's arguments and the
-vocabulary's types and functions to the code at a kind (`CommitmentUnit`); a deployment chooses a
-unit and its arguments for each kind (`Choice`), and `uses?` gives the uses, each checked with
-`serves`.
+implements kinds gives a function from a deployment's profile, the unit's arguments and the types
+and functions that the kind mentions to the code at the kind (`CommitmentUnit`); a deployment
+chooses a unit and its arguments for each kind (`Choice`), and `uses?` gives the uses, each checked
+with `serves`. So the code of a commitment is the same in every vocabulary that declares the kind
+alike.
 -/
 
 namespace Quod.Datum
@@ -134,16 +136,18 @@ structure Choice where
   /-- The unit's arguments. -/
   arguments : List Nat
 
-/-- **The uses of a deployment**: for each kind of the protocol, in order, the code that the
+/-- **The uses of a deployment**: for each kind of the vocabulary, in order, the code that the
 deployment's choice gives under the kind's key, which is the key of its use; none where a kind
-has no choice or its unit does not serve it. The result is `serves`-checked, so no wrapper is
+has no choice or its unit does not serve it. A unit is given the types and the functions that the
+kind mentions, and no other of the vocabulary. The result is `serves`-checked, so no wrapper is
 made of code that does not fit. -/
 def uses? (units : List CommitmentUnit) (vocabulary : Vocabulary) (profile : Nat)
     (choices : List Choice) : Option (List Use) :=
   vocabulary.kinds.mapM fun kind => do
     let choice ← choices.find? (·.kind = kind.key)
     let unit ← units.find? (·.name = choice.unit)
-    let code ← unit.code? kind.key profile choice.arguments vocabulary.types vocabulary.functions kind
+    let needed := vocabulary.mentioned [.kind kind.key]
+    let code ← unit.code? kind.key profile choice.arguments needed.types needed.functions kind
     if code.serves vocabulary kind then some ⟨kind, code⟩ else none
 
 end

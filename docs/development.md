@@ -166,7 +166,9 @@ definition whose body the audit does not see, since its module keeps the body to
 audit does not open the module (`import all`). A version counts from the first release that names
 the unit: from then on a change that gives the unit another meaning takes another version of the
 unit. A change before that release, and one that says the same in other words, takes the new digest
-in the record under the same version, and moves the digests of the instances that use the unit.
+in the record under the same version, and moves the digests of the instances that use the unit. No
+release names a unit, since the one under `erat/cases/release` is a case of the tests, and each unit
+is at version 1.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement

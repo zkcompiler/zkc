@@ -17,12 +17,12 @@ open Quod.Datum QuodSchemesTests.Schnorr.Programs
 
 /-- The digest of the verifier. -/
 theorem verifier_digest : verifier.digestNumber =
-    0xa44d237f021c37cdc673ee71a05d3240be3fbd06d320970febd97f3dc723c474 := by
+    0x6e80efdb105e3fa9883379058c50159219965cabb4c475ca1ae6dc92bcd17e87 := by
   decide +kernel
 
 /-- The digest of the prover. -/
 theorem prover_digest : prover.digestNumber =
-    0x9175795fabcb27f19adcdcecf21e40cb22c4da51a0b6fddd55c690e9292bb3cc := by
+    0xce0afae34ba4d68384fbcf0e54a3801a9c9b864e721f493c3f6ed02d67c3af38 := by
   decide +kernel
 
 end QuodSchemesTests.Schnorr.Digest

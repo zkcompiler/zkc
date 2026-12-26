@@ -17,7 +17,9 @@ and nothing else of its deployment.
 
 **A reader of deployments reads the data** (`DeploymentReader`): which deployments it reads,
 and of one that it reads, the wrapper of the two programs of the claim's stage as one verifier,
-the sender of the speaking group as one prover, and the coin types that its decoder draws. A
+the sender of the speaking group as one prover, and the coin types that its decoder draws. The
+programs of a stage declare what they mention, so a reader is given the vocabulary of the scheme,
+and finds in it the kinds of oracle message and what its own units declare. A
 registry of deployments (`Deployments`) is readers, of which the first that reads a deployment
 reads it; a deployment that no reader reads has no verifier, no prover and no coin.
 
@@ -213,17 +215,17 @@ structure DeploymentReader where
   /-- Whether the reader reads a deployment. -/
   reads : Deployment → Bool
   /-- The verifier: the wrapper over the hearer and the decision of the claim's stage, at the
-  types of the setup's public output (none without a setup) and the stage's signature; none
-  where the reader refuses them. The verifier takes a tag as bytes, the context, the claim and
-  a proof, in that order; over a channel, no proof. -/
-  verifier : Deployment → (context : List Ty) → DescriptionSignature →
+  vocabulary of the scheme, the types of the setup's public output (none without a setup) and the
+  stage's signature; none where the reader refuses them. The verifier takes a tag as bytes, the
+  context, the claim and a proof, in that order; over a channel, no proof. -/
+  verifier : Vocabulary → Deployment → (context : List Ty) → DescriptionSignature →
     (hearer decision : Resolved) → Option Resolved
-  /-- The prover: the speaking group's program under the sender, at the types of the setup's
-  public output and the stage's signature, given also the decision of the claim's stage, which a
-  sender may run (a provider's sender runs it to learn what it asks); none where the reader has no
-  sender for it. The prover takes a tag as bytes, the context, the claim and a witness, and gives
-  a proof. -/
-  prover : Deployment → (context : List Ty) → DescriptionSignature →
+  /-- The prover: the speaking group's program under the sender, at the vocabulary of the scheme,
+  the types of the setup's public output and the stage's signature, given also the decision of the
+  claim's stage, which a sender may run (a provider's sender runs it to learn what it asks); none
+  where the reader has no sender for it. The prover takes a tag as bytes, the context, the claim
+  and a witness, and gives a proof. -/
+  prover : Vocabulary → Deployment → (context : List Ty) → DescriptionSignature →
     (decision speaker : Resolved) → Option Resolved
   /-- Whether the reader's decoder draws a coin of a type from what the deployment has, given
   the number of values of each primitive type that the interpretation ranks. -/
@@ -244,14 +246,14 @@ output before the statement and give the stage the pair of the two as its claim,
 stage's code reads the output. It decodes no coin. -/
 def transcript : DeploymentReader where
   reads := (· == Deployment.direct)
-  verifier := fun _ context signature hearer decision =>
+  verifier := fun _ _ context signature hearer decision =>
     if hearer.signature.interface.keys.contains Core.coin.key then none
     else match context with
       | [] => some (Deployment.directVerifier decision)
       | [output] => (Deployment.statementAfter output signature.claim).map fun statement =>
         Deployment.directVerifierAfter output statement decision
       | _ => none
-  prover := fun _ context signature _ speaker =>
+  prover := fun _ _ context signature _ speaker =>
     match context with
     | [] => Deployment.directProver signature speaker
     | [output] => (Deployment.statementAfter output signature.claim).bind fun statement =>
@@ -267,9 +269,9 @@ reader's. It decodes every coin type, since the channel gives uniform coins of e
 scheme with a setup has no verifier over a channel here. -/
 def channel : DeploymentReader where
   reads := (· == Deployment.channel)
-  verifier := fun _ context _ hearer decision =>
+  verifier := fun _ _ context _ hearer decision =>
     if context.isEmpty then some (Deployment.channelVerifier hearer decision) else none
-  prover := fun _ context signature _ speaker =>
+  prover := fun _ _ context signature _ speaker =>
     if context.isEmpty then Deployment.directProver signature speaker else none
   decodes := fun _ _ _ => true
 
@@ -319,21 +321,21 @@ def serves (vocabulary : Vocabulary) : Bool :=
     deployment.providers.all fun choice =>
       (vocabulary.kind? choice.kind).any (reader.serves deployment)
 
-/-- The verifier that the registry reads a deployment into: none where its reader does not serve
-a kind that the deployment gives a provider, as the decision's vocabulary declares it. -/
-def verifier (context : List Ty) (signature : DescriptionSignature) (hearer decision : Resolved) :
-    Option Resolved :=
+/-- The verifier that the registry reads a deployment into, at a vocabulary: none where its reader
+does not serve a kind that the deployment gives a provider, as the vocabulary declares it. -/
+def verifier (vocabulary : Vocabulary) (context : List Ty) (signature : DescriptionSignature)
+    (hearer decision : Resolved) : Option Resolved :=
   (registry.reader? deployment).bind fun reader =>
     if deployment.providers.all fun choice =>
-        ((Deployment.codeVocabulary decision).kind? choice.kind).any (reader.serves deployment)
-    then reader.verifier deployment context signature hearer decision
+        (vocabulary.kind? choice.kind).any (reader.serves deployment)
+    then reader.verifier vocabulary deployment context signature hearer decision
     else none
 
-/-- The prover that the registry reads a deployment into. -/
-def prover (context : List Ty) (signature : DescriptionSignature)
+/-- The prover that the registry reads a deployment into, at a vocabulary. -/
+def prover (vocabulary : Vocabulary) (context : List Ty) (signature : DescriptionSignature)
     (decision speaker : Resolved) : Option Resolved :=
   (registry.reader? deployment).bind fun reader =>
-    reader.prover deployment context signature decision speaker
+    reader.prover vocabulary deployment context signature decision speaker
 
 /-- Whether the registry's reader of a deployment decodes a coin of a type. -/
 def decodes (type : GroundTy) : Bool :=

@@ -1,15 +1,18 @@
 module
 
 import Demonstrandum.Semantics.Least
-import Quod.Datum.Equality
 import Quod.Description.Least
 import QuodSchemesTests.Schnorr.Programs
+import QuodSchemesTests.Support.Headers
 
 /-!
-# The least vocabularies of the Schnorr scheme
+# The headers of the Schnorr scheme
 
-What the scheme writes and the two generated programs declare more than they mention. With the
-least vocabulary each passes its check, and the programs have the same meaning.
+What the scheme writes may declare more than it mentions, and passes its check with its least
+vocabulary. The programs of the roles declare what they mention and nothing else. The wrapper of a
+proof that is the transcript has the header of the program that it wraps. The verifier is its own
+least form, and the prover is not: its wrapper declares functions that the program within alone
+mentions. With its least vocabulary each means the same.
 -/
 
 namespace QuodSchemesTests.Schnorr.Least
@@ -22,7 +25,8 @@ open QuodSchemes.Schnorr
 example : [check, checkSignature, extract, relation].all (passed ·.least.check) ∧
     [keyGeneration, signing].all (passed ·.least.check) := by decide +kernel
 
-example : verifier.least ≠ verifier ∧ verifier.least.checked vocabulary = true := by
+/-- The programs of the roles are their own least forms, and so is the verifier. -/
+example : narrow (QuodSchemes.Schnorr.scheme 0) vocabulary = true ∧ verifier.least = verifier := by
   decide +kernel
 
 example : prover.least ≠ prover ∧ prover.least.checked vocabulary = true := by decide +kernel
@@ -33,5 +37,10 @@ example (I : Interpretation vocabulary) :
     meaning I verifier.least = meaning I verifier ∧ meaning I prover.least = meaning I prover :=
   ⟨meaning_least I (statement := false) (by decide +kernel),
     meaning_least I (statement := false) (by decide +kernel)⟩
+
+/-- Without one declaration that it mentions, the scaling in the group, the verifier is refused. -/
+example : (verifier.checked vocabulary,
+    (without (.function key% "group.scale") verifier).checked vocabulary) = (true, false) := by
+  decide +kernel
 
 end QuodSchemesTests.Schnorr.Least

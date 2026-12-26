@@ -12,18 +12,19 @@ The three-move protocol of `QuodTests.Description.Thread` with the prover's resp
 computed by a slot of its own: the prover calls it, the decision calls the check, and the
 verifier calls neither. Projection keeps both slots in every program; the restriction keeps
 what each program reaches. An edit of the prover's slot leaves the restricted verifier and
-decision equal as data; an edit of a step that everyone takes, or of the check, does not.
+decision equal as data; an edit of a step that everyone takes, or of the check, does not. A
+function that the prover alone calls is declared in the prover's program alone.
 
 A definition that runs a body under a package, with a slot and a package that it does not
 reach and a package that holds a slot that it does not reach, exercises the restriction of
-packages and of the fillers under a filler. A program that reaches all that it holds is
-unchanged.
+packages and of the fillers under a filler. A program that reaches all that it holds changes in
+its headers alone.
 -/
 
 namespace QuodTests.Description.Role
 
 open Quod.Datum
-open QuodTests.Description.Thread (vocabulary field group unit noStatics check schnorr)
+open QuodTests.Description.Thread (vocabulary field function group unit noStatics check schnorr)
 
 @[expose] public section
 
@@ -174,6 +175,48 @@ example : source.roleProgram? vocabulary .decide ≠ checkEdit.roleProgram? voca
 example : source.roleProgram? vocabulary verifier = checkEdit.roleProgram? vocabulary verifier :=
   by kernel_rfl
 
+/-! ## A function that the prover alone calls
+
+The description declares it, and so does each program before the restriction. Of the restricted
+programs the prover's declares it, and the verifier's and the decision's are those of the protocol
+without it. -/
+
+/-- A function of the field that the protocol does not call. -/
+def negate : FunctionDecl := function key% "field.negate" [field] field
+
+/-- The vocabulary with that function. -/
+def wider : Vocabulary := { vocabulary with
+  functions := vocabulary.functions.take 4 ++ negate :: vocabulary.functions.drop 4 }
+
+/-- The protocol whose prover also negates its response, for itself. -/
+def negating : ResolvedDescription :=
+  linked respond check { responding with
+    vocabulary := wider
+    body := match responding.body with
+      | .mk steps results => .mk (steps.dropLast ++
+          [.own 0 (.compute field (.function negate.key noStatics [0])),
+            .shared (.compute unit (.tuple []))]) results }
+
+/-- The functions that the header of a program declares. -/
+def declares (program : Option Resolved) : Option (List Key) :=
+  program.map (·.source.vocabulary.functions.map (·.key))
+
+example : passed negating.source.check = true := by decide +kernel
+example : [prover, verifier, .decide].map (fun request =>
+      declares (negating.program? wider request)) =
+    List.replicate 3 (some (wider.functions.map (·.key))) := by decide +kernel
+example : negating.program? wider verifier ≠ source.program? vocabulary verifier := fun same =>
+  absurd (congrArg declares same) (by decide +kernel)
+
+example : negating.roleProgram? wider verifier = source.roleProgram? vocabulary verifier := by
+  kernel_rfl
+example : negating.roleProgram? wider .decide = source.roleProgram? vocabulary .decide := by
+  kernel_rfl
+example : [prover, verifier, .decide].map (fun request =>
+      declares (negating.roleProgram? wider request)) =
+    [some [key% "group.exp", negate.key, key% "group.generator"], some [], some []] := by
+  decide +kernel
+
 /-! ## The restricted programs are checked code -/
 
 example : [prover, verifier, .decide].all (fun request =>
@@ -181,12 +224,14 @@ example : [prover, verifier, .decide].all (fun request =>
   decide +kernel
 
 /-- The three-move protocol as it is, with its one slot: the decision reaches all that it
-holds, and its restriction is itself. -/
+holds, and its restriction is itself with the least vocabulary in each header. -/
 def whole : ResolvedDescription := .mk schnorr 0 [] [] [plain check] [] []
 
-example : whole.roleProgram? vocabulary .decide = whole.program? vocabulary .decide := by
-  kernel_rfl
-example : (whole.program? vocabulary .decide).isSome = true := by decide +kernel
+example : whole.roleProgram? vocabulary .decide =
+    (whole.program? vocabulary .decide).map (·.least) := by kernel_rfl
+example : declares (whole.program? vocabulary .decide) =
+      some (vocabulary.functions.map (·.key)) ∧
+    declares (whole.roleProgram? vocabulary .decide) = some [] := by decide +kernel
 
 /-! ## The role's program is the program, restricted -/
 

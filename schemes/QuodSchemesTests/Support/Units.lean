@@ -1,5 +1,6 @@
 module
 
+public import Quod.Description.Least
 public import Quod.Frontend.File
 public import QuodLibrary.Arithmetic.Datum
 public import QuodLibrary.Group.Datum
@@ -42,9 +43,10 @@ def record (name : UnitName) (part : UnitPart) (opens : List Opened)
   declares := fun _ _ _ => none
   meaning := 0
 
-/-- Whether an accepted text gives these descriptions, one for each of its protocols. -/
+/-- Whether an accepted text gives these descriptions, one for each of its protocols, each side with
+its least vocabulary. -/
 def gives (units : List TextUnit) (written : List Description) (text : List Nat) : Option Bool :=
-  valueOf (·.protocols.map (·.code) == written) (elaborateWith units text)
+  valueOf (·.protocols.map (·.code.least) == written.map (·.least)) (elaborateWith units text)
 
 end QuodSchemesTests
 

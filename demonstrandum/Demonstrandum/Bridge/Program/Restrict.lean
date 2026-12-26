@@ -2,6 +2,7 @@ module
 
 public import Quod.Description.Role
 public import Quod.Datum.Check.Code
+public import Demonstrandum.Semantics.Least
 public import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.PackageStep
 
@@ -9,17 +10,20 @@ import Demonstrandum.Semantics.PackageStep
 # The meaning of a program restricted to what it reaches
 
 The program of a role is the projected program restricted to the slots and packages that it
-reaches, at every level of the tree (`Quod.Datum.Resolved.restrict`). The law here is that
-the restriction keeps the meaning: for checked code in hand, the restricted code has the
-meaning of the code, at every interpretation. So a theorem about the meaning of a projected
-program is one about the meaning of the role's program, and the other way round; and a role's
-program is equal as data after an edit of a slot that the role does not reach.
+reaches and to the declarations that it then mentions, at every level of the tree
+(`Quod.Datum.Resolved.restrict`). The law here is that the restriction keeps the meaning: for code
+in hand that is checked in the vocabulary of an interpretation, the restricted code has the meaning
+of the code (`meaning_restrict`). So a theorem about the meaning of a projected program is one about
+the meaning of the role's program, and the other way round; and a role's program is equal as data
+after an edit of a slot that the role does not reach.
 
-The law needs the check, and of the check only that each instance in the tree has as many
+The law needs the check, and of the check two things about each instance in the tree. It has as many
 fillers as its definition has slots and packages: code whose definition declares fewer slots
 than it has fillers calls a filler that the restriction does not keep, since what is kept is
 counted by the definition. The run of the full code calls the filler there, and the run of
-the restricted code ends with a fault.
+the restricted code ends with a fault. And the vocabulary of the interpretation holds the header:
+where it does not, the run of the full code ends with a fault, and the restricted code, whose header
+has fewer declarations, may run. That the code is linked says the first and not the second.
 
 The proof goes with the interpreter. Renamed code runs under an environment that gives each
 slot and package that the code reaches, at its new position, what the other environment
@@ -303,24 +307,28 @@ end Environment.Renamed
 /-! ## A definition and a package restricted -/
 
 /-- A definition restricted runs under the environment of what it keeps as it runs under its
-own. -/
+own, where the vocabulary of the interpretation holds the definition's. -/
 theorem eval_restrict {code : Def} {left right : Environment I}
+    (held : vocabulary.holds code.vocabulary = true)
     (renamed : Environment.Renamed (code.keptSlots.idxOf ·) (code.keptPackages.idxOf ·)
       code.body.reached left right) :
     eval I right code.restrict = eval I left code := by
-  funext naturals values
-  simp only [eval, Def.restrict, renamed.body naturals code.body]
+  rw [Def.restrict, eval_least]
+  · funext naturals values
+    simp only [eval, renamed.body naturals code.body]
+  · exact held
 
 /-- The body of an operation of a restricted package is the renamed body of the operation. -/
 theorem Package.body?_restrict (code : Package) (key : OperationKey) :
     code.restrict.body? key = (code.body? key).map
       (·.renameCallees (code.keptSlots.idxOf ·) (code.keptPackages.idxOf ·)) := by
-  simp only [Package.body?, Package.restrict, List.find?_map, Option.map_map]
+  simp only [Package.body?, Package.restrict, Package.least, List.find?_map, Option.map_map]
   rfl
 
 /-- A package restricted installs under the environment of what it keeps the handler that it
-installs under its own. -/
+installs under its own, where the vocabulary of the interpretation holds the package's. -/
 theorem evalPackage_restrict {code : Package} {left right : Environment I}
+    (held : vocabulary.holds code.vocabulary = true)
     (renamed : Environment.Renamed (code.keptSlots.idxOf ·) (code.keptPackages.idxOf ·)
       code.reached left right) :
     evalPackage I right code.restrict = evalPackage I left code := by
@@ -330,7 +338,10 @@ theorem evalPackage_restrict {code : Package} {left right : Environment I}
       naturals.length == code.restrict.naturals &&
       values.length == code.restrict.parameters.length) =
       (vocabulary.holds code.vocabulary && naturals.length == code.naturals &&
-        values.length == code.parameters.length) := rfl
+        values.length == code.parameters.length) := by
+    rw [show vocabulary.holds code.restrict.vocabulary = true from
+      Vocabulary.holds_mentioned held _, held]
+    rfl
   rw [header]
   split
   · congr 2
@@ -387,8 +398,7 @@ theorem packageMeanings_pickPositions (own kept : List Nat)
       pickPositions kept (packageMeanings I own packages) := by
   rw [packageMeanings_eq_map, packageMeanings_eq_map, pickPositions_map]
 
-/-- What linked code in hand holds: as many fillers as its definition has slots and
-packages. -/
+/-- An instance that fits its header has as many fillers as the header has slots and packages. -/
 private theorem counts_of_fits {v : Vocabulary} {header : Header} {naturals : Nat}
     {families : List Ty} {interfaces : List (List OperationKey)}
     {slots : List (Resolved × List Size)} {packages : List (ResolvedPackage × List Size)}
@@ -413,83 +423,82 @@ private theorem renamed_of_counts {slotSignatures : List Signature}
   ⟨rfl, fun _ mem => getElem?_pickPositions_idxOf slotCount mem,
     fun _ mem => getElem?_pickPositions_idxOf packageCount mem⟩
 
-variable {v : Vocabulary}
+section
+
+variable (I) {statement : Bool}
 
 mutual
 
-/-- Linked code in hand restricted has the meaning of the code. -/
-theorem meaning_restrict_of_linked :
-    (code : Resolved) → code.linked v = true → meaning I code.restrict = meaning I code
-  | .mk code own families interfaces slots packages, linked => by
-    simp only [Resolved.linked, Bool.and_eq_true] at linked
-    obtain ⟨⟨fits, slotsLinked⟩, packagesLinked⟩ := linked
+/-- **The law of the restriction**: code in hand that is checked in the vocabulary of an
+interpretation has the meaning of the code when it is restricted to what it reaches. -/
+theorem meaning_restrict : {code : Resolved} → code.checked vocabulary statement = true →
+    meaning I code.restrict = meaning I code
+  | .mk code own families interfaces slots packages, checked => by
+    simp only [Resolved.checked, Bool.and_eq_true] at checked
+    obtain ⟨⟨⟨⟨held, _⟩, fits⟩, slotsChecked⟩, packagesChecked⟩ := checked
     obtain ⟨slotCount, packageCount⟩ := counts_of_fits fits
     funext given values
     simp only [Resolved.restrict]
     rw [meaning_mk, meaning_mk]
     split
-    · rw [meanings_pickPositions, meanings_restrictAll_of_linked slots slotsLinked,
+    · rw [meanings_pickPositions, meanings_restrictAll slots slotsChecked,
         packageMeanings_pickPositions,
-        packageMeanings_restrictPackages_of_linked packages packagesLinked]
-      refine congrFun (congrFun (eval_restrict ?_) _) _
+        packageMeanings_restrictPackages packages packagesChecked]
+      refine congrFun (congrFun (eval_restrict held ?_) _) _
       exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
         (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
     · rfl
 termination_by structural code => code
 
-/-- A linked package in hand restricted has the meaning of the package. -/
-theorem packageMeaning_restrict_of_linked :
-    (code : ResolvedPackage) → code.linked v = true →
+/-- The same of a package in hand. -/
+theorem packageMeaning_restrict : {code : ResolvedPackage} →
+    code.checked vocabulary statement = true →
       packageMeaning I code.restrict = packageMeaning I code
-  | .mk code own families interfaces slots packages, linked => by
-    simp only [ResolvedPackage.linked, Bool.and_eq_true] at linked
-    obtain ⟨⟨fits, slotsLinked⟩, packagesLinked⟩ := linked
+  | .mk code own families interfaces slots packages, checked => by
+    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
+    obtain ⟨⟨⟨⟨held, _⟩, fits⟩, slotsChecked⟩, packagesChecked⟩ := checked
     obtain ⟨slotCount, packageCount⟩ := counts_of_fits fits
     funext given values
     simp only [ResolvedPackage.restrict]
     rw [packageMeaning_mk, packageMeaning_mk]
     split
-    · rw [meanings_pickPositions, meanings_restrictAll_of_linked slots slotsLinked,
+    · rw [meanings_pickPositions, meanings_restrictAll slots slotsChecked,
         packageMeanings_pickPositions,
-        packageMeanings_restrictPackages_of_linked packages packagesLinked]
-      refine congrFun (congrFun (evalPackage_restrict ?_) _) _
+        packageMeanings_restrictPackages packages packagesChecked]
+      refine congrFun (congrFun (evalPackage_restrict held ?_) _) _
       exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
         (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
     · rfl
 termination_by structural code => code
 
-/-- The meanings of linked fillers restricted are their meanings. -/
-theorem meanings_restrictAll_of_linked :
-    (slots : List (Resolved × List Size)) → linkedAll v slots = true →
+/-- The meanings of checked fillers restricted are their meanings. -/
+theorem meanings_restrictAll :
+    (slots : List (Resolved × List Size)) → checkedAll vocabulary statement slots = true →
       ∀ own, meanings I own (restrictAll slots) = meanings I own slots
   | [], _, own => rfl
-  | (filler, leading) :: rest, linked, own => by
-    simp only [linkedAll, Bool.and_eq_true] at linked
+  | (filler, leading) :: rest, checked, own => by
+    simp only [checkedAll, Bool.and_eq_true] at checked
     simp only [restrictAll]
-    rw [meanings_cons, meanings_cons, meaning_restrict_of_linked filler linked.1,
-      meanings_restrictAll_of_linked rest linked.2 own]
+    rw [meanings_cons, meanings_cons, meaning_restrict checked.1,
+      meanings_restrictAll rest checked.2 own]
 termination_by structural slots => slots
 
-/-- The meanings of linked packages restricted are their meanings. -/
-theorem packageMeanings_restrictPackages_of_linked :
-    (packages : List (ResolvedPackage × List Size)) → linkedPackages v packages = true →
-      ∀ own, packageMeanings I own (restrictPackages packages) = packageMeanings I own packages
+/-- The meanings of checked packages restricted are their meanings. -/
+theorem packageMeanings_restrictPackages :
+    (packages : List (ResolvedPackage × List Size)) →
+      checkedPackages vocabulary statement packages = true →
+        ∀ own, packageMeanings I own (restrictPackages packages) = packageMeanings I own packages
   | [], _, own => rfl
-  | (filler, leading) :: rest, linked, own => by
-    simp only [linkedPackages, Bool.and_eq_true] at linked
+  | (filler, leading) :: rest, checked, own => by
+    simp only [checkedPackages, Bool.and_eq_true] at checked
     simp only [restrictPackages]
-    rw [packageMeanings_cons, packageMeanings_cons,
-      packageMeaning_restrict_of_linked filler linked.1,
-      packageMeanings_restrictPackages_of_linked rest linked.2 own]
+    rw [packageMeanings_cons, packageMeanings_cons, packageMeaning_restrict checked.1,
+      packageMeanings_restrictPackages rest checked.2 own]
 termination_by structural packages => packages
 
 end
 
-/-- The law of the restriction: checked code in hand restricted to what it reaches has the
-meaning of the code, at every interpretation. -/
-theorem meaning_restrict (I : Interpretation vocabulary) {statement : Bool} {code : Resolved}
-    (checked : code.checked v statement = true) : meaning I code.restrict = meaning I code :=
-  meaning_restrict_of_linked code (code.linked_of_checked checked)
+end
 
 end
 

@@ -11,8 +11,9 @@ Projection of the protocol gives three programs: the verifier's live program, wh
 commitment, draws the coin and receives the response, and which the hearer calls at the claim; the
 decision, which takes the three out of the transcript and runs the check on them; and the
 prover's program, which samples a nonce, says the commitment, awaits the coin and says the
-response. Each is written out here, and that projection gives it is decided by the kernel. They
-are over the field's operations alone, so they are the same at every width of the slot.
+response. Each is written out here, with the declarations that it mentions in its header, and that
+projection gives it is decided by the kernel. They mention nothing but the field and its
+operations, so they are the same at every width of the slot.
 
 The scheme's verifier and prover are what the line's reader reads the deployment into: the wrapper
 of the line around the hearer and the decision (`verifierCode`), and the line's sender around the
@@ -32,10 +33,13 @@ open QuodLibrary.Hash (claimTy commitTy)
 /-- What a role's program gives: the transcript, its output and the result of its role. -/
 def endTy : Ty := .tuple [transcriptTy, unit, .tuple [unit]]
 
+/-- The header of a program that names the field and does not compute in it. -/
+def naming : Vocabulary := { operations with functions := [] }
+
 /-- The verifier's live program: of the claim and no witness, at the addresses of the two roles, it
 receives the commitment, draws the coin and receives the response. -/
 def listener : Def where
-  vocabulary := operations
+  vocabulary := naming
   families := []
   interfaces := []
   slots := []
@@ -53,7 +57,7 @@ def listener : Def where
 /-- The hearer: the verifier's live program at the claim, no witness and the positions of the two
 roles, of which it gives the transcript. -/
 def hearer : Def where
-  vocabulary := operations
+  vocabulary := naming
   families := []
   interfaces := []
   slots := [listener.signature]
@@ -67,7 +71,7 @@ def hearer : Def where
 /-- The decision: it takes the commitment, the coin and the response out of the transcript, checks
 them against the claim, and rejects where the check fails. -/
 def decision : Def where
-  vocabulary := operations
+  vocabulary := naming
   families := []
   interfaces := []
   slots := [check.signature]
@@ -121,13 +125,19 @@ def linkedSpeaker : Resolved := .mk speaker 0 [] [] [] []
 
 /-! ## Projection gives these programs
 
-What projection emits depends on no vocabulary, and is decided once. A live program is emitted with
-the slot of the check, which it does not call and which restriction drops. That what is emitted is
-checked code in the scheme's vocabulary is so at every width. -/
+What projection emits depends on no vocabulary, and is decided once. Each program is emitted with
+the header of the protocol, and a live program with the slot of the check, which it does not call.
+Restriction drops that slot and the declarations that a program does not mention. That what is
+emitted is checked code in the scheme's vocabulary is so at every width. -/
 
 /-- The verifier's live program as it is emitted. -/
 def emittedListener : Resolved :=
-  .mk { listener with slots := [check.signature] } 0 [] [] [(linkedCheck, [])] []
+  .mk { listener with vocabulary := operations, slots := [check.signature] } 0 [] []
+    [(linkedCheck, [])] []
+
+/-- The decision as it is emitted. -/
+def emittedDecision : Resolved :=
+  .mk { decision with vocabulary := operations } 0 [] [] [(linkedCheck, [])] []
 
 /-- The prover's program as it is emitted. -/
 def emittedSpeaker : Resolved :=
@@ -150,7 +160,7 @@ theorem listener_generated :
 
 theorem decision_generated :
     stage.roleProgram? (vocabulary width) .decide = some linkedDecision :=
-  program_of_emitted (emitted := linkedDecision) (by decide +kernel) rfl (by decide +kernel)
+  program_of_emitted (emitted := emittedDecision) (by decide +kernel) rfl (by decide +kernel)
 
 theorem speaker_generated :
     stage.roleProgram? (vocabulary width) (.live [0]) = some linkedSpeaker :=
