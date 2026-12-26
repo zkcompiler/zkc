@@ -30,7 +30,7 @@ transcripts that are accepted are those that pass its check. -/
 
 example {width : Nat} (decided : Decided width) (F : Type) [Field F] [DecidableEq F]
     (presented : Presented F) (g h u v : F) :
-    (∃ x : F, relates (interpretation width decided.checked F presented) linkedRelation []
+    (∃ x : F, relates (interpretation width decided.checked F presented) SameRatio.linked []
         [ofClaim g h u v, ofField x]) ↔
       QuodSchemes.EqualRatio.Protocol.related F ⟨g, h, u, v⟩ () :=
   exists_congr fun x => relates_iff decided.checked F presented g h u v x
@@ -50,13 +50,13 @@ abbrev I : Interpretation (vocabulary 8) := interpretation 8 narrow.checked (ZMo
 abbrev verifier := interaction narrow.checked (ZMod small) smallField
 
 -- The claim is of the witness 7 and not of 8, and with 36 for 35 it is of no witness.
-example : relates I linkedRelation [] [encode I.carrier claimG (claimAt 3 5 21 35), ofField 7] :=
+example : relates I SameRatio.linked [] [encode I.carrier claimG (claimAt 3 5 21 35), ofField 7] :=
   (relates_claimAt narrow.checked _ smallField _ 7).mpr
     ⟨3, 5, congrArg₂ (claimAt 3 5) (by decide +kernel) (by decide +kernel)⟩
-example : ¬ relates I linkedRelation [] [ofClaim 3 5 21 35, ofField 8] := by
+example : ¬ relates I SameRatio.linked [] [ofClaim 3 5 21 35, ofField 8] := by
   rw [relates_iff]
   decide +kernel
-example : ¬ ∃ x : ZMod small, relates I linkedRelation [] [ofClaim 3 5 21 36, ofField x] := by
+example : ¬ ∃ x : ZMod small, relates I SameRatio.linked [] [ofClaim 3 5 21 36, ofField x] := by
   rintro ⟨x, related⟩
   obtain ⟨first, second⟩ := (relates_iff narrow.checked _ smallField ..).mp related
   have crossed : (36 : ZMod small) * 3 = 21 * 5 := by rw [first, second]; ring

@@ -31,6 +31,10 @@ def group : TextUnit where
   operators := [(.minus, key% "field.sub"), (.plus, key% "group.add"),
     (.times, key% "group.scale")]
 
+/-- **The units whose operators a text of a scheme uses.** The data of a scheme is written from its
+text beside these, and the test of this data reads the text beside them. -/
+def textUnits : List TextUnit := [arithmetic, group]
+
 /-- What a text reads of the record of a unit: its name, its part, what it leaves open, its settings
 and its classes. It reads neither what the unit declares at a use nor the digest of its meaning. -/
 def record (name : UnitName) (part : UnitPart) (opens : List Opened)

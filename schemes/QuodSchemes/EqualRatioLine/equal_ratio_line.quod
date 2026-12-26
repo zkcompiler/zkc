@@ -1,0 +1,53 @@
+// The equal ratio of two pairs. A claim is four elements (g, h, u, v) of a field, and its witness is
+// one element x with u = x * g and v = x * h. The prover says a commitment to a nonce, the verifier
+// draws a coin, and the prover says a response, which the verifier checks with two equations.
+module equal_ratio_line
+
+use arithmetic 1
+
+type Claim = (field, field, field, field)
+type Commitment = (field, field)
+
+// The check of a response z at a coin c: z * g = a + c * u and z * h = b + c * v.
+def check(claim: Claim, commitment: Commitment, c: field, z: field) -> bool:
+    a = commitment.0
+    b = commitment.1
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    return bool::and(z * g == a + c * u, z * h == b + c * v)
+
+pub protocol Exchange roles(P, public V)(claim: Claim @(P, V), x: field @P):
+    r @P <- sample field
+    g @P = claim.0
+    h @P = claim.1
+    commitment <- send (r * g, r * h) to V
+    c <- draw field from V to P
+    z <- send r + c * x to V
+    guard @V check(claim, commitment, c, z)
+
+relation SameRatio of Exchange:
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    first = x * g
+    second = x * h
+    return bool::and(u == first, v == second)
+
+// The field is the integers modulo 2 ^ 255 - 19, each in 32 bytes. Soundness: each line that a
+// player hashes, and the one that the verifier hashes, is a guess of the coin. The coin is the
+// residue of a slot of 64 bytes, so an element has at most 1 + 2 ^ -256 of its share.
+scheme Line of Exchange:
+    relation = SameRatio
+    deployment = line(purpose = "\x04", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal soundness <= (line::queries + 1) * (
+        115792089237316195423570985008687907853269984665640564039457584007913129639937
+        / 115792089237316195423570985008687907853269984665640564039457584007913129639936
+        * (1 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
+    goal completeness <= 0

@@ -35,7 +35,6 @@ namespace QuodSchemes.EqualRatioLine
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport
 open QuodLibrary.Arithmetic (Presented carrier field)
-open QuodLibrary.Hash (claimTy)
 
 public section
 
@@ -103,7 +102,7 @@ theorem lineDeployed (a : OracleTable (vocabulary width) ByteArray (Seed width 1
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineDeployed a (scheme width size) purpose 0 stage linkedHearer linkedDecision
+    LineDeployed a (scheme width size) purpose 0 Exchange.linked linkedHearer linkedDecision
       (claimTy.eval [] [] []) (field.eval [] [] []) :=
   ⟨installed, rfl, read, rfl, rfl, rfl, scheme_hearer width size, scheme_decision width size, rfl,
     inputs size read, by decide +kernel, rfl⟩
@@ -145,8 +144,8 @@ theorem admitted_iff (size : Nat) :
       (scheme width size).stages.length == 2) = true := rfl
   have stages : (scheme width size).stages.all
       (CheckedScheme.stageAdmitted (vocabulary width)) = true := by
-    simp only [scheme, List.all_cons, List.all_nil, CheckedScheme.stageAdmitted, stage_checked,
-      Bool.and_true, Bool.true_and]
+    simp only [scheme, Line.stages, List.all_cons, List.all_nil, CheckedScheme.stageAdmitted,
+      stage_checked, Bool.and_true, Bool.true_and]
     decide +kernel
   have kinds : (scheme width size).kindsProvided = true :=
     (by decide +kernel : (scheme 0 0).kindsProvided = true)
@@ -187,7 +186,7 @@ theorem prover_runs :
 
 /-- The model runs the relation. -/
 theorem relation_runs :
-    (model width decided.checked F presented).runsCode true [] linkedRelation = true := rfl
+    (model width decided.checked F presented).runsCode true [] SameRatio.linked = true := rfl
 
 /-- The classes of queries that the goal of soundness counts: those of the hash. -/
 theorem classes_sound :
@@ -204,14 +203,14 @@ theorem covered_sound {size : Nat} (positive : 0 < size) :
       ⟨0, Nat.zero_lt_two⟩ = true := by
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
-    (by simp [scheme, goal, property, Property.completeness, Property.soundness])
+    (by simp [scheme, goal, Line.goals, property, Property.completeness, Property.soundness])
     (soundness_prepared (scheme width size)
       (verifier_generated size (read decided F presented)) rfl
       (inputs size (read decided F presented)))]
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&
-      ((model width decided.checked F presented).runsCode true [] linkedRelation && true)) = true
+      ((model width decided.checked F presented).runsCode true [] SameRatio.linked && true)) = true
     rw [verifier_runs decided F presented, relation_runs decided F presented]
     rfl
   · rw [classes_sound decided F presented]
@@ -228,7 +227,7 @@ theorem covered_complete (size : Nat) :
   have offline : (scheme width size).deployment.coins ≠ .channel := nofun
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
-    (by simp [scheme, complete, property, Property.completeness])
+    (by simp [scheme, complete, Line.goals, property, Property.completeness])
     (completeness_prepared (scheme width size)
       (verifier_generated size (read decided F presented))
       (prover_generated size (read decided F presented)) rfl offline
@@ -236,7 +235,7 @@ theorem covered_complete (size : Nat) :
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&
-      ((model width decided.checked F presented).runsCode true [] linkedRelation &&
+      ((model width decided.checked F presented).runsCode true [] SameRatio.linked &&
         ((model width decided.checked F presented).runsCode false [] (proverCode width) &&
           true))) = true
     rw [verifier_runs decided F presented, relation_runs decided F presented,
@@ -300,7 +299,7 @@ theorem errorAt_sound (width : Nat) {size : Nat} (positive : 0 < size) (budget :
 
 /-- The error of completeness is zero at every budget. -/
 theorem errorAt_complete (budget : Budget) : errorAt [] budget [] complete.error = some 0 := by
-  simp [complete, errorAt, ratioTerms, NatExpr.eval?]
+  simp [complete, Line.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 end
 

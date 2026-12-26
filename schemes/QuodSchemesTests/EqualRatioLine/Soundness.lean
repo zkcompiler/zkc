@@ -36,7 +36,7 @@ abbrev holds (path : Path (Val (carrier (ZMod small))) (CoinTypeOf (vocabulary 8
   relatedOrPasses narrow.checked (ZMod small) smallField (claimAt 1 1 0 1) path ()
 
 /-- The claim has no witness: a witness would be zero by the first base and one by the second. -/
-theorem unrelated : ¬ ∃ x : ZMod small, relates I linkedRelation []
+theorem unrelated : ¬ ∃ x : ZMod small, relates I SameRatio.linked []
     [encode (carrier (ZMod small)) claimG (claimAt 1 1 0 1), ofField x] := by
   rintro ⟨x, related⟩
   obtain ⟨first, second⟩ :=

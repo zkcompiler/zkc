@@ -17,11 +17,11 @@ and the prover are not their own least forms, and mean the same with their least
 namespace QuodSchemesTests.EqualRatioLine.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.EqualRatioLine.Programs
-open QuodSchemes.EqualRatioLine (vocabulary check relation description)
+open QuodSchemes.EqualRatioLine (vocabulary check.code SameRatio.code Exchange.description)
 
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [check, relation].all (passed ·.least.check) ∧
-    [description].all (passed ·.least.check) := by decide +kernel
+example : [check.code, SameRatio.code].all (passed ·.least.check) ∧
+    [Exchange.description].all (passed ·.least.check) := by decide +kernel
 
 /-- The programs of the roles are their own least forms. -/
 example : narrow (QuodSchemes.EqualRatioLine.scheme 64 0) (vocabulary 64) = true := by

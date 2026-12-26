@@ -124,7 +124,7 @@ theorem speaking_eq (g h u v x : F) :
 
 /-- The protocol is a checked stage with the scheme's hearer, so the bounds of the hearing are those
 of the description's tallies. -/
-theorem stageHears : StageHears (vocabulary width) stage linkedHearer [] :=
+theorem stageHears : StageHears (vocabulary width) Exchange.linked linkedHearer [] :=
   ⟨stage_checked width, hearer_generated width, rfl⟩
 
 /-- **One block**: the hearing has at most one block of coins. -/
@@ -134,8 +134,8 @@ theorem atMost (stated : El (carrier F) claimG) :
 
 /-- The coins of the description: one to a block, a field element. -/
 theorem coins_tally {ok : GroundTy → Bool} (fits : ok fieldG = true) :
-    (stage.tally (coinTally ok 1) [] 0).isSome := by
-  have computed : stage.tally (coinTally ok 1) [] 0 =
+    (Exchange.linked.tally (coinTally ok 1) [] 0).isSome := by
+  have computed : Exchange.linked.tally (coinTally ok 1) [] 0 =
       (if ok fieldG && decide (0 < 1) then some 1 else none).bind fun _ => some 0 := rfl
   rw [computed, fits]
   rfl
