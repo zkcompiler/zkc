@@ -17,7 +17,11 @@ second part, and any name of a text can: neither a word of Lean nor another name
 its way, nor is a name of one part that a module written by hand has in the same namespace.
 
 A declaration of the text that has no body has no code, and one that calls it is not whole. Neither
-has data (`Module.unfinished`).
+has data (`Module.unfinished`). Of the rest of the text the lines with `use` and the names of types
+have none: what they give stands in the vocabulary and in the code.
+
+Each function takes what it reads by its parts, so a new part does not compile until it is said here
+whether it has data.
 -/
 
 namespace Quod.Frontend
@@ -38,46 +42,48 @@ def leanName (name : Key) (part : String) : Lean.Name :=
 def shownAll (opening closing : String) (names : List Key) : String :=
   if names.isEmpty then "" else opening ++ ", ".intercalate (names.map shown) ++ closing
 
-/-- The data of a definition, which the text calls so. -/
-def Definition.data (definition : Definition) (head : String) : List Declaration :=
-  (definition.code.map fun code =>
-      (⟨leanName definition.name "code", head, .definition code⟩ : Declaration)).toList ++
-    (definition.linked.map fun code => (⟨leanName definition.name "linked",
-      s!"`{shown definition.name}` with everything that it calls.", .code code⟩
-        : Declaration)).toList
+/-- The data of a name of the text: a value, where the text gives one, and the same with everything
+that it calls, where the text gives this. -/
+def dataOf (name : Key) (part head : String) (value linked : Option Datum) : List Declaration :=
+  (value.map fun value => (⟨leanName name part, head, value⟩ : Declaration)).toList ++
+    (linked.map fun linked => (⟨leanName name "linked",
+      s!"`{shown name}` with everything that it calls.", linked⟩ : Declaration)).toList
 
-def ProtocolDefinition.data (protocol : ProtocolDefinition) : List Declaration :=
-  let head := s!"The protocol `{shown protocol.name}{shownAll "<" ">" protocol.naturals}" ++
-    s!"({", ".intercalate (protocol.ports.map (shown ·.name))})` " ++
-    s!"of the {if protocol.roles.length = 1 then "role" else "roles"} " ++
-    s!"{", ".intercalate (protocol.roles.map fun role => s!"`{shown role}`")}."
-  ⟨leanName protocol.name "description", head, .description protocol.code⟩ ::
-    (protocol.linked.map fun linked => (⟨leanName protocol.name "linked",
-      s!"`{shown protocol.name}` with everything that it calls.", .protocol linked⟩
-        : Declaration)).toList
+def Definition.data : Definition → List Declaration
+  | ⟨name, _, naturals, parameters, _, code, _, linked⟩ =>
+    dataOf name "code" (s!"The definition `{shown name}{shownAll "<" ">" naturals}" ++
+      s!"({", ".intercalate (parameters.map shown)})`.")
+      (code.map .definition) (linked.map .code)
 
-def SchemeDefinition.data (scheme : SchemeDefinition) : List Declaration :=
-  let name := leanName scheme.name
-  let head := s!"the scheme `{shown scheme.name}{shownAll "<" ">" scheme.naturals}`"
-  [⟨name "stages", s!"The stages of {head}, the last of `{shown scheme.protocol}`.",
-      .stages scheme.stages⟩,
-    ⟨name "relation", s!"The relation of {head}, `{shown scheme.related}`.",
-      .code scheme.relation⟩,
-    ⟨name "choices", s!"What is chosen of the deployment of {head}.",
-      .choices scheme.deployment⟩,
-    ⟨name "goals", s!"The goals of {head}.", .goals scheme.goals⟩]
+def Relation.data : Relation → List Declaration
+  | ⟨protocol, ⟨name, _, _, _, _, code, _, linked⟩⟩ =>
+    dataOf name "code" s!"The relation `{shown name}` of `{shown protocol}`."
+      (code.map .definition) (linked.map .code)
+
+def ProtocolDefinition.data : ProtocolDefinition → List Declaration
+  | ⟨name, _, naturals, roles, ports, _, code, _, _, linked⟩ =>
+    dataOf name "description" (s!"The protocol `{shown name}{shownAll "<" ">" naturals}" ++
+      s!"({", ".intercalate (ports.map (shown ·.name))})` " ++
+      s!"of the {if roles.length = 1 then "role" else "roles"} " ++
+      s!"{", ".intercalate (roles.map fun role => s!"`{shown role}`")}.")
+      (some (.description code)) (linked.map .protocol)
+
+def SchemeDefinition.data : SchemeDefinition → List Declaration
+  | ⟨name, _, protocol, related, naturals, stages, relation, deployment, goals⟩ =>
+    let head := s!"the scheme `{shown name}{shownAll "<" ">" naturals}`"
+    [⟨leanName name "stages", s!"The stages of {head}, the last of `{shown protocol}`.",
+        .stages stages⟩,
+      ⟨leanName name "relation", s!"The relation of {head}, `{shown related}`.", .code relation⟩,
+      ⟨leanName name "choices", s!"What is chosen of the deployment of {head}.",
+        .choices deployment⟩,
+      ⟨leanName name "goals", s!"The goals of {head}.", .goals goals⟩]
 
 /-- **The data that a text gives**, each value under its name. -/
-def Module.data (made : Module) : List Declaration :=
-  ⟨leanName made.name "vocabulary", "What the units in use declare.",
-      .vocabulary made.vocabulary⟩ ::
-    made.definitions.flatMap (fun definition => definition.data
-      (s!"The definition `{shown definition.name}{shownAll "<" ">" definition.naturals}" ++
-        s!"({", ".intercalate (definition.parameters.map shown)})`.")) ++
-    made.protocols.flatMap ProtocolDefinition.data ++
-    made.relations.flatMap (fun relation => relation.definition.data
-      s!"The relation `{shown relation.definition.name}` of `{shown relation.protocol}`.") ++
-    made.schemes.flatMap SchemeDefinition.data
+def Module.data : Module → List Declaration
+  | ⟨name, _, vocabulary, _, definitions, protocols, relations, schemes⟩ =>
+    ⟨leanName name "vocabulary", "What the units in use declare.", .vocabulary vocabulary⟩ ::
+      definitions.flatMap (·.data) ++ protocols.flatMap (·.data) ++ relations.flatMap (·.data) ++
+      schemes.flatMap (·.data)
 
 /-- The names of the definitions, protocols and relations that are not whole: a body is left out, of
 the declaration or of one that it calls. -/

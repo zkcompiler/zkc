@@ -62,7 +62,7 @@ def type : Written → String
   | .known type _ => type
   | _ => ""
 
-/-- A name that stands for a value of a type. -/
+/-- A name that stands for a value of a type. The value is written in full, with no name in it. -/
 structure Known where
   name : Lean.Name
   type : String
@@ -70,7 +70,9 @@ structure Known where
 
 mutual
 
-/-- The term with the names of what is known in the place of the values. -/
+/-- The term with the names of what is known in the place of the values. A value is compared before
+anything inside it is named, so it does not matter which other names there were when it was
+declared. -/
 def naming (names : List Known) : Written → Written
   | .word text => .word text
   | .apply function arguments => .apply function (namingAll names arguments)
@@ -78,10 +80,9 @@ def naming (names : List Known) : Written → Written
     .enclosed opening closing block (namingAll names items)
   | .fields values => .fields (namingFields names values)
   | .known type value =>
-    let named := value.naming names
-    match names.find? fun one => one.type == type && one.value == named with
+    match names.find? fun one => one.type == type && one.value == value with
     | some one => .word (one.name.toString (escape := false))
-    | none => .known type named
+    | none => .known type (value.naming names)
 termination_by structural written => written
 
 def namingAll (names : List Known) : List Written → List Written

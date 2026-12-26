@@ -6,13 +6,14 @@ public import Quod.Cli.Data
 /-!
 # The module of data beside a text
 
-A text is a file, and the module of its data stands beside it as `Datum.lean`. `printed` gives the
-source of that module from the bytes of the file, or says why there is none, and `writeData` reads
-the file and writes the module.
+A text is a file `NAME.quod`, and the module of its data stands beside it as `Datum.lean`. `printed`
+gives the source of that module from the bytes of the file, or says why there is none, and
+`writeAll` reads the texts below a folder and writes the module of each.
 
 A test ties the module to the text: the kernel evaluates what the text gives and compares. The test
 is built again when the module changes, and not when the file of the text alone does. So the module
 holds the SHA-256 of the file (`fileDigest`), which `scripts/check_texts.py` compares with the file.
+The script asks also that there is such a test.
 -/
 
 namespace Quod.Cli
@@ -38,12 +39,20 @@ def printed (units : List TextUnit) (records : List UnitRecord) (space : Lean.Na
   | .error refusal => throw s!"{file}:{refusal.shown}"
   | .ok made => return (beside made space file (Digest.ofBytes bytes.toList).number).text
 
-/-- Read a text and write the module of its data beside it. -/
-def writeData (units : List TextUnit) (records : List UnitRecord) (space : Lean.Name)
-    (path : System.FilePath) : IO Unit := do
-  let bytes ← IO.FS.readBinFile path
-  let source ← IO.ofExcept (printed units records space (path.fileName.getD "") bytes)
-  IO.FS.writeFile (path.withFileName "Datum.lean") source
+/-- **Read each text below a folder and write the module of its data beside it.** The folder is that
+of the modules below `root`, so the place of a text says the namespace of its data. A folder with
+two texts is refused, since both have one module. -/
+def writeAll (units : List TextUnit) (records : List UnitRecord) (root : Lean.Name)
+    (folder : System.FilePath) : IO Unit := do
+  let texts := (← folder.walkDir).filter (·.extension == some "quod")
+  for path in texts do
+    let inside := (path.parent.getD folder).components.drop folder.components.length
+    if (texts.filter (·.parent == path.parent)).size ≠ 1 then
+      throw (IO.userError s!"{path}: another text stands in this folder")
+    let source ← IO.ofExcept (printed units records (inside.foldl .str root)
+      (path.fileName.getD "") (← IO.FS.readBinFile path))
+    IO.FS.writeFile (path.withFileName "Datum.lean") source
+    IO.println s!"{path.withFileName "Datum.lean"}"
 
 end
 

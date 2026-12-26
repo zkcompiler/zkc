@@ -2,29 +2,38 @@
 """Check that the module of data beside each text was written from that text, with no build.
 
 A text of the language is a file `NAME.quod`. The module of its data stands beside it as
-`Datum.lean`, and `just data` writes it. A test of the kernel compares the module with what the text
-gives. Lake builds that test again when the module changes, and not when the text alone does. So the
-module holds the SHA-256 of the file (`fileDigest`), and this check computes it again.
+`Datum.lean`, and `just data` writes it. A test has the kernel compare the module with what the text
+gives (`file_gives_data "NAME.quod"`, with the file named from the folder of the test). Lake builds
+that test again when the module changes, and not when the text alone does. So the module holds the
+SHA-256 of the file (`fileDigest`), and this check computes it again.
 
-Refused are a text with no module beside it, a module with the digest of another text or that names
-another file, and a module with such a digest and no text beside it.
+Refused are a text with no module beside it, a text that no test compares, a module with the digest
+of another text or that names another file, and a module with such a digest and no text beside it.
 
-Each run also checks that damage is refused: a byte added to a text, another digit of a digest, a
-module with no digest, and a module that names another file.
+Each run also checks that damage is refused, at each text: a byte added to the text, another digit
+of the digest, a module with no digest, a module that names another file, no module, no test, and no
+text.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
+import os
 import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+from check_lean_hygiene import ROOT, lean_sources, tokenize
 
 SUFFIX = ".quod"
 MODULE = "Datum.lean"
+
+# The command of a test that compares the module beside a text with what the text gives.
+COMMAND = "file_gives_data"
+STRING = re.compile(r'"([^"\\]*)"')
 
 # The declaration of a digest as `Quod.Cli.Write` prints it.
 DIGEST = re.compile(
@@ -32,68 +41,102 @@ DIGEST = re.compile(
     r"def fileDigest : Nat :=\s+0x(?P<digits>[0-9a-f]{64})\n")
 
 
-def files() -> list[Path]:
-    """The files that git tracks or would track, from the root."""
+@dataclass(frozen=True)
+class Tree:
+    """What the check reads of the files, each by its path from the root."""
+
+    texts: dict[Path, bytes]
+    # The files with the name of a module of data.
+    modules: dict[Path, str]
+    # The texts that a test compares.
+    compared: frozenset[Path]
+
+
+def read_tree() -> Tree:
+    """The files that git tracks or would track."""
     listed = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         f"*{SUFFIX}", "*.lean"], cwd=ROOT, check=True, capture_output=True).stdout
-    names = {Path(name) for name in listed.decode().split("\0") if name}
-    return sorted(name for name in names if (ROOT / name).is_file())
+         f"*{SUFFIX}"], cwd=ROOT, check=True, capture_output=True).stdout
+    texts = {Path(name): (ROOT / name).read_bytes()
+             for name in listed.decode().split("\0") if name and (ROOT / name).is_file()}
+    modules, compared = {}, set()
+    for path in lean_sources():
+        source = path.read_text(encoding="utf-8")
+        if path.name == MODULE:
+            modules[path.relative_to(ROOT)] = source
+        if COMMAND in source:
+            compared.update(compared_in(path.relative_to(ROOT), source))
+    return Tree(texts, modules, frozenset(compared))
 
 
-def problem(name: str, text: bytes, module: str | None) -> str | None:
-    """Why the module beside a text of this name is not the module of its data."""
-    if module is None:
-        return f"there is no {MODULE} beside it"
-    found = DIGEST.findall(module)
-    if len(found) != 1:
-        return f"the {MODULE} beside it has no digest of a text"
-    file, digits = found[0]
-    if file != name:
-        return f"the {MODULE} beside it was written from {file}"
-    if digits != sha256(text).hexdigest():
-        return f"the {MODULE} beside it was written from another text"
-    return None
+def compared_in(path: Path, source: str) -> Iterator[Path]:
+    """The texts that the tests of a module compare. A comment and a string are no command."""
+    tokens = tokenize(source)
+    lines = source.split("\n")
+    for command, argument in zip(tokens, tokens[1:]):
+        if (command.kind, command.text, argument.kind) == ("IDENT", COMMAND, "LIT"):
+            if file := STRING.match(lines[argument.line - 1], argument.col):
+                yield Path(os.path.normpath(path.parent / file[1]))
 
 
-def unrefused(name: str, text: bytes, module: str) -> list[str]:
-    """The kinds of damage to a text and its module that are not refused."""
+def problems(tree: Tree) -> dict[Path, str]:
+    """Why a text has no module of its data, or why a module of data has no text."""
+    found = {}
+    for path, text in tree.texts.items():
+        module = tree.modules.get(path.with_name(MODULE))
+        written = DIGEST.findall(module or "")
+        if module is None:
+            found[path] = f"there is no {MODULE} beside it"
+        elif len(written) != 1:
+            found[path] = f"the {MODULE} beside it has no digest of a text"
+        elif written[0][0] != path.name:
+            found[path] = f"the {MODULE} beside it was written from {written[0][0]}"
+        elif written[0][1] != sha256(text).hexdigest():
+            found[path] = f"the {MODULE} beside it was written from another text"
+        elif path not in tree.compared:
+            found[path] = f"no test compares the {MODULE} beside it: `{COMMAND} \"{path.name}\"`"
+    for path, module in tree.modules.items():
+        if (written := DIGEST.search(module)) and path.with_name(written["file"]) not in tree.texts:
+            found[path] = f"there is no text {written['file']} beside it"
+    return found
+
+
+def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
+    """The tree with one thing wrong at a text and its module, each with what was done to it."""
+    beside = path.with_name(MODULE)
+    text, module = tree.texts[path], tree.modules[beside]
     digits = sha256(text).hexdigest()
     other = ("1" if digits[0] == "0" else "0") + digits[1:]
-    damaged = {
-        "a byte added to the text": (text + b"\n", module),
-        "another digit of the digest": (text, module.replace(digits, other)),
-        "a module with no digest": (text, module.replace("def fileDigest", "def digest")),
-        "a module that names another file": (text, module.replace(f"`{name}`. -/", "`x`. -/")),
-        "no module": (text, None),
-    }
-    return [kind for kind, (bytes_, source) in damaged.items()
-            if problem(name, bytes_, source) is None]
+
+    def with_module(source: str) -> Tree:
+        return replace(tree, modules=tree.modules | {beside: source})
+
+    yield "a byte added to the text", replace(tree, texts=tree.texts | {path: text + b"\n"})
+    yield "another digit of the digest", with_module(module.replace(digits, other))
+    yield "a module with no digest", with_module(module.replace("def fileDigest", "def digest"))
+    yield "a module that names another file", with_module(
+        module.replace(f"`{path.name}`. -/", "`x`. -/"))
+    yield "no module", replace(
+        tree, modules={name: source for name, source in tree.modules.items() if name != beside})
+    yield "no test", replace(tree, compared=tree.compared - {path})
+    yield "no text", replace(
+        tree, texts={name: bytes_ for name, bytes_ in tree.texts.items() if name != path})
 
 
 def main() -> int:
-    found = files()
-    texts = [name for name in found if name.suffix == SUFFIX]
-    errors = []
-    for path in texts:
-        beside = ROOT / path.parent / MODULE
-        text = (ROOT / path).read_bytes()
-        module = beside.read_text(encoding="utf-8") if beside.is_file() else None
-        why = problem(path.name, text, module)
-        if why is not None:
-            errors.append(f"{path}: {why}")
-        elif kinds := unrefused(path.name, text, module):
-            errors.append(f"{path}: this check does not refuse {', '.join(kinds)}")
-    for path in found:
-        if path.name == MODULE and (match := DIGEST.search((ROOT / path).read_text("utf-8"))):
-            if path.with_name(match["file"]) not in texts:
-                errors.append(f"{path}: there is no text {match['file']} beside it")
+    tree = read_tree()
+    errors = [f"{path}: {why}" for path, why in problems(tree).items()]
+    if not errors:
+        errors = [f"{path}: this check does not refuse {kind}"
+                  for path in tree.texts for kind, other in damaged(tree, path)
+                  if not problems(other).keys() & {path, path.with_name(MODULE)}]
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     if errors:
-        print("`just data` writes the module of data beside each text.", file=sys.stderr)
+        print("`just data` writes the module of data beside each text, and a test compares it.",
+              file=sys.stderr)
         return 1
-    print(f"texts: {len(texts)} with the module of its data beside it")
+    print(f"texts: {len(tree.texts)} with the module of its data beside it")
     return 0
 
 

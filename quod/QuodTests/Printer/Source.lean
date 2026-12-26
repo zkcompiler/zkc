@@ -10,7 +10,8 @@ public import Quod.Datum.Resolved
 The source of a small module is written here in full: its imports, its text in lines of the width,
 its declarations, and a name in the place of what is declared above. Lean reads in it the values
 that were printed. In a second module the first parts of the names are words of Lean, types of the
-module, its other names, and the second parts themselves.
+module, its other names, and the second parts themselves. In a third a part of a value has a name of
+its own further down.
 -/
 
 namespace QuodTests.Printer.Source
@@ -140,6 +141,25 @@ def names : Quod.Printer.Source := { module with
     firstParts.zipIdx.flatMap fun (first, naturals) => [
       ⟨.str (.mkSimple first) "code", "Code.", .definition (numbered naturals)⟩,
       ⟨.str (.mkSimple first) "linked", "Linked.", .code (chained naturals)⟩] }
+
+/-! ## A part that has a name further down -/
+
+/-- The code of `once` stands in what stands above it, and the whole stands again below. -/
+def further : Quod.Printer.Source :=
+  let whole : Resolved := .mk twice 1 [] [] [(.mk same 1 [] [] [] [], [.parameter 0])] []
+  { module with
+    space := `QuodTests.Printer.Source.Further
+    declarations := [
+      ⟨`first.linked, "The whole.", .code whole⟩,
+      ⟨`once.code, "A part of it.", .definition same⟩,
+      ⟨`second.linked, "The whole again.", .code whole⟩] }
+
+-- The name of the whole stands for it.
+#guard further.text.contains "def second.linked : Resolved := first.linked\n"
+
+-- A name stands for a value of its type, and for no other with the same term.
+#guard (Written.known "A" (.parts [])).naming [⟨`one, "A", .parts []⟩] == .word "one"
+#guard (Written.known "B" (.parts [])).naming [⟨`one, "A", .parts []⟩] == .known "B" (.parts [])
 
 end
 

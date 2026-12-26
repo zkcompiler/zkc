@@ -90,9 +90,9 @@ def declared (names : List Known) : List Declaration → List Declared
   | ⟨name, text, value⟩ :: rest =>
     let (type, whole) := value.written
     let fields := value.fields.map fun (field, part) =>
-      (⟨.str name field, part.type, part.bare.naming names⟩ : Known)
+      (⟨.str name field, part.type, part.bare⟩ : Known)
     ⟨name, text, type, (whole.naming names).bare⟩ ::
-      declared (names ++ ⟨name, type, whole.bare.naming names⟩ :: fields) rest
+      declared (names ++ ⟨name, type, whole.bare⟩ :: fields) rest
 
 namespace Written.Page
 

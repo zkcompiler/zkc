@@ -352,7 +352,8 @@ slots, or the code of what has no name, stand beside the description.
 A proof speaks of data in Lean and of no text. The data that a text gives is printed as a module of Lean that stands
 beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.quod) has its data in
 [`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean). `just data` writes the module, and nobody edits it. It
-declares, in the order of the text:
+declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the schemes
+give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|
@@ -364,13 +365,14 @@ declares, in the order of the text:
 | `Rounds.stages`, `Rounds.relation`, `Rounds.choices` and `Rounds.goals`, for a scheme `Rounds` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
 
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
-names both.
+names both. The lines with `use` and the names of types have no data of their own.
 
 **The kernel ties the two.** A [test](../quod/QuodTests/Cli/Linear/Text.lean) reads the file, and the kernel finds that
-the text gives the values of the module, each under its name. So nothing rests on the printer: where it writes another
-value, the test fails. That the data says what the text means rests on the frontend. Lake builds the test again when the
-module changes, and not when the file of the text alone does. So `just check` compares the SHA-256 of each text with the
-one in the module beside it, with no build.
+under each of its names the text gives the values that the module declares there. The test also asks that the module is,
+word for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or
+a value under another name, the test fails. That the data says what the text means rests on the frontend. Lake builds
+the test again when the module changes, and not when the file of the text alone does. So `just check` compares the
+SHA-256 of each text with the one in the module beside it, with no build, and refuses a text that no test compares.
 
 ## What has no form in a text
 

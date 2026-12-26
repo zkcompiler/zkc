@@ -176,12 +176,11 @@ form above, and the table does not list it. One such body makes statements false
 | `Demonstrandum.property` | `Demonstrandum/Statement/Template.lean` | no template for the keys of the two zero-knowledge properties and of strong unforgeability | the statement of a goal with one of those properties |
 
 Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
-descriptions, linked items and schemes; the derivation of readable definitions;
-the gate of a release; the printer; goals, deployments and schemes in a text; the generic part that forks an adversary at
-a query, whose key a reduction may name (a goal with such a reduction is not covered, and its
-statement is false); a decoder of a coin of a sequence and of a tuple from a slot, with the
-bias of a slot stated for it (until then the line refuses those coin types, as it refuses a
-primitive type whose values the library does not rank, and a scheme whose hearer draws one is
-not admitted over the line). Neither is a law that is owed and not yet
+descriptions, linked items and schemes; the derivation of readable definitions; the gate of a
+release; the generic part that forks an adversary at a query, whose key a reduction may name (a goal
+with such a reduction is not covered, and its statement is false); a decoder of a coin of a sequence
+and of a tuple from a slot, with the bias of a slot stated for it (until then the line refuses those
+coin types, as it refuses a primitive type whose values the library does not rank, and a scheme
+whose hearer draws one is not admitted over the line). Neither is a law that is owed and not yet
 stated: the documentation of a module says what the module owes, in its paragraph
 `SKELETON`.
