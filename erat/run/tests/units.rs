@@ -9,6 +9,7 @@ use num_bigint::BigUint;
 fn case(unit: &str) -> UseLine {
     let file = match unit {
         "arithmetic" => "fields.txt",
+        "prime_group" => "groups.txt",
         "tests" => "runs.txt",
         _ => "schemes.txt",
     };
@@ -89,7 +90,7 @@ fn a_unit_declares_what_is_computed() {
         change(&mut declared);
         declaring(unit, Declared::alone(declared)).map(drop)
     };
-    let refused: [(&str, Change); 10] = [
+    let refused: [(&str, Change); 14] = [
         ("arithmetic", |own| own.types.clear()),
         ("arithmetic", |own| own.types[0].coin = false),
         ("arithmetic", |own| own.types[0].key = key("elements")),
@@ -98,6 +99,10 @@ fn a_unit_declares_what_is_computed() {
         ("arithmetic", |own| {
             own.functions[1].key = key("frames.valid")
         }),
+        ("prime_group", |own| own.types[0].coin = false),
+        ("prime_group", |own| own.types[1].coin = true),
+        ("prime_group", |own| own.types.reverse()),
+        ("prime_group", |own| own.types.truncate(1)),
         ("transport", |own| own.functions[0].key = key("field.add")),
         ("transport", |own| {
             own.types = case("arithmetic").declared.types;
@@ -201,6 +206,8 @@ fn a_name_is_declared_by_one_unit() {
         assert_eq!(both([(unit, change), (unit, whole)]), refused);
     };
     twice("arithmetic", |own| own.functions.clear(), "field");
+    let fields = both([("arithmetic", whole), ("prime_group", whole)]);
+    assert_eq!(fields, Err(Refused::Twice(key("field"))));
     twice("transport", |own| own.operations.clear(), "seed.slot");
     twice("transport", |own| own.functions.clear(), "line.hash");
     twice(

@@ -90,7 +90,7 @@ pub enum Value {
     Tuple(Rc<Vec<Self>>),
     /// The case of a variant at a position, with its payload.
     Inject(usize, Rc<Self>),
-    /// The value of a primitive type at a rank.
+    /// The value of a primitive type that has a natural.
     Primitive(Rc<Primitive>, Natural),
     /// The handle that a natural names.
     Handle(Rc<Label>, Natural),
@@ -125,13 +125,13 @@ impl Value {
         Row::new(items, limit).map(Self::Sequence)
     }
 
-    /// The value of a primitive type at a rank, which is refused above the limit.
-    pub fn ranked(ty: &Rc<Primitive>, rank: impl Into<BigUint>, limit: Limit) -> Run<Self> {
-        let rank = Natural::new(rank, limit)?;
-        if *rank >= ty.size {
-            return Err(End::Fault("a rank that no value has"));
+    /// The value of a primitive type that has a natural, which is refused above the limit.
+    pub fn primitive(ty: &Rc<Primitive>, natural: impl Into<BigUint>, limit: Limit) -> Run<Self> {
+        let natural = Natural::new(natural, limit)?;
+        if !ty.has(&natural) {
+            return Err(End::Fault("a natural that no value has"));
         }
-        Ok(Self::Primitive(ty.clone(), rank))
+        Ok(Self::Primitive(ty.clone(), natural))
     }
 
     /// The tuple of some values.

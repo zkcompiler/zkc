@@ -9,8 +9,8 @@ use num_traits::{CheckedEuclid, CheckedSub, Pow};
 
 /// The limit of a run: the most bytes of a natural and of a string, and the most items of a
 /// sequence. A [`Natural`], a [`Text`](crate::Text) and a [`Row`](crate::Row) are made with a
-/// limit or are a part of one that was; a natural may also be a rank of a primitive type, whose
-/// greatest rank the limit was asked of. There is no other way. A run makes each with its own
+/// limit or are a part of one that was; a natural may also be that of a value of a primitive type,
+/// whose greatest one the limit was asked of. There is no other way. A run makes each with its own
 /// limit; what a world replies the world makes, with the limit that the operation names.
 #[derive(Debug, Clone, Copy)]
 pub struct Limit(pub usize);
@@ -75,16 +75,25 @@ impl Natural {
         Self::new([&self.0, &other.0].into_iter().product::<BigUint>(), limit)
     }
 
-    /// The sum of two ranks of a primitive type, reduced by the number of its values. It is a rank
-    /// of the type, so it takes no limit.
+    /// The sum of the naturals of two values of a primitive type, modulo the size of the type. The
+    /// limit was asked of the greatest below that size, so it is not asked here.
     pub(crate) fn sum_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
         Self([&self.0, &other.0].into_iter().sum()).modulo(size)
     }
 
-    /// The product of two ranks of a primitive type, reduced by the number of its values. It is a
-    /// rank of the type, so it takes no limit.
+    /// Their product modulo the size.
     pub(crate) fn product_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
         Self([&self.0, &other.0].into_iter().product()).modulo(size)
+    }
+
+    /// The power of the natural of such a value modulo the size. The time that it takes goes by the
+    /// bits of the exponent.
+    pub(crate) fn power_modulo(&self, exponent: &Self, size: &BigUint) -> Run<Self> {
+        // Modulo zero the dependency's function panics.
+        if size.bits() == 0 {
+            return Err(End::Fault("a remainder by zero"));
+        }
+        Ok(Self(self.0.modpow(&exponent.0, size)))
     }
 
     fn modulo(&self, size: &BigUint) -> Run<Self> {

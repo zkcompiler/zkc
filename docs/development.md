@@ -525,7 +525,8 @@ The limit is one number: the most bytes of a natural and of a string of bytes, t
 a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
 among them, the reply of a hash and a sample have no more items than that in all their sequences
 together. Of a primitive type and of a type of bounded naturals the limit is asked before a value is
-made, of the greatest rank and of the bound, so it refuses each value of the type or none.
+made, of the greatest natural that a value may have and of the bound, so it refuses each value of
+the type or none.
 A run makes each value with the limit at hand, and what is surely above it, such as a power of two
 at a long exponent, is refused before it is computed. The equality of two types may be above the
 limit too, as where the bound of one is such a power: then the run is refused, and the types are
@@ -556,14 +557,31 @@ record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin nam
 refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
 there reads whether the functions still have the meaning.
 
-**The values of a primitive type** are known by their ranks, the naturals below their number
-(`erat_run::Primitive`). The row of the unit says how many there are and in how many bytes the rank
-of one is written, the low byte first, as a presented type has it in Lean
-(`QuodLibrary.Arithmetic.Presented`). A use is refused where a type has no value or one that these
-bytes do not hold. The unit `arithmetic` has one such type, the field, and takes both numbers from
-its use. It adds and multiplies ranks and reduces them by the first number, so its elements are the
-integers modulo that number. Whether this is a prime is not looked at here: a theorem over the field
-asks for it.
+**The values of a primitive type** are known by naturals (`erat_run::Primitive`). The row of the
+unit gives a size that they are below, the number of bytes in which each is written, the low byte
+first, and which of the naturals below the size are values:
+
+- each one, the rank of its value, as a presented type has it in Lean
+  (`QuodLibrary.Arithmetic.Presented`). A coin and a sample of such a type are drawn by the rank.
+- those that pass a test, for a type of Lean that has no ranks (`Demonstrandum.SuppliedType`). Bytes
+  of another natural are refused as no value of the type, in a claim, a witness and a proof alike.
+  Such a type has no coin and no sample, and is declared so.
+
+A use is refused where no natural is below the size, or where the bytes do not hold each that is.
+
+The unit `arithmetic` has one type, the field, with ranks, and takes both numbers from its use. It
+adds and multiplies ranks and reduces them by the first number, so its elements are the integers
+modulo that number.
+
+The unit `prime_group` has two, and takes four numbers: a modulus, an order, and the bytes of an
+element and of a scalar. The scalars are such a field modulo the order. An element of the group is a
+residue below the modulus whose power by the order is one, which is tested; zero is none. The sum of
+two elements is the product of the residues, and the multiple of an element by a scalar is the
+power. The time of a power tells of the scalar, which may be a witness.
+
+Whether the modulus of a field is a prime is not looked at here, and of a group neither whether the
+two numbers are primes nor whether it has as many elements as its order. A theorem over them asks
+for it.
 
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
 answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
@@ -618,7 +636,7 @@ each other one, whatever was drawn before it, as a sample is in Lean
 (`Demonstrandum.Sampling.draw`). That rests on the source: each string that it gives is to be as
 likely as each other one of its length, whatever it gave before. A verifier has no source: its world
 answers hashes alone. Nothing hides a sample or a witness from one who measures the time of a run or
-reads its memory.
+reads its memory, and `erat help` says so.
 
 **The command `erat`** proves and verifies with files. In `erat/`,
 `cargo build --release --locked --package erat` makes it, as `target/release/erat`:
@@ -925,6 +943,7 @@ kind of case, with bytes in hexadecimal:
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at three edges of the numbers: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |

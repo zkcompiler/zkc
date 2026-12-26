@@ -3,6 +3,7 @@ module
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.ReleaseCases
 public meta import QuodSchemesTests.Support.RunFields
+public meta import QuodSchemesTests.Support.RunGroups
 public meta import QuodSchemesTests.Support.RunHandles
 public meta import QuodSchemesTests.Support.RunHashes
 public meta import QuodSchemesTests.Support.RunSchemes
@@ -20,7 +21,8 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 * `outputs.txt`: long outputs of the functions of a hash that are known, and what they give of a
   long input, each by the front of its SHA-256;
 * `schemes.txt`: provers and verifiers of schemes;
-* `fields.txt`: the functions of the arithmetic unit, and a scheme over a field.
+* `fields.txt`: the functions of the arithmetic unit, and a scheme over a field;
+* `groups.txt`: the functions of a group of residues, and the reader of its elements.
 
 `QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on: a release with
 its instances and deployments.
@@ -42,7 +44,8 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ("hashes.txt", Task.spawn fun _ => RunHashes.lines),
     ("outputs.txt", Task.spawn fun _ => .ok RunHashes.outputs),
     ("schemes.txt", Task.spawn fun _ => RunSchemes.lines),
-    ("fields.txt", Task.spawn fun _ => RunFields.lines)]
+    ("fields.txt", Task.spawn fun _ => RunFields.lines),
+    ("groups.txt", Task.spawn fun _ => RunGroups.lines)]
   ReaderCases.writeCases folder
   ReleaseCases.write folder
   for (name, lines) in runs do

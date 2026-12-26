@@ -65,15 +65,16 @@ struct Sample<'a> {
 
 impl Sample<'_> {
     /// A value of a type of coins, each as likely as each other one, as a sample is in Lean
-    /// (`Demonstrandum.Sampling.draw`). A natural, a string, a variant and a handle are no coins
-    /// and are refused. Whether a primitive type is one of coins is asked by the check of the code
-    /// and not here.
+    /// (`Demonstrandum.Sampling.draw`). A natural, a string, a variant, a handle and a value of a
+    /// primitive type without ranks are no coins and are refused.
     fn value(&mut self, ty: &Ground) -> Run<Value> {
         let limit = self.operation.limit();
         Ok(match ty {
             Ground::Bool => Value::Bool(self.below(&2_u8.into())?.bit(0)),
             Ground::Bounded(bound) => Value::natural(self.below(bound)?, limit)?,
-            Ground::Primitive(ty) => Value::ranked(ty, self.below(&ty.size)?, limit)?,
+            Ground::Primitive(ty) if ty.is_ranked() => {
+                Value::primitive(ty, self.below(&ty.size)?, limit)?
+            }
             Ground::Sequence(..) => {
                 let types = ty.items_within(&mut self.left)?;
                 let items = types.map(|ty| self.value(&ty?));
