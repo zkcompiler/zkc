@@ -10,9 +10,24 @@ public import Mathlib.Data.Fintype.Card
 /-!
 # What the Schnorr goal asserts
 
-The scheme is the key generation and the signing, deployed directly (the signature is the
-transcript), with the relation and the goal of unforgeability. Its keys, verifier and prover
-are generated.
+The two protocols, the checks, the relation and the extraction are those of the text `schnorr.quod`,
+whose data is in `QuodSchemes.Schnorr.Datum`. The scheme is the generation of a key and the signing
+of a message, deployed directly, where the signature is the transcript, with the relation and the
+goal of unforgeability. Its keys, its verifier and its prover are generated.
+
+The goal is stated here and not in the text. A text does not say that one protocol is the setup of
+another, no goal of a text takes a reduction, and the number of elements of the field, which is the
+order of the group, has no name there.
+
+The goal is existential unforgeability under chosen messages, with one reduction to the discrete
+logarithm in the group by forking the adversary at the query of the challenge that its forgery
+answers. Its error is a bound of that kind: the square root of the number of challenges times the
+advantage of the solver, with the chance of guessing a challenge and of a collision of the
+commitments that the signing oracle programs, each over the order of the group. The reduction names
+a generic part that the theory's registry does not have: it would run the adversary twice from the
+query of the challenge with the answers after it drawn again, and answer the signing oracle without
+the secret by programming the challenge. So the goal is not covered, and its statement is false
+until the registry has it.
 
 The field, the group as a module over it and the generator are parameters. The code, the
 group's functions, the uniform draws and the oracle on typed inputs are fixed here; the
@@ -30,10 +45,47 @@ open QuodLibrary.Group (carrier)
 
 @[expose] public section
 
-/-- The scheme, with its goal at the order of the group: the key generation and the signing,
-deployed directly, and the relation. -/
+/-- The vocabulary of the scheme: what the units that the text uses declare. -/
+abbrev vocabulary : Vocabulary := schnorr.vocabulary
+
+/-! ## The goal -/
+
+/-- The class charged for the challenge's queries. -/
+def oracle : Key := key% "oracle"
+
+/-- The key of the generic part that forks the adversary at a query of the challenge. The
+theory's registry does not have it. -/
+def forking : Key := key% "forking"
+
+/-- The reduction to the discrete logarithm: the forking part, which runs the adversary twice
+and calls the extraction once; the solver asks the problem nothing. -/
+def reduction : Reduction Resolved :=
+  ⟨⟨forking, extract.linked, .natural (.literal 2), .natural (.literal 1)⟩,
+    QuodLibrary.Group.discreteLogarithm, []⟩
+
+/-- The challenges that a play asks: the adversary's and the referee's one. -/
+def challenges : Error := .add (.count oracle) (.ratio (.literal 1) (.literal 1))
+
+/-- The goal of unforgeability, at the order of the group:
+`sqrt (q * Adv) + q / p + s * (s + q) / p`, where `q` is the number of challenges that a play
+asks, `s` the number of signatures that the adversary asks, `Adv` the advantage of the solver
+of the discrete logarithm and `p` the order of the group. -/
+def goal (order : Nat) : Goal Resolved where
+  property := Property.unforgeability
+  construction := none
+  reductions := [reduction]
+  error := .add (.squareRoot (.mul challenges (.advantage 0)))
+    (.add (.mul challenges (.ratio (.literal 1) (.literal order)))
+      (.mul (.count Property.signingClass)
+        (.mul (.add (.count Property.signingClass) challenges)
+          (.ratio (.literal 1) (.literal order)))))
+
+/-! ## The scheme and its model -/
+
+/-- The scheme, with its goal at the order of the group: the two protocols of the text, deployed
+directly, and its relation. -/
 def scheme (order : Nat) : CheckedScheme :=
-  ⟨[keyStage, signingStage], linkedRelation, .direct, [], [goal order]⟩
+  ⟨[KeyGeneration.linked, Signing.linked], KeyPair.linked, .direct, [], [goal order]⟩
 
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G]
@@ -72,12 +124,12 @@ noncomputable def sampling : Sampling (interpretation F G generator) where
     unfold carrier QuodLibrary.Arithmetic.carrier
     by_cases grouped : key = key% "group"
     · subst grouped
-      simp [vocabulary, Vocabulary.coinType, Vocabulary.type?] at coin
+      simp [schnorr.vocabulary, Vocabulary.coinType, Vocabulary.type?] at coin
     · by_cases scalar : key = key% "field"
       · subst scalar
         exact (inferInstance : SampleableType F)
       · exfalso
-        simp only [vocabulary, Vocabulary.coinType, Vocabulary.type?, List.find?] at coin
+        simp only [schnorr.vocabulary, Vocabulary.coinType, Vocabulary.type?, List.find?] at coin
         simp [Ne.symm grouped, Ne.symm scalar] at coin
 
 noncomputable def service : Ideal.Recipe (interpretation F G generator) :=

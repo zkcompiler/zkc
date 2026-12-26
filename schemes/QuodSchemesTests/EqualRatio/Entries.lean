@@ -24,7 +24,8 @@ open Demonstrandum Quod.Datum QuodSchemes.EqualRatio
 open DemonstrandumTests.Generic (genericParts_straightLine extractor_straightLine)
 
 -- The code of the scheme is checked code.
-example : [linkedVerify, linkedProve, linkedRelation].all (·.checked vocabulary) = true := by decide +kernel
+example : [linkedVerify, linkedProve, SameRatio.linked].all (·.checked vocabulary) = true := by
+  decide +kernel
 
 variable (I : Interpretation vocabulary)
 
@@ -35,7 +36,7 @@ example (values : List (Val I.carrier))
     Safe I (keyed I linkedVerify.signature.interface.keys)
       (Reads I (linkedVerify.signature.result.eval [] [] []))
       (meaning I linkedVerify [] values) :=
-  meaning_safe I false linkedVerify (by decide +kernel) [] values rfl typed
+  meaning_safe I false linkedVerify (by decide +kernel) [] values (by decide +kernel) typed
 
 -- The prover of the scheme.
 example (values : List (Val I.carrier))
@@ -43,7 +44,7 @@ example (values : List (Val I.carrier))
     Safe I (keyed I linkedProve.signature.interface.keys)
       (Reads I (linkedProve.signature.result.eval [] [] []))
       (meaning I linkedProve [] values) :=
-  meaning_safe I false linkedProve (by decide +kernel) [] values rfl typed
+  meaning_safe I false linkedProve (by decide +kernel) [] values (by decide +kernel) typed
 
 -- What a player of the game gives is of that type.
 example (F : Type) [Field F] [DecidableEq F] :
@@ -74,20 +75,19 @@ example (size : Nat) : (scheme size).entries vocabulary Deployments.transcriptAn
   rw [verifier_generated, prover_generated]
   rfl
 
--- The generated programs and the relation take what the games ask for.
-example : parametersAt linkedVerify [] = [.bytes, claimG, transcriptG] := rfl
-example : parametersAt linkedProve [] = [.bytes, claimG, fieldG] := rfl
-example : parametersAt linkedRelation [] = [claimG, fieldG] := rfl
+-- The relation takes what the games ask for, as the generated programs do (`verify_takes`,
+-- `prove_takes`).
+example : parametersAt SameRatio.linked [] = [claimG, fieldG] := rfl
 
 -- So both games exist at the scheme, at any model of the vocabulary: the templates read the
 -- generated verifier and prover and the scheme's one relation.
 example (budget : Budget) :
     soundness.play Deployments.transcriptAndChannel m (scheme size) none budget =
-      some (m.sound linkedVerify linkedRelation [] claimG transcriptG fieldG) :=
+      some (m.sound linkedVerify SameRatio.linked [] claimG transcriptG fieldG) :=
   soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) budget
 
 example (budget : Budget) : completeness.play .transcriptAndChannel m (scheme size) none budget =
-    some (m.complete linkedVerify linkedProve linkedRelation [] claimG transcriptG fieldG) :=
+    some (m.complete linkedVerify linkedProve SameRatio.linked [] claimG transcriptG fieldG) :=
   completeness_of_generated m (scheme size) (verifier_generated size) (prover_generated size) rfl
     (by simp [scheme, Deployment.direct]) (proverInputs size) budget
 
@@ -95,7 +95,7 @@ example (budget : Budget) : completeness.play .transcriptAndChannel m (scheme si
 as the verifier, which takes no tag. -/
 def untagged : Deployments :=
   { readers :=
-      [{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ _ => some linkedRelation }] }
+      [{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ _ => some SameRatio.linked }] }
 
 -- A verifier that takes no tag has no calling convention of the games, so no game of
 -- soundness.
@@ -116,6 +116,22 @@ theorem verify_of_covered {verify : Resolved}
     verify = linkedVerify :=
   Option.some.inj (generated.symm.trans (verifier_generated _))
 
+omit [SampleableType F] [Fintype F] in
+/-- What a player of the game gives reads at the types of the verifier. -/
+theorem verify_reads (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcriptG]) :
+    ReadsAll (interpretation F) (parametersAt linkedVerify [])
+      (encodeAll (interpretation F).carrier [.bytes, claimG, transcriptG] submission) := by
+  rw [verify_takes]
+  exact readsAll_encodeAll _ _ _
+
+omit [SampleableType F] [Fintype F] in
+/-- What an honest prover is given reads at the types of the prover. -/
+theorem prove_reads (given : ElAll (interpretation F).carrier [.bytes, claimG, fieldG]) :
+    ReadsAll (interpretation F) (parametersAt linkedProve [])
+      (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG] given) := by
+  rw [prove_takes]
+  exact readsAll_encodeAll _ _ _
+
 example (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcriptG])
     (initial final : (model F).world.State) :
     (.error .fault, final) ∉ support (((model F).runs linkedVerify []
@@ -123,7 +139,7 @@ example (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcri
   obtain ⟨verify, generated, safe⟩ :=
     (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
   obtain rfl := verify_of_covered F generated
-  exact safe (by decide +kernel) _ (readsAll_encodeAll _ _ _)
+  exact safe (by decide +kernel) _ (verify_reads F submission)
     (anyHoldsHandle_encodeAll _ _ rfl submission) initial final
 
 example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F)
@@ -137,9 +153,10 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
   obtain ⟨prove, proving, honest⟩ :=
     (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
   obtain rfl : prove = linkedProve := Option.some.inj (proving.symm.trans (prover_generated _))
-  have read : Reads (interpretation F) transcriptG made :=
-    honest (by decide +kernel) _ (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _)
-      initial next _ hit
+  have read : Reads (interpretation F) transcriptG made := by
+    rw [← prove_gives]
+    exact honest (by decide +kernel) _ (prove_reads F (tag, claim, witness, ()))
+      (anyHoldsHandle_encodeAll _ _ rfl _) initial next _ hit
   refine ⟨read, fun final => ?_⟩
   obtain ⟨proof, decoded⟩ := Option.isSome_iff_exists.mp read
   rw [← Provenance.reencode _ _ _ decoded]
@@ -148,7 +165,7 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
   obtain rfl := verify_of_covered F generated
   exact safe (by decide +kernel)
     (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
-    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) next final
+    (verify_reads F (tag, claim, proof, ())) (anyHoldsHandle_encodeAll _ _ rfl _) next final
 
 -- The model runs the generated prover, which reads the world's table rightly, so at a tag, a
 -- claim and a witness its typed run at the proof type is its run.
@@ -158,9 +175,11 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
           (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG] (tag, claim, witness, ()))
           transcriptG =
       (model F).runs linkedProve []
-        (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG] (tag, claim, witness, ())) :=
-  (model F).runsAt_of_runsCode (statement := false) rfl (by decide +kernel) _
-    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _)
+        (encodeAll (interpretation F).carrier [.bytes, claimG, fieldG]
+          (tag, claim, witness, ())) := by
+  rw [← prove_gives]
+  exact (model F).runsAt_of_runsCode (prove_runs F) (by decide +kernel) _
+    (prove_reads F (tag, claim, witness, ())) (anyHoldsHandle_encodeAll _ _ rfl _)
 
 /-! ## Totality -/
 
@@ -172,7 +191,8 @@ theorem verify_stopFree : linkedVerify.stopFree = true := by decide +kernel
 game in which the verifier does not reject a false claim are won alike. -/
 example : (model F).total linkedVerify [] claimG transcriptG :=
   (model F).total_of_stopFree linkedVerify [] claimG transcriptG (by decide +kernel)
-    (by decide +kernel) verify_stopFree rfl rfl rfl rfl
+    (by decide +kernel) verify_stopFree (by decide +kernel) verify_takes rfl
+    (Bool.and_eq_true_iff.mp (verify_runs F)).2
 
 /-! ## Knowledge -/
 
@@ -187,13 +207,13 @@ example : (scheme 0).inputs vocabulary .transcriptAndChannel = some ⟨claimG, t
 /-- A straight-line extractor whose code part is the relation: the generic part of the registry
 around code that is not of the port of an extractor. -/
 def relationExtractor : Constructed Resolved :=
-  ⟨GenericPart.straightLineKey, linkedRelation, .natural (.literal 0), .natural (.literal 1)⟩
+  ⟨GenericPart.straightLineKey, SameRatio.linked, .natural (.literal 0), .natural (.literal 1)⟩
 
 /-- The relation takes a claim and a witness, not a tag, a claim and a transcript, and gives a
 Boolean, not a field element: it does not take the port, so the template of knowledge gives no
 game at it. -/
 theorem relation_unported :
-    (extractorPort claimG transcriptG fieldG).takes vocabulary [] linkedRelation = false := by
+    (extractorPort claimG transcriptG fieldG).takes vocabulary [] SameRatio.linked = false := by
   decide +kernel
 
 example (size : Nat) (budget : Budget) :
@@ -225,7 +245,7 @@ theorem response_ported :
 -- code part once and reads what it gives at that type.
 example (size : Nat) (budget : Budget) :
     knowledge.play .transcriptAndChannel (model F) (scheme size) (some responseExtractor) budget =
-      some ((model F).knows linkedVerify linkedRelation [] claimG transcriptG fieldG fun _ =>
+      some ((model F).knows linkedVerify SameRatio.linked [] claimG transcriptG fieldG fun _ =>
         (model F).readExtractor claimG transcriptG fieldG fun values =>
           (model F).call responseCode [] (model F).universalFace.oracles values) := by
   rw [knowledge_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)

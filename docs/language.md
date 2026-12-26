@@ -25,15 +25,15 @@ relation that it names. Its deployment has a use for each line that the text giv
 and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code, the
 description and a bound say what the text says is compared in tests and not proved.
 
-Five schemes of the repository are written as texts, and the kernel finds that each text gives the descriptions that
-its scheme is written with. The texts of the
-[repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) and of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) are the sources of their
-schemes: the [module of its data](#the-data-of-a-text) is written from each, and the statement and the proofs of the
-scheme speak of that module. The data of the three others is written by hand. The text of the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) says the whole scheme. Those of the
-[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean) and of the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean) say the protocols and the relation alone.
+Five schemes of the repository are written as texts. Four of the texts are the sources of their schemes: the
+[module of its data](#the-data-of-a-text) is written from each, and what is stated and proved of the scheme speaks of
+that module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) and of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) say the whole scheme. Those of
+the [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the
+relation, and their goals are stated in Lean. The data of the opened entry is written by hand, and the kernel finds that
+its [text](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) gives the same data, but for what the header of a piece of
+code declares besides what the code mentions.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -190,6 +190,7 @@ these cases rest on, that of a record among them. So `just check` finds that a r
 | the record of `arithmetic` has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
 | the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
 | two functions of the group are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
+| a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
 | a text writes an operator that no record of a unit in use has for the types of the two operands | the reader, at the operator |
 
 ## Names
@@ -309,7 +310,7 @@ it for. `return (a, b)` under a head `-> (b: …, a: …)` is refused, since `a`
 ## Relations
 
 ```
-relation SameRatio of EqualRatio:
+relation SameRatio of Proving:
     g = claim.0
     h = claim.1
     u = claim.2
@@ -406,9 +407,11 @@ slots, or the code of what has no name, stand beside the description.
 A proof speaks of data in Lean and of no text. The data that a text gives is printed as a module of Lean that stands
 beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.quod) has its data in
 [`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
-[repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean) and of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean). `just data` writes these modules, and
-nobody edits them. The texts of these two schemes are read beside
+[repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean), of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean), of the
+[equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean) and of the
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean). `just data` writes these modules, and nobody edits
+them. The texts of these four schemes are read beside
 [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
 module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
 schemes give, of each sort in the order of the text:
@@ -427,11 +430,12 @@ names both. The lines with `use` and the names of types have no data of their ow
 
 **The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
-[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean)) reads the file, and the kernel finds
-that under each of its names the text gives the values that the module declares there. The test also asks that the
-module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
-another value, or a value under another name, the test fails. That the data says what the text means rests on the
-frontend.
+[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
+[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean)) reads the file, and the kernel finds that under
+each of its names the text gives the values that the module declares there. The test also asks that the module is, word
+for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a
+value under another name, the test fails. That the data says what the text means rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
@@ -545,9 +549,10 @@ A text that writes one of these is refused, like every other that the grammar or
   setup enters.
 - **A goal that takes an algorithm.** Knowledge takes an extractor, and a claim under an assumption takes the reduction
   to the problem. No goal of a text names one, and no bound has the advantage against a problem or a square root.
-- **A number that a bound alone reads.** The naturals of a bound are those of the protocol. The size of a field, which
-  the bounds of the equal ratio and of the signature of Schnorr hold, has no name in a text. The text of the equal ratio
-  over the line is of one field, and its bound holds the number of its elements.
+- **A number that a bound alone reads.** The naturals of a bound are those of the protocol. The size of a field has no
+  name in a text, and it is in the bound of the soundness of the equal ratio and in that of the signature of Schnorr. A
+  scheme is said with all its goals in one place, so these two are stated in Lean, beside the data of their texts. The
+  text of the equal ratio over the line is of one field, and its bound holds the number of its elements.
 - **Declarations of a unit.** A primitive type, a primitive function, an operation or a kind of oracle message is
   declared by a unit, and a text uses it.
 - **Parameters that linking binds.** Only static naturals stand between `<` and `>` in a head. A definition or a

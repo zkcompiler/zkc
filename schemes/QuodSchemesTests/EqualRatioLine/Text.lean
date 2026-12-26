@@ -37,9 +37,9 @@ def seen {α : Type} (records : List UnitRecord) (read : Module → α) (text : 
 
 /-- The check and the relation are those of `QuodSchemes.EqualRatio`, where the challenge is an
 operation that the prover asks, over the vocabulary of this text. -/
-example : check.code = { QuodSchemes.EqualRatio.check with
+example : check.code = { QuodSchemes.EqualRatio.check.code with
       vocabulary := equal_ratio_line.vocabulary } ∧
-    SameRatio.code = { QuodSchemes.EqualRatio.relation with
+    SameRatio.code = { QuodSchemes.EqualRatio.SameRatio.code with
       vocabulary := equal_ratio_line.vocabulary } := by
   decide +kernel
 

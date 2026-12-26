@@ -46,13 +46,39 @@ def prover (g h u v x : F) : Process (EqualRatio.WithFormats.view F formats) (Va
     (plus F nonce (times F coin x)))
   pure (ofTranscript F (times F nonce g) (times F nonce h) (plus F nonce (times F coin x)))
 
-set_option maxHeartbeats 1000000 in
+/-- The program of the speaking group, at the addresses of the two roles, is the prover. It gives
+the transcript with the empty output and the empty result of its role. -/
+theorem meaning_speaker (g h u v x : F) :
+    meaning (EqualRatio.WithFormats.view F formats) speaker [0, 1]
+        [ofClaim F g h u v, ofField F x] =
+      prover F formats g h u v x >>= fun transcript =>
+        pure (.tuple [transcript, .tuple [], .tuple [.tuple []]]) := by
+  rw [show speaker = _ by cbv]
+  rfl
+
+/-- The generated prover calls the program of the speaking group on the claim and the witness, and
+gives the first of the three that the program gives, whatever the program is. -/
+theorem prove_calls : ∃ code : Def, linkedProve = .mk code 0 [] [] [(speaker, [])] [] ∧
+    ∀ (program : Resolved) (tag : ByteArray) (claim witness : Val (carrier F)), ∃ first,
+      meaning (EqualRatio.WithFormats.view F formats) (.mk code 0 [] [] [(program, [])] []) []
+          [.bytes tag, claim, witness] =
+        meaning (EqualRatio.WithFormats.view F formats) program [0, 1] [claim, witness] >>=
+          first ∧
+      ∀ transcript output results, first (.tuple [transcript, output, results]) =
+        pure transcript := by
+  rw [show linkedProve = _ by cbv, show speaker = _ by cbv]
+  exact ⟨_, rfl, fun _ _ _ _ => ⟨_, rfl, fun _ _ _ => rfl⟩⟩
+
 /-- The generated prover is the prover. -/
 theorem meaning_prove (tag : ByteArray) (g h u v x : F) :
     meaning (EqualRatio.WithFormats.view F formats) linkedProve []
         [.bytes tag, ofClaim F g h u v, ofField F x] =
       prover F formats g h u v x := by
-  rfl
+  obtain ⟨code, same, calls⟩ := prove_calls F formats
+  obtain ⟨first, called, gives⟩ := calls speaker tag (ofClaim F g h u v) (ofField F x)
+  rw [same, called, meaning_speaker]
+  exact (bind_assoc _ _ _).trans ((bind_congr fun transcript =>
+    (pure_bind _ first).trans (gives transcript _ _)).trans (bind_pure _))
 
 end WithFormats
 
@@ -65,7 +91,7 @@ variable [Fintype F] [SampleableType F]
 /-- The game of completeness of the scheme's generated prover and verifier and its relation
 in the model. -/
 noncomputable def game : Game :=
-  (model F).complete linkedVerify linkedProve linkedRelation [] claimG transcriptG fieldG
+  (model F).complete linkedVerify linkedProve SameRatio.linked [] claimG transcriptG fieldG
 
 omit [Fintype F] in
 /-- The theory's template of completeness at the scheme, at a goal with no constructed
@@ -218,7 +244,8 @@ theorem verdict_false (tag : ByteArray) (g h u v x : F)
     ∀ won ∈ support ((do
         let accepted ← (model F).honest linkedVerify linkedProve [] transcriptG
           [.bytes tag, ofClaim F g h u v] (ofField F x)
-        pure (decide (relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x]) && !accepted) :
+        pure (decide (relates (interpretation F) SameRatio.linked []
+          [ofClaim F g h u v, ofField F x]) && !accepted) :
         StateT (model F).world.State ProbComp Bool).run' (stateOf F said sent cache)),
       won = false := by
   intro won mem
@@ -226,7 +253,7 @@ theorem verdict_false (tag : ByteArray) (g h u v x : F)
   obtain ⟨result, honest, mem⟩ := mem
   erw [StateT.run_pure, map_pure, support_pure, Set.mem_singleton_iff] at mem
   subst mem
-  by_cases related : relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x]
+  by_cases related : relates (interpretation F) SameRatio.linked [] [ofClaim F g h u v, ofField F x]
   · obtain ⟨rfl, rfl⟩ := (relates_iff F g h u v x).mp related
     rw [honest_accepts F tag g h x said sent cache result honest]
     simp

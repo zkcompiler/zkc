@@ -255,6 +255,31 @@ example : { proper with deployment := .direct }.verifier vocabulary (.ofReaders 
     { proper with deployment := .direct }.verifier vocabulary .transcriptAndChannel := by
   decide +kernel
 
+/-! ## The goals are read by no program -/
+
+-- Whatever goals the scheme has, its programs, its admission and the convention of its prover are
+-- those that it has with its own.
+example (goals : List (Goal Resolved)) :
+    { proper with goals }.verifier vocabulary properAt = some deciding ∧
+      { proper with goals }.prover vocabulary properAt = some (yes [.bytes, .bool, .bool]) ∧
+      { proper with goals }.admitted vocabulary properAt = true ∧
+      { proper with goals }.proverInputs vocabulary properAt = some ⟨.bool, .bool, .bool⟩ :=
+  have unread := proper.goals_unread vocabulary goals properAt
+  ⟨unread.1.trans (by decide +kernel), unread.2.1.trans (by decide +kernel),
+    unread.2.2.1.trans (by decide +kernel), unread.2.2.2.trans (by decide +kernel)⟩
+
+/-- The scheme deployed with no coin, whose verifier is generated of its stage. -/
+def transcribed : CheckedScheme := { proper with deployment := .direct }
+
+/-- That scheme with the stage of another claim in the place of its own. -/
+def retold : CheckedScheme := { transcribed with stages := (sample .bytes .bool).stages }
+
+-- The control: another field is read. Both schemes have a verifier, and not the same one.
+example : (transcribed.verifier vocabulary .transcriptAndChannel).isSome = true ∧
+    (retold.verifier vocabulary .transcriptAndChannel).isSome = true ∧
+    retold.verifier vocabulary .transcriptAndChannel ≠
+      transcribed.verifier vocabulary .transcriptAndChannel := by decide +kernel
+
 /-! ## The verdict is the end of the run -/
 
 /-- The registry whose verifier returns the Boolean `value` and has no exit. -/

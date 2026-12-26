@@ -245,10 +245,12 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 
-Start with [selected goals](selected-goals.md). In `EqualRatio`, `Datum` holds the
-description and the linked check of a proof, `Spec` fixes the checked scheme, the assembly and
-the goals, `Generated` writes out the programs that projection gives and the scheme's verifier
-and prover, and `Installation` proves that the request denotes this model at both positions.
+Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
+the protocol, its two checks and the relation, and `Datum` is [the module of its
+data](language.md#the-data-of-a-text), which `just data` writes. `Spec` states the goals and fixes
+the checked scheme and the assembly, `Generated` takes from projection the programs of the roles
+and gives the scheme's verifier and prover over them, and `Installation` proves that the request
+denotes this model at both positions.
 `Code` and `Services` connect the interpreter to the experiment. `Protocol` gives the mathematical interaction.
 `Soundness` and `Completeness` prove the two statements separately.
 The layer check requires each proof to reach the approved statement and
@@ -256,14 +258,15 @@ refuses a dependency on the other proof through any number of imports.
 It checks each scheme specification, including files below `Spec`, against
 the list of approved statements and the modules they are allowed to read.
 Both proofs still depend on the shared scheme datum and the generated programs, which include the
-prover. In `Schnorr`, `Datum` holds the key generation, the signing of a message and the goal of
-unforgeability with its reduction to the discrete logarithm, and `Spec` fixes the checked scheme
-and the assembly. The template of unforgeability prepares the goal's game, but the reduction
-names a generic part that the registry does not have, so no model covers the goal and its
+prover. In `Schnorr`, the text `schnorr.quod` says the generation of a key, the signing of a
+message, the relation and the extraction of the secret, and `Datum` is the module of its data.
+`Spec` states the goal of unforgeability with its reduction to the discrete logarithm, and fixes the
+checked scheme and the assembly. The template of unforgeability prepares the goal's game, but the
+reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is [the module of
-its data](language.md#the-data-of-a-text), which `just data` writes. The text holds a protocol whose
+In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is the module of
+its data. The text holds a protocol whose
 verifier draws the coin, a field element, with the check and the relation of `EqualRatio`. It chooses
 the line at a slot of 64 bytes and the integers modulo `2 ^ 255 - 19`, and it states the two goals.
 `Spec` takes these from the data. It fixes the vocabulary at every width, the number of bytes of the

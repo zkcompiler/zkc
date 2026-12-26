@@ -18,6 +18,9 @@ that gives one, and the game of knowledge refuses a goal whose generic part is n
 applying at every extractor's face (`GenericPart.extracts`) or whose code part does not take
 the port of an extractor (`extractorPort`, `Port.takes`).
 
+No program of a scheme reads its goals (`CheckedScheme.goals_unread`). So where a number stands in
+the goals alone, as the size of a field in a bound, the programs are decided at one value of it.
+
 A prepared game is played: what its player gives has a value at every model and budget
 (`Template.inhabited`), so a player within every budget exists, and a bound of a covered goal
 is not one that holds because no player does.
@@ -105,6 +108,16 @@ def proverInputs (deployments : Deployments) : Option GameInputs := do
       inputs.proof.same (prove.signature.result.eval scheme.naturals [] []) then
     some inputs
   else none
+
+/-- **No program of a scheme reads its goals**: whichever goals are put in the place of a scheme's,
+it has the verifier, the prover, the admission and the calling convention of the prover that it
+has, at every vocabulary and every registry of deployments. -/
+theorem goals_unread (goals : List (Goal Resolved)) (deployments : Deployments) :
+    { scheme with goals }.verifier v deployments = scheme.verifier v deployments ∧
+      { scheme with goals }.prover v deployments = scheme.prover v deployments ∧
+      { scheme with goals }.admitted v deployments = scheme.admitted v deployments ∧
+      { scheme with goals }.proverInputs v deployments = scheme.proverInputs v deployments :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The convention of the games at the scheme: the generated verifier, the relation, the
 scheme's naturals and the types of the calling convention (`inputs`). -/

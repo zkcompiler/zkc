@@ -1,19 +1,22 @@
 module
 
-public import Quod.Frontend.File
-public import QuodLibrary.MessageHash.Datum
-public import QuodSchemesTests.Support.Units
-import QuodSchemes.Schnorr.Datum
-import QuodTests.Support.KernelRfl
-import QuodTests.Support.SourceText
+public import QuodTests.Support.PrintedText
+meta import QuodSchemes.Schnorr.Datum
+meta import QuodSchemesTests.Support.Units
+import QuodSchemes.Schnorr.Spec
+import QuodSchemesTests.Support.Units
 
 /-!
 # The signature of Schnorr as a text
 
-The text says the generation of a key, the signing of a message, the definitions and the relation,
-with the operators of the field and of the group. The kernel finds that each of them is the written
-one, and that the two protocols linked with their checks are the written stages. The text does not
-say that the first protocol is the setup of the second.
+`schnorr.quod` says the generation of a key, the signing of a message, the definitions and the
+relation, with the operators of the field and of the group, and `just data` writes
+`QuodSchemes.Schnorr.Datum` from it. The kernel finds that the text gives the values of that module,
+each under its name. The text says no scheme: that the first protocol is the setup of the second,
+and the goal, are stated in `QuodSchemes.Schnorr.Spec`.
+
+Then one passage of the text is changed at a time, and each test says which of the values that the
+text gives are those of the module.
 
 The operators of the group are those of its record. Beside a record in which two of the functions
 are exchanged the text is refused, and so is a text with the group beside records without it.
@@ -23,92 +26,49 @@ namespace QuodSchemesTests.Schnorr.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.Schnorr
 
-@[expose] public section
+file_gives_data "../../QuodSchemes/Schnorr/schnorr.quod" textUnits textRecords QuodSchemes.Schnorr
 
-def units : List UnitData := textUnits ++ [QuodLibrary.MessageHash.declarations]
+/-! ## Texts of other schemes -/
 
-/-- The text before the signing. -/
-abbrev before : List Nat := characters% "module schnorr_signature
+/-- Which of these a text gives as the module has them: the check of a response, the check of a
+signature and the extraction, the two protocols without the checks that they call, and the
+relation. -/
+def agrees (text : List Nat) : Option (List Bool × List Bool × Bool) :=
+  valueOf (fun made => (List.zipWith (· == ·) (made.definitions.map (·.code))
+      [some check.code, some check_signature.code, some extract.code],
+    List.zipWith (· == ·) (made.protocols.map (·.code))
+      [KeyGeneration.description, Signing.description],
+    made.relations.map (·.definition.code) == [some KeyPair.code]))
+    (elaborateWith textUnits text textRecords)
 
-use arithmetic 1
-use group 1
-use message::hash 1
+/-- The text with one passage changed. -/
+local macro "changed% " old:str new:str : term =>
+  `(changed_characters% "../../QuodSchemes/Schnorr/schnorr.quod" $old $new)
 
-type Claim = (group, bytes)
-type Signature = (group, field)
+example : agrees (changed% "module schnorr" "module another") =
+    some ([true, true, true], [true, true], true) := by kernel_rfl
 
-def check(claim: Claim, commitment: group, c: field, z: field) -> bool:
-    key = claim.0
-    return z * group::generator() == commitment + c * key
+/-- With a check that leaves the commitment out. -/
+example : agrees (changed% "== commitment + c * key" "== c * key") =
+    some ([false, true, true], [true, true], true) := by kernel_rfl
 
-def check_signature(claim: Claim, signature: Signature) -> bool:
-    commitment = signature.0
-    message = claim.1
-    c <- ask message::challenge(commitment, message)
-    return check(claim, commitment, c, signature.1)
+/-- With the extraction of the difference of the challenges over that of the responses. -/
+example : agrees (changed% "(z - w) * field::inv(c - d)" "(c - d) * field::inv(z - w)") =
+    some ([true, true, false], [true, true], true) := by kernel_rfl
 
-def extract(c: field, d: field, z: field, w: field) -> field:
-    return (z - w) * field::inv(c - d)
+/-- With a generation of a key that says the key of twice the secret. -/
+example : agrees (changed% "send x * group::generator()" "send (x + x) * group::generator()") =
+    some ([true, true, true], [false, true], true) := by kernel_rfl
 
-pub protocol KeyGeneration roles(Signer, public V)() -> (
-        key: group @(Signer, V), secret: field @Signer):
-    x @Signer <- sample field
-    said <- send x * group::generator() to V
-    return (said, x)
-"
+/-- With the challenge asked at the key, and not at the commitment. -/
+example : agrees (changed% "ask message::challenge(commitment, claim.1)"
+    "ask message::challenge(claim.0, claim.1)") =
+    some ([true, true, true], [true, false], true) := by kernel_rfl
 
-/-- The signing and the relation. -/
-abbrev after : List Nat := characters% "
-pub protocol Signing roles(Signer, public V)(claim: Claim @(Signer, V), x: field @Signer):
-    Signer:
-        r <- sample field
-        commitment = r * group::generator()
-        c <- ask message::challenge(commitment, claim.1)
-    signature <- send (commitment, r + c * x) to V
-    guard @V check_signature(claim, signature)
-
-relation Discrete of Signing:
-    key = claim.0
-    return key == x * group::generator()
-"
-
-abbrev text : List Nat := before ++ after
-
-end
-
-/-- The units in use declare the vocabulary of the scheme. -/
-example : valueOf (·.vocabulary) (elaborateWith units text textRecords) = some vocabulary := by
-  kernel_rfl
-
-/-- **The text gives the written protocols**, linked with their checks. -/
-example : valueOf (·.protocols.map (·.linked)) (elaborateWith units text textRecords) =
-    some [some keyStage, some signingStage] := by
-  kernel_rfl
-
-example : valueOf (·.definitions.map (·.code)) (elaborateWith units text textRecords) =
-    some [some check, some checkSignature, some extract] := by
-  kernel_rfl
-
-example : valueOf (·.relations.map fun made => (made.protocol, made.definition.linked))
-      (elaborateWith units text textRecords) =
-    some [(key% "Signing", some linkedRelation)] := by
-  kernel_rfl
-
-example : gives units [keyGeneration, signing] text textRecords = some true := by kernel_rfl
-
-/-- Where the challenge is asked at the key, and not at the commitment, the text gives another
-protocol. -/
-example : gives units [keyGeneration, signing] (before ++
-    characters% "
-pub protocol Signing roles(Signer, public V)(claim: Claim @(Signer, V), x: field @Signer):
-    Signer:
-        r <- sample field
-        commitment = r * group::generator()
-        c <- ask message::challenge(claim.0, claim.1)
-    signature <- send (commitment, r + c * x) to V
-    guard @V check_signature(claim, signature)
-") textRecords = some false := by
-  kernel_rfl
+/-- With a relation that holds where the key is the generator, whatever the secret is. -/
+example : agrees (changed% "return key == x * group::generator()"
+    "return key == group::generator()") =
+    some ([true, true, true], [true, true], false) := by kernel_rfl
 
 /-! ## The operators of the group -/
 
@@ -150,23 +110,27 @@ def operating (minus plus times : Key) : List UnitRecord :=
 example : operating key% "field.sub" key% "group.add" key% "group.scale" = textRecords := by
   kernel_rfl
 
-/-- **Where two functions of the group are exchanged, the text of the signature is refused.** The
-difference of two scalars under `+` or `*` is a second meaning beside the sum or the product of the
-arithmetic, and the use of the group is refused. -/
-example : refusedAt .name 4 5 (.twoMeanings key% "field.sub")
-    (elaborateWith units text
-      (operating key% "group.add" key% "field.sub" key% "group.scale")) = true := by
+/-- Whether the text of the signature is refused beside these records at the mark `¶`. -/
+def refusedBeside (records : List UnitRecord) (stage : Stage) (rule : Rule)
+    (marked : List Nat) : Bool :=
+  (markedAt marked 1 1).any fun place =>
+    refusedAt stage place.line place.column rule
+      (elaborateWith textUnits (marked.filter (· != 182)) records)
+
+/-- **Where two functions of the group are exchanged, the text is refused.** The difference of two
+scalars under `+` or `*` is a second meaning beside the sum or the product of the arithmetic, and
+the use of the group is refused. -/
+example : refusedBeside (operating key% "group.add" key% "field.sub" key% "group.scale")
+    .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
   kernel_rfl
 
-example : refusedAt .name 4 5 (.twoMeanings key% "field.sub")
-    (elaborateWith units text
-      (operating key% "group.scale" key% "group.add" key% "field.sub")) = true := by
+example : refusedBeside (operating key% "group.scale" key% "group.add" key% "field.sub")
+    .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
   kernel_rfl
 
 /-- With the sum and the multiple exchanged, the first multiple that the text writes is refused. -/
-example : refusedAt .type 12 14 .operator
-    (elaborateWith units text
-      (operating key% "field.sub" key% "group.scale" key% "group.add")) = true := by
+example : refusedBeside (operating key% "field.sub" key% "group.scale" key% "group.add")
+    .type .operator (changed% "z * group::generator() ==" "z ¶* group::generator() ==") = true := by
   kernel_rfl
 
 end QuodSchemesTests.Schnorr.Text

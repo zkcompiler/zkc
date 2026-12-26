@@ -10,8 +10,13 @@ public import Mathlib.Data.Fintype.Card
 /-!
 # What the equal-ratio goals assert
 
-The scheme is the protocol's description, deployed directly (the proof is the transcript), with
-the relation and the two goals. Its verifier and its prover are generated.
+The protocol, its checks and the relation are those of the text `equal_ratio.quod`, whose data is in
+`QuodSchemes.EqualRatio.Datum`. The scheme is the protocol deployed directly, where the proof is the
+transcript, with the relation and two goals. Its verifier and its prover are generated.
+
+The goals are stated here and not in the text. The bound of soundness has the number of elements of
+the field, and a text has no name for it. No deployment is chosen in the text either: the scheme
+runs over the transcript itself.
 
 The field and its mathematical instances are parameters. The code, its
 field operations, the uniform draws and the oracle on typed inputs are
@@ -29,9 +34,33 @@ open QuodLibrary.Hash (challenge)
 
 @[expose] public section
 
-/-- The scheme, with its two goals: the protocol, deployed directly, and the relation. -/
+/-- The vocabulary of the scheme: what the units that the text uses declare. -/
+abbrev vocabulary : Vocabulary := equal_ratio.vocabulary
+
+/-- The class charged for challenge queries in the soundness bound. -/
+def oracle : Key := key% "oracle"
+
+/-- The goal of soundness, with an error over a number: one more than the challenges asked,
+over the number. -/
+def goal (size : Nat) : Goal Resolved where
+  property := Property.soundness
+  construction := none
+  reductions := []
+  error := .mul (.add (.count oracle) (.ratio (.literal 1) (.literal 1)))
+    (.ratio (.literal 1) (.literal size))
+
+/-- The goal of completeness, with the error zero: the honest prover's proof of a related
+claim is always accepted. -/
+def complete : Goal Resolved where
+  property := Property.completeness
+  construction := none
+  reductions := []
+  error := .ratio (.literal 0) (.literal 1)
+
+/-- The scheme, with its two goals: the protocol of the text, deployed directly, and its
+relation. -/
 def scheme (size : Nat) : CheckedScheme :=
-  ⟨[stage], linkedRelation, .direct, [], [goal size, complete]⟩
+  ⟨[Proving.linked], SameRatio.linked, .direct, [], [goal size, complete]⟩
 
 variable (F : Type) [Field F] [DecidableEq F]
 
@@ -69,7 +98,7 @@ def sampling : Sampling (interpretation F) where
     split
     · infer_instance
     · next other =>
-      simp [vocabulary, QuodLibrary.Arithmetic.vocabulary, Vocabulary.coinType,
+      simp [equal_ratio.vocabulary, Vocabulary.coinType,
         Vocabulary.type?, Ne.symm other] at coin
 
 def service : Ideal.Recipe (interpretation F) :=

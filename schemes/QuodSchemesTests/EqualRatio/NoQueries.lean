@@ -17,7 +17,7 @@ variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 
 omit [SampleableType F] [Fintype F] in
 example (x : F) :
-    ¬ relates (interpretation F) linkedRelation []
+    ¬ relates (interpretation F) SameRatio.linked []
         [ofClaim F 0 0 1 0, ofField F x] := by
   rw [relates_iff]
   simp

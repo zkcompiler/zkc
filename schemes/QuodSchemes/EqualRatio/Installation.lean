@@ -43,7 +43,7 @@ theorem inputs (size : Nat) :
     (scheme size).inputs vocabulary .transcriptAndChannel = some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.inputs
   rw [verifier_generated]
-  rfl
+  cbv
 
 /-- The calling convention of the prover at the scheme. -/
 theorem proverInputs (size : Nat) :
@@ -51,7 +51,21 @@ theorem proverInputs (size : Nat) :
       some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.proverInputs
   rw [inputs, prover_generated]
-  rfl
+  cbv
+
+/-- The model serves the wire, the draws and the challenge, over every field. -/
+theorem served : (model F).serviceKeys =
+    [Core.send.key, Core.coin.key, Core.sample.key, QuodLibrary.Hash.challenge.key] := rfl
+
+/-- The model runs the generated verifier. -/
+theorem verify_runs : (model F).runsCode false [] linkedVerify = true := by
+  rw [Model.runsCode, served]
+  decide +kernel
+
+/-- The model runs the generated prover. -/
+theorem prove_runs : (model F).runsCode false [] linkedProve = true := by
+  rw [Model.runsCode, served]
+  decide +kernel
 
 variable [Fintype F]
 
@@ -63,8 +77,9 @@ theorem covered_sound :
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
     (by simp [scheme, goal, Demonstrandum.property, Property.completeness, Property.soundness])
     (soundness_prepared (scheme _) (verifier_generated _) rfl (inputs _))]
-  change (true && (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
-  simp [ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
+  change ((((model F).runsCode false [] linkedVerify && true) && true && true && true) &&
+    (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
+  simp [verify_runs, ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
 
 /-- The goal of completeness is covered: the preparation gives the convention and the prover. -/
 theorem covered_complete :
@@ -75,7 +90,9 @@ theorem covered_complete :
     (by simp [scheme, complete, Demonstrandum.property, Property.completeness])
     (completeness_prepared (scheme (Fintype.card F)) (verifier_generated _) (prover_generated _)
       rfl offline (proverInputs _))]
-  rfl
+  change ((((model F).runsCode false [] linkedVerify &&
+    ((model F).runsCode false [] linkedProve && true)) && true && true && true) && true) = true
+  simp [verify_runs, prove_runs]
 
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
     (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) position = true := by

@@ -31,7 +31,8 @@ theorem projection (g h u v a b : F) :
 
 /-- The relation in code holds of a claim and a value where the value is the multiple. -/
 theorem relates_iff (g h u v x : F) :
-    relates (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x] ↔ u = x * g ∧ v = x * h := by
+    relates (interpretation F) SameRatio.linked [] [ofClaim F g h u v, ofField F x] ↔
+      u = x * g ∧ v = x * h := by
   rw [relates, meaning_relation, OracleComp.pure_inj]
   simp only [relatedBy, times, Val.bool.injEq, Bool.and_eq_true]
   exact ⟨fun ⟨first, second⟩ => ⟨of_decide_eq_true first, of_decide_eq_true second⟩,

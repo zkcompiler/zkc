@@ -13,7 +13,7 @@ open Quod.Datum QuodLibrary QuodSchemes.EqualRatio
 
 /-- The line's sender around the scheme's speaking group, at one slot of 64 bytes. -/
 def sender : Option Resolved :=
-  Transport.lineProver [1] 0 64 1 stage.source.signature linkedSpeaker
+  Transport.lineProver [1] 0 64 1 Proving.linked.source.signature speaker
 
 /-- Whether the sender leaves an operation to its caller. -/
 def leaves (key : OperationKey) : Option Bool :=
@@ -22,7 +22,7 @@ def leaves (key : OperationKey) : Option Bool :=
 example : leaves Core.sample.key = some true := by decide +kernel
 example : leaves QuodLibrary.Hash.challenge.key = some true := by decide +kernel
 -- The speaking group sends, and its sender does not.
-example : linkedSpeaker.signature.interface.keys.contains Core.send.key = true := by
+example : speaker.signature.interface.keys.contains Core.send.key = true := by
   decide +kernel
 example : leaves Core.send.key = some false := by decide +kernel
 

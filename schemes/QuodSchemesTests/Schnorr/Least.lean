@@ -19,11 +19,12 @@ namespace QuodSchemesTests.Schnorr.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.Schnorr.Programs
 open QuodSchemes.Schnorr
-  (vocabulary check checkSignature extract relation keyGeneration signing)
 
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [check, checkSignature, extract, relation].all (passed ·.least.check) ∧
-    [keyGeneration, signing].all (passed ·.least.check) := by decide +kernel
+example :
+    [check.code, check_signature.code, extract.code, KeyPair.code].all (passed ·.least.check) ∧
+    [KeyGeneration.description, Signing.description].all (passed ·.least.check) := by
+  decide +kernel
 
 /-- The programs of the roles are their own least forms, and so is the verifier. -/
 example : narrow (QuodSchemes.Schnorr.scheme 0) vocabulary = true ∧ verifier.least = verifier := by
