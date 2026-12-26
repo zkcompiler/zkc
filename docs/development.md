@@ -519,9 +519,10 @@ input of a hash, which nothing in a record names.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
 release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
-sequences the first eight items. The purpose of the line is what the record says: the verifier
-hashes the one that its code holds, and nothing compares the two, here or in Lean's `closed`. The
-text says so beside the purpose.
+sequences the first eight items. The purpose of the line is what the record says. The verifier
+hashes the one that its code holds, and the command does not compare the two, which the text says
+beside the purpose. A published theorem compares them: it asks that the deployment of the instance
+carries its verifier (`Quod.Datum.Instance.wellFormed`).
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run

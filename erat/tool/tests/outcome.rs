@@ -126,7 +126,10 @@ fn a_refusal_says_what_is_refused() {
         ),
         (
             Refusal::Kind(strange()),
-            format!("{named} is a kind with no commitment, or a commitment to no kind"),
+            format!(
+                "{named} is a kind with no commitment or with two declarations, \
+                 or a commitment to no kind"
+            ),
         ),
         (
             Refusal::Pins,
