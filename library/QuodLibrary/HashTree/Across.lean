@@ -26,8 +26,6 @@ open scoped Classical
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {layout : HashTree.Layout}
 
-attribute [local instance] decideDigest
-
 /-- The labels that the use does not serve. -/
 abbrev Unserved (uses : List Use) (use : Use) : Type :=
   { label : OracleLabel // ¬ useAt? uses label = some use }
@@ -66,7 +64,7 @@ namespace Serves
 variable (serves : Serves I use key profile width types layout) (alone : Alone uses use)
 
 /-- The primitive of the rules: the tree's two hashes beside the empty one. -/
-abbrev Family (I : Interpretation v) (width : Nat) := TreeHash (List UInt8) (D I width) + []ₒ
+abbrev Family (width : Nat) := TreeHash (List UInt8) (Digest width) + []ₒ
 
 /-- The rules at the labels that the use does not serve, over the empty primitive. -/
 abbrev missing (I : Interpretation v) (uses : List Use) (use : Use) :=
@@ -113,20 +111,20 @@ theorem extracts (label : OracleLabel) :
 /-! ## The condition of an occurrence -/
 
 /-- The answers of the tree's primitive in answers of the rules' primitive. -/
-def treeAnswers (answers : QueryImpl (Family I width) Id) :
-    QueryImpl (TreeHash (List UInt8) (D I width)) Id :=
+def treeAnswers (answers : QueryImpl (Family width) Id) :
+    QueryImpl (TreeHash (List UInt8) (Digest width)) Id :=
   ⟨fun asked => answers (.inl asked)⟩
 
 /-- The condition of an occurrence at answers of the hashes: its opening passes the theory's
 check. -/
-noncomputable def valid (answers : QueryImpl (Family I width) Id)
+noncomputable def valid (answers : QueryImpl (Family width) Id)
     (occurrence : Occurrence I (groundsOf uses)) : Prop :=
   sideTest (fun asserted => (simulateQ (treeAnswers answers)
     ((serves.hash uses).test asserted).run).run = some ⟨⟩) (fun _ => True)
       ((serves.across alone).item occurrence)
 
 /-- **The check of the rules passes exactly where every occurrence meets its condition.** -/
-theorem separate (answers : QueryImpl (Family I width) Id) :
+theorem separate (answers : QueryImpl (Family width) Id) :
     Opening.Separate (serves.rules alone) answers (serves.valid alone answers) := by
   apply (serves.across alone).separate answers
   apply Opening.Separate.sum
@@ -138,7 +136,7 @@ theorem separate (answers : QueryImpl (Family I width) Id) :
 
 /-- An occurrence at a served label meets its condition exactly where the theory's path
 recomputes the commitment. -/
-theorem valid_iff (answers : QueryImpl (Family I width) Id) (label : Served uses use)
+theorem valid_iff (answers : QueryImpl (Family width) Id) (label : Served uses use)
     (com : ComOf I (groundsOf uses) label.val) (place : QueryPosition I label.val)
     (answer : AnswerOf I label.val) (proof : EvidenceOf I (groundsOf uses) label.val) :
     serves.valid alone answers ⟨label.val, com, place, answer, proof⟩ ↔
@@ -159,7 +157,7 @@ theorem valid_iff (answers : QueryImpl (Family I width) Id) (label : Served uses
     rfl
   rw [side]
   change (simulateQ (treeAnswers answers) (checkOpening
-    (OpeningFormat.self (List UInt8) (D I width)) (depthAt layout label.val)
+    (OpeningFormat.self (List UInt8) (Digest width)) (depthAt layout label.val)
     ((serves.presented uses).com label com)
     ⟨((serves.presented uses).position label place).val,
       (serves.encoding uses).put label ((serves.presented uses).reply label answer),
@@ -185,8 +183,9 @@ theorem tests (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup
     (holds : v.holds (space key width types) = true)
     (scope : ∀ label : Served uses use, Scoped layout label.val.naturals)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (answers : QueryImpl (Family I width) Id)
-    (same : TreeAnswers I key width (digestType width) fixed (treeAnswers answers))
+    (answers : QueryImpl (Family width) Id)
+    (same : TreeAnswers I key width (digestType width) fixed
+      (answersAlong (digestIs I width) (treeAnswers answers)))
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
     Tests I (groundsOf uses) (testOf I setups) fixed (serves.valid alone answers) := by
@@ -195,8 +194,8 @@ theorem tests (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup
   · refine (serves.test_settled (label := ⟨label, served⟩) setups apart inside holds
       (scope ⟨label, served⟩) same quiet com place answer proof).trans (congrArg pure ?_)
     apply Bool.eq_iff_iff.mpr
-    rw [decide_eq_true_eq, serves.valid_iff alone answers ⟨label, served⟩]
-    exact @decide_eq_true_iff _ (El.decEq I.carrier I.equal (digestType width) _ _)
+    rw [decide_eq_true_eq, decide_eq_true_eq]
+    exact (serves.valid_iff alone answers ⟨label, served⟩ com place answer proof).symm
   · exact (alone.noCom ⟨label, served⟩ com).elim
 
 end Serves

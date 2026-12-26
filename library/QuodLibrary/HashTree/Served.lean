@@ -71,12 +71,25 @@ theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : β)
   subst there
   rfl
 
-/-- Equality of digests, decided by the interpretation's equality of values. -/
-@[instance_reducible]
-def decideDigest (I : Interpretation v) (width : Nat) : DecidableEq (D I width) :=
-  El.decEq I.carrier I.equal (digestType width)
+/-- A digest at the interpretation's carrier is a digest of the unit: a byte at each place. -/
+theorem digestIs (I : Interpretation v) (width : Nat) : D I width = Digest width :=
+  (digest_values I.carrier width [] []).symm
 
-attribute [local instance] decideDigest
+/-- Answers of the tree's hashes at one type of digests, along an equation of types, as answers at
+the other. -/
+def answersAlong {Leaf A B : Type} (same : A = B) (answers : QueryImpl (TreeHash Leaf B) Id) :
+    QueryImpl (TreeHash Leaf A) Id :=
+  cast (congrArg (fun T => QueryImpl (TreeHash Leaf T) Id) same.symm) answers
+
+/-- The root of a path at the answers moved along an equation of types is the root at the answers,
+of the siblings moved. -/
+theorem pathRoot_along {Leaf A B : Type} (same : A = B) (answers : QueryImpl (TreeHash Leaf B) Id)
+    (leaf : Leaf) (siblings : List A) (position : Nat) :
+    cast same (simulateQ (answersAlong same answers) (pathRoot leaf siblings position)).run =
+      (simulateQ answers (pathRoot leaf (siblings.map (cast same)) position)).run := by
+  subst same
+  rw [show (cast rfl : A → A) = id from rfl, List.map_id]
+  rfl
 
 namespace Serves
 
@@ -162,7 +175,16 @@ noncomputable def encoding : Opening.Encoding (Reply (I := I) (uses := uses) use
 variable (uses) in
 /-- The theory's tree over the served labels. -/
 noncomputable abbrev hash :=
-  Opening.Tree.hash (D I width) (serves.encoding uses) (serves.shape I uses)
+  Opening.Tree.hash (Digest width) (serves.encoding uses) (serves.shape I uses)
+
+/-- A commitment at a served label, as a digest of the carrier. -/
+def root (com : ComOf I (groundsOf uses) label.val) : D I width :=
+  cast (congrArg (El I.carrier) (serves.com_type label)) com
+
+/-- The evidence at a served label, as a digest of the carrier at each level, the leaf's first. -/
+def levels (proof : EvidenceOf I (groundsOf uses) label.val) :
+    Fin (depthAt layout label.val) → D I width :=
+  cast (congrArg (El I.carrier) (serves.evidence_type label)) proof
 
 omit label in
 variable (uses) in
@@ -174,21 +196,20 @@ noncomputable def presented :
       (E := fun label => EvidenceOf I (groundsOf uses) label.val)
       (serves.hash uses).rules (fun label => I.read label.val) where
   label := id
-  com label com := cast (congrArg (El I.carrier) (serves.com_type label)) com
+  com label com := cast (digestIs I width) (serves.root label com)
   position label place := cast (congrArg (El I.carrier)
     (index_type (serves.found label) serves.shaped label.facts.2.1)) place.val
   reply label answer := cast (congrArg (El I.carrier)
     (answer_type (serves.found label) label.facts.2.1)) answer
   evidence label proof :=
-    (List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
-      Fin (depthAt layout label.val) → D I width)).reverse
+    (List.ofFn fun level => cast (digestIs I width) (serves.levels label proof level)).reverse
   back label vector := cast (congrArg (El I.carrier)
     (payload_type (serves.found label) serves.shaped label.facts.2.1).symm) vector
   apart := by
     rintro ⟨first, left⟩ ⟨second, right⟩ same
     obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
     obtain rfl : first = second := labels
-    exact congrArg _ (cast_apart _ (eq_of_heq values))
+    exact congrArg _ (cast_apart _ (cast_apart _ (eq_of_heq values)))
   replies label := fun _ _ same => cast_apart _ same
   reads label vector place := by
     rw [read_item I (serves.found label) serves.shaped label.facts.2.1, cast_back]
@@ -205,18 +226,19 @@ theorem test_settled (setups : SetupsOf I uses)
     (holds : v.holds (space key width types) = true)
     (scope : Scoped layout label.val.naturals)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
-    (same : TreeAnswers I key width (digestType width) fixed answers)
+    {answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id}
+    (same : TreeAnswers I key width (digestType width) fixed
+      (answersAlong (digestIs I width) answers))
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none)
     (com : ComOf I (groundsOf uses) label.val) (place : QueryPosition I label.val)
     (answer : AnswerOf I label.val) (proof : EvidenceOf I (groundsOf uses) label.val) :
     simulateQ (settling I fixed) (testOf I setups ⟨label.val, com, place, answer, proof⟩) =
-      pure (equal I (simulateQ answers
+      pure (decide ((simulateQ answers
         (pathRoot ((serves.encoding uses).put label ((serves.presented uses).reply label answer))
           ((serves.presented uses).evidence label proof)
-          ((serves.presented uses).position label place).val)).run
-        ((serves.presented uses).com label com)) := by
+          ((serves.presented uses).position label place).val)).run =
+        (serves.presented uses).com label com)) := by
   have kind : label.val.kind = use.kind.key := label.facts.1.symm
   have unit : setup = .tuple [] := by
     have reads := setup_reads setups inside
@@ -237,23 +259,21 @@ theorem test_settled (setups : SetupsOf I uses)
   have proofAt := encode_cast (carrier := I.carrier) (serves.evidence_type label) proof
   rw [← comAt, ← placeAt, ← answerAt, ← proofAt, serves.coded]
   have run := checkMeaning (I := I) (use := key) (types := types) scope serves.shaped holds
-    label.facts.2.2 profile ((serves.presented uses).com label com)
+    label.facts.2.2 profile (serves.root label com)
     ((serves.presented uses).position label place).val
     ((serves.presented uses).position label place).isLt
     ((serves.presented uses).reply label answer)
-    (List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
-      Fin (depthAt layout label.val) → D I width)) List.length_ofFn
+    (List.ofFn (serves.levels label proof)) List.length_ofFn
   have bounded : encode I.carrier (.bounded (lengthAt layout label.val))
       ((serves.presented uses).position label place) =
         .nat ((serves.presented uses).position label place).val := rfl
   have siblings : encode I.carrier (.sequence (depthAt layout label.val) fun _ => digestType width)
       (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof) =
-        .sequence ((List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
-          Fin (depthAt layout label.val) → D I width)).map
-            (encode I.carrier (digestType width))).toArray := by
+        .sequence ((List.ofFn (serves.levels label proof)).map
+          (encode I.carrier (digestType width))).toArray := by
     simp only [encode, ← List.toArray_ofFn, List.map_ofFn]
     rfl
-  change simulateQ _ (meaning I _ _ [_, encode I.carrier _ ((serves.presented uses).com label com),
+  change simulateQ _ (meaning I _ _ [_, encode I.carrier _ (serves.root label com),
     encode I.carrier (.bounded (lengthAt layout label.val))
       ((serves.presented uses).position label place),
     encode I.carrier _ ((serves.presented uses).reply label answer), _] >>= _) = _
@@ -263,7 +283,17 @@ theorem test_settled (setups : SetupsOf I uses)
   have read : ∀ bit : Bool, orEnd (inScope (decode I.carrier .bool (.bool bit))) =
       (pure bit : Process I Bool) := fun _ => rfl
   refine (congrArg (simulateQ (settling I fixed)) ((bind_congr read).trans (bind_pure _))).trans ?_
-  exact checkPath_settled same quiet _ profile _ _ _ _
+  refine (checkPath_settled same quiet _ profile _ _ _ _).trans (congrArg pure ?_)
+  apply Bool.eq_iff_iff.mpr
+  rw [decide_eq_true_eq]
+  refine (@decide_eq_true_iff _ (El.decEq I.carrier I.equal (digestType width) _ _)).trans ?_
+  have moved := pathRoot_along (digestIs I width) answers
+    ((serves.encoding uses).put label ((serves.presented uses).reply label answer))
+    (List.ofFn (serves.levels label proof)).reverse
+    ((serves.presented uses).position label place).val
+  rw [List.map_reverse, List.map_ofFn] at moved
+  exact ⟨fun equal => moved.symm.trans (congrArg (cast (digestIs I width)) equal),
+    fun equal => cast_apart (digestIs I width) (moved.trans equal)⟩
 
 end Serves
 
