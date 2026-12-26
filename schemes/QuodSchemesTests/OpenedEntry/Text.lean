@@ -1,10 +1,11 @@
 module
 
+public import Quod.Frontend.File
+public import QuodLibrary.Catalogue.Datum
+public import QuodLibrary.HashTree.Datum
+public import QuodSchemes.OpenedEntry.Spec
+public import QuodSchemesTests.Support.Units
 import Quod.Description.Least
-import QuodLibrary.Catalogue.Datum
-import QuodLibrary.HashTree.Datum
-import QuodSchemes.OpenedEntry.Spec
-import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -24,6 +25,8 @@ namespace QuodSchemesTests.OpenedEntry.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.OpenedEntry
 open Demonstrandum (CheckedScheme)
+
+@[expose] public section
 
 /-- The unit of the line, at three slots of one byte, that of the tree, at the key of the kind and
 digests of one byte, and that of the kind. -/
@@ -87,6 +90,8 @@ abbrev goals : List Nat := characters% "    goal soundness <= (
 "
 
 abbrev text : List Nat := before ++ after ++ goals
+
+end
 
 /-! ## The scheme -/
 

@@ -470,22 +470,29 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
     .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
   exact ⟨record, fits.found, fits.part, fits.arguments⟩
 
-/-- `said_of_elaborateWith` read at one use: where an accepted text deploys the tree with two
-numbers and one name, a line of the text says the first number as `digest`, the second as `slot` and
-the name as `hash`. -/
+/-- Where a scheme that a text says deploys the tree with two numbers and one name, a line of the
+text says the first number as `digest`, the second as `slot` and the name as `hash`. -/
+theorem line_of_tree {item : SchemeItem} {scheme : SchemeDefinition}
+    (says : item.Says records scheme) {key hash : Key} {digest slot : Nat}
+    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :
+    ∃ line ∈ item.deployment.uses, line.key.key = key ∧ line.settings.map Setting.held =
+      [(key% "digest", .inl digest), (key% "slot", .inl slot), (key% "hash", .inr hash)] := by
+  obtain ⟨line, inside, says⟩ := says.uses _ used
+  obtain ⟨record, known, -, -, settings⟩ := says.settings
+  cases (show UnitRecord.find? records ⟨key% "tree", 2⟩ = some records[1] from rfl).symm.trans known
+  exact ⟨line, inside, says.key, settings⟩
+
+/-- `said_of_elaborateWith` read at one use, that of a tree. -/
 theorem tree_said {units : List TextUnit} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {key hash : Key} {digest slot : Nat}
     (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :
-    ∃ file item line, parse text = .ok file ∧ .scheme item ∈ file.items ∧
-      line ∈ item.deployment.uses ∧ line.key.key = key ∧ line.settings.map Setting.held =
+    ∃ file item, parse text = .ok file ∧ .scheme item ∈ file.items ∧
+      ∃ line ∈ item.deployment.uses, line.key.key = key ∧ line.settings.map Setting.held =
         [(key% "digest", .inl digest), (key% "slot", .inl slot), (key% "hash", .inr hash)] := by
   obtain ⟨file, tree, said, -⟩ := said_of_elaborateWith accepted
   obtain ⟨item, there, says⟩ := said scheme found
-  obtain ⟨line, inside, says⟩ := says.uses _ used
-  obtain ⟨record, known, -, -, settings⟩ := says.settings
-  cases (show UnitRecord.find? records ⟨key% "tree", 2⟩ = some records[1] from rfl).symm.trans known
-  exact ⟨file, item, line, tree, there, inside, says.key, settings⟩
+  exact ⟨file, item, tree, there, line_of_tree says used⟩
 
 /-! ### At one text -/
 
@@ -522,6 +529,22 @@ example : Bound 2 (fullDeployment.counts records ·) fullError := by
     fullError ∈ scheme.goals.map (·.error))
   have bound := (checked.goals goal there).2.2
   rwa [naturals, deployment, error] at bound
+
+/-- `said_of_elaborate` read at this text: the numbers 32 and 8 of its tree stand in one line of it,
+as `digest` and as `slot`. -/
+example : ∃ file item, parse ((characters% "module m\n") ++ head ++ full) = .ok file ∧
+    .scheme item ∈ file.items ∧ ∃ line ∈ item.deployment.uses,
+      line.key.key = key% "openings" ∧ line.settings.map Setting.held =
+        [(key% "digest", .inl 32), (key% "slot", .inl 8),
+          (key% "hash", .inr key% "sha2-256.mgf1")] := by
+  obtain ⟨made, accepted, values⟩ := exists_of_valueOf
+    (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
+    (read := (·.schemes.map (·.deployment))) (value := [fullDeployment]) (by kernel_rfl)
+  obtain ⟨scheme, only, deployment⟩ := List.map_eq_singleton_iff.mp values
+  obtain ⟨file, tree, said, -⟩ := said_of_elaborate accepted
+  obtain ⟨item, there, says⟩ := said scheme (only ▸ List.mem_singleton_self _)
+  exact ⟨file, item, tree, there, line_of_tree says (by simp [deployment, fullDeployment,
+    DeploymentChoices.all, DeploymentChoices.parts, Carrier.transport?])⟩
 
 /-! ### Schemes that are not so
 

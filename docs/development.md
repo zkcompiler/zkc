@@ -57,6 +57,8 @@ The folders of `Quod`, each importing only the ones above it:
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
+| `Printer` | data as Lean source: the terms, their lines, and a module of declarations in which a name stands for the value above it; it knows no text |
+| `Cli` | [the data of a text](language.md#the-data-of-a-text): what the module beside a text declares, and its writer |
 
 ### The library `Demonstrandum`
 
@@ -581,7 +583,8 @@ module of them.
 | `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
 | `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, and writes their index. It builds the schemes |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), and asks that the programs of the schemes are among the cases with the digests that are pinned. These are source checks. The kernel checks the proofs |
+| `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands and the 1,000-line limit, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned, and compares the SHA-256 of each text with the one in the module of its data. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -728,11 +731,12 @@ pinned one.
 
 The workflow `Check` runs these source checks of `just check`: the public tree guard, the
 documents, the Lean sources, the holes and the import layers. It runs neither the digests of the
-schemes' programs nor the index of the native cases, which `just check` runs locally. It runs on
-a self-hosted runner for a pull request into `main` or `next` and for a push to either, builds
-nothing and runs no native test. Run the affected libraries and tests locally, `just check`
-for every change, and `just test-native` for a change of the canonical bytes, of the meaning of
-code, of a unit's functions or of `erat/`. A change to shared semantics should include all four test
-suites and, when the sandbox is available and the hole list is empty, `just check-sandbox`.
-Report the checks and any missing validation in the pull request. The build audits recorded
-axioms. The sandbox check also replays declarations through the kernel.
+schemes' programs, nor the index of the native cases, nor the comparison of the texts with their
+data, which `just check` runs locally. It runs on a self-hosted runner for a pull request into
+`main` or `next` and for a push to either, builds nothing and runs no native test. Run the
+affected libraries and tests locally, `just check` for every change, and `just test-native` for
+a change of the canonical bytes, of the meaning of code, of a unit's functions or of `erat/`. A
+change to shared semantics should include all four test suites and, when the sandbox is
+available and the hole list is empty, `just check-sandbox`. Report the checks and any missing
+validation in the pull request. The build audits recorded axioms. The sandbox check also replays
+declarations through the kernel.
