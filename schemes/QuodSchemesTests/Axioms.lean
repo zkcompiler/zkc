@@ -202,13 +202,14 @@ info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axio
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
 
-/-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the runs of its game,
-at every instance: a run ends with the verdict where every answer that the services hold at its end
-is that of the functions that the deployment names; there is such a run from the first state; at the
-library's catalogue every claim and every proof has a verdict; and an instance with a verdict has
-what a statement asks of it, but for the end of every run. The kernel decides a verdict of the
-repeated round, and one of the published equal ratio over the line, on the bytes of a claim and of a
-proof. -/
+/-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the runs of its game.
+A run ends with the verdict where each answer that the verifier was given is that of the functions
+that the deployment names. At the library's catalogue there is such a run from each state in which
+the hashes hold no other answer to what the verifier asks when it runs at these functions, and from
+no other state. The first state of a game is among them, and every claim and every proof has a
+verdict. An instance with a verdict has what a statement asks of it, but for the end of every run.
+The kernel decides a verdict of the repeated round, and one of the published equal ratio over the
+line, on the bytes of a claim and of a proof. -/
 
 /--
 info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,
@@ -219,12 +220,20 @@ info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,
 #print axioms Quod.Datum.Instance.verdict_of_run
 
 /--
-info: 'Quod.Datum.Instance.exists_run' depends on axioms: [propext,
+info: 'QuodSchemes.exists_run_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Quod.Datum.Instance.exists_run
+#print axioms QuodSchemes.exists_run_iff
+
+/--
+info: 'QuodSchemes.exists_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.exists_run
 
 /--
 info: 'QuodSchemes.verdict_isSome_iff' depends on axioms: [propext,

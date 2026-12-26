@@ -69,7 +69,7 @@ The folders of `Demonstrandum`:
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
-| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, the run of several sides, and the log of a run |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -344,10 +344,12 @@ everything satisfies no such statement of soundness, nor the scheme's verifier w
 says nothing one of completeness. They show which goals are not published: that of soundness with an
 error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
 that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
-decides verdicts of the instance on the bytes of a claim and of a proof. A run from the first state
-of its game ends with the verdict where the hash answered as the function that the deployment names,
-and one in which it answered as another function ends with another. Of a run that begins after such
-an answer the law says nothing.
+decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
+the verdict where each answer that the verifier was given is that of the function that the
+deployment names, and one answer of another function may give another verdict. After a player got
+other answers to what the verifier asks of the false claim, the verifier has a run on the true claim
+that ends with the verdict, and on that false claim and proof it has no run in which it is given the
+answers of the named function.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three

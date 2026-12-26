@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Bridge.World.RandomOracle
-public import Demonstrandum.Semantics.Spec.Answered
 
 /-!
 # The answers that a state of a world holds
@@ -9,18 +8,17 @@ public import Demonstrandum.Semantics.Spec.Answered
 A random function draws a value where it is asked first, and gives that value wherever it is asked
 again. So its state holds each answer that it gave.
 
-- **A state holds an answer** to an operation where the world gives it for certain and is then in
-  the state as it was (`World.Holds`). It *agrees with a function* where each answer that it holds
-  is the function's (`World.Agrees`).
-- **A world remembers** (`World.Remembers`) where its first state holds nothing, the state after an
-  answer holds that answer, and no operation takes away an answer that a state holds. A random
-  function remembers (`Ideal.Port.remembers`), and so every service that can be installed does
-  (`Ideal.Recipe.remembers`).
-- **A world can follow any function** (`World.FollowsAny`) where, from each state that agrees with a
-  function, it may answer an operation as the function does and come to a state that agrees too. A
-  random function can, where no two operations ask it at one input (`Ideal.Port.followsAny`).
+**A state holds an answer** to an operation where the world gives it for certain and is then in the
+state as it was (`World.Holds`).
 
-These say what may happen, and not how likely it is.
+**A world remembers** (`World.Remembers`) where
+
+- its first state holds no answer;
+- the state after an answer holds that answer and what the state before it held, and nothing else;
+- it may give any answer to an operation to which its state holds no other.
+
+A random function remembers where no two operations ask it at one input (`Ideal.Port.remembers`).
+The last part says what may happen, and not how likely it is.
 -/
 
 namespace Demonstrandum
@@ -40,28 +38,20 @@ it was. -/
     (reply : El I.carrier operation.val.reply) (state : world.State) : Prop :=
   (world.handler operation).run state = pure (reply, state)
 
-/-- **A state agrees with a function**: each answer that it holds is the function's. A state that
-holds nothing agrees with every function. -/
-@[expose] def Agrees (world : World I keys) (answer : AnswerFunction I) (state : world.State) :
-    Prop :=
-  ∀ operation reply, world.Holds operation reply state → answer operation.val = some reply
-
-/-- **A world remembers**: its first state holds no answer, the state after an answer holds that
-answer, and no operation takes away an answer that a state holds. -/
+/-- **A world remembers what it answered, and is free where it answered nothing.** -/
 structure Remembers (world : World I keys) : Prop where
+  /-- The first state holds no answer. -/
   fresh : ∀ operation reply, ¬ world.Holds operation reply world.initial
+  /-- The state after an answer holds that answer and what the state before it held, and nothing
+  else. -/
   after : ∀ {operation reply state next},
     (reply, next) ∈ support ((world.handler operation).run state) →
-      world.Holds operation reply next
-  kept : ∀ {operation reply state other answered next}, world.Holds operation reply state →
-    (answered, next) ∈ support ((world.handler other).run state) → world.Holds operation reply next
-
-/-- **A world can follow any function**: from each state that agrees with a function, it may answer
-an operation as the function does, and come to a state that agrees with the function too. -/
-@[expose] def FollowsAny (world : World I keys) : Prop :=
-  ∀ (answer : AnswerFunction I) (operation) (reply) (state), answer operation.val = some reply →
-    world.Agrees answer state → ∃ next,
-      (reply, next) ∈ support ((world.handler operation).run state) ∧ world.Agrees answer next
+      ∀ other held, world.Holds other held next ↔ world.Holds other held state ∨
+        (⟨other, held⟩ : (operation : {operation : Operation I // within keys operation = true}) ×
+          El I.carrier operation.val.reply) = ⟨operation, reply⟩
+  /-- To an operation to which a state holds no other answer, the world may give any. -/
+  free : ∀ {operation reply state}, (∀ held, world.Holds operation held state → held = reply) →
+    ∃ next, (reply, next) ∈ support ((world.handler operation).run state)
 
 end World
 
@@ -124,57 +114,49 @@ theorem Port.holds_iff : port.world.Holds operation reply table ↔
     erw [QueryImpl.withCaching_run_some _ has]
     rfl
 
-/-- **A random function remembers.** -/
-theorem Port.remembers : port.world.Remembers where
+/-- **A random function whose operations have their inputs apart remembers.** -/
+theorem Port.remembers
+    (apart : ∀ first second : {operation : Operation I // within keys operation = true},
+      (port.project first).val = (port.project second).val → first = second) :
+    port.world.Remembers where
   fresh operation reply holds := by
     obtain ⟨value, has, -⟩ := (port.holds_iff operation reply ∅).mp holds
     cases has
-  after {operation reply table next} possible := by
-    refine (port.holds_iff operation reply next).mpr ?_
-    obtain ⟨value, is, ⟨has, rfl⟩ | ⟨-, rfl⟩⟩ := (port.possible_iff _ _ _ _).mp possible
-    · exact ⟨value, has, is⟩
-    · exact ⟨value, QueryCache.cacheQuery_self _ _ _, is⟩
-  kept {operation reply table other answered next} holds possible := by
-    obtain ⟨value, has, is⟩ := (port.holds_iff _ _ _).mp holds
-    refine (port.holds_iff operation reply next).mpr ⟨value, ?_, is⟩
-    obtain ⟨drawn, -, ⟨-, rfl⟩ | ⟨none, rfl⟩⟩ := (port.possible_iff _ _ _ _).mp possible
-    · exact has
-    · refine (QueryCache.cacheQuery_of_ne _ _ fun same => ?_).trans has
-      rw [same, none] at has
-      cases has
-
-/-- **A random function whose operations have their inputs apart can follow any function.** -/
-theorem Port.followsAny
-    (apart : ∀ first second : {operation : Operation I // within keys operation = true},
-      (port.project first).val = (port.project second).val → first = second) :
-    port.world.FollowsAny := by
-  intro answer operation reply (table : (X →ₒ Y).QueryCache) answered agrees
-  cases held : table (port.project operation).val with
-  | some value =>
-    have here := agrees operation _ ((port.holds_iff _ _ _).mpr ⟨value, held, rfl⟩)
-    exact ⟨table, (port.possible_iff _ _ _ _).mpr
-      ⟨value, Option.some.inj (here.symm.trans answered), .inl ⟨held, rfl⟩⟩, agrees⟩
-  | none =>
-    have back (reply : El I.carrier operation.val.reply) :
-        cast (port.project operation).property
-          (cast (port.project operation).property.symm reply) = reply := by simp
-    refine ⟨_, (port.possible_iff _ _ _ _).mpr
-      ⟨cast (port.project operation).property.symm reply, back reply, .inr ⟨held, rfl⟩⟩, ?_⟩
-    intro other given holds
-    obtain ⟨value, has, rfl⟩ := (port.holds_iff _ _ _).mp holds
-    by_cases same : (port.project other).val = (port.project operation).val
-    · cases apart _ _ same
-      cases (QueryCache.cacheQuery_self _ _ _).symm.trans has
-      exact answered.trans (congrArg some (back reply).symm)
-    · exact agrees other _ ((port.holds_iff _ _ _).mpr
-        ⟨value, (QueryCache.cacheQuery_of_ne _ _ same).symm.trans has, rfl⟩)
+  after {operation reply table next} possible other given := by
+    refine (port.holds_iff other given next).trans (Iff.trans ?_
+      (or_congr_left (port.holds_iff other given table).symm))
+    obtain ⟨drawn, is, ⟨has, rfl⟩ | ⟨none, rfl⟩⟩ := (port.possible_iff _ _ _ _).mp possible
+    · refine ⟨.inl, fun either => either.elim id fun same => ?_⟩
+      cases same
+      exact ⟨drawn, has, is⟩
+    · by_cases same : (port.project other).val = (port.project operation).val
+      · cases apart _ _ same
+        constructor
+        · rintro ⟨value, has, rfl⟩
+          cases (QueryCache.cacheQuery_self _ _ _).symm.trans has
+          exact .inr (by rw [is])
+        · rintro (⟨value, has, -⟩ | same)
+          · cases none.symm.trans has
+          · cases same
+            exact ⟨drawn, QueryCache.cacheQuery_self _ _ _, is⟩
+      · have kept := QueryCache.cacheQuery_of_ne table drawn same
+        constructor
+        · rintro ⟨value, has, is⟩
+          exact .inl ⟨value, kept.symm.trans has, is⟩
+        · rintro (⟨value, has, is⟩ | one)
+          · exact ⟨value, kept.trans has, is⟩
+          · cases one
+            exact absurd rfl same
+  free {operation reply table} free := by
+    cases held : (show (X →ₒ Y).QueryCache from table) (port.project operation).val with
+    | some value =>
+      exact ⟨table, (port.possible_iff _ _ _ _).mpr
+        ⟨value, free _ ((port.holds_iff _ _ _).mpr ⟨value, held, rfl⟩), .inl ⟨held, rfl⟩⟩⟩
+    | none =>
+      exact ⟨_, (port.possible_iff _ _ _ _).mpr
+        ⟨cast (port.project operation).property.symm reply, by simp, .inr ⟨held, rfl⟩⟩⟩
 
 end Port
-
-/-- **Every service that can be installed remembers**, since each is a random function. -/
-theorem Recipe.remembers (recipe : Recipe I) : recipe.install.world.Remembers := by
-  cases recipe with
-  | oracle _ _ _ projection => exact projection.remembers
 
 end Ideal
 

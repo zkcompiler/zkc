@@ -63,7 +63,7 @@ operation that its units declare.
 
 | Folder | Content |
 |---|---|
-| `Bridge/World` | one operation through a model's world: services, ownership, the store of messages, a unit's function, coverage, and that checked code cannot fault |
+| `Bridge/World` | one operation through a model's world: services, ownership, the store of messages, a unit's function, coverage, and that checked code cannot fault; and what the services hold after a run, with the runs in which they answer as a function |
 | `Bridge/Program` | a program read as a hearing, a speaking or a decision of the theory, and a process with every end read as a rejection |
 | `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
 | `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
@@ -125,13 +125,19 @@ an acceptance or a rejection (`Instance.of_verdict`).
 
 The game runs the verifier too, and the function that answers is the one difference between the two
 runs ([`Publication/Verdict`](../demonstrandum/Demonstrandum/Publication/Verdict.lean)): at the tag
-of the instance, a run in the game ends with the verdict where every answer that the random
-functions hold at its end, those given before the run included, is that of the functions that the
-deployment names. There is such a run from the first state of the game. These are laws of what may
-happen, and none says how likely it is. At the library's catalogue, every claim and every proof has
-a verdict at every instance of which something is published
-([`QuodSchemes.verdict_isSome_iff`](../schemes/QuodSchemes/Verdict.lean)). The kernel decides a
-verdict on given bytes, so a theorem can say that the verifier of a digest accepts them.
+of the instance, a run in the game ends with the verdict where each answer that the verifier was
+given is that of the functions that the deployment names. The run may begin in any state of the
+game, such as the one that a player leaves.
+
+At the library's catalogue ([`QuodSchemes/Verdict`](../schemes/QuodSchemes/Verdict.lean)) there is
+such a run from each state in which the random functions hold no other answer to what the verifier
+asks when it runs at the named functions, and from no other state. In the first state of the game
+they hold none. At that catalogue every claim and every proof has a verdict, at every instance of
+which something is published (`QuodSchemes.verdict_isSome_iff`). These are laws of what may happen,
+and none says how likely it is.
+
+The kernel decides a verdict on given bytes, so a theorem can say that the verifier of a digest
+accepts them.
 
 That the named functions are as good as random ones is an assumption. That `erat` gives the verdict
 of an instance is compared on cases and not proved.
