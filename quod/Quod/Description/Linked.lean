@@ -125,8 +125,8 @@ def Description.materialize (d : Description) (n : Nat) (families : List Ty)
 
 mutual
 
-/-- Reference semantics of projection over a finite expansion. The store checks the
-root before selecting programs and verifies the emitted code as well. -/
+/-- Reference semantics of projection over a finite expansion. It checks neither the source nor the
+emitted code. -/
 def ResolvedDescription.emit : ResolvedDescription → ProtocolView
   | .mk d n families bindings slots packages protocols =>
     d.materialize n families bindings slots packages (protocolViews protocols)
@@ -143,7 +143,7 @@ theorem ResolvedDescription.emit_canonical (d : ResolvedDescription) (request : 
   simp only [emit, source, Description.materialize, Request.generate_canonical]
 
 /-- Ordinary code checking on the reference emission. This does not validate the
-source, unused protocol slots or any store association. -/
+source or unused protocol slots. -/
 def ResolvedDescription.program? (v : Vocabulary) (request : Request) (d : ResolvedDescription) :
     Option Resolved := do
   let code ← (d.emit request).toOption

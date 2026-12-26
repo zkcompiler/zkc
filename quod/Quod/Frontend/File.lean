@@ -24,7 +24,7 @@ not by itself.
 **What an accepted text gives is checked** (`checked_of_elaborateWith`): the code of a definition
 or of a relation has passed `Def.check` and the description of a protocol `Description.check`, and
 where one is linked with everything that it calls, the whole passes `Resolved.checked` or
-`ResolvedDescription.checked`, which is what the store asks of what it links.
+`ResolvedDescription.checked`.
 -/
 
 namespace Quod.Frontend

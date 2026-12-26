@@ -282,7 +282,7 @@ def sequenceChunks : FunctionDecl :=
     [.sequence T ((Size.parameter 0).mul (.parameter 1))],
     .sequence (.sequence T (.parameter 1)) (.parameter 0), false, false⟩
 
-/-- The core vocabulary: one item, the same for every store. Each list is in increasing order
+/-- The core vocabulary: one item, the same for all code. Each list is in increasing order
 of keys, as every vocabulary's is; a key is the number of its name's bytes, so a shorter name
 comes first. -/
 def vocabulary : Vocabulary where

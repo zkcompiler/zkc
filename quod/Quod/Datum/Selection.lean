@@ -11,7 +11,7 @@ identities. Ports of one service share state even if they have different
 owners, argument types and input projections.
 
 The request contains only data. It is supplied alongside the scheme and
-goal position, and has no effect on the encoding of stored code.
+goal position, and has no effect on the canonical bytes of code.
 -/
 
 namespace Quod.Datum
