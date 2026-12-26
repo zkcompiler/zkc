@@ -26,20 +26,27 @@ and each name of an implementation under the name of its setting (`said_of_elabo
 description and a bound say what the text says is compared in tests and not proved.
 
 Five schemes of the repository are written as texts, and the kernel finds that each text gives the descriptions that
-its scheme is written with. The text of the
-[repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) is the source of its scheme: the
-[module of its data](#the-data-of-a-text) is written from it, and the statement and the proofs of the scheme speak of
-that module. The data of the four others is written by hand. The texts of the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) and of the
-[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean) say the whole scheme. Those of the
+its scheme is written with. The texts of the
+[repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) and of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) are the sources of their
+schemes: the [module of its data](#the-data-of-a-text) is written from each, and the statement and the proofs of the
+scheme speak of that module. The data of the three others is written by hand. The text of the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) says the whole scheme. Those of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean) and of the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean) say the protocols and the relation alone. The
-statement of a scheme has no place for the settings of a commitment, the keys of the uses and the names of the
-implementations: the tests compare these by themselves with choices that are written by hand, and beside the statement
-of the repeated round it is proved that its deployment is the one that the text chooses
-([`chosen`](../schemes/QuodSchemes/RepeatedRound/Spec.lean)). The text of the opened entry is read with records of the
-tree and of the kind that its test writes, and that are compared with no record of the library. What a text cannot say
-is [listed last](#what-has-no-form-in-a-text).
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean) say the protocols and the relation alone.
+
+A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
+slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
+Lean. This bound is written there. All else comes from the data of the text, and at the numbers of the text the bound
+and the choices are proved to be those of the text (`said`).
+
+The statement of a scheme has no place for the settings of a commitment, the keys of the uses and the names of the
+implementations. Beside the statements of the two schemes it is proved that the deployment is the one that the text
+chooses ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`,
+[of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`), and the test
+of the opened entry compares these with choices that are written by hand. That text is read with records of the tree and
+of the kind that its test writes, and that are compared with no record of the library. What a text cannot say is
+[listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -360,11 +367,13 @@ slots, or the code of what has no name, stand beside the description.
 
 A proof speaks of data in Lean and of no text. The data that a text gives is printed as a module of Lean that stands
 beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.quod) has its data in
-[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and the
-[text of the repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) in
-[its own](../schemes/QuodSchemes/RepeatedRound/Datum.lean). `just data` writes these modules, and nobody edits them. A
-module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
-schemes give, of each sort in the order of the text:
+[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
+[repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean) and of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean). `just data` writes these modules, and
+nobody edits them. The texts of these two schemes are read beside the operators that
+[one list](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`) gives the units, and beside the records of the
+library. A module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations
+and the schemes give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|
@@ -378,11 +387,13 @@ schemes give, of each sort in the order of the text:
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
 names both. The lines with `use` and the names of types have no data of their own.
 
-**The kernel ties the two.** A test ([of the first](../quod/QuodTests/Cli/Linear/Text.lean), [of the
-second](../schemes/QuodSchemesTests/RepeatedRound/Text.lean)) reads the file, and the kernel finds that under each of
-its names the text gives the values that the module declares there. The test also asks that the module is, word for
-word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a value
-under another name, the test fails. That the data says what the text means rests on the frontend.
+**The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of the
+[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
+[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean)) reads the file, and the kernel finds
+that under each of its names the text gives the values that the module declares there. The test also asks that the
+module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
+another value, or a value under another name, the test fails. That the data says what the text means rests on the
+frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the

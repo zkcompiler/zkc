@@ -5,10 +5,18 @@ public import QuodLibrary.Arithmetic.Spec.Presented
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
-public import Quod.Datum.Deployment
 
 /-!
 # What the goals of equal ratio over the line assert
+
+The protocol, its check, the relation, what is chosen of the deployment and the goals are those of
+the text `equal_ratio_line.quod`, whose data is in `QuodSchemes.EqualRatioLine.Datum`. The claim is
+four field elements `(g, h, u, v)`, and it holds where `u = x * g` and `v = x * h` for one `x`, the
+witness. The protocol is one block of coins between two messages. The prover samples a nonce `r` and
+says the commitment `(r * g, r * h)`; the verifier draws a coin `c` of the field; the prover says
+the response `r + c * x`; and a told check asks the two equations of the response, of the claim, the
+commitment and the coin. In `QuodSchemes.EqualRatio` the same challenge is an operation that the
+prover asks. Here it is a coin that the verifier draws, so a deployment says where it comes from.
 
 The scheme is the protocol deployed over the line: a proof is the chunks of the commitment and the
 response, and the coin of the field is reduced from the one slot of a seed, the answer of the
@@ -21,6 +29,12 @@ The field comes with its presentation (`QuodLibrary.Arithmetic.Presented`): the 
 elements, from which a coin is reduced, and their format in a fixed number of bytes, in which a
 claim is written on the line and a message in its chunk. The two numbers of bytes are not one: the
 integers modulo a number of 255 bits are written in 32 bytes each and take a slot of 64.
+
+**The text says the scheme at one choice of the numbers**: a slot of 64 bytes, and the integers
+modulo `2 ^ 255 - 19`, each in 32 bytes. The goals are proved at others too, so the choices, the
+error of soundness and the scheme are functions of the numbers here. At the numbers of the text they
+are what the text says (`said`), and at every slot the deployment of the scheme is the one that the
+choices ask for (`chosen`).
 
 The assembly is the library of the field's unit, so presented, and of the transport unit at the
 width, whose record supplies the reader of the line, with the hash of the line as its one random
@@ -47,51 +61,76 @@ open QuodLibrary.Arithmetic (Presented carrier)
 
 @[expose] public section
 
-/-- The purpose of the scheme, the root of its line. -/
-def purpose : List UInt8 := [4]
+/-- The vocabulary of the scheme at a width: that of the code, which is the field and its operations
+and says nothing of the line, and the transport unit's declarations at one slot of that many
+bytes. -/
+def vocabulary (width : Nat) : Vocabulary where
+  types := equal_ratio_line.vocabulary.types
+  functions := equal_ratio_line.vocabulary.functions ++
+    (QuodLibrary.Transport.vocabulary width 1).functions
+  operations := (QuodLibrary.Transport.vocabulary width 1).operations
+  kinds := []
+
+/-- The purpose of the scheme, the root of its line: the one that the text chooses. -/
+def purpose : List UInt8 :=
+  match Line.choices.carrier with
+  | .line purpose _ => purpose
+  | _ => []
 
 /-- The class of the queries of the hash. -/
 def queries : Key := key% "line.queries"
 
-/-- Soundness at a width and a number of elements, with the error
-`(queries + 1) * (1 + 16 ^ -width) / size`: the share of one coin of the field, for each line asked
+/-- Soundness at a width and a number of elements: the goal of the text with the error
+`(queries + 1) * (1 + 16 ^ -width) / size`, the share of one coin of the field, for each line asked
 and for the verifier's own, times the most of its share that a slot gives a coin. -/
-def goal (width size : Nat) : Goal Resolved where
-  property := Property.soundness
-  construction := none
-  reductions := []
-  error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
-    (.mul (.ratio (.literal (16 ^ width + 1)) (.literal (16 ^ width)))
-      (.ratio (.literal 1) (.literal size)))
+def goal (width size : Nat) : Goal Resolved :=
+  { Line.goals[0] with
+    error := .mul (.add (.count queries) (.ratio (.literal 1) (.literal 1)))
+      (.mul (.ratio (.literal (16 ^ width + 1)) (.literal (16 ^ width)))
+        (.ratio (.literal 1) (.literal size))) }
 
 /-- Completeness, with the error zero: that the prover's proof of a related claim is always
 accepted. -/
-def complete : Goal Resolved where
-  property := Property.completeness
-  construction := none
-  reductions := []
-  error := .ratio (.literal 0) (.literal 1)
+def complete : Goal Resolved := Line.goals[1]
 
 /-- The deployment at a width: over the line at one slot of that many bytes, at the profile zero. -/
 def deployment (width : Nat) : Deployment := lineDeployment purpose 0 width 1
 
 /-- **The scheme**, at a width of the slot and a number of field elements. -/
 def scheme (width size : Nat) : CheckedScheme :=
-  ⟨[stage], linkedRelation, deployment width, [], [goal width size, complete]⟩
+  ⟨Line.stages, Line.relation, deployment width, [], [goal width size, complete]⟩
 
-/-- The use of the transport at a width: one slot of that many bytes, and the hash of the line by
-the name of the function that computes it. -/
+/-- The use of the transport that the text chooses, at a width: one slot of that many bytes, and the
+hash of the line by the name of the function that computes it. -/
 def lineUse (width : Nat) : UnitUse :=
-  ⟨key% "line", record.name, [width], [.named key% "sha2-256.mgf1"]⟩
+  { Line.choices.carrier.transport?.get rfl with arguments := [width] }
 
-/-- The use of the field: the integers modulo a number, each in a number of bytes. -/
+/-- The use of the field that the text chooses, at a modulus and the bytes of an element. -/
 def fieldUse (modulus bytes : Nat) : UnitUse :=
-  ⟨key% "arithmetic", QuodLibrary.Arithmetic.record.name, [modulus, bytes], []⟩
+  { Line.choices.uses[0] with arguments := [modulus, bytes] }
 
 /-- **What an author chooses of the deployment**, at a width of the slot, a modulus and the bytes of
 an element: the line at the purpose of the scheme, and the field. -/
 def choices (width modulus bytes : Nat) : DeploymentChoices :=
-  ⟨0, .line purpose (lineUse width), [], [fieldUse modulus bytes]⟩
+  { Line.choices with
+    carrier := .line purpose (lineUse width)
+    uses := [fieldUse modulus bytes] }
+
+/-- **The deployment of the scheme is the one that these choices ask for**, at every slot and at
+blocks of one coin: the line at its purpose, in its format and at the slot. The transport and the
+field are the library's, and no other unit is used. The scheme is of a number of field elements and
+not of a modulus: that an instance is over the field of the modulus is for what is published. -/
+theorem chosen (width modulus bytes size : Nat) :
+    lineDeployment? (choices width modulus bytes) 1 = some (scheme width size).deployment ∧
+      (lineUse width).unit = record.name ∧
+      (choices width modulus bytes).uses.map (·.unit) = [QuodLibrary.Arithmetic.record.name] :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- **The choices and the goals of the text are these at its numbers**: a slot of 64 bytes, and the
+integers modulo `2 ^ 255 - 19`, each in 32 bytes. -/
+theorem said : Line.choices = choices 64 (2 ^ 255 - 19) 32 ∧
+    Line.goals = (scheme 64 (2 ^ 255 - 19)).goals :=
+  ⟨rfl, rfl⟩
 
 /-- The name of the one service, the hash of the line. -/
 def lineService : Key := key% "line"
@@ -137,7 +176,7 @@ def sampling : Sampling (interpretation width checked F presented) where
     split
     · infer_instance
     · next other =>
-      simp [vocabulary, QuodLibrary.Arithmetic.vocabulary, Vocabulary.coinType,
+      simp [vocabulary, equal_ratio_line.vocabulary, Vocabulary.coinType,
         Vocabulary.type?, Ne.symm other] at coin
 
 /-- The hash of the line, the one random function, its queries charged to `queries`. -/

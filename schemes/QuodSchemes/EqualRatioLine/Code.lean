@@ -29,7 +29,6 @@ namespace QuodSchemes.EqualRatioLine
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Arithmetic (carrier Presented field)
-open QuodLibrary.Hash (claimTy commitTy)
 
 @[expose] public section
 
@@ -93,9 +92,9 @@ variable {width : Nat} (checked : (vocabulary width).check = .ok ())
 /-- **The relation**: `x` is a witness of a claim exactly where one multiplier `x` takes each base
 to its value. -/
 theorem relates_iff (g h u v x : F) :
-    relates (interpretation width checked F presented) linkedRelation []
+    relates (interpretation width checked F presented) SameRatio.linked []
         [ofClaim g h u v, ofField x] ↔ u = x * g ∧ v = x * h := by
-  have computed : meaning (interpretation width checked F presented) linkedRelation []
+  have computed : meaning (interpretation width checked F presented) SameRatio.linked []
       [ofClaim g h u v, ofField x] =
         pure (.bool (decide (u = x * g) && decide (v = x * h))) := rfl
   rw [relates, computed, OracleComp.pure_inj]
@@ -104,7 +103,7 @@ theorem relates_iff (g h u v x : F) :
 /-- **The claims of a witness**: `x` is a witness of the claims that are two bases and their
 multiples by `x`, and of no other. -/
 theorem relates_claimAt (stated : El (carrier F) claimG) (x : F) :
-    relates (interpretation width checked F presented) linkedRelation []
+    relates (interpretation width checked F presented) SameRatio.linked []
         [encode (carrier F) claimG stated, ofField x] ↔
       ∃ g h : F, stated = claimAt g h (x * g) (x * h) := by
   obtain ⟨g, h, u, v, rfl⟩ := claimAt_surjective stated
@@ -145,7 +144,7 @@ passes, the parts of the transcript, and the arguments. -/
 private def decides (passes : Bool) (values : List (Val (carrier F))) :
     Process (interpretation width checked F presented) (Val (carrier F)) :=
   evalStatements (interpretation width checked F presented)
-    ⟨[], meanings (interpretation width checked F presented) [] [(linkedCheck, [])],
+    ⟨[], meanings (interpretation width checked F presented) [] [(check.linked, [])],
       packageMeanings (interpretation width checked F presented) [] []⟩ [] [
     .branch unit .boolean 0 [
       .mk [.exit .reject, .branch unit .variant 0 []] 0,

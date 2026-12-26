@@ -134,6 +134,8 @@ theorem answered (wide : 0 < width) (room : width ≤ 2 ^ 37) (takes : Takes mod
     simp only [List.filterMap_cons, List.filterMap_nil, closed, line_placed wide, places,
       Option.map_some, declares]
     rfl
+  have hashes : (lineUse width).implementations = [.named key% "sha2-256.mgf1"] := rfl
+  have noHash : (fieldUse modulus bytes).implementations = [] := rfl
   have known : HashRule.named key% "sha2-256.mgf1" = some HashRule.sha256Mgf1 := rfl
   have fits : HashRule.answerable HashRule.sha256Mgf1.most
       (QuodLibrary.Transport.hash width 1) = true := by
@@ -143,7 +145,7 @@ theorem answered (wide : 0 < width) (room : width ≤ 2 ^ 37) (takes : Takes mod
     rw [HashRule.answerable, QuodLibrary.Transport.hash, counts]
     exact decide_eq_true (show 1 * ((least + 1) * 1) ≤ 2 ^ 32 * 32 by omega)
   rw [uses]
-  simp only [HashRule.answerAll, lineUse, fieldUse, List.all_cons, List.all_nil, known,
+  simp only [HashRule.answerAll, hashes, noHash, List.all_cons, List.all_nil, known,
     Option.any_some, QuodLibrary.Transport.vocabulary, fits, QuodLibrary.Arithmetic.vocabulary,
     List.isEmpty_nil, Bool.and_true]
 
@@ -250,7 +252,7 @@ theorem model_eq :
     · subst here
       rfl
     · change (vocabulary width).coinType key = true at coin
-      simp [vocabulary, QuodLibrary.Arithmetic.vocabulary, Vocabulary.coinType, Vocabulary.type?,
+      simp [vocabulary, equal_ratio_line.vocabulary, Vocabulary.coinType, Vocabulary.type?,
         Ne.symm here] at coin
   change modelBy takes decided
       (SuppliedType.formats [supplied (ZMod modulus) (presented modulus bytes takes)])
@@ -280,7 +282,7 @@ theorem computes :
     letI := uniform modulus
     Computes
       (model width decided.checked (ZMod modulus) (presented modulus bytes takes)).interpretation
-      linkedRelation [] (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
+      SameRatio.linked [] (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
       fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
         (x : ZMod modulus) => u = x * g ∧ v = x * h :=
   let _ := uniform modulus

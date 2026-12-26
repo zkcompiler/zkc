@@ -26,15 +26,30 @@ namespace QuodSchemes.EqualRatioLine
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport
 open QuodLibrary.Arithmetic (field)
-open QuodLibrary.Hash (claimTy commitTy)
 
 @[expose] public section
+
+/-! ## The types that the programs name -/
+
+/-- The empty tuple. -/
+abbrev unit : Ty := Core.unit
+
+/-- The type of a claim, as the text has it: four field elements. -/
+abbrev claimTy : Ty := Exchange.description.signature.claim
+
+/-- The type of a commitment: two field elements. -/
+abbrev commitTy : Ty := .tuple [field, field]
+
+/-- The transcript, as the protocol gives it: the commitment, the coin and the response. -/
+abbrev transcriptTy : Ty := Exchange.description.signature.transcript
+
+/-! ## The programs -/
 
 /-- What a role's program gives: the transcript, its output and the result of its role. -/
 def endTy : Ty := .tuple [transcriptTy, unit, .tuple [unit]]
 
 /-- The header of a program that names the field and does not compute in it. -/
-def naming : Vocabulary := { operations with functions := [] }
+def naming : Vocabulary := { equal_ratio_line.vocabulary with functions := [] }
 
 /-- The verifier's live program: of the claim and no witness, at the addresses of the two roles, it
 receives the commitment, draws the coin and receives the response. -/
@@ -74,7 +89,7 @@ def decision : Def where
   vocabulary := naming
   families := []
   interfaces := []
-  slots := [check.signature]
+  slots := [check.code.signature]
   packages := []
   signature := ⟨0, [claimTy, transcriptTy], unit, ⟨[], []⟩⟩
   body := .mk [
@@ -90,7 +105,7 @@ def decision : Def where
 /-- The prover's program, of the claim and the witness, at the addresses of the two roles: it
 samples a nonce, says the commitment, awaits the coin and says the response. -/
 def speaker : Def where
-  vocabulary := operations
+  vocabulary := equal_ratio_line.vocabulary
   families := []
   interfaces := []
   slots := []
@@ -101,13 +116,13 @@ def speaker : Def where
     .op field Core.sample.key ⟨[], [field]⟩ [],
     .compute field (.project 2 0),
     .compute field (.project 3 1),
-    .compute field (.function key% "field.mul" EqualRatio.noStatics [2, 1]),
-    .compute field (.function key% "field.mul" EqualRatio.noStatics [3, 1]),
+    .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
+    .compute field (.function key% "field.mul" ⟨[], []⟩ [3, 1]),
     .compute commitTy (.tuple [1, 0]),
     .op unit Core.send.key ⟨[], [commitTy]⟩ [0],
     .op field Core.getCoin.key ⟨[], [field]⟩ [],
-    .compute field (.function key% "field.mul" EqualRatio.noStatics [0, 8]),
-    .compute field (.function key% "field.add" EqualRatio.noStatics [8, 0]),
+    .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 8]),
+    .compute field (.function key% "field.add" ⟨[], []⟩ [8, 0]),
     .op unit Core.send.key ⟨[], [field]⟩ [0],
     .compute unit (.tuple []),
     .compute transcriptTy (.tuple [6, 4, 2]),
@@ -119,7 +134,7 @@ def linkedListener : Resolved := .mk listener 0 [] [] [] []
 @[inherit_doc linkedListener]
 def linkedHearer : Resolved := .mk hearer 0 [] [] [(linkedListener, [])] []
 @[inherit_doc linkedListener]
-def linkedDecision : Resolved := .mk decision 0 [] [] [(linkedCheck, [])] []
+def linkedDecision : Resolved := .mk decision 0 [] [] [(check.linked, [])] []
 @[inherit_doc linkedListener]
 def linkedSpeaker : Resolved := .mk speaker 0 [] [] [] []
 
@@ -132,22 +147,24 @@ emitted is checked code in the scheme's vocabulary is so at every width. -/
 
 /-- The verifier's live program as it is emitted. -/
 def emittedListener : Resolved :=
-  .mk { listener with vocabulary := operations, slots := [check.signature] } 0 [] []
-    [(linkedCheck, [])] []
+  .mk { listener with
+    vocabulary := equal_ratio_line.vocabulary
+    slots := [check.code.signature] } 0 [] [] [(check.linked, [])] []
 
 /-- The decision as it is emitted. -/
 def emittedDecision : Resolved :=
-  .mk { decision with vocabulary := operations } 0 [] [] [(linkedCheck, [])] []
+  .mk { decision with vocabulary := equal_ratio_line.vocabulary } 0 [] [] [(check.linked, [])] []
 
 /-- The prover's program as it is emitted. -/
 def emittedSpeaker : Resolved :=
-  .mk { speaker with slots := [check.signature] } 0 [] [] [(linkedCheck, [])] []
+  .mk { speaker with slots := [check.code.signature] } 0 [] [] [(check.linked, [])] []
 
 /-- What projection emits, restricted, is the program at every vocabulary in which what is emitted
 is checked code. -/
 private theorem program_of_emitted {v : Vocabulary} {asked : Request} {emitted code : Resolved}
-    (emits : (stage.emit asked).toOption = some emitted) (checked : emitted.checked v = true)
-    (restricted : emitted.restrict = code) : stage.roleProgram? v asked = some code := by
+    (emits : (Exchange.linked.emit asked).toOption = some emitted)
+    (checked : emitted.checked v = true)
+    (restricted : emitted.restrict = code) : Exchange.linked.roleProgram? v asked = some code := by
   unfold ResolvedDescription.roleProgram? ResolvedDescription.program?
   rw [emits]
   simp [checked, restricted]
@@ -155,30 +172,31 @@ private theorem program_of_emitted {v : Vocabulary} {asked : Request} {emitted c
 variable (width : Nat)
 
 theorem listener_generated :
-    stage.roleProgram? (vocabulary width) (.live [1]) = some linkedListener :=
+    Exchange.linked.roleProgram? (vocabulary width) (.live [1]) = some linkedListener :=
   program_of_emitted (emitted := emittedListener) (by decide +kernel) rfl (by decide +kernel)
 
 theorem decision_generated :
-    stage.roleProgram? (vocabulary width) .decide = some linkedDecision :=
+    Exchange.linked.roleProgram? (vocabulary width) .decide = some linkedDecision :=
   program_of_emitted (emitted := emittedDecision) (by decide +kernel) rfl (by decide +kernel)
 
 theorem speaker_generated :
-    stage.roleProgram? (vocabulary width) (.live [0]) = some linkedSpeaker :=
+    Exchange.linked.roleProgram? (vocabulary width) (.live [0]) = some linkedSpeaker :=
   program_of_emitted (emitted := emittedSpeaker) (by decide +kernel) rfl (by decide +kernel)
 
-theorem hearer_generated : stage.hearer? (vocabulary width) = some linkedHearer := by
+theorem hearer_generated : Exchange.linked.hearer? (vocabulary width) = some linkedHearer := by
   unfold ResolvedDescription.hearer?
-  rw [show stage.passive = true by decide +kernel,
-    show stage.source.signature.verifiers = [1] from rfl, listener_generated]
+  rw [show Exchange.linked.passive = true by decide +kernel,
+    show Exchange.linked.source.signature.verifiers = [1] from rfl, listener_generated]
   rfl
 
 /-- The stage is checked in the scheme's vocabulary at every width. -/
-theorem stage_checked : stage.checked (vocabulary width) = true := by
-  change ((vocabulary width).holds operations && passed description.check &&
-    description.fits (vocabulary width) 0 [] [] [(linkedCheck, [])] [] [] &&
-    checkedAll (vocabulary width) false [(linkedCheck, [])] && true &&
-    fillersMakeNoHandle [(linkedCheck, [])] && true && true) = true
-  rw [show passed description.check = true by decide +kernel]
+theorem stage_checked : Exchange.linked.checked (vocabulary width) = true := by
+  change ((vocabulary width).holds equal_ratio_line.vocabulary &&
+    passed Exchange.description.check &&
+    Exchange.description.fits (vocabulary width) 0 [] [] [(check.linked, [])] [] [] &&
+    checkedAll (vocabulary width) false [(check.linked, [])] && true &&
+    fillersMakeNoHandle [(check.linked, [])] && true && true) = true
+  rw [show passed Exchange.description.check = true by decide +kernel]
   rfl
 
 /-! ## The scheme's programs -/
@@ -198,20 +216,20 @@ variable (size : Nat)
 
 /-- The scheme's hearer, at every width and number of elements. -/
 theorem scheme_hearer : (scheme width size).hearer (vocabulary width) = some linkedHearer := by
-  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, hearer_generated]
+  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, Line.stages,
+    List.getLast?_singleton, Option.bind_some, hearer_generated]
 
 /-- The scheme's decision, at every width and number of elements. -/
 theorem scheme_decision :
     (scheme width size).decision (vocabulary width) = some linkedDecision := by
-  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, decision_generated]
+  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, Line.stages,
+    List.getLast?_singleton, Option.bind_some, decision_generated]
 
 /-- The program of the scheme's speaking group, at every width and number of elements. -/
 theorem scheme_speaker : (scheme width size).speaker (vocabulary width) = some linkedSpeaker := by
-  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, show CheckedScheme.speakers stage.source.signature = [0] from rfl,
-    speaker_generated]
+  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, Line.stages,
+    List.getLast?_singleton, Option.bind_some,
+    show CheckedScheme.speakers Exchange.linked.source.signature = [0] from rfl, speaker_generated]
 
 variable {width} {deployments : Deployments}
   (read : deployments.reader? (deployment width) = some (lineReader width 1))

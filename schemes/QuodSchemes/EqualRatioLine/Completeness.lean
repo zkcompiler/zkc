@@ -31,7 +31,6 @@ namespace QuodSchemes.EqualRatioLine
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibrary.Arithmetic (Presented carrier field)
-open QuodLibrary.Hash (claimTy)
 
 @[expose] public section
 
@@ -132,8 +131,8 @@ theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineProved a (scheme width size) purpose 0 stage linkedHearer linkedDecision linkedSpeaker
-      claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) :=
+    LineProved a (scheme width size) purpose 0 Exchange.linked linkedHearer linkedDecision
+      linkedSpeaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) :=
   ⟨lineDeployed a installed read size, scheme_speaker width size, rfl, proverInputs size read,
     by decide +kernel⟩
 
@@ -157,7 +156,7 @@ theorem completeHolds (fits : reduces width presented.ranked.size = true)
     (fun budget => ⟨_, errorAt_complete budget⟩)
   have known : ∃ x : F, x = known := ⟨_, rfl⟩
   obtain ⟨x, rfl⟩ := known
-  have related : relates (interpretation width decided.checked F presented) linkedRelation []
+  have related : relates (interpretation width decided.checked F presented) SameRatio.linked []
       [encode (carrier F) claimG stated, ofField x] := related
   obtain ⟨g, h, rfl⟩ := (relates_claimAt decided.checked F presented stated x).mp related
   exact speaker_passes decided.checked F presented _ g h x tape
