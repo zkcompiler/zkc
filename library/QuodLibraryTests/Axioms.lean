@@ -23,11 +23,16 @@ import QuodLibrary.Commitment.Law
 import QuodLibrary.Commitment.Presentation
 import QuodLibrary.Commitment.Prover.Law
 import QuodLibrary.Commitment.Reader
+import QuodLibrary.Commitment.Served
 import QuodLibrary.Commitment.Sides
 import QuodLibrary.Commitment.Tagged
 import QuodLibrary.Commitment.Together
+import QuodLibrary.Flat.Asked
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
+import QuodLibrary.Flat.Programs
+import QuodLibrary.Flat.Served
+import QuodLibrary.Flat.Side
 import QuodLibrary.HashTree.Datum
 import QuodLibrary.HashTree.Asked
 import QuodLibrary.HashTree.Check
@@ -80,9 +85,11 @@ laws of the three programs of the hash tree as a commitment (`treeCheck_law`, `t
 `treePresent_law`), the laws of the tree at the labels that a use serves, among uses whose
 kinds' keys are apart (`HashTree.Serves.side`, `HashTree.Serves.tests`,
 `HashTree.Serves.honest`, `HashTree.Serves.runs`), with the fixed answers of its port at every
-width (`HashTree.TreeAnswers.ofPort`), the sides of the labels together
-(`Commitment.Side.cons`, `Commitment.Side.Honest.opens`,
-`Commitment.Side.Honest.Runs.commits`), and the goals of a scheme deployed over the line
+width (`HashTree.TreeAnswers.ofPort`), the same laws of the flat hash (`Flat.Serves.side`,
+`Flat.Serves.tests`, `Flat.Serves.honest`, `Flat.Serves.runs`, `Flat.Answers.ofPort`), the sides
+of the labels together and along a map of labels (`Commitment.Side.cons`, `Commitment.Side.along`,
+`Commitment.Side.Honest.opens`, `Commitment.Side.Honest.Runs.commits`), and the goals of a scheme
+deployed over the line
 (`goal_of_line`, `complete_of_line`). -/
 
 /-- info: [] -/

@@ -5,6 +5,16 @@ public import QuodLibrary.Flat.Side
 /-!
 # The two programs of the flat hash are the theory's prover, at the labels that a use serves
 
+One use of the flat hash among the uses of a deployment. The theory's prover at the types of code
+(`Serves.prover`) commits to a payload by the hash of its bytes and keeps nothing, and presents
+the payload itself as the evidence. Its commitment is the answer of the hash at the payload
+written (`committed`), and its occurrence meets the condition of the use's side at every answers
+of the hash (`prover_honest`), so it is the honest prover of the side (`honest`).
+
+At fixed functions whose answers at the hash are the theory's, the two programs that the code
+gives are that prover (`runs`): the commit by the law of the code's commit, the present by the law
+of the code's present.
+
 SKELETON: real.
 -/
 

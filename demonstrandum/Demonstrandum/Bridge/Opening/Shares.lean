@@ -23,6 +23,10 @@ programs that have them are those that the code gives (`testOf_of_shares`,
 The use of a label is found by the key of its kind. Where two uses have one key the first answers
 for both, so the laws ask that the keys of the kinds are apart.
 
+Under fixed functions the two programs at a label give what the commit and the present of the use
+of its kind give (`programsOf_commit_fixed`, `programsOf_present_fixed`). The setup of a use
+whose code has the empty tuple for its setup is the empty tuple (`setup_unit`).
+
 SKELETON: real.
 -/
 

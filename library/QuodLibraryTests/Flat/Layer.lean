@@ -3,7 +3,30 @@ module
 public import QuodLibraryTests.HashTree.Matrix
 public import QuodLibrary.Flat.Asked
 
-/-! The flat hash at the labels that its use serves, at a layer of the folding description. -/
+/-! The flat hash at the labels that its use serves, at a layer of the folding description: a kind
+with one natural, an exponent. The use of the layer's flat hash serves every label of the kind
+(`flatServes`), among the two uses of the description, beside the tree of the matrix. At a served
+label the commitment is a digest, the evidence the payload, and nothing is kept.
+
+At fixed functions that answer the hash by its port (`fixed`), which are the theory's answers at a
+digest of one byte (`same`) and give nothing at the interaction (`quiet`), the laws hold at every
+exponent: the rules of the side extract, its game is bounded by the loss of the hash at one query
+an opening, its tariff is one, an occurrence meets its condition exactly where the hash of the
+payload in evidence is the commitment and the payload reads as the answer, the test that the code
+gives decides the condition (`tests`), the theory's prover is the honest prover of the side, and
+the two programs that the code gives run that prover (`runs`). The commit of the code is the hash
+of the payload with nothing kept, and its present is the payload. The programs that the code gives
+at a label of a layer are the commit and the present of the use, and the setup of the use is the
+empty tuple.
+
+Controls: an occurrence whose payload does not read as the answer does not meet the condition; at
+one evidence the condition holds of one commitment at most; the test refuses an occurrence that
+does not meet the condition; programs that exit run no prover's side; the use serves no label of
+the matrix, and a label of the matrix is not of its kind; the flat hash serves the use of the
+matrix's tree at no key, profile, width, types or functions; it serves no use at an interpretation
+whose formats read nothing; fixed functions that answer nothing are not the theory's answers; the
+functions of the port give nothing at the hash of a leaf of the matrix's tree; labels of a
+deployment that are not apart give labels of the use that are not apart. -/
 
 namespace QuodLibraryTests.Flat.Layer
 
@@ -80,6 +103,12 @@ example (exponent : Nat) :
 example (exponent : Nat) : (groundsOf uses).kept (layerAt exponent).val = .tuple [] :=
   flatServes.kept_type (layerAt exponent)
 
+-- There is a payload at a served label, and the theory's hash over the served labels is sound.
+example (exponent : Nat) : Nonempty (PayloadOf J (layerAt exponent).val) :=
+  flatServes.payload_nonempty (layerAt exponent)
+
+example : (flatServes.hash uses).Sound := flatServes.sound uses
+
 /-! ## The side -/
 
 example (counted : Key) : (flatServes.side uses counted).Extracts :=
@@ -113,7 +142,8 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses fla
     (answer : AnswerOf J label.val) (proof : EvidenceOf J (groundsOf uses) label.val)
     (other : J.read label.val ((flatServes.presented uses).evidence label proof) place ≠ answer) :
     ¬ (flatServes.side uses counted).valid answers ⟨label, com, place, answer, proof⟩ :=
-  fun valid => other ((flatServes.valid_iff counted answers label com place answer proof).mp valid).2
+  fun valid =>
+    other ((flatServes.valid_iff counted answers label com place answer proof).mp valid).2
 
 -- Control: at one evidence the condition holds of one commitment at most.
 example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
@@ -154,6 +184,11 @@ example (answers : QueryImpl Hashes Id) (label : Served uses flat)
 example (label : Served uses flat) (digest : Digest 1) :
     flatServes.root label (flatServes.comOf label digest) = digest :=
   flatServes.root_comOf label digest
+
+-- The evidence that the prover presents is the payload.
+example (label : Served uses flat) (payload : PayloadOf J label.val) :
+    (flatServes.presented uses).evidence label (flatServes.evidenceOf label payload) = payload :=
+  flatServes.evidence_evidenceOf label payload
 
 example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
     (payload : SentOf J (groundsOf uses) label.val) (place : QueryPosition J label.val) :

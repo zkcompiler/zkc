@@ -23,6 +23,10 @@ profile (`write`). An operation performed at an environment is the operation ask
 (`sends`). The payload and answer types of a declared kind, evaluated at the naturals, are those of
 its label (`typesOf`).
 
+**The meaning of the code's commit under fixed functions is the hash of the payload, with nothing
+kept** (`flatCommit_law`), and **the meaning of its present is the payload** (`flatPresent`), which
+asks nothing.
+
 SKELETON: real.
 -/
 

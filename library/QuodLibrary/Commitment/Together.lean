@@ -39,11 +39,17 @@ sides do. At every label of code the honest prover opens the side's rules
 (`Side.Honest.opens`), and at fixed functions that answer nothing of the interaction the programs
 are those of a deployment (`Side.Honest.Runs.commits`, `Demonstrandum.Opening.Commits`).
 
-**What is not here.** `Side.cons` takes the rest at the labels that the head leaves, so a second
-commitment's side, which stands at its own labels, enters along a one-to-one map of labels, and
-that map is not in this module. Two sides over one primitive do not join either: `Side.beside`
-gives the sum of two primitives, so a commitment with no hash does not stand beside
-`Side.none`.
+**A side along a map of labels** (`Side.along`): a side at some labels is a side at labels that
+go to them one to one, with its condition, its tariff and its loss. Its extraction, the test's
+verdict, its honest prover and the run of the programs go along with it (`Side.Extracts.along`,
+`TestsAt.along`, `Side.Honest.along`, `Side.Honest.Runs.along`). A commitment states its side at
+the labels that its use serves, and `Side.cons` takes the rest at the labels that the head leaves.
+So the side of a second commitment enters the rest along the map of those labels to the labels
+that its use serves (`Served.of`), and two commitments, each over its own hash, stand together
+over a table of two hashes.
+
+**What is not here.** Two sides over one primitive do not join: `Side.beside` gives the sum of two
+primitives, so a commitment with no hash does not stand beside `Side.none`.
 
 SKELETON: real.
 -/

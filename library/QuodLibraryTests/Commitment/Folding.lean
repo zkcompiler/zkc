@@ -3,7 +3,27 @@ module
 public import QuodLibraryTests.Commitment.Together
 public import QuodLibraryTests.Flat.Layer
 
-/-! Two commitments together, at the two uses of the folding description. -/
+/-! Two commitments together, at the two uses of the folding description: the hash tree of the
+matrix and the flat hash of a layer, each over its own hash.
+
+The two hashes are the services of a table (`treeHash`, `flatHash`). The side of the labels that
+the tree's use serves stands before the rest, and in the rest the side of the flat hash's use
+stands along the map of the labels that the tree leaves to the labels that the flat hash's use
+serves (`into`), before the side of the labels that no commitment serves. The whole is a side of
+every label of code over the hashes of the table (`whole`): its rules extract, its loss is the sum
+of the tree's and the flat hash's, its game is bounded by it, its condition at a label of a layer
+is the flat hash's at the flat hash's part of the answers and at a label of the matrix the tree's
+at the tree's part, and its tariff is that of the side of the label.
+
+At fixed functions that answer the tree's two hashes by the tree's port and the flat hash by its
+own (`fixed`), which are the theory's answers of each (`treeSame`, `flatSame`) and give nothing at
+the interaction (`quiet`), the test that the code gives decides the condition as the test of a
+deployment, the honest prover of the whole opens its rules (`honest`), and the two programs that
+the code gives are the programs of a deployment with two commitments (`runs`).
+
+Controls: at a label of a layer the tariff is the flat hash's one query, not the tree's; at a label
+that neither use serves it is zero; the test refuses an occurrence at a label of a layer whose
+payload does not read as the answer; programs that exit run no prover's side. -/
 
 namespace QuodLibraryTests.Commitment.Folding
 
@@ -12,7 +32,8 @@ open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
 open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary)
 open QuodLibraryTests.HashTree.Matrix
 open QuodLibraryTests.Commitment.Together (treeHash)
-open QuodLibraryTests.Flat.Layer (flat flatServes flatHolds flatAmong flatAdmitted flatFound layerAt)
+open QuodLibraryTests.Flat.Layer (flat flatServes flatHolds flatAmong flatAdmitted flatFound
+  layerAt)
 open scoped Classical
 
 @[expose] public section
@@ -101,10 +122,22 @@ theorem layer_apart (exponent : Nat) : ¬ Tree (layerAt exponent).val := fun sam
 
 theorem layer_mine (exponent : Nat) : Layer ⟨(layerAt exponent).val, layer_apart exponent⟩ := rfl
 
--- At a label of a layer the condition is the flat hash's, at the flat hash's part of the
--- answers: the hash of the payload in evidence is the commitment, and the payload reads as the
--- answer.
-example (answers : QueryImpl Family Id) (exponent : Nat)
+-- Along the map of labels the tariff and the condition are the side's at the label that the map
+-- gives.
+example (label : { label // Layer label }) :
+    ((flatServes.side uses flatHash.counted).along into into_apart).tariff label =
+      (flatServes.side uses flatHash.counted).tariff (into label) := rfl
+
+example (answers : QueryImpl (List UInt8 →ₒ Digest 1) Id) (label : { label // Layer label })
+    (said : ComOf J (groundsOf uses) label.val.val × QueryPosition J label.val.val ×
+      AnswerOf J label.val.val × EvidenceOf J (groundsOf uses) label.val.val) :
+    ((flatServes.side uses flatHash.counted).along into into_apart).valid answers ⟨label, said⟩ ↔
+      (flatServes.side uses flatHash.counted).valid answers ⟨into label, said⟩ := Iff.rfl
+
+/-- At a label of a layer the condition is the flat hash's, at the flat hash's part of the
+answers: the hash of the payload in evidence is the commitment, and the payload reads as the
+answer. -/
+theorem layer_valid (answers : QueryImpl Family Id) (exponent : Nat)
     (com : ComOf J (groundsOf uses) (layerAt exponent).val)
     (place : QueryPosition J (layerAt exponent).val) (answer : AnswerOf J (layerAt exponent).val)
     (proof : EvidenceOf J (groundsOf uses) (layerAt exponent).val) :
@@ -170,7 +203,8 @@ noncomputable def fixed (answers : QueryImpl Family Id) (operation : Operation J
   else Flat.portAnswers J flatFound (second answers) operation
 
 theorem quiet (answers : QueryImpl Family Id) (operation : Operation J)
-    (is : Core.isInteraction operation.declaration.key = true) : fixed answers operation = none := by
+    (is : Core.isInteraction operation.declaration.key = true) :
+    fixed answers operation = none := by
   unfold fixed
   split
   · exact QuodLibraryTests.HashTree.Matrix.quiet (first answers) operation is
@@ -203,14 +237,36 @@ theorem flatSame (answers : QueryImpl Family Id) :
 
 /-! ## The test, the prover and the programs of the two together -/
 
-example (answers : QueryImpl Family Id) :
-    Tests J (groundsOf uses) (testOf J two) (fixed answers) (whole.valid answers) :=
-  TestsAt.tests (TestsAt.cons Tree treeHash [flatHash] answers
+/-- The test that the code gives decides the condition of the whole, by label. -/
+theorem testsAt (answers : QueryImpl Family Id) :
+    TestsAt (lab := fun label : OracleLabel => label) (testOf J two) (fixed answers)
+      (whole.valid answers) :=
+  TestsAt.cons Tree treeHash [flatHash] answers
     (serves.tests treeHash.counted two keys among holds (first answers) (treeSame answers))
     (TestsAt.cons Layer flatHash [] (rest answers)
       ((flatServes.tests flatHash.counted two keys flatAmong flatHolds (second answers)
         (flatSame answers)).along into into_apart)
-      (TestsAt.none (groundsOf_only J uses) unserved _)))
+      (TestsAt.none (groundsOf_only J uses) unserved _))
+
+example (answers : QueryImpl Family Id) :
+    Tests J (groundsOf uses) (testOf J two) (fixed answers) (whole.valid answers) :=
+  TestsAt.tests (testsAt answers)
+
+-- Control: among the two commitments the test refuses an occurrence at a label of a layer whose
+-- payload in evidence does not read as the answer.
+example (answers : QueryImpl Family Id) (exponent : Nat)
+    (com : ComOf J (groundsOf uses) (layerAt exponent).val)
+    (place : QueryPosition J (layerAt exponent).val) (answer : AnswerOf J (layerAt exponent).val)
+    (proof : EvidenceOf J (groundsOf uses) (layerAt exponent).val)
+    (other : J.read (layerAt exponent).val
+      ((flatServes.presented uses).evidence (layerAt exponent) proof) place ≠ answer) :
+    simulateQ (settling J (fixed answers))
+      (testOf J two ⟨(layerAt exponent).val, com, place, answer, proof⟩) = pure false := by
+  obtain ⟨verdict, ran, means⟩ := testsAt answers (layerAt exponent).val (com, place, answer, proof)
+  cases verdict with
+  | false => exact ran
+  | true => exact (other ((layer_valid answers exponent com place answer proof).mp
+      (means.mp rfl)).2).elim
 
 /-- The honest prover of every label of code: the tree's, the flat hash's, and none. -/
 noncomputable def honest : whole.Honest :=
@@ -236,6 +292,14 @@ example (answers : QueryImpl Family Id) :
     Commits J (groundsOf uses) (programsOf J two) honest.prover honest.keptAs (fixed answers)
       answers :=
   (runs answers).commits (quiet answers)
+
+-- Control: programs that exit run no prover's side: at a label of a layer COMMIT gives nothing.
+example (answers : QueryImpl Family Id)
+    (payload : SentOf J (groundsOf uses) (layerAt 1).val) :
+    ¬ honest.Runs
+      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf uses))
+      (fixed answers) answers := fun runs =>
+  nomatch runs.commit (layerAt 1).val payload
 
 end
 

@@ -10,11 +10,12 @@ public import Demonstrandum.Bridge.Opening.Shares
 # The tree at the labels that a use serves
 
 A use of the tree serves every label of its kind, at each list of naturals of the kind's count
-(`QuodLibrary.Commitment.Served`). The theory's tree over these labels (`hash`) has the length and the depth of the layout
-at the label's naturals, the items of the kind's answer type for replies, and their bytes in the
-format of the profile for leaves. Its rules are presented at the types of code (`presented`): a
-commitment is the digest, a position the index, a reply the answer, the evidence the siblings
-turned round, and a vector the payload, each moved along the equation of its type.
+(`QuodLibrary.Commitment.Served`). The theory's tree over these labels (`hash`) has the length and
+the depth of the layout at the label's naturals, the items of the kind's answer type for replies,
+and their bytes in the format of the profile for leaves. Its rules are presented at the types of
+code (`presented`): a commitment is the digest, a position the index, a reply the answer, the
+evidence the siblings turned round, and a vector the payload, each moved along the equation of its
+type.
 
 What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
 tree's, and the formats read back. That the answer has a value and is data at every list of

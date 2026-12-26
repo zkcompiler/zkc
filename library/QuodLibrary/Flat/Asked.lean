@@ -6,6 +6,13 @@ public import Demonstrandum.Bridge.World.Worlds
 /-!
 # Fixed functions that answer the flat hash as the theory's
 
+The laws of the flat code are stated at fixed functions whose answers at the hash are the answers
+of the theory's hash (`Answers`). This module gives that premise at every width of a digest. Where
+the vocabulary of the flat code holds, the hash is admitted (`admitted`). The port of the hash
+asks it at its bytes (`port`, `port_hash`). So fixed functions that answer the hash by the port,
+as `portAnswers` does, are the theory's answers (`Answers.ofPort`, `portAnswers_same`), and those
+of `portAnswers` give nothing at an operation of the interaction (`portAnswers_quiet`).
+
 SKELETON: real.
 -/
 

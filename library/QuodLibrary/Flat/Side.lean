@@ -7,6 +7,20 @@ public import Demonstrandum.Semantics.UseKey
 /-!
 # The side of the flat hash at the labels that its use serves
 
+One use of the flat hash among the uses of a deployment. **The side of the use** (`Serves.side`)
+is the theory's flat hash at the types of the code, at the labels that the use serves, over the
+primitive of the hash: its rules, the condition that the theory's check passes, a tariff of one
+query, and the bound of the hash's loss at one query an opening.
+
+**An occurrence meets the condition exactly where the hash of the payload in evidence, written, is
+the commitment and the payload reads as the answer** (`Serves.valid_iff`), and **the test that the
+code gives decides it** (`Serves.tests`), at fixed functions whose answers at the hash are the
+theory's (`Answers`).
+
+The side asks nothing of the other uses, and the test's law asks of them that the keys of the
+kinds of all the uses are apart. A deployment puts the side among the sides of its labels
+(`QuodLibrary.Commitment.Side.cons`, `QuodLibrary.Commitment.Side.along`).
+
 SKELETON: real.
 -/
 
