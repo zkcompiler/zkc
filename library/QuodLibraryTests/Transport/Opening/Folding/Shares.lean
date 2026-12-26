@@ -8,8 +8,8 @@ list of naturals: the test that the code gives is the check of the flat hash at 
 tree at the matrix, and the two programs that it gives are their commit and present. What is asked
 of the two uses is had from the two wrappers in hand, which are checked code: the package that
 checks the commitments and the package that commits are checked with them, so the keys of the two
-kinds are apart and the six programs are checked. That each code serves its kind and that the
-vocabulary declares the kinds is decided on the data.
+kinds are apart, the vocabulary of the uses holds and the six programs are checked. That each code
+serves its kind and that the vocabulary declares the kinds is decided on the data.
 
 A control: with a second use at the key of a layer, the use of a label of that kind is the first
 of the two, and the package that checks the commitments of the two is refused, since it provides
@@ -50,6 +50,10 @@ theorem commitShares : ∀ entry ∈ withSetups J setups,
 -- The keys of the two kinds are apart, from either package.
 example : (uses.map (·.kind.key)).Nodup := apart_of_checking vocabulary checking
 example : (uses.map (·.kind.key)).Nodup := apart_of_committing vocabulary committing
+
+-- The vocabulary of the uses holds, from either package.
+example : vocabulary.holds vocabulary = true := holds_of_checking vocabulary checking
+example : vocabulary.holds vocabulary = true := holds_of_committing vocabulary committing
 
 /-- Two uses at the key of a layer: the flat hash, then the code of the tree. -/
 def twice : List Use := [⟨layer, uses[0].code⟩, ⟨layer, uses[1].code⟩]

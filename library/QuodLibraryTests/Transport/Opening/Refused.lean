@@ -131,6 +131,14 @@ example : undeclaredUse.code.serves declaring undeclaredUse.kind = false := by d
 example : ¬ ∀ use ∈ [undeclaredUse], declaring.kind? use.kind.key = some use.kind := by
   decide +kernel
 
+-- Control: the vocabulary of the stage does not hold that vocabulary, and neither package of the
+-- use is checked under it.
+example : (jointAt 3).holds declaring = false := by decide +kernel
+example : (checkingInHand declaring [undeclaredUse]).checked (jointAt 3) false = false := by
+  decide +kernel
+example : (committingInHand declaring [undeclaredUse]).checked (jointAt 3) false = false := by
+  decide +kernel
+
 -- Each of the two laws of the packages takes the premise that the code of a use serves its kind,
 -- under this name.
 example {v : Vocabulary} (I : Interpretation v) (vocabulary : Vocabulary) (uses : List Use)

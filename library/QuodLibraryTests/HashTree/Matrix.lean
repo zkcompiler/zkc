@@ -20,7 +20,7 @@ The keys of the two hashes are two and neither is of the interaction, at every u
 Fixed functions that answer the send of a Boolean beside the two hashes (`loud`) are the theory's
 answers too (`loud_same`): the test's law holds at them, and so do the theory's answers at those
 functions with nothing at the interaction (`quieted`), at which the handler that settles is the
-same.
+same and the hash of a leaf has one answer.
 
 Controls: beside the flat hash of a layer the tree's use is not alone; the tree serves the use of
 the flat hash at no key, profile, width, types or layout; it serves no use at an interpretation
@@ -139,7 +139,10 @@ example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
   rw [simulateQ_map, simulateQ_perform] at asked
   cases asked
 
-/-! The sizes of a layout are in scope where its length is. -/
+/-! The layout of a shaped kind is the layout of its length, and the sizes of a layout are in scope
+where its length is. -/
+
+example : layout? layout.length = some layout := layout_of_shape serves.shaped
 
 example (naturals : List Nat) (two : naturals.length = 2) : ∀ layout,
     layout? ((Size.literal 3).mul (Size.two (Size.parameter 1))) = some layout →
@@ -167,6 +170,38 @@ example : Core.isInteraction (nodeHash key% "coin" 7).key = false := by decide +
 
 -- Control: at two widths one use has one key for a leaf, so the law is at one width.
 example : (leafHash key% "a" 1).key = (leafHash key% "a" 2).key := by decide +kernel
+
+/-! The tree's port asks a leaf at its bytes and a node at its two digests, so the two are asked
+apart; and fixed functions that answer by the port are the theory's answers. -/
+
+example (bytes : ByteArray) :
+    ((treePort J install.leafFound install.nodeFound).project
+      ⟨leafAt J install.leafAdmitted bytes, leaf_within J install.leafAdmitted bytes⟩).val =
+        .inl bytes.data.toList :=
+  treePort_leaf J install.leafFound install.nodeFound install.leafAdmitted bytes
+
+example (left right : D J 1) :
+    ((treePort J install.leafFound install.nodeFound).project
+      ⟨nodeAt J install.nodeAdmitted left right,
+        node_within J install.nodeAdmitted left right⟩).val =
+        .inr (cast (digestIs J 1) left, cast (digestIs J 1) right) :=
+  treePort_node J install.leafFound install.nodeFound install.nodeAdmitted left right
+
+-- Control: a leaf and a node are two questions of the theory's hash.
+example (bytes : ByteArray) (left right : D J 1) :
+    ((treePort J install.leafFound install.nodeFound).project
+      ⟨leafAt J install.leafAdmitted bytes, leaf_within J install.leafAdmitted bytes⟩).val ≠
+    ((treePort J install.leafFound install.nodeFound).project
+      ⟨nodeAt J install.nodeAdmitted left right,
+        node_within J install.nodeAdmitted left right⟩).val := by
+  rw [treePort_leaf, treePort_node]
+  exact Sum.inl_ne_inr
+
+example (answers : QueryImpl (Family 1) Id) :
+    TreeAnswers J matrix.key 1 (digestType 1) (fixed answers)
+      (answersAlong (digestIs J 1) (treeAnswers answers)) :=
+  TreeAnswers.ofPort J install.leafFound install.nodeFound install (treeAnswers answers)
+    fun _ inside => dite_eq_left_of_eq_true (eq_true inside)
 
 /-! ## Fixed functions that answer an operation of the interaction -/
 
@@ -251,6 +286,22 @@ example (answers : QueryImpl (Family 1) Id) :
 example (answers : QueryImpl (Family 1) Id) :
     settling J (quieted (loud answers sent sentReply)) = settling J (loud answers sent sentReply) :=
   settling_quieted _
+
+-- The hash of a leaf, asked at bytes, has one answer at both.
+example (answers : QueryImpl (Family 1) Id) (bytes : ByteArray) :
+    simulateQ (fixedAll J (quieted (loud answers sent sentReply)))
+        (askAt J (leafHash matrix.key 1).key [.bytes bytes]) =
+      simulateQ (fixedAll J (loud answers sent sentReply))
+        (askAt J (leafHash matrix.key 1).key [.bytes bytes]) :=
+  ask_quieted _ _ _ _ (ofValues_leaf install bytes) (leaf_plain matrix.key 1)
+
+-- At the matrix's functions, which are nothing at the interaction, the handler that settles
+-- gives the hash of a leaf its answer.
+example (answers : QueryImpl (Family 1) Id) (bytes : ByteArray) :
+    simulateQ (settling J (fixed answers)) (askAt J (leafHash matrix.key 1).key [.bytes bytes]) =
+      pure (encode J.carrier (digestType 1)
+        (answersAlong (digestIs J 1) (treeAnswers answers) (.inl bytes.data.toList))) :=
+  settling_of_fixed (quiet answers) _ _ ((same answers).leaf bytes)
 
 -- Control: functions that answer nothing, with nothing at the interaction, are not the theory's.
 example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
