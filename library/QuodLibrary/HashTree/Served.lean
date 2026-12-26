@@ -195,6 +195,76 @@ noncomputable def presented :
     exact congrFun (cast_back _ _ (show El I.carrier (.sequence (lengthAt layout label.val)
       fun _ => itemType use.kind label.val) from vector)) _
 
+/-- **The test that the code gives settles to whether the theory's path recomputes the root**, at
+a served label: at the commitment, the position, the answer and the evidence as the presentation
+gives them to the theory's tree, and at fixed functions whose answers are the theory's and that
+give nothing at an operation of the interaction. -/
+theorem test_settled (setups : SetupsOf I uses)
+    (apart : (uses.map (·.kind.key)).Nodup) {setup : Val I.carrier}
+    (inside : (use, setup) ∈ withSetups I setups)
+    (holds : v.holds (space key width types) = true)
+    (scope : Scoped layout label.val.naturals)
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
+    (same : TreeAnswers I key width (digestType width) fixed answers)
+    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
+      fixed operation = none)
+    (com : ComOf I (groundsOf uses) label.val) (place : QueryPosition I label.val)
+    (answer : AnswerOf I label.val) (proof : EvidenceOf I (groundsOf uses) label.val) :
+    simulateQ (settling I fixed) (testOf I setups ⟨label.val, com, place, answer, proof⟩) =
+      pure (equal I (simulateQ answers
+        (pathRoot ((serves.encoding uses).put label ((serves.presented uses).reply label answer))
+          ((serves.presented uses).evidence label proof)
+          ((serves.presented uses).position label place).val)).run
+        ((serves.presented uses).com label com)) := by
+  have kind : label.val.kind = use.kind.key := label.facts.1.symm
+  have unit : setup = .tuple [] := by
+    have reads := setup_reads setups inside
+    rw [serves.coded] at reads
+    obtain ⟨items, rfl, all⟩ := (reads_tuple I).mp reads
+    cases items with
+    | nil => rfl
+    | cons first rest => exact absurd all (by
+        change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
+        simp [decodeAll])
+  subst unit
+  simp only [testOf, entryAt?_eq setups apart inside kind]
+  have comAt := encode_cast (carrier := I.carrier) (serves.com_type label) com
+  have placeAt := encode_cast (carrier := I.carrier)
+    (index_type (serves.found label) serves.shaped label.facts.2.1) place.val
+  have answerAt := encode_cast (carrier := I.carrier)
+    (answer_type (serves.found label) label.facts.2.1) answer
+  have proofAt := encode_cast (carrier := I.carrier) (serves.evidence_type label) proof
+  rw [← comAt, ← placeAt, ← answerAt, ← proofAt, serves.coded]
+  have run := checkMeaning (I := I) (use := key) (types := types) scope serves.shaped holds
+    label.facts.2.2 profile ((serves.presented uses).com label com)
+    ((serves.presented uses).position label place).val
+    ((serves.presented uses).position label place).isLt
+    ((serves.presented uses).reply label answer)
+    (List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
+      Fin (depthAt layout label.val) → D I width)) List.length_ofFn
+  have bounded : encode I.carrier (.bounded (lengthAt layout label.val))
+      ((serves.presented uses).position label place) =
+        .nat ((serves.presented uses).position label place).val := rfl
+  have siblings : encode I.carrier (.sequence (depthAt layout label.val) fun _ => digestType width)
+      (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof) =
+        .sequence ((List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
+          Fin (depthAt layout label.val) → D I width)).map
+            (encode I.carrier (digestType width))).toArray := by
+    simp only [encode, ← List.toArray_ofFn, List.map_ofFn]
+    rfl
+  change simulateQ _ (meaning I _ _ [_, encode I.carrier _ ((serves.presented uses).com label com),
+    encode I.carrier (.bounded (lengthAt layout label.val))
+      ((serves.presented uses).position label place),
+    encode I.carrier _ ((serves.presented uses).reply label answer), _] >>= _) = _
+  rw [bounded, siblings]
+  refine (congrArg (fun process => simulateQ (settling I fixed) (process >>= _)) run).trans ?_
+  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
+  have read : ∀ bit : Bool, orEnd (inScope (decode I.carrier .bool (.bool bit))) =
+      (pure bit : Process I Bool) := fun _ => rfl
+  refine (congrArg (simulateQ (settling I fixed)) ((bind_congr read).trans (bind_pure _))).trans ?_
+  exact checkPath_settled same quiet _ profile _ _ _ _
+
 end Serves
 
 end QuodLibrary.HashTree
