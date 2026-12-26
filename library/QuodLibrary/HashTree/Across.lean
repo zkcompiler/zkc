@@ -110,6 +110,32 @@ theorem extracts (label : OracleLabel) :
     (serves.rules alone).holding label = .extracts (serves.extract alone label) :=
   (serves.extracting alone label).choose_spec
 
+/-! ## The condition of an occurrence -/
+
+/-- The answers of the tree's primitive in answers of the rules' primitive. -/
+def treeAnswers (answers : QueryImpl (Family I width) Id) :
+    QueryImpl (TreeHash (List UInt8) (D I width)) Id :=
+  ⟨fun asked => answers (.inl asked)⟩
+
+/-- The condition of an occurrence at answers of the hashes: its opening passes the theory's
+check. -/
+noncomputable def valid (answers : QueryImpl (Family I width) Id)
+    (occurrence : Occurrence I (groundsOf uses)) : Prop :=
+  sideTest (fun asserted => (simulateQ (treeAnswers answers)
+    ((serves.hash uses).test asserted).run).run = some ⟨⟩) (fun _ => True)
+      ((serves.across alone).item occurrence)
+
+/-- **The check of the rules passes exactly where every occurrence meets its condition.** -/
+theorem separate (answers : QueryImpl (Family I width) Id) :
+    Opening.Separate (serves.rules alone) answers (serves.valid alone answers) := by
+  apply (serves.across alone).separate answers
+  apply Opening.Separate.sum
+  · intro items
+    simp only [Opening.Rules.extend, simulateQ_liftComp_restrict]
+    exact (serves.hash uses).separate (treeAnswers answers) items
+  · intro items
+    exact iff_of_true rfl fun _ _ => trivial
+
 end Serves
 
 end QuodLibrary.HashTree
