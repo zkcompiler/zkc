@@ -17,7 +17,8 @@ where `z * g = a + c * u` and `z * h = b + c * v`, and rejects elsewhere (`meani
 prover's program at the witness `x` draws a nonce `r`, says the commitment `(r * g, r * h)`, hears a
 coin `c` and says the response `r + c * x` (`meaning_speaker`).
 
-Each holds by computation, but for the branch of the decision, which goes by the law of a branch.
+Each holds by computation: `cbv` computes the program that projection gives, and what the program
+means at the claim is computed from that. The branch of the decision goes by the law of a branch.
 Nothing here says how a value is written: a format is no part of what a program means.
 
 The values are named by the field elements in them: a claim, a commitment and a transcript
@@ -133,11 +134,13 @@ def heardResponse : Operation (interpretation width checked F presented) :=
 
 /-- **The hearer** hears a commitment, draws a coin, hears a response and gives the three. -/
 theorem meaning_hearer (claim : Val (carrier F)) :
-    meaning (interpretation width checked F presented) linkedHearer [] [claim] =
+    meaning (interpretation width checked F presented) hearer [] [claim] =
       perform (heardCommit checked F presented) >>= fun commit : F × F × Unit =>
       perform (drawnCoin checked F presented) >>= fun coin : F =>
       perform (heardResponse checked F presented) >>= fun response : F =>
-        pure (ofTranscript commit.1 commit.2.1 coin response) := rfl
+        pure (ofTranscript commit.1 commit.2.1 coin response) := by
+  rw [show hearer = _ by cbv]
+  rfl
 
 /-- The decision from its branch on, at the values that it has computed by then: whether the check
 passes, the parts of the transcript, and the arguments. -/
@@ -167,13 +170,15 @@ private theorem decides_eq (passes : Bool) (values : List (Val (carrier F))) :
 /-- **The decision** performs nothing: it returns where the two equations of the response hold, and
 rejects elsewhere. -/
 theorem meaning_decision (g h u v a b c z : F) :
-    meaning (interpretation width checked F presented) linkedDecision []
+    meaning (interpretation width checked F presented) decision []
         [ofClaim g h u v, ofTranscript a b c z] =
       if z * g = a + c * u ∧ z * h = b + c * v then pure (.tuple []) else exit .reject := by
-  have computed : meaning (interpretation width checked F presented) linkedDecision []
+  have computed : meaning (interpretation width checked F presented) decision []
       [ofClaim g h u v, ofTranscript a b c z] =
       decides checked F presented (decide (z * g = a + c * u) && decide (z * h = b + c * v))
-        [ofField z, ofField c, ofCommit a b, ofTranscript a b c z, ofClaim g h u v] := rfl
+        [ofField z, ofField c, ofCommit a b, ofTranscript a b c z, ofClaim g h u v] := by
+    rw [show decision = _ by cbv]
+    rfl
   rw [computed, decides_eq]
   exact if_congr (by simp only [Bool.and_eq_true, decide_eq_true_eq]) rfl rfl
 
@@ -199,14 +204,16 @@ def saidResponse (z : F) : Operation (interpretation width checked F presented) 
 `(r * g, r * h)`, hears a coin `c`, says the response `r + c * x`, and gives the transcript, with
 the empty output and the empty result of its role. -/
 theorem meaning_speaker (g h u v x : F) :
-    meaning (interpretation width checked F presented) linkedSpeaker [0, 1]
+    meaning (interpretation width checked F presented) speaker [0, 1]
         [ofClaim g h u v, ofField x] =
       perform (drawnNonce checked F presented) >>= fun nonce : F =>
       perform (saidCommit checked F presented (nonce * g) (nonce * h)) >>= fun _ =>
       perform (heardCoin checked F presented) >>= fun coin : F =>
       perform (saidResponse checked F presented (nonce + coin * x)) >>= fun _ =>
         pure (.tuple [ofTranscript (nonce * g) (nonce * h) coin (nonce + coin * x),
-          .tuple [], .tuple [.tuple []]]) := rfl
+          .tuple [], .tuple [.tuple []]]) := by
+  rw [show speaker = _ by cbv]
+  rfl
 
 end
 

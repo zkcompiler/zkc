@@ -114,7 +114,7 @@ theorem carried (wide : 0 < width) : QuodLibrary.catalogue.carries (choices widt
   change (QuodLibrary.catalogue.place 1 (lineUse width)).any
     (·.carries purpose 0 (verifierCode width)) = true
   rw [line_placed wide]
-  exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 linkedHearer linkedDecision _ _ _
+  exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 hearer decision _ _ _
 
 /-- The use of the field places the arithmetic, whose unit declares no operation. -/
 theorem field_placed (takes : Takes modulus bytes) :

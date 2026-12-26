@@ -95,7 +95,7 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
     verifier := (programs takes decided).verifier
     alone := rfl
-    rightly := rfl
+    rightly := show Execution.readsRightly (verifierCode width) = true by cbv
     naturals := rfl
     computes := computes takes decided }
 

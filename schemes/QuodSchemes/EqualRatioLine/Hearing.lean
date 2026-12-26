@@ -43,7 +43,7 @@ values. -/
 abbrev interaction : Interaction (Val (carrier F)) (CoinTypeOf (vocabulary width))
     (CoinOf (interpretation width checked F presented)) (El (carrier F) claimG) (Val (carrier F))
     Unit :=
-  valueInteraction (interpretation width checked F presented) linkedHearer linkedDecision [] claimG
+  valueInteraction (interpretation width checked F presented) hearer decision [] claimG
 
 /-! ## What is heard, and what is accepted -/
 
@@ -59,7 +59,7 @@ theorem hearing_eq (stated : El (carrier F) claimG) :
           | none => .reject
         | none => .reject := by
   show hearingOf (interpretation width checked F presented)
-    (meaning (interpretation width checked F presented) linkedHearer []
+    (meaning (interpretation width checked F presented) hearer []
       [encode (carrier F) claimG stated]) = _
   rw [meaning_hearer]
   refine (hearingOfBy_query_bind (decode (carrier F)) (heardCommit checked F presented) _).trans ?_
@@ -109,7 +109,7 @@ theorem accepted_iff (g h u v a b c z : F) :
 of the nonce is its one own operation. -/
 theorem speaking_eq (g h u v x : F) :
     simulateQ (classify (interpretation width checked F presented))
-        (meaning (interpretation width checked F presented) linkedSpeaker [0, 1]
+        (meaning (interpretation width checked F presented) speaker [0, 1]
           [ofClaim g h u v, ofField x]) =
       Speaking.asking (perform (drawnNonce checked F presented)) >>= fun nonce : F =>
       Speaking.say (ofCommit (nonce * g) (nonce * h)) >>= fun _ =>
@@ -124,7 +124,7 @@ theorem speaking_eq (g h u v x : F) :
 
 /-- The protocol is a checked stage with the scheme's hearer, so the bounds of the hearing are those
 of the description's tallies. -/
-theorem stageHears : StageHears (vocabulary width) Exchange.linked linkedHearer [] :=
+theorem stageHears : StageHears (vocabulary width) Exchange.linked hearer [] :=
   ⟨stage_checked width, hearer_generated width, rfl⟩
 
 /-- **One block**: the hearing has at most one block of coins. -/

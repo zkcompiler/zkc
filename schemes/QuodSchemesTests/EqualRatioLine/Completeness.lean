@@ -56,13 +56,13 @@ noncomputable def ones : ValuePath I → (type : CoinTypeOf (vocabulary 8)) → 
 example (tape : Tape I) :
     ¬ FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly (verifier.hearing (claimAt 3 5 21 36))
       (simulateQ (classify I) (resolved I tape
-        (meaning I linkedSpeaker [0, 1] [ofClaim 3 5 21 36, ofField 7])))
+        (meaning I speaker [0, 1] [ofClaim 3 5 21 36, ofField 7])))
       (fun transcript _ => verifier.accepts (claimAt 3 5 21 36) transcript ()) 0 := by
   intro passes
   obtain ⟨result, path, transcript, said, reached, kept, -⟩ := chooser_returns passes ones
   let nonce : ZMod small := nonceAt narrow.checked (ZMod small) smallField tape
   have computed : Prod.snd <$> (simulateQ (chooserSpeaker I ones) (resolved I tape
-      (meaning I linkedSpeaker [0, 1] [ofClaim 3 5 21 36, ofField 7]))).run [] =
+      (meaning I speaker [0, 1] [ofClaim 3 5 21 36, ofField 7]))).run [] =
         pure [.heard (ofCommit (nonce * 3) (nonce * 5)), .coin fieldCoin (1 : ZMod small),
           .heard (ofField (nonce + 1 * 7))] := by
     rw [meaning_at]
