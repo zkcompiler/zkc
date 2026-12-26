@@ -244,6 +244,14 @@ example : refused .type .value
 example : refused .type .value
     (characters% "def f(x: field, b: bool, p: (field, bool)) -> field: ¶[x; 3]") := by kernel_rfl
 
+-- A string is bytes and nothing else: no number, no size and no type.
+example : refused .type .alike (characters% "def f(n: nat) -> bool: n == ¶\"3\"") := by kernel_rfl
+
+example : refused .size .size (characters% "def f(x: index<¶\"3\">) -> bool = given") := by
+  kernel_rfl
+
+example : refused .type .type (characters% "def f(x: ¶\"bool\") -> bool = given") := by kernel_rfl
+
 example : refused .type .operator
     (characters% "def f(x: field, b: bool, p: (field, bool)) -> field: x ¶+ x") := by kernel_rfl
 

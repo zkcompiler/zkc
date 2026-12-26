@@ -74,16 +74,21 @@ def declareAll : Environment → List Item → Except Refusal Environment
   | environment, [] => .ok environment
   | environment, first :: rest => do declareAll (← declare environment first) rest
 
+/-- **The declarations of a tree**, at a vocabulary, with the units that it can use besides and the
+records of those that a deployment can use. -/
+def Environment.ofFile (vocabulary : Vocabulary) (units : List TextUnit)
+    (records : List UnitRecord) (file : File) : Except Refusal Environment := do
+  declareAll (← Environment.usingAll units { vocabulary, records } file.uses) file.items
+
 /-- What a tree says, at a vocabulary, with the units that it can use besides and the records of
 those that a deployment can use. -/
 def elaborateFile (vocabulary : Vocabulary) (units : List TextUnit) (records : List UnitRecord)
     (file : File) : Except Refusal Module := do
-  let around ← Environment.usingAll units { vocabulary, records } file.uses
-  let made ← declareAll around file.items
+  let made ← Environment.ofFile vocabulary units records file
   return {
     name := file.name.key
-    uses := around.units
-    vocabulary := around.vocabulary
+    uses := made.units
+    vocabulary := made.vocabulary
     types := made.types
     definitions := made.definitions
     protocols := made.protocols
@@ -284,6 +289,28 @@ theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Envi
     obtain ⟨last, others, used, same⟩ := checked_of_declareAll accepted checked
     exact ⟨last, others.trans vocabulary, used.trans units, same.trans records⟩
 
+theorem declareAll_append {item : Item} : ∀ {items : List Item} {environment : Environment},
+    declareAll environment (items ++ [item]) = (declareAll environment items).bind (declare · item)
+  | [], environment => by
+    simp only [List.nil_append, declareAll, bind, Except.bind]
+    cases declare environment item <;> rfl
+  | first :: rest, environment => by
+    simp only [List.cons_append, declareAll, bind, Except.bind]
+    cases declare environment first with
+    | error => rfl
+    | ok next => exact declareAll_append
+
+/-- **A tree with one more declaration after its last** says it over what the tree says. -/
+theorem ofFile_append {vocabulary : Vocabulary} {units : List TextUnit}
+    {records : List UnitRecord} {file : File} {item : Item} :
+    Environment.ofFile vocabulary units records { file with items := file.items ++ [item] } =
+      (Environment.ofFile vocabulary units records file).bind (declare · item) := by
+  unfold Environment.ofFile
+  simp only [bind, Except.bind]
+  cases Environment.usingAll units _ file.uses with
+  | error => rfl
+  | ok around => exact declareAll_append
+
 /-- Whether nothing of a text is declared, and these are the records of units. -/
 structure Environment.Undeclared (records : List UnitRecord) (environment : Environment) :
     Prop where
@@ -354,25 +381,38 @@ structure Module.Checked (records : List UnitRecord) (made : Module) : Prop wher
   schemes : ∀ scheme ∈ made.schemes, scheme.Checked made.vocabulary made.uses records
   named : ∀ scheme ∈ made.schemes, scheme.Of made.protocols made.relations
 
+/-- An environment with no declaration of a text is checked. -/
+theorem Environment.Undeclared.checked {records : List UnitRecord} {environment : Environment}
+    (empty : environment.Undeclared records) : environment.Checked :=
+  ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
+    by simp [empty.schemes], by simp [empty.schemes]⟩
+
+/-- The declarations of a tree stand after what its lines with `use` give, are checked in the
+vocabulary of these and use their units. -/
+theorem checked_of_ofFile {vocabulary : Vocabulary} {units : List TextUnit}
+    {records : List UnitRecord} {file : File} {made : Environment}
+    (accepted : Environment.ofFile vocabulary units records file = .ok made) :
+    made.Checked ∧ made.records = records ∧
+      ∃ around, Environment.usingAll units { vocabulary, records } file.uses = .ok around ∧
+        made.vocabulary = around.vocabulary ∧ made.units = around.units := by
+  obtain ⟨around, used, declared⟩ := of_bind accepted
+  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
+  obtain ⟨checked, vocabulary, same, known⟩ := checked_of_declareAll declared empty.checked
+  exact ⟨checked, known.trans empty.records, around, used, vocabulary, same⟩
+
 /-- What a tree gives is checked, in the vocabulary that it is read at. -/
 theorem checked_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit}
     {records : List UnitRecord} {file : File} {made : Module}
     (accepted : elaborateFile vocabulary units records file = .ok made) :
     made.Checked records := by
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
   obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
-  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
-  obtain ⟨checked, vocabulary, units, same⟩ := checked_of_declareAll declared
-    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
-      by simp [empty.schemes], by simp [empty.schemes]⟩
-  have schemes := checked.schemes
-  rw [same, units, empty.records] at schemes
+  obtain ⟨checked, same, -⟩ := checked_of_ofFile declared
   exact {
-    definitions := vocabulary ▸ checked.definitions
-    protocols := vocabulary ▸ checked.protocols
-    relations := vocabulary ▸ checked.relations
-    schemes := vocabulary ▸ schemes
+    definitions := checked.definitions
+    protocols := checked.protocols
+    relations := checked.relations
+    schemes := same ▸ checked.schemes
     named := checked.named }
 
 /-- **What an accepted text gives is checked** (`Definition.Checked`,
@@ -410,10 +450,10 @@ theorem uses_of_elaborateWith {units : List TextUnit} {text : List Nat}
     ∃ file, parse text = .ok file ∧
       made.uses = file.uses.map fun item => ⟨item.name.key, item.version⟩ := by
   obtain ⟨file, tree, accepted⟩ := of_bind accepted
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
-  obtain ⟨environment, -, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
-  exact ⟨file, tree, units_of_usingAll used⟩
+  obtain ⟨-, -, around, used, -, same⟩ := checked_of_ofFile declared
+  exact ⟨file, tree, same.trans (units_of_usingAll used)⟩
 
 /-! ## The schemes are those that the text says -/
 
@@ -479,13 +519,11 @@ theorem said_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit}
     (accepted : elaborateFile vocabulary units records file = .ok made) :
     (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
       ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
   obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
+  obtain ⟨around, used, declared⟩ := of_bind declared
   have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
-  obtain ⟨old, -, new⟩ := said_of_declareAll declared
-    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
-      by simp [empty.schemes], by simp [empty.schemes]⟩
+  obtain ⟨old, -, new⟩ := said_of_declareAll declared empty.checked
   rw [empty.records] at old new
   refine ⟨fun scheme member => (old scheme member).resolve_left ?_, new⟩
   rw [empty.schemes]
@@ -511,21 +549,21 @@ theorem vocabulary_of_elaborateWith {units : List TextUnit} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborateWith units text records = .ok made) : made.vocabulary.check = .ok () := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
-  obtain ⟨environment, -, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
-  exact (sound_of_usingAll (sound_of_none rfl rfl) used).vocabulary
+  obtain ⟨-, -, around, used, same, -⟩ := checked_of_ofFile declared
+  exact same ▸ (sound_of_usingAll (sound_of_none rfl rfl) used).vocabulary
 
 /-- The vocabulary of a text that is read at a given one is the given one. -/
 theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborate vocabulary text records = .ok made) : made.vocabulary = vocabulary := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
-  obtain ⟨environment, -, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
+  obtain ⟨-, -, around, used, same, -⟩ := checked_of_ofFile declared
   cases uses : file.uses with
-  | nil => rw [uses] at used; cases used; rfl
+  | nil => rw [uses] at used; cases used; exact same
   | cons first rest => rw [uses] at used; nomatch used
 
 /-- `checked_of_elaborateWith` of a text that is read at a given vocabulary. -/

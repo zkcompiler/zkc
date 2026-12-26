@@ -44,6 +44,15 @@ example : body (characters% "def f() -> (nat, bool): (3, true)") =
     some (.mk [.compute .nat (.natural (.literal 3)), .compute .bool (.boolean true),
       .compute (.tuple [.nat, .bool]) (.tuple [1, 0])] 0) := by kernel_rfl
 
+-- A string is its bytes, and two strings that differ are two sequences of bytes.
+example : body (characters% "def f(x: bytes) -> bytes: bytes::concat(\"\\x02 a\", x)") =
+    some (.mk [.compute .bytes (.bytes ⟨#[2, 32, 97]⟩),
+      .compute .bytes (.function Core.bytesConcat.key ⟨[], []⟩ [0, 1])] 0) := by kernel_rfl
+
+example : body (characters% "def f(x: bytes) -> bool: x == \"\"") =
+    some (.mk [.compute .bytes (.bytes ⟨#[]⟩),
+      .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0) := by kernel_rfl
+
 -- A static natural is a value of the type `nat`.
 example : body (characters% "def f<n: nat, k: nat>() -> nat: k") =
     some (.mk [.compute .nat (.natural (.parameter 1))] 0) := by kernel_rfl

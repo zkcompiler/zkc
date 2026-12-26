@@ -88,6 +88,7 @@ def high<n: nat, k: nat>(p: Pair<n, k>) -> index<n>: low<n, k>(p)
 
 def both(x: field, y: field) -> bool: ok(x, y) and not weak(y, x) or true
 def ends<n: nat>(p: Pair<n, n>) -> (index<n>, index<n>): (high<n, n>(p), low<n, n>(p))
+def tagged(x: bytes) -> bool: bytes::concat(\"\\x02 a\", x) == bytes::concat(x, \"\")
 "
 
 /-- Two protocols of one signature, and one that calls the first, tells definitions whose bodies are
