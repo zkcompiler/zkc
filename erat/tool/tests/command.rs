@@ -491,10 +491,11 @@ fn an_instance_is_shown() {
             .filter(|line| line.contains(digest))
             .collect();
         assert_eq!(named.len(), 2, "the theorems of the instance");
+        let coins = "coins 1, not compared with what the units declare, nor are their arguments";
         let lines = [
             &[&*first, "language 0", "format 0", &line],
             uses,
-            &["coins 1", naturals, verifier.expect("a verifier"), claim],
+            &[coins, naturals, verifier.expect("a verifier"), claim],
             &[NAMED],
             &named,
         ];

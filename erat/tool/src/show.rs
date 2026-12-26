@@ -144,7 +144,10 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
     let commitments = choices.commitments.iter();
     lines.extend(commitments.map(|one| format!("commitment {}", used(one))));
     lines.extend(choices.uses.iter().map(|one| format!("unit {}", used(one))));
-    lines.push(format!("coins {}", number(&record.deployment.capacity)));
+    let capacity = number(&record.deployment.capacity);
+    lines.push(format!(
+        "coins {capacity}, not compared with what the units declare, nor are their arguments"
+    ));
     let naturals = record.naturals.iter().map(number);
     lines.push(format!("naturals {}", listed(naturals)));
     lines.push(format!("verifier {}", record.verifier));

@@ -642,13 +642,14 @@ to, its language, its format of values, its hashes and the rows of its units are
 proofs are carried by a line. Of what Lean asks of a closed deployment
 (`Quod.Datum.ClosedDeployment.closed`) `erat` asks again that the uses are in order, that each has a
 pin, that each kind has its commitment, that no two units declare one name, and that a unit declares
-in the same words what another is written over. It has no list of the units of Lean's library, so it
-does not ask whether the library has a unit that needs no row, nor whether a unit declares at its
-arguments what its pin names. So it may serve an instance that Lean refuses. No published theorem is
-about such an instance, since each says that the deployment of its instance is closed
-(`Quod.Datum.Instance.wellFormed`), and `just path` has Lean close a deployment before it runs
-`erat`. The text of `Deployment::closed` (`tool/src/deployment.rs`) has all that the two ask
-differently.
+in the same words what another is written over. It has no list of the units of Lean's library. Of a
+unit that needs no row it does not ask whether the library has it, whether it is for the part in
+which it stands, whether it takes its arguments, nor whether it has the meaning that its pin names.
+Of no unit does it ask whether it declares at its arguments what its pin names. So it may serve an
+instance that Lean refuses. No published theorem is about such an instance, since each says that the
+deployment of its instance is closed (`Quod.Datum.Instance.wellFormed`), and `just path` has Lean
+close a deployment before it runs `erat`. The text of `Deployment::closed`
+(`tool/src/deployment.rs`) has all that the two ask differently.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -659,8 +660,10 @@ formats for the format of values. An instance with another number is refused.
 release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
 sequences the first eight items. The purpose of the line is what the record says. The verifier
 hashes the one that its code holds, and the command does not compare the two, which the text says
-beside the purpose. A published theorem compares them: it asks that the deployment of the instance
-carries its verifier (`Quod.Datum.Instance.wellFormed`).
+beside the purpose. The number of the coins and the arguments of the units are what the record says
+too, and the programs are run with what the units declare. The command does not compare these
+either, which the text says beside the coins. A published theorem compares both: it asks that the
+deployment of the instance is closed and carries its verifier (`Quod.Datum.Instance.wellFormed`).
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -670,9 +673,9 @@ repeated round, the verifier of another instance may accept the same proof.
 
 Within its limit, `verify` gives the verdict that the instance has in Lean
 (`Quod.Datum.Instance.verdict`). That is compared on cases and not proved. Lean has none where a
-published theorem asks more of the instance than the command does: that its deployment carries the
-verifier, that the verifier is code which Lean's check takes, and that it may ask nothing of an
-interaction. There the command may give one.
+published theorem asks more of the instance than the command does: that its deployment is closed,
+that this carries the verifier, that the verifier is code which Lean's check takes, and that it may
+ask nothing of an interaction. There the command may give one.
 
 `prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
 from the operating system, and gives out a proof only where the verifier has accepted it. The proof
@@ -902,7 +905,7 @@ kind of case, with bytes in hexadecimal:
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
-| `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY` |
+| `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these two alone: `capacity`, whose pins are those of another capacity, and `over-line`, with a unit that the library does not have |
 | `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |

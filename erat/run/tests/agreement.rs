@@ -1,8 +1,8 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
 use erat_cases::file;
-use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, told};
-use erat_code::{Canonical, Resolved, decode};
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, key, told};
+use erat_code::{Canonical, Digest, Resolved, decode};
 use erat_run::{
     End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Units, Value, World,
 };
@@ -105,8 +105,9 @@ fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
     assert!(refused > 0, "no run is refused");
 }
 
-/// The units that are computed here are those of Lean's library, each with the part and the meaning
-/// that its record has there, and each is used in the cases.
+/// The units that are computed here are those of Lean's library that declare a function or a
+/// primitive type, each with the part and the meaning that its record has there. Each unit of the
+/// library is used in the runs, which say what it declares.
 #[test]
 fn the_units_have_the_records_of_lean() {
     let line = |unit: &&Unit| {
@@ -119,14 +120,23 @@ fn the_units_have_the_records_of_lean() {
         format!("unit {} {} {part} {meaning}", unit.name, unit.version)
     };
     let ours: BTreeSet<String> = LIBRARY.iter().map(line).collect();
-    let leans: BTreeSet<String> = file("units.txt").lines().map(String::from).collect();
-    assert_eq!(ours, leans, "a unit is another than its record");
 
     let deployments = FILES.into_iter().flat_map(deployments);
-    let uses = deployments.flat_map(|one| one.uses);
-    let computed = |one: UseLine| Some(one.supplied().expect("a use").computed()?.name);
-    let used: BTreeSet<&str> = uses.filter_map(computed).collect();
-    for unit in LIBRARY {
-        assert!(used.contains(unit.name), "{}: used in no case", unit.name);
-    }
+    let uses: Vec<UseLine> = deployments.flat_map(|one| one.uses).collect();
+    let needs_a_row = |line: &&str| {
+        let [_, name, version, _, _] = line.split(' ').collect::<Vec<_>>()[..] else {
+            panic!("not a unit: {line}");
+        };
+        let is_used = |one: &&UseLine| one.unit == key(name) && one.version.to_string() == version;
+        let used: Vec<_> = uses.iter().filter(is_used).collect();
+        assert!(!used.is_empty(), "{line}: used in no run");
+        let own = |one: &&UseLine| one.declared.types.len() + one.declared.functions.len();
+        used.iter().any(|one| own(one) > 0)
+    };
+    // The hash tree declares operations alone, so a library that has it asks for no row.
+    let tree = format!("unit tree 1 commitment {}", Digest([0; 32]));
+    let units = file("units.txt");
+    let leans = units.lines().chain([&*tree]).filter(needs_a_row);
+    let leans: BTreeSet<String> = leans.map(String::from).collect();
+    assert_eq!(ours, leans, "a unit is another than its record");
 }

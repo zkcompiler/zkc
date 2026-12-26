@@ -89,7 +89,7 @@ fn a_unit_declares_what_is_computed() {
         change(&mut declared);
         declaring(unit, Declared::alone(declared)).map(drop)
     };
-    let refused: [(&str, Change); 9] = [
+    let refused: [(&str, Change); 10] = [
         ("arithmetic", |own| own.types.clear()),
         ("arithmetic", |own| own.types[0].coin = false),
         ("arithmetic", |own| own.types[0].key = key("elements")),
@@ -104,6 +104,9 @@ fn a_unit_declares_what_is_computed() {
         }),
         ("tree", |own| {
             own.functions = case("transport").declared.functions;
+        }),
+        ("tree", |own| {
+            own.types = case("arithmetic").declared.types;
         }),
     ];
     for (unit, change) in refused {

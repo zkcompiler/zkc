@@ -2,15 +2,18 @@
 //! are made here, whose units declare kinds of messages and commit to them.
 
 use erat::{Deployment, Refusal, Release};
-use erat_cases::build::{byte_string, empty, literal, no_statics};
+use erat_cases::build::{byte_string, empty, literal, no_statics, positions, program};
 use erat_cases::release::{self, HASH, Items, Placed};
-use erat_cases::runs::key;
+use erat_cases::runs::{LIMIT, key};
 use erat_cases::{deployments, file};
 use erat_code::{
     Carrier, ClosedDeployment, Digest, FunctionDecl, KindDecl, OperationDecl, OperationKey,
-    OperationStatics, ReadError, StaticSignature, Ty, TypeDecl, UnitUse, Vocabulary, decode,
+    OperationStatics, ReadError, Statement, StaticSignature, Ty, TypeDecl, UnitUse, Vocabulary,
+    decode,
 };
-use erat_run::{Declared, End, LIBRARY, Part, Primitive, Refused, TRANSPORT, Unit};
+use erat_run::{
+    Declared, End, LIBRARY, Operation, Part, Primitive, Refused, Run, TRANSPORT, Unit, Value, World,
+};
 
 const MEANING: Digest = Digest([7; 32]);
 
@@ -504,6 +507,50 @@ fn a_unit_is_what_its_pin_says() {
     };
     let refused = whole().at(&[&TRANSPORT, &UNMEANT]).err();
     assert_eq!(refused, Some(Refusal::Meaning(key("both"))));
+}
+
+/// A deployment, and the bytes that its program had hashed last.
+struct Asked<'a>(&'a Deployment, Vec<u8>);
+
+impl World for Asked<'_> {
+    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
+        self.1 = self.0.asked(operation)?.1;
+        erat::World(self.0).answer(operation)
+    }
+}
+
+/// Each use declares what its own pin names. So what a commitment asks is hashed under the key of
+/// that commitment, whether another stands beside it or not.
+#[test]
+fn a_use_declares_what_its_own_pin_names() {
+    let hashed = |made: &Made, one: &Placed| {
+        let deployment = made.at(&UNITS).expect("a deployment");
+        let vocabulary = one.declared.vocabulary.clone();
+        let operation = vocabulary.operations[0].clone();
+        let asked = Statement::Op {
+            r#type: operation.reply.clone(),
+            key: operation.key,
+            statics: no_statics(),
+            arguments: positions(&[0]),
+        };
+        let mut code = program(Ty::Bytes, 0, vec![asked]);
+        code.code.signature.result = operation.reply;
+        code.code.header.vocabulary = vocabulary;
+        let code = deployment
+            .program(&code)
+            .expect("a program of the deployment");
+        let mut world = Asked(&deployment, vec![]);
+        code.run(&mut world, &[], &[&[0]], LIMIT).expect("a hash");
+        world.1
+    };
+    let [left, right] = ["left", "right"].map(|name| {
+        let kind = Declared::alone(kinds_read(&[name]));
+        let uses = vec![used("both", "kinds", &[], kind)];
+        let alone = hashed(&beside(line(), vec![locked(name)], uses), &locked(name));
+        assert_eq!(hashed(&whole(), &locked(name)), alone, "{name}");
+        alone
+    });
+    assert_ne!(left, right);
 }
 
 /// The item of a pin is one of its kind, read to its end.
