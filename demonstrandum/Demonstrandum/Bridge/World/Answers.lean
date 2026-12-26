@@ -149,8 +149,7 @@ theorem agrees_initial (valid : a.valid = true) (answer : AnswerFunction a.model
   exact absurd held (recipe.remembers.fresh _ _)
 
 /-- **A run that leaves a state that agrees with a function is the run at the function**, and the
-state in which it began agrees with the function too. The process performs operations of the services
-alone. -/
+state in which it began agrees with the function too. The process asks the services alone. -/
 theorem run_answered (valid : a.valid = true) {answer : AnswerFunction a.model.interpretation}
     {α : Type} {process : Process a.model.interpretation α}
     (only : Effects.Only (a.model.ideals.flatMap (·.provides)) process)
