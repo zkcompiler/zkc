@@ -19,18 +19,11 @@ use num_bigint::BigUint;
 /// The tag of an operation: the key of the use, the unit with its version, the arguments of the
 /// use, and the key of the operation.
 fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
-    let erat_run::Use {
-        key: name,
-        unit,
-        arguments,
-        ..
-    } = &of.unit;
+    let used = &of.unit;
     let mut out = vec![];
-    name.write(&mut out);
-    BigUint::from(unit.name.len()).write(&mut out);
-    out.extend_from_slice(unit.name.as_bytes());
-    BigUint::from(unit.version).write(&mut out);
-    arguments.write(&mut out);
+    used.key.write(&mut out);
+    used.unit.write(&mut out);
+    used.arguments.write(&mut out);
     key.write(&mut out);
     out
 }

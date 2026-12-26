@@ -33,7 +33,10 @@ choices at a list of records and a capacity: the pin of each use. It refuses:
 - a kind without a commitment, a commitment to no kind of the deployment, and two classes of queries
   that would be counted under one name.
 
-A closed deployment is checked by closing its choices again (`ClosedDeployment.closed`).
+A closed deployment is checked by closing its choices again (`ClosedDeployment.closed`). The digests
+in its pins are of what its units declare and of what they mean. The first are of bytes that the
+records give (`ClosedDeployment.items`), so whoever holds these bytes knows by the deployment alone
+what a program may take from its units, and asks no list of units.
 
 **What closing does not look at.** It takes the capacity as it is given: where a block of the
 verifier has more coins the verifier rejects, and a scheme is not admitted there
@@ -341,6 +344,14 @@ capacity gives. -/
 def ClosedDeployment.closed (records : List UnitRecord) (deployment : ClosedDeployment) : Bool :=
   deployment.choices.close records deployment.capacity == some deployment
 
+/-- **What is hashed of the declarations of a deployment's units**, at a list of records: for each
+use, in the order of the pins, what its unit declares there. None where the records do not have a
+unit, a use does not fit its unit, or a unit does not take the arguments. -/
+def ClosedDeployment.items (deployment : ClosedDeployment) (records : List UnitRecord) :
+    Option (List (List UInt8)) :=
+  (deployment.choices.found records deployment.capacity).map fun found =>
+    found.map fun (_, data) => partInput 5 data.writeDeclarations
+
 end
 
 public section
@@ -380,6 +391,19 @@ theorem DeploymentChoices.closed_of_close {choices : DeploymentChoices} {records
   obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close closes
   rw [ClosedDeployment.closed, closes]
   exact beq_self_eq_true _
+
+/-- **A closed deployment has its items**, and their digests are the first of its pins, one by one
+in their order. -/
+theorem ClosedDeployment.items_of_closed {records : List UnitRecord}
+    {deployment : ClosedDeployment} (closed : deployment.closed records = true) :
+    ∃ items, deployment.items records = some items ∧
+      items.map (fun item => (Digest.ofBytes item).toNumber) =
+        deployment.pins.map (·.declarations) := by
+  obtain ⟨found, here, whole⟩ := DeploymentChoices.found_of_close (eq_of_beq closed)
+  refine ⟨_, congrArg (Option.map _) here, ?_⟩
+  rw [congrArg ClosedDeployment.pins whole, List.map_map, List.map_map]
+  exact List.map_congr_left fun one _ =>
+    (congrFun (congrFun recordDigest_eq 5) one.2.writeDeclarations).symm
 
 end
 

@@ -29,7 +29,7 @@ pub enum End {
 /// What a run is refused for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refused {
-    /// A unit that is not known at the version, or at the arguments.
+    /// A unit that is not known at the version, at the arguments, or with what it is to declare.
     Unit {
         /// The name of the unit.
         name: Key,
@@ -43,8 +43,6 @@ pub enum Refused {
     Operation(OperationKey),
     /// Something that two uses of a deployment declare.
     Twice(Key),
-    /// A name that what two uses of a deployment declare is declared under.
-    Under(Key),
     /// Something that a unit in use is written over and that none declares alike.
     Over(Key),
     /// A hash asked at a type that may hold a handle, or for a reply that is not bytes.
@@ -85,7 +83,8 @@ impl fmt::Display for Refused {
             Self::Unit { name, version } if version.bits() <= 64 => {
                 write!(
                     f,
-                    "no unit {name} is known at this version, {version}, and these arguments"
+                    "no unit {name} is known at this version, {version}, with these arguments \
+                     and declarations"
                 )
             }
             Self::Unit { name, .. } => write!(f, "no unit {name} is known at this version"),
@@ -94,7 +93,6 @@ impl fmt::Display for Refused {
             }
             Self::Operation(key) => write!(f, "nothing answers {}", OperationName(key)),
             Self::Twice(key) => write!(f, "two uses declare {key}"),
-            Self::Under(key) => write!(f, "two uses declare under the name {key}"),
             Self::Over(key) => {
                 write!(
                     f,

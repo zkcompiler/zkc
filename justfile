@@ -68,7 +68,7 @@ data:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes
     python3 scripts/check_texts.py
 
-# Write the releases again: for each released scheme the published theorems and what is hashed for their digests.
+# Write the releases again: for each released scheme the published theorems, and what is hashed for their digests and for what its units declare.
 releases:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteReleases releases
     python3 scripts/check_digests.py

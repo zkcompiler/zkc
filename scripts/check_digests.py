@@ -13,17 +13,20 @@ fills it.
 
 **A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes.
 `theorems.txt` has a line for each published theorem, its form, its name and the digests that its
-statement names: `sound NAME INSTANCE` or `complete NAME INSTANCE PROVER`. `items.txt` holds what is
-hashed for those digests: beside the items of the programs, the record of an instance, which names
-its verifier by digest (`Quod.Codec.Instance`). The theorems of all releases are those that the
-audit of the schemes reports (`#published_theorems` in `schemes/QuodSchemesTests/Axioms.lean`).
+statement names: `sound NAME INSTANCE` or `complete NAME INSTANCE PROVER`. `items.txt` holds what
+those digests lead to: beside the items of the programs, the record of an instance, which names its
+verifier by digest (`Quod.Codec.Instance`), and what each unit of its deployment declares, which the
+record names by digest as well (`Quod.Codec.Deployment`). The theorems of all releases are those
+that the audit of the schemes reports (`#published_theorems` in
+`schemes/QuodSchemesTests/Axioms.lean`).
 
 The script hashes each item with Python's `hashlib`, starts at the digests that the tests pin or
-that the theorems name, reads each record and each node in full and goes on to every program that it
+that the theorems name, reads each record and each node in full and goes on to every item that it
 names. Each digest that it comes to is that of an item of the kind that it is named as, and each
 item is come to, in the order of the file. So the digests are those of the whole programs and
-records in the file, and they fix it to the byte. A record has pins as well: the digests of what its
-units declare and of what they mean. These are read and not followed, since no item is behind them.
+records in the file, and they fix it to the byte. A definition, a package and what a unit declares
+name no item, and are taken by their digest. A record has the digest of what each unit means as
+well. It is read and not followed, since no item is behind it.
 
 A pin is read where it is what a theorem or an example says, and the audit's report where it is
 code: one that stands in a comment is none.
@@ -57,8 +60,9 @@ PROGRAMS = ("verifier", "prover")
 
 # The version of the form, which every item begins with, and the byte after it.
 VERSION = 0
-DEFINITION, PACKAGE, DEFINITION_NODE, PACKAGE_NODE, INSTANCE = range(5)
-KINDS = ("definition", "package", "node of a definition", "node of a package", "instance")
+DEFINITION, PACKAGE, DEFINITION_NODE, PACKAGE_NODE, INSTANCE, DECLARED = range(6)
+KINDS = ("definition", "package", "node of a definition", "node of a package", "instance",
+         "declarations of a unit")
 
 # A digest with the kind of what it is the digest of.
 Named = tuple[bytes, int]
@@ -158,7 +162,7 @@ class Node(Reader):
 
 
 class Record(Reader):
-    """The record of an instance: the digest of its verifier. The pins are read and dropped."""
+    """The record of an instance: the digests of what its units declare, and of its verifier."""
 
     def __init__(self, data: bytes) -> None:
         super().__init__(data)
@@ -168,10 +172,16 @@ class Record(Reader):
         self.many(self.use)  # the commitments
         self.many(self.use)  # the units of the protocol
         self.natural()  # the capacity of a block of coins
-        self.many(lambda: self.take(64))  # the pins
+        self.declared = self.many(self.pin)
         self.many(self.natural)  # the naturals of a run
         self.verifier = self.take(32)
         self.end()
+
+    def pin(self) -> bytes:
+        """The digest of what a unit declares. That of what it means is read and dropped."""
+        declared = self.take(32)
+        self.take(32)
+        return declared
 
     def use(self) -> None:
         self.string()
@@ -185,7 +195,9 @@ def named_by(item: bytes) -> list[Named]:
     """The digests of other items that an item names, each with the kind of the item."""
     kind, data = item[1], item[2:]
     if kind == INSTANCE:
-        return [(Record(data).verifier, DEFINITION_NODE)]
+        record = Record(data)
+        return ([(declared, DECLARED) for declared in record.declared] +
+                [(record.verifier, DEFINITION_NODE)])
     if kind not in (DEFINITION_NODE, PACKAGE_NODE):
         return []
     try:
@@ -224,8 +236,8 @@ def taken(read, *given) -> bool:
 
 def come_to(found: dict[bytes, bytes], pinned: list[Named]) -> list[bytes]:
     """The digests that some digests lead to among the items, each once, in the order in which Lean
-    lists what is hashed for them: the record of an instance before its verifier, and of a part its
-    definition or package, its node, and then what fills it."""
+    lists what they lead to: the record of an instance, what its units declare and its verifier, and
+    of a part its definition or package, its node, and then what fills it."""
     def named_as(digest: bytes, kind: int) -> bytes:
         if digest not in found:
             raise Refused(f"no item is the {KINDS[kind]} {digest.hex()}")
@@ -288,9 +300,9 @@ def damaged(items: list[bytes], pinned: list[Named]) -> list[tuple[str, list[byt
 def self_test() -> list[str]:
     """Two nodes of one definition, of which one names the other: the file with all three items is
     taken in the order of the digests that are asked for, and the file without the named node is
-    refused. The record of an instance leads to its verifier, and a digest is taken only as one of
-    its kind. A file has its items in one form, and a pin is one where a theorem or an example says
-    it."""
+    refused. The record of an instance leads to what its unit declares and then to its verifier, and
+    a digest is taken only as one of its kind. A file has its items in one form, and a pin is one
+    where a theorem or an example says it."""
     def digest(item: bytes) -> bytes:
         return hashlib.sha256(item).digest()
 
@@ -298,9 +310,15 @@ def self_test() -> list[str]:
     inner = bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes(5)
     outer = (bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes(3) +
              bytes([1]) + digest(inner) + bytes([0]) + bytes([0]))
-    # The language 0, the profile 0, a transcript, no commitment, no other unit, a capacity of 1,
-    # no pin and the natural 5.
-    record = bytes([VERSION, INSTANCE, 0, 0, 0, 0, 0, 1, 0, 1, 5]) + digest(outer)
+    declared = bytes([VERSION, DECLARED, 7])
+
+    def record_at(pinned: bytes) -> bytes:
+        """The language 0, the profile 0, a transcript, no commitment, no other unit, a capacity of
+        1, a pin whose digest of a meaning is no item's, the natural 5, and the verifier."""
+        return (bytes([VERSION, INSTANCE, 0, 0, 0, 0, 0, 1, 1]) + pinned + bytes(32) +
+                bytes([1, 5]) + digest(outer))
+
+    record, wrong = record_at(digest(declared)), record_at(digest(definition))
     whole, inner_first = [definition, outer, inner], [definition, inner, outer]
     top, filler = (digest(outer), DEFINITION_NODE), (digest(inner), DEFINITION_NODE)
     findings = []
@@ -312,12 +330,18 @@ def self_test() -> list[str]:
         findings.append("items in another order than that of the digests are taken")
     if taken(check_items, [definition, outer], [top]):
         findings.append("a node left out is not seen where another node uses its definition")
-    if not taken(check_items, [record] + whole, [(digest(record), INSTANCE)]):
-        findings.append("the record of an instance with its verifier is refused")
-    if taken(check_items, whole + [record], [(digest(record), INSTANCE)]):
+    if not taken(check_items, [record, declared] + whole, [(digest(record), INSTANCE)]):
+        findings.append("the record of an instance with its unit and its verifier is refused")
+    if taken(check_items, whole + [record, declared], [(digest(record), INSTANCE)]):
         findings.append("the record of an instance is taken after its verifier")
-    if taken(check_items, [record, definition, inner], [(digest(record), INSTANCE)]):
+    if taken(check_items, [record, declared, definition, inner], [(digest(record), INSTANCE)]):
         findings.append("a verifier left out beside its record is not seen")
+    if taken(check_items, [record] + whole, [(digest(record), INSTANCE)]):
+        findings.append("what a unit declares, left out beside its record, is not seen")
+    if taken(check_items, [record] + whole + [declared], [(digest(record), INSTANCE)]):
+        findings.append("what a unit declares is taken after the verifier")
+    if taken(check_items, [wrong] + whole, [(digest(wrong), INSTANCE)]):
+        findings.append("a definition is taken as what a unit declares")
     if taken(check_items, whole, [(digest(outer), INSTANCE)]):
         findings.append("a program is taken as an instance")
     nested = (bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes([0, 1]) +

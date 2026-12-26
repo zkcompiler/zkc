@@ -2,14 +2,16 @@
 //! few statements over a line, and records of deployments that are wrong in one place.
 
 use crate::build::positions;
-use crate::hex;
 use crate::runs::key;
+use crate::{deployments, file, hex, unhex};
 use erat_code::{
     Bytes, Canonical, Carrier, ClosedDeployment, DeploymentChoices, Digest, Implementation,
-    InstanceRecord, Node, Pin, Resolved, ResolvedPackage, Size, UnitName, UnitUse, encode_part,
+    InstanceRecord, Node, Pin, Resolved, ResolvedPackage, Size, UnitName, UnitUse, decode,
+    decode_part, encode_part,
 };
-use erat_run::{Declared, LIBRARY, Unit};
+use erat_run::Declared;
 use sha2::{Digest as _, Sha256};
+use std::sync::LazyLock;
 
 /// The name of a hash that is known.
 pub const HASH: &str = "sha2-256.mgf1";
@@ -30,57 +32,49 @@ pub fn used(name: &str, unit: &str, arguments: &[u8], hashes: &[&str]) -> UnitUs
     }
 }
 
-/// The use of the transport at slots of one byte.
-pub fn line() -> UnitUse {
-    used("line", "transport", &[1], &[HASH])
+/// A use of a unit in a deployment that is made here.
+#[derive(Clone)]
+pub struct Placed {
+    /// The use.
+    pub record: UnitUse,
+    /// What the unit declares there.
+    pub declared: Declared,
+    /// The digest of the meaning of the unit.
+    pub meaning: Digest,
 }
 
-/// The pin of a use at blocks of one coin. Its digests are zero where the units have not the unit,
-/// or it does not take the use.
-pub fn pin(units: &[&'static Unit], one: &UnitUse) -> Pin {
-    let mut units = units.iter();
-    let unit = units.find(|unit| unit.name.as_bytes() == one.unit.key.0.0);
-    let declared = unit.and_then(|unit| (unit.declares)(&one.key, &one.arguments, &1_u8.into()));
-    let zero = Digest([0; 32]);
-    let digest = |declared: Declared| {
-        let both = (declared.vocabulary, declared.fragment);
-        Digest(Sha256::digest(encode_part(5, &both)).into())
-    };
-    Pin {
-        declarations: declared.map_or(zero, digest),
-        meaning: unit.and_then(|unit| unit.meaning).unwrap_or(zero),
-    }
-}
-
-/// The deployment over a line, at blocks of one coin, with some uses beside its transport, each
-/// with the pin that it has at some units.
-pub fn beside(
-    units: &[&'static Unit],
-    transport: UnitUse,
-    commitments: Vec<UnitUse>,
-    uses: Vec<UnitUse>,
-) -> ClosedDeployment {
-    let all = [std::slice::from_ref(&transport), &commitments, &uses].concat();
-    ClosedDeployment {
-        pins: all.iter().map(|one| pin(units, one)).collect(),
-        choices: DeploymentChoices {
-            format: 0_u8.into(),
-            carrier: Carrier::Line {
-                purpose: Bytes(vec![2]),
-                transport,
+/// The use of the transport at slots of one byte and blocks of one coin: that of the first record
+/// of `deployments.txt`, with what its pin has the digest of.
+pub fn line() -> Placed {
+    static LINE: LazyLock<Placed> = LazyLock::new(|| {
+        let whole = deployments().swap_remove(0);
+        let whole: ClosedDeployment = decode(&whole.bytes).expect("a deployment");
+        let (Carrier::Line { transport, .. }, [pin]) = (whole.choices.carrier, &whole.pins[..])
+        else {
+            panic!("the first deployment has more than a line");
+        };
+        let items = file("declarations.txt");
+        let mut items = items.lines().map(unhex);
+        let item = items.find(|item| Sha256::digest(item)[..] == pin.declarations.0);
+        let item = item.expect("what the line declares");
+        let (vocabulary, fragment) = decode_part(5, &item).expect("what a unit declares");
+        Placed {
+            record: transport,
+            declared: Declared {
+                vocabulary,
+                fragment,
             },
-            commitments,
-            uses,
-        },
-        capacity: 1_u8.into(),
-    }
+            meaning: pin.meaning,
+        }
+    });
+    LINE.clone()
 }
 
 /// The record of an instance over a line with no other unit.
 pub fn instance(naturals: &[u8], verifier: Digest) -> InstanceRecord {
     InstanceRecord {
         language: 0_u8.into(),
-        deployment: beside(&LIBRARY, line(), vec![], vec![]),
+        deployment: Items::default().deployment(line(), vec![], vec![]),
         naturals: positions(naturals),
         verifier,
     }
@@ -152,9 +146,47 @@ impl Items {
         self.add(2, &node)
     }
 
-    /// The digest of an instance, whose record becomes an item.
+    /// The digest of an instance over a line with no other unit. Its record becomes an item, and so
+    /// does what the line declares.
     pub fn instance(&mut self, record: &InstanceRecord) -> Digest {
-        self.add(4, record)
+        let digest = self.add(4, record);
+        self.deployment(line(), vec![], vec![]);
+        digest
+    }
+
+    /// The record of a deployment over a line, at blocks of one coin. What each of its units
+    /// declares becomes an item, which the pin of the use names.
+    pub fn deployment(
+        &mut self,
+        transport: Placed,
+        commitments: Vec<Placed>,
+        uses: Vec<Placed>,
+    ) -> ClosedDeployment {
+        let mut pins = vec![];
+        let mut pinned = |one: Placed| {
+            let declared = (one.declared.vocabulary, one.declared.fragment);
+            pins.push(Pin {
+                declarations: self.add(5, &declared),
+                meaning: one.meaning,
+            });
+            one.record
+        };
+        let transport = pinned(transport);
+        let commitments = commitments.into_iter().map(&mut pinned).collect();
+        let uses = uses.into_iter().map(&mut pinned).collect();
+        ClosedDeployment {
+            choices: DeploymentChoices {
+                format: 0_u8.into(),
+                carrier: Carrier::Line {
+                    purpose: Bytes(vec![2]),
+                    transport,
+                },
+                commitments,
+                uses,
+            },
+            capacity: 1_u8.into(),
+            pins,
+        }
     }
 
     /// The text of the items, as a release has it.
