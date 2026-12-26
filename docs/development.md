@@ -131,6 +131,7 @@ codec, the laws, the theory or the bridges.
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
+| `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
@@ -188,6 +189,17 @@ it as a premise. The primes that schemes are deployed at are proved to be ones i
 `QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
 same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
 scalars of a curve and its base field, has no deployment with this version of the unit.
+
+A group stands in a deployment with its scalars, as one unit that supplies both types
+(`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
+so a group over the scalars of another unit is in no catalogue, as that of `Group`. The unit takes
+the modulus, the order and the bytes of an element and of a scalar. It asks that the modulus is
+above one, that there is a scalar and that the bytes hold every residue, and not that the order is a
+prime or divides the modulus less one: these are facts about the numbers of a deployment, as the
+prime of a field is. What reads as an element is of the group, since a read asks that the power by
+the order is one. The scalars stand under the key of the field, so a deployment has the arithmetic
+of a field or this group. A scheme that computes with one value in both has no deployment with these
+versions of the two units.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
