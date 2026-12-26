@@ -7,10 +7,12 @@ public meta import QuodTests.Frontend.Units
 /-!
 # The command that writes the data of the texts
 
-`just data` runs `main`, which Lean looks for outside every namespace. It reads each text below the
-folder of these tests and writes the module of its data beside it. It imports none of these modules,
-so it is built where one of them is damaged or missing.
+`just data` runs `main`. It reads each text below the folder of these tests and writes the module of
+its data beside it. It imports none of these modules, so it is built where one of them is damaged or
+missing.
 -/
+
+namespace QuodTests.Cli.WriteData
 
 /-- Write the module of data beside each text of the tests, whose folder is the one argument. -/
 public meta def main (arguments : List String) : IO UInt32 := do
@@ -18,3 +20,5 @@ public meta def main (arguments : List String) : IO UInt32 := do
   Quod.Cli.writeAll QuodTests.Frontend.Units.units QuodTests.Frontend.Schemes.records
     `QuodTests folder
   return 0
+
+end QuodTests.Cli.WriteData

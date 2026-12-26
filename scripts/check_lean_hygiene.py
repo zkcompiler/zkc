@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check every Lean source for stray diagnostic commands and for its length.
+"""Check every Lean source for stray diagnostic commands, for its length and for its names.
 
 With Lake's artifact cache enabled, a module that logs an informational message
 (such as `#print axioms`, `#check`, `#reduce`, `#synth`, `dbg_trace`,
@@ -8,7 +8,12 @@ fetch trace omits that log on later builds. This fast static check tokenizes eve
 Lean source file that git tracks or would track, so `--iofail` stays airtight and no
 file is left out because no target selects it.
 
-It also refuses a source file of more than `MAX_LINES` lines.
+It also refuses a source file of more than `MAX_LINES` lines, and a public name that two sources
+declare. The toolchain's check of the project (`lake check`) imports every module into one
+environment, which holds a name once, and a build does so only where one module imports both. It
+reads the names that a source writes: not those that Lean makes for a declaration or for a macro.
+Before it reads the sources it reads its own cases, so a rule on names that stopped refusing
+fails the check.
 """
 
 from __future__ import annotations
@@ -50,6 +55,12 @@ CHAR_LIT_RE = re.compile(
 
 # Raw string prefix after leading `r`: zero or more `#` followed immediately by `"`.
 RAW_STR_PREFIX_RE = re.compile(r'(#*)"')
+
+# The commands that declare a name, and the words that may stand before one.
+DECLARING = frozenset({
+    "abbrev", "class", "def", "inductive", "instance", "lemma", "opaque", "structure", "theorem"})
+MODIFIERS = frozenset({
+    "local", "meta", "noncomputable", "nonrec", "private", "protected", "public", "scoped"})
 
 
 @dataclass(frozen=True)
@@ -324,9 +335,103 @@ def lean_sources() -> list[Path]:
     return sorted(path for path in paths if path.is_file())
 
 
-def check_text(text: str, rel_label: str) -> list[str]:
+def _name_at(tokens: list[Token], at: int) -> list[str]:
+    """The parts of the name that starts at a token; none where the next command does."""
+    parts: list[str] = []
+    while at < len(tokens) and tokens[at].kind == "IDENT" and tokens[at].col > 0:
+        parts.append(tokens[at].text)
+        if at + 1 == len(tokens) or tokens[at + 1].text != ".":
+            break
+        at += 2
+    return parts
+
+
+def public_names(tokens: list[Token]) -> dict[str, int]:
+    """The names that a source declares for the modules that import it, each with its line. A
+    command starts in the first column."""
+    names: dict[str, int] = {}
+    # What each open scope adds to a name, and whether it makes a declaration public.
+    scopes: list[tuple[str, bool]] = []
+    at = 0
+    while at < len(tokens):
+        if tokens[at].col > 0:
+            at += 1
+            continue
+        # The attributes `@[...]` and the modifiers of the command.
+        words: set[str] = set()
+        depth = 0
+        while at < len(tokens) and (depth or tokens[at].text in MODIFIERS | {"@", "["}):
+            depth += {"[": 1, "]": -1}.get(tokens[at].text, 0)
+            if not depth:
+                words.add(tokens[at].text)
+            at += 1
+        if at == len(tokens):
+            break
+        command, line = tokens[at].text, tokens[at].line
+        name = _name_at(tokens, at + 1)
+        if command == "class" and name in (["abbrev"], ["inductive"]):
+            name = _name_at(tokens, at + 2)
+        if command in ("namespace", "section"):
+            scopes += [(part if command == "namespace" else "", "public" in words)
+                       for part in name or [""]]
+        elif command == "mutual":
+            scopes.append(("", False))
+        elif command == "end":
+            del scopes[max(len(scopes) - max(len(name), 1), 0):]
+        elif command in DECLARING and name and "private" not in words and (
+                "public" in words or any(public for _, public in scopes)):
+            whole = name[1:] if name[0] == "_root_" else [
+                *(part for part, _ in scopes if part), *name]
+            names.setdefault(".".join(whole), line)
+        at += 1
+    return names
+
+
+def declared_twice(names: dict[str, dict[str, int]]) -> list[str]:
+    """The names that two sources declare, each with its places."""
+    places: dict[str, list[str]] = {}
+    for label, declared in names.items():
+        for name, line in declared.items():
+            places.setdefault(name, []).append(f"{label}:{line}")
+    return [
+        f"{' and '.join(found)}: two modules declare `{name}`, and the toolchain's check of the "
+        "project imports all modules into one environment"
+        for name, found in places.items() if len(found) > 1]
+
+
+# Sources, with the names that a module which imports one sees.
+NAMED: tuple[tuple[str, set[str]], ...] = (
+    ("module\n\npublic meta def main (words : List String) : IO Unit := pure ()\n", {"main"}),
+    ("def main := 0\n\nprivate def one := 1\n", set()),
+    ("public def main := 0\n-- def two := 2\n/-\npublic def two := 2\n-/\n", {"main"}),
+    ("namespace A.B\npublic def main := 0\nend A.B\npublic def main := 1\n",
+     {"A.B.main", "main"}),
+    ("namespace A\nnamespace B\nend B\npublic def _root_.main := 0\npublic def C.one := 0\n",
+     {"main", "A.C.one"}),
+    ("@[expose] public section\n\nnamespace A\n\n@[simp, grind =]\ntheorem one.{u} : x = x := rfl\n"
+     "\nprivate def two := 2\n\nend A\n\nend\n\ndef three := 3\n", {"A.one"}),
+    ("public section\nmutual\ninductive One\nclass inductive Two\nend\ninstance : One := x\n"
+     "local instance three : One := x\nend\nstructure Four where\n  five : Nat\n",
+     {"One", "Two", "three"}),
+    ("public theorem one : a.end = 1 := rfl\npublic\n  def two := 0\n", {"one", "two"}),
+)
+
+
+def self_test() -> list[str]:
+    """What the rule on names reads wrongly in its own cases."""
+    failures = [
+        f"self-test: the names of a source are read as {sorted(found)}: {source!r}"
+        for source, names in NAMED if (found := public_names(tokenize(source)).keys()) != names]
+    one, other = "public def main := 0\n", "namespace B\npublic def main := 0\nend B\n"
+    if not declared_twice({"a": public_names(tokenize(one)), "b": public_names(tokenize(one))}):
+        failures.append("self-test: a name that two sources declare is not refused")
+    if declared_twice({"a": public_names(tokenize(one)), "b": public_names(tokenize(other))}):
+        failures.append("self-test: a name below a namespace is refused")
+    return failures
+
+
+def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
     """Check tokenized Lean source text and return formatted findings."""
-    tokens = tokenize(text)
     findings: list[str] = []
 
     # First-token column on each line (used to bound `run_cmd` / `run_meta` blocks).
@@ -491,14 +596,16 @@ def check_text(text: str, rel_label: str) -> list[str]:
     return findings
 
 
-def check_file(path: Path) -> list[str]:
+def check_file(path: Path) -> tuple[list[str], dict[str, int]]:
+    """What is refused in one source, and the names that it declares."""
     rel = str(path.relative_to(ROOT))
     text = path.read_text(encoding="utf-8")
-    findings = check_text(text, rel)
+    tokens = tokenize(text)
+    findings = check_tokens(tokens, rel)
     lines = len(text.splitlines())
     if lines > MAX_LINES:
         findings.append(f"{rel}: {lines} lines; a source file has at most {MAX_LINES}")
-    return findings
+    return findings, public_names(tokens)
 
 
 def main() -> int:
@@ -506,16 +613,20 @@ def main() -> int:
     if not sources:
         print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
-    findings: list[str] = []
+    findings = self_test()
+    names: dict[str, dict[str, int]] = {}
     for path in sources:
-        findings.extend(check_file(path))
+        refused, names[str(path.relative_to(ROOT))] = check_file(path)
+        findings.extend(refused)
+    findings.extend(declared_twice(names))
     if findings:
         for line in findings:
             print(line, file=sys.stderr)
         print(f"lean hygiene: {len(findings)} finding(s) across {len(sources)} files",
               file=sys.stderr)
         return 1
-    print(f"lean hygiene: {len(sources)} files clean")
+    print(f"lean hygiene: {len(sources)} files clean, "
+          f"{sum(map(len, names.values()))} public names, each of one module")
     return 0
 
 

@@ -38,13 +38,13 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
 from check_layers import SOURCE_FOLDERS, imports_of
 from check_lean_hygiene import ROOT
+from run_main import run_main
 
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
@@ -172,11 +172,8 @@ def files() -> list[Path]:
 def write_files() -> None:
     """Let Lean write the files of cases, and put them in the place of those that are there."""
     with TemporaryDirectory() as folder:
-        for command in (
-                ("lake", "build", "--iofail", COMMAND),
-                ("lake", "env", "lean", "--run", str(path_of(COMMAND)), folder)):
-            if subprocess.run(command, cwd=ROOT, check=False).returncode != 0:
-                raise SystemExit("error: Lean does not write the native cases")
+        if run_main(COMMAND, folder) != 0:
+            raise SystemExit("error: Lean does not write the native cases")
         for path in files():
             path.unlink()
         shutil.copytree(folder, CASES, dirs_exist_ok=True)
