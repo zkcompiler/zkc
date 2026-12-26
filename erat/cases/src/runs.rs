@@ -1,6 +1,6 @@
 //! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
-use crate::file;
+use crate::{file, unhex};
 use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
 use erat_run::{
     Declared, End, Function, LIBRARY, Limit, Operation, Part, Run, Unit, Use, Value, read_value,
@@ -21,13 +21,6 @@ pub fn hex(bytes: &[u8]) -> String {
         return "-".into();
     }
     crate::hex(bytes)
-}
-
-fn unhex(text: &str) -> Vec<u8> {
-    if text == "-" {
-        return vec![];
-    }
-    crate::unhex(text)
 }
 
 /// Bytes as a case names them: their number and the first eight bytes of their SHA-256.

@@ -61,7 +61,7 @@ theorem sound_small : Sound QuodLibrary.catalogue
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
-  ⟨deployed 8 small 4, digest_small, Published.sound narrow takes (by decide +kernel)⟩
+  ⟨deployed 8 small 4, digest_small, Published.sound narrow (by decide) takes (by decide +kernel)⟩
 
 /-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
 what the prover gives of a claim and its witness. -/
@@ -70,7 +70,7 @@ theorem complete_small : Complete QuodLibrary.catalogue
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
-    Published.complete narrow takes (by decide +kernel)⟩
+    Published.complete narrow (by decide) takes (by decide +kernel)⟩
 
 /-! ## The field that a statement tells -/
 
@@ -112,7 +112,8 @@ example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod sma
 -- and what the arithmetic of a field declares.
 example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
     [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
-  Quod.Datum.Instance.pinned (formed narrow (by decide) takes) (meant takes narrow (by decide))
+  Quod.Datum.Instance.pinned (formed narrow (by decide) (by decide) takes)
+    (meant takes narrow (by decide))
 
 -- So what bears a digest of these is what the unit declares, or what was hashed for the two
 -- collides.

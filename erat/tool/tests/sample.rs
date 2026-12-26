@@ -135,6 +135,19 @@ fn each_value_is_drawn_as_often() {
     }
 }
 
+/// The items of a tuple and of a sequence are drawn one after the other, each of its own type.
+#[test]
+fn items_are_drawn_in_their_order() {
+    let deployment = field(257, 2);
+    let below = |bound| Ty::Bounded {
+        bound: literal(bound),
+    };
+    let field = Ty::Primitive { key: key("field") };
+    let items = vec![below(200), rows(below(300), 2), field, Ty::Bool];
+    let sample = sampled(&deployment, &Ty::Tuple { items }, &mut InTurn(5));
+    assert_eq!(sample, Ok(vec![5, 6, 7, 8, 0, 1]));
+}
+
 /// What a source gives has no sample in it: it has nothing, or no value ever comes.
 #[test]
 fn a_source_that_is_not_random_gives_no_sample() {

@@ -6,6 +6,7 @@ public import Quod.Codec.Deployment
 public import Quod.Codec.Vocabulary
 public import Quod.Datum.Ground.Facts
 import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Types.Size
 
 /-!
 # The rule by which an operation is asked of a hash
@@ -83,6 +84,16 @@ def byteCount : GroundTy → Option Nat
   | .sequence length item =>
     (List.ofFn fun position : Fin length => byteCount (item position)).foldl
       (fun total here => do pure ((← total) + (← here))) (some 0)
+  | _ => none
+
+/-- The number of bytes of a declared type, where the declaration writes each of its sizes as a
+number: a value has that many wherever the type is used (`byteCount_eval`). -/
+def declaredCount : Ty → Option Nat
+  | .bounded bound => if bound.literal? = some 256 then some 1 else none
+  | .sequence item length =>
+    match length.literal?, declaredCount item with
+    | some items, some each => some (items * each)
+    | _, _ => none
   | _ => none
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
@@ -532,6 +543,43 @@ end
 public section
 
 variable {carrier : Carriers}
+
+/-- A sequence whose items have one number of bytes each has that number for each item. -/
+theorem byteCount_sequence {length each : Nat} {item : Fin length → GroundTy}
+    (counted : ∀ position, byteCount (item position) = some each) :
+    byteCount (.sequence length item) = some (length * each) := by
+  have sum (start : Nat) : (List.replicate length (some each)).foldl
+      (fun total here => do pure ((← total) + (← here))) (some start) =
+        some (start + length * each) := by
+    induction length generalizing start with
+    | zero => simp
+    | succ length ih =>
+      rw [List.replicate_succ, List.foldl_cons]
+      refine (ih (item := fun position => item position.succ) (fun position => counted _)
+        (start + each)).trans ?_
+      rw [Nat.succ_mul, Nat.add_assoc, Nat.add_comm each]
+  rw [byteCount, funext counted, List.ofFn_const, sum, Nat.zero_add]
+
+/-- A declared type whose sizes are numbers has that many bytes wherever it is used. -/
+theorem byteCount_eval (naturals : List Nat) (families : List (List Nat → GroundTy)) :
+    (type : Ty) → {count : Nat} → declaredCount type = some count → (indices : List Nat) →
+      byteCount (type.eval naturals families indices) = some count
+  | .bounded bound, _, counted, indices => by
+    simp only [declaredCount, Option.ite_none_right_eq_some] at counted
+    rw [Ty.eval, byteCount, Size.eval_of_literal? naturals indices counted.1, ite_eq_left rfl,
+      counted.2]
+  | .sequence item length, _, counted, indices => by
+    rw [declaredCount] at counted
+    split at counted
+    · next items each number inside =>
+      cases counted
+      rw [Ty.eval, byteCount_sequence fun _ => byteCount_eval naturals families item inside _,
+        Size.eval_of_literal? naturals indices number]
+    · cases counted
+  | .bool, _, counted, _ | .nat, _, counted, _ | .bytes, _, counted, _
+  | .primitive _, _, counted, _ | .tuple _, _, counted, _ | .variant _, _, counted, _
+  | .handle _ _ _, _, counted, _ | .parameter _ _, _, counted, _ => by
+    simp [declaredCount] at counted
 
 /-- **The strings that give a reply**, at a type whose reply is bytes: those that are as long as
 the input says. -/

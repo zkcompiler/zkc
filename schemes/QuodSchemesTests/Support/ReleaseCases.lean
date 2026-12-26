@@ -1,7 +1,7 @@
 module
 
-public meta import Quod.Codec.Instance
-public meta import QuodLibrary.Catalogue.Datum
+public meta import Demonstrandum.Statement.Published.Verdict
+public meta import QuodLibrary.Catalogue
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
 
@@ -13,26 +13,34 @@ public meta import QuodSchemesTests.Support.RunFields
 * `units.txt`: the units of the library, each with its version, its part, the number of functions
   that it leaves open and the digest of its meaning, as its record has them;
 * `names.txt`: the names of the functions of a hash that are known
-  (`Demonstrandum.HashRule.functions`);
+  (`Demonstrandum.HashRule.functions`), each with the greatest number of bytes that it has at an
+  input;
+* `answers.txt`: declarations of operations, each with its stored bytes, and whether it shows that
+  the function that is known answers the operation wherever it is asked
+  (`Demonstrandum.HashRule.answerAll`);
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
-  records of the library, and its words;
-* `release/items.txt` and `release/theorems.txt`: a release of the repeated round at two choices of
-  its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, the instance
-  that is published of it (`QuodSchemes.EqualRatioLine.Published.digest_p25519`). The items are the
-  sequences of bytes that are hashed for the digests of the three instances and of their provers,
-  each once. The command shows the names of theorems and looks for none of them, so the two at each
-  instance are names that no theorem has;
+  records of the library, whether the functions that it names answer all that its units declare,
+  and its words;
+* `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
+  of its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`. The
+  instances that the library publishes are among them (`QuodSchemes.RepeatedRound.Published`,
+  `QuodSchemes.EqualRatioLine.Published`), and `just check` refuses a digest that a scheme publishes
+  and that no case has. The items are the sequences of bytes that are hashed for the digests of the
+  instances and of their provers, each once. The command shows the names of theorems and looks for
+  none of them, so the two at each instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
-  on what is sampled, which is chosen here, so another run gives another proof.
+  on what is sampled, which is chosen here, so another run gives another proof;
+* `verdicts.txt`: strings of bytes given as a claim and as a proof at the instances of the release,
+  each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`), or with none.
 -/
 
 namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
 open QuodSchemes.EqualRatioLine (fieldUse)
-open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose)
+open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 
 public meta section
@@ -64,9 +72,10 @@ def overField (modulus bytes : Nat) : DeploymentChoices :=
   { Rounds.choices with uses := [fieldUse modulus bytes] }
 
 /-- Choices that are closed at the records of the library, each at a capacity: a line at three
-purposes and two capacities, one whose hash has a name that is known nowhere, one beside the
-arithmetic modulo a prime, modulo a number that is none and modulo the most that the bytes hold,
-and the two carriers that are no line. -/
+purposes and two capacities, one whose hash has a name that is known nowhere, one that is asked for
+as many bytes as the function of its name has and two for more, one beside the arithmetic modulo a
+prime, modulo a number that is none and modulo the most that the bytes hold, and the two carriers
+that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", Rounds.choices, 1),
   ("wider", Rounds.choices, 300),
@@ -76,6 +85,9 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("long-purpose", { Rounds.choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
+  ("most-bytes", over { lineUse with arguments := [2 ^ 32] }, 32),
+  ("a-slot-more", over { lineUse with arguments := [2 ^ 32] }, 33),
+  ("a-byte-more", over { lineUse with arguments := [2 ^ 32 + 1] }, 32),
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
@@ -135,7 +147,80 @@ def deployments : Except String (List (String × ClosedDeployment)) := do
 def deploymentCase (name : String) (deployment : ClosedDeployment) : List String :=
   [s!"deployment {name}", s!"bytes {hex (Bytes.encode ClosedDeployment.write deployment)}",
     s!"closed {deployment.closed QuodLibrary.records}",
+    s!"answered {HashRule.answerAll (QuodLibrary.catalogue.owned deployment)}",
     s!"words {QuodTests.Codec.words deployment}"]
+
+/-! ## What a hash answers -/
+
+/-- Sequences of naturals below 256, so many of them. -/
+def byteString (count : Nat) : Ty := .sequence (.bounded (.literal 256)) (.literal count)
+
+/-- Declarations of a hash whose reply is 32 bytes, by its arguments: each form of a type, and a
+type of each class. One has naturals of its own, which bound its arguments. -/
+def byArguments : List (String × OperationDecl) :=
+  let handle : Ty := .handle key% "kind" [] []
+  let byte : Ty := .bounded (.literal 256)
+  let hash := fun (naturals : Nat) (classes : List TypeClass) (parameters : List Ty) =>
+    (⟨.declared key% "hash", ⟨naturals, classes⟩, parameters, byteString 32⟩ : OperationDecl)
+  let taking := fun (name : String) (classes : List TypeClass) (parameters : List Ty) =>
+    (s!"argument.{name}", hash 0 classes parameters)
+  [taking "none" [] [], taking "bool" [] [.bool], taking "nat" [] [.nat], taking "byte" [] [byte],
+    taking "bytes" [] [.bytes], taking "field" [] [.primitive key% "field"],
+    taking "handle" [] [handle], taking "second-handle" [] [.bytes, handle],
+    taking "third-handle" [] [.bytes, .bool, handle],
+    taking "fourth-handle" [] [.bytes, .bool, .nat, handle],
+    taking "handle-at" [] [.handle key% "kind" [.literal 3] [.bool]],
+    taking "sequence" [] [byteString 3], taking "handles" [] [.sequence handle (.literal 3)],
+    taking "unit" [] [.tuple []],
+    taking "tuple" [] [.tuple [.bool, .nat]], taking "tuple-handle" [] [.tuple [.bool, handle]],
+    taking "handle-first" [] [.tuple [handle, .bool]],
+    taking "variant" [] [.variant [.bool, .nat]],
+    taking "variant-handle" [] [.variant [.bool, .tuple [.nat, handle]]],
+    taking "third-case-handle" [] [.variant [.bool, .nat, handle]],
+    taking "any" [.any] [.parameter 0 []], taking "data" [.data] [.parameter 0 []],
+    taking "coin" [.coin] [.parameter 0 []], taking "any-aside" [.any] [.bytes],
+    taking "data-after" [.any, .data] [.parameter 1 []],
+    taking "any-after" [.data, .any] [.parameter 1 []],
+    taking "none-after" [.data] [.parameter 1 []],
+    taking "far-after" [.data] [.parameter (2 ^ 64) []],
+    taking "three" [.data, .coin, .data] [.parameter 2 [], .parameter 1 [], .parameter 0 []],
+    taking "data-at" [.data] [.parameter 0 [.literal 3]],
+    taking "any-at" [.any] [.parameter 0 [.literal 3]],
+    ("argument.asked", hash 2 [] [.bounded (.parameter 0), .sequence .bool (.parameter 1)])]
+
+/-- Declarations of a hash of a string of bytes, by its reply: strings of bytes up to the most that
+the function has and above it, and types that are not written as such a string. -/
+def byReply : List (String × OperationDecl) :=
+  let byte : Ty := .bounded (.literal 256)
+  let giving := fun (name : String) (naturals : Nat) (reply : Ty) =>
+    (s!"reply.{name}", (⟨.declared key% "hash", ⟨naturals, []⟩, [.bytes], reply⟩ : OperationDecl))
+  let rows := fun (item : Ty) (count : Nat) => Ty.sequence item (.literal count)
+  [giving "empty" 0 (byteString 0), giving "byte" 0 byte, giving "bytes" 0 (byteString 32),
+    giving "most" 0 (byteString (2 ^ 37)), giving "more" 0 (byteString (2 ^ 37 + 1)),
+    giving "far-more" 0 (byteString (2 ^ 64)),
+    giving "rows" 0 (rows (byteString 3) 5),
+    giving "most-rows" 0 (rows (byteString (2 ^ 20)) (2 ^ 17)),
+    giving "more-rows" 0 (rows (byteString (2 ^ 20)) (2 ^ 17 + 1)),
+    giving "no-rows" 0 (rows (byteString (2 ^ 70)) 0),
+    giving "far-more-rows" 0 (rows (byteString (2 ^ 64)) (2 ^ 64)),
+    giving "rows-of-rows" 0 (rows (rows (rows (byteString 2) 3) 5) 7),
+    giving "power" 0 (.sequence byte (.two (.literal 5))),
+    giving "below-255" 0 (rows (.bounded (.literal 255)) 32),
+    giving "below-257" 0 (rows (.bounded (.literal 257)) 32),
+    giving "no-rows-below-255" 0 (rows (.bounded (.literal 255)) 0),
+    giving "asked-length" 1 (.sequence byte (.parameter 0)),
+    giving "asked-power" 1 (.sequence byte (.two (.parameter 0))),
+    giving "asked-and-more" 1 (.sequence byte ((Size.parameter 0).add (.literal 1))),
+    giving "asked-bound" 1 (rows (.bounded (.parameter 0)) 32),
+    giving "longer-rows" 0 (rows (.sequence byte (.index 0)) 3),
+    giving "bool" 0 .bool, giving "nat" 0 .nat, giving "string" 0 .bytes,
+    giving "tuple" 0 (.tuple [byte]), giving "field" 0 (.primitive key% "field")]
+
+/-- The lines of a declaration. -/
+def answerCase (name : String) (declaration : OperationDecl) : List String :=
+  let whole := HashRule.answerAll [(lineUse, ⟨[], [], [declaration], []⟩)]
+  [s!"operation {name}", s!"bytes {hex (Bytes.encode OperationDecl.write declaration)}",
+    s!"answered {whole}"]
 
 /-! ## The release -/
 
@@ -146,75 +231,168 @@ structure Released where
   whole : Quod.Datum.Instance
   prover : Resolved
 
-/-- The lines of a claim at an instance, with a witness of which the prover gives a proof, and
-whether the verifier accepts the proof. -/
-def claimLines {v : Vocabulary} (I : Interpretation v) (released : Released)
-    (claim witness : Val I.carrier) : Except String (List String × Bool) := do
+/-- The verdict at an instance of the release, at the catalogue of the library. -/
+def Released.verdict (released : Released) (claim proof : List UInt8) : Option Bool :=
+  released.whole.verdict QuodLibrary.catalogue claim proof
+
+/-- A claim at an instance with the proof that the prover gives of it, whether the verifier accepts
+the proof, and the lines of the case. -/
+structure Proved where
+  claim : List UInt8
+  proof : List UInt8
+  accepted : Bool
+  lines : List String
+
+/-- A claim at an instance, with a witness of which the prover gives a proof. An error where it
+gives none, and where the claim has no verdict. -/
+def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
+    (claim witness : Val I.carrier) : Except String Proved := do
   let ⟨_, whole, prover⟩ := released
   let choices := whole.deployment.choices
   let deployment ← deployed QuodLibrary.records whole.deployment.capacity choices.all
   let tag := runTag whole.digest []
-  let bytes := fun raw : List UInt8 => (Val.bytes ⟨raw.toArray⟩ : Val I.carrier)
-  let run := fun (code : Resolved) (beside : Val I.carrier) =>
-    runLines I deployment ⟨"", code⟩ "" whole.naturals [bytes tag.write, claim, beside]
-  let (some (.bytes proof), asked) ← run prover witness | throw "the prover gives no proof"
-  let samples := asked.any (·.startsWith "asked ")
-  let accepted := (← run whole.verifier (.bytes proof)).1.isSome
-  let ([_, claimType, witnessType], _) := groundTypes ⟨"", prover⟩ whole.naturals
+  let program : Program := ⟨"", prover⟩
+  let (some (.bytes proof), asked) ← runLines I deployment program "" whole.naturals
+    [.bytes ⟨tag.write.toArray⟩, claim, witness] | throw "the prover gives no proof"
+  let proof := proof.data.toList
+  let ([_, claimType, witnessType], _) := groundTypes program whole.naturals
     | throw "a prover of another shape"
   let format := fun (type : GroundTy) (value : Val I.carrier) =>
     match decode I.carrier type value with
-    | some typed => .ok (hex (writeValue I.formats 0 _ typed))
+    | some typed => .ok (writeValue I.formats 0 _ typed)
     | none => .error "no value of its type"
-  return ([s!"instance {digestText whole.digest}", s!"tag {digestText tag}",
-    s!"prover {digestText prover.number}", s!"claim {← format claimType claim}",
-    s!"witness {← format witnessType witness}", s!"samples {samples}",
-    s!"proof {hex proof.data.toList}", s!"accepted {accepted}"], accepted)
+  let claim ← format claimType claim
+  let witness ← format witnessType witness
+  let some accepted := released.verdict claim proof | throw "a claim has no verdict"
+  return ⟨claim, proof, accepted, [s!"instance {digestText whole.digest}", s!"tag {digestText tag}",
+    s!"prover {digestText prover.number}", s!"claim {hex claim}", s!"witness {hex witness}",
+    s!"samples {asked.any (·.startsWith "asked ")}", s!"proof {hex proof}",
+    s!"accepted {accepted}"]⟩
+
+/-- What is tried at an instance: the lines of claims with the proofs that its prover gives, and
+strings of bytes that are given to its verifier in the place of a claim and of a proof. -/
+structure Tested where
+  released : Released
+  claims : List String
+  pairs : List (List UInt8 × List UInt8)
+
+/-! ### The repeated round -/
+
+/-- The chunk of a proof that says a value. -/
+def saying (value : Nat) : List UInt8 := Bytes.writeBytes (Bytes.writeNatural value)
+
+/-- The pairs that are tried at an instance of the repeated round, each a claim and a proof.
+
+- The false claim and the true one, with proofs that say one value at each round: the top value, and
+  those below it up to 14. The verdict of the false claim rests on every byte that is hashed.
+- The true claim, with bytes that are no proof of it. Any coin accepts it, so these are rejected for
+  what they are. The first five are the proof that says the top value with a byte more, a chunk
+  more, a byte less and a chunk less, and no byte. In the others the last chunk says a value above
+  the top, says the top value in two longer forms, says nothing, has a length that is too large, and
+  has one in a longer form.
+- Bytes that are no claim, with a proof: none, a byte that is no Boolean, the true claim with a byte
+  more, and in a longer form. -/
+def roundPairs (count top : Nat) : List (List UInt8 × List UInt8) :=
+  let rounds := fun (count value : Nat) => (List.replicate count (saying value)).flatten
+  let proof := rounds count top
+  let last := fun chunk : List UInt8 => rounds (count - 1) top ++ chunk
+  let value := Bytes.writeNatural top
+  [[0], [1]].flatMap (fun claim =>
+    (top :: List.range (min top 15)).map fun value => (claim, rounds count value)) ++
+  [proof ++ [0], proof ++ saying top, proof.dropLast, last [], [],
+    last (saying (top + 1)), last (Bytes.writeBytes (value ++ [0])),
+    last (Bytes.writeBytes (value.dropLast ++ [value.getLastD 0 + 128, 0])),
+    last (Bytes.writeBytes []), last ((value.length + 1).toUInt8 :: value),
+    last ((value.length + 128).toUInt8 :: 0 :: value)].map (([1], ·)) ++
+  [[], [2], [1, 0], [129, 0]].map ((·, proof))
 
 /-- The repeated round, at a count of rounds and the top value of a challenge, with claims there.
 The proof of a true one is accepted at any coins. That of a false one is accepted where a coin is
 the value that the prover says, so its verdict rests on every byte that is hashed: here are the
 first value with each verdict. An error where one of the three is not so. -/
-def repeatedRound (count top : Nat) : Except String (Released × List String) := do
+def repeatedRound (count top : Nat) : Except String Tested := do
   let some deployment := Rounds.choices.close QuodLibrary.records 1
     | throw "the choices do not close"
   let released : Released := ⟨"RepeatedRound",
     ⟨languageVersion, deployment, [count, top], QuodSchemes.RepeatedRound.verifierCode⟩,
     QuodSchemes.RepeatedRound.proverCode⟩
-  let claimed := fun (holds : Bool) (said : Nat) =>
-    claimLines QuodSchemes.RepeatedRound.library.interpretation released (.bool holds) (.nat said)
-  let (lines, true) ← claimed true top | throw "a true claim has a proof that is refused"
-  let mut lines := lines
+  let said := fun (holds : Bool) (value : Nat) =>
+    proved QuodSchemes.RepeatedRound.library.interpretation released (.bool holds) (.nat value)
+  let whole ← said true top
+  unless whole.accepted do throw "a true claim has a proof that is refused"
+  let mut lines := whole.lines
   let mut verdicts := [true, false]
-  for said in List.range (top + 1) do
+  for value in List.range (top + 1) do
     if verdicts.isEmpty then break
-    let (more, accepted) ← claimed false said
-    if verdicts.contains accepted then
-      lines := lines ++ more
-      verdicts := verdicts.erase accepted
+    let one ← said false value
+    if verdicts.contains one.accepted then
+      lines := lines ++ one.lines
+      verdicts := verdicts.erase one.accepted
   unless verdicts.isEmpty do throw "the proofs of a false claim have one verdict"
-  return (released, lines)
+  return ⟨released, lines, roundPairs count top⟩
+
+/-! ### Equal ratio over the line -/
+
+/-- The pairs that are tried at equal ratio modulo a number whose elements have 32 bytes, from two
+claims with their proofs. A claim is four elements. A proof is a message of two elements and one of
+the element that answers the coin, each after its length, so its elements begin at three places.
+
+- Each claim with each proof.
+- The first claim, with bytes that are no proof of it: with a bit turned at each element, with each
+  element written as the number that is the modulus more, with a byte more, with a byte less, and no
+  byte.
+- Bytes that are no claim, with the first proof: the first claim with each element written as the
+  number that is the modulus more, with a byte more, with a byte less, and no byte. -/
+def ratioPairs (modulus : Nat) (first second : Proved) : List (List UInt8 × List UInt8) :=
+  let turned := fun (bytes : List UInt8) (place : Nat) => bytes.modify place (· ^^^ 1)
+  let raised := fun (bytes : List UInt8) (place : Nat) =>
+    let element := bytesNatural ((bytes.drop place).take 32)
+    bytes.take place ++ QuodLibrary.Arithmetic.naturalBytes 32 (element + modulus) ++
+      bytes.drop (place + 32)
+  let lengths := fun bytes : List UInt8 => [bytes ++ [0], bytes.dropLast, []]
+  let elements := [1, 33, 66]
+  [first, second].flatMap (fun one => [first, second].map fun other => (one.claim, other.proof)) ++
+    (elements.map (turned first.proof) ++ elements.map (raised first.proof) ++
+      lengths first.proof).map ((first.claim, ·)) ++
+    ([0, 32, 64, 96].map (raised first.claim) ++ lengths first.claim).map ((·, first.proof))
 
 /-- Equal ratio over the line as it is published, modulo the prime of 255 bits at a slot of 64
 bytes, with a claim that has the witness and one that has none. An error where the proof of the
-first is refused or that of the second is accepted. -/
-def equalRatio : Except String (Released × List String) := do
+first is refused or that of the second is accepted, or where a proof has another form than
+`ratioPairs` says. -/
+def equalRatio : Except String Tested := do
   let modulus := QuodLibraryTests.Primes.large
   let released : Released := ⟨"EqualRatioLine", QuodSchemes.EqualRatioLine.deployed 64 modulus 32,
     QuodSchemes.EqualRatioLine.proverCode 64⟩
   let I := RunFields.Means RunFields.takes_large QuodSchemesTests.EqualRatioLine.wide
   let exponent := 2 ^ 200 + 7
-  let witness := RunFields.element (modulus := modulus) exponent
-  let claimed := fun last =>
-    claimLines I released (RunFields.claimed (modulus := modulus) exponent last) witness
-  let (related, true) ← claimed (5 * exponent) | throw "a true claim has a proof that is refused"
-  let (other, false) ← claimed (5 * exponent + 1) | throw "the proof of a false claim is accepted"
-  return (released, related ++ other)
+  let said := fun last => proved I released (RunFields.claimed (modulus := modulus) exponent last)
+    (RunFields.element (modulus := modulus) exponent)
+  let related ← said (5 * exponent)
+  let other ← said (5 * exponent + 1)
+  unless related.accepted do throw "a true claim has a proof that is refused"
+  if other.accepted then throw "the proof of a false claim is accepted"
+  unless related.proof.length == 98 && related.proof[0]? == some 64 &&
+      related.proof[65]? == some 32 do throw "a proof of another form"
+  return ⟨released, related.lines ++ other.lines, ratioPairs modulus related other⟩
 
-/-- The instances of the release, each with the lines of claims there: of the repeated round the
-longest proof with the widest challenge and a short one, and the published equal ratio. -/
-def released : Except String (List (Released × List String)) :=
-  [repeatedRound 24 255, repeatedRound 4 15, equalRatio].mapM id
+/-! ### The files -/
+
+/-- The instances of the release: of the repeated round the longest proof with the widest challenge,
+a short one and the published one, and the published equal ratio. -/
+def instances : Except String (List Tested) :=
+  [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio].mapM id
+
+/-- The verdicts at an instance. An error where one of the three is missing. -/
+def verdictLines (tested : Tested) : Except String (List String) := do
+  let verdicts := tested.pairs.map fun (claim, proof) =>
+    (claim, proof, tested.released.verdict claim proof)
+  for one in [some true, some false, none] do
+    unless verdicts.any (·.2.2 == one) do throw "a verdict is missing at an instance"
+  return verdicts.flatMap fun (claim, proof, verdict) =>
+    [s!"instance {digestText tested.released.whole.digest}", s!"claim {hex claim}",
+      s!"proof {hex proof}", "verdict " ++ match verdict with
+        | some true => "accepted" | some false => "rejected" | none => "none"]
 
 /-- The items of a release: every sequence of bytes that is hashed for its digests, once. -/
 def items (released : List Released) : List String :=
@@ -229,16 +407,21 @@ def theorems (released : Released) : List String :=
 /-- Write the files to a folder. -/
 def write (folder : System.FilePath) : IO Unit := do
   let deployments ← IO.ofExcept deployments
-  let released ← IO.ofExcept released
+  let instances ← IO.ofExcept instances
   let release := folder / "release"
   IO.FS.createDirAll release
   ReaderCases.writeLines (folder / "units.txt") (QuodLibrary.records.map unitLine)
-  ReaderCases.writeLines (folder / "names.txt") (HashRule.functions.map (keyName ·.1))
+  ReaderCases.writeLines (folder / "names.txt")
+    (HashRule.functions.map fun (name, function) => s!"{keyName name} {function.most}")
+  ReaderCases.writeLines (folder / "answers.txt")
+    ((byArguments ++ byReply).flatMap fun (name, declaration) => answerCase name declaration)
   ReaderCases.writeLines (folder / "deployments.txt")
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
-  ReaderCases.writeLines (release / "items.txt") (items (released.map (·.1)))
-  ReaderCases.writeLines (release / "theorems.txt") (released.flatMap (theorems ·.1))
-  ReaderCases.writeLines (folder / "instances.txt") (released.flatMap (·.2))
+  ReaderCases.writeLines (release / "items.txt") (items (instances.map (·.released)))
+  ReaderCases.writeLines (release / "theorems.txt") (instances.flatMap (theorems ·.released))
+  ReaderCases.writeLines (folder / "instances.txt") (instances.flatMap (·.claims))
+  ReaderCases.writeLines (folder / "verdicts.txt")
+    (← IO.ofExcept (instances.mapM verdictLines)).flatten
 
 end
 

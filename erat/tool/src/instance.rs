@@ -37,8 +37,9 @@ fn string(bytes: &[u8]) -> Vec<u8> {
 
 impl Instance {
     /// The instance with a digest, from what a release holds. It is refused where the release does
-    /// not hold all of it, where its language, a unit, a pin or a hash is not known here, and where
-    /// its verifier does not take a tag, a claim and a proof.
+    /// not hold all of it, where its language, a unit, a pin or a hash is not known here, where a
+    /// hash does not answer all that its unit declares, and where its verifier does not take a tag,
+    /// a claim and a proof.
     pub fn open(release: &Release, digest: Digest) -> Result<Self, Refusal> {
         let record = release.instance(&digest)?;
         if record.language != LANGUAGE.into() {
