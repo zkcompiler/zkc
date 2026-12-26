@@ -104,7 +104,7 @@ another meaning, `Quod.Datum.languageVersion` takes the next value. Where it say
 words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xcf9e26d95f9485a1d61e4d50f463b2084e5a1573cb832ee69442bafe206b8dd6,
+info: language 0: 0x606ed71ff28e81f12c88512ef3f5aa1512c7b66c88317f3a4260fc095e428b2f,
 over 2433 declarations
 -/
 #guard_msgs (whitespace := lax) in

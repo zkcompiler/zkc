@@ -78,10 +78,8 @@ theorem speakerCode_projected :
 elaborator does not compute it. -/
 attribute [local irreducible] hearer decisionCode speakerCode
 
-theorem decisionCode_linked : decisionCode.linked vocabulary = true := by decide +kernel
-
 /-- The decision of the scheme: the projected decision, with what it links that it does not
-reach taken away. -/
+reach and what its headers declare that nothing in it mentions taken away. -/
 def decision : Resolved := decisionCode.restrict
 
 /-- The program of the scheme's speaking group, restricted alike. -/
@@ -129,24 +127,30 @@ theorem shaped : QuodLibrary.HashTree.shape? entries = some layout := (Option.so
 digests of one byte. -/
 def uses : List Use := [⟨entries, QuodLibrary.HashTree.code entries.key 0 1 [] entries layout⟩]
 
-/-- The vocabulary of the projected decision is the scheme's. -/
-theorem decision_vocabulary : Deployment.codeVocabulary decision = vocabulary := by
-  decide +kernel
-
 /-- The code of the use serves its kind in the scheme's vocabulary. -/
 theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true := by decide +kernel
 
 /-- The units that the reader serves give the use for the scheme's providers. -/
-theorem chosen : usesOf served (Deployment.codeVocabulary decision) 0 providers = some uses := by
-  rw [decision_vocabulary]
-  rfl
+theorem chosen : usesOf served vocabulary 0 providers = some uses := rfl
 
-/-- The code that fills the slot of the setups: the use takes the unit. -/
-def setupsReader : Resolved :=
-  (plainSetups vocabulary 0 .bool uses).get (by decide +kernel)
+/-- The code that fills the slot of the setups, with no vocabulary: the use takes the unit. -/
+def setupsCode : Def := (plainSetups 0 .bool uses).get (by decide +kernel)
 
-theorem setupsReader_plain : plainSetups vocabulary 0 .bool uses = some setupsReader :=
-  (Option.some_get _).symm
+theorem setupsCode_plain : plainSetups 0 .bool uses = some setupsCode := (Option.some_get _).symm
+
+/-- That code in hand, with the scheme's vocabulary. -/
+def setupsReader : Resolved := .mk { setupsCode with vocabulary } 0 [] [] [] []
+
+/-- The header of the verifier's wrapper is the scheme's vocabulary: the deployment uses each of its
+declarations. -/
+theorem verifier_header : wrapperVocabulary vocabulary 1 3 uses
+    (verifierMentions uses (lineRoot purpose) 0 1 3 setupsCode) = vocabulary := by
+  decide +kernel
+
+/-- The header of the sender's wrapper is the scheme's vocabulary too. -/
+theorem prover_header : wrapperVocabulary vocabulary 1 3 uses
+    (senderMentions uses [] (lineRoot purpose) 0 1 3 setupsCode) = vocabulary := by
+  decide +kernel
 
 /-- The verifier in hand of the scheme, at the use of the kind, one slot of one byte and three
 coins, around the hearer and the decision. -/
@@ -155,11 +159,12 @@ def verifierCode : Resolved :=
     [.bool, transcript, unit]
 
 theorem verifierCode_inHand :
-    committedVerifier uses purpose 0 1 3 opening.signature hearer decision =
+    committedVerifier vocabulary uses purpose 0 1 3 opening.signature hearer decision =
       some verifierCode := by
   unfold committedVerifier
-  rw [decision_vocabulary]
-  exact congrArg (Option.map _) setupsReader_plain
+  rw [show plainSetups opening.signature.naturals opening.signature.claim uses = _ from
+    setupsCode_plain, Option.map_some, verifier_header]
+  rfl
 
 attribute [local irreducible] verifierCode
 
@@ -197,14 +202,16 @@ theorem speaker_gives : speaker.signature.result = .tuple [transcript, unit, .tu
   decide +kernel
 
 /-- The program of the speaking group performs no operation that is no interaction. -/
-theorem speaker_local :
-    speaker.signature.interface.keys.filter (!Core.isInteraction ·) = [] := by decide +kernel
+theorem speaker_local : leftOf speaker = [] := by decide +kernel
 
 theorem proverCode_inHand :
-    committedProver uses purpose 0 1 3 opening.signature decision speaker = some proverCode := by
+    committedProver vocabulary uses purpose 0 1 3 opening.signature decision speaker =
+      some proverCode := by
   unfold committedProver
-  simp only [speaker_takes, speaker_gives, speaker_local, decision_vocabulary]
-  exact congrArg (Option.map _) setupsReader_plain
+  rw [show plainSetups opening.signature.naturals opening.signature.claim uses = _ from
+    setupsCode_plain, Option.bind_some, speaker_local, prover_header]
+  simp only [committedProverIn, speaker_takes, speaker_gives, speaker_local]
+  rfl
 
 attribute [local irreducible] proverCode
 
@@ -254,7 +261,7 @@ theorem deciding_same (claim transcript : Val I.carrier) :
     decidingOf I (meaning I decision [] [claim, transcript]) =
       decidingOf I (linkedDecision I openingLinked [] claim transcript) := by
   unfold decision
-  rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
+  rw [meaning_restrict I (ResolvedDescription.program_spec.mp decisionCode_projected).2]
   exact decision_code decisionCode_projected (sizes := []) claim transcript
 
 /-! ## What the interaction at names hears -/

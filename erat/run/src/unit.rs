@@ -309,7 +309,7 @@ pub static TRANSPORT: Unit = Unit {
     version: 1,
     part: Part::Transport,
     opens: 1,
-    meaning: Digest::named("0xd7887caca5bb5c9245d63838ee35e378bc612c79eb5c6b578fd5c00686d16d18"),
+    meaning: Digest::named("0xf97ebd08f7456a0ed4c29cd8b7110a46d8f9238d3cd1ea7932636593f5280c65"),
     declares: transport,
     function: |name| {
         let found: Function = match name {

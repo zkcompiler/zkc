@@ -9,7 +9,8 @@ public import Quod.Datum.Equality
 Projection of the protocol gives three programs: the verifier's live program, which receives the
 proof, and which the hearer calls at the claim; the decision, which takes the proof out of the
 transcript and runs the check of a proof on it; and the prover's program, which draws, asks and
-says the proof. Each is written out here, and the kernel decides that projection gives it. The
+says the proof. Each is written out here, with the declarations that it mentions in its header,
+and the kernel decides that projection gives it. The
 scheme's verifier and prover are the wrappers over them that the statement layer's reader of the
 transcript reads the deployment with no coin into, and the scheme is admitted at the registry of
 the statement layer's readers, which is the registry of its assembly.
@@ -26,11 +27,20 @@ open QuodLibrary.Hash (challenge claimTy commitTy)
 /-- The transcript of the protocol: the proof. -/
 def transcriptTy : Ty := .tuple [proofTy]
 
+/-- The header of a program that names the field and neither computes in it nor asks. -/
+def naming : Vocabulary := { vocabulary with functions := [], operations := [] }
+
+/-- The header of a program that names the field and asks the challenge. -/
+def asking : Vocabulary := { vocabulary with functions := [] }
+
+/-- The header of a program that computes in the field. -/
+def computing : Vocabulary := { vocabulary with operations := [] }
+
 /-- The verifier's live program: of the claim and no witness, at the naturals of the protocol
 and the addresses of the two roles, it receives the proof, and gives the transcript, its output
 and the result of its role. -/
 def listener : Def where
-  vocabulary := vocabulary
+  vocabulary := naming
   families := []
   interfaces := []
   slots := []
@@ -47,7 +57,7 @@ def listener : Def where
 /-- The hearer: the verifier's live program at the claim, no witness and the positions of the
 two roles, of which it gives the transcript. -/
 def hearer : Def where
-  vocabulary := vocabulary
+  vocabulary := naming
   families := []
   interfaces := []
   slots := [listener.signature]
@@ -61,7 +71,7 @@ def hearer : Def where
 /-- The decision: it takes the proof out of the transcript, checks it, and rejects where the
 check fails. -/
 def decision : Def where
-  vocabulary := vocabulary
+  vocabulary := asking
   families := []
   interfaces := []
   slots := [checkProof.signature]
@@ -103,9 +113,15 @@ def speaker : Def where
     .compute (.tuple [unit]) (.tuple [1]),
     .compute (.tuple [transcriptTy, unit, .tuple [unit]]) (.tuple [1, 2, 0])] 0
 
+/-- The check of a proof as the decision holds it, with what each of its two definitions mentions in
+its header. -/
+def heldCheckProof : Resolved :=
+  .mk { checkProof with vocabulary := asking } 0 [] []
+    [(.mk { check with vocabulary := computing } 0 [] [] [] [], [])] []
+
 def linkedListener : Resolved := .mk listener 0 [] [] [] []
 def linkedHearer : Resolved := .mk hearer 0 [] [] [(linkedListener, [])] []
-def linkedDecision : Resolved := .mk decision 0 [] [] [(linkedCheckProof, [])] []
+def linkedDecision : Resolved := .mk decision 0 [] [] [(heldCheckProof, [])] []
 def linkedSpeaker : Resolved := .mk speaker 0 [] [] [] []
 
 /-- The generated verifier: the decision, of a tag, the claim and the transcript. -/

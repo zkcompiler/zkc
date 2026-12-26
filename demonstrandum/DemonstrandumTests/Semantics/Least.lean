@@ -71,28 +71,29 @@ example : meaning nothing declaring.least [] [] = pure (.bool true) := by kernel
 
 /-! ## The programs of a protocol -/
 
-/-- The verifier of the three-move protocol, from its description and from the least one. -/
+/-- The verifier of the three-move protocol as projection gives it, from its description and from
+the least one. -/
 def verifiers : Option (Resolved × Resolved) :=
-  return (← source.roleProgram? vocabulary verifier,
-    ← source.least.roleProgram? vocabulary verifier)
+  return (← source.program? vocabulary verifier, ← source.least.program? vocabulary verifier)
 
 example : (verifiers.map fun (code, least) => decide (code = least)) = some false := by
   decide +kernel
 
--- At every interpretation the two programs have one meaning, as projection gives them and
--- restricted to what they reach.
+-- At every interpretation the two programs have one meaning.
 example (I : Interpretation vocabulary) :
-    (source.least.roleProgram? vocabulary verifier).map (meaning I) =
-      (source.roleProgram? vocabulary verifier).map (meaning I) := by
+    (source.least.program? vocabulary verifier).map (meaning I) =
+      (source.program? vocabulary verifier).map (meaning I) := by
   obtain ⟨code, found⟩ : ∃ code, source.program? vocabulary verifier = some code :=
     Option.isSome_iff_exists.mp (by decide +kernel)
   obtain ⟨least, narrowed⟩ : ∃ code, source.least.program? vocabulary verifier = some code :=
     Option.isSome_iff_exists.mp (by decide +kernel)
-  unfold ResolvedDescription.roleProgram?
   rw [found, narrowed]
-  exact congrArg some ((meaning_restrict I (ResolvedDescription.program_spec.mp narrowed).2).trans
-    ((meaning_program_least I found narrowed).trans
-      (meaning_restrict I (ResolvedDescription.program_spec.mp found).2).symm))
+  exact congrArg some (meaning_program_least I found narrowed)
+
+-- The verifier's program is one: restricted, it declares what it mentions, whatever the header
+-- of the description declares more.
+example : source.least.roleProgram? vocabulary verifier = source.roleProgram? vocabulary verifier :=
+  by kernel_rfl
 
 -- And so has the program with its own least vocabularies, which hold less than the protocol's.
 example (I : Interpretation vocabulary) {code : Resolved}

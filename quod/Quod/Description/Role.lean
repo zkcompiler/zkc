@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Least
 public import Quod.Description.Linked
 
 /-!
@@ -7,21 +8,24 @@ public import Quod.Description.Linked
 
 Projection gives each group of roles and the decision a definition whose slots are all the
 slots of the description, followed by one slot for each call of a child protocol, and code in
-hand fills them all (`ResolvedDescription.program?`). So the verifier's program holds the
-prover's private code, though it never calls it: an edit of the prover's private code changes
-the verifier and the decision as data, and whatever is said of them by name.
+hand fills them all (`ResolvedDescription.program?`). Its header declares whatever the description's
+does. So the verifier's program holds the prover's private code and the functions that only this
+code calls, though it reaches neither: an edit of the prover's private code changes the verifier
+and the decision as data, and whatever is said of them by name.
 
 The program of a role is the projected program restricted to what it reaches. A body reaches
 the slots that it calls and the packages that it runs a body under, in branches, loops and
 searches too. The restriction keeps, at every level of the tree, the slots and packages that
 the body reaches, in their order, with their fillers; it renames the positions in the body to
-the positions among those kept; and it restricts each kept filler in turn. An interface names
-the parameters of interfaces and not slots, so it is not renamed. A position that is not a
-slot of the definition stays one that is none: it is renamed past the last slot kept.
+the positions among those kept; it restricts each kept filler in turn; and of the vocabulary in
+each header it keeps the declarations that the item then mentions, and no other (`Def.least`). An
+interface names the parameters of interfaces and not slots, so it is not renamed. A position that is
+not a slot of the definition stays one that is none: it is renamed past the last slot kept.
 
-So an edit of a slot that a role does not reach leaves that role's program equal as data,
-and an edit of what it reaches changes it. A slot is kept by position and not by its signature,
-so a filler that is reached twice is kept once.
+So an edit of a slot that a role does not reach leaves that role's program equal as data, and an
+edit of what it reaches changes it. A function that only the private code of another role calls is
+declared in the header of the description and not in the role's program. A slot is kept by position
+and not by its signature, so a filler that is reached twice is kept once.
 
 The law that the restricted program has the meaning of the program that it restricts, for
 checked code in hand, is `Demonstrandum.meaning_restrict`.
@@ -141,10 +145,11 @@ def Def.keptSlots (code : Def) : List Nat :=
 def Def.keptPackages (code : Def) : List Nat :=
   keptPositions code.packages.length code.body.reached.packages
 
-/-- A definition restricted to what its body reaches: the slots and packages kept, and the
-body with each position renamed to its position among those kept. -/
+/-- A definition restricted to what its body reaches: the slots and packages kept, the body with
+each position renamed to its position among those kept, and in the header what these and the
+signature mention. -/
 def Def.restrict (code : Def) : Def :=
-  { code with
+  Def.least { code with
     slots := pickPositions code.keptSlots code.slots
     packages := pickPositions code.keptPackages code.packages
     body := code.body.renameCallees (code.keptSlots.idxOf ·) (code.keptPackages.idxOf ·) }
@@ -159,7 +164,7 @@ def Package.keptPackages (code : Package) : List Nat :=
 
 /-- A package restricted to what the bodies of its operations reach. -/
 def Package.restrict (code : Package) : Package :=
-  { code with
+  Package.least { code with
     slots := pickPositions code.keptSlots code.slots
     packages := pickPositions code.keptPackages code.packages
     operations := code.operations.map fun entry =>
@@ -233,7 +238,7 @@ theorem ResolvedPackage.signature_restrict (code : ResolvedPackage) :
     code.restrict.signature = code.signature := by
   cases code
   simp only [ResolvedPackage.restrict, ResolvedPackage.signature, Package.restrict,
-    Package.signature, List.map_map]
+    Package.least, Package.signature, List.map_map]
   rfl
 
 /-! ## The restriction makes no handle where the code makes none -/
@@ -288,8 +293,8 @@ end
 /-- A package restricted makes a handle where the package does. -/
 theorem Package.makesNoHandle_restrict (code : Package) :
     code.restrict.makesNoHandle = code.makesNoHandle := by
-  simp only [Package.makesNoHandle, Package.restrict, List.all_map, Function.comp_def,
-    Body.makesNoHandle_renameCallees]
+  simp only [Package.makesNoHandle, Package.restrict, Package.least, List.all_map,
+    Function.comp_def, Body.makesNoHandle_renameCallees]
 
 /-- An item at a kept position is an item of the list. -/
 theorem mem_of_mem_pickPositions {α : Type} {kept : List Nat} {items : List α} {item : α}

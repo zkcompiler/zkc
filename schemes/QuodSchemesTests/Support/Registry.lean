@@ -34,9 +34,9 @@ otherwise; it has no prover; it decodes the coins of the type of positions below
 serves the kind written as the stage's kind. -/
 def specialized (d : Deployment) (u : Use) : DeploymentReader where
   reads := (· == d)
-  verifier := fun _ context _ hearing decision =>
+  verifier := fun _ _ context _ hearing decision =>
     if context.isEmpty && recognizes hearing decision then some (verify u) else none
-  prover := fun _ _ _ _ _ => none
+  prover := fun _ _ _ _ _ _ => none
   decodes := fun _ _ t => t.same (.bounded 3)
   serves := fun _ kind => kind.write == Run.kind.write
 
