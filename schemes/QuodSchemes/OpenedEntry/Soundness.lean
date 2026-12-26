@@ -37,8 +37,9 @@ the scheme's assembly (`sound_holds`).
 2 ^ 64 queries of the tree's hash the goal's error is at most 2 ^ -60. The bound is written as a
 formula in the bytes of a slot, the bytes of a digest and the size of the natural drawn
 (`errorWith`). At a digest of one byte it is above one at three queries of the tree's hash, and at a
-natural drawn below 256 it is above one at 2 ^ 64 lines (`errorWith_small`). The number is that of
-the stated bound and not of what a player attains.
+natural drawn below 256 it is above one at 2 ^ 64 lines (`errorWith_small`). At the scheme's numbers
+it is above one at 2 ^ 129 lines (`errorOf_ends`): the bound ends near as many lines as the size.
+The number is that of the stated bound and not of what a player attains.
 -/
 
 namespace QuodSchemes.OpenedEntry.Soundness
@@ -276,7 +277,7 @@ nothing at a natural drawn below 256, at 2 ^ 64 lines, the other numbers being t
 bound at real counts is of the digest's bytes and of the size. The bytes of a slot enter by the bias
 of a block alone. -/
 theorem errorWith_small :
-    1 < errorWith 32 1 (2 ^ 128) 0 3 ∧ 1 < errorWith 32 32 256 (2 ^ 64) 0 := by
+    1 < errorWith slot 1 size 0 3 ∧ 1 < errorWith slot digest 256 (2 ^ 64) 0 := by
   constructor
   · rw [errorWith]
     calc (1 : ENNReal)
@@ -286,14 +287,24 @@ theorem errorWith_small :
           norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
       _ ≤ _ := le_add_self
   · rw [errorWith]
-    have biased : (1 : ENNReal) ≤ slotRatio 32 ^ 3 := one_le_pow₀ (one_le_slotRatio 32)
+    have biased : (1 : ENNReal) ≤ slotRatio slot ^ 3 := one_le_pow₀ (one_le_slotRatio slot)
     calc (1 : ENNReal)
         < (((2 ^ 64 : ℕ) : ENNReal) + 4) * (1 * (1 / ((256 : ℕ) : ENNReal))) := by
           refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
           norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
-      _ ≤ (((2 ^ 64 : ℕ) : ENNReal) + 4) * (slotRatio 32 ^ 3 * (1 / ((256 : ℕ) : ENNReal))) := by
+      _ ≤ (((2 ^ 64 : ℕ) : ENNReal) + 4) *
+            (slotRatio slot ^ 3 * (1 / ((256 : ℕ) : ENNReal))) := by
           gcongr
       _ ≤ _ := le_self_add
+
+set_option exponentiation.threshold 400 in
+/-- **Where the bound ends in lines**: at the scheme's numbers, 2 ^ 129 lines and no query of the
+tree's hash, the formula is above one. -/
+theorem errorOf_ends : 1 < errorOf (2 ^ 129) 0 := by
+  rw [errorOf, errorWith, blockRatio, digests, sizeValue]
+  refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
 
 /-! ## The goal -/
 

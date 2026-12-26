@@ -224,7 +224,7 @@ theorem slack :
 
 /-- A count of queries of the tree's hash between the root of a third of the number of digests less
 six and that root less three. -/
-def edge : Nat := 196462116142286827589391637123844718205
+def edge : Nat := 196462116142286827589391637123844718206
 
 set_option exponentiation.threshold 400 in
 open scoped Classical in
