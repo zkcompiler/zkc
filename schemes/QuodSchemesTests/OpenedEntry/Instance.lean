@@ -159,7 +159,7 @@ example : closable unread = true ∧ admits unread = some false := by decide +ke
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 -- Its digest, by compiled code.
-/-- info: 0xee7b6499d06df37b520f1b865dd2af484bfd7c36f198e53db6f32283165146fb -/
+/-- info: 0xe24bfa49cbc1ae7c0523e0026950ef43b669e87b08f5d22533a0dc3ddbf226a1 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 

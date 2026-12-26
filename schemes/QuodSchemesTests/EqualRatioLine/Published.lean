@@ -39,7 +39,7 @@ theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 
 /-- The digest of the generated verifier at a slot of 8 bytes. -/
 theorem verifier_number : (verifierCode 8).number =
-    ⟨0x968a2f06884bdffc43fb99e4dfa86791b21c08d722bcb7493f6f4da926fb5acf, by decide⟩ :=
+    ⟨0x685ce2624b369be8d8bf0a338c4aae84bdef6bdc9c7c39ef2e91fd899a9131eb, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover at a slot of 8 bytes. -/
@@ -49,7 +49,7 @@ theorem prover_number : (proverCode 8).number =
 
 /-- The digest of the instance. -/
 theorem digest_small : (deployed 8 small 4).digest =
-    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18 := by
+    0xc42216f07e4b4f9fde91943fc7dd2ce44164cb986c8fc6efb93e64e5d20677c5 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -57,7 +57,7 @@ theorem digest_small : (deployed 8 small 4).digest =
 makes the verifier accept a claim with no witness with a chance of at most
 `(q + 1) * (1 + 1 / 16 ^ 8) / (2 ^ 31 - 1)`. -/
 theorem sound_small : Sound QuodLibrary.catalogue
-    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18
+    0xc42216f07e4b4f9fde91943fc7dd2ce44164cb986c8fc6efb93e64e5d20677c5
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
@@ -66,7 +66,7 @@ theorem sound_small : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
 what the prover gives of a claim and its witness. -/
 theorem complete_small : Complete QuodLibrary.catalogue
-    0x827b4eb7bc6417710d0460712fb337a19e58aa46846cf21f474432b74f50ac18
+    0xc42216f07e4b4f9fde91943fc7dd2ce44164cb986c8fc6efb93e64e5d20677c5
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,

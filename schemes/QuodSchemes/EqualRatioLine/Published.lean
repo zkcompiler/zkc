@@ -132,7 +132,7 @@ theorem takes_p25519 : Takes Primes.p25519 32 := by decide +kernel
 
 /-- The digest of the generated verifier at a slot of 64 bytes. -/
 theorem verifier_number : (verifierCode 64).number =
-    ⟨0x4577df9c36a275ba973685a2fdf2497ce7a48dcd3e2cf4005c3a042c3c0a4829, by decide⟩ :=
+    ⟨0x59469c317fc07b2c0fb5621f20bdf8d85ff1dc6802d71f842f08f916caa1f057, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover at a slot of 64 bytes. -/
@@ -142,7 +142,7 @@ theorem prover_number : (proverCode 64).number =
 
 /-- The digest of the instance. -/
 theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
-    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3 := by
+    0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -150,7 +150,7 @@ theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
 `2 ^ 255 - 19`: a player that hashes `q` lines makes the verifier accept a claim with no witness
 with a chance of at most `(q + 1) * (1 + 1 / 16 ^ 64) / (2 ^ 255 - 19)`. -/
 theorem sound_p25519 : Sound QuodLibrary.catalogue
-    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3
+    0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
@@ -159,7 +159,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line, as it is published**, over the integers modulo
 `2 ^ 255 - 19`: the verifier always accepts what the prover gives of a claim and its witness. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
-    0x6d83a4776801ab517252702ee1a4371954c66273f7c4d3e7bb4b48031f52f1a3
+    0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,
