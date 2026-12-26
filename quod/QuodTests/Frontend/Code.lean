@@ -293,8 +293,8 @@ def inHand (text : List Nat) (place : Nat) : Option Resolved :=
   (valueOf (·.definitions) (elaborate vocabulary text)).bind fun definitions =>
     (definitions[place]?).bind (·.linked)
 
-/-- `checked_of_elaborate` read at one text: code in hand that the text gives passes the check that
-the store asks. -/
+/-- `checked_of_elaborate` read at one text: code in hand that the text gives passes the check of
+code in hand. -/
 theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
     (found : inHand text place = some whole) : whole.checked vocabulary = true := by
   unfold inHand at found

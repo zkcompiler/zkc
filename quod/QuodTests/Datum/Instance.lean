@@ -1,6 +1,6 @@
 module
 
-public import Quod.Store.Link
+public import Quod.Datum.Resolved
 public import QuodTests.Description.Thread
 import QuodTests.Support.KernelRfl
 

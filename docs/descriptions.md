@@ -114,8 +114,7 @@ including block results and operands inside nested scopes. Leave references to t
 child output and private results unchanged. In [this example](../quod/QuodTests/Description/Calls.lean),
 the previous position 2 now denotes the message. The old copy of the claim is at 3.
 Both versions check, but [their decisions can disagree](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean).
-A stored representation would need to distinguish these conventions. Ordinary calls
-to definition slots use the same layout as before.
+Ordinary calls to definition slots use the same layout as before.
 
 ## Select a program
 
@@ -184,72 +183,40 @@ A generated program is checked in a vocabulary, and the restricted one means the
 interpretation of that vocabulary
 ([`meaning_restrict`](../demonstrandum/Demonstrandum/Bridge/Program/Restrict.lean)).
 
-## Link a protocol root
+## Fill a protocol slot
 
-Use `store.linkDescription vocabulary entry` to [resolve](../quod/Quod/Store/Link.lean)
-one instance and inspect the reached names. Each protocol slot must be filled by
-a linked description in program mode. The same [table](../quod/Quod/Store/Table.lean)
-handles ordinary definitions, packages and descriptions. Every reachable name must
-have a unique occurrence. Even a slot unused by all requested groups must fit.
-A statement-mode link that encounters a protocol instance reports
-`LinkError.protocolInStatement` at that instance.
+A description in hand ([`ResolvedDescription`](../quod/Quod/Description/Linked.lean)) is a
+description with what fills its slots and its packages, and with a description in hand for each
+protocol slot, at leading naturals.
 
-For each edge, instantiate families and interface parameters, then apply its leading
-natural arguments to the child. Check the [contract](../quod/Quod/Description/Linked.lean)
-of the resulting instance. The claim, transcript, output, number of remaining naturals,
-role order, verifier marks and types of witnesses and results must match. The decision
-and each role may use fewer effects than allowed. An implementation with the right
-contract can still behave differently. The [binding relation](../quod/Quod/Store/Binding.lean)
-identifies the actual implementation at every edge.
+For each protocol slot, `Description.fits` instantiates the families and the interface parameters,
+applies the leading naturals to the child, and compares the contracts. The claim, transcript,
+output, number of remaining naturals, role order, verifier marks and types of witnesses and results
+must match. The decision and each role may use fewer effects than allowed. An implementation with
+the right contract can still behave differently.
 
-Import [Quod.Store.Programs](../quod/Quod/Store/Programs.lean) to ask for several
-programs at once. For a protocol of two roles, the following selects both sides,
-an observer and the decision.
+`ResolvedDescription.checked` asks this and the check of the source, of the description and of each
+one below. A slot that no program uses must be filled as well, and a filler of another contract is
+refused also where no program would show the difference.
 
-```lean
-store.programs vocabulary entry [.live [0], .live [1], .live [], .decide]
-```
+`ResolvedDescription.program?` gives the program at a request, and checks it as ordinary code. It
+needs the joint typing of the source, and asks neither the rest of the source's check nor what fills
+the slots that the program leaves out, so ask `checked` beside it. A protocol of two roles has both
+sides, an observer and the decision at the requests `.live [0]`, `.live [1]`, `.live []` and
+`.decide`. [Tests](../quod/QuodTests/Description/Filled.lean) use one child at lengths 2 and 3, swap
+its players and then give both roles to one player. Each occurrence of a child has its own leading
+arguments and performs its own effects.
 
-The result has one program per request, in request order. A bad request or a failed
-check gives `none` for the batch. Even an empty request list requires a valid root.
-Use `store.programsFor` when the choice depends on the description itself. This also
-returns the resolved instance, so the consumer can use the same source for installation.
-
-For a store entry, start with one of these batch operations. The reference function
-`ResolvedDescription.program?` checks only the ordinary code of that projection.
-For example, [a self-send](../quod/QuodTests/Store/Programs.lean) disappears in
-every projection. All projected definitions check, yet the source is invalid.
-The store refuses even an empty batch for that root.
-
-Within one batch, the cache uses the instance name and the canonical request. Each
-hit reuses checked code with the same bindings. The caller supplies the leading
-arguments of each occurrence. Each execution still performs its own effects.
-[Examples](../quod/QuodTests/Store/Programs.lean) use one child at lengths 2 and 3,
-swap its players and then give both roles to one player. Sharing code does not bound
-the size of a nested transcript type or the number of calls in a run.
-
-- `Store.resolveDescription_iff` characterizes resolution by a checked vocabulary,
-  exact finite bindings and the recursive check. `Store.Describes.checked_unique`
-  gives uniqueness for a fixed store, vocabulary and root.
-- `Store.programsFor_eq` proves that the cache and the local checks return exactly
-  what uncached projection and recursive ordinary checks return, including failures.
-- `Store.programs_agree` and `Store.programsFor_agree` show that changes outside
-  the rooted component preserve the entire batch, including failures.
-- `Store.programs_iff` and `Store.programsFor_iff` identify the checked instance
-  and require exact, checked emissions at every position. Use `Store.Reads.atPosition`
-  on that proof to obtain the corresponding program without inspecting the cache.
-  The [joint run example](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean)
-  extracts three programs from a single batch.
-
-Names in these results are relative to the supplied store. Authentication of bytes,
-a persistent cache and a tag for a complete deployment are separate questions. See
-[linking ordinary code](composing-code.md#linking-a-stored-entry) for the scope of
-the existing verifier tag.
+- `ResolvedDescription.program_spec` says what a program is: the code that projection emits,
+  checked. `ResolvedDescription.program_origin` gives the generated source of it.
+- `ResolvedDescription.typed_of_checked` gives the joint check of the source from `checked`.
+- The [joint run example](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean) takes three
+  programs from one description.
 
 ## Install the two sides
 
-Use `store.programsFor vocabulary entry Description.sides`. The requests depend on
-the verifier marks of the resolved source. The three results, in order, are the
+[`Description.sides`](../quod/Quod/Description/Packing.lean) has the three requests of a
+deployment. They depend on the verifier marks of the source. In order, their programs are the
 live program of the other roles, the live program of the designated verifiers
 together, and the decision. The choice of groups does not require the protocol
 to satisfy `publicCoin`. A deployment that relies on that condition must check it.
