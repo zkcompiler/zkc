@@ -25,8 +25,9 @@ has.
   the first state of a game they hold none (`Assembly.not_holds_initial`).
 
 The last two are of services that remember what they answered (`World.Remembers`) and of a process
-that asks them alone. Each run of such a process has a log (`Assembly.exists_log`). These are laws
-of the runs that are possible, and none says how likely one is.
+that asks them alone. Each run of such a process has a log (`Assembly.exists_log`). A player of a
+game can run such a process by itself (`Assembly.exists_player`), so what its runs leave, a player
+may leave. These are laws of the runs that are possible, and none says how likely one is.
 -/
 
 namespace Demonstrandum
@@ -185,6 +186,38 @@ theorem asks_alone {code : Resolved} {naturals : List Nat}
       (meaning a.model.interpretation code given values) := by
   simp only [Model.runsCode, Bool.and_eq_true] at runs
   exact (Effects.of_checked a.model.interpretation false code runs.1.1 given values).mono asks
+
+/-- **A player of a game can run code that asks the services alone.** A player performs what the
+games let it ask (`Model.asked`), and the model's world answers it. From every state the run of the
+player is that of the code: the same ends, the same states after them, and as likely. -/
+theorem exists_player (valid : a.valid = true) {α : Type}
+    {process : Process a.model.interpretation α}
+    (only : Effects.Only (a.model.ideals.flatMap (·.provides)) process) :
+    ∃ player : OracleComp (restrict a.model.interpretation (within a.model.asked))
+        (Except Ending α), ∀ state : a.model.world.State,
+      (simulateQ (a.model.world.narrow a.model.asked_provided).handler player).run state =
+        (Execution.run a.model.services process).run state := by
+  induction process using OracleComp.inductionOn with
+  | pure value => exact ⟨pure (.ok value), fun _ => rfl⟩
+  | query_bind node rest ih =>
+    cases node with
+    | inr which =>
+      exact ⟨pure (.error which), fun state =>
+        (Execution.run_exit_bind a.model.services which rest state).symm⟩
+    | inl operation =>
+      have inside : within a.model.asked operation = true :=
+        List.contains_iff_mem.mpr (.tail _ only.1)
+      choose player same using fun reply => ih reply (only.2 reply)
+      refine ⟨liftM ((restrict a.model.interpretation (within a.model.asked)).query
+        ⟨operation, inside⟩) >>= player, fun state => ?_⟩
+      obtain ⟨_, ref, provided⟩ := Ideal.Reference.exists_of_provides only.1
+      refine Eq.trans ?_ (congrArg (StateT.run · state) (Execution.run_service_bind
+        a.model.services operation (service_ordinary valid ref operation provided)
+        (a.model.asked_provided _ inside) rest)).symm
+      erw [simulateQ_query_bind]
+      refine (StateT.run_bind (m := ProbComp) _ _ _).trans (Eq.trans (congrArg _
+        (funext fun answer => same answer.1 answer.2)) ?_)
+      rfl
 
 /-- **The services hold an answer to an operation** in a state of the model's world: the operation
 is one of theirs, and code that performs it gets that answer for certain and leaves the state as it
