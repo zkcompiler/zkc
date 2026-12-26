@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Compile
+public import Demonstrandum.Theory.Opening.Trivial
 public import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.ZMod
 

@@ -1,15 +1,13 @@
 module
 
-public import Demonstrandum.Theory.Provider.Complete
-public import Demonstrandum.Theory.Provider.Wire
-public import Demonstrandum.Theory.Provider.Blocks
+public import Demonstrandum.Theory.Oracle
 
 /-!
 # Commitments opened during the decision
 
 The rules of the commitments of a decision that asks for openings (`Rules`) say how a payload
 reads at a position (`Rules.read`), how a commitment of each label holds its payload
-(`Rules.holding`, a `Holding` of `Demonstrandum.Theory.Provider`: extracted from the log of the
+(`Rules.holding`, a `Holding`: extracted from the log of the
 primitive, or bound only), and how a list of occurrences is checked over the primitive
 (`Rules.check`). An occurrence (`Assertion`) is a label, a commitment, a position, a reply and
 its evidence; two occurrences may have the same label, commitment and position. A check gives a
@@ -41,9 +39,28 @@ are counted apart.
 SKELETON: real.
 -/
 
+namespace Demonstrandum
+
+open OracleSpec
+
+@[expose] public section
+
+/-- How a commitment of one label holds a payload. -/
+inductive Holding {ι : Type} (prim : OracleSpec.{0, 0} ι) (Com Payload : Type) : Type where
+  /-- The payload is extracted from what has been asked of the primitive when the commitment
+  was declared: a hash, or a group under an idealization that logs representations. -/
+  | extracts (extract : Com → QueryLog prim → Payload)
+  /-- The commitment binds only: no function of the commitment and the log gives its payload,
+  as for a commitment of a pairing in the standard model. -/
+  | binds
+
+end
+
+end Demonstrandum
+
 namespace Demonstrandum.Opening
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 @[expose] public section
 

@@ -3,8 +3,7 @@ module
 public import Demonstrandum.Bridge.Goal.Route
 public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Bridge.Table.OracleTable
-public import Demonstrandum.Theory.Provider.Ideal
-public import Demonstrandum.Theory.Provider.Route
+public import Demonstrandum.Theory.Opening.Trivial
 
 /-!
 # From the deployed route of a provider to the statement of a goal

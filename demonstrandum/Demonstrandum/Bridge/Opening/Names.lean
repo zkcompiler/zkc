@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Bridge.Line.Transport
 public import Demonstrandum.Semantics.Format
-public import Demonstrandum.Theory.Provider.Wire
+public import Demonstrandum.Theory.Oracle.Kinds
 
 /-!
 # A chunk read at a type, the interaction at names at chunks, and a decision with a handler
