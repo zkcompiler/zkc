@@ -1,0 +1,173 @@
+module
+
+public meta import Demonstrandum.Statement.Published.Scheme
+public meta import DemonstrandumTests.Support.Published
+public meta import QuodSchemes.EqualRatioLine.Published
+public meta import QuodSchemes.RepeatedRound.Published
+import QuodSchemesTests.EqualRatioLine.Published
+import QuodSchemesTests.RepeatedRound.Unreleased
+
+/-!
+# What is released of the schemes
+
+A release of a scheme is what someone needs to run it: the published theorems, and the sequences of
+bytes that are hashed for the digests that the theorems name. Whoever has a digest from a theorem
+finds the record of the instance in it, in the record the verifier by its digest, and in the
+programs every part that they use.
+
+`releases` says which schemes are released, each at which naturals and at which choices of the
+deployment. `Release.files` makes the files from that and from the theorems of the library alone:
+the instance and the prover are generated from the scheme (`CheckedScheme.deployed`), and the
+theorems are those whose digest is the one of that instance. It fails where a scheme has no instance
+at its choices, where a scheme that is released has no published theorem, and where a theorem names
+another prover than the generated one. `everyTheorem` fails where a published theorem of the modules
+that this one imports is in no release. The audit lists the theorems of every module, and
+`scripts/check_digests.py` compares the releases with its list.
+
+**What it does not say.** The files are for programs and carry no authority: a reader starts from
+the digest that a theorem names, which Lean has checked, and takes what hashes to it.
+-/
+
+namespace QuodSchemesTests.Support.Releases
+
+open Demonstrandum Quod.Datum QuodSchemes
+open DemonstrandumTests.Support (Published)
+open QuodLibrary.Arithmetic (Primes.p25519)
+
+public meta section
+
+/-- A scheme that is released: the name of its folder, and the scheme with its deployment at each of
+the naturals that it is released at. -/
+structure Release where
+  name : String
+  schemes : List (CheckedScheme × DeploymentChoices)
+
+/-- The releases, in the order of their names. -/
+def releases : List Release :=
+  [⟨"equal-ratio-line", [(EqualRatioLine.scheme 64 Primes.p25519,
+      EqualRatioLine.choices 64 Primes.p25519 32)]⟩,
+    ⟨"repeated-round", [(RepeatedRound.scheme 2 255, RepeatedRound.Rounds.choices)]⟩]
+
+/-- The published theorems of the schemes. -/
+def published : List Published := published_theorems% QuodSchemes at QuodLibrary.catalogue
+
+/-- The theorems about a scheme, with every sequence of bytes that is hashed for the digests that
+they name. -/
+def about (theorems : List Published) (scheme : CheckedScheme) (choices : DeploymentChoices) :
+    Except String (List Published × List (List UInt8)) := do
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue choices
+    | throw "a scheme has no instance at the choices of its deployment"
+  let own := theorems.filter (·.whole == whole.digest.val)
+  if own.isEmpty then
+    throw s!"no published theorem names the instance at the naturals {scheme.naturals}"
+  for stated in own do
+    if stated.prover.any (· != prover.number.val) then
+      throw s!"{stated.name} names another prover than the one generated from the scheme"
+  return (own, whole.inputs ++ if own.any (·.prover.isSome) then prover.inputs else [])
+
+/-- The lines of the two files of a release: the theorems in the order of their names, and the
+sequences of bytes, each once, in hexadecimal. -/
+def Release.files (theorems : List Published) (release : Release) :
+    Except String (List String × List String) := do
+  let parts ← release.schemes.mapM fun (scheme, choices) => about theorems scheme choices
+  let items := parts.flatMap fun (_, items) => items.map fun item => Bytes.hex ⟨item.toArray⟩
+  return ((theorems.filter fun stated => parts.any fun (own, _) =>
+    own.any (·.name == stated.name)).map (·.line), items.eraseDups)
+
+/-- Fails where a published theorem is in none of the releases, or in two. -/
+def everyTheorem (theorems : List Published) (files : List (List String × List String)) :
+    Except String Unit := do
+  for stated in theorems do
+    let there := (files.filter (·.1.contains stated.line)).length
+    if there != 1 then throw s!"{stated.name} is in {there} releases"
+
+end
+
+/-! ## Theorems that are refused -/
+
+/--
+error: QuodSchemesTests.RepeatedRound.Unreleased.checked says a published form through
+QuodSchemesTests.RepeatedRound.Abbreviated.Checked and is no theorem of it
+QuodSchemesTests.RepeatedRound.Unreleased.elsewhere is stated at the catalogue
+RepeatedRound.Unreleased.renamed
+QuodSchemesTests.RepeatedRound.Unreleased.given says a published form through
+QuodSchemesTests.RepeatedRound.Abbreviated.Rejects and is no theorem of it
+QuodSchemesTests.RepeatedRound.Unreleased.kept is stated over
+[QuodSchemesTests.RepeatedRound.Abbreviated.Kept], of which no body is seen here
+QuodSchemesTests.RepeatedRound.Unreleased.overlong has a digest that is no numeral of 32 bytes
+QuodSchemesTests.RepeatedRound.Unreleased.rejects says a published form through
+QuodSchemesTests.RepeatedRound.Abbreviated.Rejects and is no theorem of it
+QuodSchemesTests.RepeatedRound.Unreleased.rejects₁ has a character in its name that is no visible
+one of ASCII
+QuodSchemesTests.RepeatedRound.Unreleased.supposing says a published form through
+Demonstrandum.Sound and is no theorem of it
+QuodSchemesTests.RepeatedRound.Unreleased.twice says a published form through Demonstrandum.Sound
+and is no theorem of it
+QuodSchemesTests.RepeatedRound.Unreleased.unshown has a digest that is no numeral of 32 bytes
+-/
+#guard_msgs (whitespace := lax) in
+#published_theorems QuodSchemesTests.RepeatedRound.Unreleased at QuodLibrary.catalogue
+
+-- A root that no module has.
+/-- error: no declaration in a module under QuodScheme -/
+#guard_msgs in
+#published_theorems QuodScheme at QuodLibrary.catalogue
+
+-- With one of the three axioms fewer, each theorem of the library is refused.
+/--
+error: QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
+QuodSchemes.EqualRatioLine.Published.sound_p25519 rests on the axiom Classical.choice
+QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
+QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
+-/
+#guard_msgs (whitespace := lax) in
+run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodLibrary.catalogue
+  (axioms := [``propext, ``Quot.sound]))
+
+-- The list has the theorems of the schemes, and none of those that the tests state in the forms.
+example : published.map (·.name) = ["QuodSchemes.EqualRatioLine.Published.complete_p25519",
+    "QuodSchemes.EqualRatioLine.Published.sound_p25519",
+    "QuodSchemes.RepeatedRound.Published.complete_bytes",
+    "QuodSchemes.RepeatedRound.Published.sound_bytes"] := by decide
+
+/-! ## Releases that are refused -/
+
+/-- The published theorems of the repeated round. -/
+meta def rounds : List Published :=
+  published.filter (·.name.startsWith "QuodSchemes.RepeatedRound.")
+
+/-- What is wrong with a release of the repeated round at a count of rounds, a top value and choices
+of the deployment, where the published theorems are the given ones. -/
+meta def wrong (count top : Nat) (choices : DeploymentChoices)
+    (theorems : List Published := rounds) : String :=
+  let release : Release := ⟨"", [(QuodSchemes.RepeatedRound.scheme count top, choices)]⟩
+  match release.files theorems with
+  | .error reason => reason
+  | .ok files => match everyTheorem theorems [files] with
+    | .error reason => reason
+    | .ok () => "nothing"
+
+/--
+info: nothing
+no published theorem names the instance at the naturals [1, 2]
+a scheme has no instance at the choices of its deployment
+a scheme has no instance at the choices of its deployment
+QuodSchemes.RepeatedRound.Published.complete_bytes names another prover than the one generated from the scheme
+another is in 0 releases
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let choices := QuodSchemes.RepeatedRound.Rounds.choices
+  -- The release as it is, at other naturals, over a line at another purpose, and at an unknown
+  -- profile of formats.
+  IO.println (wrong 2 255 choices)
+  IO.println (wrong 1 2 choices)
+  IO.println (wrong 2 255
+    { choices with carrier := .line [3] QuodSchemes.RepeatedRound.lineUse })
+  IO.println (wrong 2 255 { choices with format := 1 })
+  -- A theorem about another prover, and one about another instance.
+  IO.println (wrong 2 255 choices (rounds.map fun stated =>
+    { stated with prover := stated.prover.map (· + 1) }))
+  IO.println (wrong 2 255 choices (rounds ++ [⟨"another", 5, none⟩]))
+
+end QuodSchemesTests.Support.Releases

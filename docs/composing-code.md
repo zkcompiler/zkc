@@ -249,8 +249,8 @@ and a change of a part touches the digests on the way to the root and no other.
 `Resolved.eq_or_collide` says what an equal digest tells: the two pieces of code are one, or two of
 the sequences of bytes that were hashed for them (`Resolved.inputs`) are different and have one
 SHA-256. The digest says nothing of whether the code is checked. An
-[instance](../quod/Quod/Codec/Instance.lean) names a verifier by it, and
-[the command `erat`](development.md#the-native-side) reads the sequences of bytes behind it.
+[instance](../quod/Quod/Codec/Instance.lean) names a verifier by it, and a
+[release](development.md#releases) has the sequences of bytes behind it.
 
 ## Reading a decision
 

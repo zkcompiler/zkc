@@ -1,5 +1,6 @@
 module
 
+import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
@@ -79,11 +80,29 @@ assumed. -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.RepeatedRound
 
-/-! What is published of the repeated round rests on the three axioms and on no hole: what the
-instance and the scheme at its assembly have in common, and the two statements. So do the same
-statements at other counts of rounds and top values, that a verifier that accepts everything
-does not satisfy the one, and that the scheme's verifier with a prover that says nothing does not
-satisfy the other. -/
+/-! What is published of the schemes: every theorem of `QuodSchemes` in one of the two published
+forms, with the digests that its statement names. Each is at the library's catalogue and rests on
+the three axioms alone, or the command refuses it, as it does what says a form in another way or is
+stated over a definition whose body is not seen here. The releases have the same theorems, as
+`scripts/check_digests.py` says with no build. -/
+
+/--
+info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
+  0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+  0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
+sound QuodSchemes.EqualRatioLine.Published.sound_p25519
+  0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+complete QuodSchemes.RepeatedRound.Published.complete_bytes
+  0xb6c07a6b7e8df8926a57338f676faea775afd157e5b0ea7c5f5800f31f6b3018
+  0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
+sound QuodSchemes.RepeatedRound.Published.sound_bytes
+  0xb6c07a6b7e8df8926a57338f676faea775afd157e5b0ea7c5f5800f31f6b3018
+-/
+#guard_msgs (whitespace := lax) in
+#published_theorems QuodSchemes at QuodLibrary.catalogue
+
+/-! What each of the two instances has in common with its scheme at the scheme's assembly rests on
+the three axioms too. -/
 
 /--
 info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propext,
@@ -94,28 +113,16 @@ info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propex
 #print axioms QuodSchemes.RepeatedRound.Published.publishes
 
 /--
-info: 'QuodSchemes.RepeatedRound.Published.sound_bytes' depends on axioms: [propext,
+info: 'QuodSchemes.EqualRatioLine.Published.publishes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.RepeatedRound.Published.sound_bytes
+#print axioms QuodSchemes.EqualRatioLine.Published.publishes
 
-/--
-info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.RepeatedRound.Published.complete_bytes
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes QuodSchemesTests.RepeatedRound.Published
-
-/-! That the two statements are the scheme's goals as they are written rests on the three axioms and
-on no hole, and so do the goals that are not published, each one of the two with one thing
-changed. -/
+/-! That the published theorems are the goals of the schemes as they are written rests on the three
+axioms, and so do the goals of the repeated round that are not published, each one of the two with
+one thing changed. -/
 
 /--
 info: 'QuodSchemes.RepeatedRound.Published.sound_bytes_goal' depends on axioms: [propext,
@@ -133,43 +140,6 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes_goal' depends on axiom
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemes.RepeatedRound.Published.complete_bytes_goal
 
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes QuodSchemesTests.RepeatedRound.Goal
-
-/-! Nor does what is published of equal ratio over the line, at every prime modulus and at
-`2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. What the instance and the
-scheme have in common, the four statements at a digest, and that those modulo `2 ^ 255 - 19` are the
-scheme's goals rest on the three axioms too. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.publishes' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.publishes
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519
-
 /--
 info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519_goal' depends on axioms: [propext,
  Classical.choice,
@@ -186,21 +156,18 @@ info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519_goal' depends on axi
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519_goal
 
-/--
-info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemesTests.EqualRatioLine.Published.sound_small
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.RepeatedRound.Goal
 
-/--
-info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
+/-! Nor do the statements of the tests in the same forms rest on a hole, or on another axiom: of the
+repeated round at other counts of rounds and top values, and of equal ratio modulo `2 ^ 31 - 1`. The
+same holds of what the tests refute there: a verifier that accepts everything does not satisfy the
+one form, and a prover that says nothing does not satisfy the other. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.RepeatedRound.Published QuodSchemesTests.EqualRatioLine.Published
 
 /-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the run of its game, at
 every instance: the run ends with the verdict from a state that holds the values of the functions
@@ -258,8 +225,8 @@ its content and an instance its verdict: every declaration of the language and o
 the two published forms, the verdict of an instance and the units of the catalogue are stated over,
 the rule by which a hash is asked and answers among them. Where a change gives a program or a
 statement another meaning, or an instance another verdict, `Quod.Datum.languageVersion` takes the
-next value. Where it says the same in other words, the digest alone moves here. So it does before
-the first release where every published statement says of its instance at least what it said. -/
+next value. Where it says the same in other words, the digest alone moves here. So it does before a
+release is given out where every published statement says of its instance at least what it said. -/
 
 /--
 info: language 0: 0xf149c15978a11314a94a4ad257bf9c1737741beab35dbe370f6d93f336353e77,

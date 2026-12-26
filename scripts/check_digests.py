@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""Compute the digests of the schemes' programs again, outside Lean and with no build.
+"""Compute the digests of the schemes' programs and of what is released again, outside Lean and
+with no build.
 
-The tests of a scheme pin the digests of its generated verifier and prover
+**The tests of a scheme** pin the digests of its generated verifier and prover
 (`schemes/QuodSchemesTests/<scheme>/Digest.lean`), which the kernel computes from the code. Next to
 them, `digest-items.txt` holds the sequences of bytes that are hashed for the two, each once, one on
 a line, in hexadecimal: a definition, a package, or a node, which names by digest its definition or
-package and what fills it (`Quod.Codec.Digest` says the form).
+package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests.
 
-The script hashes each item with Python's `hashlib`, starts at the two pinned digests, reads each
-node in full and goes on to every digest that the node names. Each digest that it comes to is that
-of an item of the kind that it is named as, and each item is come to. So the pinned digests are
-those of the whole programs in the file. Every scheme has such tests.
+**A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes.
+`theorems.txt` has a line for each published theorem, its form, its name and the digests that its
+statement names: `sound NAME INSTANCE` or `complete NAME INSTANCE PROVER`. `items.txt` holds what is
+hashed for those digests: beside the items of the programs, the record of an instance, which names
+its verifier by digest (`Quod.Codec.Instance`). The theorems of all releases are those that the
+audit of the schemes reports (`#published_theorems` in `schemes/QuodSchemesTests/Axioms.lean`).
+
+The script hashes each item with Python's `hashlib`, starts at the digests that the tests pin or
+that the theorems name, reads each record and each node in full and goes on to every program that it
+names. Each digest that it comes to is that of an item of the kind that it is named as, and each
+item is come to. So the digests are those of the whole programs and records in the file. A record
+has pins as well: the digests of what its units declare and of what they mean. These are read and
+not followed, since no item is behind them.
+
+A pin is read where it is what a theorem or an example says, and the audit's report where it is
+code: one that stands in a comment is none.
 
 Each run also checks that damaged items are refused: a byte changed in each item, each item left
-out, an item that nothing names, the two programs with their definitions alone, and a node left
-out whose definition another node uses.
+out, an item that nothing names, the programs with their definitions alone, and a node left out
+whose definition another node uses. So are releases whose theorems are not the published ones.
 
-    python3 scripts/check_digests.py            check every scheme
+    python3 scripts/check_digests.py            check every scheme and every release
     python3 scripts/check_digests.py --write    build the programs, write their items and print
                                                 their digests, then check
 """
@@ -29,40 +42,42 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from check_lean_hygiene import ROOT, tokenize
+
 SCHEMES = ROOT / "schemes" / "QuodSchemes"
 TESTS = ROOT / "schemes" / "QuodSchemesTests"
+AUDIT = TESTS / "Axioms.lean"
+RELEASES = ROOT / "releases"
 ITEMS = "digest-items.txt"
 PROGRAMS = ("verifier", "prover")
 
 # The version of the form, which every item begins with, and the byte after it.
 VERSION = 0
-DEFINITION, PACKAGE, DEFINITION_NODE, PACKAGE_NODE = range(4)
-KINDS = ("definition", "package", "node of a definition", "node of a package")
+DEFINITION, PACKAGE, DEFINITION_NODE, PACKAGE_NODE, INSTANCE = range(5)
+KINDS = ("definition", "package", "node of a definition", "node of a package", "instance")
+
+# A digest with the kind of what it is the digest of.
+Named = tuple[bytes, int]
 
 
 class Refused(Exception):
-    """Why the items are not those of the pinned digests."""
+    """Why the items are not those of the digests."""
 
 
-class Node:
-    """A node, read from its bytes after the version and the kind: the digests that it names."""
+class Reader:
+    """Reads values from the bytes of an item, after the version and the kind."""
 
     def __init__(self, data: bytes) -> None:
         self.data, self.place = data, 0
-        self.part = self.take(32)
-        self.natural()
-        self.many(self.type)
-        self.many(lambda: self.many(self.operation))
-        self.slots = self.many(self.filler)
-        self.packages = self.many(self.filler)
-        if self.place != len(data):
-            raise Refused("bytes are left after a node")
+
+    def end(self) -> None:
+        if self.place != len(self.data):
+            raise Refused("bytes are left after an item")
 
     def take(self, count: int) -> bytes:
         taken = self.data[self.place:self.place + count]
         if len(taken) != count:
-            raise Refused("a node ends inside a value")
+            raise Refused("an item ends inside a value")
         self.place += count
         return taken
 
@@ -73,23 +88,38 @@ class Node:
             value |= (digit & 127) << shift
             if digit < 128:
                 if digit == 0 and shift:
-                    raise Refused("a natural of a node is not in its shortest form")
+                    raise Refused("a natural of an item is not in its shortest form")
                 return value
             shift += 7
 
     def many(self, item) -> list:
         return [item() for _ in range(self.natural())]
 
-    def key(self) -> None:
-        self.take(self.natural())
+    def string(self) -> bytes:
+        """Bytes with their number before them, as a key is written."""
+        return self.take(self.natural())
 
     def case(self, *fields) -> None:
         """One of several cases, by its tag, with the readers of its fields."""
         tag = self.natural()
         if tag >= len(fields):
-            raise Refused("a node holds an unknown case")
+            raise Refused("an item holds an unknown case")
         for field in fields[tag]:
             field()
+
+
+class Node(Reader):
+    """A node: the digests that it names."""
+
+    def __init__(self, data: bytes) -> None:
+        super().__init__(data)
+        self.part = self.take(32)
+        self.natural()
+        self.many(self.type)
+        self.many(lambda: self.many(self.operation))
+        self.slots = self.many(self.filler)
+        self.packages = self.many(self.filler)
+        self.end()
 
     def size(self) -> None:
         self.many(self.term)
@@ -110,11 +140,12 @@ class Node:
                   (lambda: self.many(self.natural), self.size), (self.size, self.size))
 
     def type(self) -> None:
-        self.case((), (), (self.size,), (), (self.key,), (self.type, self.size), (self.types,),
-                  (self.types,), (self.natural, self.sizes), (self.key, self.sizes, self.types))
+        self.case((), (), (self.size,), (), (self.string,), (self.type, self.size), (self.types,),
+                  (self.types,), (self.natural, self.sizes), (self.string, self.sizes, self.types))
 
     def operation(self) -> None:
-        self.case((self.key,), (self.key, self.natural))
+        # Of a unit, or one of the three of a kind of oracle message.
+        self.case((self.string,), (self.string, lambda: self.case((), (), ())))
 
     def filler(self) -> bytes:
         digest = self.take(32)
@@ -122,42 +153,94 @@ class Node:
         return digest
 
 
-def check_items(items: list[bytes], pinned: list[bytes]) -> None:
-    """The items are those that are hashed for the programs of the pinned digests, each once."""
+class Record(Reader):
+    """The record of an instance: the digest of its verifier. The pins are read and dropped."""
+
+    def __init__(self, data: bytes) -> None:
+        super().__init__(data)
+        self.natural()  # the language
+        self.natural()  # the profile of the formats
+        self.case((), (), (self.string, self.use))  # how the proof is carried
+        self.many(self.use)  # the commitments
+        self.many(self.use)  # the units of the protocol
+        self.natural()  # the capacity of a block of coins
+        self.many(lambda: self.take(64))  # the pins
+        self.many(self.natural)  # the naturals of a run
+        self.verifier = self.take(32)
+        self.end()
+
+    def use(self) -> None:
+        self.string()
+        self.string()
+        self.natural()
+        self.many(self.natural)
+        self.many(lambda: self.case((self.string,)))
+
+
+def named_by(item: bytes) -> list[Named]:
+    """The digests of other items that an item names, each with the kind of the item."""
+    kind, data = item[1], item[2:]
+    if kind == INSTANCE:
+        return [(Record(data).verifier, DEFINITION_NODE)]
+    if kind not in (DEFINITION_NODE, PACKAGE_NODE):
+        return []
+    try:
+        node = Node(data)
+    except RecursionError:
+        raise Refused("a node has types inside one another too deep to be read here") from None
+    return ([(node.part, DEFINITION if kind == DEFINITION_NODE else PACKAGE)] +
+            [(filler, DEFINITION_NODE) for filler in node.slots] +
+            [(filler, PACKAGE_NODE) for filler in node.packages])
+
+
+def text_of(path: Path) -> str:
+    """The text of a file, in which no end of a line is read as another."""
+    try:
+        return path.read_bytes().decode("utf-8")
+    except OSError as error:
+        raise Refused(f"the file is not read: {error.strerror}") from error
+
+
+def items_in(text: str) -> list[bytes]:
+    """The items of a file, one on a line in lower-case hexadecimal."""
+    items = [bytes.fromhex(line) for line in text.splitlines()]
+    if b"" in items or text != "".join(item.hex() + "\n" for item in items):
+        raise Refused("the items are not one on a line, in lower-case hexadecimal")
+    return items
+
+
+def taken(read, *given) -> bool:
+    """Whether what is given is read, and not refused."""
+    try:
+        read(*given)
+    except (Refused, ValueError):
+        return False
+    return True
+
+
+def check_items(items: list[bytes], pinned: list[Named]) -> None:
+    """The items are those that are hashed for the pinned digests, each once."""
     found: dict[bytes, bytes] = {}
     for item in items:
         if found.setdefault(hashlib.sha256(item).digest(), item) is not item:
             raise Refused("an item is there twice")
-    reached: dict[bytes, int] = {}
-    named = [(digest, DEFINITION_NODE) for digest in pinned]
+    reached: set[bytes] = set()
+    named = list(pinned)
     while named:
         digest, kind = named.pop()
         if digest not in found:
             raise Refused(f"no item is the {KINDS[kind]} {digest.hex()}")
         item = found[digest]
         if item[:2] != bytes([VERSION, kind]):
-            raise Refused(f"{digest.hex()} is named as a {KINDS[kind]} and is another item")
-        if digest in reached:
-            continue
-        reached[digest] = kind
-        if kind in (DEFINITION_NODE, PACKAGE_NODE):
-            node = Node(item[2:])
-            named.append((node.part, DEFINITION if kind == DEFINITION_NODE else PACKAGE))
-            named += [(filler, DEFINITION_NODE) for filler in node.slots]
-            named += [(filler, PACKAGE_NODE) for filler in node.packages]
+            raise Refused(f"{digest.hex()} is named as the {KINDS[kind]} and is another item")
+        if digest not in reached:
+            reached.add(digest)
+            named += named_by(item)
     if len(reached) != len(items):
-        raise Refused(f"{len(items) - len(reached)} items are no part of the programs")
+        raise Refused(f"{len(items) - len(reached)} items belong to no digest that is named")
 
 
-def refused(items: list[bytes], pinned: list[bytes]) -> bool:
-    try:
-        check_items(items, pinned)
-    except Refused:
-        return True
-    return False
-
-
-def damaged(items: list[bytes], pinned: list[bytes]) -> list[tuple[str, list[bytes]]]:
+def damaged(items: list[bytes], pinned: list[Named]) -> list[tuple[str, list[bytes]]]:
     """Files that are not the items: each with what was done to it."""
     cases = [("an item more", items + [bytes([VERSION, DEFINITION])])]
     for place, item in enumerate(items):
@@ -167,17 +250,22 @@ def damaged(items: list[bytes], pinned: list[bytes]) -> list[tuple[str, list[byt
             changed = item[:position] + bytes([item[position] ^ 1]) + item[position + 1:]
             cases.append((f"byte {position} of item {place + 1} changed",
                           before + [changed] + after))
-    digests = {hashlib.sha256(item).digest(): item for item in items}
-    tops = [digests[digest] for digest in pinned]
-    parts = [digests[Node(top[2:]).part] for top in tops]
-    if len(items) > 4:
-        cases.append(("the programs and their definitions alone", list({*tops, *parts})))
+    found = {hashlib.sha256(item).digest(): item for item in items}
+    tops = [digest for digest, _ in pinned]
+    tops += [digest for top in tops if found[top][1] == INSTANCE
+             for digest, _ in named_by(found[top])]
+    kept = [found[digest] for digest in dict.fromkeys(tops)]
+    kept += [found[Node(top[2:]).part] for top in kept if top[1] == DEFINITION_NODE]
+    if len(items) > len(kept):
+        cases.append(("the programs and their definitions alone", kept))
     return cases
 
 
 def self_test() -> list[str]:
     """Two nodes of one definition, of which one names the other: the file with all three items is
-    taken, and the file without the named node is refused."""
+    taken, and the file without the named node is refused. The record of an instance leads to its
+    verifier, and a digest is taken only as one of its kind. A file has its items in one form, and a
+    pin is one where a theorem or an example says it."""
     def digest(item: bytes) -> bytes:
         return hashlib.sha256(item).digest()
 
@@ -185,41 +273,255 @@ def self_test() -> list[str]:
     inner = bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes(5)
     outer = (bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes(3) +
              bytes([1]) + digest(inner) + bytes([0]) + bytes([0]))
+    # The language 0, the profile 0, a transcript, no commitment, no other unit, a capacity of 1,
+    # no pin and the natural 5.
+    record = bytes([VERSION, INSTANCE, 0, 0, 0, 0, 0, 1, 0, 1, 5]) + digest(outer)
+    whole = [definition, inner, outer]
     findings = []
-    if refused([definition, inner, outer], [digest(outer)]):
+    if not taken(check_items, whole, [(digest(outer), DEFINITION_NODE)]):
         findings.append("two nodes of one definition are refused")
-    if not refused([definition, outer], [digest(outer)]):
+    if taken(check_items, [definition, outer], [(digest(outer), DEFINITION_NODE)]):
         findings.append("a node left out is not seen where another node uses its definition")
+    if not taken(check_items, whole + [record], [(digest(record), INSTANCE)]):
+        findings.append("the record of an instance with its verifier is refused")
+    if taken(check_items, [definition, inner, record], [(digest(record), INSTANCE)]):
+        findings.append("a verifier left out beside its record is not seen")
+    if taken(check_items, whole, [(digest(outer), INSTANCE)]):
+        findings.append("a program is taken as an instance")
+    nested = (bytes([VERSION, DEFINITION_NODE]) + digest(definition) + bytes([0, 1]) +
+              bytes([5]) * 9999)
+    if taken(check_items, [definition, nested], [(digest(nested), DEFINITION_NODE)]):
+        findings.append("a node with a type that does not end is taken")
+    text = "".join(item.hex() + "\n" for item in whole)
+    if not taken(items_in, text) or items_in(text) != whole:
+        findings.append("the items of a file are not read")
+    for what, other in (("ends of lines of two characters", text.replace("\n", "\r\n")),
+                        ("other ends of lines", text.replace("\n", "\r")),
+                        ("no end of the last line", text[:-1]), ("an empty line", text + "\n"),
+                        ("a mark before the text", "\ufeff" + text), ("capitals", text.upper())):
+        if other != text and taken(items_in, other):
+            findings.append(f"a file of items with {what} is taken")
+    pin = f"verifier.digestNumber =\n    0x{'1' * 64} := by"
+    if not taken(pin_in, f"theorem one : {pin} decide", "verifier"):
+        findings.append("the digest that a theorem says is no pin")
+    for what, other in (("in a comment", f"-- theorem one : {pin} decide"),
+                        ("that a premise says", f"theorem one (_ : {pin} decide) : 1 = 1 := rfl"),
+                        ("twice", f"example : {pin} decide\n" * 2)):
+        if taken(pin_in, other, "verifier"):
+            findings.append(f"a pin {what} is taken")
     return findings
 
 
-def pins(test: Path) -> list[bytes]:
-    text = test.read_text(encoding="utf-8")
-    return [bytes.fromhex(pin) for program in PROGRAMS
-            for pin in re.findall(rf"\b{program}\.digestNumber =\s+0x([0-9a-f]{{64}}) := by", text)]
-
-
-def check(scheme: str) -> list[str]:
-    test, path = TESTS / scheme / "Digest.lean", TESTS / scheme / ITEMS
-    if not test.is_file():
-        return [f"{scheme}: the scheme has no test that pins its digests ({test.name})"]
-    pinned = pins(test)
-    if len(pinned) != len(PROGRAMS):
-        return [f"{scheme}: the tests pin {len(pinned)} digests and not {len(PROGRAMS)}"]
+def check_file(path: Path, pinned: list[Named]) -> list[str]:
+    """The items of a file are those of the digests, and damaged copies of it are refused."""
+    where = path.relative_to(ROOT)
     if not path.is_file():
-        return [f"{scheme}: there is no {ITEMS}"]
+        return [f"{where}: there is no such file"]
     try:
-        items = [bytes.fromhex(line) for line in path.read_text(encoding="ascii").splitlines()]
+        items = items_in(text_of(path))
         check_items(items, pinned)
     except (Refused, ValueError) as error:
-        return [f"{scheme}: {error}"]
-    findings = [f"{scheme}: the file with {what} is taken"
-                for what, case in damaged(items, pinned) if not refused(case, pinned)]
+        return [f"{where}: {error}"]
+    findings = [f"{where}: the file with {what} is taken"
+                for what, case in damaged(items, pinned) if taken(check_items, case, pinned)]
     if not findings:
-        print(f"{scheme}: {len(pinned)} digests from {len(items)} items, "
+        print(f"{where}: {len(pinned)} digests from {len(items)} items, "
               f"{sum(map(len, items))} bytes")
     return findings
 
+
+def in_code(pattern: str, text: str) -> list[re.Match[str]]:
+    """What a pattern finds in a Lean source where the word that it calls `word` is code, and is in
+    no comment and no string."""
+    words = {(token.line, token.col) for token in tokenize(text)}
+
+    def place(found: re.Match[str]) -> tuple[int, int]:
+        start = found.start("word")
+        return text.count("\n", 0, start) + 1, start - text.rfind("\n", 0, start) - 1
+
+    return [found for found in re.finditer(pattern, text) if place(found) in words]
+
+
+# ---------------------------------------------------------------------------- the tests of a scheme
+
+def pin_in(text: str, program: str) -> bytes:
+    """The digest of a program that a theorem or an example of a test says."""
+    found = in_code(rf"\b(?P<word>theorem|example)( \w+)? : {program}\.digestNumber =\s+"
+                    r"0x(?P<digest>[0-9a-f]{64}) := by", text)
+    if len(found) != 1:
+        raise Refused(f"{len(found)} digests of the {program}")
+    return bytes.fromhex(found[0]["digest"])
+
+
+def pins(test: Path) -> list[bytes]:
+    """The digests that a test pins, one for each program of a scheme."""
+    try:
+        text = text_of(test)
+        return [pin_in(text, program) for program in PROGRAMS]
+    except Refused as error:
+        raise Refused(f"{test.relative_to(ROOT)}: {error}") from error
+
+
+def check_scheme(scheme: str) -> list[str]:
+    test = TESTS / scheme / "Digest.lean"
+    if not test.is_file():
+        return [f"{scheme}: the scheme has no test that pins its digests ({test.name})"]
+    try:
+        return check_file(TESTS / scheme / ITEMS, [(pin, DEFINITION_NODE) for pin in pins(test)])
+    except Refused as error:
+        return [str(error)]
+
+
+# ------------------------------------------------------------------------------------ the releases
+
+# How many digests the statement of a form names, and of what.
+FORMS = {"sound": (INSTANCE,), "complete": (INSTANCE, DEFINITION_NODE)}
+
+# A published theorem: its form, its name and the digests that its statement names.
+Theorem = tuple[str, ...]
+
+
+def theorems(words: list[str]) -> list[Theorem]:
+    """The theorems that a text lists, each its form, its name and a digest for each thing that the
+    form is about. A name has the characters of ASCII that are seen, so that no two names look alike
+    to whoever reads a release."""
+    found, rest = [], list(words)
+    while rest:
+        form = rest[0]
+        if form not in FORMS:
+            raise Refused(f"{form} is no form of a theorem")
+        size = 2 + len(FORMS[form])
+        line, rest = rest[:size], rest[size:]
+        if len(line) != size or not all(re.fullmatch(r"0x[0-9a-f]{64}", word) for word in line[2:]):
+            raise Refused(f"no theorem of the form {form} is written {' '.join(line)}")
+        if not re.fullmatch("[!-~]+", line[1]):
+            raise Refused(f"the name {line[1]} has characters outside ASCII")
+        found.append(tuple(line))
+    return found
+
+
+def reported(audit: str) -> list[Theorem]:
+    """The theorems that an audit reports: its one command `#published_theorems`, with the message
+    that a build compares it with."""
+    commands = in_code(r"(?P<word>#published_theorems)\b", audit)
+    reports = in_code(r"/--\s*\ninfo: (?P<report>[^/]*)-/\n#guard_msgs \(whitespace := lax\) in\n"
+                      r"(?P<word>#published_theorems) QuodSchemes at QuodLibrary\.catalogue\n",
+                      audit)
+    if len(commands) != 1 or len(reports) != 1:
+        raise Refused(f"{len(commands)} lists of what is published, {len(reports)} of them with a "
+                      "report of the schemes that is read here")
+    return theorems(reports[0]["report"].split())
+
+
+def folder_of(theorem: Theorem) -> str:
+    """The folder that a theorem is released in, by the scheme that its name begins with:
+    `equal-ratio-line` of `QuodSchemes.EqualRatioLine.Published.sound_p25519`."""
+    library, scheme, *rest = [*theorem[1].split("."), "", ""]
+    if library != SCHEMES.name or not scheme or not any(rest):
+        raise Refused(f"{theorem[1]} is no theorem of a scheme")
+    return re.sub(r"(?<!^)(?=[A-Z])", "-", scheme).lower()
+
+
+def listed_in(folder: str, text: str) -> list[Theorem]:
+    """The theorems of the release in a folder, by the text that lists them."""
+    listed = theorems(text.split())
+    ordered = sorted(set(listed), key=lambda theorem: theorem[1])
+    if not listed or text != "".join(" ".join(theorem) + "\n" for theorem in ordered):
+        raise Refused("the theorems are not each once, one on a line, in the order of names")
+    for theorem in listed:
+        if folder_of(theorem) != folder:
+            raise Refused(f"{theorem[1]} belongs in the release {folder_of(theorem)}")
+    return listed
+
+
+def check_release(folder: Path) -> tuple[list[str], list[Theorem]]:
+    """A release is the theorems that it lists with the items of their digests, and nothing else."""
+    where = folder.relative_to(ROOT)
+    names = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else "a file"
+    if names != ["items.txt", "theorems.txt"]:
+        return [f"{where}: a release has items.txt and theorems.txt, and here is {names}"], []
+    try:
+        listed = listed_in(folder.name, text_of(folder / "theorems.txt"))
+    except (Refused, ValueError) as error:
+        return [f"{where}/theorems.txt: {error}"], []
+    pinned = {(bytes.fromhex(digest[2:]), kind): None
+              for form, _, *digests in listed for digest, kind in zip(digests, FORMS[form])}
+    return check_file(folder / "items.txt", list(pinned)), listed
+
+
+def compare(published: list[Theorem], released: list[Theorem]) -> list[str]:
+    """Each theorem that the audit reports is in one release, and a release has no other."""
+    findings = [f"{theorem[1]}: published, and in {released.count(theorem)} releases"
+                for theorem in published if released.count(theorem) != 1]
+    return findings + [f"{theorem[1]}: released, and not reported by the audit with these digests"
+                       for theorem in released if theorem not in published]
+
+
+def check_releases() -> list[str]:
+    findings, released = [], []
+    if not RELEASES.is_dir():
+        return [f"{RELEASES.name}: there is no such folder"]
+    for folder in sorted(RELEASES.iterdir()):
+        found, listed = check_release(folder)
+        findings += found
+        released += listed
+    try:
+        return findings + compare(reported(text_of(AUDIT)), released)
+    except (Refused, ValueError) as error:
+        return findings + [f"{AUDIT.relative_to(ROOT)}: {error}"]
+
+
+def self_test_releases() -> list[str]:
+    """The theorems of the releases are taken where they are those of the report, and a list with a
+    theorem left out, twice there, with another digest or beside the report is refused. A report is
+    taken where it is code and the only one. A list is that of the scheme of its folder."""
+    one, other = (("sound", "a", "0x" + digit * 64) for digit in "12")
+    findings = []
+    if compare([one], [one]):
+        findings.append("the releases of what is published are refused")
+    for what, published, released in (
+            ("a theorem that no release has", [one], []),
+            ("a theorem that two releases have", [one], [one, one]),
+            ("a theorem with another digest than the published one", [one], [other]),
+            ("a theorem that is not published", [], [one])):
+        if not compare(published, released):
+            findings.append(f"{what} is not seen")
+    for what, words in (("an unknown form", ["knows", *one[1:]]),
+                        ("a digest of another length", [*one[:2], one[2][:-1]]),
+                        ("a theorem of completeness with one digest", ["complete", *one[1:]]),
+                        ("a name with a letter outside ASCII", ["sound", "\u0430", one[2]])):
+        if taken(theorems, words):
+            findings.append(f"{what} is taken")
+    command = "#published_theorems QuodSchemes at QuodLibrary.catalogue\n"
+    report = f"/--\ninfo: {' '.join(one)}\n-/\n#guard_msgs (whitespace := lax) in\n{command}"
+    if not taken(reported, report) or reported(report) != [one]:
+        findings.append("the report of an audit is not read")
+    for what, audit in (("no report", ""), ("two reports", report + report),
+                        ("a report in a comment", f"/-\n{report}-/\n"),
+                        ("a report in a comment beside the list", f"/-\n{report}-/\n{command}"),
+                        ("a list with no report", command)):
+        if taken(reported, audit):
+            findings.append(f"an audit with {what} is taken")
+    first = ("sound", "QuodSchemes.EqualRatio.Published.a", one[2])
+    second = ("sound", "QuodSchemes.EqualRatio.Published.b", one[2])
+    lines = [" ".join(theorem) + "\n" for theorem in (first, second)]
+    whole = "".join(lines)
+    if not taken(listed_in, "equal-ratio", whole):
+        findings.append("the theorems of a release are refused")
+    for what, folder, text in (("of another scheme", "equal-ratio-line", whole),
+                               ("with no theorem", "equal-ratio", ""),
+                               ("out of order", "equal-ratio", lines[1] + lines[0]),
+                               ("with a theorem twice", "equal-ratio", lines[0] + lines[0]),
+                               ("with two on a line", "equal-ratio", whole.replace("\n", " ")),
+                               ("with other ends of lines", "equal-ratio",
+                                whole.replace("\n", "\r\n")),
+                               ("of no scheme", "equal-ratio", " ".join(one) + "\n")):
+        if taken(listed_in, folder, text):
+            findings.append(f"a release {what} is taken")
+    return findings
+
+
+# ------------------------------------------------------------------------------------- the command
 
 def write(scheme: str) -> None:
     """Write the items of a scheme's programs, each once, and print the digests of the programs."""
@@ -258,7 +560,9 @@ def main() -> int:
             return 1
         for scheme in schemes:
             write(scheme)
-    findings = self_test() + [finding for scheme in schemes for finding in check(scheme)]
+    findings = self_test() + self_test_releases()
+    findings += [finding for scheme in schemes for finding in check_scheme(scheme)]
+    findings += check_releases()
     for finding in findings:
         print(finding, file=sys.stderr)
     return 1 if findings else 0
