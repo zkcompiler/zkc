@@ -79,7 +79,7 @@ theorem quarter_le {bound : Budget → ENNReal}
       (.bounded (Protocol.challengeSize 3)) (fun claim _ => claim = true) bound) :
     1 / 4 ≤ bound fun _ => 0 := by
   obtain ⟨-, code, computed, bounded⟩ := holds.at_meant meant
-  rw [computed.sound_eq (computes 1 3)] at bounded
+  rw [computed.sound_eq (computes 1 3), model_eq] at bounded
   exact Player.fixed_advantage.symm.trans_le
     (bounded (fun _ => 0) Player.fixed (Player.fixed_free 1 _ _ _))
 
@@ -107,11 +107,11 @@ def always : Resolved :=
   .mk { Valid.code with body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
 
 /-- It computes that relation. -/
-theorem always_computes : Computes assembly.model.interpretation always [2, 255]
+theorem always_computes : Computes deployedAssembly.model.interpretation always [2, 255]
     (types := plainCarriers) (claim := .bool) (witness := .bounded 256) fun _ _ => True :=
-  ⟨rfl, fun stated known => iff_of_true (show meaning assembly.model.interpretation always [2, 255]
-    [encode _ .bool stated, encode _ (.bounded 256) known] = pure (.bool true) by kernel_rfl)
-    trivial⟩
+  ⟨rfl, fun stated known => iff_of_true (show meaning deployedAssembly.model.interpretation always
+    [2, 255] [encode _ .bool stated, encode _ (.bounded 256) known] = pure (.bool true)
+    by kernel_rfl) trivial⟩
 
 /-- **With a relation that every claim has a witness in, the goal of soundness is not
 published.** -/

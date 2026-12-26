@@ -188,8 +188,8 @@ another is in 0 releases
 #guard_msgs in
 #eval show IO Unit from do
   let choices := QuodSchemes.RepeatedRound.Rounds.choices
-  -- The release as it is; at other naturals and over a line at another purpose, where the scheme has
-  -- another instance; and at an unknown profile of formats, where it has none.
+  -- The release as it is; at other naturals and over a line at another purpose, where the scheme
+  -- has another instance; and at an unknown profile of formats, where it has none.
   IO.println (wrong 2 255 choices)
   IO.println (wrong 1 2 choices)
   IO.println (wrong 2 255

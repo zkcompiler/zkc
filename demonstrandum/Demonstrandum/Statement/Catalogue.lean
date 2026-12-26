@@ -117,8 +117,8 @@ structure PlacedUnit.Lawful (placed : PlacedUnit) (record : UnitRecord) (use : U
   /-- No two operations of one of its services ask the function of the service at one input. -/
   apart : ∀ {v : Vocabulary} (I : Interpretation v) services, placed.services I = some services →
     ∀ service ∈ services, service.Apart
-  /-- The check of a commitment asks operations that the unit declares, and no other: not a hash that
-  another unit of the deployment declares. -/
+  /-- The check of a commitment asks operations that the unit declares, and no other: not a hash
+  that another unit of the deployment declares. -/
   checks : ∀ format types functions kind code,
     placed.commits format types functions kind = some code →
       ∀ key ∈ code.check.signature.interface.keys, key ∈ placed.operations := by

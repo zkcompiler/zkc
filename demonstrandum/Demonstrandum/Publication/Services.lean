@@ -157,8 +157,8 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
   · cases makes
   · cases makes
 
-/-- The classes that the services of units placed charge, each unit at the names of the classes of its
-record under the key of its use. -/
+/-- The classes that the services of units placed charge, each unit at the names of the classes of
+its record under the key of its use. -/
 private theorem charges_of_placed {I : Interpretation v} : (parts : List (UnitPart × UnitUse)) →
     {found : List (UnitRecord × UnitData)} → {placed : List PlacedUnit} →
     {services : List (Ideal.Recipe I)} →

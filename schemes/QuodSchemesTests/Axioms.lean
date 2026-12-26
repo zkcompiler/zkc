@@ -90,15 +90,15 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
+  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
+  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
+  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
+  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
@@ -176,9 +176,9 @@ A run ends with the verdict where each answer that the verifier was given is tha
 that the deployment names. There is such a run from each state in which the hashes hold no other
 answer to what the verifier asks when it runs at these functions, and from no other state. The first
 state of a game is among them, and every claim and every proof has a verdict. An instance with a
-verdict has what a statement asks of it, but for the end of every run. These hold at every catalogue.
-The kernel decides a verdict of the repeated round, and one of the published equal ratio over the
-line, on the bytes of a claim and of a proof. -/
+verdict has what a statement asks of it, but for the end of every run. These hold at every
+catalogue. The kernel decides a verdict of the repeated round, and one of the published equal ratio
+over the line, on the bytes of a claim and of a proof. -/
 
 /--
 info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,

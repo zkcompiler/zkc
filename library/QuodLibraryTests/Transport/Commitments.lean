@@ -133,8 +133,8 @@ example : made.signature.interface.keys = [(Transport.hash 2 1).key,
 theorem carried : catalogue.carries choices 1 made = true :=
   Catalogue.carries_iff.mpr ⟨programs, (Option.some_get _).symm⟩
 
-/-- **A deployment over the same line that carries it has the same purpose and format, and checks its
-commitments by the same programs.** -/
+/-- **A deployment over the same line that carries it has the same purpose and format, and checks
+its commitments by the same programs.** -/
 theorem carried_by {other : DeploymentChoices} {purpose : List UInt8}
     (over : other.carrier = .line purpose line) (carries : catalogue.carries other 1 made = true) :
     purpose = [7] ∧ other.format = 0 ∧ catalogue.checks other 1 = catalogue.checks choices 1 :=
@@ -151,7 +151,8 @@ def others : List (List UnitUse) :=
     [vectorBy Flat.record 32, columnBy HashTree.record 16]]
 
 -- Each of them has checks that take or ask something else.
-theorem apart : ∀ commitments ∈ others, signatures commitments ≠ signatures choices.commitments := by
+theorem apart : ∀ commitments ∈ others,
+    signatures commitments ≠ signatures choices.commitments := by
   decide +kernel
 
 example {commitments : List UnitUse} (among : commitments ∈ others) :

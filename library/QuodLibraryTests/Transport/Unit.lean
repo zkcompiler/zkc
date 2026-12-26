@@ -107,8 +107,8 @@ example : carried (senderInstance (lineRoot [7]) 0 1 2 (.mk hearing 0 [] [] [] [
     [.bool, heardType, Core.unit] []) = false := by decide +kernel
 example : carried programs.decision = false := by decide +kernel
 
--- A proof that is the transcript, and one that is heard as it is said, have no transport, so nothing
--- is carried.
+-- A proof that is the transcript, and one that is heard as it is said, have no transport, so
+-- nothing is carried.
 example : [Carrier.line [7] (use 1), .transcript, .channel].map (fun carrier =>
     catalogue.carries { over [7] 0 1 with carrier := carrier } 2 (made [7] 0 1 2)) =
       [true, false, false] := by decide +kernel

@@ -120,7 +120,8 @@ theorem verifierCode_inHand :
       some verifierCode := by
   unfold committedVerifier
   rw [show plainSetups (Programs.ofStage Opening.description.signature hearer decision).naturals
-      Opening.description.signature.claim uses = _ from setupsCode_plain,
+      (Programs.ofStage Opening.description.signature hearer decision).claim uses = _
+        from setupsCode_plain,
     Option.map_some, verifier_header]
   rfl
 

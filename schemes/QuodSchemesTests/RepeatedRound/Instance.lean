@@ -93,8 +93,8 @@ def made (choices : DeploymentChoices) : Bool :=
   ((scheme 1 3).deployed QuodLibrary.catalogue choices).isSome
 
 example : made Rounds.choices = true := by decide +kernel
--- At another purpose and at slots of two bytes the scheme has another instance: the deployment makes
--- its verifier there, and nothing of the deployment that the scheme itself names is read.
+-- At another purpose and at slots of two bytes the scheme has another instance: the deployment
+-- makes its verifier there, and nothing of the deployment that the scheme itself names is read.
 example : [Rounds.choices, { Rounds.choices with carrier := .line [3] lineUse },
       over { lineUse with arguments := [2] }].map (fun choices =>
         ((scheme 1 3).deployed QuodLibrary.catalogue choices).map (·.1.verifier == verifierCode)) =
@@ -125,10 +125,10 @@ example : unrelated.verifier vocabulary assembly.deployments = some verifierCode
 
 /--
 info: declared 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c
-1 2 0x2cd637cffde399a13512ebbc387cc39fed395e794337d31632493a6e4311bd77
-1 3 0x6256da7f209d843a2ebc150c863b8fb47958fd39783bf9ffaf4a72abbb575a4d
-2 3 0x6317fdbcceb95a9954fb07e286c6d10da4240bc39358934bb527420ba638a645
-2 255 0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
+1 2 0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
+1 3 0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
+2 3 0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
+2 255 0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
 -/
 #guard_msgs in
 #eval show IO Unit from do

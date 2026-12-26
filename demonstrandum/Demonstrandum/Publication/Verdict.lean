@@ -180,8 +180,8 @@ theorem _root_.Quod.Datum.Instance.RunsAt.exists_verdict (runs : deployed.RunsAt
   exact Option.isSome_iff_ne_none.mpr (runs.total (deployed.given stated proof) _ (ended, last)
     (a.model.mem_support_runs _ _ _ possible))
 
-/-- **Bytes are those of a claim of an instance**: the format of its deployment reads them as a value
-of the claim's type, at the formats that the catalogue gives the primitive types. -/
+/-- **Bytes are those of a claim of an instance**: the format of its deployment reads them as a
+value of the claim's type, at the formats that the catalogue gives the primitive types. -/
 @[expose] def _root_.Quod.Datum.Instance.IsClaim (catalogue : Catalogue) (deployed : Instance)
     (claim : GroundTy) (bytes : List UInt8) : Prop :=
   ∃ (v : Vocabulary) (a : Assembly v),

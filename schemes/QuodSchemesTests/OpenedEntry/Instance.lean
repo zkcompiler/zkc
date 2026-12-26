@@ -23,10 +23,11 @@ The deployment that the scheme names as data (`QuodSchemes.OpenedEntry.choices`)
 at the scheme's purpose with blocks of three coins, the library's tree over a hash of its own as the
 commitment to the kind of the entries, and the unit that declares the kind. The catalogue of the
 library with that one unit (`QuodSchemesTests.OpenedEntry.Catalogue`) gives the scheme's vocabulary
-and its model there, by computation in the kernel (`meant`, `model_eq`), closing writes out a pin for
-each use (`closes`), and **the scheme's code and these choices are all that the instance is made of**
-(`made`): the deployment makes the scheme's verifier and prover, with the check of the commitment
-that it names, and what the scheme itself says of a deployment is not read (`made_other`).
+and its model there, by computation in the kernel (`meant`, `model_eq`), closing writes out a pin
+for each use (`closes`), and **the scheme's code and these choices are all that the instance is made
+of** (`made`): the deployment makes the scheme's verifier and prover, with the check of the
+commitment that it names, and what the scheme itself says of a deployment is not read
+(`made_other`).
 
 A deployment is refused where the tree has the key of no kind, where the kind has no commitment or
 another commitment stands beside its own, where two uses declare the kind, where a use of the kind
@@ -175,7 +176,7 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
 -- Its digest, by compiled code.
-/-- info: 0xba6d0bb1d6f6671622f19bb78711ad6491455bd3023d8fb54b147c69489ed3e7 -/
+/-- info: 0x2bf5b2894a51d82d8dffc9cb4e76bfb14ce379e128381da480f97337be2253c9 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -185,8 +186,8 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
 example : [choices, { choices with carrier := .line [4] lineUse }, { choices with format := 1 }].map
     (catalogue.carries · 3 Programs.verifier) = [true, false, false] := by decide +kernel
 
-/-- Another commitment to the kind: the library's flat hash of 32 bytes, the payload in the clear, and
-the tree with digests of 16 bytes. -/
+/-- Another commitment to the kind: the library's flat hash of 32 bytes, the payload in the clear,
+and the tree with digests of 16 bytes. -/
 def flatUse : UnitUse := { treeUse with unit := QuodLibrary.Flat.record.name }
 def clearUse : UnitUse := ⟨treeUse.key, QuodLibrary.Clear.record.name, [], []⟩
 def shortUse : UnitUse := { treeUse with arguments := [16] }
@@ -269,8 +270,8 @@ theorem charged : meaning.model.ideals.map (·.service.charge) = [lineCharge, ha
   (Catalogue.charges_of_assembly meant (Option.some_get (by decide +kernel :
     (choices.found catalogue.records 3).isSome = true)).symm).trans (by decide +kernel)
 
-/-- **What the deployment means is a table of the line's hash and the tree's**, which is counted under
-the class at which it is charged. -/
+/-- **What the deployment means is a table of the line's hash and the tree's**, which is counted
+under the class at which it is charged. -/
 theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
       meaning.library.interpretation), hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
@@ -283,9 +284,8 @@ theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
       congrArg (fun a : Assembly vocabulary => a.services.length) is
     exact (List.length_map _).symm.trans (Nat.succ.inj both)
   obtain ⟨hash, rfl⟩ := List.length_eq_one_iff.mp one
-  have both : [lineCharge, hash.charge] = [lineCharge, hashCharge] :=
-    (congrArg (fun a : Assembly vocabulary => a.model.ideals.map (·.service.charge)) is).trans
-      charged
+  have same := congrArg (fun a : Assembly vocabulary => a.model.ideals.map (·.service.charge)) is
+  have both : [lineCharge, hash.charge] = [lineCharge, hashCharge] := same.trans charged
   exact ⟨lineFound, hash, (List.cons.inj (List.cons.inj both).2).1,
     counted hash List.mem_cons_self, is⟩
 

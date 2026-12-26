@@ -10,8 +10,10 @@ public import QuodSchemes.RepeatedRound.Installation
 
 The deployment that the text chooses (`Rounds.choices`), closed at the library's catalogue at
 blocks of one coin, is `deployment`, and with a count of rounds, a top value of a challenge and the
-generated verifier it is the instance `deployed`. The catalogue gives the deployment the scheme's
-vocabulary and assembly, by computation in the kernel (`meant`).
+generated verifier it is the instance `deployed`. The catalogue places the transport alone
+(`units`). What it means by the deployment (`meant`) is the scheme's assembly without the reader of
+the line's deployment, which the scheme's own statements resolve, so the two have one model
+(`model_eq`).
 
 At every count of rounds and every top value the instance is well formed (`formed`), its verifier is
 the one that is generated from the scheme (`programs`, of `Installation`), and the scheme's relation
@@ -37,6 +39,14 @@ def deployed (count top : Nat) : Quod.Datum.Instance :=
 /-- What the deployment places: the transport alone. -/
 def units : List PlacedUnit := [QuodLibrary.Transport.placed 1 1 lineUse.key]
 
+/-- The scheme's assembly with no reader of a deployment: a unit of a catalogue supplies none. -/
+def deployedAssembly : Assembly vocabulary where
+  library := { library with
+    units := [{ QuodLibrary.Transport.entry _ 1 1 with deploymentReaders := [] }]
+    supplied := rfl }
+  sampling := sampling
+  services := [service]
+
 end
 
 public section
@@ -58,12 +68,15 @@ theorem deployment_choices : deployment.choices = Rounds.choices ∧ deployment.
 
 theorem together : PlacedUnit.Together units := .of_found rfl
 
-/-- **The catalogue gives the deployment the scheme's model**: its vocabulary, and its assembly. -/
+/-- **What the deployment means.** -/
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
-    some ⟨vocabulary, assembly⟩ := by
+    some ⟨vocabulary, deployedAssembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
   exact Catalogue.assembly_of_together (placed := units) rfl together (services := [service])
     rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
+
+/-- **The model of the deployment is the scheme's.** -/
+theorem model_eq : deployedAssembly.model = assembly.model := rfl
 
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by

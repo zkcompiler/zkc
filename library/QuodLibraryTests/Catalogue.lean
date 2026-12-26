@@ -136,8 +136,8 @@ def blind : PlacedUnit := { Transport.placed 1 1 lineUse.key with
 example : ¬ blind.Lawful Transport.record lineUse 1 := fun lawful =>
   nomatch lawful.kept _ rfl .none [] [] 0 programs _ rfl
 
-/-- The transport, where it makes the verifiers of a line from what a function gives of the uses, the
-purpose and the format. -/
+/-- The transport, where it makes the verifiers of a line from what a function gives of the uses,
+the purpose and the format. -/
 def forgetful (what : List Use → List UInt8 → Nat → List Use × List UInt8 × Nat) : PlacedUnit :=
   { Transport.placed 1 1 lineUse.key with
     wraps := some { Transport.wraps 1 1 with
@@ -149,12 +149,12 @@ def forgetful (what : List Use → List UInt8 → Nat → List Use × List UInt8
 def clear : Use :=
   ⟨maskKind, ((Clear.placed maskKind.key).commits 0 [] [] maskKind).get (by decide +kernel)⟩
 
-example : ¬ (forgetful fun uses _ format => (uses, [], format)).Lawful Transport.record lineUse 1 :=
-  fun lawful => absurd
+example : ¬ (forgetful fun uses _ format => (uses, [], format)).Lawful Transport.record
+    lineUse 1 := fun lawful => absurd
     (lawful.told _ rfl .none [] [1] 0 programs .none [] [2] 0 programs _ rfl rfl).1 (by decide)
 
-example : ¬ (forgetful fun uses purpose _ => (uses, purpose, 0)).Lawful Transport.record lineUse 1 :=
-  fun lawful => absurd
+example : ¬ (forgetful fun uses purpose _ => (uses, purpose, 0)).Lawful Transport.record
+    lineUse 1 := fun lawful => absurd
     (lawful.told _ rfl .none [] [] 0 programs .none [] [] 1 programs _ rfl rfl).2.1 (by decide)
 
 example : ¬ (forgetful fun _ purpose format => ([], purpose, format)).Lawful Transport.record

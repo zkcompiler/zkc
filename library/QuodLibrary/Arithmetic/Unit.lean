@@ -73,8 +73,8 @@ end Alone
 
 /-! ## The unit in a deployment -/
 
-/-- The meanings of the unit's functions at carriers that hold a type with a sum and a product at the
-key of the field. -/
+/-- The meanings of the unit's functions at carriers that hold a type with a sum and a product at
+the key of the field. -/
 def functionsAt {F : Type} [Add F] [Mul F] {carrier : Carriers}
     (held : F = carrier key% "field") : FunctionMeanings carrier declarations.owned.functions :=
   (.total fun _ (left, right, ()) => cast held (cast held.symm left + cast held.symm right),

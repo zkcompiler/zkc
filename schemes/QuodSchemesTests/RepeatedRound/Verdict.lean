@@ -35,10 +35,10 @@ law of the verdict at this instance.
 
 **What has no verdict**: an instance that is not well formed, one whose deployment means nothing and
 one whose verifier is no program of its model; bytes that are no claim; and those at which a
-verifier stops. That a stop is no acceptance is held by the tests of `stopping` and `halting`, and by
-the law of a run, which reaches a verifier that stops (`stopping_verdict`). A verifier that draws a
-value, which no function answers, is carried by no deployment that means something, whichever units
-the catalogue has (`asking_never`), so it has no verdict either (`drawn_verdict`).
+verifier stops. That a stop is no acceptance is held by the tests of `stopping` and `halting`, and
+by the law of a run, which reaches a verifier that stops (`stopping_verdict`). A verifier that draws
+a value, which no function answers, is carried by no deployment that means something, whichever
+units the catalogue has (`asking_never`), so it has no verdict either (`drawn_verdict`).
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Verdict
@@ -66,11 +66,11 @@ theorem rejected :
 -- instance, the claim and the value.
 example : ([0, 1, 2].map fun said =>
     (deployed 1 2).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some true, some false, some true] := by
+      [some false, some false, some true] := by
   decide +kernel
 example : ([0, 1, 2, 3, 4].map fun said =>
     (deployed 1 4).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some false, some false, some true, some false] := by
+      [some false, some true, some true, some false, some false] := by
   decide +kernel
 
 /-! ## The run in the game -/
@@ -80,43 +80,44 @@ def written (claim : Bool) : List UInt8 := if claim then [1] else [0]
 
 /-- What a statement asks of an instance holds at every count of rounds and every top value. -/
 theorem runsAt (count top : Nat) :
-    (deployed count top).RunsAt QuodLibrary.catalogue .bool assembly where
+    (deployed count top).RunsAt QuodLibrary.catalogue .bool deployedAssembly where
   formed := formed count top
   meant := meant
   verifies := ⟨verifier_runs count top, (publishes count top).alone, rfl, rfl⟩
-  total := assembly.model.total_of_stopFree verifierCode [count, top] .bool .bytes
+  total := deployedAssembly.model.total_of_stopFree verifierCode [count, top] .bool .bytes
     (by decide +kernel) (publishes count top).rightly (by decide +kernel) rfl rfl rfl
     (by decide +kernel)
 
 /-- What the verifier is given: the tag of the instance, a claim and a proof. -/
 def given (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    List (Val assembly.model.interpretation.carrier) :=
-  encodeAll assembly.model.interpretation.carrier _
+    List (Val deployedAssembly.model.interpretation.carrier) :=
+  encodeAll deployedAssembly.model.interpretation.carrier _
     ((deployed count top).given (claim := .bool) claim proof)
 
 /-- How the verifier ends at a function, with its log. -/
 def ran (count top : Nat) (claim : Bool) (proof : List UInt8)
-    (answer : AnswerFunction assembly.model.interpretation) :
-    Option (Except Ending (Except Ending (Val assembly.model.interpretation.carrier) ×
-      Log assembly.model.interpretation)) :=
-  (meaning assembly.model.interpretation verifierCode [count, top]
+    (answer : AnswerFunction deployedAssembly.model.interpretation) :
+    Option (Except Ending (Except Ending (Val deployedAssembly.model.interpretation.carrier) ×
+      Log deployedAssembly.model.interpretation)) :=
+  (meaning deployedAssembly.model.interpretation verifierCode [count, top]
     (given count top claim proof)).logged.answered answer
 
 /-- The runs of the verifier in the game, each with its log. -/
 noncomputable def played (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    StateT assembly.model.world.State ProbComp (Except Ending (Except Ending
-      (Val assembly.model.interpretation.carrier) ×
-        Log assembly.model.interpretation)) :=
-  assembly.model.logged verifierCode [count, top] (given count top claim proof)
+    StateT deployedAssembly.model.world.State ProbComp (Except Ending (Except Ending
+      (Val deployedAssembly.model.interpretation.carrier) ×
+        Log deployedAssembly.model.interpretation)) :=
+  deployedAssembly.model.logged verifierCode [count, top] (given count top claim proof)
 
 /-- The function that the deployment names. -/
-def named (count top : Nat) : AnswerFunction assembly.model.interpretation :=
-  QuodLibrary.catalogue.answers (deployed count top).deployment assembly.model.interpretation
+def named (count top : Nat) : AnswerFunction deployedAssembly.model.interpretation :=
+  QuodLibrary.catalogue.answers (deployed count top).deployment
+    deployedAssembly.model.interpretation
 
 /-- The verifier asks the hash alone. -/
 theorem asks_hash (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    Effects.Only (assembly.model.ideals.flatMap (·.provides))
-      (meaning assembly.model.interpretation verifierCode [count, top]
+    Effects.Only (deployedAssembly.model.ideals.flatMap (·.provides))
+      (meaning deployedAssembly.model.interpretation verifierCode [count, top]
         (given count top claim proof)) :=
   have runs := runsAt count top
   Assembly.asks_alone runs.verifies.1
@@ -126,15 +127,15 @@ theorem asks_hash (count top : Nat) (claim : Bool) (proof : List UInt8) :
 where each answer in the log is the named function's**, from whatever state. There is such a run
 from the first state. -/
 theorem run_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    (∀ {ended first last}, (ended, last) ∈ support ((assembly.model.runs verifierCode [count, top]
-        (given count top claim proof)).run first) →
+    (∀ {ended first last}, (ended, last) ∈ support ((deployedAssembly.model.runs verifierCode
+        [count, top] (given count top claim proof)).run first) →
       ∃ log, (.ok (ended, log), last) ∈ support ((played count top claim proof).run first)) ∧
     (∀ {ended log first last},
       (.ok (ended, log), last) ∈ support ((played count top claim proof).run first) →
       (∀ entry ∈ log, named count top entry.1 = some entry.2) →
         (deployed count top).verdict QuodLibrary.catalogue (written claim) proof = verdict ended) ∧
     ∃ ended log last, (.ok (ended, log), last) ∈
-        support ((played count top claim proof).run assembly.model.world.initial) ∧
+        support ((played count top claim proof).run deployedAssembly.model.world.initial) ∧
       ∀ entry ∈ log, named count top entry.1 = some entry.2 :=
   have runs := runsAt count top
   ⟨Assembly.exists_log assembly_valid (asks_hash count top claim proof),
@@ -145,12 +146,12 @@ theorem run_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
 /-- **The verifier has a run in which it is given the named function's answers** from each state in
 which the hash holds no other answer to what it asks at that function, and from no other state. -/
 theorem run_iff (count top : Nat) (claim : Bool) (proof : List UInt8)
-    {first : assembly.model.world.State} :
+    {first : deployedAssembly.model.world.State} :
     (∃ ended log last, (.ok (ended, log), last) ∈
         support ((played count top claim proof).run first) ∧
       ∀ entry ∈ log, named count top entry.1 = some entry.2) ↔
       ∀ ended log, ran count top claim proof (named count top) = some (.ok (ended, log)) →
-        ∀ entry ∈ log, ∀ held, assembly.Holds entry.1 held first → held = entry.2 :=
+        ∀ entry ∈ log, ∀ held, deployedAssembly.Holds entry.1 held first → held = entry.2 :=
   have runs := runsAt count top
   Quod.Datum.Instance.exists_run_iff runs.formed runs.meant runs.verifies.1 _
 
@@ -164,15 +165,15 @@ theorem exists_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
 /-! ## Another function -/
 
 /-- The function that answers every line with a coin of zero. -/
-def zeros : AnswerFunction assembly.model.interpretation := fun operation =>
-  HashRule.reply assembly.model.interpretation.carrier operation.reply [0]
+def zeros : AnswerFunction deployedAssembly.model.interpretation := fun operation =>
+  HashRule.reply deployedAssembly.model.interpretation.carrier operation.reply [0]
 
 /-- The hash of the line remembers what it answered. -/
-theorem remembers : ∀ service ∈ assembly.model.ideals, service.world.Remembers :=
+theorem remembers : ∀ service ∈ deployedAssembly.model.ideals, service.world.Remembers :=
   Catalogue.remembers_of_assembly meant
 
-theorem zeros_answers (operation : Operation assembly.model.interpretation)
-    (inside : operation.declaration.key ∈ assembly.model.ideals.flatMap (·.provides)) :
+theorem zeros_answers (operation : Operation deployedAssembly.model.interpretation)
+    (inside : operation.declaration.key ∈ deployedAssembly.model.ideals.flatMap (·.provides)) :
     (zeros operation).isSome := by
   obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
   obtain rfl := declaration_of_key (QuodLibrary.Transport.hash 1 1) declaration naturals types
@@ -182,23 +183,24 @@ theorem zeros_answers (operation : Operation assembly.model.interpretation)
 /-- From the first state there is a run in which each coin is zero. -/
 theorem exists_zeros (count top : Nat) (claim : Bool) (proof : List UInt8) :
     ∃ ended log last, (.ok (ended, log), last) ∈
-        support ((played count top claim proof).run assembly.model.world.initial) ∧
+        support ((played count top claim proof).run deployedAssembly.model.world.initial) ∧
       ran count top claim proof zeros = some (.ok (ended, log)) := by
   have only := asks_hash count top claim proof
   obtain ⟨ended, log, goes⟩ := Process.exists_answered zeros_answers only
   obtain ⟨last, possible⟩ := (Assembly.exists_logged_iff assembly_valid remembers only goes
-    (first := assembly.model.world.initial)).mpr
+    (first := deployedAssembly.model.world.initial)).mpr
       fun _ _ _ holds => absurd holds (Assembly.not_holds_initial assembly_valid remembers _ _)
   exact ⟨ended, log, last, possible, goes⟩
 
 /-- The bytes that the hash is asked at for an operation of a log. -/
-def line (entry : (operation : Operation assembly.model.interpretation) ×
-    El assembly.model.interpretation.carrier operation.reply) : Option (List UInt8) :=
-  HashRule.input assembly.model.interpretation lineUse entry.1
+def line (entry : (operation : Operation deployedAssembly.model.interpretation) ×
+    El deployedAssembly.model.interpretation.carrier operation.reply) : Option (List UInt8) :=
+  HashRule.input deployedAssembly.model.interpretation lineUse entry.1
 
 /-- The verdict of a run, and the bytes that the hash is asked at in it. -/
-def seen (ran : Option (Except Ending (Except Ending (Val assembly.model.interpretation.carrier) ×
-    Log assembly.model.interpretation))) : Option Bool × List (Option (List UInt8)) :=
+def seen (ran : Option (Except Ending (Except Ending
+      (Val deployedAssembly.model.interpretation.carrier) ×
+        Log deployedAssembly.model.interpretation))) : Option Bool × List (Option (List UInt8)) :=
   match ran with
   | some (.ok (ended, log)) => (verdict ended, log.map line)
   | _ => (none, [])
@@ -207,7 +209,7 @@ def seen (ran : Option (Except Ending (Except Ending (Val assembly.model.interpr
 that coin is zero it accepts the false claim and the proof that says zero, which it rejects at the
 named function. -/
 theorem other_verdict : ∃ ended entry last, (.ok (ended, [entry]), last) ∈
-      support ((played 1 255 false [1, 0]).run assembly.model.world.initial) ∧
+      support ((played 1 255 false [1, 0]).run deployedAssembly.model.world.initial) ∧
     named 1 255 entry.1 ≠ some entry.2 ∧ verdict ended = some true ∧
       (deployed 1 255).verdict QuodLibrary.catalogue [0] [1, 0] = some false := by
   obtain ⟨ended, log, last, possible, goes⟩ := exists_zeros 1 255 false [1, 0]
@@ -226,25 +228,25 @@ theorem other_verdict : ∃ ended entry last, (.ok (ended, [entry]), last) ∈
 /-- **A run that is made again is the same run**: from the state that a run of the verifier leaves,
 the verifier is given the same answers on the same claim and proof. -/
 theorem same_again {count top : Nat} {claim : Bool} {proof : List UInt8}
-    {first next last : assembly.model.world.State}
-    {ended other : Except Ending (Val assembly.model.interpretation.carrier)}
-    {log again : Log assembly.model.interpretation}
+    {first next last : deployedAssembly.model.world.State}
+    {ended other : Except Ending (Val deployedAssembly.model.interpretation.carrier)}
+    {log again : Log deployedAssembly.model.interpretation}
     (one : (.ok (ended, log), next) ∈ support ((played count top claim proof).run first))
     (two : (.ok (other, again), last) ∈ support ((played count top claim proof).run next)) :
     again = log := by
   classical
   have only := asks_hash count top claim proof
-  let answer : AnswerFunction assembly.model.interpretation := fun operation =>
-    if holds : ∃ reply, assembly.Holds operation reply last then some holds.choose else none
-  have own (entry : (operation : Operation assembly.model.interpretation) ×
-      El assembly.model.interpretation.carrier operation.reply)
-      (holds : assembly.Holds entry.1 entry.2 last) : answer entry.1 = some entry.2 :=
-    have there : ∃ reply, assembly.Holds entry.1 reply last := ⟨_, holds⟩
+  let answer : AnswerFunction deployedAssembly.model.interpretation := fun operation =>
+    if holds : ∃ reply, deployedAssembly.Holds operation reply last then some holds.choose else none
+  have own (entry : (operation : Operation deployedAssembly.model.interpretation) ×
+      El deployedAssembly.model.interpretation.carrier operation.reply)
+      (holds : deployedAssembly.Holds entry.1 entry.2 last) : answer entry.1 = some entry.2 :=
+    have there : ∃ reply, deployedAssembly.Holds entry.1 reply last := ⟨_, holds⟩
     (dite_eq_left there).trans (congrArg some (there.choose_spec.unique holds))
-  have before := Execution.answered_of_logged assembly.model.services one
+  have before := Execution.answered_of_logged deployedAssembly.model.services one
     fun entry among => own entry ((Assembly.holds_last_iff assembly_valid remembers only two).mpr
       (.inl ((Assembly.holds_last_iff assembly_valid remembers only one).mpr (.inr among))))
-  have after := Execution.answered_of_logged assembly.model.services two
+  have after := Execution.answered_of_logged deployedAssembly.model.services two
     fun entry among => own entry ((Assembly.holds_last_iff assembly_valid remembers only two).mpr
       (.inr among))
   cases before.symm.trans after
@@ -253,9 +255,9 @@ theorem same_again {count top : Nat} {claim : Bool} {proof : List UInt8}
 /-- **After a run that was given an answer of another function, no run on the same claim and proof
 is given the named function's answers alone**, at every claim and from every state. -/
 theorem none_again {count top : Nat} {claim : Bool} {proof : List UInt8}
-    {first next : assembly.model.world.State}
-    {ended : Except Ending (Val assembly.model.interpretation.carrier)}
-    {log : Log assembly.model.interpretation}
+    {first next : deployedAssembly.model.world.State}
+    {ended : Except Ending (Val deployedAssembly.model.interpretation.carrier)}
+    {log : Log deployedAssembly.model.interpretation}
     (possible : (.ok (ended, log), next) ∈ support ((played count top claim proof).run first))
     (other : ¬ ∀ entry ∈ log, named count top entry.1 = some entry.2) :
     ¬ ∃ ended log last, (.ok (ended, log), last) ∈
@@ -267,11 +269,11 @@ theorem none_again {count top : Nat} {claim : Bool} {proof : List UInt8}
 /-- After a run on one claim and proof, the verifier has a run on another in which it is given the
 named function's answers, where it asks the hash at other bytes there. -/
 theorem run_after {count top : Nat} {claim other : Bool} {proof given : List UInt8}
-    {first : assembly.model.world.State}
-    {ended : Except Ending (Val assembly.model.interpretation.carrier)}
-    {log : Log assembly.model.interpretation}
+    {first : deployedAssembly.model.world.State}
+    {ended : Except Ending (Val deployedAssembly.model.interpretation.carrier)}
+    {log : Log deployedAssembly.model.interpretation}
     (possible : (.ok (ended, log), first) ∈
-      support ((played count top claim proof).run assembly.model.world.initial))
+      support ((played count top claim proof).run deployedAssembly.model.world.initial))
     (apart : ∀ line ∈ (seen (ran count top other given (named count top))).2,
       line ∉ (seen (some (.ok (ended, log)))).2) :
     ∃ ended log last, (.ok (ended, log), last) ∈
@@ -287,53 +289,59 @@ theorem run_after {count top : Nat} {claim other : Bool} {proof given : List UIn
 /-- A player of the game: it performs operations of the hash and samples of its own
 (`Model.asked`). -/
 abbrev Player (α : Type) : Type :=
-  OracleComp (restrict assembly.model.interpretation (within assembly.model.asked)) α
+  OracleComp (restrict deployedAssembly.model.interpretation
+    (within deployedAssembly.model.asked)) α
 
 /-- The run of a player in the world of the game. -/
-def Player.played {α : Type} (player : Player α) : StateT assembly.model.world.State ProbComp α :=
-  simulateQ (assembly.model.world.narrow assembly.model.asked_provided).handler player
+def Player.played {α : Type} (player : Player α) :
+    StateT deployedAssembly.model.world.State ProbComp α :=
+  simulateQ (deployedAssembly.model.world.narrow deployedAssembly.model.asked_provided).handler
+    player
 
 /-- **A player that runs the published verifier by itself** on a claim and a proof: from every state
 its run is that of the verifier in the game. -/
-def Player.Verifies (player : Player (Except Ending (Val assembly.model.interpretation.carrier)))
+def Player.Verifies
+    (player : Player (Except Ending (Val deployedAssembly.model.interpretation.carrier)))
     (count top : Nat) (claim : Bool) (proof : List UInt8) : Prop :=
   ∀ state, player.played.run state =
-    (assembly.model.runs verifierCode [count, top] (given count top claim proof)).run state
+    (deployedAssembly.model.runs verifierCode [count, top] (given count top claim proof)).run state
 
 /-- There is such a player at every claim and proof. -/
 theorem exists_player (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)),
+    ∃ player : Player (Except Ending (Val deployedAssembly.model.interpretation.carrier)),
       player.Verifies count top claim proof :=
   Assembly.exists_player assembly_valid (asks_hash count top claim proof)
 
 /-- What a run of the verifier leaves, a player that runs it by itself may leave. -/
 theorem leaves_of_verifies
-    {player : Player (Except Ending (Val assembly.model.interpretation.carrier))}
+    {player : Player (Except Ending (Val deployedAssembly.model.interpretation.carrier))}
     {count top : Nat} {claim : Bool} {proof : List UInt8}
-    (verifies : player.Verifies count top claim proof) {first last : assembly.model.world.State}
-    {ended : Except Ending (Val assembly.model.interpretation.carrier)}
-    {log : Log assembly.model.interpretation}
+    (verifies : player.Verifies count top claim proof)
+    {first last : deployedAssembly.model.world.State}
+    {ended : Except Ending (Val deployedAssembly.model.interpretation.carrier)}
+    {log : Log deployedAssembly.model.interpretation}
     (possible : (.ok (ended, log), last) ∈ support ((played count top claim proof).run first)) :
     (ended, last) ∈ support (player.played.run first) :=
   (congrArg (fun run => (ended, last) ∈ support run) (verifies first)).mpr
-    (assembly.model.mem_support_runs _ _ _ possible)
+    (deployedAssembly.model.mem_support_runs _ _ _ possible)
 
 /-- Code that says a message on the wire. It asks no service. -/
-def saying : Process assembly.model.interpretation Unit :=
+def saying : Process deployedAssembly.model.interpretation Unit :=
   perform ⟨Core.send, [], [.bool], rfl, (true, ())⟩
 
 /-- **No player has the run of code that says a message**, since a player leaves the wire as it is.
 So `Assembly.exists_player` is not a law of all code. -/
 theorem no_player_says : ¬ ∃ player : Player (Except Ending Unit),
     ∀ state, player.played.run state =
-      (Execution.run assembly.model.services saying).run state := by
+      (Execution.run deployedAssembly.model.services saying).run state := by
   rintro ⟨player, same⟩
-  let installed := (Ideal.together assembly.model.ideals).initial
-  have heard : (Execution.run assembly.model.services saying).run assembly.model.world.initial =
-      pure (.ok (), assembly.model.state [.bool true] [] installed) := by
+  let installed := (Ideal.together deployedAssembly.model.ideals).initial
+  have heard : (Execution.run deployedAssembly.model.services saying).run
+      deployedAssembly.model.world.initial =
+        pure (.ok (), deployedAssembly.model.state [.bool true] [] installed) := by
     kernel_rfl
   have both := (Assembly.player_run assembly_valid player [] [] installed).symm.trans
-    ((same assembly.model.world.initial).trans heard)
+    ((same deployedAssembly.model.world.initial).trans heard)
   obtain ⟨_, -, is⟩ := (Set.ext_iff.mp (support_map _ _) _).mp
     ((congrArg (fun run => _ ∈ support run) both).mpr
       ((Set.ext_iff.mp (support_pure _) _).mpr rfl))
@@ -350,11 +358,12 @@ The hash then holds answers that are not the named function's. From that state
 The first is said of this state alone. From the state that a run with another answer on the true
 claim leaves, there is none on it at that proof (`none_again`). -/
 theorem after_other :
-    ∃ (player : Player (Except Ending (Val assembly.model.interpretation.carrier)))
-      (first : assembly.model.world.State), player.Verifies 2 255 false [1, 0, 1, 0] ∧
-    (∃ ended log, (ended, first) ∈ support (player.played.run assembly.model.world.initial) ∧
+    ∃ (player : Player (Except Ending (Val deployedAssembly.model.interpretation.carrier)))
+      (first : deployedAssembly.model.world.State), player.Verifies 2 255 false [1, 0, 1, 0] ∧
+    (∃ ended log,
+      (ended, first) ∈ support (player.played.run deployedAssembly.model.world.initial) ∧
       (.ok (ended, log), first) ∈
-        support ((played 2 255 false [1, 0, 1, 0]).run assembly.model.world.initial) ∧
+        support ((played 2 255 false [1, 0, 1, 0]).run deployedAssembly.model.world.initial) ∧
       ¬ ∀ entry ∈ log, named 2 255 entry.1 = some entry.2) ∧
     (∃ ended log last, (.ok (ended, log), last) ∈
         support ((played 2 255 true [2, 255, 1, 2, 255, 1]).run first) ∧
@@ -382,8 +391,8 @@ theorem after_other :
 /-! ## A verifier that stops -/
 
 /-- What the verifier that stops is given of the false claim and no byte of a proof. -/
-def stopped : List (Val assembly.model.interpretation.carrier) :=
-  encodeAll assembly.model.interpretation.carrier _
+def stopped : List (Val deployedAssembly.model.interpretation.carrier) :=
+  encodeAll deployedAssembly.model.interpretation.carrier _
     ((running stopping).given (claim := .bool) false [])
 
 /-- **A verifier that stops has no verdict there, by the law of a run**: there is a run of it in the
@@ -392,18 +401,18 @@ instance, since a statement asks that every run ends with an acceptance or a rej
 theorem stopping_verdict :
     (running stopping).verdict QuodLibrary.catalogue (written false) [] = none := by
   have formed : (running stopping).wellFormed QuodLibrary.catalogue = true := by decide +kernel
-  have verifies : assembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes]
+  have verifies : deployedAssembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes]
       (.tuple []) := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
   obtain ⟨ended, log, last, possible, is⟩ :=
     Quod.Datum.Instance.exists_run formed meant verifies.1 stopped
-  have stops : assembly.model.runs stopping [2, 255] stopped = pure (.error .stop) := by
-    rw [Model.runs, show meaning assembly.model.interpretation stopping [2, 255] stopped =
+  have stops : deployedAssembly.model.runs stopping [2, 255] stopped = pure (.error .stop) := by
+    rw [Model.runs, show meaning deployedAssembly.model.interpretation stopping [2, 255] stopped =
       exit .stop from eq_exit_of_exitAt (by kernel_rfl)]
     exact Execution.run_exit _ _
-  have ends : (ended, last) = (.error .stop, assembly.model.world.initial) :=
+  have ends : (ended, last) = (.error .stop, deployedAssembly.model.world.initial) :=
     (Set.ext_iff.mp (support_pure _) _).mp
-      ((congrArg (fun run => (ended, last) ∈ support (run.run assembly.model.world.initial))
-        stops).mp (assembly.model.mem_support_runs _ _ _ possible))
+      ((congrArg (fun run => (ended, last) ∈ support (run.run deployedAssembly.model.world.initial))
+        stops).mp (deployedAssembly.model.mem_support_runs _ _ _ possible))
   cases ends
   exact Quod.Datum.Instance.verdict_of_run formed meant verifies rfl possible is
 
@@ -480,7 +489,7 @@ def drawn (count : Nat) : Resolved :=
 def hearing : Resolved := plain [.bytes, .bool, .bytes] Core.unit [Core.coin.key] accept
 
 -- The model of the scheme runs each of them, so it is their interface that keeps them out.
-example : [drawn 0, drawn 1, hearing].map (assembly.model.runsCode false [2, 255]) =
+example : [drawn 0, drawn 1, hearing].map (deployedAssembly.model.runsCode false [2, 255]) =
     [true, true, true] := by decide +kernel
 
 /-- **A verifier that draws has no verdict**, at any catalogue, on any bytes. -/

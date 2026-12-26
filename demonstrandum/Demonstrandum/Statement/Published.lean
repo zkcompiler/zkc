@@ -55,13 +55,14 @@ bound (`Instance.not_sound_of_accepts`).
 for the instance in hand as far as SHA-256 has no collision: the statement is of that instance, or
 two of the sequences of bytes that are hashed have one hash (`Sound.holds_or_collides`), and that
 nobody finds two is an assumption. The hash of a line and that of each commitment are random
-functions in the game, independent of each other. That the functions named in the deployment serve as
-such is an assumption of whoever runs the verifier. A deployment may name one function for several
-hashes. These ask it at inputs of which none begins another (`HashRule.eq_of_prefix`), and that it
-then serves as several is a part of the assumption. A player is bounded by its queries of each
-class, and nothing is said of its time, nor of the time of the verifier and the prover. The tag is
-the player's choice. What a proof reveals of its witness is not said, so not that a commitment hides
-what it is to. Knowledge, unforgeability and an instance with a setup have no published form here.
+functions in the game, independent of each other. That the functions named in the deployment serve
+as such is an assumption of whoever runs the verifier. A deployment may name one function for
+several hashes. These ask it at inputs of which none begins another (`HashRule.eq_of_prefix`), and
+that it then serves as several is a part of the assumption. A player is bounded by its queries of
+each class, and nothing is said of its time, nor of the time of the verifier and the prover. The tag
+is the player's choice. What a proof reveals of its witness is not said, so not that a commitment
+hides what it is to. Knowledge, unforgeability and an instance with a setup have no published form
+here.
 
 **How a statement is read.** A verifier that accepts nothing is sound, so soundness is read beside
 completeness at the same digest. The bound is asked to be below one for a player that asks nothing,
@@ -73,7 +74,8 @@ primitive type the statement shows the type of Lean alone: which bytes are which
 value a uniform rank gives a coin, the catalogue says (`Demonstrandum.SuppliedType`), and the laws
 of a supplied type hold at any such reading. No theorem says that the digest of a meaning in a
 unit's record is that of the meaning that the catalogue gives. So a statement is read at the
-library's catalogue, of which an audit says it (`#meanings_recorded`).
+library's catalogue, of which an audit says it (`#meanings_recorded`). No unit of that catalogue
+declares a kind of message, so an instance at it commits to nothing.
 -/
 
 namespace Demonstrandum

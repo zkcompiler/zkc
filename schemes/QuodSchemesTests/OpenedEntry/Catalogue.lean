@@ -30,12 +30,13 @@ def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
 /-- The unit of the kind of the entries. -/
 def kindEntry : CatalogueUnit where
   record := { kindRecord with
-    meaning := 0x1888de39e153062a40cecccb687837d758db77492415da5d7a39ee043d8bae6b }
+    meaning := 0x64afc194867e1d59dfb783a56c9d1792a65aa5be17c480b04a9615413b7f4d5a }
   meaning := kindMeaning
   lawful use _ _ means := by
     unfold kindMeaning at means
     split at means <;> cases means
-    next given => exact .of_functions (by simp only [kindRecord, given]) rfl rfl (fun _ => rfl) rfl rfl
+    next given =>
+      exact .of_functions (by simp only [kindRecord, given]) rfl rfl (fun _ => rfl) rfl rfl
 
 /-- The units of the library and the kind of the opened entry. -/
 def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [kindEntry]

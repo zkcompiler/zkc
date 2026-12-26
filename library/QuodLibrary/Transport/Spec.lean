@@ -18,8 +18,8 @@ function over it draws uniformly. There is no domain tag or concrete hash functi
 model.
 
 The record of the unit (`entry`) holds the meanings of its functions (`functions`) and the reader of
-the line at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies: the
-registry of an assembly whose library has the unit reads a deployment over the line at those
+the line at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies:
+the registry of an assembly whose library has the unit reads a deployment over the line at those
 sizes with it.
 -/
 

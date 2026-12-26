@@ -70,8 +70,8 @@ theorem unwrapped_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : L
   · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp makes
     rfl
 
-/-- What a verifier of the line has written in it: the root and the format, where it starts the line,
-and the checks of the commitments, which fill the slots of its second package. -/
+/-- What a verifier of the line has written in it: the root and the format, where it starts the
+line, and the checks of the commitments, which fill the slots of its second package. -/
 private def written : Resolved → Option (ByteArray × Size × List Resolved)
   | .mk code _ _ _ _ packages => match code.body with
     | .mk [_, .branch _ _ _ (_ :: .mk (.compute _ (.bytes root) ::
@@ -179,8 +179,8 @@ theorem services_of_placed {key : Key} {services : List (Ideal.Recipe I)}
   split at served <;> cases served
   exact ⟨‹_›, rfl⟩
 
-/-- **The bytes of a line tell the operation**: no two operations of the hash ask the random function
-at one input. -/
+/-- **The bytes of a line tell the operation**: no two operations of the hash ask the random
+function at one input. -/
 theorem linePort_apart
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
     (first second : {operation : Operation I //
