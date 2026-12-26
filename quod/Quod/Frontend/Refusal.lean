@@ -59,8 +59,7 @@ inductive Rule where
   /-- A comment holds a character that is not shown, or that changes the order in which the
   others are shown. -/
   | hiddenCharacter
-  /-- A line starts at a column at which no suite does, or at that of one that the line before does
-  not start. -/
+  /-- A line starts at a column at which no suite does. -/
   | indentation
   /-- A number is written with a zero in front. -/
   | leadingZero
@@ -73,6 +72,9 @@ inductive Rule where
   | stringCharacter
   /-- A string that no quote closes on its line. -/
   | openString
+  /-- A line is one suite further in, and the line before it does not end with `:`, so no suite
+  starts. -/
+  | noSuite
   /-- One given token stands here and no other. -/
   | expected (tok : Tok)
   /-- A list goes on with a comma or ends with this bracket. -/
@@ -264,9 +266,9 @@ inductive Rule where
 def Rule.stage : Rule → Stage
   | .character | .hiddenCharacter | .indentation | .leadingZero | .closing | .opening
   | .stringCharacter | .openString => .text
-  | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
-  | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
-  | .version | .settingValue | .depth => .tree
+  | .noSuite | .expected _ | .commaOr _ | .name | .newName | .expression | .statement
+  | .declaration | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld
+  | .unread | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .inScope _ | .otherVersion _ | .twoUnits | .twoDeclarations _
   | .twoMeanings _ | .owned _ | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle
   | .asks => .name
@@ -380,14 +382,14 @@ def Rule.message : Rule → String
   | .character => "no token starts with this character"
   | .hiddenCharacter => "a comment holds no character that is shown as nothing, that ends " ++
       "the line or that reorders it"
-  | .indentation => "a line starts at the column of a suite around it, or four spaces further " ++
-      "in after a line that ends with `:`"
+  | .indentation => "a line starts at the column of a suite around it, or four spaces further in"
   | .leadingZero => "a number is written without a zero in front"
   | .closing => "this closes no bracket of its form"
   | .opening => "nothing closes this bracket"
   | .stringCharacter => "a string holds characters of ASCII that are shown, and each other " ++
       "byte, `\"` and `\\` among them, as `\\x` and two hexadecimal digits with small letters"
   | .openString => "no quote closes this string on its line"
+  | .noSuite => "no suite starts here: a line is further in only after one that ends with `:`"
   | .expected tok => s!"{tok.shown} is expected"
   | .commaOr bracket => s!"a comma or {plain bracket} is expected"
   | .name => "a name is expected"

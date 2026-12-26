@@ -395,21 +395,26 @@ its text, `just data` leaves each file as it is.
 
 What a scheme is run on, a claim and a witness, stands in no text.
 [`Environment.value`](../quod/Quod/Frontend/Beside.lean) reads a value that is written beside a text as an expression,
-at a type and over the declarations of the text. The expression stands on one line, or on several inside brackets, and a
-place in a refusal is a place in it.
+at a type and over the declarations of the text. The expression starts at the first column of a line, and stands on this
+line, or on several inside brackets. A place in a refusal is a place in the expression.
 
 An expression `e` has beside a text the code that `def value() -> T: e` has after the last declaration, where the text
 declares no `value`. This is proved of the tree of the text with this declaration at its end (`value_eq_last`), and
 tests compare the two at written texts. So every rule on expressions holds for `e`: `(twice(3), "\x02")` is a value of
 the type `(nat, bytes)` where the text defines `twice`. It is refused where it asks an operation, or calls a definition
-whose code the text does not give.
+whose code the text does not give, at the first call that does so.
 
-An expression gives what literals, the functions in use and the definitions of the text give. No literal is an element
-of `index<n>` or of a type of a unit, and the core, the arithmetic and the group have no function that gives an index or
-an element of the field from values without one. So the claim of the repeated round has an expression, `true` or
-`false`, and its witness, an index, has none. Neither has the claim or the witness of a protocol that takes elements of
-the field. No command reads such an expression: `erat` takes a claim and a witness as [canonical
-bytes](development.md#the-native-side).
+An expression gives what literals, the functions in use and the definitions of the text give. Not every value has one:
+
+- No literal is an element of `index<n>` or of a type of a unit. `bounded::of`, `coin::decode` and `format::read` make
+  an index or an element of the field from values without one. Each gives it as a case of a variant, and no expression
+  opens a variant. The arithmetic and the group have no function that makes one.
+- A sequence that is written out has an item: `[]` is no expression, and a value of the type `[t; 0]` is what a
+  definition of the text gives, by a loop of no rounds. Its items have one type, so `[[1], [1, 2]]` is refused.
+
+So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. Neither
+has the claim or the witness of a protocol that takes elements of the field. No command reads such an expression: `erat`
+takes a claim and a witness as [canonical bytes](development.md#the-native-side).
 
 ## What has no form in a text
 

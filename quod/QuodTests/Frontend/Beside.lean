@@ -108,7 +108,7 @@ example {file : File} {environment after : Environment} {text : List Nat} {value
       items := file.items ++ [.definition (value.definition
         (.use ⟨⟨1, 1⟩, key% "nat", false⟩ [] none))] } = .ok after) :
     ∃ last, after = { environment with definitions := environment.definitions ++ [last] } ∧
-      environment.value .nat text = last.alone value.position := by
+      environment.value .nat text = environment.alone text last := by
   obtain ⟨all, own⟩ := value_eq_last (result := .use ⟨⟨1, 1⟩, key% "nat", false⟩ [] none)
     said free tree (type := .nat) rfl
   rw [goesOn] at all
@@ -173,8 +173,27 @@ example : refused .type .gives .bool (characters% "¶3") := by kernel_rfl
 
 example : refused .type .gives (.tuple [.nat]) (characters% "¶(3, 4)") := by kernel_rfl
 
+-- No literal is an index. The function that makes one of a natural gives a variant, and no
+-- expression opens it.
+example : refused .type .gives (.bounded (.literal 3)) (characters% "¶2") := by kernel_rfl
+
+example : refused .type .gives (.bounded (.literal 3)) (characters% "¶bounded::of<3>(2)") := by
+  kernel_rfl
+
+example : (beside (.variant [.tuple [], .bounded (.literal 3)])
+    (characters% "bounded::of<3>(2)")).isSome = true := by kernel_rfl
+
+-- A sequence that is written out has an item, and its items have one type.
+example : refused .tree .expression (.sequence .nat (.literal 0)) (characters% "[¶]") := by
+  kernel_rfl
+
+example : refused .type .alike (.sequence (.sequence .nat (.literal 2)) (.literal 2))
+    (characters% "[[1], ¶[1, 2]]") := by kernel_rfl
+
 -- One expression, at the start of its line.
-example : refused .text .indentation .nat (characters% "    ¶3") := by kernel_rfl
+example : refused .text .indentation .nat (characters% " ¶3") := by kernel_rfl
+
+example : refused .tree .noSuite .nat (characters% "    ¶3") := by kernel_rfl
 
 example : refused .tree (.expected .newline) .nat (characters% "3 ¶4") := by kernel_rfl
 
@@ -191,12 +210,19 @@ example : refused .name (.unknown .function) .nat (characters% "¶thrice(3)") :=
 
 example : refused .type .operator .nat (characters% "3 ¶+ true") := by kernel_rfl
 
--- It asks nothing, and is computed with the code that the text gives.
+-- It asks nothing, and is computed with the code that the text gives. The place is that of the
+-- first call that breaks the rule.
 example : refused .code .valueAsks .nat (characters% "¶hashed(3)") := by kernel_rfl
+
+example : refused .code .valueAsks .nat
+    (characters% "nat::add(twice(1),\n  twice(¶hashed(hashed(3))))") := by kernel_rfl
 
 example : refused .code .valueGiven .nat (characters% "¶left(3)") := by kernel_rfl
 
-example : refused .code .valueGiven .nat (characters% "¶nat::add(calls(3), 1)") := by kernel_rfl
+example : refused .code .valueGiven .nat (characters% "nat::add(¶calls(3), 1)") := by kernel_rfl
+
+example : refused .code .valueGiven .nat (characters% "nat::add(hashed(3), ¶left(3))") := by
+  kernel_rfl
 
 end
 

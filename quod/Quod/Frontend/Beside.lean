@@ -11,8 +11,10 @@ type. A place in a refusal is a place in the expression.
 
 **An expression has beside a text the code that it has in it** (`value_eq_last`): that of a
 definition that takes nothing, has the expression as its body, and stands after the last
-declaration of the tree. It is refused where this code asks an operation, or calls a definition that
-is `= given`. So what is accepted runs by itself (`of_value`).
+declaration of the tree. It is refused where this code asks an operation, or calls a definition
+whose code the text does not give, at the first call that is the cause. So an accepted value asks
+nothing and stands with the code of all that it calls (`of_value`). Nothing is said of a run of it:
+outside the domain of a function that a unit guards, a run stops.
 -/
 
 namespace Quod.Frontend
@@ -21,12 +23,24 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- The code of a definition with everything that it calls, where it asks nothing. -/
-def Definition.alone (made : Definition) (position : Position) : Except Refusal Resolved :=
+/-- The place in an expression of the first name of a definition with a property, and the start of
+the text where there is none. In an expression that has its code, the name of a definition stands
+where the definition is called: nothing else in scope has this name. -/
+def Environment.firstCall (environment : Environment) (text : List Nat)
+    (which : Definition → Bool) : Position :=
+  let called (token : Token) : Bool :=
+    environment.definitions.any fun made => token.tok = .name made.name && which made
+  (((tokensOf text).toOption.bind (·.find? called)).map (·.position)).getD ⟨1, 1⟩
+
+/-- The code, with everything that it calls, of a definition whose body is an expression, where it
+asks nothing. It is refused at the first call in the expression that is the cause. -/
+def Environment.alone (environment : Environment) (text : List Nat) (made : Definition) :
+    Except Refusal Resolved :=
   match made.linked with
-  | none => refuse position .valueGiven
+  | none => refuse (environment.firstCall text (·.linked.isNone)) .valueGiven
   | some whole =>
-    if made.signature.interface.keys.isEmpty then .ok whole else refuse position .valueAsks
+    if made.signature.interface.keys.isEmpty then .ok whole
+    else refuse (environment.firstCall text (!·.signature.interface.keys.isEmpty)) .valueAsks
 
 /-- The scope of an expression beside a text: that of a definition `value` with no static
 natural. -/
@@ -43,7 +57,7 @@ def Environment.value (environment : Environment) (type : Ty) (text : List Nat) 
   let head : Head := ⟨⟨value.position, key% "value", false⟩, false, [], []⟩
   let made ← defineBody environment head ⟨0, [], type, ⟨[], []⟩⟩ []
     (State.start environment.besideScope []) (site.gives type value)
-  made.alone value.position
+  environment.alone text made
 
 /-- The declaration `def value() -> result: e`, at the place of the expression `e`. -/
 def Exp.definition (value result : Exp) : DefItem where
@@ -66,7 +80,7 @@ theorem value_eq_define {environment : Environment} {type : Ty} {text : List Nat
     {value result : Exp} (tree : parseExpression text = .ok value)
     (written : headType environment environment.besideScope 0 result = .ok type) :
     environment.value type text =
-      (define environment (value.definition result)).bind (·.alone value.position) := by
+      (define environment (value.definition result)).bind (environment.alone text) := by
   have scope : environment.scope (value.definition result).name [] =
       .ok environment.besideScope := rfl
   unfold Environment.value define
@@ -95,7 +109,7 @@ theorem value_eq_last {vocabulary : Vocabulary} {units : List TextUnit}
       (define environment (value.definition result)).map (fun last =>
         { environment with definitions := environment.definitions ++ [last] }) ∧
     environment.value type text =
-      (define environment (value.definition result)).bind (·.alone value.position) := by
+      (define environment (value.definition result)).bind (environment.alone text) := by
   refine ⟨?_, value_eq_define tree written⟩
   rw [ofFile_append, said]
   simp only [Except.bind, declare]
@@ -158,7 +172,7 @@ theorem of_value {environment : Environment} {type : Ty} {text : List Nat} {whol
   obtain ⟨made, given, accepted⟩ := of_bind accepted
   have checked := checked_of_defineBody before given
   obtain ⟨asked, code, same, says, whole⟩ := of_defineBody given
-  unfold Definition.alone at accepted
+  unfold Environment.alone at accepted
   split at accepted
   · nomatch accepted
   next linked =>

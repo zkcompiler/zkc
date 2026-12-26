@@ -266,13 +266,6 @@ example : refused .declaration (characters% "¶x = 1") := by kernel_rfl
 
 example : refused .declaration (characters% "pub ¶x = 1") := by kernel_rfl
 
--- A declaration starts at the start of its line, and starts no suite but after `:`.
-example : refusedIn parse .text .indentation
-    (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
-
-example : refusedIn parse .text .indentation
-    (characters% "def f() -> bool: true\n    ¶def g() -> bool: true") := by kernel_rfl
-
 -- The name of a unit's declaration, a name of the language and a word are no new names.
 example : refused .newName (characters% "type ¶a::b = bool") := by kernel_rfl
 
@@ -451,6 +444,76 @@ example : refusedInDeployment .name (characters% "line(format = 0)\n    goal ¶<
 example : refusedInDeployment .expression
     (characters% "line(format = 0)\n    goal soundness <= ¶<=") := by kernel_rfl
 
+/-! ### Where a suite starts
+
+A suite starts after a line that ends with `:`. Where the `:` is left out, the text is refused at
+the end of its line. Where the line before says all that it is to say, a line that is further in is
+refused at its own start. -/
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "def f() -> bool¶\n    return true") := by kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "protocol S roles(P, public V)()¶ // of two\n    x @P <- sample nat") := by
+  kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "relation R of S¶\n    return true") := by kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "scheme A of S¶\n    relation = R") := by kernel_rfl
+
+example : refusedInDef (.expected (.symbol key% ":"))
+    (characters% "for i in 0..n¶\n        x := a") := by kernel_rfl
+
+example : refusedInDef (.expected (.symbol key% ":"))
+    (characters% "for i in 0..n collect (y = x)¶\n        x = a") := by kernel_rfl
+
+example : refused .noSuite (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
+
+example : refused .noSuite
+    (characters% "def f() -> bool: true\n    ¶def g() -> bool: true") := by kernel_rfl
+
+example : refused .noSuite (characters% "def f() -> bool = given\n    ¶return true") := by
+  kernel_rfl
+
+example : refused .noSuite (characters% "use u 1\n    ¶type T = bool") := by kernel_rfl
+
+example : refused .noSuite (characters% "    ¶type T = bool") := by kernel_rfl
+
+example : refusedInDef .noSuite (characters% "x = a\n        ¶y = b") := by kernel_rfl
+
+example : refusedInProtocol .noSuite
+    (characters% "x <- draw nat from V to P\n        ¶guard @V x") := by kernel_rfl
+
+example : refusedInScheme .noSuite
+    (characters% "relation = R\n        ¶deployment = line(format = 0)") := by kernel_rfl
+
+example : refusedInDeployment .noSuite
+    (characters% "line(format = 0)\n        ¶a = u 1") := by kernel_rfl
+
+-- No line stands before the first one, so the first one starts no suite.
+example : refusedAt .tree 1 5 .noSuite (parse (characters% "    module m")) = true := by kernel_rfl
+
+-- A line that holds a comment alone starts no suite, and ends none.
+example : refusedInDef .noSuite (characters% "x = a\n    // c:\n        ¶y = b") := by kernel_rfl
+
+example : valueOf (·.items.length) (parse (characters% "module m
+def f() -> bool: // a comment
+// c
+
+    x = a
+        // d
+    return x")) = some 1 := by kernel_rfl
+
+-- Inside brackets a line goes on at any column, and a `:` there starts no suite.
+example : valueOf (·.items.length) (parse (characters% "module m
+def f(x:
+        bool) -> bool:
+    y = g(x,
+            x)
+    return y")) = some 1 := by kernel_rfl
+
 /-! ### Expressions -/
 
 example : refused .expression (characters% "type T =¶ ") := by kernel_rfl
@@ -526,10 +589,6 @@ example : refusedInDef (.expected (.symbol key% "<-")) (characters% "x ¶== y") 
 example : refusedInDef .expression (characters% "x =¶ ") := by kernel_rfl
 
 example : refusedInDef (.expected .newline) (characters% "x = a ¶= b") := by kernel_rfl
-
--- A binding starts no suite.
-example : refusedIn parse .text .indentation
-    (characters% "def f() -> bool:\n    x = a\n        ¶y = b") := by kernel_rfl
 
 -- A path is a declaration of a unit, and binds nothing.
 example : refusedInDef .statement (characters% "¶a::b = c") := by kernel_rfl

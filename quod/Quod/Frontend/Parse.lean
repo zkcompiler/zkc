@@ -358,14 +358,19 @@ def clause {α : Type} (key : Key) (element : Reader α) (names : α → List Na
     Reader (List α) := do
   if ← take? (.word key) then distinct names (← bracketed element fuel) else return []
 
-/-- The end of a line. -/
+/-- The start of a line where no suite starts. -/
+def lineStart : Reader Unit := do
+  if (← next).tok = .indent then wrong .noSuite
+
+/-- The end of a line that starts no suite. -/
 def lineEnd : Reader Unit := do
   let _ ← expect .newline
+  lineStart
 
 /-- A colon and the end of the line, before a line one suite further in. -/
 def suiteStart : Reader Unit := do
   let _ ← symbol key% ":"
-  lineEnd
+  let _ ← expect .newline
   let _ ← expect .indent
 
 /-- What follows `<-`, where the pattern, which starts at `start`, and the roles that hold it,
@@ -619,7 +624,9 @@ def linesUp {α : Type} (line : Reader α) : Nat → Reader (List α)
 def deployment (fuel : Nat) : Reader DeploymentItem := do
   let carrier ← anyName
   let settings ← bracketed setting fuel
-  if ← take? .newline then return ⟨carrier, settings, []⟩
+  if (← next).tok = .newline then
+    lineEnd
+    return ⟨carrier, settings, []⟩
   else
     suiteStart
     return ⟨carrier, settings, ← linesUp (deploymentUse fuel) fuel⟩
@@ -710,6 +717,7 @@ def uses : Nat → Reader (List UseItem)
 
 /-- The tree of a whole text. -/
 def file (fuel : Nat) : Reader File := do
+  lineStart
   let _ ← word key% "module"
   let name ← newName
   lineEnd
@@ -752,6 +760,7 @@ is refused. -/
 def parseExpression (text : List Nat) : Except Refusal Exp := do
   let tokens ← tokensOf text
   let reader : Reader Exp := do
+    lineStart
     let value ← expression (depthOf tokens)
     lineEnd
     let _ ← expect .finish
