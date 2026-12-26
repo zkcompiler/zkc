@@ -80,7 +80,7 @@ use, a full stop and the class, as `line.queries`. -/
 def Key.counted (use kind : Key) : Key :=
   .ofBytes ⟨use.bytes.data ++ ".".toUTF8.data ++ kind.bytes.data⟩
 
-/-- The record of a version of a unit, by its name. -/
+/-- The record of a version of a unit, by its name: the first, where two have it. -/
 def UnitRecord.find? (records : List UnitRecord) (name : UnitName) : Option UnitRecord :=
   records.find? (·.name = name)
 

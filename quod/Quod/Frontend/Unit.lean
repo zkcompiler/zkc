@@ -98,7 +98,9 @@ def meaning? (unit : UnitData) (operator : UnitOperator) (function : Key) : Opti
   | none => none
 
 /-- The operators of the unit that a line uses: those of the record under its name and version, and
-none where no record is given. Two records are refused, as two units are. -/
+none where no record is given. Two records are refused, as two units are. Closing a deployment takes
+the first of two (`UnitRecord.find?`), and with it the meaning of a text would depend on the order
+in which the records stand beside it. -/
 def operatorsOf (records : List UnitRecord) (item : UseItem) :
     Except Refusal (List (UnitOperator × Key)) :=
   match records.filter (·.name = ⟨item.name.key, item.version⟩) with

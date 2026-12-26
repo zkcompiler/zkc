@@ -109,9 +109,9 @@ noncomputable def library :
   readers := ReadersAligned.empty rfl
   supplied := rfl
 
-/-- Whether operators are those of the module: `-`, `+` and `*` are there, and at all values the
-function under each gives what the operation of the module gives, of two scalars, of two elements,
-and of a scalar and an element. -/
+/-- Whether operators are those of the module: the list has `-`, `+` and `*`, in this order and
+nothing else, and at all values the function under each gives what the operation of the module
+gives, of two scalars, of two elements, and of a scalar and an element. -/
 def OperatorLaw (operators : List (UnitOperator × Key)) : Prop :=
   let I := (library F G generator).interpretation
   let scalar (value : F) : Val I.carrier := .primitive key% "field" value

@@ -175,11 +175,15 @@ and for one alone on two values of given types (`sound_of_usingAll`).
 In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. The unit of the
 group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
 element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
-catalogue and has no record in the library, so the tests of the schemes make one with these operators
-([`group`](../schemes/QuodSchemesTests/Support/Units.lean)). When the group gets a place in the catalogue, its record
-there takes them, and the tests make none.
+catalogue and has no record in the library. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
+which `just data` and `just path` read the texts of the schemes (`textRecords`) are those of the library and one of the
+group with these operators. When the group gets a place in the catalogue, its record there takes them, and this list
+adds none.
 
-The operators are in no bytes, so no digest tells a record from one with other operators. What refuses a wrong one:
+The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
+record from one with other operators. The index of the native cases has a digest of the definitions of each module that
+these cases rest on, that of a record among them. So `just check` finds that a record is another one and asks for
+`just cases`, and it does not judge the operators. What refuses a wrong one:
 
 | What is wrong | What refuses it |
 |---|---|
@@ -404,8 +408,8 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
 [repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean) and of the
 [equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean). `just data` writes these modules, and
-nobody edits them. The texts of these two schemes are read beside the units of
-[one list](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`) and the records of the library's catalogue. A
+nobody edits them. The texts of these two schemes are read beside
+[one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
 module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
 schemes give, of each sort in the order of the text:
 

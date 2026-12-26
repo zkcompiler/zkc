@@ -22,8 +22,9 @@ ranks and the formats of the unit's specification (`carriers_supplied` and the l
 
 **The operators of the record are those of the type** (`operator_law`): at every two values the
 function under `+` gives their sum and the function under `*` their product, by the operations of
-the type. The operators are in no digest, and this law is what refuses a record with another
-function under one of them.
+the type. The operators are in no bytes, so no digest of the language, of a program, of an instance
+or of a release tells this record from one with another function under one of them, and this law
+refuses it.
 -/
 
 namespace QuodLibrary.Arithmetic
@@ -114,8 +115,9 @@ theorem alone : PlacedUnit.Together [placed F presented] where
     exact absurd inside List.not_mem_nil
   whole := rfl
 
-/-- Whether operators are the sum and the product of the type: these two are there, and at every two
-values the function under each gives what the operation of the type gives. -/
+/-- Whether operators are the sum and the product of the type: the list has `+` and `*`, in this
+order and nothing else, and at every two values the function under each gives what the operation of
+the type gives. -/
 def OperatorLaw (operators : List (UnitOperator × Key)) : Prop :=
   let I := (PlacedUnit.library (alone F presented)).interpretation
   let value (element : F) : Val I.carrier := .primitive key% "field" element

@@ -1,10 +1,8 @@
 module
 
 public import QuodTests.Support.PrintedText
-meta import QuodLibrary.Catalogue.Datum
 meta import QuodSchemes.EqualRatioLine.Datum
 meta import QuodSchemesTests.Support.Units
-import QuodLibrary.Catalogue.Datum
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatioLine.Spec
 import QuodSchemesTests.Support.Units
@@ -28,8 +26,8 @@ namespace QuodSchemesTests.EqualRatioLine.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.EqualRatioLine
 
-file_gives_data "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod" textUnits
-  QuodLibrary.records QuodSchemes.EqualRatioLine
+file_gives_data "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod" textUnits textRecords
+  QuodSchemes.EqualRatioLine
 
 /-- What a text gives, read beside the units of the texts and these records, seen through a
 function. -/
@@ -62,7 +60,7 @@ scheme Narrow of Exchange:
 
 /-- **At other numbers a text says the scheme that is stated there**: its stages, its relation, what
 it chooses of the deployment, and its goals. -/
-example : seen QuodLibrary.records (·.schemes.map fun made =>
+example : seen textRecords (·.schemes.map fun made =>
       (made.stages, made.relation, made.deployment, made.goals)) longer =
     some [
       (Line.stages, Line.relation, Line.choices, Line.goals),
@@ -74,7 +72,7 @@ example : seen QuodLibrary.records (·.schemes.map fun made =>
 
 /-- Which of these a text gives as the module has them: the check, the protocol, the relation, what
 is chosen of the deployment, and the bounds of the goals. -/
-def agrees (text : List Nat) (records : List UnitRecord := QuodLibrary.records) :
+def agrees (text : List Nat) (records : List UnitRecord := textRecords) :
     Option (Bool × Bool × Bool × Bool × Bool) :=
   seen records (fun made => (made.definitions.map (·.code) == [some check.code],
     made.protocols.map (·.code) == [Exchange.description],
@@ -131,9 +129,9 @@ example : agrees (changed% "(line::queries + 1)" "line::queries") =
 example : agrees (changed% "    goal completeness <= 0\n" "") =
     some (true, true, true, true, false) := by kernel_rfl
 
-/-- The records of the library, with these operators in that of the field. -/
+/-- The records of the texts, with these operators in that of the field. -/
 def operating (operators : List (UnitOperator × Key)) : List UnitRecord :=
-  QuodLibrary.records.map fun record =>
+  textRecords.map fun record =>
     if record.name = QuodLibrary.Arithmetic.declarations.name then { record with operators }
     else record
 

@@ -194,10 +194,10 @@ end
 
 @[expose] public section
 
-/-- The declarations of a text, beside what `just data` reads a text of a scheme beside: the units,
-and the records of the library. -/
+/-- The declarations of a text, beside the units and the records beside which `just data` reads the
+text of a scheme. -/
 def read (text : List Nat) : Except Refusal Environment := do
-  Environment.ofFile ⟨[], [], [], []⟩ textUnits QuodLibrary.records (← parse text)
+  Environment.ofFile ⟨[], [], [], []⟩ textUnits textRecords (← parse text)
 
 /-- The numbers of a line that has numbers alone, with a comma between two. -/
 def numbersOf : List Token → Option (List Nat)
@@ -405,14 +405,14 @@ public section
 
 /-- **The schemes are those that the data of a text have**: the two are read in one way. -/
 theorem schemes_read (text : List Nat) :
-    (elaborateWith textUnits text QuodLibrary.records).map (·.schemes) =
+    (elaborateWith textUnits text textRecords).map (·.schemes) =
       (read text).map (·.schemes) := by
   simp only [elaborateWith, elaborateFile, read]
   cases parse text with
   | error => rfl
   | ok file =>
     simp only [bind, Except.bind]
-    cases Environment.ofFile ⟨[], [], [], []⟩ textUnits QuodLibrary.records file <;> rfl
+    cases Environment.ofFile ⟨[], [], [], []⟩ textUnits textRecords file <;> rfl
 
 variable {v : Vocabulary} {I : Interpretation v}
 

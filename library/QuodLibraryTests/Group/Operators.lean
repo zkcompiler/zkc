@@ -5,8 +5,9 @@ import QuodLibrary.Group.Spec
 /-!
 # The operators of the group
 
-`operator_law` at one module, and the control: with the functions under `-` and `+` exchanged, a
-text would write the sum of two elements `g - h`, and the law does not hold.
+`operator_law` at one module, and the control: the law holds of no list in which the functions under
+two of the three operators are exchanged. No two of these functions take values of the same types,
+so one of an exchanged pair is an error at the operands of the other operator.
 -/
 
 namespace QuodLibraryTests.Group.Operators
@@ -24,13 +25,27 @@ example (x : F) (g : G) :
   have law := operator_law F G generator x 0 g 0
   exact congrArg Prod.snd (List.cons.inj (List.cons.inj (List.cons.inj law).2).2).1
 
-/-- The operators of the unit with the functions under `-` and `+` exchanged. -/
-def exchanged : List (UnitOperator × Key) :=
-  [(.minus, key% "group.add"), (.plus, key% "field.sub"), (.times, key% "group.scale")]
+/-- The operators with these functions under `-`, `+` and `*`. -/
+def operating (minus plus times : Key) : List (UnitOperator × Key) :=
+  [(.minus, minus), (.plus, plus), (.times, times)]
 
-theorem exchanged_refused : ¬ OperatorLaw F G generator exchanged := by
+example : operating key% "field.sub" key% "group.add" key% "group.scale" = operators := rfl
+
+/-- With the functions under `-` and `+` exchanged, a text would write the sum of two elements
+`g - h`. -/
+theorem difference_sum_refused : ¬ OperatorLaw F G generator
+    (operating key% "group.add" key% "field.sub" key% "group.scale") := by
   intro law
-  have first := congrArg Prod.snd (List.cons.inj (law 0 0 0 0)).1
-  cases first
+  cases congrArg Prod.snd (List.cons.inj (law 0 0 0 0)).1
+
+theorem difference_multiple_refused : ¬ OperatorLaw F G generator
+    (operating key% "group.scale" key% "group.add" key% "field.sub") := by
+  intro law
+  cases congrArg Prod.snd (List.cons.inj (law 0 0 0 0)).1
+
+theorem sum_multiple_refused : ¬ OperatorLaw F G generator
+    (operating key% "field.sub" key% "group.scale" key% "group.add") := by
+  intro law
+  cases congrArg Prod.snd (List.cons.inj (List.cons.inj (law 0 0 0 0)).2).1
 
 end QuodLibraryTests.Group.Operators
