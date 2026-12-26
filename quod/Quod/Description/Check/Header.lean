@@ -220,12 +220,13 @@ theorem action_over {indices : Nat} {context : List Bound} {readers : Holders}
     rw [Action.mentions, List.all_append, Bool.and_eq_true] at declared
     unfold action
     dsimp only
-    rw [place_over, scopes_over held declared.1,
+    rw [place_over, scopes_over held declared.1, Vocabulary.refusal_over held declared.1,
       Place.checkExpression_over (place := d.place) held value declared.2]
   | call type slot naturals arguments =>
     unfold action
     dsimp only
-    rw [place_over, scopes_over held declared]
+    rw [place_over, scopes_over held declared,
+      Vocabulary.refusal_over held (mentions := type.mentions) declared]
     rfl
 
 theorem enterLoop_over {indices : Nat} {context : List Bound} {bound : Size}
@@ -234,8 +235,10 @@ theorem enterLoop_over {indices : Nat} {context : List Bound} {bound : Size}
     enterLoop { d with vocabulary := part } indices context bound carried over =
       enterLoop d indices context bound carried over := by
   unfold enterLoop
+  dsimp only
   rw [place_over, Check.forM_congr (items := carried) fun value member => by
-    rw [scopes_over held (Ty.mentions_of_all declared _ (List.mem_map_of_mem member))]]
+    have declared := Ty.mentions_of_all declared _ (List.mem_map_of_mem member)
+    rw [scopes_over held declared, Vocabulary.refusal_over held declared]]
   rfl
 
 theorem invoke_over {indices : Nat} {context : List Bound} {protocol : Nat}
@@ -249,7 +252,7 @@ theorem invoke_over {indices : Nat} {context : List Bound} {protocol : Nat}
         transcript := by
   unfold invoke
   dsimp only
-  rw [place_over, scopesAll_over held declared]
+  rw [place_over, scopesAll_over held declared, Vocabulary.refusal_over held declared]
   rfl
 
 end
@@ -275,7 +278,7 @@ theorem checkStep_over (held : d.vocabulary.holds part = true) {allowed : Holder
     rw [Step.mentions, List.cons_append, List.all_cons, List.all_append, Bool.and_eq_true,
       Bool.and_eq_true, Vocabulary.declaresMention_mention] at declared
     unfold checkStep
-    simp only [place_over, scopes_over held declared.2.1,
+    simp only [place_over, scopes_over held declared.2.1, Vocabulary.refusal_over held declared.2.1,
       Place.checkOp_over (place := d.place) held declared.1 declared.2.2]
     rfl
   | .send sender type value, context, declared => by
@@ -299,12 +302,15 @@ theorem checkStep_over (held : d.vocabulary.holds part = true) {allowed : Holder
     unfold checkStep
     simp only [place_over,
       scopes_over held (type := .handle kind statics.naturals statics.families) declared,
+      Vocabulary.refusal_over held
+        (mentions := (Ty.handle kind statics.naturals statics.families).mentions) declared,
       Place.checkOp_over (place := d.place) (key := .ofKind kind .send) (statics := statics) held
         performed named.2]
     rfl
   | .coin verifier type, context, declared => by
     unfold checkStep
     simp only [place_over, scopes_over held (type := type) declared,
+      Vocabulary.refusal_over held (mentions := type.mentions) declared,
       Place.checkOp_over (place := d.place) (key := Core.coin.key) (statics := ⟨[], [type]⟩) held
         rfl (mentions_single declared)]
     rfl
@@ -316,7 +322,7 @@ theorem checkStep_over (held : d.vocabulary.holds part = true) {allowed : Holder
         results.all fun bound => d.place.scopes indices bound.type from
       Check.all_congr fun bound member => scopes_over held
         (Ty.mentions_of_all declared.1 _ (List.mem_map_of_mem member))]
-    simp only [checkArms_over held arms declared.2]
+    simp only [Vocabulary.refusal_over held declared.1, checkArms_over held arms declared.2]
     rfl
   | .loop bound carried over (.mk steps positions), context, declared => by
     rw [Step.mentions, List.all_append, Bool.and_eq_true] at declared
@@ -329,9 +335,12 @@ theorem checkStep_over (held : d.vocabulary.holds part = true) {allowed : Holder
     | error => rfl
     | ok result =>
       refine congrArg (demand _ _ >>= ·) (funext fun _ => congrArg (demand _ _ >>= ·)
-        (funext fun _ => congrArg (demand · _ >>= _) ?_))
-      exact scopes_over held (type := .tuple (LayoutNode.wires result.1))
-        (mentions_of_wires (wires_of_checkSteps steps inside declared.2))
+        (funext fun _ => ?_))
+      have declared := mentions_of_wires (wires_of_checkSteps steps inside declared.2)
+      dsimp only
+      rw [place_over, scopes_over held (type := .tuple (LayoutNode.wires result.1)) declared,
+        Vocabulary.refusal_over held
+          (mentions := (Ty.tuple (LayoutNode.wires result.1)).mentions) declared]
   | .invoke protocol naturals roles claim witnesses output results transcript, context,
       declared => by
     unfold checkStep
@@ -398,22 +407,6 @@ theorem DescriptionSignature.scoped_over {whole part : Vocabulary}
     Announcement.mentions_of_keys, part.declaresMention_all] at declared
   rw [Interface.scoped_over held declared.1.2, Vocabulary.declaresOperation_eq held declared.2]
 
-/-- What the signature of a description lists is declared where what it mentions is. -/
-theorem DescriptionSignature.listed_declared {part : Vocabulary}
-    {signature : DescriptionSignature}
-    (declared : signature.mentions.all part.declaresMention = true) :
-    signature.listed.all part.declaresOperation = true := by
-  rw [DescriptionSignature.mentions, List.all_append, List.all_append, Bool.and_eq_true,
-    Bool.and_eq_true, List.all_flatMap, Interface.mentions, part.declaresMention_all] at declared
-  rw [DescriptionSignature.listed, List.all_append, Bool.and_eq_true, List.all_flatMap]
-  refine ⟨declared.2, List.all_eq_true.mpr fun role member => ?_⟩
-  have records := List.all_eq_true.mp declared.1.2 role member
-  rw [Role.mentions, List.all_append, List.all_append, Bool.and_eq_true, Bool.and_eq_true,
-    Announcement.mentions_of_keys, Interface.mentions, part.declaresMention_all,
-    part.declaresMention_all] at records
-  rw [List.all_append, Bool.and_eq_true]
-  exact ⟨records.1.2, records.2⟩
-
 /-- **What typing asks of the vocabulary in a description**: a description that types, types with a
 vocabulary that its own holds exactly where that vocabulary passes the check of vocabularies and
 declares what the description mentions. -/
@@ -437,12 +430,9 @@ theorem Description.typed_iff {description : Description} {part : Vocabulary}
           (List.all_eq_true.mp protocols callee member),
         Check.all_congr fun slot member => Signature.scoped_over held
           (List.all_eq_true.mp slots slot member),
-        Vocabulary.refusal_over held (DescriptionSignature.listed_declared signature),
-        Vocabulary.refusal_over held (List.all_flatMap.trans (List.all_eq_true.mpr
-          fun callee member => DescriptionSignature.listed_declared
-            (List.all_eq_true.mp protocols callee member))),
-        Vocabulary.refusal_over held (List.all_flatMap.trans (List.all_eq_true.mpr
-          fun slot member => Signature.keys_declared (List.all_eq_true.mp slots slot member)))]
+        Vocabulary.refusal_over held signature,
+        Vocabulary.refusal_over held (List.all_flatMap.trans protocols),
+        Vocabulary.refusal_over held (List.all_flatMap.trans slots)]
     have same : ({ description with vocabulary := part } : Description).layout =
         description.layout := by
       unfold Description.layout

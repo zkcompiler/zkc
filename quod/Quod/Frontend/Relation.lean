@@ -36,8 +36,10 @@ def relate (environment : Environment) (item : RelationItem) : Except Refusal Re
   let some protocol := environment.protocols.find? (·.name = item.protocol.key)
     | refuse place (.unknown .protocol)
   let some prover := protocol.prover? | refuse place .related
-  let scope ← environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩)
-  if protocol.ports.any (scope.uses ·.name) then refuse place .used
+  let scope ←
+    environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
+  if let some port := protocol.ports.find? (scope.uses ·.name) then
+    refuse place (.inScope port.name)
   let naturals := protocol.naturals.length
   let holders := [none, some prover]
   let types := holders.map (bundled · protocol.ports)

@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Check.Code
 public import Quod.Description.Layout
+public import Quod.Description.Mention
 
 /-!
 # Typing an interaction
@@ -109,12 +110,12 @@ def action (d : Description) (indices : Nat) (context : List Bound) (readers : H
   | .compute type value => do
     let _ ← value.rename (m := Except CheckError) fun position =>
       if heldBy context readers position then .ok position else .error unavailable
-    demand (d.place.scopes indices type) (.scope "type")
+    demand (d.place.scopes indices type) (d.vocabulary.refusal type.mentions "type")
     d.place.checkExpression indices (context.map (·.type)) type value
     pure (⟨readers, type⟩ :: context)
   | .call type slot naturals arguments => do
     demand (arguments.all (heldBy context readers)) unavailable
-    demand (d.place.scopes indices type) (.scope "type")
+    demand (d.place.scopes indices type) (d.vocabulary.refusal type.mentions "type")
     d.place.checkStatement effects indices (context.map (·.type))
       (.call type slot naturals arguments)
     pure (⟨readers, type⟩ :: context)
@@ -137,6 +138,8 @@ def invoke (d : Description) (indices : Nat) (context : List Bound)
     results.length == players.length) (.scope "called description")
   let records ← players.mapM (record d)
   firstRefused (d.place.naturalRules indices callee.naturals naturals)
+  demand ((output :: transcript :: results).all (d.place.scopes indices))
+    (d.vocabulary.refusal (Ty.mentionsAll (output :: transcript :: results)) "type")
   let inst := Ty.instantiate naturals []
   demand (heldBy context .everyone claim) unavailable
   demand (matchesAt context .everyone claim (inst callee.claim)) (.type "arguments")
@@ -145,7 +148,6 @@ def invoke (d : Description) (indices : Nat) (context : List Bound)
     matchesAt context (.roles [player]) witness (inst role.witness) &&
       result == inst role.result) (.type "arguments")
   demand (output == inst callee.output && transcript == inst callee.transcript) (.type "result")
-  demand ((output :: transcript :: results).all (d.place.scopes indices)) (.scope "type")
   demand ((roles.zip records).all fun ((player, formal), actual) =>
     permits players player actual formal) (.role "interface")
   demand (callee.decisionInterface.inside d.signature.decisionInterface) (.role "interface")
@@ -159,7 +161,8 @@ def enterLoop (d : Description) (indices : Nat) (context : List Bound) (bound : 
   demand (d.place.sizes indices bound) (.scope "bound")
   carried.forM fun value => do
     within d value.holders .everyone
-    demand (d.place.scopes (indices + 2) value.type) (.scope "state")
+    demand (d.place.scopes (indices + 2) value.type)
+      (d.vocabulary.refusal value.type.mentions "state")
     demand (heldBy context value.holders value.initial) unavailable
     demand (matchesAt context value.holders value.initial
       (value.type.atRound (.literal 0) bound)) (.type "initial")
@@ -188,7 +191,7 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     let actor ← record d role
     demand (arguments.all (heldBy context (.roles [role]))) unavailable
     demand (!Core.isInteraction key) (.role "step")
-    demand (d.place.scopes indices type) (.scope "type")
+    demand (d.place.scopes indices type) (d.vocabulary.refusal type.mentions "type")
     d.place.checkStatement ⟨actor.own.keys, []⟩ indices (context.map (·.type))
       (.op type key statics arguments)
     pure (.node step [⟨.roles [role], type⟩] [] [])
@@ -217,14 +220,14 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     let actor ← record d sender
     demand (heldBy context (.roles [sender]) payload) unavailable
     let handle : Ty := .handle kind statics.naturals statics.families
-    demand (d.place.scopes indices handle) (.scope "type")
+    demand (d.place.scopes indices handle) (d.vocabulary.refusal handle.mentions "type")
     d.place.checkStatement ⟨Announcement.keys actor.says, []⟩ indices (context.map (·.type))
       (.op handle (.ofKind kind .send) statics [payload])
     pure (.node step [⟨.everyone, handle⟩] [handle] [])
   | step@(.coin verifier type), context => do
     within d .everyone allowed
     let actor ← record d verifier
-    demand (d.place.scopes indices type) (.scope "type")
+    demand (d.place.scopes indices type) (d.vocabulary.refusal type.mentions "type")
     d.place.checkStatement ⟨Announcement.keys actor.says, []⟩ indices (context.map (·.type))
       (.op type Core.coin.key ⟨[], [type]⟩ [])
     pure (.node step [⟨.everyone, type⟩] [type] [])
@@ -237,7 +240,8 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
   | step@(.branch roles form subject results arms), context => do
     within d roles allowed
     results.forM fun bound => within d bound.holders roles
-    demand (results.all (d.place.scopes indices ·.type)) (.scope "type")
+    demand (results.all (d.place.scopes indices ·.type))
+      (d.vocabulary.refusal (Ty.mentionsAll (results.map (·.type))) "type")
     demand (heldBy context roles subject) unavailable
     let payloads ← match (context[subject]?).bind (form.payloads ·.type arms.length) with
       | some payloads => pure payloads
@@ -255,7 +259,7 @@ def checkStep (d : Description) (allowed : Holders) (indices : Nat) :
     demand ((positions.zip carried).all fun (position, value) =>
       matchesAt last value.holders position value.type.atNext) (.type "round")
     let round : Ty := .tuple (LayoutNode.wires nodes)
-    demand (d.place.scopes (indices + 2) round) (.scope "item")
+    demand (d.place.scopes (indices + 2) round) (d.vocabulary.refusal round.mentions "item")
     pure (.node step (⟨.everyone, .sequence round bound⟩ ::
       (carried.map fun value =>
          (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse)
@@ -299,20 +303,14 @@ end
 
 end Joint
 
-/-- The operations that the signature of a description lists: in the interface of the decision, and
-in the record of each role. -/
-def DescriptionSignature.listed (signature : DescriptionSignature) : List OperationKey :=
-  signature.decisionInterface.keys ++
-    signature.roles.flatMap fun role => role.own.keys ++ Announcement.keys role.says
-
 /-- Check the records of the caller and every protocol slot, even unused slots. -/
 def Description.headerRules (d : Description) : List (Bool × CheckError) :=
   [(d.signature.scoped d.vocabulary d.families d.interfaces,
-     d.vocabulary.refusal d.signature.listed "signature"),
+     d.vocabulary.refusal d.signature.mentions "signature"),
    (d.protocols.all (·.scoped d.vocabulary d.families d.interfaces),
-     d.vocabulary.refusal (d.protocols.flatMap (·.listed)) "called description"),
+     d.vocabulary.refusal (d.protocols.flatMap (·.mentions)) "called description"),
    (d.slots.all (·.scoped d.vocabulary d.families d.interfaces),
-     d.vocabulary.refusal (d.slots.flatMap (·.interface.keys)) "slot"),
+     d.vocabulary.refusal (d.slots.flatMap (·.mentions)) "slot"),
    (d.signature.rolesValid d.interfaces, .role "record"),
    (d.signature.decisionInterface.localOnly d.interfaces, .role "decision"),
    (d.protocols.all (·.rolesValid d.interfaces), .role "called record"),

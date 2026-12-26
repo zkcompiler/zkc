@@ -133,11 +133,14 @@ example : refused .protocol .related (characters% "protocol t roles(P, public V)
 relation R of ¶t: true") := by kernel_rfl
 
 -- The names of the protocol are in the scope of the relation, so nothing else has them.
-example : refused .name .used (after (characters% "def x(b: bool) -> bool: b
+example : refused .name (.inScope key% "x") (after (characters% "def x(b: bool) -> bool: b
 relation R of ¶t: a")) := by kernel_rfl
 
-example : refused .name .used (after (characters% "def n(b: bool) -> bool: b
+example : refused .name (.inScope key% "n") (after (characters% "def n(b: bool) -> bool: b
 relation R of ¶t: a")) := by kernel_rfl
+
+example : refused .name (.inScope key% "x") (after (characters% "relation x of ¶t: a")) := by
+  kernel_rfl
 
 example : refused .name .used (after (characters% "relation ¶t of t: a")) := by kernel_rfl
 

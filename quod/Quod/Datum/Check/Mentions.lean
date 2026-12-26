@@ -46,16 +46,6 @@ end Check
 
 /-! ## What is in scope -/
 
-/-- Whether what is mentioned is in scope of an item with this vocabulary: the vocabulary or the
-core declares it. An operation of a kind is mentioned as its kind, and no vocabulary lists it as an
-operation. -/
-def Vocabulary.declaresMention (vocabulary : Vocabulary) : Mention → Bool
-  | .type key => (vocabulary.type? key).isSome
-  | .function key => (vocabulary.functionInScope? key).isSome
-  | .operation (.declared key) => vocabulary.declaresOperation (.declared key)
-  | .operation (.ofKind _ _) => false
-  | .kind key => (vocabulary.kind? key).isSome
-
 /-- An operation of a kind is in scope where the kind is. -/
 theorem Vocabulary.declaresMention_mention (vocabulary : Vocabulary) (key : OperationKey) :
     vocabulary.declaresMention key.mention = vocabulary.declaresOperation key := by

@@ -161,10 +161,6 @@ theorem mentions_of_checkStep {allowed : Holders} {indices : Nat} : (step : Step
       obtain ⟨_, _, passed⟩ := Check.of_bind passed
       obtain ⟨_, _, passed⟩ := Check.of_bind passed
       obtain ⟨_, _, passed⟩ := Check.of_bind passed
-      obtain ⟨_, _, passed⟩ := Check.of_bind passed
-      obtain ⟨_, _, passed⟩ := Check.of_bind passed
-      obtain ⟨_, _, passed⟩ := Check.of_bind passed
-      obtain ⟨_, _, passed⟩ := Check.of_bind passed
       obtain ⟨_, written, _⟩ := Check.of_bind passed
       exact mentions_of_scopesAll written
     next => nomatch passed

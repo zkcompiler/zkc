@@ -69,11 +69,11 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
           statics.families.length = declaration.statics.families.length := by
         simpa using rules (statics.families.length == declaration.statics.families.length,
           .scope "static families") (by simp [Place.staticRules])
-      have familiesChecked := rules
-        ((declaration.statics.families.zip statics.families).all (fun entry =>
+      have familiesChecked := holds_of_rule checked
+        (holds := (declaration.statics.families.zip statics.families).all fun entry =>
           place.scopes (indices.length + entry.1.arity) entry.2 &&
-            entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2),
-          .type "static family") (by simp [Place.staticRules])
+            entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2)
+        (by simp [Place.staticRules])
       have argumentsTyped : typesAt context arguments = some (declaration.parameters.map
           (Ty.instantiate statics.naturals statics.families)) := by
         simpa using rules (typesAt context arguments == some (declaration.parameters.map
@@ -259,8 +259,9 @@ private theorem evalExpression_endsWell (place : Place) (environment : Environme
   | .namedHandle kind statics name, checked => by
     simp only [Place.checkExpression] at checked
     have rules := holds_of_firstRefused _ checked
-    have formed := Vocabulary.wellScoped_of_forms (rules (place.scopes indices.length
-      (.handle kind statics.naturals statics.families), .scope "handle") (by simp))
+    have formed := Vocabulary.wellScoped_of_forms (holds_of_rule checked
+      (holds := place.scopes indices.length (.handle kind statics.naturals statics.families))
+      (by simp))
     have naturalsScoped :
         statics.naturals.all (·.wellScoped naturals.length indices.length) = true := by
       rw [fits.naturals]

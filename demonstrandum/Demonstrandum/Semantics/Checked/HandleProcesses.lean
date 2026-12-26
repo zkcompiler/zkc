@@ -136,10 +136,10 @@ theorem expression {expr : Expression} {val : Val I.carrier}
       simpa using rules (st.families.length == decl.statics.families.length,
         .scope "static families") (by simp [Place.staticRules])
     refine fits.supplies n ns is decl.statics.families st.families len ?_
-    exact rules ((decl.statics.families.zip st.families).all (fun e =>
+    exact holds_of_rule checked (holds := (decl.statics.families.zip st.families).all fun e =>
       whereAt.scopes (n + e.1.arity) e.2 &&
-      e.1.bound.admitsWritten whereAt.vocabulary.coinType whereAt.classes e.2),
-      .type "static family") (by simp [Place.staticRules])
+      e.1.bound.admitsWritten whereAt.vocabulary.coinType whereAt.classes e.2)
+      (by simp [Place.staticRules])
   case natural expr =>
     cases h : strict ns is expr <;> rw [h] at run <;> cases run
     trivial

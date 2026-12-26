@@ -228,11 +228,11 @@ type ¶S = bool") := by kernel_rfl
 
 -- A name stands for one thing: neither the scheme nor a declaration before it has the name of a
 -- static natural of the protocol, wherever that declaration stands.
-example : refused .name .used (characters% "scheme n of ¶Ask:
+example : refused .name (.inScope key% "n") (characters% "scheme n of ¶Ask:
     relation = Known
     deployment = transcript(format = 0)") := by kernel_rfl
 
-example : refused .name .used (characters% "def m() -> bool: true
+example : refused .name (.inScope key% "m") (characters% "def m() -> bool: true
 scheme S of ¶Ask:
     relation = Known
     deployment = transcript(format = 0)") := by kernel_rfl
@@ -400,6 +400,36 @@ example : refusedIn (elaborateWith [] · records) .name (.unknown .kind)
     (head ++ plain ++ characters% "transcript(format = 0):
         ¶roots = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
 
+/-! ### The version of a unit
+
+A unit that the text uses stands in its deployment at the version of the line with `use`. The unit
+is given here at two versions, and so are its records. -/
+
+/-- The unit `entries` at a version. It declares the two kinds. -/
+def entriesAt (version : Nat) : TextUnit :=
+  ⟨⟨⟨key% "entries", version⟩, vocabulary, vocabulary⟩, []⟩
+
+/-- The reading of a text that can use the unit at both versions. -/
+def beside (text : List Nat) : Except Refusal Module :=
+  elaborateWith [entriesAt 1, entriesAt 2] text records
+
+example : refusedIn beside .scheme (.twoVersions key% "entries" 1 2)
+    ((characters% "use entries 1") ++ head ++ plain ++ characters% "channel(format = 0):
+        a = ¶entries 2 (length = 7)") := by kernel_rfl
+
+example : refusedIn beside .scheme (.twoVersions key% "entries" 2 1)
+    ((characters% "use entries 2") ++ head ++ plain ++ characters% "channel(format = 0):
+        roots = tree 2 (digest = 1, slot = 1)
+        a = ¶entries 1") := by kernel_rfl
+
+-- At the version of the text it is accepted, and so is a unit that the text does not use.
+example : valueOf (fun made => (made.uses, made.schemes.map (·.deployment.all.map (·.unit))))
+      (beside ((characters% "module m\nuse entries 2") ++ head ++ plain ++
+        characters% "channel(format = 0):
+        a = entries 2 (length = 7)
+        roots = tree 2 (digest = 1, slot = 1)")) =
+    some ([⟨key% "entries", 2⟩], [[⟨key% "tree", 2⟩, ⟨key% "entries", 2⟩]]) := by kernel_rfl
+
 /-! ### The goals -/
 
 example : refusedDeployment .scheme .property (characters% "transcript(format = 0)
@@ -470,6 +500,23 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
     .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
   exact ⟨record, fits.found, fits.part, fits.arguments⟩
 
+/-- `checked_of_elaborateWith` and `uses_of_elaborateWith` read at one version: a commitment of the
+deployment under the tree is at the version of each line of the text that uses the tree. -/
+theorem tree_version {units : List TextUnit} {text : List Nat} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
+    (found : scheme ∈ made.schemes) {use : UnitUse}
+    (used : use ∈ scheme.deployment.commitments) (named : use.unit.key = key% "tree") :
+    ∃ file, parse text = .ok file ∧
+      ∀ line ∈ file.uses, line.name.key = key% "tree" → use.unit.version = line.version := by
+  obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
+    .commitment use (by simp [DeploymentChoices.parts, used])
+  obtain ⟨file, tree, uses⟩ := uses_of_elaborateWith accepted
+  refine ⟨file, tree, fun line inside tree => ?_⟩
+  have used : ⟨line.name.key, line.version⟩ ∈ made.uses := by
+    rw [uses]
+    exact List.mem_map.mpr ⟨line, inside, rfl⟩
+  rw [← fits.version _ used (tree.trans named.symm)]
+
 /-- Where a scheme that a text says deploys the tree with two numbers and one name, a line of the
 text says the first number as `digest`, the second as `slot` and the name as `hash`. -/
 theorem line_of_tree {item : SchemeItem} {scheme : SchemeDefinition}
@@ -505,20 +552,21 @@ theorem exists_of_valueOf {α β : Type} {read : α → β} {result : Except Ref
 
 /-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
 from this one. -/
-theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary records ∧
+theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary [] records ∧
     scheme.naturals.length = 2 ∧ scheme.deployment = fullDeployment ∧
       scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
     (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
-    (read := (·.schemes.map fun scheme =>
+    (read := fun made => (made.uses, made.schemes.map fun scheme =>
       (scheme.naturals.length, scheme.deployment, scheme.goals.map (·.error))))
-    (value := [(2, fullDeployment, [fullError, .ratio (.literal 0) (.literal 1)])])
+    (value := ([], [(2, fullDeployment, [fullError, .ratio (.literal 0) (.literal 1)])]))
     (by kernel_rfl)
-  obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp values
+  obtain ⟨uses, schemes⟩ := Prod.mk.inj values
+  obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp schemes
   obtain ⟨naturals, rest⟩ := Prod.mk.inj value
   obtain ⟨deployment, goals⟩ := Prod.mk.inj rest
   have checked := (checked_of_elaborate accepted).schemes scheme (only ▸ List.mem_singleton_self _)
-  rw [vocabulary_of_elaborate accepted] at checked
+  rw [vocabulary_of_elaborate accepted, uses] at checked
   exact ⟨scheme, checked, naturals, deployment, goals⟩
 
 /-- So the error of its goal has a value wherever `m + 1` is not zero: it counts the class `queries`
@@ -574,7 +622,7 @@ example : ¬ Bound 2 (fullDeployment.counts records ·)
 
 /-- Two goals of one property, and a scheme without a stage. -/
 example (scheme : SchemeDefinition) (goal : Goal Resolved) :
-    ¬ { scheme with goals := [goal, goal] }.Checked vocabulary records :=
+    ¬ { scheme with goals := [goal, goal] }.Checked vocabulary [] records :=
   fun checked => by simpa using checked.properties
 
 example (scheme : SchemeDefinition) (protocols : List ProtocolDefinition)
@@ -615,8 +663,15 @@ example : ¬ named.Says records
     ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "a", .named key% "b"]⟩ :=
   fun says => absurd (says.eq named_says) (by decide)
 
-example : Fitting [key% "openings"] records .commitment
+example : Fitting [key% "openings"] [⟨key% "tree", 2⟩] records .commitment
     ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ records[1] :=
-  ⟨rfl, rfl, fun _ => List.mem_singleton_self _, rfl, .inl rfl⟩
+  ⟨rfl, fun _ used _ => List.mem_singleton.mp used, rfl, fun _ => List.mem_singleton_self _, rfl,
+    .inl rfl⟩
+
+/-- Where the text uses the tree at another version, no use of this one fits. -/
+example (use : UnitUse) (tree : use.unit = ⟨key% "tree", 2⟩) (part : UnitPart)
+    (record : UnitRecord) :
+    ¬ Fitting [key% "openings"] [⟨key% "tree", 1⟩] records part use record := fun fits =>
+  absurd ((fits.version _ (List.mem_singleton_self _) (by rw [tree])).trans tree) (by decide)
 
 end QuodTests.Frontend.Schemes

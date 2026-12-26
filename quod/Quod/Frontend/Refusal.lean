@@ -108,6 +108,9 @@ inductive Rule where
   /-- A new name is the name of nothing else that is in scope, or that the file or a unit
   declares. -/
   | used
+  /-- What is said of a protocol has the static naturals and the ports of the protocol in scope, and
+  one of them has the name of a declaration. -/
+  | inScope (key : Key)
   /-- The unit is given at these versions, in increasing order, and the text asks for another. -/
   | otherVersion (versions : List Nat)
   /-- Two units are given under one name and version, and nothing says which is meant. -/
@@ -239,6 +242,8 @@ inductive Rule where
   | settings
   /-- One use of a line is of a transport, and none is where there is no line. -/
   | transport
+  /-- A deployment uses this unit at the second version, and the text uses it at the first. -/
+  | twoVersions (unit : Key) (text deployment : Nat)
   /-- A goal is of a property for which a text has a form. -/
   | property
   /-- A bound is made of naturals, of classes of queries, and of `+`, `*`, `/`, and `^` between two
@@ -255,8 +260,9 @@ def Rule.stage : Rule → Stage
   | .expected _ | .commaOr _ | .name | .newName | .expression | .statement | .declaration
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
   | .version | .settingValue | .depth => .tree
-  | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
-  | .owned _ | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .unknown _ | .used | .inScope _ | .otherVersion _ | .twoUnits | .twoDeclarations _
+  | .twoMeanings _ | .owned _ | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle
+  | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -265,8 +271,8 @@ def Rule.stage : Rule → Stage
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
-  | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport | .property
-  | .bound | .divisor => .scheme
+  | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport
+  | .twoVersions _ _ _ | .property | .bound | .divisor => .scheme
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -344,11 +350,19 @@ def Noun.shown : Noun → String
   | .carrier => "carrier of a proof (`transcript`, `channel` or `line`)"
   | .queries => "class of queries"
 
+/-- What is mentioned, in words: the sort of its declaration and its key. An operation of a kind is
+mentioned as its kind. -/
+def mentionShown : Mention → String
+  | .type key => s!"the type {written key}"
+  | .function key => s!"the function {written key}"
+  | .operation (.declared key) => s!"the operation {written key}"
+  | .kind key | .operation (.ofKind key _) => s!"the kind {written key}"
+
 /-- What the check of the datum says. -/
 def checkShown : CheckError → String
   | .scope what => s!"out of scope, {what}"
   | .type what => s!"another type, {what}"
-  | .undeclared key place => s!"not declared, {written key} ({place})"
+  | .undeclared mention place => s!"not declared, {mentionShown mention} ({place})"
   | .order what => s!"out of order, {what}"
   | .role what => s!"not for this role, {what}"
   | .core key => s!"declared by the language, {written key}"
@@ -388,6 +402,8 @@ def Rule.message : Rule → String
   | .unknown noun => s!"no {noun.shown} has this name here"
   | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
       another name"
+  | .inScope key => s!"the protocol has a static natural or a port {written key}, which is in " ++
+      "scope here: this declaration and those before it have other names"
   | .otherVersion versions => "this unit is given at another version: " ++
       ", ".intercalate (versions.map toString)
   | .twoUnits => "two units are given under this name and version"
@@ -395,8 +411,9 @@ def Rule.message : Rule → String
   | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
       "another meaning on the same types, from this unit or from one in use before it"
   | .owned key => s!"this unit owns {written key} and does not declare it, or declares it otherwise"
-  | .operatorOf function => s!"this unit gives an operator for {written function}, and " ++
-      "only `+`, `-`, `*` and `^` stand for functions, of the unit itself and on two values"
+  | .operatorOf function => s!"this unit gives an operator for {written function}: " ++
+      "`+`, `-`, `*` and `^` stand for functions that the unit owns, of two values and with no " ++
+      "static argument"
   | .twoOperations => "an operation and the query of a kind have this name"
   | .fixed => "only a name that is declared with `mut` is updated"
   | .neverUpdated => "this name is never updated, so it is not `mut`"
@@ -470,6 +487,8 @@ def Rule.message : Rule → String
       s!"{if string then "string" else "number"}: settings have one order, and none is left out"
   | .settings => "no further setting stands here"
   | .transport => "a line has one use of a transport, and `transcript` and `channel` have none"
+  | .twoVersions unit text deployment => s!"the text uses {written unit} at version {text}, " ++
+      s!"and its deployment at version {deployment}"
   | .property => "a goal is of `soundness` or of `completeness`"
   | .bound => "a bound is made of numbers, static naturals, classes of queries, `+`, `*`, `/`, " ++
       "and `^` between two naturals"
