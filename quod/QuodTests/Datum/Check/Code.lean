@@ -81,7 +81,7 @@ example : (over [] field [.compute field (.function key% "group.generator" noSta
     .error (.type "result") := rfl
 -- A key with no declaration in scope.
 example : (over [] group [.compute group (.function key% "group.unit" noStatics [])]).check =
-    .error (.undeclared key% "group.unit" "function") := rfl
+    .error (.undeclared (.function key% "group.unit") "expression") := rfl
 -- Static arguments of another number than declared.
 example : (over [] group
     [.compute group (.function key% "group.generator" ⟨[.literal 1], []⟩ [])]).check =
@@ -252,8 +252,9 @@ example : (withKind (over [word] unit [say word] 0 [Core.send.key])).check =
     .error (.type "static family") := by decide +kernel
 example : (withKind (over [word] unit [nothing])).check = .ok () := by decide +kernel
 -- A type names a kind that the vocabulary declares: where it declares none, a handle is no
--- type of a parameter.
-example : (over [word] unit [nothing]).check = .error (.scope "signature") := by decide +kernel
+-- type of a parameter, and the refusal names the kind.
+example : (over [word] unit [nothing]).check =
+    .error (.undeclared (.kind key% "codeword") "signature") := by decide +kernel
 -- A type parameter is of the class that its family is declared with.
 example : (over [.parameter 0 []] unit [say (.parameter 0 [])] 0 [Core.send.key] 0 [] []
     [⟨0, .data⟩]).check = .ok () := rfl
@@ -266,7 +267,7 @@ example : (over [] (.parameter 0 []) [draw (.parameter 0 [])] 0 [Core.coin.key] 
 -- An operation with no declaration in scope; a reply bound at another type; an argument of
 -- another type.
 example : (over [] field [.op field (.declared key% "draw") ⟨[], [field]⟩ []]).check =
-    .error (.undeclared key% "draw" "operation") := rfl
+    .error (.undeclared (.operation (.declared key% "draw")) "statement") := rfl
 example : (over [] group [.op group Core.coin.key ⟨[], [field]⟩ []] 0 [Core.coin.key]).check =
     .error (.type "reply") := rfl
 example : (over [group] unit [say field] 0 [Core.send.key]).check =
@@ -292,32 +293,33 @@ def idle (keys : List OperationKey) (slots : List Signature := [])
     (packages : List PackageSignature := []) : Def :=
   over [] unit [nothing] 0 keys 0 slots packages
 
-example : (idle [drawKey]).check = .error (.undeclared key% "draw" "signature") := rfl
+example : (idle [drawKey]).check = .error (.undeclared (.operation drawKey) "signature") := rfl
 example : (withDraw (idle [drawKey])).check = .ok () := by decide +kernel
 -- An operation that a body performs is declared, and the interface lists it.
 example : [[], [drawKey]].map (fun keys =>
       (withDraw (over [] field [.op field drawKey ⟨[], []⟩ []] 0 ⟨keys, []⟩)).check) =
     [.error (.role "operation"), .ok ()] := by decide +kernel
 example : (idle [] [⟨0, [], field, [drawKey]⟩]).check =
-    .error (.undeclared key% "draw" "slot") := rfl
+    .error (.undeclared (.operation drawKey) "slot") := rfl
 example : (withDraw (idle [] [⟨0, [], field, [drawKey]⟩])).check = .ok () := by decide +kernel
 -- What a package provides, and what it leaves unbound.
 example : ([⟨0, [], .bool, [drawKey], ⟨[], []⟩, []⟩, ⟨0, [], .bool, [], [drawKey], []⟩] :
     List PackageSignature).map (fun signature => ((idle [] [] [signature]).check,
       (withDraw (idle [] [] [signature])).check)) =
-    List.replicate 2 (.error (.undeclared key% "draw" "package"), .ok ()) := by decide +kernel
+    List.replicate 2 (.error (.undeclared (.operation drawKey) "package"), .ok ()) := by
+  decide +kernel
 -- An operation of a kind has a declaration where its kind has, and a package holds a declared
 -- kind.
 def queriesWord : Def := idle [.ofKind key% "codeword" .query]
 def holdsWord : Def := idle [] [] [⟨0, [], .bool, [], ⟨[], []⟩, [key% "codeword"]⟩]
 example : (queriesWord.check, (withKind queriesWord).check) =
-    (.error (.undeclared key% "codeword" "signature"), .ok ()) := by decide +kernel
+    (.error (.undeclared (.kind key% "codeword") "signature"), .ok ()) := by decide +kernel
 example : (holdsWord.check, (withKind holdsWord).check) =
-    (.error (.undeclared key% "codeword" "package"), .ok ()) := by decide +kernel
+    (.error (.undeclared (.kind key% "codeword") "package"), .ok ()) := by decide +kernel
 -- Of the operations listed it is the first with no declaration. Where each has one, the refusal is
 -- of what else the signature writes: a use of a parameter that there is not, or a type.
 example : (idle [Core.sample.key, drawKey, .ofKind key% "codeword" .query]).check =
-    .error (.undeclared key% "draw" "signature") := rfl
+    .error (.undeclared (.operation drawKey) "signature") := rfl
 example : [over [] unit [nothing] 0 ⟨[Core.sample.key], [.direct 0]⟩,
       over [.bounded (.parameter 0)] unit [nothing] 0 [Core.sample.key]].map (·.check) =
     List.replicate 2 (.error (.scope "signature")) := by decide +kernel
@@ -470,6 +472,43 @@ example : (searching [.search found (.parameter 4) total 0 [] field attempt]).ch
 example : (searching [.search found (.parameter 0) (.bounded (.index 2)) 0 [] field
     attempt]).check = .error (.scope "state") := rfl
 
+/-! ### What a type names
+
+A written type names what the vocabulary declares. A primitive type or a kind with no declaration is
+named by the refusal, as the one or as the other, with the place at which the type is written,
+however deep in the type it stands. Where each is declared, the refusal is of the form of the type:
+the tests above. -/
+
+/-- A type inside another. -/
+def deep (type : Ty) : Ty := .sequence (.tuple [.bool, type]) (.literal 2)
+
+/-- A primitive type and a kind of oracle message that have two letters exchanged or one left out,
+each with the type that names it. A type of the vocabulary is no kind of it. -/
+def misspelt : List (Mention × Ty) :=
+  [(.type key% "fild", .primitive key% "fild"),
+    (.kind key% "codewrod", .handle key% "codewrod" [] []),
+    (.kind key% "field", .handle key% "field" [] [])]
+
+example : misspelt.all (fun (mention, type) =>
+    [(over [.bool] .bool [.compute (deep type) (.tuple [])] 1, "type"),
+      (over [.bool] unit [say (deep type)] 0 [Core.send.key], "static family"),
+      (over [field] .bool [.compute .bool (.function Core.dataEq.key ⟨[], [deep type]⟩ [0, 0])],
+        "static family"),
+      (counting [.loop counted (.parameter 0) (deep type) 0 [] unit step], "state"),
+      (counting [.loop counted (.parameter 0) total 0 [] (deep type) step], "item"),
+      (searching [.search found (.parameter 0) (deep type) 0 [] field attempt], "state"),
+      (searching [.search found (.parameter 0) total 0 [] (deep type) attempt], "result"),
+      (over [deep type] unit [nothing], "signature"),
+      (idle [] [⟨0, [deep type], field, ⟨[], []⟩⟩], "slot"),
+      (idle [] [] [⟨0, [], deep type, [], ⟨[], []⟩, []⟩], "package")].all fun (code, place) =>
+        code.check = .error (.undeclared mention place)) = true := by decide +kernel
+-- Of two mentions it is the first that the type writes.
+example : [[.primitive key% "fild", .handle key% "codewrod" [] []],
+      [.handle key% "codewrod" [] [], .primitive key% "fild"]].map
+      (fun parts => (over [deep (.tuple parts)] unit [nothing]).check) =
+    [.error (.undeclared (.type key% "fild") "signature"),
+      .error (.undeclared (.kind key% "codewrod") "signature")] := by decide +kernel
+
 /-! ### A call -/
 
 def arguments : List Ty := [group, group, field, field]
@@ -584,15 +623,21 @@ example : (providing [(Core.sendTo.key, .mk [
 example : (providing [sampled, sampled] [Core.sample.key]).check =
     .error (.order "operations") := rfl
 example : (providing [drawn] [Core.sample.key]).check =
-    .error (.undeclared key% "draw" "signature") := rfl
+    .error (.undeclared (.operation drawKey) "signature") := rfl
 example : (declaringDraw (providing [drawn] [Core.sample.key])).check = .ok () := by
   decide +kernel
 -- One that the package uses and that has no declaration, though no body performs it.
-example : (providing [] [drawKey]).check = .error (.undeclared key% "draw" "signature") := rfl
+example : (providing [] [drawKey]).check =
+    .error (.undeclared (.operation drawKey) "signature") := rfl
 example : (declaringDraw (providing [] [drawKey])).check = .ok () := by decide +kernel
 example : (providing []).check = .ok () := rfl
 example : ({ providing [] with state := .bounded (.parameter 1) } : Package).check =
     .error (.scope "signature") := rfl
+-- A state and a parameter name what the package's vocabulary declares.
+example : misspelt.all (fun (mention, type) =>
+    [{ providing [] with state := deep type }, { providing [] with parameters := [type] }].all
+      fun package => package.check = .error (.undeclared mention "signature")) = true := by
+  decide +kernel
 example : ({ providing [] with slots := [⟨0, [.bounded (.parameter 0)], field, ⟨[], []⟩⟩] } :
     Package).check = .error (.scope "slot") := rfl
 example : ({ providing [] with vocabulary := ⟨[], [], [Core.send], []⟩ } : Package).check =

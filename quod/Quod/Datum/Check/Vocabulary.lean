@@ -63,6 +63,12 @@ theorem holds_of_firstRefused :
       | tail _ inside =>
         exact holds_of_firstRefused rest (by simpa [firstRefused] using passed) rule inside
 
+/-- What a rule of a check that passed asks holds, whatever the reason that stands beside it. -/
+theorem holds_of_rule {rules : List (Bool × CheckError)} (passed : firstRefused rules = .ok ())
+    {holds : Bool} (rule : holds ∈ rules.map (·.1)) : holds = true := by
+  obtain ⟨one, member, rfl⟩ := List.mem_map.mp rule
+  exact holds_of_firstRefused rules passed one member
+
 /-- Where a call can return. A guarded function can decline. An unguarded one must have
 a result type with a value at every checked call. It may rely on the classes of its
 static parameters and the values the caller must supply. -/
@@ -109,13 +115,13 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
    (vocabulary.functions.all fun declaration =>
       (declaration.result :: declaration.parameters).all
         (vocabulary.forms declaration.statics.naturals declaration.statics.families 0),
-     .scope "function"),
+     vocabulary.refusal (vocabulary.functions.flatMap (·.mentions)) "function"),
    (vocabulary.functions.all fun declaration => declaration.result.isData fun _ => true,
      .type "function"),
    (vocabulary.operations.all fun declaration =>
       (declaration.reply :: declaration.parameters).all
         (vocabulary.forms declaration.statics.naturals declaration.statics.signature.families 0),
-     .scope "operation"),
+     vocabulary.refusal (vocabulary.operations.flatMap (·.mentions)) "operation"),
    (vocabulary.operations.all fun declaration => declaration.reply.isData fun position =>
       (declaration.statics.types[position]?.map (·.isData)).getD false, .type "operation"),
    (vocabulary.operations.all fun declaration => declaration.reply.inhabited fun position =>
@@ -123,11 +129,13 @@ def Vocabulary.formRules (vocabulary : Vocabulary) : List (Bool × CheckError) :
    (vocabulary.kinds.all fun kind =>
       [kind.payload, kind.index, kind.answer].all
         (vocabulary.forms kind.statics.naturals kind.statics.signature.families 0),
-     .scope "kind"),
+     vocabulary.refusal (vocabulary.kinds.flatMap fun kind =>
+       Ty.mentionsAll [kind.payload, kind.index, kind.answer]) "kind"),
    (vocabulary.kinds.all (·.isData), .type "kind"),
    (vocabulary.kinds.all fun kind => kind.answer.inhabited fun position =>
       kind.statics.types[position]?.isSome, .type "answer"),
-   (vocabulary.kinds.all vocabulary.reads, .type "read")]
+   (vocabulary.kinds.all vocabulary.reads,
+     vocabulary.refusal (vocabulary.kinds.flatMap (·.mentions)) "read" (.type "read"))]
 
 /-- The rule that a vocabulary declares no key of the core declarations: one rule for each of
 its declarations. -/
@@ -179,7 +187,7 @@ says. -/
 theorem Vocabulary.reads_of_check {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())
     {key : Key} {kind : KindDecl} (found : vocabulary.kind? key = some kind) :
     vocabulary.reads kind = true := by
-  have rule := holds_of_firstRefused _ checked (vocabulary.kinds.all vocabulary.reads, .type "read")
+  have rule := holds_of_rule checked (holds := vocabulary.kinds.all vocabulary.reads)
     (by simp [Vocabulary.formRules])
   exact List.all_eq_true.mp rule kind (List.mem_of_find?_eq_some found)
 

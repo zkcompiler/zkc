@@ -198,6 +198,26 @@ example : counterInHand.checked vocabulary false = true := by decide +kernel
 example : counterInHand.makesNoHandle = false := by decide +kernel
 example : userInHand.checked vocabulary = true := by decide +kernel
 example : userInHand.makesNoHandle = false := by decide +kernel
+/-- A kind of the same form that takes a type of data as its static argument. -/
+def tagged : KindDecl := { flag with key := key% "tagged", statics := ⟨0, [.data]⟩ }
+
+/-- A provider of that kind whose receive makes two handles: one at the kind's own parameter, which
+it gives, and one at `type`, which is bound as a handle at the Booleans. -/
+def making (type : Ty) : Package :=
+  let own : Ty := .handle tagged.key [] [.parameter 0 []]
+  { ofOperations .nat ⟨[], []⟩ [(.ofKind tagged.key .receive, .mk [
+      .compute (.handle tagged.key [] [.bool]) (.namedHandle tagged.key ⟨[], [type]⟩ 0),
+      .compute own (.namedHandle tagged.key ⟨[], [.parameter 0 []]⟩ 1),
+      .compute (.tuple [.nat, own]) (.tuple [2, 0])] 0)] with
+    vocabulary := { vocabulary with kinds := [tagged] } }
+
+-- The static arguments of a handle that is made are those of its type and in scope. A size that is
+-- not in scope is refused as such, and a primitive type or a kind that has no declaration is named.
+example : [.bool, .nat, .bounded (.parameter 9), .primitive key% "fild",
+      .handle key% "flog" [] []].map (fun type => (making type).check) =
+    [.ok (), .error (.type "handle"), .error (.scope "handle"),
+      .error (.undeclared (.type key% "fild") "handle"),
+      .error (.undeclared (.kind key% "flog") "handle")] := by decide +kernel
 -- The relay provides an operation of the kind and makes no handle, and neither does code in
 -- hand that holds it; its reach provides a kind, so whether it makes one is read off the code.
 example : relay.makesNoHandle = true := by decide +kernel

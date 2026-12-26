@@ -132,7 +132,7 @@ theorem function_scoped_of_check (checked : vocabulary.check = .ok ())
     have rule := rules (functions.functions.all fun declaration =>
         (declaration.result :: declaration.parameters).all
           (functions.forms declaration.statics.naturals declaration.statics.families 0),
-        .scope "function")
+        functions.refusal (functions.functions.flatMap (·.mentions)) "function")
       (by simp [Vocabulary.formRules])
     exact Vocabulary.wellScoped_of_formsAll (List.all_eq_true.mp rule declaration member)
   unfold Vocabulary.functionInScope? at found
