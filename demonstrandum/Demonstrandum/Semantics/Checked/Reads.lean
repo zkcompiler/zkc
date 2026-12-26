@@ -9,6 +9,9 @@ import Demonstrandum.Semantics.Value
 The values in scope of a body read at the types in scope, one by one. Code names a value by
 its position, and the check names its type by the same position: so where the types at some
 positions are there, the values at those positions are there and read at them.
+
+A value that reads at a type is the typed form that it reads as, written (`encode_of_decode`,
+`written_of_reads`): on the values that read, reading and writing are inverse both ways.
 -/
 
 namespace Demonstrandum
@@ -271,6 +274,182 @@ theorem readsAll_append {types others : List GroundTy} {values more : List (Val 
 theorem ReadsAll.reverse {types : List GroundTy} {values : List (Val I.carrier)}
     (reads : ReadsAll I types values) : ReadsAll I types.reverse values.reverse :=
   (readsAll_iff_forall₂ I).mpr (List.forall₂_reverse_iff.mpr ((readsAll_iff_forall₂ I).mp reads))
+
+/-! ## A value that reads is its typed form, written
+
+Reading a value at a type and writing the typed form again gives the value: a handle reads at
+the types that are the same as its own, which are its own, and a sequence reads position by
+position. So a program that gives values that read at a type is a program of typed values,
+written. -/
+
+/-- Where the whole of the positions has a value, each position has its value. -/
+theorem collect_eq_some {length : Nat} {β : Fin length → Type}
+    {each : (position : Fin length) → Option (β position)}
+    {values : (position : Fin length) → β position}
+    (collected : collect length each = some values) :
+    ∀ position, each position = some (values position) := by
+  have all := (collect_isSome each).mp (by rw [collected]; rfl)
+  have shape : each = fun position => pure ((each position).get (all position)) :=
+    funext fun position => by simp
+  have whole := collect_pure (m := Option) fun position => (each position).get (all position)
+  rw [← shape, collected] at whole
+  intro position
+  have same : values position = (each position).get (all position) :=
+    congrFun (Option.some.inj whole) position
+  rw [same]
+  simp
+
+mutual
+
+/-- A value that reads at a type is its typed form, written. -/
+theorem encode_of_decode (carrier : Carriers) :
+    (type : GroundTy) → (value : Val carrier) → (typed : El carrier type) →
+      decode carrier type value = some typed → encode carrier type typed = value
+  | .bool, value, typed, read => by
+    cases value with
+    | bool bit => cases Option.some.inj read; rfl
+    | _ => exact nomatch read
+  | .nat, value, typed, read => by
+    cases value with
+    | nat number => cases Option.some.inj read; rfl
+    | _ => exact nomatch read
+  | .bounded bound, value, typed, read => by
+    cases value with
+    | nat number =>
+      change (if below : number < bound then some (⟨number, below⟩ : Fin bound) else none) =
+        some typed at read
+      by_cases below : number < bound
+      · rw [dite_eq_left below] at read
+        cases Option.some.inj read
+        rfl
+      · rw [dite_eq_right below] at read
+        exact nomatch read
+    | _ => exact nomatch read
+  | .bytes, value, typed, read => by
+    cases value with
+    | bytes content => cases Option.some.inj read; rfl
+    | _ => exact nomatch read
+  | .primitive key, value, typed, read => by
+    cases value with
+    | primitive found inner =>
+      change (if same : found = key then some (same ▸ inner) else none) = some typed at read
+      by_cases same : found = key
+      · subst same
+        rw [dite_eq_left rfl] at read
+        cases Option.some.inj read
+        rfl
+      · rw [dite_eq_right same] at read
+        exact nomatch read
+    | _ => exact nomatch read
+  | .sequence length item, value, typed, read => by
+    cases value with
+    | sequence items =>
+      change (if size : items.size = length then
+          collect length fun position => decode carrier (item position)
+            (items[position.val]'(Nat.lt_of_lt_of_eq position.isLt size.symm))
+        else none) = some typed at read
+      by_cases size : items.size = length
+      · rw [dite_eq_left size] at read
+        have each := collect_eq_some read
+        change Val.sequence (Array.ofFn fun position =>
+          encode carrier (item position) (typed position)) = Val.sequence items
+        congr 1
+        apply Array.ext
+        · simp [size]
+        · intro index first second
+          rw [Array.getElem_ofFn]
+          exact encode_of_decode carrier (item ⟨index, by simpa using first⟩) _ _
+            (each ⟨index, by simpa using first⟩)
+      · rw [dite_eq_right size] at read
+        exact nomatch read
+    | _ => exact nomatch read
+  | .tuple types, value, typed, read => by
+    cases value with
+    | tuple items =>
+      change Val.tuple (encodeAll carrier types typed) = Val.tuple items
+      exact congrArg Val.tuple (encodeAll_of_decodeAll carrier types items typed read)
+    | _ => exact nomatch read
+  | .variant cases, value, typed, read => by
+    cases value with
+    | inject position payload =>
+      change Val.inject (encodeAny carrier cases typed).1 (encodeAny carrier cases typed).2 =
+        Val.inject position payload
+      rw [encodeAny_of_decodeAny carrier cases position payload typed read]
+    | _ => exact nomatch read
+  | .handle kind naturals types, value, typed, read => by
+    cases value with
+    | handle found sizes held name =>
+      change (if found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true then
+        some (⟨name⟩ : Handle kind naturals types) else none) = some typed at read
+      by_cases same : found = kind ∧ sizes = naturals ∧ GroundTy.sameAll held types = true
+      · rw [ite_eq_left same] at read
+        obtain ⟨rfl, rfl, types⟩ := same
+        cases Option.some.inj read
+        change Val.handle found sizes _ name = Val.handle found sizes held name
+        rw [GroundTy.eq_of_sameAll _ _ types]
+      · rw [ite_eq_right same] at read
+        exact nomatch read
+    | _ => exact nomatch read
+termination_by structural type => type
+
+/-- Values that read at the types of a tuple are their typed forms, written. -/
+theorem encodeAll_of_decodeAll (carrier : Carriers) :
+    (types : List GroundTy) → (values : List (Val carrier)) → (typed : ElAll carrier types) →
+      decodeAll carrier types values = some typed → encodeAll carrier types typed = values
+  | [], [], _, _ => rfl
+  | [], _ :: _, _, read => nomatch read
+  | _ :: _, [], _, read => nomatch read
+  | type :: rest, item :: items, (first, others), read => by
+    change (match decode carrier type item, decodeAll carrier rest items with
+      | some first, some others => some (first, others)
+      | _, _ => none) = some (first, others) at read
+    cases one : decode carrier type item with
+    | none => rw [one] at read; exact nomatch read
+    | some head =>
+      cases more : decodeAll carrier rest items with
+      | none => rw [one, more] at read; exact nomatch read
+      | some tail =>
+        rw [one, more] at read
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj read)
+        change encode carrier type head :: encodeAll carrier rest tail = item :: items
+        rw [encode_of_decode carrier type item head one,
+          encodeAll_of_decodeAll carrier rest items tail more]
+termination_by structural types => types
+
+/-- A payload that reads at a case of a variant is its typed form, written, at that case. -/
+theorem encodeAny_of_decodeAny (carrier : Carriers) :
+    (types : List GroundTy) → (position : Nat) → (payload : Val carrier) →
+      (typed : ElAny carrier types) → decodeAny carrier types position payload = some typed →
+      encodeAny carrier types typed = (position, payload)
+  | [], _, _, typed, _ => nomatch typed
+  | type :: _, 0, payload, typed, read => by
+    change (decode carrier type payload).map Sum.inl = some typed at read
+    cases one : decode carrier type payload with
+    | none => rw [one] at read; exact nomatch read
+    | some head =>
+      rw [one] at read
+      cases Option.some.inj read
+      change (0, encode carrier type head) = (0, payload)
+      rw [encode_of_decode carrier type payload head one]
+  | _ :: rest, position + 1, payload, typed, read => by
+    change (decodeAny carrier rest position payload).map Sum.inr = some typed at read
+    cases more : decodeAny carrier rest position payload with
+    | none => rw [more] at read; exact nomatch read
+    | some tail =>
+      rw [more] at read
+      cases Option.some.inj read
+      change ((encodeAny carrier rest tail).1 + 1, (encodeAny carrier rest tail).2) =
+        (position + 1, payload)
+      rw [encodeAny_of_decodeAny carrier rest position payload tail more]
+termination_by structural types => types
+
+end
+
+/-- A value that reads at a type has a typed form, and is that form written. -/
+theorem written_of_reads (type : GroundTy) (value : Val I.carrier) (reads : Reads I type value) :
+    ∃ typed, decode I.carrier type value = some typed ∧ encode I.carrier type typed = value := by
+  obtain ⟨typed, read⟩ := Option.isSome_iff_exists.mp reads
+  exact ⟨typed, read, encode_of_decode I.carrier type value typed read⟩
 
 end
 

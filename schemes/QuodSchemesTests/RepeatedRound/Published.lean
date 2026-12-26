@@ -5,6 +5,7 @@ import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Worlds
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Statement.Published.Laws
+import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
 
 /-!
@@ -289,6 +290,9 @@ example : ((twofold.all.mapM (doubled.place 1)).bind fun placed =>
     (PlacedUnit.assembly? placed).map (·.valid)) = some false := by decide +kernel
 theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choices
     answeredTwice.deployment.capacity).isSome = false := by decide +kernel
+-- The choices close, and the scheme has no instance at them.
+example : (twofold.close doubled.records 1).isSome = true ∧
+    ((scheme 1 3).deployed doubled twofold).isSome = false := by decide +kernel
 
 example (types : Carriers) (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) :

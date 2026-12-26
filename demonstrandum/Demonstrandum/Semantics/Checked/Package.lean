@@ -81,6 +81,15 @@ theorem rules_of_packageCheck {package : Package} {statement : Bool}
   exact ⟨fun rule member => all rule (List.mem_append_left _ member),
     all _ (List.mem_append_right _ List.mem_cons_self)⟩
 
+/-- A checked package provides each operation once. -/
+theorem operations_apart_of_check {package : Package} {statement : Bool}
+    (checked : package.check statement = .ok ()) :
+    (package.operations.map (·.1)).Nodup := by
+  obtain ⟨_, -, passed⟩ := ok_of_bind checked
+  obtain ⟨_, rules, -⟩ := ok_of_bind passed
+  exact of_decide_eq_true (holds_of_firstRefused _ rules _
+    (List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+
 /-- The body of each operation of a checked package passes its check. -/
 theorem checkOperation_of_check {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :

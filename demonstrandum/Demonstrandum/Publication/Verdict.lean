@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Bridge.World.Answers
 public import Demonstrandum.Publication.Services
 public import Demonstrandum.Statement.Published.Verdict
 import Demonstrandum.Bridge.World.Ownership
@@ -12,23 +13,28 @@ function. Whoever holds the instance runs the same code with the function that t
 in its place, and gets the verdict of the instance (`Instance.verdict`).
 
 **The function is the one difference** (`Instance.verdict_of_run`): a run of the verifier in the
-game, at the tag of the instance, ends with the verdict of the instance where every answer that the
-services hold at its end is that of the named functions (`Assembly.Agrees`). They hold each answer
-that they gave, those given before the run included. So where a player got another answer before,
-the law says nothing of the run, even if the verifier does not ask for that answer.
+game, at the tag of the instance and from whatever state, ends with the verdict of the instance
+where each answer that the verifier was given is that of the named functions. The log of the run
+says what it was given (`Model.logged`), and the run is the one that the game has, with a log beside
+it (`Model.runs_eq_logged`). What the services answered to a player before the run counts where the
+verifier asks for it too, and nowhere else. Of a run in which the verifier performs an operation
+that the named functions do not answer, such as a draw of a value, the law says nothing.
 
-**There is such a run** (`Instance.exists_run`) from each state whose answers are those of the named
-functions, as is the first state of a game, which holds none. A run in which the services answer as
-another function may end with another verdict.
+**There is such a run** from each state in which the services hold no other answer to what the
+verifier asks when it runs at the named functions, and from no other state
+(`Instance.exists_run_iff`). In the first state of a game they hold none (`Instance.exists_run`). A
+run in which the verifier is given an answer of another function may end with another verdict.
 
 **Every claim and every proof has a verdict** (`Instance.RunsAt.verdict_isSome_iff`), and no other
 bytes in the place of a claim have one: every run of the verifier in the game ends with an
 acceptance or a rejection, and so does one in which the services answer as the named functions.
-These answer every operation of the services, since the instance is well formed
-(`Instance.answers`). The law has two premises, and a library proves both at its catalogue:
 
-- its services can follow any function (`Catalogue.FollowsAny`), so there is such a run;
-- the verifier asks operations of the services alone. No function answers a draw of a value.
+The last two laws have two premises, and a library proves both at its catalogue:
+
+- the services of the catalogue remember what they answered, and are free where they answered
+  nothing (`Catalogue.Remembers`);
+- the verifier asks operations of the services alone. The named functions answer all of these, since
+  the instance is well formed (`Instance.answers`).
 
 **What has a verdict is what a statement can be about** (`Instance.of_verdict`), but for one thing:
 a verdict on some bytes does not say that every run of the verifier ends with one.
@@ -46,38 +52,29 @@ public section
 variable {catalogue : Catalogue} {deployed : Instance} {v : Vocabulary} {claim : GroundTy}
   {a : Assembly v}
 
-/-- The process of code that a model runs performs operations of the services alone, where the
-code's interface has no other. -/
-theorem asks_alone {code : Resolved} {naturals : List Nat}
-    (runs : a.model.runsCode false naturals code = true)
-    (asks : ∀ key ∈ code.signature.interface.keys, key ∈ a.model.ideals.flatMap (·.provides))
-    (given : List Nat) (values : List (Val a.model.interpretation.carrier)) :
-    Effects.Only (a.model.ideals.flatMap (·.provides))
-      (meaning a.model.interpretation code given values) := by
-  simp only [Model.runsCode, Bool.and_eq_true] at runs
-  exact (Effects.of_checked a.model.interpretation false code runs.1.1 given values).mono asks
-
-/-- **A run of the verifier in the game ends with the verdict of the instance, where every answer
-that the services hold at its end is that of the functions that the deployment names**, those given
-before the run included. The run is at the tag of the instance, and the verifier asks the services
-alone. The instance has what one with a verdict has (`Instance.of_verdict`). -/
+/-- **A run of the verifier in the game ends with the verdict of the instance, where each answer
+that the verifier was given is that of the functions that the deployment names**, from whatever
+state. The run is at the tag of the instance, and the instance has what one with a verdict has
+(`Instance.of_verdict`). Where the verifier performs an operation that these functions do not
+answer, such as a draw of a value, nothing is said of the run. -/
 theorem _root_.Quod.Datum.Instance.verdict_of_run (formed : deployed.wellFormed catalogue = true)
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
       some ⟨v, a⟩)
     (verifies : a.model.IsProgram deployed.verifier deployed.naturals [.bytes, claim, .bytes]
       (.tuple []))
-    (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
-      key ∈ a.model.ideals.flatMap (·.provides))
     {bytes : List UInt8} {stated : El a.model.interpretation.carrier claim}
     (read : readValue a.model.interpretation.formats deployed.deployment.choices.format claim
       bytes = some (stated, [])) {proof : List UInt8} {first last : a.model.world.State}
     {ended : Except Ending (Val a.model.interpretation.carrier)}
-    (possible : (ended, last) ∈ support ((a.model.runs deployed.verifier deployed.naturals
-      (encodeAll a.model.interpretation.carrier _ (deployed.given stated proof))).run first))
-    (agrees : a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) last) :
+    {log : Log a.model.interpretation}
+    (possible : (.ok (ended, log), last) ∈ support ((a.model.logged deployed.verifier
+      deployed.naturals (encodeAll a.model.interpretation.carrier _
+        (deployed.given stated proof))).run first))
+    (named : ∀ entry ∈ log, catalogue.answers deployed.deployment a.model.interpretation entry.1 =
+      some entry.2) :
     deployed.verdict catalogue bytes proof = verdict ended := by
-  have ends := (Assembly.run_answered (Catalogue.valid_of_assembly meant)
-    (asks_alone verifies.1 asks _ _) possible agrees).2
+  have goes := Execution.answered_of_logged a.model.services possible named
+  have ends := (Process.answered_logged _ _).trans (congrArg (Option.map _) goes)
   unfold Quod.Datum.Instance.verdict
   rw [ite_eq_left formed, meant, verifies.2.2.1]
   simp only [ite_eq_left verifies, read]
@@ -113,56 +110,90 @@ theorem _root_.Quod.Datum.Instance.answers (formed : deployed.wellFormed catalog
   rw [Catalogue.answers, HashRule.answers_of_owner _ (by rw [HashRule.owner, found]; rfl)]
   exact HashRule.isSome_answer _ formed.1.2 inside (is ▸ own)
 
-/-- **There is a run of the verifier in the game in which the services answer as the functions that
-the deployment names**, from each state whose answers are those of these functions, as is the first
-one (`Assembly.agrees_initial`). The services of the catalogue can follow any function, and the
-verifier asks nothing else. -/
-theorem _root_.Quod.Datum.Instance.exists_run (formed : deployed.wellFormed catalogue = true)
-    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
-      some ⟨v, a⟩)
-    (runs : a.model.runsCode false deployed.naturals deployed.verifier = true)
-    (follows : catalogue.FollowsAny)
-    (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
-      key ∈ a.model.ideals.flatMap (·.provides)) {first : a.model.world.State}
-    (agrees : a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) first)
-    (values : List (Val a.model.interpretation.carrier)) :
-    ∃ ended last, (ended, last) ∈
-        support ((a.model.runs deployed.verifier deployed.naturals values).run first) ∧
-      a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) last :=
-  Assembly.exists_run (Catalogue.valid_of_assembly meant)
-    (Catalogue.followsAny_of_assembly follows meant)
-    (Quod.Datum.Instance.answers formed meant) (asks_alone runs asks _ _) agrees
+section Runs
+
+variable (formed : deployed.wellFormed catalogue = true)
+  (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+    some ⟨v, a⟩)
+  (runs : a.model.runsCode false deployed.naturals deployed.verifier = true)
+  (remembers : catalogue.Remembers)
+  (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
+    key ∈ a.model.ideals.flatMap (·.provides))
+  (values : List (Val a.model.interpretation.carrier))
+
+include formed meant runs remembers asks
+
+/-- **There is a run of the verifier in the game in which each answer that it is given is that of
+the functions that the deployment names** from each state in which the services hold no other answer
+to what the verifier asks when it runs at these functions, and from no other state. The services of
+the catalogue remember what they answered and are free where they answered nothing, and the verifier
+asks them alone. -/
+theorem _root_.Quod.Datum.Instance.exists_run_iff {first : a.model.world.State} :
+    (∃ ended log last, (.ok (ended, log), last) ∈ support ((a.model.logged deployed.verifier
+        deployed.naturals values).run first) ∧
+      ∀ entry ∈ log, catalogue.answers deployed.deployment a.model.interpretation entry.1 =
+        some entry.2) ↔
+      ∀ ended log, (meaning a.model.interpretation deployed.verifier deployed.naturals
+          values).logged.answered (catalogue.answers deployed.deployment a.model.interpretation) =
+            some (.ok (ended, log)) →
+        ∀ entry ∈ log, ∀ held, a.Holds entry.1 held first → held = entry.2 := by
+  have valid := Catalogue.valid_of_assembly meant
+  have keeps := Catalogue.remembers_of_assembly remembers meant
+  have only := Assembly.asks_alone runs asks deployed.naturals values
+  constructor
+  · rintro ⟨ended, log, last, possible, named⟩ _ _ goes
+    cases (Execution.answered_of_logged a.model.services possible named).symm.trans goes
+    exact (Assembly.exists_logged_iff valid keeps only goes).mp ⟨last, possible⟩
+  · intro free
+    obtain ⟨ended, log, goes⟩ :=
+      Process.exists_answered (Quod.Datum.Instance.answers formed meant) only
+    obtain ⟨last, possible⟩ :=
+      (Assembly.exists_logged_iff valid keeps only goes).mpr (free ended log goes)
+    exact ⟨ended, log, last, possible, Process.answers_of_logged goes⟩
+
+/-- **From the first state of a game there is a run of the verifier in which each answer that it is
+given is that of the functions that the deployment names**, since the services hold no answer
+there. -/
+theorem _root_.Quod.Datum.Instance.exists_run :
+    ∃ ended log last, (.ok (ended, log), last) ∈ support ((a.model.logged deployed.verifier
+        deployed.naturals values).run a.model.world.initial) ∧
+      ∀ entry ∈ log, catalogue.answers deployed.deployment a.model.interpretation entry.1 =
+        some entry.2 :=
+  (Quod.Datum.Instance.exists_run_iff formed meant runs remembers asks values).mpr
+    fun _ _ _ _ _ _ holds => absurd holds (Assembly.not_holds_initial
+      (Catalogue.valid_of_assembly meant) (Catalogue.remembers_of_assembly remembers meant) _ _)
+
+end Runs
 
 /-- **Every claim and every proof has a verdict** at an instance that a statement can be about,
-where the services of the catalogue can follow any function and the verifier asks nothing else. -/
+where the services of the catalogue remember what they answered and are free where they answered
+nothing, and the verifier asks them alone. -/
 theorem _root_.Quod.Datum.Instance.RunsAt.exists_verdict (runs : deployed.RunsAt catalogue claim a)
-    (follows : catalogue.FollowsAny)
+    (remembers : catalogue.Remembers)
     (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
       key ∈ a.model.ideals.flatMap (·.provides))
     {bytes : List UInt8} {stated : El a.model.interpretation.carrier claim}
     (read : readValue a.model.interpretation.formats deployed.deployment.choices.format claim
       bytes = some (stated, [])) (proof : List UInt8) :
     (deployed.verdict catalogue bytes proof).isSome := by
-  obtain ⟨ended, last, possible, agrees⟩ := Quod.Datum.Instance.exists_run runs.formed runs.meant
-    runs.verifies.1 follows asks
-    (Assembly.agrees_initial (Catalogue.valid_of_assembly runs.meant) _)
+  obtain ⟨ended, log, last, possible, named⟩ := Quod.Datum.Instance.exists_run runs.formed
+    runs.meant runs.verifies.1 remembers asks
     (encodeAll a.model.interpretation.carrier _ (deployed.given stated proof))
-  rw [Quod.Datum.Instance.verdict_of_run runs.formed runs.meant runs.verifies asks read possible
-    agrees]
-  exact Option.isSome_iff_ne_none.mpr
-    (runs.total (deployed.given stated proof) _ (ended, last) possible)
+  rw [Quod.Datum.Instance.verdict_of_run runs.formed runs.meant runs.verifies read possible named]
+  exact Option.isSome_iff_ne_none.mpr (runs.total (deployed.given stated proof) _ (ended, last)
+    (a.model.mem_support_runs _ _ _ possible))
 
 /-- **There is a verdict for the bytes of a claim and for no other bytes**, whatever is given as the
 proof, under the same premises. -/
 theorem _root_.Quod.Datum.Instance.RunsAt.verdict_isSome_iff
-    (runs : deployed.RunsAt catalogue claim a) (follows : catalogue.FollowsAny)
+    (runs : deployed.RunsAt catalogue claim a) (remembers : catalogue.Remembers)
     (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
       key ∈ a.model.ideals.flatMap (·.provides)) (bytes proof : List UInt8) :
     (deployed.verdict catalogue bytes proof).isSome ↔
       ∃ stated : El a.model.interpretation.carrier claim,
         readValue a.model.interpretation.formats deployed.deployment.choices.format claim bytes =
           some (stated, []) := by
-  refine ⟨fun given => ?_, fun ⟨_, read⟩ => runs.exists_verdict follows asks read proof⟩
+  refine ⟨fun given => ?_, fun ⟨_, read⟩ => runs.exists_verdict remembers asks read proof⟩
   unfold Quod.Datum.Instance.verdict at given
   rw [ite_eq_left runs.formed, runs.meant, runs.verifies.2.2.1] at given
   simp only [ite_eq_left runs.verifies] at given
