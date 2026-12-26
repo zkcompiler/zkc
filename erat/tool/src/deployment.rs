@@ -70,7 +70,8 @@ fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
 
 impl Use {
     /// The use that a record of a deployment has at a part and a capacity: the unit as it is here,
-    /// if it has the part, takes the use and is what the pin says.
+    /// if it has the part, takes the use and is what the pin says, and if the hash of the use
+    /// answers all that the unit declares.
     fn pinned(
         units: &[&'static Unit],
         part: Part,
@@ -99,7 +100,12 @@ impl Use {
         if meaning != pin.meaning {
             return Err(Refusal::Meaning(key()));
         }
-        Ok(Self { unit, hash })
+        let mut operations = declared.operations.iter();
+        if operations.all(|one| hash.is_some_and(|hash| hash.answers(one))) {
+            Ok(Self { unit, hash })
+        } else {
+            Err(Refusal::Unanswered(key()))
+        }
     }
 
     /// This use with its hash, where the hash computes an operation.
@@ -118,8 +124,9 @@ impl Deployment {
     /// `usize` counts is closed there and refused here. And of what the units declare together it
     /// is asked alone that no two declare one name, where Lean checks it as one vocabulary: a kind
     /// that is read by a function that no unit declares is refused there and not here. No unit of
-    /// the library declares a kind. A proof that no line carries is refused, and a name of a hash
-    /// that is not known.
+    /// the library declares a kind. A proof that no line carries is refused, and so is what no
+    /// statement is about (`Demonstrandum.HashRule.answerAll`): a name of a hash that is not known,
+    /// and a hash that does not answer all that its unit declares.
     pub fn closed<'a>(
         units: &[&'static Unit],
         record: &'a ClosedDeployment,

@@ -1,6 +1,5 @@
 module
 
-import Demonstrandum.Statement.Rule.Answer
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
@@ -49,10 +48,13 @@ import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemes.Verdict
 import QuodSchemesTests.EqualRatioLine.Published
+import QuodSchemesTests.EqualRatioLine.Verdict
 import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.RepeatedRound.Goal
 import QuodSchemesTests.RepeatedRound.Published
+import QuodSchemesTests.RepeatedRound.Verdict
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -200,20 +202,71 @@ info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axio
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
 
-/-! The number of the language with a digest of what gives code its meaning, a hash its answers and
-a published statement its content: every declaration of the language and of the semantics that the
-two published forms, the units of the catalogue and the answer of a hash
-(`Demonstrandum.HashRule.answer`) are stated over. Where a change gives a program or a statement
-another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes the next value. Where
-it says the same in other words, the digest alone moves here. So it does before the first release
-where every published statement says of its instance what it said. -/
+/-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the run of its game, at
+every instance: the run ends with the verdict from a state that holds the values of the functions
+that the deployment names; at the library's catalogue every claim and every proof has a verdict; and
+an instance with a verdict has what a statement asks of it, but for the end of every run. The kernel
+decides a verdict of the repeated round, and one of the published equal ratio over the line, on the
+bytes of a claim and of a proof. -/
 
 /--
-info: language 0: 0x87f8801c01cbb04a41e082e706a988ff2febaa9cee95ddb319086f090aeb106c,
-over 2525 declarations
+info: 'Quod.Datum.Instance.RunsAt.runs_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer
+#print axioms Quod.Datum.Instance.RunsAt.runs_eq
+
+/--
+info: 'QuodSchemes.verdict_isSome_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.verdict_isSome_iff
+
+/--
+info: 'Quod.Datum.Instance.of_verdict' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Quod.Datum.Instance.of_verdict
+
+/--
+info: 'QuodSchemesTests.RepeatedRound.Verdict.accepted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.RepeatedRound.Verdict.accepted
+
+/--
+info: 'QuodSchemesTests.EqualRatioLine.Verdict.accepted' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.EqualRatioLine.Verdict.accepted
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.RepeatedRound.Verdict QuodSchemesTests.EqualRatioLine.Verdict
+
+/-! The number of the language with a digest of what gives code its meaning, a published statement
+its content and an instance its verdict: every declaration of the language and of the semantics that
+the two published forms, the verdict of an instance and the units of the catalogue are stated over,
+the rule by which a hash is asked and answers among them. Where a change gives a program or a
+statement another meaning, or an instance another verdict, `Quod.Datum.languageVersion` takes the
+next value. Where it says the same in other words, the digest alone moves here. So it does before
+the first release where every published statement says of its instance what it said. -/
+
+/--
+info: language 0: 0xe91b750df744254d6787f0353a76b4798d42931965c00f06fa07dedca442760b,
+over 2555 declarations
+-/
+#guard_msgs (whitespace := lax) in
+#language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
   QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules

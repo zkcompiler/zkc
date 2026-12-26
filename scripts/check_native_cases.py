@@ -8,18 +8,24 @@ build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of th
 each module that an answer rests on, of the version of Lean and of each file of cases, and the
 check computes them again.
 
-The modules are those that the reader of code in hand, the digests, the closing of a deployment, the
-meaning of code and what a hash answers reach through their imports; the modules that say what a use
-of a unit is, which units the library has, what a unit of the cases declares there and what its
-functions compute; those that say in which library a scheme is run, which gives the meaning of code
-its formats and its ranks; and those of the tests that choose the programs and write the files. The
-units are listed here by name, and the check asks that each module that the catalogue of the library
-imports is among the modules, so no unit of the library is left out. The version of Lean counts,
-since Lean derives the text of a tree from the definitions. A program of a scheme and what its
-author chooses of a deployment are among the cases as bytes that are read and run: what Lean says of
-them does not rest on how they are made, so no module that writes them is here. The digest of a
-program says whether it is the scheme's: the check asks that the verifier and the prover of each
-scheme are among the cases with the digests that the tests of the scheme pin.
+The modules are those that the reader of code in hand, the digests, the closing of a deployment and
+the meaning of code reach through their imports; the modules that say what a hash is asked and
+answers; those that say what a use of a unit is, which units the library has, what a unit of the
+cases declares there and what its functions compute; those that say in which library a scheme is
+run, which gives the meaning of code its formats and its ranks; and those of the tests that choose
+the programs and write the files. The units are listed here by name, and the check asks that each
+module that the catalogue of the library imports is among the modules, so no unit of the library is
+left out. The version of Lean counts, since Lean derives the text of a tree from the definitions. A
+program of a scheme and what its author chooses of a deployment are among the cases as bytes that
+are read and run: what Lean says of them does not rest on how they are made, so no module that
+writes them is here. The digest of a program says whether it is the scheme's: the check asks that
+the verifier and the prover of each scheme are among the cases with the digests that the tests of
+the scheme pin.
+
+The verdict of an instance goes through many modules that say much else, and no list here has them.
+The audit of the schemes pins the digest of the language, which is of every declaration that a
+verdict goes through, and its build refuses another. The index holds that digest as well, so where
+it moves the cases are asked for again.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -52,11 +58,10 @@ CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
 
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
-# digests of a program and of an instance, the closing of a deployment, the meaning of code, and
-# what a hash answers.
-ANSWERS = (
-    "Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval",
-    "Demonstrandum.Statement.Rule.Answer")
+# digests of a program and of an instance, the closing of a deployment, and the meaning of code.
+ANSWERS = ("Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval")
+# What a hash is asked and answers, alone.
+HASHES = ("Demonstrandum.Statement.Rule", "Demonstrandum.Statement.Rule.Answer")
 # The units of the library.
 CATALOGUE = "QuodLibrary.Catalogue"
 # What a use of a unit is, and what the units of the library and of the cases declare and compute,
@@ -86,6 +91,9 @@ PROGRAMS = (
 COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
 # The version of Lean, which derives the words of a tree from the definitions.
 TOOLCHAIN = ROOT / "lean-toolchain"
+# The audit that pins the digest of the language, and what the index calls that digest.
+AUDIT = TESTS / "Axioms.lean"
+LANGUAGE = "language"
 
 # A comment, or a literal in which the marks of a comment are none.
 LITERAL_OR_COMMENT = re.compile(
@@ -167,12 +175,18 @@ def reached(roots: tuple[str, ...], within: str = "") -> set[str]:
 def modules() -> list[str]:
     """The modules that the index is of."""
     writers = reached((COMMAND,), COMMAND.rpartition(".")[0])
-    return sorted({*reached(ANSWERS), *UNITS, *LIBRARIES, *PROGRAMS, *writers})
+    return sorted({
+        *reached(ANSWERS), *HASHES, *UNITS, *LIBRARIES, *PROGRAMS, *writers})
 
 
 def units_left_out(catalogue: str, listed: set[str]) -> list[str]:
     """The modules that a catalogue of units imports and that are not listed."""
     return [name for name, _ in imports_of(catalogue) if name not in listed]
+
+
+def languages(audit: str) -> list[str]:
+    """The digests of the language that an audit pins."""
+    return re.findall(r"\binfo: language \d+: 0x([0-9a-f]{64}),", audit)
 
 
 def files() -> list[Path]:
@@ -190,9 +204,9 @@ def write_files() -> None:
         shutil.copytree(folder, CASES, dirs_exist_ok=True)
 
 
-def index() -> dict[str, str]:
-    """What the index is to hold: a digest for each path."""
-    digests = {}
+def index(language: str) -> dict[str, str]:
+    """What the index is to hold: that digest of the language, and a digest for each path."""
+    digests = {LANGUAGE: language}
     for module in modules():
         path = path_of(module)
         assert path is not None
@@ -260,6 +274,13 @@ OWN_UNITS: tuple[tuple[str, set[str], list[str]], ...] = (
 )
 
 
+# An audit, and the digests of the language that it pins.
+OWN_AUDITS: tuple[tuple[str, list[str]], ...] = (
+    (f"/--\ninfo: language 0: 0x{'5a' * 32},\nover 7 declarations\n-/\n", ["5a" * 32]),
+    (f"/-- info: 0x{'5a' * 32} -/\n/-- info: language 0: 0x5a, over 7 declarations -/\n", []),
+)
+
+
 def self_test() -> list[str]:
     failures = [
         f"self-test {number}: {first!r} and {second!r} are read as "
@@ -270,6 +291,9 @@ def self_test() -> list[str]:
         f"self-test of the units: of {catalogue!r} it finds {found}"
         for catalogue, listed, right in OWN_UNITS
         if (found := units_left_out(catalogue, listed)) != right]
+    failures += [
+        f"self-test of the language: in {audit!r} it finds {found}"
+        for audit, right in OWN_AUDITS if (found := languages(audit)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES
@@ -290,9 +314,14 @@ def main() -> int:
         print(f"error: a unit of the library is in no list here: {', '.join(units)}",
               file=sys.stderr)
         return 1
+    pinned_languages = languages(AUDIT.read_text(encoding="utf-8"))
+    if len(pinned_languages) != 1:
+        print(f"error: {AUDIT.relative_to(ROOT)}: pins {len(pinned_languages)} digests of the "
+              "language and not one", file=sys.stderr)
+        return 1
     if arguments:
         write_files()
-    computed = index()
+    computed = index(*pinned_languages)
     if arguments:
         INDEX.write_text(
             "".join(f"{digest} {path}\n" for path, digest in computed.items()), encoding="utf-8")
@@ -310,8 +339,9 @@ def main() -> int:
         print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
         print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
         return 1
-    print(f"native cases: written by the definitions of this tree, {len(computed)} files; "
-          f"{len(programs)} programs of the schemes have the digests that their tests pin")
+    print(f"native cases: written by the definitions of this tree, {len(computed) - 1} files and "
+          f"the digest of the language; {len(programs)} programs of the schemes have the digests "
+          "that their tests pin")
     return 0
 
 

@@ -15,13 +15,14 @@ proved:
   with its laws, and no game. They say how a program is run and not what a goal states, so no
   statement of a goal imports them;
 - what is published of a scheme (`Demonstrandum.Statement.Published`) names a scheme's programs by
-  digest and asks that each function which its deployment names is known, so it imports the
-  canonical bytes and what a hash answers besides what a goal states, and nothing of the theory,
-  the laws or the bridges. The rest of a scheme, its tests and those of the formal library import
-  it; the statement of a goal, a bridge and a unit do not;
-- the passage from the statement of a goal to what is published (`Demonstrandum.Publication`)
-  imports the bridges and what is published. The schemes, their tests and those of the formal
-  library import it; what is published, a bridge and a unit do not;
+  digest, asks that the functions which its deployment names answer, and gives an instance its
+  verdict, so it imports the canonical bytes and what a hash answers besides what a goal states, and
+  nothing of the theory, the laws or the bridges. The rest of a scheme, its tests and those of the
+  formal library import it; the statement of a goal, a bridge and a unit do not;
+- the passage from the statement of a goal to what is published, and from the run of a game to the
+  verdict of an instance (`Demonstrandum.Publication`), imports the bridges and what is published.
+  The schemes, their tests and those of the formal library import it; what is published, a bridge
+  and a unit do not;
 - the tests of a unit reach neither of the two, through the tests of the formal library either: a
   unit is tried with no word of what is published;
 - the theory imports the games and, of the data, a key alone: it knows no code;
@@ -641,6 +642,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      "which its layer does not"),
     ("a bridge imports what is published",
      {"Demonstrandum.Bridge.Goal.Route": [("Demonstrandum.Statement.Published", False)]},
+     "which its layer does not"),
+    ("a unit imports what is published",
+     {"QuodLibrary.Example.Law": [("Demonstrandum.Statement.Published", False)]},
      "which its layer does not"),
     ("an approved scheme statement imports what is published",
      {"QuodSchemes.Example.Spec": [("Demonstrandum.Statement.Published", False)]},

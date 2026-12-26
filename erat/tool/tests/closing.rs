@@ -2,13 +2,13 @@
 //! tests that declare kinds of messages and commit to them.
 
 use erat::{Deployment, Refusal};
-use erat_cases::build::{empty, no_statics};
+use erat_cases::build::{empty, literal, no_statics};
 use erat_cases::deployments;
 use erat_cases::release::{self, HASH, line, used};
 use erat_cases::runs::key;
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, FunctionDecl, Key, KindDecl, OperationStatics,
-    StaticSignature, Ty, UnitUse, Vocabulary, decode,
+    Carrier, ClosedDeployment, Digest, FunctionDecl, Key, KindDecl, OperationDecl, OperationKey,
+    OperationStatics, StaticSignature, Ty, UnitUse, Vocabulary, decode,
 };
 use erat_run::{Declared, End, LIBRARY, Part, Refused, TRANSPORT, TREE, Unit};
 use num_bigint::BigUint;
@@ -127,10 +127,11 @@ fn whole() -> ClosedDeployment {
 }
 
 /// A deployment is served at the units of the library where Lean closes it at the records of its
-/// library, but where the format, the carrier or the hash is not known here.
+/// library and the functions that it names answer there, but where the format or the carrier is not
+/// known here.
 #[test]
 fn a_deployment_is_served_where_lean_closes_it() {
-    let (mut served, mut unknown, mut refused) = (0, 0, 0);
+    let (mut served, mut unknown, mut unanswered, mut refused) = (0, 0, 0, 0);
     for case in deployments() {
         let record: ClosedDeployment = decode(&case.bytes).expect("a deployment");
         let ours = Deployment::closed(&LIBRARY, &record);
@@ -139,15 +140,20 @@ fn a_deployment_is_served_where_lean_closes_it() {
                 assert!(ours.is_err(), "{} is served", case.name);
                 &mut refused
             }
-            Ok(_) => &mut served,
             Err(Refusal::Format(_) | Refusal::Carrier) => &mut unknown,
-            Err(Refusal::Run(End::Refused(Refused::Hash(_)))) => &mut unknown,
+            Err(Refusal::Unanswered(_) | Refusal::Run(End::Refused(Refused::Hash(_))))
+                if !case.answered =>
+            {
+                &mut unanswered
+            }
+            Ok(_) if case.answered => &mut served,
+            Ok(_) => panic!("{}: served, and a hash does not answer", case.name),
             Err(why) => panic!("{}: {why}", case.name),
         };
         *count += 1;
     }
-    println!("{served} are served, {unknown} are not known and {refused} are not closed");
-    assert!(served > 5 && unknown > 2 && refused > 10);
+    println!("{served} served, {unknown} not known, {unanswered} unanswered, {refused} not closed");
+    assert!(served > 5 && unknown > 1 && unanswered > 2 && refused > 10);
 }
 
 #[test]
@@ -285,6 +291,69 @@ fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
     }
 }
 
+/// What a unit declares that has nothing but operations, one for each argument. The reply to one
+/// has as many bytes as two to the power of the argument.
+fn asking(arguments: &[BigUint]) -> Option<Declared> {
+    let operation = |(place, argument): (usize, &BigUint)| {
+        let count = 1_u64.checked_shl(argument.try_into().ok()?)?;
+        Some(OperationDecl {
+            key: OperationKey::Declared {
+                key: key(&format!("ask.{place}")),
+            },
+            statics: OperationStatics {
+                naturals: 0_u8.into(),
+                types: vec![],
+            },
+            parameters: vec![Ty::Bytes],
+            reply: Ty::Sequence {
+                item: Box::new(Ty::Bounded {
+                    bound: literal(256),
+                }),
+                length: literal(count),
+            },
+        })
+    };
+    let operations = arguments.iter().enumerate().map(operation);
+    let mut declared = declared(vec![])?;
+    declared.vocabulary.operations = operations.collect::<Option<_>>()?;
+    Some(declared)
+}
+
+/// The hash of a use answers each operation that its unit declares, whichever place it has, and a
+/// unit that names no hash declares no operation.
+#[test]
+fn a_hash_answers_all_that_its_unit_declares() {
+    const HASHED: Unit = Unit {
+        name: "hashed",
+        version: 1,
+        part: Part::Protocol,
+        opens: 1,
+        meaning: MEANING,
+        declares: |_, arguments, _| asking(arguments),
+        function: |_| None,
+    };
+    const UNHASHED: Unit = Unit {
+        name: "unhashed",
+        opens: 0,
+        ..HASHED
+    };
+    let units = [&TRANSPORT, &HASHED, &UNHASHED];
+    let refused = |one: UnitUse| {
+        let record = release::beside(&units, line(), vec![], vec![one]);
+        Deployment::closed(&units, &record).err()
+    };
+    for answered in [&[][..], &[0], &[37], &[37, 5], &[5, 37, 0]] {
+        assert_eq!(refused(used("one", "hashed", answered, &[HASH])), None);
+    }
+    for unanswered in [&[38][..], &[38, 5], &[5, 38], &[5, 38, 0], &[63]] {
+        let refusal = refused(used("one", "hashed", unanswered, &[HASH]));
+        assert_eq!(refusal, Some(Refusal::Unanswered(key("one"))));
+    }
+    assert_eq!(refused(used("one", "unhashed", &[], &[])), None);
+    let refusal = refused(used("one", "unhashed", &[5], &[]));
+    assert_eq!(refusal, Some(Refusal::Unanswered(key("one"))));
+}
+
 /// There is a pin for each use, and it has the digests of what the unit declares there and of what
 /// the unit means.
 #[test]
@@ -348,12 +417,12 @@ fn a_name_is_declared_once() {
         name: "again",
         version: 1,
         part: Part::Protocol,
-        opens: 0,
+        opens: 1,
         meaning: TRANSPORT.meaning,
         declares: |key, _, capacity| (TRANSPORT.declares)(key, &[BigUint::from(1_u8)], capacity),
         function: |_| None,
     };
-    let mut record = beside(line(), vec![], vec![used("second", "again", &[], &[])]);
+    let mut record = beside(line(), vec![], vec![used("second", "again", &[], &[HASH])]);
     record.pins[1] = record.pins[0].clone();
     let refused = Deployment::closed(&[&TRANSPORT, &AGAIN], &record).expect_err("one name twice");
     let twice: Key = key("seed.slot");

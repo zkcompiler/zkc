@@ -32,10 +32,10 @@ Each has its tests beside it. Which folder may import which is a table in
 an import outside the table is refused.
 
 Beside them stands `erat`, a Cargo workspace with no Lean in it. It reads and writes the canonical
-bytes of code in hand (`erat-code`), runs them (`erat-run`), and computes what the hash of a
-deployment answers (`erat`). Nothing of it is proved: it is a second implementation, and
-[its tests](development.md#tests-of-the-native-side) compare it with Lean's on cases that Lean
-writes.
+bytes of code in hand (`erat-code`), runs them (`erat-run`), computes what the hash of a deployment
+answers, and proves and verifies at an instance with files (`erat`). Nothing of it is proved: it is
+a second implementation, and [its tests](development.md#tests-of-the-native-side) compare it with
+Lean's on cases that Lean writes.
 
 ## The layers of `Demonstrandum`
 
@@ -46,7 +46,7 @@ writes.
 | `Theory` | what is an interaction, and what bounds its games? No code. |
 | `Source` | does the code generated from a description do what the description says? |
 | `Bridge` | does a program in a world behave as an interaction of the theory does? |
-| `Publication` | what does the statement of a goal say of an instance that a digest names? |
+| `Publication` | what do the statement of a goal and the run of its game say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
 definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
@@ -56,7 +56,8 @@ Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
 another and that each reply is given by one string of bytes. `Statement/Rule/Answer` says which
 function the name of a hash stands for, and so what a use of a unit answers to an operation of the
-unit. What is published of a scheme asks that each function which its deployment names is known.
+unit. What is published of a scheme asks that the functions which its deployment names answer every
+operation that its units declare.
 
 `Bridge` is divided by what is joined:
 
@@ -89,8 +90,8 @@ Each is the statement of a goal of the scheme, carried to an instance by one of 
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
 scheme with no setup. `Publishes` is what the instance and the scheme have in common:
 
-- the language is this one, the deployment is closed, each function that it names is known, and its
-  line carries the verifier;
+- the language is this one, the deployment is closed, the functions that it names answer what its
+  units declare, and its line carries the verifier;
 - the catalogue means the scheme's model by the deployment;
 - the verifier is the generated one, runs alone, and reads no message by a name that was not issued;
 - the naturals are the scheme's, and the published relation is what the scheme's relation computes.
@@ -114,6 +115,25 @@ of that instance, or two of the sequences of bytes that are hashed have one hash
 (`Sound.holds_or_collides` in
 [`Published.Laws`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)). That nobody finds
 two is an assumption, and no theorem says it of SHA-256.
+
+**What is run** is the same code, with the functions that the deployment names in the place of the
+random ones. [`Instance.verdict`](../demonstrandum/Demonstrandum/Statement/Published/Verdict.lean)
+is what the verifier of an instance gives there of the bytes of a claim and the bytes of a proof: an
+acceptance, a rejection, or no verdict. There is one only where the instance has what a published
+theorem asks of it, but for one thing that the definition does not decide: that every run ends with
+an acceptance or a rejection (`Instance.of_verdict`).
+
+The game runs the verifier too, and the function that answers is the one difference between the two
+runs ([`Publication/Verdict`](../demonstrandum/Demonstrandum/Publication/Verdict.lean)): at the tag
+of the instance, from a state in which the random functions hold the values of those that the
+deployment names at every input, the run in the game ends with the verdict. No game comes to such a
+state, since it asks finitely many inputs. At the library's catalogue, every claim and every proof
+has a verdict at every instance of which something is published
+([`QuodSchemes.verdict_isSome_iff`](../schemes/QuodSchemes/Verdict.lean)). The kernel decides a
+verdict on given bytes, so a theorem can say that the verifier of a digest accepts them.
+
+That the named functions are as good as random ones is an assumption. That `erat` gives the verdict
+of an instance is compared on cases and not proved.
 
 ## The components of a scheme
 

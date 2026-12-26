@@ -46,7 +46,7 @@ open QuodLibrary
 open QuodLibrary.Transport (lineEntry)
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Published
 
-public section
+@[expose] public section
 
 /-! ## At other counts of rounds and top values -/
 
@@ -208,6 +208,27 @@ example : [key% "sha2-256.mgf", key% "sha2-256", .ofBytes .empty].all (fun name 
 example : Unpublished (under (naming key% "sha2-256.mgf")) := unpublished (by decide +kernel)
 example : Unpublished (under (naming key% "sha2-256")) := unpublished (by decide +kernel)
 example : Unpublished (under (naming (.ofBytes .empty))) := unpublished (by decide +kernel)
+
+/-- The deployment at slots of 32 bytes and blocks of so many, closed. -/
+def spread (capacity : Nat) : ClosedDeployment :=
+  (({ choices with carrier := .line purpose { lineUse with arguments := [32] } } :
+    DeploymentChoices).close QuodLibrary.catalogue.records capacity).getD deployment
+
+/-- The published instance at that deployment, with the scheme's two programs in its line. -/
+def spreading (capacity : Nat) : Quod.Datum.Instance :=
+  { deployed 2 255 with
+    deployment := spread capacity
+    verifier := lineEntry purpose 0 32 capacity Generated.hearer Generated.decision 2
+      [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] [] }
+
+-- The function that the deployment names has 2 ^ 37 bytes at an input. An instance whose hash of a
+-- line gives as many is well formed. One whose hash gives a slot more is not, and its deployment is
+-- closed and carries its verifier.
+example : (spreading (2 ^ 32)).wellFormed QuodLibrary.catalogue = true := by decide +kernel
+example : (spread (2 ^ 32 + 1)).closed QuodLibrary.catalogue.records = true ∧
+    QuodLibrary.catalogue.carries (spread (2 ^ 32 + 1)).choices (2 ^ 32 + 1)
+      (spreading (2 ^ 32 + 1)).verifier = true := by decide +kernel
+example : Unpublished (spreading (2 ^ 32 + 1)) := unpublished (by decide +kernel)
 
 -- A transcript and a channel, each closed with no pin.
 example : (closing { choices with carrier := .transcript }).closed

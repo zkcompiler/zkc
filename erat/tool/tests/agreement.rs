@@ -1,10 +1,11 @@
 //! Deployed programs against Lean's runs of them: here the hashes are computed, and each input is
 //! compared with the one that the rule makes in Lean.
 
-use erat::{Deployment, HASHES, Use, World, hash_named};
-use erat_cases::file;
-use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, told};
-use erat_code::{Resolved, decode};
+use erat::{Deployment, HASHES, Hash, Use, World, hash_named};
+use erat_cases::release::HASH;
+use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, key, told};
+use erat_cases::{declared, file};
+use erat_code::{OperationDecl, Resolved, decode};
 use erat_run::{End, Operation, Refused, Run, Value};
 use num_bigint::BigUint;
 
@@ -86,12 +87,25 @@ fn agrees(file: &str) -> usize {
     hashes
 }
 
-/// A name that Lean does not know is of no hash here, and each that it knows is.
+/// A name that Lean does not know is of no hash here, and each that it knows is, with as many bytes
+/// at the most.
 #[test]
-fn the_hashes_have_the_names_that_lean_knows() {
-    let ours: Vec<&str> = HASHES.iter().map(|hash| hash.name).collect();
+fn the_hashes_are_those_that_lean_knows() {
+    let line = |hash: &Hash| format!("{} {}", hash.name, hash.most);
+    let ours: Vec<String> = HASHES.iter().map(line).collect();
     let leans = file("names.txt");
     assert_eq!(ours, leans.lines().collect::<Vec<_>>());
+}
+
+/// Which operations the hash that is known answers wherever they are asked is decided here as in
+/// Lean, on what their declarations say.
+#[test]
+fn a_hash_answers_what_it_answers_in_lean() {
+    for case in declared() {
+        let operation: OperationDecl = decode(&case.bytes).expect("a declaration");
+        let hash = hash_named(&key(HASH)).expect("a hash that is known");
+        assert_eq!(hash.answers(&operation), case.answered, "{}", case.name);
+    }
 }
 
 #[test]

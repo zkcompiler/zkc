@@ -48,6 +48,9 @@ pub enum Refusal {
     Declarations(Key),
     /// The unit of a use means something else here than the pin says.
     Meaning(Key),
+    /// A use of a unit whose declarations do not show that the hash that is named answers each of
+    /// its operations, as where a reply has more bytes than the hash gives.
+    Unanswered(Key),
     /// A program that does not take a tag, a claim and a proof or a witness, or gives something
     /// else than a verifier or a prover does.
     Shape(Digest),
@@ -101,6 +104,12 @@ impl fmt::Display for Refusal {
                 write!(
                     f,
                     "the unit of {key} means something else than its pin says"
+                )
+            }
+            Self::Unanswered(key) => {
+                write!(
+                    f,
+                    "{key} names no hash that answers all that its unit declares"
                 )
             }
             Self::Shape(digest) => {

@@ -8,10 +8,10 @@ public meta import QuodSchemesTests.Support.RunHandles
 
 Programs that ask a hash directly. A unit of these tests has a hash at any type of data and a hash
 of any number of bytes, so an input holds static types and naturals, and two operations that differ
-in these alone have two inputs. Another has a hash with a type that no argument has, so that the type
-may hold a handle, and it is used under keys that make a tag longer than one byte counts. The line's
-unit is used at widths and capacities whose seeds are longer than a block of the hash, and its
-functions are run at the edges of their domains.
+in these alone have two inputs. Another has a hash with a type that no argument has, so that the
+type may hold a handle, and it is used under keys that make a tag longer than one byte counts. The
+line's unit is used at widths and capacities whose seeds are longer than a block of the hash, and
+its functions are run at the edges of their domains.
 -/
 
 namespace QuodSchemesTests.Support.RunHashes
