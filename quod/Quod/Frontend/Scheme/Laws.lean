@@ -1,0 +1,565 @@
+module
+
+public import Quod.Frontend.Scheme
+
+/-!
+# What holds of a scheme in a text
+
+A scheme that is accepted (`of_assemble`)
+
+- holds the protocol and the relation that it names, each with everything that it calls
+  (`SchemeDefinition.Of`);
+- has a deployment that fits the records of the units, and goals over the static naturals of the
+  protocol and the classes of queries that the deployment counts (`SchemeDefinition.Checked`);
+- is what its declaration says: each line of the deployment is a use, and each setting of a use
+  stands in the line under the name that the record of the unit has for it (`SchemeItem.Says`).
+
+A use holds numbers without their names, so that a number stands under the right name is a fact
+about the text and the scheme together, and none about the scheme alone.
+-/
+
+namespace Quod.Frontend
+
+open Quod.Datum
+
+@[expose] public section
+
+/-! ## Statements -/
+
+/-- A use in a part of a deployment fits the record of its unit, but that it may answer nothing of
+what the unit leaves open, and a commitment serves one of these kinds. -/
+structure Fitting (kinds : List Key) (records : List UnitRecord) (part : UnitPart) (use : UnitUse)
+    (record : UnitRecord) : Prop where
+  found : UnitRecord.find? records use.unit = some record
+  part : record.part = part
+  serves : record.part = .commitment → use.key ∈ kinds
+  arguments : use.arguments.length = record.settings.length
+  implementations :
+    use.implementations = [] ∨ use.implementations.length = record.opens.length
+
+/-- Whether a use of a deployment counts this class of queries: a class of its unit, under the key
+of the use. -/
+def _root_.Quod.Datum.DeploymentChoices.counts (choices : DeploymentChoices)
+    (records : List UnitRecord) (counted : Key) : Bool :=
+  choices.all.any fun use => (UnitRecord.find? records use.unit).any fun record =>
+    (record.classes.map use.key.counted).contains counted
+
+/-- Whether a natural has a value at all static naturals, where there are so many of them. -/
+def Valued (naturals : Nat) (value : NatExpr) : Prop :=
+  ∀ values : List Nat, values.length = naturals → ∃ result, value.eval? values [] = some result
+
+/-- **The errors that a bound of a text stands for**, over so many static naturals and the classes
+of queries that `counted` holds of. Each natural has a value at all static naturals, so the error
+has one wherever no divisor is zero. -/
+inductive Bound (naturals : Nat) (counted : Key → Prop) : Error → Prop
+  | ratio {top bottom : NatExpr} : Valued naturals top → Valued naturals bottom →
+    Bound naturals counted (.ratio top bottom)
+  | count {queries : Key} : counted queries → Bound naturals counted (.count queries)
+  | add {left right : Error} : Bound naturals counted left → Bound naturals counted right →
+    Bound naturals counted (.add left right)
+  | mul {left right : Error} : Bound naturals counted left → Bound naturals counted right →
+    Bound naturals counted (.mul left right)
+
+/-- What holds of the schemes of a file, in a vocabulary and at the records of units. -/
+structure SchemeDefinition.Checked (vocabulary : Vocabulary) (records : List UnitRecord)
+    (scheme : SchemeDefinition) : Prop where
+  /-- A stage passes the check that the store asks of a description that it links. -/
+  stages : ∀ stage ∈ scheme.stages, stage.checked vocabulary = true
+  relation : InHand vocabulary scheme.relation
+  /-- The uses stand in the order of their keys, and no two have one key. -/
+  ordered : scheme.deployment.ordered = true
+  /-- A use stands where its unit has its part, with the arguments that the unit takes, and a
+  commitment under the key of a kind of the vocabulary. -/
+  uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
+    ∃ record, Fitting (vocabulary.kinds.map (·.key)) records part use record
+  /-- No two goals are of one property. -/
+  properties : (scheme.goals.map (·.property)).Nodup
+  /-- A goal names no algorithm, and its error is over the static naturals of the scheme and the
+  classes that its deployment counts. -/
+  goals : ∀ goal ∈ scheme.goals, goal.construction = none ∧ goal.reductions = [] ∧
+    Bound scheme.naturals.length (scheme.deployment.counts records ·) goal.error
+
+/-- **A scheme holds the one protocol and the relation that it names**, each with everything that it
+calls, where these are the protocols and the relations of its file. Its static naturals are those of
+the protocol, and the relation is of the protocol. -/
+structure SchemeDefinition.Of (protocols : List ProtocolDefinition) (relations : List Relation)
+    (scheme : SchemeDefinition) : Prop where
+  protocol : ∃ protocol ∈ protocols, protocol.name = scheme.protocol ∧
+    protocol.naturals = scheme.naturals ∧
+      ∃ stage, protocol.linked = some stage ∧ scheme.stages = [stage]
+  relation : ∃ relation ∈ relations, relation.definition.name = scheme.related ∧
+    relation.protocol = scheme.protocol ∧ relation.definition.linked = some scheme.relation
+
+/-- The same beside more declarations. -/
+theorem SchemeDefinition.Of.mono {protocols others : List ProtocolDefinition}
+    {relations further : List Relation} {scheme : SchemeDefinition}
+    (of : scheme.Of protocols relations) (more : protocols ⊆ others) (most : relations ⊆ further) :
+    scheme.Of others further where
+  protocol := of.protocol.imp fun _ => And.imp_left (more ·)
+  relation := of.relation.imp fun _ => And.imp_left (most ·)
+
+/-! ### What a text says of it -/
+
+/-- What a setting is given, as a deployment holds it: a number, or the key of a string. -/
+def SettingValue.held : SettingValue → Nat ⊕ Key
+  | .number value => .inl value
+  | .string bytes => .inr (.ofBytes ⟨bytes.toArray⟩)
+
+/-- A setting as its name and what it is given. -/
+def Setting.held (setting : Setting) : Key × (Nat ⊕ Key) := (setting.name.key, setting.value.held)
+
+/-- The settings of a use of a unit with this record, each under its name in the record: the
+numbers, and then what answers each thing that the unit leaves open, where the use says it. -/
+def settingsOf (record : UnitRecord) (use : UnitUse) : List (Key × (Nat ⊕ Key)) :=
+  record.settings.zip (use.arguments.map .inl) ++
+    (record.opens.map (·.setting)).zip
+      (use.implementations.map fun | .named function => .inr function)
+
+/-- **A line of a deployment says a use**: its key, its unit at its version, and its settings, each
+under the name that the record of the unit has for it. -/
+structure DeploymentUse.Says (records : List UnitRecord) (line : DeploymentUse) (use : UnitUse) :
+    Prop where
+  key : line.key.key = use.key
+  unit : (⟨line.unit.name.key, line.unit.version⟩ : UnitName) = use.unit
+  settings : ∃ record, UnitRecord.find? records use.unit = some record ∧
+    line.settings.map Setting.held = settingsOf record use
+
+/-- The name of a carrier in a text. -/
+def _root_.Quod.Datum.Carrier.name : Carrier → Key
+  | .transcript => key% "transcript"
+  | .channel => key% "channel"
+  | .line _ _ => key% "line"
+
+/-- The settings that the language gives a carrier. -/
+def _root_.Quod.Datum.DeploymentChoices.settings (choices : DeploymentChoices) :
+    List (Key × (Nat ⊕ Key)) :=
+  let format := (key% "format", .inl choices.format)
+  match choices.carrier with
+  | .line purpose _ => [(key% "purpose", .inr (.ofBytes ⟨purpose.toArray⟩)), format]
+  | _ => [format]
+
+/-- **A declaration says a scheme**: the names, the properties of the goals, the carrier with its
+settings, and the uses of units, where each use is said by a line and each line says a use. -/
+structure SchemeItem.Says (records : List UnitRecord) (item : SchemeItem)
+    (scheme : SchemeDefinition) : Prop where
+  name : item.name.key = scheme.name
+  exported : item.exported = scheme.exported
+  protocol : item.protocol.key = scheme.protocol
+  relation : item.relation.key = scheme.related
+  carrier : item.deployment.carrier.key = scheme.deployment.carrier.name
+  settings : item.deployment.settings.map Setting.held = scheme.deployment.settings
+  uses : ∀ use ∈ scheme.deployment.all, ∃ line ∈ item.deployment.uses, line.Says records use
+  lines : ∀ line ∈ item.deployment.uses, ∃ use ∈ scheme.deployment.all, line.Says records use
+  goals : item.goals.map (·.property.key) = scheme.goals.map (·.property)
+
+/-! ## The settings that are read -/
+
+theorem settings_of_numberFirst {place : Position} {key : Key} {settings rest : List Setting}
+    {number : Nat} (accepted : numberFirst place key settings = .ok (number, rest)) :
+    settings.map Setting.held = (key, .inl number) :: rest.map Setting.held := by
+  unfold numberFirst at accepted
+  split at accepted
+  · nomatch accepted
+  · split at accepted
+    next same => cases accepted; rw [← same]; rfl
+    · nomatch accepted
+  · nomatch accepted
+
+theorem settings_of_stringFirst {place : Position} {key : Key} {settings rest : List Setting}
+    {bytes : List UInt8} (accepted : stringFirst place key settings = .ok (bytes, rest)) :
+    settings.map Setting.held =
+      (key, .inr (.ofBytes ⟨bytes.toArray⟩)) :: rest.map Setting.held := by
+  unfold stringFirst at accepted
+  split at accepted
+  · nomatch accepted
+  · split at accepted
+    next same => cases accepted; rw [← same]; rfl
+    · nomatch accepted
+  · nomatch accepted
+
+theorem eq_of_noFurther {settings : List Setting} (accepted : noFurther settings = .ok ()) :
+    settings = [] := by
+  cases settings with
+  | nil => rfl
+  | cons => nomatch accepted
+
+/-- The numbers that are read are as many as the names, and each stands under its name. -/
+theorem settings_of_numbersFirst {place : Position} : ∀ {keys : List Key}
+    {settings rest : List Setting} {numbers : List Nat},
+    numbersFirst place keys settings = .ok (numbers, rest) → numbers.length = keys.length ∧
+      settings.map Setting.held = keys.zip (numbers.map .inl) ++ rest.map Setting.held
+  | [], _, _, _, accepted => by cases accepted; exact ⟨rfl, rfl⟩
+  | _ :: _, _, _, _, accepted => by
+    obtain ⟨⟨number, after⟩, first, accepted⟩ := of_bind accepted
+    obtain ⟨⟨numbers, left⟩, others, accepted⟩ := of_bind accepted
+    cases accepted
+    obtain ⟨many, said⟩ := settings_of_numbersFirst others
+    refine ⟨congrArg (· + 1) many, ?_⟩
+    rw [settings_of_numberFirst first, said]
+    rfl
+
+theorem settings_of_allAnswers {place : Position} : ∀ {opens : List Opened}
+    {settings : List Setting} {said : List Implementation},
+    allAnswers place opens settings = .ok said → said.length = opens.length ∧
+      settings.map Setting.held =
+        (opens.map (·.setting)).zip (said.map fun | .named function => .inr function)
+  | [], _, _, accepted => by
+    obtain ⟨_, ended, accepted⟩ := of_bind accepted
+    cases accepted
+    cases eq_of_noFurther ended
+    exact ⟨rfl, rfl⟩
+  | _ :: _, _, _, accepted => by
+    obtain ⟨⟨bytes, after⟩, first, accepted⟩ := of_bind accepted
+    obtain ⟨said, others, accepted⟩ := of_bind accepted
+    cases accepted
+    obtain ⟨many, there⟩ := settings_of_allAnswers others
+    refine ⟨congrArg (· + 1) many, ?_⟩
+    rw [settings_of_stringFirst first, there]
+    rfl
+
+theorem settings_of_answers {place : Position} {opens : List Opened} {settings : List Setting}
+    {said : List Implementation} (accepted : answers place opens settings = .ok said) :
+    (said = [] ∨ said.length = opens.length) ∧ settings.map Setting.held =
+      (opens.map (·.setting)).zip (said.map fun | .named function => .inr function) := by
+  unfold answers at accepted
+  split at accepted
+  next none =>
+    cases accepted
+    refine ⟨.inl rfl, ?_⟩
+    rw [List.isEmpty_iff.mp none, List.map_nil, List.map_nil, List.zip_nil_right]
+  · exact (settings_of_allAnswers accepted).imp_left .inr
+
+/-! ## The uses that are read -/
+
+theorem find_of_givenUnder {α : Type} {name : α → UnitName} {entries : List α} {item : UseItem}
+    {entry : α} (accepted : givenUnder name entries item = .ok entry) :
+    name entry = ⟨item.name.key, item.version⟩ ∧
+      entries.find? (fun other => name other = name entry) = some entry := by
+  unfold givenUnder at accepted
+  split at accepted
+  next alone =>
+    cases accepted
+    have first := congrArg List.head? alone
+    rw [List.head?_filter, List.head?_cons] at first
+    have same := of_decide_eq_true (List.find?_some
+      (p := fun entry => decide (name entry = ⟨item.name.key, item.version⟩)) first)
+    rw [same]
+    exact ⟨rfl, first⟩
+  · nomatch accepted
+  · split at accepted <;> nomatch accepted
+
+/-- A use that is read fits the record of its unit, and the line says it. -/
+theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {line : DeploymentUse}
+    {read : ReadUse} (accepted : readUse kinds records line = .ok read) :
+    Fitting kinds records read.record.part read.use read.record ∧ line.Says records read.use := by
+  obtain ⟨record, found, accepted⟩ := of_bind accepted
+  obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := of_bind accepted
+  obtain ⟨implementations, said, accepted⟩ := of_bind accepted
+  obtain ⟨named, found⟩ := find_of_givenUnder found
+  obtain ⟨many, numbers⟩ := settings_of_numbersFirst numbers
+  obtain ⟨all, said⟩ := settings_of_answers said
+  split at accepted
+  case isFalse => nomatch accepted
+  next serves =>
+    cases accepted
+    exact ⟨⟨found, rfl, serves, many, all⟩, rfl, named.symm, record, found, by
+      rw [numbers, said]; rfl⟩
+
+/-- Each use that is read is said by a line, and each line is read as a use. -/
+theorem fitting_of_readUses {kinds : List Key} {records : List UnitRecord} :
+    ∀ {lines : List DeploymentUse} {uses : List ReadUse}, readUses kinds records lines = .ok uses →
+      (∀ read ∈ uses, Fitting kinds records read.record.part read.use read.record ∧
+        ∃ line ∈ lines, line.Says records read.use) ∧
+      ∀ line ∈ lines, ∃ read ∈ uses, line.Says records read.use
+  | [], _, accepted => by
+    cases accepted
+    exact ⟨fun _ none => (List.not_mem_nil none).elim, fun _ none => (List.not_mem_nil none).elim⟩
+  | first :: _, _, accepted => by
+    obtain ⟨read, here, accepted⟩ := of_bind accepted
+    obtain ⟨rest, others, accepted⟩ := of_bind accepted
+    cases accepted
+    obtain ⟨fits, says⟩ := fitting_of_readUse here
+    obtain ⟨before, after⟩ := fitting_of_readUses others
+    constructor
+    · refine List.forall_mem_cons.mpr
+        ⟨⟨fits, first, List.mem_cons_self, says⟩, fun read there => ?_⟩
+      obtain ⟨fits, line, inside, says⟩ := before read there
+      exact ⟨fits, line, List.mem_cons_of_mem _ inside, says⟩
+    · refine List.forall_mem_cons.mpr ⟨⟨read, List.mem_cons_self, says⟩, fun line there => ?_⟩
+      obtain ⟨read, inside, says⟩ := after line there
+      exact ⟨read, List.mem_cons_of_mem _ inside, says⟩
+
+theorem mem_orderedWith {use other : UnitUse} : ∀ {uses : List UnitUse},
+    other ∈ orderedWith use uses ↔ other = use ∨ other ∈ uses
+  | [] => by rw [orderedWith, List.mem_singleton, or_iff_left List.not_mem_nil]
+  | first :: rest => by
+    unfold orderedWith
+    split
+    · rw [List.mem_cons, mem_orderedWith, List.mem_cons]
+      exact or_left_comm
+    · exact List.mem_cons
+
+theorem mem_inOrder {use : UnitUse} : ∀ {uses : List ReadUse},
+    use ∈ inOrder uses ↔ use ∈ uses.map (·.use)
+  | [] => Iff.rfl
+  | first :: rest => by rw [inOrder, mem_orderedWith, mem_inOrder, List.map_cons, List.mem_cons]
+
+/-- The carrier that is read is said with its settings, and its transport is the one among the
+uses. -/
+theorem of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {carrier : Carrier}
+    {format : Nat} (accepted : readCarrier item transports = .ok (carrier, format)) :
+    item.carrier.key = carrier.name ∧
+      (∀ commitments uses, item.settings.map Setting.held =
+        DeploymentChoices.settings ⟨format, carrier, commitments, uses⟩) ∧
+      carrier.transport?.toList = transports.map (·.use) := by
+  unfold readCarrier at accepted
+  dsimp only at accepted
+  split at accepted
+  next line =>
+    obtain ⟨⟨purpose, settings⟩, first, accepted⟩ := of_bind accepted
+    obtain ⟨⟨format, left⟩, second, accepted⟩ := of_bind accepted
+    obtain ⟨_, ended, accepted⟩ := of_bind accepted
+    cases eq_of_noFurther ended
+    split at accepted
+    · nomatch accepted
+    · cases accepted
+      refine ⟨line, fun _ _ => ?_, rfl⟩
+      rw [settings_of_stringFirst first, settings_of_numberFirst second]
+      rfl
+    · nomatch accepted
+  · split at accepted
+    case h_2 => nomatch accepted
+    next found =>
+      obtain ⟨⟨format, left⟩, second, accepted⟩ := of_bind accepted
+      obtain ⟨_, ended, accepted⟩ := of_bind accepted
+      cases eq_of_noFurther ended
+      split at accepted
+      · cases accepted
+        have said := settings_of_numberFirst second
+        split at found
+        next transcript => cases found; exact ⟨transcript, fun _ _ => said, rfl⟩
+        · split at found
+          next channel => cases found; exact ⟨channel, fun _ _ => said, rfl⟩
+          · nomatch found
+      · nomatch accepted
+
+/-- A part of a deployment holds the uses that are read whose unit has this part. -/
+theorem mem_ofPart {part : UnitPart} {use : UnitUse} {uses : List ReadUse} :
+    use ∈ (ofPart part uses).map (·.use) ↔
+      ∃ read ∈ uses, read.record.part = part ∧ read.use = use := by
+  simp [ofPart, and_assoc]
+
+/-- **A deployment that is read**: each use that it has in a part is one that is read, of a unit
+with this part, and each use that is read is in the deployment. -/
+theorem of_readDeployment {kinds : List Key} {records : List UnitRecord} {item : DeploymentItem}
+    {choices : DeploymentChoices} {classes : List Key}
+    (accepted : readDeployment kinds records item = .ok (choices, classes)) :
+    ∃ uses, readUses kinds records item.uses = .ok uses ∧ choices.ordered = true ∧
+      item.carrier.key = choices.carrier.name ∧
+      item.settings.map Setting.held = choices.settings ∧
+      (∀ part use, (part, use) ∈ choices.parts ↔
+        ∃ read ∈ uses, read.record.part = part ∧ read.use = use) ∧
+      classes = uses.flatMap fun read => read.record.classes.map read.use.key.counted := by
+  obtain ⟨uses, read, accepted⟩ := of_bind accepted
+  obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := of_bind accepted
+  obtain ⟨name, settings, transport⟩ := of_readCarrier carried
+  dsimp only at accepted
+  split at accepted
+  case isFalse => nomatch accepted
+  next ordered =>
+    cases accepted
+    refine ⟨uses, read, ordered, name, settings _ _, fun part use => ?_, rfl⟩
+    rw [← mem_ofPart]
+    simp only [DeploymentChoices.parts, transport, List.mem_append, List.mem_map, Prod.mk.injEq,
+      mem_inOrder]
+    cases part <;> simp
+
+/-! ## The goals that are read -/
+
+theorem Valued.literal {naturals : Nat} (value : Nat) : Valued naturals (.literal value) :=
+  fun _ _ => ⟨value, rfl⟩
+
+theorem Valued.add {naturals : Nat} {left right : NatExpr} (first : Valued naturals left)
+    (second : Valued naturals right) : Valued naturals (.add left right) := by
+  intro values many
+  obtain ⟨one, here⟩ := first values many
+  obtain ⟨other, there⟩ := second values many
+  exact ⟨one + other, by simp [NatExpr.eval?, here, there]⟩
+
+theorem Valued.mul {naturals : Nat} {left right : NatExpr} (first : Valued naturals left)
+    (second : Valued naturals right) : Valued naturals (.mul left right) := by
+  intro values many
+  obtain ⟨one, here⟩ := first values many
+  obtain ⟨other, there⟩ := second values many
+  exact ⟨one * other, by simp [NatExpr.eval?, here, there]⟩
+
+theorem Valued.pow {naturals : Nat} {left right : NatExpr} (first : Valued naturals left)
+    (second : Valued naturals right) : Valued naturals (.pow left right) := by
+  intro values many
+  obtain ⟨one, here⟩ := first values many
+  obtain ⟨other, there⟩ := second values many
+  exact ⟨one ^ other, by simp [NatExpr.eval?, here, there]⟩
+
+/-- `Bound` of what an expression in a bound is. -/
+def Amount.Bounds (naturals : Nat) (counted : Key → Prop) : Amount → Prop
+  | .natural value => Valued naturals value
+  | .error value => Bound naturals counted value
+
+theorem Amount.Bounds.toError {naturals : Nat} {counted : Key → Prop} :
+    ∀ {amount : Amount}, amount.Bounds naturals counted → Bound naturals counted amount.toError
+  | .natural _, valued => .ratio valued (.literal 1)
+  | .error _, bound => bound
+
+/-- The static naturals of a declaration have values, whatever they are. -/
+theorem valued_of_scope {environment : Environment} {name : Name} {naturals : List Name}
+    {scope : Scope} (accepted : environment.scope name naturals = .ok scope) :
+    ∀ natural ∈ scope.naturals, Valued naturals.length natural.value := by
+  unfold Environment.scope at accepted
+  dsimp only at accepted
+  split at accepted
+  · nomatch accepted
+  · cases accepted
+    intro natural member values many
+    obtain ⟨⟨named, place⟩, there, same⟩ := List.mem_map.mp member
+    cases same
+    have inside := (List.mem_zipIdx there).2.1
+    rw [Nat.zero_add, ← many] at inside
+    exact ⟨values[place], List.getElem?_eq_getElem inside⟩
+
+theorem bounds_of_amountOf {scope : Scope} {classes : List Key} {naturals : Nat}
+    {counted : Key → Prop} (valued : ∀ natural ∈ scope.naturals, Valued naturals natural.value)
+    (counts : ∀ key ∈ classes, counted key) (bound : Exp) : ∀ {amount : Amount},
+      amountOf scope classes bound = .ok amount → amount.Bounds naturals counted := by
+  fun_induction amountOf scope classes bound with
+  | case1 => intro _ accepted; cases accepted; exact .literal _
+  | case2 _ _ inner => exact inner
+  | case3 _ _ known =>
+    intro _ accepted
+    cases accepted
+    exact .count (counts _ (List.contains_iff_mem.mp known))
+  | case5 _ _ _ found =>
+    intro _ accepted
+    cases accepted
+    exact valued _ (List.mem_of_find?_eq_some found)
+  | case7 _ _ _ _ first second =>
+    intro _ accepted
+    obtain ⟨one, left, accepted⟩ := of_bind accepted
+    obtain ⟨other, right, accepted⟩ := of_bind accepted
+    have one := first left
+    have other := second right
+    split at accepted <;> cases accepted
+    · exact Valued.add one other
+    · exact .add one.toError other.toError
+    · exact Valued.mul one other
+    · exact .mul one.toError other.toError
+    · exact Valued.pow one other
+    · exact .ratio one other
+    · exact .mul one (.ratio (.literal 1) other)
+  | _ => intro _ accepted; nomatch accepted
+
+/-- A goal that is read has the property that the text names, and is over what is in scope. -/
+theorem bounds_of_readGoals {scope : Scope} {classes : List Key} {naturals : Nat}
+    {counted : Key → Prop} (valued : ∀ natural ∈ scope.naturals, Valued naturals natural.value)
+    (counts : ∀ key ∈ classes, counted key) : ∀ {items : List GoalItem}
+      {goals : List (Goal Resolved)}, readGoals scope classes items = .ok goals →
+        items.map (·.property.key) = goals.map (·.property) ∧
+        ∀ goal ∈ goals, goal.construction = none ∧ goal.reductions = [] ∧
+          Bound naturals counted goal.error
+  | [], _, accepted => by
+    cases accepted
+    exact ⟨rfl, fun _ none => (List.not_mem_nil none).elim⟩
+  | first :: _, _, accepted => by
+    obtain ⟨goal, here, accepted⟩ := of_bind accepted
+    obtain ⟨rest, others, accepted⟩ := of_bind accepted
+    cases accepted
+    obtain ⟨names, before⟩ := bounds_of_readGoals valued counts others
+    unfold readGoal at here
+    dsimp only at here
+    split at here
+    case isFalse => nomatch here
+    obtain ⟨amount, bound, here⟩ := of_bind here
+    cases here
+    exact ⟨congrArg (first.property.key :: ·) names, List.forall_mem_cons.mpr
+      ⟨⟨rfl, rfl, (bounds_of_amountOf valued counts _ bound).toError⟩, before⟩⟩
+
+/-! ## A scheme that is accepted -/
+
+/-- **What an accepted declaration gives**: a scheme that it says, of the protocol and the relation
+that it names, whose deployment and goals are checked. That its code is checked follows from what
+holds of the protocols and the relations. -/
+theorem of_assemble {environment : Environment} {item : SchemeItem} {made : SchemeDefinition}
+    (accepted : assemble environment item = .ok made) :
+    item.Says environment.records made ∧ made.Of environment.protocols environment.relations ∧
+      ((∀ stage ∈ made.stages, stage.checked environment.vocabulary = true) →
+        InHand environment.vocabulary made.relation →
+          made.Checked environment.vocabulary environment.records) := by
+  unfold assemble at accepted
+  dsimp only at accepted
+  split at accepted
+  case h_2 => nomatch accepted
+  next protocol found =>
+    split at accepted
+    · nomatch accepted
+    split at accepted
+    case h_2 => nomatch accepted
+    next stage whole =>
+      split at accepted
+      case h_2 => nomatch accepted
+      next relation there =>
+        split at accepted
+        · nomatch accepted
+        next of =>
+          split at accepted
+          case h_2 => nomatch accepted
+          next related linked =>
+            obtain ⟨scope, named, accepted⟩ := of_bind accepted
+            obtain ⟨⟨deployment, classes⟩, read, accepted⟩ := of_bind accepted
+            obtain ⟨goals, bounds, accepted⟩ := of_bind accepted
+            split at accepted
+            case isFalse => nomatch accepted
+            next properties =>
+              cases accepted
+              obtain ⟨uses, each, ordered, carrier, settings, parts, rfl⟩ := of_readDeployment read
+              obtain ⟨fits, lines⟩ := fitting_of_readUses each
+              have named := valued_of_scope named
+              rw [List.length_map] at named
+              have all : ∀ use, use ∈ deployment.all ↔ ∃ read ∈ uses, read.use = use := by
+                intro use
+                constructor
+                · intro member
+                  obtain ⟨⟨part, _⟩, there, rfl⟩ := List.mem_map.mp member
+                  obtain ⟨read, inside, -, same⟩ := (parts _ _).mp there
+                  exact ⟨read, inside, same⟩
+                · rintro ⟨read, inside, same⟩
+                  exact List.mem_map.mpr ⟨_, (parts _ _).mpr ⟨read, inside, rfl, same⟩, rfl⟩
+              have counts : ∀ key ∈ uses.flatMap fun read =>
+                  read.record.classes.map read.use.key.counted,
+                  deployment.counts environment.records key = true := by
+                intro key member
+                obtain ⟨read, there, counted⟩ := List.mem_flatMap.mp member
+                refine List.any_eq_true.mpr ⟨read.use, (all _).mpr ⟨read, there, rfl⟩, ?_⟩
+                rw [(fits read there).1.found]
+                exact List.contains_iff_mem.mpr counted
+              obtain ⟨names, goals⟩ := bounds_of_readGoals named counts bounds
+              have here := List.find?_some found
+              have other := List.find?_some there
+              refine ⟨⟨rfl, rfl, (of_decide_eq_true here).symm, (of_decide_eq_true other).symm,
+                carrier, settings, ?_, ?_, names⟩, ⟨?_, ?_⟩, ?_⟩
+              · intro use member
+                obtain ⟨read, there, same⟩ := (all use).mp member
+                obtain ⟨-, line, inside, says⟩ := fits read there
+                exact ⟨line, inside, same ▸ says⟩
+              · intro line inside
+                obtain ⟨read, there, says⟩ := lines line inside
+                exact ⟨read.use, (all _).mpr ⟨read, there, rfl⟩, says⟩
+              · exact ⟨protocol, List.mem_of_find?_eq_some found, rfl, rfl, stage, whole, rfl⟩
+              · exact ⟨relation, List.mem_of_find?_eq_some there, rfl,
+                  Decidable.not_not.mp of, linked⟩
+              · intro stages relation
+                refine ⟨stages, relation, ordered, fun part use member => ?_, properties, goals⟩
+                obtain ⟨read, there, same, rfl⟩ := (parts part use).mp member
+                exact ⟨read.record, same ▸ (fits read there).1⟩
+
+end
+
+end Quod.Frontend

@@ -25,7 +25,10 @@ which are computed.
 **A goal** is a property and a bound of what a player gains. A bound is an expression over the
 static naturals, over classes of queries, `line::queries` for the class `queries` of the use `line`,
 and over numbers. An expression of naturals alone is a natural, which `/` makes a ratio; another
-one is what `Quod.Datum.Error` has.
+one is what `Quod.Datum.Error` has. A scheme has at most one goal of each property. Whether a
+divisor is zero is not asked: at naturals at which one is, the bound has no value.
+
+What is proved of a scheme that is accepted is in `Quod.Frontend.Scheme.Laws`.
 -/
 
 namespace Quod.Frontend
@@ -224,7 +227,9 @@ def readGoals (scope : Scope) (classes : List Key) :
 
 /-! ## The scheme -/
 
-/-- **The scheme that a declaration gives.** -/
+/-- **The scheme that a declaration gives.** The static naturals of the protocol are in scope, so a
+declaration that stands between the two and has the name of one, or a scheme of this name, is
+refused at the name of the protocol. -/
 def assemble (environment : Environment) (item : SchemeItem) : Except Refusal SchemeDefinition := do
   let place := item.protocol.position
   let some protocol := environment.protocols.find? (·.name = item.protocol.key)
@@ -236,198 +241,22 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   if relation.protocol ≠ protocol.name then
     refuse item.relation.position (.relationOf relation.protocol)
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
+  let scope ← environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩)
   let (deployment, classes) ←
     readDeployment (environment.vocabulary.kinds.map (·.key)) environment.records item.deployment
-  let scope := Scope.of (protocol.naturals.map fun key => ⟨place, key, false⟩)
-  return {
-    name := item.name.key
-    exported := item.exported
-    protocol := protocol.name
-    related := relation.definition.name
-    naturals := protocol.naturals
-    stages := [stage]
-    relation := related
-    deployment
-    goals := ← readGoals scope classes item.goals }
-
-/-! ## A deployment that is read fits the records -/
-
-/-- A use in a part of a deployment fits the record of its unit, but that it may answer nothing of
-what the unit leaves open, and a commitment serves one of these kinds. -/
-structure Fitting (kinds : List Key) (records : List UnitRecord) (part : UnitPart) (use : UnitUse)
-    (record : UnitRecord) : Prop where
-  found : UnitRecord.find? records use.unit = some record
-  part : record.part = part
-  serves : record.part = .commitment → use.key ∈ kinds
-  arguments : use.arguments.length = record.settings.length
-  implementations :
-    use.implementations = [] ∨ use.implementations.length = record.opens.length
-
-/-- What holds of the schemes of a file, in a vocabulary and at the records of units. -/
-structure SchemeDefinition.Checked (vocabulary : Vocabulary) (records : List UnitRecord)
-    (scheme : SchemeDefinition) : Prop where
-  /-- A stage passes the check that the store asks of a description that it links. -/
-  stages : ∀ stage ∈ scheme.stages, stage.checked vocabulary = true
-  relation : InHand vocabulary scheme.relation
-  /-- The uses stand in the order of their keys, and no two have one key. -/
-  ordered : scheme.deployment.ordered = true
-  /-- A use stands where its unit has its part, with the arguments that the unit takes, and a
-  commitment under the key of a kind of the vocabulary. -/
-  uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
-    ∃ record, Fitting (vocabulary.kinds.map (·.key)) records part use record
-
-theorem length_of_numbersFirst {place : Position} : ∀ {keys : List Key}
-    {settings rest : List Setting} {numbers : List Nat},
-    numbersFirst place keys settings = .ok (numbers, rest) → numbers.length = keys.length
-  | [], _, _, _, accepted => by cases accepted; rfl
-  | _ :: _, _, _, _, accepted => by
-    obtain ⟨⟨number, after⟩, -, accepted⟩ := of_bind accepted
-    obtain ⟨⟨numbers, left⟩, others, accepted⟩ := of_bind accepted
-    cases accepted
-    exact congrArg (· + 1) (length_of_numbersFirst others)
-
-theorem length_of_allAnswers {place : Position} : ∀ {opens : List Opened}
-    {settings : List Setting} {said : List Implementation},
-    allAnswers place opens settings = .ok said → said.length = opens.length
-  | [], _, _, accepted => by
-    obtain ⟨_, -, accepted⟩ := of_bind accepted
-    cases accepted
-    rfl
-  | _ :: _, _, _, accepted => by
-    obtain ⟨⟨bytes, after⟩, -, accepted⟩ := of_bind accepted
-    obtain ⟨said, others, accepted⟩ := of_bind accepted
-    cases accepted
-    exact congrArg (· + 1) (length_of_allAnswers others)
-
-theorem find_of_givenUnder {α : Type} {name : α → UnitName} {entries : List α} {item : UseItem}
-    {entry : α} (accepted : givenUnder name entries item = .ok entry) :
-    entries.find? (fun other => name other = name entry) = some entry := by
-  unfold givenUnder at accepted
-  split at accepted
-  next alone =>
-    cases accepted
-    have first := congrArg List.head? alone
-    rw [List.head?_filter, List.head?_cons] at first
-    have same := List.find?_some
-      (p := fun entry => decide (name entry = ⟨item.name.key, item.version⟩)) first
-    rw [of_decide_eq_true same]
-    exact first
-  · nomatch accepted
-  · split at accepted <;> nomatch accepted
-
-theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {item : DeploymentUse}
-    {read : ReadUse} (accepted : readUse kinds records item = .ok read) :
-    Fitting kinds records read.record.part read.use read.record := by
-  obtain ⟨record, found, accepted⟩ := of_bind accepted
-  obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := of_bind accepted
-  obtain ⟨implementations, said, accepted⟩ := of_bind accepted
-  split at accepted
-  case isFalse => nomatch accepted
-  next serves =>
-    cases accepted
-    exact {
-      found := find_of_givenUnder found
-      part := rfl
-      serves
-      arguments := length_of_numbersFirst numbers
-      implementations := by
-        unfold answers at said
-        split at said
-        · cases said; exact .inl rfl
-        · exact .inr (length_of_allAnswers said) }
-
-theorem fitting_of_readUses {kinds : List Key} {records : List UnitRecord} :
-    ∀ {items : List DeploymentUse} {uses : List ReadUse}, readUses kinds records items = .ok uses →
-      ∀ read ∈ uses, Fitting kinds records read.record.part read.use read.record
-  | [], _, accepted => by cases accepted; exact fun _ none => nomatch none
-  | _ :: _, _, accepted => by
-    obtain ⟨first, here, accepted⟩ := of_bind accepted
-    obtain ⟨rest, others, accepted⟩ := of_bind accepted
-    cases accepted
-    exact List.forall_mem_cons.mpr ⟨fitting_of_readUse here, fitting_of_readUses others⟩
-
-theorem mem_orderedWith {use other : UnitUse} : ∀ {uses : List UnitUse},
-    other ∈ orderedWith use uses → other = use ∨ other ∈ uses
-  | [], member => .inl (List.mem_singleton.mp member)
-  | first :: rest, member => by
-    unfold orderedWith at member
-    split at member
-    · rcases List.mem_cons.mp member with same | later
-      · exact .inr (List.mem_cons.mpr (.inl same))
-      · exact (mem_orderedWith later).imp_right (List.mem_cons_of_mem first)
-    · exact List.mem_cons.mp member
-
-theorem mem_inOrder {use : UnitUse} : ∀ {uses : List ReadUse},
-    use ∈ inOrder uses → ∃ read ∈ uses, read.use = use
-  | first :: rest, member => by
-    rcases mem_orderedWith member with same | later
-    · exact ⟨first, List.mem_cons_self, same.symm⟩
-    · obtain ⟨read, there, same⟩ := mem_inOrder later
-      exact ⟨read, List.mem_cons_of_mem first there, same⟩
-
-theorem mem_of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {carrier : Carrier}
-    {format : Nat} (accepted : readCarrier item transports = .ok (carrier, format)) {use : UnitUse}
-    (carried : carrier.transport? = some use) : ∃ read ∈ transports, read.use = use := by
-  unfold readCarrier at accepted
-  dsimp only at accepted
-  split at accepted
-  · obtain ⟨⟨purpose, settings⟩, -, accepted⟩ := of_bind accepted
-    obtain ⟨⟨format, left⟩, -, accepted⟩ := of_bind accepted
-    obtain ⟨_, -, accepted⟩ := of_bind accepted
-    split at accepted
-    · nomatch accepted
-    · cases accepted
-      cases carried
-      exact ⟨_, List.mem_singleton_self _, rfl⟩
-    · nomatch accepted
-  · split at accepted
-    case h_2 => nomatch accepted
-    next found =>
-      obtain ⟨⟨format, left⟩, -, accepted⟩ := of_bind accepted
-      obtain ⟨_, -, accepted⟩ := of_bind accepted
-      split at accepted
-      · cases accepted
-        split at found
-        · cases found; nomatch carried
-        · split at found
-          · cases found; nomatch carried
-          · nomatch found
-      · nomatch accepted
-
-/-- **A deployment that is read** has its uses in order, and each fits the record of its unit and
-stands in the part that the record has. -/
-theorem fitting_of_readDeployment {kinds : List Key} {records : List UnitRecord}
-    {item : DeploymentItem} {choices : DeploymentChoices} {classes : List Key}
-    (accepted : readDeployment kinds records item = .ok (choices, classes)) :
-    choices.ordered = true ∧ ∀ part use, (part, use) ∈ choices.parts →
-      ∃ record, Fitting kinds records part use record := by
-  obtain ⟨uses, read, accepted⟩ := of_bind accepted
-  obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := of_bind accepted
-  have fits {part : UnitPart} {use : UnitUse}
-      (there : ∃ found ∈ ofPart part uses, found.use = use) :
-      ∃ record, Fitting kinds records part use record := by
-    obtain ⟨found, member, same⟩ := there
-    obtain ⟨member, stands⟩ := List.mem_filter.mp member
-    have here := fitting_of_readUses read found member
-    rw [same, eq_of_beq stands] at here
-    exact ⟨_, here⟩
-  dsimp only at accepted
-  split at accepted
-  case isFalse => nomatch accepted
-  next ordered =>
-    cases accepted
-    refine ⟨ordered, fun part use there => ?_⟩
-    rcases List.mem_append.mp there with front | protocol
-    · rcases List.mem_append.mp front with transport | commitment
-      · obtain ⟨_, carries, same⟩ := List.mem_map.mp transport
-        cases same
-        exact fits (mem_of_readCarrier carried (Option.mem_toList.mp carries))
-      · obtain ⟨_, member, same⟩ := List.mem_map.mp commitment
-        cases same
-        exact fits (mem_inOrder member)
-    · obtain ⟨_, member, same⟩ := List.mem_map.mp protocol
-      cases same
-      exact fits (mem_inOrder member)
+  let goals ← readGoals scope classes item.goals
+  if (goals.map (·.property)).Nodup then
+    return {
+      name := item.name.key
+      exported := item.exported
+      protocol := protocol.name
+      related := relation.definition.name
+      naturals := protocol.naturals
+      stages := [stage]
+      relation := related
+      deployment
+      goals }
+  else refuse ((repeated [] (item.goals.map (·.property))).getD place) .twice
 
 end
 
