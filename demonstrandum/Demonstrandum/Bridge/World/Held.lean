@@ -19,15 +19,16 @@ state as it was (`World.Holds`).
 
 The last part says what may happen, and not how likely it is.
 
-A random function remembers where no two operations ask it at one input (`Ideal.Port.remembers`).
-These of the library do: the hash of a line (`QuodLibrary.Transport.linePort_apart`), and the hash
-of a claim and a commitment, the hash of a group element and a message and the two hashes of a tree
-on one function (`QuodLibraryTests.Hash.Remembers`).
+A random function remembers where no two operations ask it at one input (`Ideal.Port.remembers`),
+and nowhere else (`Ideal.Port.remembers_iff`): where two do, the state after an answer to one of
+them holds it for the other too.
 
-A random function that two operations ask at one input does not remember: the state after an answer
-to one of them holds it for the other too. `QuodLibraryTests.Hash.Shared.shared` installs such a
-function. So there is no law here that every service that can be installed (`Ideal.Recipe`)
-remembers, and a law that needs it of the services of an assembly has it as a premise.
+- These of the library remember: the hash of a line (`QuodLibrary.Transport.linePort_apart`), and
+  the hash of a claim and a commitment, the hash of a group element and a message and the two hashes
+  of a tree on one function (`QuodLibraryTests.Hash.Remembers`).
+- That of the assembly `QuodLibraryTests.Hash.Shared.shared` does not, since two operations ask it
+  at one input. So there is no law that every service that can be installed (`Ideal.Recipe`)
+  remembers, and a law that needs it of the services of an assembly has it as a premise.
 -/
 
 namespace Demonstrandum
@@ -164,6 +165,23 @@ theorem Port.remembers
     | none =>
       exact ⟨_, (port.possible_iff _ _ _ _).mpr
         ⟨cast (port.project operation).property.symm reply, by simp, .inr ⟨held, rfl⟩⟩⟩
+
+/-- **No other random function remembers**: where two operations ask one at one input, the state
+after an answer to one of them holds it for the other too. -/
+theorem Port.remembers_iff : port.world.Remembers ↔
+    ∀ first second : {operation : Operation I // within keys operation = true},
+      (port.project first).val = (port.project second).val → first = second := by
+  refine ⟨fun remembers first second same => ?_, port.remembers⟩
+  obtain ⟨value⟩ : Nonempty Y := inferInstance
+  obtain ⟨next, answers⟩ := remembers.free (operation := first)
+    (reply := cast (port.project first).property value) (state := port.world.initial)
+    fun _ holds => absurd holds (remembers.fresh _ _)
+  obtain ⟨given, has, -⟩ :=
+    (port.holds_iff _ _ _).mp ((remembers.after answers first _).mpr (.inr rfl))
+  rcases (remembers.after answers second _).mp
+    ((port.holds_iff second _ next).mpr ⟨given, same ▸ has, rfl⟩) with before | one
+  · exact absurd before (remembers.fresh _ _)
+  · exact (congrArg (·.1) one).symm
 
 end Port
 

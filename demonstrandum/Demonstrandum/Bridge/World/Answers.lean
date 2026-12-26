@@ -25,9 +25,11 @@ has.
   the first state of a game they hold none (`Assembly.not_holds_initial`).
 
 The last two are of services that remember what they answered (`World.Remembers`) and of a process
-that asks them alone. Each run of such a process has a log (`Assembly.exists_log`). A player of a
-game can run such a process by itself (`Assembly.exists_player`), so what its runs leave, a player
-may leave. These are laws of the runs that are possible, and none says how likely one is.
+that asks them alone. Each run of such a process has a log (`Assembly.exists_log`). These are laws
+of the runs that are possible, and none says how likely one is.
+
+**A player of a game can run such a process by itself** (`Assembly.exists_player`), and its run is
+that of the process. So what the runs of the process leave, a player may leave.
 -/
 
 namespace Demonstrandum
@@ -189,8 +191,9 @@ theorem asks_alone {code : Resolved} {naturals : List Nat}
 
 /-- **A player of a game can run code that asks the services alone.** A player performs what the
 games let it ask (`Model.asked`), and the model's world answers it. From every state the run of the
-player is that of the code: the same ends, the same states after them, and as likely. Code that says
-a message has no such player, since a player leaves the wire as it is (`Assembly.player_run`). -/
+player is that of the code. The law is not of all code, since a player leaves the wire as it is
+(`Assembly.player_run`): the tests have code that says a message, and no player has its run
+(`QuodSchemesTests.RepeatedRound.Verdict.no_player_says`). -/
 theorem exists_player (valid : a.valid = true) {α : Type}
     {process : Process a.model.interpretation α}
     (only : Effects.Only (a.model.ideals.flatMap (·.provides)) process) :

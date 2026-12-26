@@ -1,16 +1,16 @@
 module
 
+public import Demonstrandum.Bridge.World.Held
+public import QuodLibrary.Hash.Spec
+public import QuodLibrary.HashTree.Spec
+public import QuodLibrary.MessageHash.Spec
 public import QuodLibraryTests.Hash.Shared
-import Demonstrandum.Bridge.World.Held
-import QuodLibrary.Hash.Spec
-import QuodLibrary.HashTree.Spec
-import QuodLibrary.MessageHash.Spec
 
 /-!
 # Which random functions of the library remember
 
 A random function remembers what it answered, and nothing else, where no two operations ask it at
-one input (`Ideal.Port.remembers`). These of the library do:
+one input, and nowhere else (`Ideal.Port.remembers_iff`). These of the library do:
 
 - the hash of a line (`QuodLibrary.Transport.linePort_apart`);
 - the hash of a claim and a commitment (`hash_remembers`);
@@ -18,14 +18,16 @@ one input (`Ideal.Port.remembers`). These of the library do:
 - the two hashes of a tree on one function (`tree_remembers`): a leaf is asked at bytes and a node
   at two digests, so no input is of both.
 
-**Two operations at one input**: the function that `Hash.Shared` installs on two ports is asked at
-the same bytes by two operations, and does not remember (`shared_does_not`). Once it answered one of
-them it holds that answer for the other too, which nobody asked.
+The function of the assembly `Shared.shared` does not (`shared_does_not`): two operations ask it at
+the same bytes. Once it answered one of them it holds that answer for the other too, which nobody
+asked.
 -/
 
 namespace QuodLibraryTests.Hash.Remembers
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
+
+public section
 
 section
 
@@ -114,22 +116,14 @@ theorem tree_remembers {use : Key} {width : Nat}
 
 end
 
-/-- **A function that two operations ask at one input does not remember**: once it answered the
-first, it holds that answer for the second, which was not asked. -/
-theorem shared_does_not : ¬ Shared.paired.world.Remembers := fun remembers => by
-  let one : {operation : Operation Shared.I //
-    within [Shared.raw.key, Shared.grouped.key] operation = true} := ⟨Shared.one .empty, rfl⟩
-  let two : {operation : Operation Shared.I //
-    within [Shared.raw.key, Shared.grouped.key] operation = true} := ⟨Shared.two .empty, rfl⟩
-  obtain ⟨next, answers⟩ := remembers.free (operation := one) (reply := (0 : Fin 2))
-    (state := Shared.paired.world.initial) fun _ holds => absurd holds (remembers.fresh _ _)
-  obtain ⟨value, has, -⟩ := (Shared.paired.holds_iff _ _ _).mp
-    ((remembers.after answers one (0 : Fin 2)).mpr (.inr rfl))
-  rcases (remembers.after answers two (value : Fin 2)).mp
-    ((Shared.paired.holds_iff _ _ _).mpr ⟨value, has, rfl⟩) with before | same
-  · exact remembers.fresh _ _ before
-  · have keys : Shared.grouped.key = Shared.raw.key :=
-      congrArg (·.1.val.declaration.key) same
-    exact absurd keys (by decide)
+/-- **The services of `Shared.shared` do not remember**: two operations ask its function at one
+input. -/
+theorem shared_does_not :
+    ¬ ∀ service ∈ Shared.shared.model.ideals, service.world.Remembers := fun remembers => by
+  have apart := Shared.paired.remembers_iff.mp (remembers _ (List.mem_singleton.mpr rfl))
+  have same := apart ⟨Shared.one .empty, rfl⟩ ⟨Shared.two .empty, rfl⟩ rfl
+  exact absurd (congrArg (·.val.declaration.key) same) (by decide)
+
+end
 
 end QuodLibraryTests.Hash.Remembers

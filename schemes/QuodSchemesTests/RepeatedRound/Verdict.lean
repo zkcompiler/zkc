@@ -292,33 +292,37 @@ abbrev Player (α : Type) : Type :=
 def Player.played {α : Type} (player : Player α) : StateT assembly.model.world.State ProbComp α :=
   simulateQ (assembly.model.world.narrow assembly.model.asked_provided).handler player
 
-/-- **A player can run the published verifier by itself**, at every claim and proof: from every
-state its run is that of the verifier. -/
+/-- **A player that runs the published verifier by itself** on a claim and a proof: from every state
+its run is that of the verifier in the game. -/
+def Player.Verifies (player : Player (Except Ending (Val assembly.model.interpretation.carrier)))
+    (count top : Nat) (claim : Bool) (proof : List UInt8) : Prop :=
+  ∀ state, player.played.run state =
+    (assembly.model.runs verifierCode [count, top] (given count top claim proof)).run state
+
+/-- There is such a player at every claim and proof. -/
 theorem exists_player (count top : Nat) (claim : Bool) (proof : List UInt8) :
-    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)), ∀ state,
-      player.played.run state =
-        (assembly.model.runs verifierCode [count, top] (given count top claim proof)).run state :=
+    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)),
+      player.Verifies count top claim proof :=
   Assembly.exists_player assembly_valid (asks_hash count top claim proof)
 
-/-- What a run of the verifier leaves, a player of the game may leave. -/
-theorem exists_leaves {count top : Nat} {claim : Bool} {proof : List UInt8}
-    {state : assembly.model.world.State}
+/-- What a run of the verifier leaves, a player that runs it by itself may leave. -/
+theorem leaves_of_verifies
+    {player : Player (Except Ending (Val assembly.model.interpretation.carrier))}
+    {count top : Nat} {claim : Bool} {proof : List UInt8}
+    (verifies : player.Verifies count top claim proof) {first last : assembly.model.world.State}
     {ended : Except Ending (Val assembly.model.interpretation.carrier)}
     {log : Log assembly.model.interpretation}
-    (possible : (.ok (ended, log), state) ∈
-      support ((played count top claim proof).run assembly.model.world.initial)) :
-    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)),
-      (ended, state) ∈ support (player.played.run assembly.model.world.initial) := by
-  obtain ⟨player, same⟩ := exists_player count top claim proof
-  exact ⟨player, (congrArg (fun run => (ended, state) ∈ support run) (same _)).mpr
-    (assembly.model.mem_support_runs _ _ _ possible)⟩
+    (possible : (.ok (ended, log), last) ∈ support ((played count top claim proof).run first)) :
+    (ended, last) ∈ support (player.played.run first) :=
+  (congrArg (fun run => (ended, last) ∈ support run) (verifies first)).mpr
+    (assembly.model.mem_support_runs _ _ _ possible)
 
 /-- Code that says a message on the wire. It asks no service. -/
 def saying : Process assembly.model.interpretation Unit :=
   perform ⟨Core.send, [], [.bool], rfl, (true, ())⟩
 
 /-- **No player has the run of code that says a message**, since a player leaves the wire as it is.
-This is why `Assembly.exists_player` asks that the code asks the services alone. -/
+So `Assembly.exists_player` is not a law of all code. -/
 theorem no_player_says : ¬ ∃ player : Player (Except Ending Unit),
     ∀ state, player.played.run state =
       (Execution.run assembly.model.services saying).run state := by
@@ -334,10 +338,9 @@ theorem no_player_says : ¬ ∃ player : Player (Except Ending Unit),
       ((Set.ext_iff.mp (support_pure _) _).mpr rfl))
   exact List.cons_ne_nil _ _ (congrArg (fun left => left.2.2.1) is).symm
 
-/-- **There is a state with other answers, which a player may leave, from which the verifier has a
-run on another claim that is given the named function's.** The player runs the published verifier by
-itself on the false claim (`exists_player`), and each coin that it is given is zero. From the state
-that it leaves
+/-- **After a player got other answers.** There is a player that runs the published verifier by
+itself on the false claim, and a state that it may leave when each coin that it is given is zero.
+The hash then holds answers that are not the named function's. From that state
 
 - the verifier has a run on the true claim in which it is given the named function's answers, since
   it asks at other bytes, and that run ends with the verdict of the instance;
@@ -345,9 +348,13 @@ that it leaves
 
 The first is said of this state alone. From the state that a run with another answer on the true
 claim leaves, there is none on it at that proof (`none_again`). -/
-theorem after_other : ∃ first : assembly.model.world.State,
-    (∃ (player : Player (Except Ending (Val assembly.model.interpretation.carrier))) (ended : _),
-      (ended, first) ∈ support (player.played.run assembly.model.world.initial)) ∧
+theorem after_other :
+    ∃ (player : Player (Except Ending (Val assembly.model.interpretation.carrier)))
+      (first : assembly.model.world.State), player.Verifies 2 255 false [1, 0, 1, 0] ∧
+    (∃ ended log, (ended, first) ∈ support (player.played.run assembly.model.world.initial) ∧
+      (.ok (ended, log), first) ∈
+        support ((played 2 255 false [1, 0, 1, 0]).run assembly.model.world.initial) ∧
+      ¬ ∀ entry ∈ log, named 2 255 entry.1 = some entry.2) ∧
     (∃ ended log last, (.ok (ended, log), last) ∈
         support ((played 2 255 true [2, 255, 1, 2, 255, 1]).run first) ∧
       (∀ entry ∈ log, named 2 255 entry.1 = some entry.2) ∧ verdict ended = some true) ∧
@@ -364,9 +371,11 @@ theorem after_other : ∃ first : assembly.model.world.State,
     cases (rejected.symm.trans ((run_verdict 2 255 false [1, 0, 1, 0]).2.1 possible is)).trans
       facts.1
   obtain ⟨accepts, asked, last, there, is⟩ := run_after possible facts.2
-  obtain ⟨player, leaves⟩ := exists_leaves possible
-  exact ⟨first, ⟨player, ended, leaves⟩, ⟨accepts, asked, last, there, is,
-    ((run_verdict 2 255 true [2, 255, 1, 2, 255, 1]).2.1 there is).symm.trans accepted⟩,
+  obtain ⟨player, verifies⟩ := exists_player 2 255 false [1, 0, 1, 0]
+  exact ⟨player, first, verifies,
+    ⟨ended, log, leaves_of_verifies verifies possible, possible, other⟩,
+    ⟨accepts, asked, last, there, is,
+      ((run_verdict 2 255 true [2, 255, 1, 2, 255, 1]).2.1 there is).symm.trans accepted⟩,
     none_again possible other⟩
 
 /-! ## A verifier that stops -/
