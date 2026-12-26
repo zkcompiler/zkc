@@ -136,7 +136,7 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
     vocabulary_holds uses Tree.sent Tree.prover Tree.keptAs Tree.opens
     (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
-    declared unsampled setups (lineRoot purpose)
+    unsampled setups (lineRoot purpose)
     Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
     hears asks speaks triple carried paid projected

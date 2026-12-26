@@ -27,9 +27,6 @@ def setups : SetupsOf J uses := ((), (), ())
 
 theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true := by decide +kernel
 
-theorem declared : ∀ use ∈ uses, vocabulary.kind? use.kind.key = some use.kind := by
-  decide +kernel
-
 /-- The package that checks the two commitments is checked, as a part of the verifier in hand. -/
 theorem checking : (checkingInHand vocabulary uses).checked vocabulary false = true :=
   checking_checked vocabulary root 0 1 4 hearer decision reader 3 [unit, transcript, unit]
@@ -43,12 +40,12 @@ theorem committing : (committingInHand vocabulary uses).checked vocabulary false
 /-- The verifier's shares of the two commitments, at every list of naturals. -/
 theorem checkShares : ∀ entry ∈ withSetups J setups,
     CheckShare J (groundsOf uses) (testOf J setups) entry.1 entry.2 :=
-  checkShares_inHand J vocabulary serves declared setups checking
+  checkShares_inHand J vocabulary serves setups checking
 
 /-- The prover's shares of the two commitments, at every list of naturals. -/
 theorem commitShares : ∀ entry ∈ withSetups J setups,
     CommitShare J (groundsOf uses) (programsOf J setups) entry.1 entry.2 :=
-  commitShares_inHand J vocabulary serves declared setups committing
+  commitShares_inHand J vocabulary serves setups committing
 
 -- The keys of the two kinds are apart, from either package.
 example : (uses.map (·.kind.key)).Nodup := apart_of_checking vocabulary checking

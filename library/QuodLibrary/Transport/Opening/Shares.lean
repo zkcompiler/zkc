@@ -107,10 +107,15 @@ theorem apart_of_committing (vocabulary : Vocabulary)
 is checked, the test that the code gives is the check of each use at its setup. -/
 theorem checkShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (checked : (checkingInHand vocabulary uses).checked v false = true) :
     ∀ entry ∈ withSetups I setups,
       CheckShare I (groundsOf uses) (testOf I setups) entry.1 entry.2 :=
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) (by
+      have parts := checked
+      simp only [checkingInHand, ResolvedPackage.checked, Bool.and_eq_true] at parts
+      exact parts.1.1.1.1)
   checkShare_of_code setups (apart_of_checking vocabulary checked) serves declared
     fun use member => by
       simp only [checkingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked
@@ -121,10 +126,15 @@ theorem checkShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
 two programs that the code gives are the commit and the present of each use at its setup. -/
 theorem commitShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (checked : (committingInHand vocabulary uses).checked v false = true) :
     ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) (programsOf I setups) entry.1 entry.2 :=
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) (by
+      have parts := checked
+      simp only [committingInHand, ResolvedPackage.checked, Bool.and_eq_true] at parts
+      exact parts.1.1.1.1)
   commitShare_of_code setups (apart_of_committing vocabulary checked) serves declared
     fun use member => by
       simp only [committingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked

@@ -69,7 +69,7 @@ and the decision under the handler that commits. -/
 theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     (env : Environment I) (found : env.packages[1]? =
@@ -84,6 +84,8 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
         ((fun _ => Val.tuple []) <$> group) >>= fun r => orEnd (projectAt r 0)) =
       (fun _ => Val.tuple []) <$>
         (Prod.fst <$> (simulateQ (committing I (groundsOf uses) programs) group).run []) := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   have installed : ∃ h, evalPackage I (commitEnv I uses) (committingPackage vocabulary uses)
       [] [setupsValue I setups] = .ok h := by
     exact evalPackage_installed _ holds rfl rfl
@@ -137,7 +139,7 @@ theorem senderDef_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (speaker decision : Resolved) (naturals roles : List Nat)
@@ -178,6 +180,8 @@ theorem senderDef_process {width capacity : Nat}
           (meaning I speaker (naturals ++ roles) [stated, encode I.carrier witness given.2.2.1] >>=
             fun result => meaning I decision naturals
               [stated, givenView I result])).run []) := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   obtain ⟨tag,x,y,⟨⟩⟩ := given
   change ByteArray at tag
   let stated := encode I.carrier claim x
@@ -214,7 +218,7 @@ theorem senderDef_process {width capacity : Nat}
   simp only [closedState, Code.run_compute, Expression.value, orEnd, pure_bind, Code.run_call,
     carry, Code.run_under, speak, decide, Code.run_ret, bind_pure]
   have get := first_view _ (fun view => meaning I decision naturals [stated,view]) (triple x y)
-  have inside := commit_both vocabulary holds uses programs serves declared setups shares
+  have inside := commit_both vocabulary holds uses programs serves setups shares
     env
     rfl _ _ own local_ (speaks stated known) (asks stated)
   erw [get,inside]

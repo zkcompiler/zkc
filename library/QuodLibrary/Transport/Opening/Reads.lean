@@ -365,7 +365,6 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
     (setups : SetupsOf a.model.interpretation uses)
     (root : ByteArray) (hearer decision reader : Resolved) (naturals : List Nat)
     (families : List Ty) (claim : GroundTy)
@@ -413,6 +412,8 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
         (Line.ofInjective (taggedLine a.model.interpretation root profile naturals claim) injective)
         (slotDrawing a.model.interpretation width capacity) a.prim.randomOracle
         (taggedRead a.model.interpretation claim given) lineCache hashCache)}[accepted = true] :=
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   reads_of_verifier a assembled apart install (groundsOf uses) P profile exact canonical said
     (testOf a.model.interpretation setups) root hearer decision naturals claim kindAt kinds
     (uses.map (·.kind.key))
@@ -420,8 +421,8 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (fun stated view => by simpa [List.map_map, Function.comp_def] using asks _ view)
     injective paid projected decides _ naturals checked covered
     (fun given => verifierInHand_process a.model.interpretation install vocabulary holds uses
-      (testOf a.model.interpretation setups) serves declared setups
-      (checkShares_inHand a.model.interpretation vocabulary serves declared setups
+      (testOf a.model.interpretation setups) serves setups
+      (checkShares_inHand a.model.interpretation vocabulary serves setups
         (checking_checked vocabulary root profile width capacity hearer decision reader
           naturals.length families checked))
       root profile hearer decision naturals families claim typed hears asks given reader

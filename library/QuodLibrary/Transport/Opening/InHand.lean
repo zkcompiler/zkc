@@ -226,7 +226,7 @@ theorem verifierInHand_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
     (families : List Ty) (claim : GroundTy)
@@ -246,8 +246,10 @@ theorem verifierInHand_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   rw [verifierInHand_meaning]
-  exact verifierDef_process I install vocabulary holds uses test serves declared setups shares
+  exact verifierDef_process I install vocabulary holds uses test serves setups shares
     root profile hearer decision naturals _ claim typed hears asks given reader carried
 
 /-- **The sender in hand is the line's sender at the speaking group under the handler that
@@ -259,7 +261,7 @@ theorem senderInHand_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (speaker decision : Resolved) (naturals roles : List Nat)
@@ -289,8 +291,10 @@ theorem senderInHand_process {width capacity : Nat}
           (meaning I speaker (naturals ++ roles) [stated, encode I.carrier witness given.2.2.1] >>=
             fun result => meaning I decision naturals
               [stated, givenView I result])).run []) := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   rw [senderInHand_meaning]
-  exact senderDef_process I install vocabulary holds uses programs serves declared setups shares
+  exact senderDef_process I install vocabulary holds uses programs serves setups shares
     root profile speaker decision naturals roles _ claim witness typed
     five own local_ speaks triple asks given reader carried
 

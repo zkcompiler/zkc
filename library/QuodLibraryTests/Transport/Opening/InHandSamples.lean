@@ -182,7 +182,7 @@ theorem repeating_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens reads
-    0 exact canonical said serves declared ?unsampled setups
+    0 exact canonical said serves ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) repeating reader [] [] verifierTypes senderTypes claim
     witness typedInHand typedSenderInHand rfl [Core.sample.key] ?own ?hears ?asks repeating_speaks
     repeating_triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved

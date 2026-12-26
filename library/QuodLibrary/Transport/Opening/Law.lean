@@ -165,7 +165,7 @@ the decision under the handler that checks. -/
 theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (env : Environment I) (found : env.packages[1]? =
       some (evalPackage I (checkEnv I uses) (checkingPackage vocabulary uses)))
@@ -176,6 +176,8 @@ theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true)
     (underAt I env [] [] 1 [] [setupsValue I setups] (.tuple []) (hearing >>= decide) >>=
       fun r => orEnd (projectAt r 0)) =
         Prod.fst <$> (simulateQ (checking I (groundsOf uses) test) (hearing >>= decide)).run [] :=
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
           by
   have installed : ∃ h, evalPackage I (checkEnv I uses) (checkingPackage vocabulary uses)
       [] [setupsValue I setups] = .ok h := by
@@ -220,7 +222,7 @@ theorem verifierDef_at_calls {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (claim : GroundTy)
@@ -251,6 +253,8 @@ theorem verifierDef_at_calls {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   obtain ⟨tag,x,proof,⟨⟩⟩ := given
   change ByteArray at tag proof
   let stated := encode I.carrier claim x
@@ -289,7 +293,7 @@ theorem verifierDef_at_calls {width capacity : Nat}
     rw [prefixLine]
     simp only [closedState, Code.run_compute, Expression.value, orEnd,
       pure_bind, Code.run_call, carry, Code.run_under, hear, decide, Code.run_ret, bind_pure]
-    have inside := check_both vocabulary holds uses test serves declared setups shares env
+    have inside := check_both vocabulary holds uses test serves setups shares env
       rfl _ _ (hears stated) (asks stated)
     erw [inside]
     obtain ⟨handler, installed⟩ := install.installed profile
@@ -339,7 +343,7 @@ theorem verifierDef_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (claim : GroundTy)
@@ -370,7 +374,9 @@ theorem verifierDef_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  exact verifierDef_at_calls I install vocabulary holds uses test serves declared setups
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
+  exact verifierDef_at_calls I install vocabulary holds uses test serves setups
     shares root profile hearer decision naturals families claim typed hears asks given
     (fun _ => meaning I hearer naturals) (fun _ => meaning I decision naturals)
     (numbers I profile width capacity naturals) (fun _ => meaning I reader naturals)

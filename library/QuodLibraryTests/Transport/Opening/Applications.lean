@@ -250,7 +250,7 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
   (hears _) (decision_only _) wire stated
 
 #guard_msgs (drop info) in
-#check verifierDef_process J install (jointAt 3) holds Run.uses test serves declared
+#check verifierDef_process J install (jointAt 3) holds Run.uses test serves
   setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
   hears decision_only (toVerify proofBytes) reader (carried ())
 
@@ -270,7 +270,7 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.uses programs
-  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 
@@ -362,7 +362,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
   (hears _) (decision_only _) wire stated
 
 #guard_msgs (drop info) in
-#check verifierDef_process J install (jointAt 3) holds Run.clear test serves declared
+#check verifierDef_process J install (jointAt 3) holds Run.clear test serves
   setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
   hears decision_only (toVerify proofBytes) reader (carried ())
 
@@ -382,7 +382,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.clear clearPrograms
-  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 

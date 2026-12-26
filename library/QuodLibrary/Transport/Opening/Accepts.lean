@@ -102,7 +102,6 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
     (unsampled : Core.sample.key ∉ proversAsk uses)
     (setups : SetupsOf a.model.interpretation uses)
     (root : ByteArray) (hearer decision speaker reader : Resolved) (naturals roles : List Nat)
@@ -189,6 +188,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
         (encode a.model.interpretation.carrier witness given.2.2.1)).run
           (a.state lineCache hashCache)),
       ended.1 = true := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) holds
   classical
   intro ended member
   let I := a.model.interpretation
@@ -199,8 +200,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     naturals.length verifying checked
   have committed := committing_checked vocabulary own root profile width capacity speaker decision
     reader naturals.length roles proving proved
-  have checkShares := checkShares_inHand I vocabulary serves declared setups checking
-  have commitShares := commitShares_inHand I vocabulary serves declared setups committed
+  have checkShares := checkShares_inHand I vocabulary serves setups checking
+  have commitShares := commitShares_inHand I vocabulary serves setups committed
   let lineOf := lineInput I profile naturals claim given.1 given.2.1
   let stated := encode I.carrier claim given.2.1
   let hear := meaning I hearer naturals [stated]
@@ -211,7 +212,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
   let speaking := meaning I speaker (naturals ++ roles)
     [stated, encode I.carrier witness given.2.2.1]
   let deciding := fun result => meaning I decision naturals [stated, givenView I result]
-  have sender := senderInHand_process I install vocabulary holds uses programs serves declared
+  have sender := senderInHand_process I install vocabulary holds uses programs serves
     setups commitShares root profile speaker decision naturals roles proving claim witness taking
     five own local_ speaks triple asks given reader (carried given.2.1)
   have verifier : ∀ proof : List UInt8, meaning I
@@ -219,7 +220,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
         naturals.length verifying) naturals
       ([encode I.carrier .bytes given.1, stated] ++ [encode I.carrier .bytes ⟨proof.toArray⟩]) =
         reading proof := fun proof =>
-    verifierInHand_process I install vocabulary holds uses test serves declared setups checkShares
+    verifierInHand_process I install vocabulary holds uses test serves setups checkShares
       root profile hearer decision naturals verifying claim typed hears asks
       (given.1, given.2.1, ⟨proof.toArray⟩, ()) reader (carried given.2.1)
   rw [honest_of_sides a.model profile install.admitted root.data.toList lineOf _ _ naturals _ _ _
