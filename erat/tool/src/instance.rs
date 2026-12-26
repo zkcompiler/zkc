@@ -1,4 +1,8 @@
-//! An instance of a scheme: all that a verdict depends on, found from its digest.
+//! An instance of a scheme, found from its digest. The digest fixes the record: the number of the
+//! language, the deployment, the naturals and the verifier. It does not fix what is known here by a
+//! number or a name of the record: the meaning of code, the format of values and the function of a
+//! hash. Nor does it fix the rule by which an operation becomes the input of a hash (`rule`), which
+//! nothing in the record names.
 
 use crate::deployment::{Deployment, World};
 use crate::digest::{RUN, digest_of, hashed};

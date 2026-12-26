@@ -13,19 +13,14 @@ fn main() -> ExitCode {
     let words = std::env::args_os()
         .skip(1)
         .map(std::ffi::OsString::into_string);
-    let mut outcome = match words.collect::<Result<Vec<_>, _>>() {
-        Ok(words) => run(&words),
+    let outcome = match words.collect::<Result<Vec<_>, _>>() {
+        Ok(words) => run(&words, &mut std::io::stdout()),
         Err(_) => Outcome::refused("a word of the command is no text"),
     };
-    // What is done is done where it is said. Any other outcome is its code, also where nothing is
+    // What is done is said by the command. Any other outcome is its code, also where nothing is
     // written.
-    if let Outcome::Done(said) = &outcome
-        && let Err(why) = writeln!(std::io::stdout(), "{said}")
-    {
-        outcome = Outcome::failed(format_args!("what is said is not written: {why}"));
-    }
     let _ = match &outcome {
-        Outcome::Done(_) => Ok(()),
+        Outcome::Done => Ok(()),
         Outcome::Rejected(said) => writeln!(std::io::stdout(), "{said}"),
         Outcome::Refused(why) | Outcome::Failed(why) => writeln!(std::io::stderr(), "{why}"),
     };

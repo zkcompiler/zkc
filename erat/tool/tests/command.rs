@@ -32,6 +32,10 @@ fn one() -> Instance {
 /// The line under which the theorems of a release are told.
 const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
+/// What is said of a release that is whole.
+const WHOLE: &str = "whole\nnot checked: that the programs are well typed, and that a verifier \
+                     hashes the purpose of its line";
+
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. A proof
 /// that the verifier rejects is not given out.
 #[test]
@@ -165,6 +169,8 @@ fn the_commands_are_told() {
         "1 where a proof is\nrejected",
         "2 where nothing is decided",
         "3 where a file is not read",
+        "the system gives no random bytes",
+        "The types of a program are not checked here",
     ] {
         assert!(said.contains(told), "{said}");
     }
@@ -246,7 +252,7 @@ fn a_release_is_checked_whole() {
         let folder = files.release("release", items, theorems);
         erat(&["check", "--release", &folder])
     };
-    let whole = format!("whole\n{NAMED}\n{theorems}");
+    let whole = format!("{WHOLE}\n{NAMED}\n{theorems}");
     assert_eq!(checked(&items, &theorems), (0, whole));
 
     // Each item left out, changed, and cut.
@@ -292,6 +298,74 @@ fn a_release_is_checked_whole() {
     refused(&items, &other, "the item 0x");
 }
 
+/// Of each instance that no theorem of a release says is sound this is told, by `check` and by
+/// `show`. A theorem of soundness is of its own instance alone.
+#[test]
+fn an_instance_without_a_theorem_of_soundness_is_told() {
+    let files = files("sound");
+    let [items, theorems] = ["release/items.txt", "release/theorems.txt"].map(file);
+    let of = |goal: &str| -> Vec<&str> {
+        let lines = theorems.split_inclusive('\n');
+        lines.filter(|line| line.starts_with(goal)).collect()
+    };
+    let digest = |line: &str| {
+        line.split_whitespace()
+            .nth(2)
+            .expect("a digest")
+            .to_string()
+    };
+    let (sound, complete) = (of("sound"), of("complete"));
+    let mut digests: Vec<_> = sound.iter().map(|line| digest(line)).collect();
+    digests.sort();
+    assert!(digests.len() == 2 && complete.len() == 2, "{theorems}");
+    for kept in [&[][..], &sound[..1], &sound[1..], &sound[..]] {
+        let left: Vec<_> = kept.iter().map(|line| digest(line)).collect();
+        let theorems = [&complete[..], kept].concat().concat();
+        let folder = files.release("release", &items, &theorems);
+        let mut missing = String::new();
+        for digest in &digests {
+            let told = format!("no theorem of soundness is named for {digest}\n");
+            let (code, said) = erat(&["show", "--release", &folder, "--instance", digest]);
+            assert_eq!(code, 0, "{said}");
+            let named = left.contains(digest);
+            assert_eq!(said.contains("no theorem of soundness"), !named, "{said}");
+            if !named {
+                assert!(said.contains(&told), "{said}");
+                missing += &told;
+            }
+        }
+        let whole = format!("{WHOLE}\n{missing}{NAMED}\n{theorems}");
+        assert_eq!(erat(&["check", "--release", &folder]), (0, whole));
+    }
+}
+
+/// The types of a program are not checked: one that Lean refuses is run, and may accept what it is
+/// given. What `check` says of its release holds no more.
+#[test]
+fn a_program_that_is_not_well_typed_is_run() {
+    let files = files("typed");
+    // The empty tuple is no Boolean.
+    let wrong = compute(Ty::Bool, tuple(&[]));
+    let mut code = program(Ty::Bytes, 0, vec![wrong, compute(empty(), tuple(&[]))]);
+    code.code.signature.parameters = vec![Ty::Bytes; 3];
+    code.code.signature.result = empty();
+    let mut items = Items::default();
+    let record = instance(&[], items.program(&code, vec![]));
+    let digest = items.instance(&record).to_string();
+    let theorem = format!("sound a {digest}\n");
+    let release = files.release("release", &items.text(), &theorem);
+    let whole = format!("{WHOLE}\n{NAMED}\n{theorem}");
+    assert_eq!(erat(&["check", "--release", &release]), (0, whole));
+    let claim = files.with("claim", &[0]);
+    let of = Of {
+        release: &release,
+        instance: &digest,
+        claim: &claim,
+        proof: &claim,
+    };
+    assert_eq!(erat(&of.verify()).0, 0);
+}
+
 /// A theorem of a release leads to an instance that is served, whichever of them it is.
 #[test]
 fn a_release_names_instances_that_are_served() {
@@ -329,8 +403,8 @@ fn an_instance_is_shown() {
         &*format!("instance {digest}"),
         "language 0",
         "format 0",
-        "line 02",
-        "transport line: transport 1 at (1) with (sha2-256.mgf1)",
+        "line 02, not compared with the purpose that the verifier hashes",
+        r#"transport "line": "transport" 1 at (1) with ("sha2-256.mgf1")"#,
         "coins 1",
         "naturals 24, 255",
         verifier.expect("a verifier"),
@@ -371,6 +445,14 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     said
 }
 
+/// The type of a claim in the text of an instance.
+fn claim_of(said: &str) -> &str {
+    let mut claims = said.lines().filter_map(|line| line.strip_prefix("claim "));
+    let claim = claims.next().expect("a claim");
+    assert_eq!(claims.next(), None, "{said}");
+    claim
+}
+
 /// The type of a claim is shown at the naturals of the instance, with the first types of a long
 /// sequence.
 #[test]
@@ -406,7 +488,7 @@ fn the_type_of_a_claim_is_shown() {
         (bools(65), format!("({sixty_four}, …)")),
     ] {
         let said = shown(&files, ty, |_| ());
-        assert_eq!(said.lines().last(), Some(&*format!("claim {text}")));
+        assert_eq!(claim_of(&said), text);
     }
 }
 
@@ -416,26 +498,47 @@ fn a_large_type_is_shown_in_part() {
     let files = files("large");
     let deep = (0..5).fold(Ty::Bool, |item, _| rows(item, 9));
     let said = shown(&files, deep, |_| ());
-    let claim = said.lines().last().expect("a line");
+    let claim = claim_of(&said);
     let inside = claim.matches("bool").count() + claim.matches('[').count() - 1;
     assert_eq!(inside, 64, "{claim}");
-    assert!(claim.starts_with("claim [[[[[bool, "), "{claim}");
+    assert!(claim.starts_with("[[[[[bool, "), "{claim}");
     assert!(claim.ends_with(&", … 9 in all]".repeat(5)), "{claim}");
 }
 
-/// A key is told with what is not seen in it written out, and a natural in full up to a length.
+/// A key is told in quotes with what is not seen in it written out, so that it poses as nothing
+/// that is told beside it. The purpose of a line is the one of the record.
 #[test]
-fn a_key_and_a_natural_are_told() {
+fn a_key_and_a_purpose_are_told() {
     let files = files("told");
+    for (key, told) in [
+        (&b"\x1b[2J\xc2\x9b\nx"[..], r"\x1b[2J\xc2\x9b\nx"),
+        (b"line\": \"other\" 7 at ()", r#"line\": \"other\" 7 at ()"#),
+        (b"line\\", r"line\\"),
+        (b"", ""),
+    ] {
+        let said = shown(&files, Ty::Bool, |record| {
+            let Carrier::Line { transport, purpose } = &mut record.deployment.choices.carrier
+            else {
+                panic!("an instance over a line");
+            };
+            transport.key = Key(Bytes(key.to_vec()));
+            *purpose = Bytes(vec![7, 0, 255]);
+        });
+        let used = format!(r#"transport "{told}": "transport" 1 at (1) with ("sha2-256.mgf1")"#);
+        let purpose = "line 0700ff, not compared with the purpose that the verifier hashes";
+        for line in [&*used, purpose] {
+            assert!(said.lines().any(|other| other == line), "{line} in {said}");
+        }
+    }
+}
+
+/// A natural is told in full up to a length.
+#[test]
+fn a_natural_is_told() {
+    let files = files("natural");
     let said = shown(&files, Ty::Bool, |record| {
-        let Carrier::Line { transport, .. } = &mut record.deployment.choices.carrier else {
-            panic!("an instance over a line");
-        };
-        transport.key = Key(Bytes(b"\x1b[2J\xc2\x9b\nx".to_vec()));
         record.naturals = vec![(BigUint::from(1_u8) << 4096) - 1_u8];
     });
-    let key = r"transport \x1b[2J\xc2\x9b\nx: transport 1 at (1) with (sha2-256.mgf1)";
-    assert!(said.lines().any(|line| line == key), "{said:?}");
     let natural = said.lines().find_map(|line| line.strip_prefix("naturals "));
     let natural = natural.expect("the naturals");
     assert_eq!(natural.len(), 1234);

@@ -41,6 +41,9 @@ pub enum Refusal {
     Kind(Key),
     /// Another number of pins than there are uses.
     Pins,
+    /// A use of a unit whose meaning in Lean has no digest here, so that nothing can be compared
+    /// with what the pin says.
+    Unserved(Key),
     /// The unit of a use declares something else here than the pin says.
     Declarations(Key),
     /// The unit of a use means something else here than the pin says.
@@ -64,15 +67,6 @@ impl From<Refused> for Refusal {
     }
 }
 
-/// The key of a use as text where its bytes are printable.
-struct Name<'a>(&'a Key);
-
-impl fmt::Display for Name<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "`{}`", self.0.0.0.escape_ascii())
-    }
-}
-
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -86,28 +80,26 @@ impl fmt::Display for Refusal {
             Self::Language(_) => f.write_str("another language than the one that is run here"),
             Self::Format(_) => f.write_str("another format of values than the one that is known"),
             Self::Carrier => f.write_str("the proofs of the instance are not carried by a line"),
-            Self::Order(key) => write!(f, "the use {} is not in its order", Name(key)),
-            Self::Use(key) => write!(f, "the use {} does not fit its unit", Name(key)),
+            Self::Order(key) => write!(f, "the use {key} is not in its order"),
+            Self::Use(key) => write!(f, "the use {key} does not fit its unit"),
             Self::Kind(key) => {
-                let name = Name(key);
                 write!(
                     f,
-                    "{name} is a kind with no commitment, or a commitment to no kind"
+                    "{key} is a kind with no commitment, or a commitment to no kind"
                 )
             }
             Self::Pins => f.write_str("the deployment has another number of pins than uses"),
+            Self::Unserved(key) => write!(f, "the unit of {key} is not served here"),
             Self::Declarations(key) => {
-                let name = Name(key);
                 write!(
                     f,
-                    "the unit of {name} declares something else than its pin says"
+                    "the unit of {key} declares something else than its pin says"
                 )
             }
             Self::Meaning(key) => {
-                let name = Name(key);
                 write!(
                     f,
-                    "the unit of {name} means something else than its pin says"
+                    "the unit of {key} means something else than its pin says"
                 )
             }
             Self::Shape(digest) => {

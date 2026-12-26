@@ -7,8 +7,8 @@ use num_bigint::BigUint;
 /// A result, or how the run ended without one.
 pub type Run<T> = Result<T, End>;
 
-/// The end of a run that has no result. The first three are ends of Lean's meaning; the last two
-/// are of this side alone and say nothing of what the meaning is.
+/// The end of a run that has no result. The first three are ends of Lean's meaning; the others are
+/// of this side alone and say nothing of what the meaning is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum End {
     /// The program rejected.
@@ -19,9 +19,11 @@ pub enum End {
     Fault(&'static str),
     /// The run was asked for something that is not served here.
     Refused(Refused),
-    /// The run needs what this machine does not give it: a count above those that it has, memory
-    /// for the bytes of an element, or random bytes that a sample comes from.
+    /// The run needs what this machine does not give it: a count above those that it has, or memory
+    /// for the bytes of an element.
     NotRun(&'static str),
+    /// A sample has no value: the source of random bytes fails, or gives none that is one.
+    NoSample(&'static str),
 }
 
 /// What a run is refused for.
@@ -60,23 +62,14 @@ pub enum Refused {
     Depth,
 }
 
-/// A key as text where its bytes are printable, and as numbers otherwise.
-struct Name<'a>(&'a Key);
-
-impl fmt::Display for Name<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "`{}`", self.0.0.0.escape_ascii())
-    }
-}
-
 struct OperationName<'a>(&'a OperationKey);
 
 impl fmt::Display for OperationName<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0 {
-            OperationKey::Declared { key } => Name(key).fmt(f),
+            OperationKey::Declared { key } => key.fmt(f),
             OperationKey::OfKind { kind, operation } => {
-                write!(f, "{operation:?} of the kind {}", Name(kind))
+                write!(f, "{operation:?} of the kind {kind}")
             }
         }
     }
@@ -88,20 +81,15 @@ impl fmt::Display for Refused {
             Self::Unit { name, version } if version.bits() <= 64 => {
                 write!(
                     f,
-                    "no unit {} is known at this version, {version}, and these arguments",
-                    Name(name)
+                    "no unit {name} is known at this version, {version}, and these arguments"
                 )
             }
-            Self::Unit { name, .. } => write!(f, "no unit {} is known at this version", Name(name)),
+            Self::Unit { name, .. } => write!(f, "no unit {name} is known at this version"),
             Self::Declaration(key) => {
-                write!(
-                    f,
-                    "no unit in use declares {} as the program does",
-                    Name(key)
-                )
+                write!(f, "no unit in use declares {key} as the program does")
             }
             Self::Operation(key) => write!(f, "nothing answers {}", OperationName(key)),
-            Self::Twice(key) => write!(f, "two uses declare {}", Name(key)),
+            Self::Twice(key) => write!(f, "two uses declare {key}"),
             Self::NotBytes(key) => {
                 write!(
                     f,
@@ -109,7 +97,7 @@ impl fmt::Display for Refused {
                     OperationName(key)
                 )
             }
-            Self::Hash(name) => write!(f, "no hash is known by the name {}", Name(name)),
+            Self::Hash(name) => write!(f, "no hash is known by the name {name}"),
             Self::Naturals => f.write_str("another number of naturals than the program takes"),
             Self::Arguments => f.write_str("another number of arguments than the program takes"),
             Self::Argument(position) => {
@@ -129,6 +117,7 @@ impl fmt::Display for End {
             Self::Fault(what) => write!(f, "faulted: {what}"),
             Self::Refused(what) => write!(f, "refused: {what}"),
             Self::NotRun(what) => write!(f, "not run: {what}"),
+            Self::NoSample(what) => write!(f, "no sample: {what}"),
         }
     }
 }

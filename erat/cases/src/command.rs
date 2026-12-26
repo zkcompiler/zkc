@@ -69,6 +69,16 @@ impl Files {
         self.0.join(name).to_str().expect("a path of text").into()
     }
 
+    /// The names of what stands in the folder, in their order.
+    pub fn names(&self) -> Vec<String> {
+        let found = fs::read_dir(&self.0).expect("a folder");
+        let name = |one: std::io::Result<fs::DirEntry>| one.expect("a file").file_name();
+        let text = |name: std::ffi::OsString| name.into_string().expect("a name of text");
+        let mut names: Vec<_> = found.map(name).map(text).collect();
+        names.sort();
+        names
+    }
+
     /// A file with some bytes.
     pub fn with(&self, name: &str, bytes: &[u8]) -> String {
         fs::write(self.0.join(name), bytes).expect("a file is written");

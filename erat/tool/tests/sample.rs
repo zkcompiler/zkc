@@ -42,7 +42,7 @@ impl Random for Counting {
 /// A source that has nothing.
 struct Failing;
 
-const NOTHING: End = End::NotRun("this source has no bytes");
+const NOTHING: End = End::NoSample("this source has no bytes");
 
 impl Random for Failing {
     fn fill(&mut self, _: &mut [u8]) -> Run<()> {
@@ -145,7 +145,7 @@ fn a_source_that_is_not_random_gives_no_sample() {
     assert_eq!(at(&three, &mut Constant(0xFE)), Ok(vec![2]));
     let mut source = Counting(0);
     let never = at(&three, &mut source);
-    assert!(matches!(never, Err(End::NotRun(_))), "{never:?}");
+    assert!(matches!(never, Err(End::NoSample(_))), "{never:?}");
     assert_eq!(source.0, 256);
 }
 

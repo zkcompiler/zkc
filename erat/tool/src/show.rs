@@ -3,9 +3,10 @@
 use crate::instance::Instance;
 use crate::refusal::Refusal;
 use crate::release::{Goal, Theorem};
-use erat_code::{Carrier, Implementation, Key, UnitUse};
+use erat_code::{Carrier, Digest, Implementation, UnitUse};
 use erat_run::{Ground, Run};
 use num_bigint::BigUint;
+use std::collections::BTreeSet;
 use std::fmt;
 
 /// The most items of a type of sequences that are shown one by one.
@@ -34,20 +35,16 @@ fn listed(texts: impl IntoIterator<Item = String>) -> String {
     texts.into_iter().collect::<Vec<_>>().join(", ")
 }
 
-fn name(key: &Key) -> String {
-    key.0.0.escape_ascii().to_string()
-}
-
 /// A use of a unit: its key, the unit with its version and arguments, and what answers what the
 /// unit leaves open.
 fn used(one: &UnitUse) -> String {
     let named = |answer: &Implementation| match answer {
-        Implementation::Named { function } => name(function),
+        Implementation::Named { function } => function.to_string(),
     };
     format!(
         "{}: {} {} at ({}) with ({})",
-        name(&one.key),
-        name(&one.unit.key),
+        one.key,
+        one.unit.key,
         number(&one.unit.version),
         listed(one.arguments.iter().map(number)),
         listed(one.implementations.iter().map(named)),
@@ -61,7 +58,7 @@ fn typed(ty: &Ground, left: &mut usize) -> Run<String> {
         Ground::Nat => "nat".into(),
         Ground::Bounded(bound) => format!("below {}", number(bound)),
         Ground::Bytes => "bytes".into(),
-        Ground::Primitive(ty) => name(&ty.key),
+        Ground::Primitive(ty) => ty.key.to_string(),
         Ground::Sequence(length, ..) => {
             let items = ty.items()?;
             let all = items.len();
@@ -73,7 +70,7 @@ fn typed(ty: &Ground, left: &mut usize) -> Run<String> {
         }
         Ground::Tuple(items) => format!("({})", beside(items, left)?),
         Ground::Variant(cases) => format!("one of ({})", beside(cases, left)?),
-        Ground::Handle(label) => format!("handle of {}", name(&label.kind)),
+        Ground::Handle(label) => format!("handle of {}", label.kind),
     })
 }
 
@@ -107,10 +104,24 @@ fn number(value: &BigUint) -> String {
     }
 }
 
-/// The theorems that a release names, under a line that says what their names are worth.
-pub(crate) fn named<'a>(theorems: impl IntoIterator<Item = &'a Theorem>) -> String {
-    let mut lines = vec!["theorems that the release names, not looked up in Lean:".into()];
-    lines.extend(theorems.into_iter().map(ToString::to_string));
+/// Some theorems that a release names, under a line that says what their names are worth. Before
+/// it stands each of some instances of which no theorem among them is one of soundness.
+pub(crate) fn named<'a>(
+    instances: impl IntoIterator<Item = Digest>,
+    theorems: impl IntoIterator<Item = &'a Theorem>,
+) -> String {
+    let theorems: Vec<_> = theorems.into_iter().collect();
+    let sound = theorems.iter().filter(|one| one.goal == Goal::Sound);
+    let sound: BTreeSet<_> = sound.map(|one| one.instance).collect();
+    let instances: BTreeSet<_> = instances.into_iter().collect();
+    let missing = instances.difference(&sound);
+    let mut lines: Vec<_> = missing
+        .map(|instance| format!("no theorem of soundness is named for {instance}"))
+        .collect();
+    if !theorems.is_empty() {
+        lines.push("theorems that the release names, not looked up in Lean:".into());
+    }
+    lines.extend(theorems.iter().map(ToString::to_string));
     lines.join("\n")
 }
 
@@ -125,7 +136,9 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
     ];
     if let Carrier::Line { purpose, transport } = &choices.carrier {
         let purpose: String = purpose.0.iter().map(|byte| format!("{byte:02x}")).collect();
-        lines.push(format!("line {purpose}"));
+        lines.push(format!(
+            "line {purpose}, not compared with the purpose that the verifier hashes"
+        ));
         lines.push(format!("transport {}", used(transport)));
     }
     let commitments = choices.commitments.iter();
@@ -136,10 +149,7 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
     lines.push(format!("naturals {}", listed(naturals)));
     lines.push(format!("verifier {}", record.verifier));
     lines.push(format!("claim {}", typed(&of.claim()?, &mut { TYPES })?));
-    let own = theorems.iter();
-    let own: Vec<_> = own.filter(|one| one.instance == of.digest()).collect();
-    if !own.is_empty() {
-        lines.push(named(own));
-    }
+    let own = theorems.iter().filter(|one| one.instance == of.digest());
+    lines.push(named([of.digest()], own));
     Ok(lines.join("\n"))
 }

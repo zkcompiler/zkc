@@ -2,7 +2,7 @@
 
 use erat_cases::{Damaged, Words, damaged, deployments, file, hex, programs};
 use erat_code::{
-    Bytes, ClosedDeployment, Digest, Exit, ReadError, Resolved, decode, decode_part, encode,
+    Bytes, ClosedDeployment, Digest, Exit, Key, ReadError, Resolved, decode, decode_part, encode,
     encode_part,
 };
 use num_bigint::BigUint;
@@ -119,6 +119,24 @@ fn a_digest_is_its_bytes() {
 
 /// A digest is named by the one text that it is printed as. A text that differs in its beginning,
 /// in the number of its digits, or in a digit that is none, names nothing.
+/// A key is said in quotes, with what is not a seen character of ASCII written out, and a quote and
+/// the mark of what is written out too. So no two keys are said alike, and none ends before its
+/// last quote.
+#[test]
+fn a_key_is_said_in_quotes() {
+    for (key, said) in [
+        (&b""[..], r#""""#),
+        (b"seed.slot", r#""seed.slot""#),
+        (b" a b ", r#"" a b ""#),
+        (b"a\" b", r#""a\" b""#),
+        (br"a\", r#""a\\""#),
+        (b"\n\x1b\x00", r#""\n\x1b\x00""#),
+        ("é".as_bytes(), r#""\xc3\xa9""#),
+    ] {
+        assert_eq!(Key(Bytes(key.to_vec())).to_string(), said);
+    }
+}
+
 #[test]
 fn a_digest_has_one_name() {
     let digits = "0123456789abcdef".repeat(4);

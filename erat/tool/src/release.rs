@@ -15,7 +15,7 @@ use erat_code::{
 };
 use sha2::{Digest as _, Sha256};
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// The most bytes of a file of a release: 64 MiB.
 pub(crate) const MOST_TEXT: usize = 1 << 26;
@@ -59,9 +59,11 @@ struct Item {
     taken: Cell<bool>,
 }
 
-/// The items of a release, each by its digest.
+/// The items of a release, each by its digest. They are held in the order of the digests, for which
+/// the system is asked nothing: a map that hashes asks it for random bytes, and ends the command
+/// where there are none.
 #[derive(Debug)]
-pub struct Release(HashMap<Digest, Item>);
+pub struct Release(BTreeMap<Digest, Item>);
 
 /// The bytes of a line of hexadecimal digits in lower case, of which there is one at the least.
 fn unhex(text: &str) -> Option<Vec<u8>> {
@@ -125,7 +127,7 @@ pub const THEOREMS: &str = "theorems.txt";
 impl Release {
     /// The release whose items a text has, which is that of [`ITEMS`].
     pub fn read(text: &str) -> Result<Self, Refusal> {
-        let mut items = HashMap::new();
+        let mut items = BTreeMap::new();
         for (place, bytes) in lines(ITEMS, text, unhex)?.into_iter().enumerate() {
             let digest = Digest(Sha256::digest(&bytes).into());
             let taken = Cell::new(false);
@@ -164,8 +166,8 @@ impl Release {
 
     /// An item that nothing came to.
     pub fn unused(&self) -> Option<Digest> {
-        let unused = self.0.iter().filter(|(_, item)| !item.taken.get());
-        unused.map(|(digest, _)| *digest).min()
+        let mut items = self.0.iter();
+        items.find_map(|(digest, item)| (!item.taken.get()).then_some(*digest))
     }
 }
 

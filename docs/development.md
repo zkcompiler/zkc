@@ -364,17 +364,17 @@ pins (`QuodSchemesTests.<scheme>.Digest`) or that the record of an instance name
 (`Quod.Codec.Instance`).
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
-value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
-follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
-ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
-(`Refused`), or it is not run to its end for want of something that the machine is to give, such as
-random bytes (`NotRun`): neither of the last two says what the program means. It is refused where a
-value is above the limit that the caller gives (`Limit`), where bodies are run in each other deeper
-than `erat_run::DEPTH`, 128, where packages hand on a type of more than `erat_run::TYPE_DEPTH`,
-128, levels, where the code declares what no unit in use declares alike, where an instance binds a
-primitive type that none declares, and where nothing answers an operation. The declarations are
-compared before anything is run. What no package of the program provides is answered by the caller
-(`World`).
+value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs` follows
+`Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts ends as
+the meaning does, with a result, a rejection or a stop, or it is refused with a reason (`Refused`),
+or it is not run to its end for want of something that the machine is to give, such as memory
+(`NotRun`), or of a sample (`NoSample`): none of these three says what the program means. It is
+refused where a value is above the limit that the caller gives (`Limit`), where bodies are run in
+each other deeper than `erat_run::DEPTH`, 128, where packages hand on a type of more than
+`erat_run::TYPE_DEPTH`, 128, levels, where the code declares what no unit in use declares alike,
+where an instance binds a primitive type that none declares, and where nothing answers an operation.
+The declarations are compared before anything is run. What no package of the program provides is
+answered by the caller (`World`).
 
 The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
 a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
@@ -422,11 +422,12 @@ at these inputs is as good as one is assumed and not proved.
 **The samples of a prover** (`tool/src/sample.rs`) are drawn from random bytes that the caller gives
 (`Random`), such as those of the operating system (`System`). A natural below a bound is drawn from
 as many bits as the greatest one has, and drawn again where it is not below the bound; where 256
-draws give none the run ends without a sample. So each value is as likely as each other one,
-whatever was drawn before it, as a sample is in Lean (`Demonstrandum.Sampling.draw`). That rests on
-the source: each string that it gives is to be as likely as each other one of its length, whatever
-it gave before. A verifier has no source: its world answers hashes alone. Nothing hides a sample or
-a witness from one who measures the time of a run or reads its memory.
+draws give none, or the source fails, the run ends without a sample. So each value is as likely as
+each other one, whatever was drawn before it, as a sample is in Lean
+(`Demonstrandum.Sampling.draw`). That rests on the source: each string that it gives is to be as
+likely as each other one of its length, whatever it gave before. A verifier has no source: its world
+answers hashes alone. Nothing hides a sample or a witness from one who measures the time of a run or
+reads its memory.
 
 **The command `erat`** proves and verifies with files. In `erat/`,
 `cargo build --release --locked --package erat` makes it, as `target/release/erat`:
@@ -444,13 +445,13 @@ erat help
 |---|---|
 | 0 | the proof is accepted; of the other commands: it is done |
 | 1 | the proof is rejected; of `prove`: this claim and this witness give no proof that is accepted |
-| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a claim that is no value of its type, a file or a value above its limit, or other words than the commands take |
-| 3 | a file is not read or not written, what is done is not said, or a program stops or faults |
+| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a claim that is no value of its type, a file or a value above its limit or above what this machine holds, or other words than the commands take |
+| 3 | a file is not read or not written, what is done is not said, the system gives no random bytes, or a program stops or faults |
 
 Any other code is no answer: the command itself came to an end without one, as where the system has
 no memory for it. A verdict and what is done are said on the output, and a refusal and a failure
-among the errors. The path of a file is said in quotes, with each character that is not seen by its
-number, so the name of a file says nothing in the place of the command.
+among the errors. The path of a file and a key of a record are said in quotes, with what is not seen
+in them written out, so neither says anything in the place of the command.
 
 A **release** (`tool/src/release.rs`) is a folder with two files of text, each of 64 MiB and 65,536
 lines at the most. `items.txt` has the sequences of bytes that are hashed for the digests of its
@@ -465,22 +466,31 @@ the one that stands in the statement of the theorem.
 `check` is given no digest and begins at those that `theorems.txt` names. It asks that each theorem
 leads to an instance that is served, that each of completeness leads to a prover of it, and that no
 item is left. It runs no program, but it reads the types that the programs take at the naturals of
-the instance, so how long it takes rests on the release. It does not see whether Lean has such
-theorems, which it says beside their names, as `show` does.
+the instance, so how long it takes rests on the release. What it does not see it says: whether the
+programs are well typed, whether a verifier hashes the purpose of its line, and whether Lean has the
+theorems. It tells each instance that no theorem of soundness is named for, as `show` does.
 
 An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
-units and their hashes are known here and its deployment is closed: what Lean asks of a closed
-deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again, but for the names under which
-queries are counted, which say nothing of a run. Each unit declares what the pin of its use says,
-and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the digest of the meaning
-that its functions are written for, as the unit's record in Lean has it
-(`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
-one: whoever writes it there reads whether the functions still have the meaning.
+units and their hashes are known here, its proofs are carried by a line, and its deployment is
+closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
+but for the names under which queries are counted, which say nothing of a run. Each unit declares
+what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
+holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
+it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
+new one: whoever writes it there reads whether the functions still have the meaning. The rows of
+`tree` and `arithmetic` have none, since Lean's library has no record of these units, and an
+instance that uses one is not served.
+
+The digest of an instance fixes its record. It does not fix what is known here by a number or a name
+of the record: the meaning of code by the number of the language, the formats of values by theirs,
+and the function of a hash by its name. Nor does it fix the rule by which an operation becomes the
+input of a hash, which nothing in a record names.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
 release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
 sequences the first eight items. The purpose of the line is what the record says: the verifier
-hashes the one that its code holds, and nothing compares the two, here or in Lean's `closed`.
+hashes the one that its code holds, and nothing compares the two, here or in Lean's `closed`. The
+text says so beside the purpose.
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -490,14 +500,19 @@ repeated round, the verifier of another instance may accept the same proof.
 
 `prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
 from the operating system, and gives out a proof only where the verifier has accepted it. The proof
-goes to a new file. Where something is at its path, or no file can be made there, `prove` fails
-before the prover runs, and leaves what is there as it is. Only a regular file, or a link to one, is
-read, since another may have no end.
+is written to a new file beside its path, `erat-N.part`, which is given its name at the path only
+when it is whole. So nothing but a whole proof ever stands there, wherever the command is stopped;
+the part beside it may be left then. Where `prove` fails it leaves no proof at the path, also where
+it only fails to say that there is one. Where something is at the path, or its folder takes no new
+file or no second name of one, `prove` fails before the prover runs, and leaves what is there as it
+is. Only a regular file, or a link to one, is read, since another may have no end.
 
 The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
 has no more bytes. `verify` and `prove` run no code but what a digest of their words leads to, and
 do not know whether one was published. So how long a run takes, and how much memory, rests on the
-digest that is given, as what an accepted proof says does.
+digest that is given, as what an accepted proof says does. No command checks the types of a program
+as Lean does (`Quod.Datum.Resolved.checked`): code that Lean refuses is run, and may accept
+anything. Lean asks it of the programs of a scheme before a goal is stated for them.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -635,8 +650,11 @@ A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files,
 that Lean has, that each way to end has its code, and that a file or a word of the command that is
 wrong in one place is refused. Other tests run it on small verifiers that are written for them: they
 ask that each byte of a file counts, that a file above its limit or with no end is not read, that a
-file that is there is not written over, and that what is not said is not done. Tests of the crate
-make other releases and deployments, part by part, and ask for each refusal.
+file that is there is not written over, that a part of a proof never stands at its path, and that
+what is not said is not done. Where the system is to fail in one of them, as where it gives no
+random bytes or does not keep a file, a function that `cc` builds is loaded in the place of the
+system's; these tests are on Linux alone. Tests of the crate make other releases and deployments,
+part by part, and ask for each refusal.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the

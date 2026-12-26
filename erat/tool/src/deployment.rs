@@ -78,6 +78,7 @@ impl Use {
         if unit.part != part || unit.opens != record.implementations.len() {
             return Err(Refusal::Use(key()));
         }
+        let meaning = unit.meaning.ok_or_else(|| Refusal::Unserved(key()))?;
         let hash = match record.implementations.as_slice() {
             [] => None,
             [Implementation::Named { function }] => Some(hash_named(function)?),
@@ -90,7 +91,7 @@ impl Use {
         if hashed(DECLARATIONS, &(declared.clone(), declared.clone())) != pin.declarations {
             return Err(Refusal::Declarations(key()));
         }
-        if unit.unit.meaning != Some(pin.meaning) {
+        if meaning != pin.meaning {
             return Err(Refusal::Meaning(key()));
         }
         Ok(Self { unit, hash })

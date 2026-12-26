@@ -1,9 +1,10 @@
 //! The files that the command reads and writes.
 
 use crate::outcome::Outcome;
+use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::io::{self, Read as _, Write as _};
-use std::path::Path;
+use std::io::{self, ErrorKind, Read as _, Write as _};
+use std::path::{Path, PathBuf};
 
 /// What a file is called in what the command says: its path in quotes, each character that is not
 /// seen by its number. So the name of a file says nothing in the place of the command.
@@ -48,20 +49,63 @@ fn unwritten(path: &Path, why: &io::Error) -> Outcome {
     Outcome::failed(format_args!("{} is not written: {why}", called(path)))
 }
 
-/// Ask that a file can be made at a path, before the work that gives its bytes: one is made there
-/// and taken away again.
-pub(crate) fn can_be_made(path: &Path) -> Result<(), Outcome> {
-    let made = File::create_new(path).and_then(|_| fs::remove_file(path));
-    made.map_err(|why| unwritten(path, &why))
+/// A name of a file that is taken away where this is dropped.
+struct Part(PathBuf);
+
+impl Drop for Part {
+    fn drop(&mut self) {
+        // One that cannot be taken away stays, and is nothing to who asked for the file beside it.
+        let _ = fs::remove_file(&self.0);
+    }
 }
 
-/// Write bytes to a file that is made for them. A file that is there is left as it is, and where
-/// the bytes are not written whole, none of them is left. An error that the system sees only later
-/// is waited for, since a file that is closed tells none.
+/// Make a file in the folder of a path, with a name that nothing has there: one that is there is
+/// the part that a command left which was stopped, or that another one writes.
+fn beside<T>(path: &Path, make: impl Fn(&Path) -> io::Result<T>) -> io::Result<(Part, T)> {
+    for number in 0..=u16::MAX {
+        let name = path.with_file_name(format!("erat-{number}.part"));
+        match make(&name) {
+            Err(why) if why.kind() == ErrorKind::AlreadyExists => (),
+            made => return made.map(|made| (Part(name), made)),
+        }
+    }
+    Err(ErrorKind::AlreadyExists.into())
+}
+
+/// Ask that a path ends in a name, and that nothing has it. A link that leads nowhere has its name.
+fn free(path: &Path) -> io::Result<()> {
+    let name = path.file_name().map(OsStr::as_encoded_bytes);
+    let named = name.is_some_and(|name| path.as_os_str().as_encoded_bytes().ends_with(name));
+    match fs::symlink_metadata(path) {
+        Ok(_) => Err(ErrorKind::AlreadyExists.into()),
+        Err(why) if named && why.kind() == ErrorKind::NotFound => Ok(()),
+        Err(why) => Err(why),
+    }
+}
+
+/// Ask that a file can be put at a path, before the work that gives its bytes: the path is free,
+/// and in its folder a file can be made and have a second name.
+pub(crate) fn can_be_made(path: &Path) -> Result<(), Outcome> {
+    let made = free(path)
+        .and_then(|()| beside(path, |name| File::create_new(name)))
+        .and_then(|(part, _)| beside(path, |name| fs::hard_link(&part.0, name)));
+    made.map(drop).map_err(|why| unwritten(path, &why))
+}
+
+/// Put a file with some bytes at a path. They are written beside it, and the file has its name at
+/// the path only when it is whole: nothing else is there before, wherever the command is stopped.
+/// What came to the path meanwhile is left as it is. An error that the system sees only later is
+/// waited for, since a file that is closed tells none.
 pub(crate) fn write(path: &Path, bytes: &[u8]) -> Result<(), Outcome> {
-    let written = File::create_new(path).and_then(|mut file| {
-        let written = file.write_all(bytes).and_then(|()| file.sync_all());
-        written.inspect_err(|_| drop(fs::remove_file(path)))
+    let written = beside(path, |name| File::create_new(name)).and_then(|(part, mut file)| {
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::hard_link(&part.0, path)
     });
     written.map_err(|why| unwritten(path, &why))
+}
+
+/// Take away the file that was put at a path.
+pub(crate) fn take_back(path: &Path) {
+    let _ = fs::remove_file(path);
 }

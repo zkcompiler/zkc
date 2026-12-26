@@ -17,7 +17,7 @@ fn failed(why: &str) -> Outcome {
 fn no_two_outcomes_have_one_code() {
     let said = || String::from("said");
     let codes = [
-        Outcome::Done(said()),
+        Outcome::Done,
         Outcome::Rejected(said()),
         Outcome::Refused(said()),
         Outcome::Failed(said()),
@@ -34,6 +34,7 @@ fn only_a_rejection_is_a_verdict() {
         (End::Stop, failed("the program stopped")),
         (End::Fault("why"), failed("the program faulted: why")),
         (End::NotRun("why"), refused("why")),
+        (End::NoSample("why"), failed("why")),
         (
             Refused::Argument(1).into(),
             refused("the claim is no value of its type"),
@@ -52,11 +53,11 @@ fn only_a_rejection_is_a_verdict() {
         ),
         (
             Refused::Operation(note()).into(),
-            refused("nothing answers `note`"),
+            refused("nothing answers \"note\""),
         ),
         (
             Refused::NotBytes(note()).into(),
-            refused("`note` takes or replies what is not bytes"),
+            refused("\"note\" takes or replies what is not bytes"),
         ),
     ] {
         assert_eq!(Outcome::of_run(end), outcome);
@@ -67,9 +68,9 @@ fn only_a_rejection_is_a_verdict() {
 /// read fails, as one does that is run.
 #[test]
 fn a_refusal_says_what_is_refused() {
-    // A key whose bytes are not all printable is written out.
-    let strange = || Key(Bytes(b"a\x1b[2J".to_vec()));
-    let named = r"`a\x1b[2J`";
+    // What is not seen in a key is written out, and so is a quote.
+    let strange = || Key(Bytes(b"a\x1b[2J\" b".to_vec()));
+    let named = r#""a\x1b[2J\" b""#;
     let digest = Digest([0xab; 32]);
     let hex = format!("0x{}", "ab".repeat(32));
     let line = |file, number| Refusal::Line { file, number };
@@ -130,6 +131,10 @@ fn a_refusal_says_what_is_refused() {
         (
             Refusal::Pins,
             "the deployment has another number of pins than uses".into(),
+        ),
+        (
+            Refusal::Unserved(strange()),
+            format!("the unit of {named} is not served here"),
         ),
         (
             Refusal::Declarations(strange()),

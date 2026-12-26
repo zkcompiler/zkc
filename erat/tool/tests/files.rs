@@ -223,10 +223,11 @@ fn a_file_is_within_the_limit_of_the_run() {
     };
     assert_eq!(prove(&three, &short, Some("2")), above(&three, "2"));
     assert_eq!(prove(&short, &three, Some("2")), above(&three, "2"));
-    let witness = files.with("witness", &string(&vec![7; 1 << 20]));
+    // The verifier of a proof that is made hears the limit too: this one has more than 1 MiB.
+    let witness = files.with("witness", &string(&vec![7; (1 << 20) + 1]));
     assert_eq!(prove(&short, &witness, None), above(&witness, "1048576"));
     assert_eq!(prove(&short, &witness, Some("2000000")).0, 0);
-    assert_eq!(fs::read(&proof).expect("a proof").len(), 1 << 20);
+    assert_eq!(fs::read(&proof).expect("a proof").len(), (1 << 20) + 1);
 }
 
 /// A file of a release has no more than 64 MiB, and it is text.
@@ -297,8 +298,10 @@ fn a_file_that_is_not_regular_is_not_read() {
     let linked = files.at("linked");
     link(&claim, &linked);
     assert_eq!(erat(&made.of(&linked, &proof).verify()).0, 0);
+    // One that leads nowhere has its name: this is seen before the prover runs, which stops.
     let nowhere = files.at("nowhere");
     link(&files.at("none"), &nowhere);
+    let made = stopping(&files);
     let (code, said) = erat(&made.of(&claim, &nowhere).prove(&made.prover, &claim));
     let failed = format!("failed: the file {nowhere:?} is not written: ");
     assert!(code == 3 && said.starts_with(&failed), "{said}");
@@ -319,6 +322,13 @@ fn an_error_of_a_read_is_a_failure() {
     assert!(code == 3 && said.starts_with(&failed), "{said}");
 }
 
+/// The prover that stops before it gives a proof, so that what is looked at before it runs is told
+/// from what is looked at later.
+fn stopping(files: &Files) -> Made {
+    let stops = prover(Ty::Bytes, vec![exit(Exit::Stop)]);
+    Made::new(files, &verifier(Ty::Bytes, vec![]), &stops)
+}
+
 /// The file of a proof is made for it. What stands there is left, the witness among it.
 #[test]
 fn a_proof_is_written_to_a_new_file() {
@@ -335,29 +345,27 @@ fn a_proof_is_written_to_a_new_file() {
         assert!(code == 3 && said.starts_with(&failed), "{said}");
         assert_eq!(fs::read(path).expect("the file"), before);
     }
-    let nowhere = files.at("nowhere/proof");
-    for path in [&nowhere, &files.at("")] {
-        let (code, said) = erat(&made.of(&claim, path).prove(&made.prover, &witness));
+
+    // The path is looked at before the prover runs, whose work would be lost.
+    let made = stopping(&files);
+    let before = files.names();
+    let ended = |path: &str| erat(&made.of(&claim, path).prove(&made.prover, &witness));
+    let paths = ["proof", "nowhere/proof", "", "free/"].map(|name| files.at(name));
+    for path in paths.iter().map(String::as_str).chain([""]) {
+        let (code, said) = ended(path);
         let failed = format!("failed: the file {path:?} is not written: ");
         assert!(code == 3 && said.starts_with(&failed), "{said}");
     }
-
-    // The path is looked at before the prover runs, whose work would be lost. This one stops.
-    let stops = prover(Ty::Bytes, vec![exit(Exit::Stop)]);
-    let made = Made::new(&files, &verifier(Ty::Bytes, vec![]), &stops);
-    let free = files.at("free");
-    for (path, says) in [(&there, "the file "), (&free, "the program stopped\n")] {
-        let (code, said) = erat(&made.of(&claim, path).prove(&made.prover, &witness));
-        let failed = format!("failed: {says}");
-        assert!(code == 3 && said.starts_with(&failed), "{said}");
-    }
-    assert!(!fs::exists(&free).expect("a folder"));
+    let stopped = (3, "failed: the program stopped\n".into());
+    assert_eq!(ended(&files.at("free")), stopped);
+    assert_eq!(files.names(), before);
 }
 
-/// A proof that is not written whole is not left there, and the command fails.
+/// A part of a proof never stands at the path. The command takes it away where it fails. Where it
+/// is stopped, a part stays beside the path, and the next command does its work.
 #[cfg(unix)]
 #[test]
-fn a_part_of_a_proof_is_not_left() {
+fn a_part_of_a_proof_is_not_at_its_path() {
     let files = files("part");
     let made = willing(&files);
     let claim = files.with("claim", &string(b"c"));
@@ -365,15 +373,130 @@ fn a_part_of_a_proof_is_not_left() {
     let proof = files.at("proof");
     let words = made.of(&claim, &proof).prove(&made.prover, &witness);
     // The file that the command writes may have a block or two and no more.
-    let limited = "trap '' XFSZ; ulimit -f 1; exec \"$@\"";
-    let mut shell = Command::new("sh");
-    shell.args(["-c", limited, "sh", env!("CARGO_BIN_EXE_erat")]);
-    let (code, said) = ran(shell.args(&words));
+    let limited = |heard: &str| {
+        let script = format!("{heard} ulimit -f 1; exec \"$@\"");
+        let mut shell = Command::new("sh");
+        shell.args(["-c", &script, "sh", env!("CARGO_BIN_EXE_erat")]);
+        shell.args(&words);
+        shell
+    };
+    let before = files.names();
+    let (code, said) = ran(&mut limited("trap '' XFSZ;"));
     let failed = format!("failed: the file {proof:?} is not written: ");
     assert!(code == 3 && said.starts_with(&failed), "{said}");
-    assert!(!fs::exists(&proof).expect("a folder"));
+    assert_eq!(files.names(), before);
+    // Without the trap the system stops the command where it writes more.
+    let stopped = limited("").output().expect("the command runs");
+    assert_eq!(stopped.status.code(), None, "{stopped:?}");
+    let new = |files: &Files| {
+        let names = files.names().into_iter();
+        names
+            .filter(|name| !before.contains(name))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(new(&files), ["erat-0.part"]);
     assert_eq!(erat(&words).0, 0);
     assert_eq!(fs::read(&proof).expect("a proof").len(), 100_000);
+    assert_eq!(new(&files), ["erat-0.part", "proof"]);
+}
+
+/// The command with a function in the place of the one of the system that has its name. The linker
+/// that Rust builds with here builds it.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn command_with(files: &Files, function: &str) -> Command {
+    let source = files.with("function.c", function.as_bytes());
+    let library = files.at("function.so");
+    let mut building = Command::new("cc");
+    building.args(["-shared", "-fPIC", "-o", &library, &source]);
+    assert!(building.status().expect("a compiler of C").success());
+    let mut command = command();
+    command.env("LD_PRELOAD", library);
+    command
+}
+
+/// Where the system does not keep a proof, or something comes to its path while it is written, the
+/// command fails and leaves nothing that it made.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[test]
+fn a_proof_that_is_not_kept_is_a_failure() {
+    let files = files("kept");
+    let made = willing(&files);
+    let claim = files.with("claim", &string(b"c"));
+    let proof = files.at("proof");
+    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
+    let failed = |mut command: Command, words: &[&str], why: &str| {
+        let before = files.names();
+        let failed = format!("failed: the file {proof:?} is not written: {why}");
+        let (code, said) = ran(command.args(words));
+        assert!(code == 3 && said.starts_with(&failed), "{said}");
+        let names = files.names().into_iter();
+        names
+            .filter(|name| !before.contains(name))
+            .collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    let unkept = "#include <errno.h>\nint fsync(int file) { errno = EIO; return -1; }\n";
+    let unkept = command_with(&files, unkept);
+    assert_eq!(failed(unkept, &words, "Input/output error"), none);
+
+    // What comes to the path is left as it is.
+    let mut coming = command_with(
+        &files,
+        "#include <fcntl.h>\n#include <stdlib.h>\n#include <unistd.h>\n\
+         int fsync(int file) {\n\
+             int other = open(getenv(\"OTHER\"), O_CREAT | O_WRONLY, 0600);\n\
+             return write(other, \"other\", 5) == 5 ? close(other) : -1;\n\
+         }\n",
+    );
+    coming.env("OTHER", &proof);
+    assert_eq!(failed(coming, &words, "File exists"), ["proof"]);
+    assert_eq!(fs::read(&proof).expect("another file"), b"other");
+    fs::remove_file(&proof).expect("a file");
+
+    // A folder that takes no second name of a file is found before the prover runs.
+    let made = stopping(&files);
+    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
+    let single = "#include <errno.h>\n\
+                  int linkat(int from, const char *old, int to, const char *new, int flags) {\n\
+                      errno = EPERM;\n\
+                      return -1;\n\
+                  }\n";
+    let single = command_with(&files, single);
+    assert_eq!(failed(single, &words, "Operation not permitted"), none);
+}
+
+/// Where the system gives no random bytes, a prover that draws samples makes no proof, and that is
+/// no verdict and no refusal. What draws none is not touched: a verdict asks for no random byte.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[test]
+fn only_a_sample_needs_random_bytes() {
+    let files = files("random");
+    let claim = files.with("claim", &string(b"c"));
+    let [good, bad] = ["c", "d"].map(|text| files.with(text, text.as_bytes()));
+    let proof = files.at("proof");
+    let ended = |words: &[&str]| {
+        let none = "#include <errno.h>\n#include <stddef.h>\n\
+                    long getrandom(void *bytes, size_t length, unsigned flags) {\n\
+                        errno = EIO;\n\
+                        return -1;\n\
+                    }\n";
+        ran(command_with(&files, none).args(words))
+    };
+    let write = called("format.write", vec![literal(0)], vec![Ty::Bool], &[0]);
+    let statements = vec![sample(Ty::Bool), compute(Ty::Bytes, write)];
+    let drawing = prover(Ty::Bytes, statements);
+    let made = Made::new(&files, &verifier(Ty::Bytes, vec![]), &drawing);
+    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
+    let failed = "failed: the operating system gives no random bytes\n";
+    assert_eq!(ended(&words), (3, failed.into()));
+    assert!(!fs::exists(&proof).expect("a folder"));
+
+    let made = echo(&files);
+    assert_eq!(ended(&["check", "--release", &made.release]).0, 0);
+    assert_eq!(ended(&made.of(&claim, &good).verify()).0, 0);
+    assert_eq!(ended(&made.of(&claim, &bad).verify()).0, 1);
+    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
+    assert_eq!(ended(&words).0, 0);
 }
 
 /// How the verifier ends is the verdict on a proof, and only a proof that it accepts is written.
@@ -403,7 +526,7 @@ fn a_proof_is_written_where_the_verifier_accepts_it() {
         (
             vec![sample(Ty::Bool)],
             2,
-            "refused: nothing answers `sample`\n",
+            r#"refused: nothing answers "sample""#,
         ),
         (vec![rounds], 2, "refused: more rounds than this machine"),
     ] {
@@ -451,7 +574,8 @@ fn a_proof_has_fresh_samples() {
     assert_eq!(samples.len(), 16);
 }
 
-/// What is asked for is done where it is said. Of a proof that is rejected the code says enough.
+/// What is asked for is done where it is said: a proof of which that is not said is taken away, and
+/// can be made again. Of a proof that is rejected the code says enough.
 #[cfg(target_os = "linux")]
 #[test]
 fn what_is_not_said_is_not_done() {
@@ -462,8 +586,12 @@ fn what_is_not_said_is_not_done() {
     let (good, bad) = (made.of(&claim, &good), made.of(&claim, &bad));
     let release = ["--release", &made.release];
     let show = [&["show"], &release[..], &["--instance", &made.instance]].concat();
+    let proof = files.at("proof");
+    let prove = made.of(&claim, &proof).prove(&made.prover, &claim);
+    let before = files.names();
     for (words, code) in [
         (good.verify(), 3),
+        (prove.clone(), 3),
         (show, 3),
         ([&["check"], &release[..]].concat(), 3),
         (vec!["help"], 3),
@@ -477,6 +605,8 @@ fn what_is_not_said_is_not_done() {
         let status = status.expect("the command runs");
         assert_eq!(status.code(), Some(code), "{words:?}");
     }
+    assert_eq!(files.names(), before);
+    assert_eq!(erat(&prove).0, 0);
 }
 
 /// The path of a file is said in quotes with what is not seen in it written out, so that it says

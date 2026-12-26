@@ -9,6 +9,8 @@ use crate::sample::System;
 use crate::show;
 use erat_code::Digest;
 use erat_run::Limit;
+use std::fmt::Display;
+use std::io::Write;
 use std::path::Path;
 
 /// How the command is called.
@@ -29,15 +31,20 @@ check   asks that each theorem of a release leads to an instance that is served
 
 The code of the exit is 0 where a proof is accepted or a command is done, 1 where a proof is
 rejected, 2 where nothing is decided, and 3 where a file is not read or written, what is done is not
-said, or a program fails. Any other code is no answer.
+said, the system gives no random bytes, or a program fails. Any other code is no answer.
 
 A digest says which program is run, and what an accepted proof says. Give one that stands in the
 statement of a theorem: the command does not know whether a digest does, and the theorems that a
-release names are not looked up. A prover is given the witness.
+release names are not looked up. The types of a program are not checked here either: one that Lean
+refuses is run, and may accept anything. A prover is given the witness.
 
 The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
 run takes, and how much memory, rests on the program that the digest leads to. The digests that
 `check` starts from are those that the release names.";
+
+/// What `check` does not ask of a release.
+const UNCHECKED: &str = "\
+not checked: that the programs are well typed, and that a verifier hashes the purpose of its line";
 
 /// The limit of a run where the command names none: 1 MiB.
 const LIMIT: Limit = Limit(1 << 20);
@@ -114,23 +121,30 @@ fn usage() -> Outcome {
     ))
 }
 
-/// Do what the words of a command ask for.
-pub fn run(words: &[String]) -> Outcome {
+/// Say what is done. It is done only where it is said.
+fn say(out: &mut dyn Write, said: impl Display) -> Result<(), Outcome> {
+    let told = writeln!(out, "{said}").and_then(|()| out.flush());
+    told.map_err(|why| Outcome::failed(format_args!("what is said is not written: {why}")))
+}
+
+/// Do what the words of a command ask for, and say on the output what is done. What any other
+/// outcome says is left to the caller.
+pub fn run(words: &[String], out: &mut dyn Write) -> Outcome {
     let done = match words.split_first() {
         Some((command, rest)) => match command.as_str() {
-            "verify" => verify(rest),
-            "prove" => prove(rest),
-            "show" => shown(rest),
-            "check" => check(rest),
-            "help" if rest.is_empty() => Ok(format!("{USAGE}\n\n{HELP}")),
+            "verify" => verify(rest, out),
+            "prove" => prove(rest, out),
+            "show" => shown(rest, out),
+            "check" => check(rest, out),
+            "help" if rest.is_empty() => say(out, format_args!("{USAGE}\n\n{HELP}")),
             _ => Err(usage()),
         },
         None => Err(usage()),
     };
-    done.map_or_else(|ended| ended, Outcome::Done)
+    done.err().unwrap_or(Outcome::Done)
 }
 
-fn verify(words: &[String]) -> Result<String, Outcome> {
+fn verify(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let needs = ["release", "instance", "claim", "proof"];
     let options = Options::read(words, &needs, &["limit"])?;
     let (digest, limit) = (options.digest("instance")?, options.limit()?);
@@ -138,10 +152,10 @@ fn verify(words: &[String]) -> Result<String, Outcome> {
     let (claim, proof) = (options.file("claim", limit)?, options.file("proof", limit)?);
     let verdict = instance.verify(&claim, &proof, limit);
     verdict.map_err(Outcome::of_run)?;
-    Ok(format!("accepted\ninstance {digest}"))
+    say(out, format_args!("accepted\ninstance {digest}"))
 }
 
-fn prove(words: &[String]) -> Result<String, Outcome> {
+fn prove(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let needs = ["release", "instance", "prover", "claim", "witness", "proof"];
     let options = Options::read(words, &needs, &["limit"])?;
     let (digest, limit) = (options.digest("instance")?, options.limit()?);
@@ -163,17 +177,19 @@ fn prove(words: &[String]) -> Result<String, Outcome> {
     let verdict = instance.verify(&claim, &proof, limit);
     verdict.map_err(Outcome::of_run)?;
     file::write(path, &proof)?;
-    Ok(format!("proved\ninstance {digest}\nprover {prover}"))
+    let proved = format!("proved\ninstance {digest}\nprover {prover}");
+    say(out, proved).inspect_err(|_| file::take_back(path))
 }
 
-fn shown(words: &[String]) -> Result<String, Outcome> {
+fn shown(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let options = Options::read(words, &["release", "instance"], &[])?;
     let digest = options.digest("instance")?;
     let instance = Instance::open(&options.release()?, digest)?;
-    Ok(show::instance(&instance, &options.theorems()?)?)
+    let theorems = options.theorems()?;
+    say(out, show::instance(&instance, &theorems)?)
 }
 
-fn check(words: &[String]) -> Result<String, Outcome> {
+fn check(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let options = Options::read(words, &["release"], &[])?;
     let (release, theorems) = (options.release()?, options.theorems()?);
     if theorems.is_empty() {
@@ -185,8 +201,10 @@ fn check(words: &[String]) -> Result<String, Outcome> {
             instance.prover(&release, prover)?;
         }
     }
-    match release.unused() {
-        Some(digest) => Err(Refusal::Unused(digest).into()),
-        None => Ok(format!("whole\n{}", show::named(&theorems))),
+    if let Some(digest) = release.unused() {
+        return Err(Refusal::Unused(digest).into());
     }
+    let instances = theorems.iter().map(|theorem| theorem.instance);
+    let named = show::named(instances, theorems.iter());
+    say(out, format_args!("whole\n{UNCHECKED}\n{named}"))
 }

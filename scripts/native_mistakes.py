@@ -28,6 +28,12 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the fields `guarded` and `statement_only` are exchanged",
          "guarded: bool,…statement_only: bool,", "statement_only: bool,…guarded: bool,"),
         ("a refusal names another kind", '"class of a type"', '"type"'),
+        ("a key is said as its bytes are", "self.0.0.escape_ascii()",
+         "alloc::string::String::from_utf8_lossy(&self.0.0)"),
+        ("a key is said with no quotes", 'write!(f, "\\"{}\\"", ', 'write!(f, "{}", '),
+        ("a quote in a key is said as it is", "self.0.0.escape_ascii()",
+         "alloc::string::ToString::to_string(&self.0.0.escape_ascii())"
+         '.replace("\\\\\\"", "\\"")'),
     ),
     "code/src/node.rs": (
         ("a digest is written with its length", "out.extend(self.0);",

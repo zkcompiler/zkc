@@ -302,7 +302,8 @@ fn a_unit_is_what_its_pin_says() {
     }
 }
 
-/// A unit whose meaning has no digest here is served under no pin, in the part that it is for.
+/// A unit whose meaning has no digest here is served under no pin, in the part that it is for, and
+/// the refusal says no more than that.
 #[test]
 fn a_unit_without_a_known_meaning_is_not_served() {
     let tree = used("one", "tree", &[2], &[HASH]);
@@ -316,7 +317,7 @@ fn a_unit_without_a_known_meaning_is_not_served() {
         (&ARITHMETIC, vec![], vec![field.clone()]),
     ] {
         assert!(unit.meaning.is_none());
-        assert_eq!(refused(commitments, uses), Refusal::Meaning(key("one")));
+        assert_eq!(refused(commitments, uses), Refusal::Unserved(key("one")));
     }
     for (commitments, uses) in [(vec![field], vec![]), (vec![], vec![tree])] {
         assert_eq!(refused(commitments, uses), Refusal::Use(key("one")));
