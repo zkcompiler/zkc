@@ -10,9 +10,9 @@ that theorem, and the scheme's sender in hand around two other speaking groups (
 
 **The scheme's prover.** At the true claim and the vector of zeros, which are related, the honest
 run from caches that hold an answer to every query is an acceptance with certainty
-(`honest_accepted`), and at the fixed functions of the runs the verifier accepts the
-prover's proof at four offsets of the line's hash. At a vector of ones, which is not related, the
-prover gives no proof.
+(`honest_accepted`), and at the fixed functions of the runs the prover gives one proof at four
+offsets of the line's hash (`zeros_proved`), which the verifier accepts at each. At a vector of
+ones, which is not related, the prover gives no proof.
 
 **A speaking group that commits another vector** (`speakerFives`): it sends the vector of fives
 whatever its witness is. The sender in hand around it is checked code and performs what the table
@@ -45,7 +45,8 @@ open QuodSchemes.OpenedEntry.Tree (grounds)
 open QuodSchemes.OpenedEntry (L)
 open QuodSchemes.OpenedEntry.Stage (Answers side)
 open QuodSchemes.OpenedEntry.Speaker (Named)
-open QuodSchemesTests.OpenedEntry.Prover (seedOf leafOf nodeOf proofOn verdictOn rising framed)
+open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn rising framed zerosProof)
+open QuodLibraryTests.FixedRun (lineSeed treeFunctions)
 
 attribute [local instance] Stage.coins
 
@@ -80,12 +81,11 @@ noncomputable abbrev honest (prover : Resolved) :=
 /-- The cache of the line's hash that holds a seed at every line: the one of the runs at the offset
 zero. -/
 def fullLine : (ByteArray →ₒ Seed slot 3).QueryCache :=
-  ⟨fun line => some (seedOf 0 line.data.toList)⟩
+  ⟨fun line => some (lineSeed 0 line.data.toList)⟩
 
 /-- The cache of the tree's hash that holds an answer at every query: the digest of the runs. -/
 def fullHash : table.prim.QueryCache := ⟨fun
-  | .inl (.inl bytes) => some (show Digest digest from leafOf bytes)
-  | .inl (.inr (left, right)) => some (show Digest digest from nodeOf left right)
+  | .inl asked => some (show Digest digest from treeFunctions 1 asked)
   | .inr asked => nomatch asked⟩
 
 /-! ## The scheme's prover -/
@@ -101,10 +101,18 @@ theorem honest_accepted : (honest proverCode).run (table.state fullLine fullHash
     pure (true, table.state fullLine fullHash) := by
   kernel_rfl
 
--- At four offsets of the line's hash, the proof of the vector of zeros is accepted; of a vector of
--- ones, which is not related to the true claim, the prover gives none.
+/-- At four offsets of the line's hash, the scheme's prover gives one proof of the vector of
+zeros. -/
+theorem zeros_proved : ∀ offset ∈ List.range 4,
+    proofOn proverCode offset true [0, 0, 0, 0] = some zerosProof := by decide +kernel
+
+-- At those offsets the verifier accepts it; of a vector of ones, which is not related to the true
+-- claim, the prover gives none.
 example : (List.range 4).map (fun offset => (proofOn proverCode offset true [0, 0, 0, 0]).bind
-    (verdictOn verifierCode offset true)) = List.replicate 4 (some true) := by decide +kernel
+    (verdictOn verifierCode offset true)) = List.replicate 4 (some true) :=
+  (List.map_congr_left fun offset inside =>
+    congrArg (·.bind (verdictOn verifierCode offset true)) (zeros_proved offset inside)).trans
+      (by decide +kernel)
 example : (List.range 4).map (proofOn proverCode · true [1, 1, 1, 1]) =
     List.replicate 4 none := by decide +kernel
 
@@ -170,7 +178,8 @@ example :
 
 -- At the vector of zeros the two give the same proof, at each of four offsets.
 example : (List.range 4).map (proofOn (around speakerSwapped) · true [0, 0, 0, 0]) =
-    (List.range 4).map (proofOn proverCode · true [0, 0, 0, 0]) := by decide +kernel
+    (List.range 4).map (proofOn proverCode · true [0, 0, 0, 0]) :=
+  Eq.trans (by decide +kernel) (List.map_congr_left zeros_proved).symm
 
 /-- A message on the wire: a chunk, or at a label a commitment. -/
 abbrev Wire := Heard (List UInt8) OracleLabel (ComOf L grounds)

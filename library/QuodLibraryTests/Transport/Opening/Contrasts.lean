@@ -39,7 +39,7 @@ open QuodLibrary QuodLibrary.Commitment
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open QuodLibraryTests.VectorStage (digestOf)
+open QuodLibraryTests.FixedRun (digestOf)
 open scoped Classical
 
 /-- Formats at the unit type that write every value as the byte 0 and read all bytes as the unit,

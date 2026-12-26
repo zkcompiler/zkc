@@ -290,7 +290,6 @@ open QuodLibrary QuodLibrary.Commitment
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open QuodLibraryTests.VectorStage (byteSum digestOf)
 
 /-- The keys of the tree's two hashes at the use of the stage and the width 1. -/
 abbrev hashKeys := QuodLibrary.HashTree.hashKeys vectorUse 1
@@ -331,11 +330,8 @@ give the answers, written. -/
 theorem agrees : TreeAnswers J vectorUse 1 (HashTree.digestType 1) (fixedAt answers) answers :=
   QuodLibrary.HashTree.portAnswers_same J rfl rfl tree_installed answers
 
-/-- The test functions of the tree's primitive: of a leaf, one more than the sum of its bytes; of a
-node, three times the left byte, the right byte and seven; each modulo 256. -/
-def functions : QueryImpl prim Id := ⟨fun
-  | .inl bytes => digestOf (byteSum 1 bytes)
-  | .inr (a,b) => digestOf (3 * (a 0).val + (b 0).val + 7)⟩
+/-- The test functions of the tree's primitive: those of the runs. -/
+def functions : QueryImpl prim Id := QuodLibraryTests.FixedRun.treeFunctions
 
 /-- Answers of `family` from answers of the tree's primitive: those answers at the left, and no
 query at the empty right. -/
@@ -350,17 +346,6 @@ abbrev fixed := fixedAt functions
 
 /-- The answers of the tree's primitive in `worldAt` are the test functions. -/
 theorem presented : underlying worldAt = functions := rfl
-
-/-- At the bytes of a natural, the test functions give the stage's fixed hash of the leaf at those
-bytes. -/
-theorem port_leaf (n : Nat) : functions (.inl (encoding.put () n)) =
-    QuodLibraryTests.VectorStage.fixedHash (.inl ⟨(encoding.put () n).toArray⟩) := by
-  change digestOf (byteSum _ _) = digestOf (byteSum _ (encoding.put () n).toArray.toList)
-  rw [List.toList_toArray]
-
-/-- At two digests, the test functions give the stage's fixed hash of the node at them. -/
-theorem port_node (a b : Word) : functions (.inr (a,b)) =
-    QuodLibraryTests.VectorStage.fixedHash (.inr (a,b)) := rfl
 
 end QuodLibraryTests.Commitment.Premises.Tree
 

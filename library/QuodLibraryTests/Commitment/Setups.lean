@@ -13,16 +13,17 @@ the bytes and the verdict follow it. The slot of the setups has code exactly whe
 to the type that the use takes.
 
 Then both sides of the two laws of the wrappers (`verifierDef_process`, `senderDef_process`) are
-run at fixed functions, at this commitment and at the two of the stage: the outcome, the cells
-asked with their bytes, and the hashes asked, in order (`verifierAgrees`, `proverAgrees`). At a
-setup that is not the one of the claim, the sides differ. -/
+run at fixed functions, at this commitment and at the two of the stage: the outcome, and the cells
+and the hashes asked, in order (`verifierAgrees`, `proverAgrees`). At a setup that is not the one of
+the claim, the sides differ. -/
 
 namespace QuodLibraryTests.Commitment.Setups
 
 open Quod.Datum QuodLibrary QuodLibrary.Transport QuodLibrary.Commitment Demonstrandum
   Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibraryTests.Transport.Opening.Run
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorAt runCached Caches)
+open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorAt runNoted)
+open QuodLibraryTests.FixedRun (Asked)
 
 @[expose] public section
 
@@ -94,20 +95,21 @@ example : (setupsDef? (jointAt 3) 0 keyClaim keyedUses [some [1]]).any (passed �
 /-! ## Both sides of the laws of the wrappers
 
 `verifierDef_process` and `senderDef_process` are statements. Here each side is run at fixed
-functions: the outcome, the cells asked with their bytes, and the hashes asked, in order. The
-theory's side takes the test and the programs that the code of the uses gives (`testOf`,
-`programsOf`), at the setups. -/
+functions: the outcome, and the cells and the hashes asked, in order. The theory's side takes the
+test and the programs that the code of the uses gives (`testOf`, `programsOf`), at the setups. -/
 
-/-- What a run shows: an outcome as numbers, the cells, the hashes. -/
-def shown (ran : Except Ending (Val J.carrier) × Caches) :
-    List Nat × List (Nat × List Nat) × List String :=
-  (match ran.1 with
+/-- What a run from nothing noted shows: an outcome as numbers, and the cells and the hashes asked,
+in order. -/
+def shown (ran : StateM (List Asked) (Except Ending (Val J.carrier))) :
+    List Nat × List Asked :=
+  let (outcome, asked) := ran.run []
+  (match outcome with
     | .ok (.bytes said) => 0 :: said.data.toList.map UInt8.toNat
     | .ok _ => [0]
     | .error .reject => [1]
     | .error .stop => [2]
     | .error .fault => [3],
-    ran.2.1.map fun cell => (cell.2, cell.1.map UInt8.toNat), ran.2.2)
+    asked)
 
 /-- The line's hash is admitted at no sizes and no types. -/
 theorem admitted : admits (jointAt 3) (QuodLibrary.Transport.hash 1 1) [] [] = true := by
@@ -128,7 +130,7 @@ def verifierAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses
       (QuodLibrary.Transport.lineCell J admitted root.data.toList (lineOf stated)) (groundsOf uses)
       (Opening.testOf J setups) (meaning J (hearerAt 3) [] [stated.value])
       (fun view => meaning J (decisionAt 3 2) [] [stated.value, view]) proof
-    shown (runCached J offset code ([], [])) == shown (runCached J offset theory ([], []))
+    shown (runNoted J offset code) == shown (runNoted J offset theory)
 
 /-- The two sides of the prover's wrapper agree at three offsets of the line's hash. -/
 def proverAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses) : Bool :=
@@ -139,7 +141,7 @@ def proverAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses) 
       ((·.1) <$> (simulateQ (committing J (groundsOf uses) (Opening.programsOf J setups))
         (meaning J (speakerAt 3) [] [stated.value, witness] >>= fun result =>
           meaning J (decisionAt 3 2) [] [stated.value, givenView J result])).run [])
-    shown (runCached J offset code ([], [])) == shown (runCached J offset theory ([], []))
+    shown (runNoted J offset code) == shown (runNoted J offset theory)
 
 /-- Proofs for the tree: the prover's, and controls. -/
 def treeProofs : List (List UInt8) := [[2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35],
