@@ -1,7 +1,6 @@
 module
 
 public import QuodSchemes.EqualRatio.Spec
-public import Quod.Datum.Equality
 
 /-!
 # The generated programs of equal ratio
