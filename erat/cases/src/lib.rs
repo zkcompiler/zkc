@@ -35,8 +35,11 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// The bytes of hexadecimal digits.
+/// The bytes of hexadecimal digits, and none for a dash.
 pub fn unhex(text: &str) -> Vec<u8> {
+    if text == "-" {
+        return vec![];
+    }
     assert!(text.len().is_multiple_of(2), "half a byte in {text}");
     (0..text.len())
         .step_by(2)
@@ -159,6 +162,38 @@ pub fn instances() -> Vec<Instance> {
         .collect()
 }
 
+/// Bytes given as a claim and as a proof at an instance, as `verdicts.txt` has them.
+pub struct Judged {
+    /// The digest of the instance.
+    pub digest: String,
+    /// The bytes that are given as a claim.
+    pub claim: Vec<u8>,
+    /// The bytes that are given as a proof.
+    pub proof: Vec<u8>,
+    /// Whether the verdict of the instance in Lean is an acceptance. None where there is no
+    /// verdict.
+    pub accepted: Option<bool>,
+}
+
+/// Verdicts at the instances of the release that stands in the folder `release`.
+pub fn verdicts() -> Vec<Judged> {
+    let judged = |[digest, claim, proof, verdict]: [String; 4]| Judged {
+        digest,
+        claim: unhex(&claim),
+        proof: unhex(&proof),
+        accepted: match verdict.as_str() {
+            "accepted" => Some(true),
+            "rejected" => Some(false),
+            "none" => None,
+            other => panic!("no verdict but `{other}`"),
+        },
+    };
+    cases("verdicts.txt", ["instance", "claim", "proof", "verdict"])
+        .into_iter()
+        .map(judged)
+        .collect()
+}
+
 /// A record of a deployment, as `deployments.txt` has it.
 pub struct Deployment {
     /// Its name in the file.
@@ -167,22 +202,50 @@ pub struct Deployment {
     pub bytes: Vec<u8>,
     /// Whether Lean closes it at the records of the library.
     pub closed: bool,
+    /// Whether the functions that it names answer all that its units declare, as Lean says.
+    pub answered: bool,
     /// The words of the record.
     pub words: String,
 }
 
 /// The records of deployments.
 pub fn deployments() -> Vec<Deployment> {
-    let names = ["deployment", "bytes", "closed", "words"];
-    let deployment = |[name, bytes, closed, words]: [String; 4]| Deployment {
+    let names = ["deployment", "bytes", "closed", "answered", "words"];
+    let deployment = |[name, bytes, closed, answered, words]: [String; 5]| Deployment {
         name,
         bytes: unhex(&bytes),
         closed: closed.parse().expect("a Boolean"),
+        answered: answered.parse().expect("a Boolean"),
         words,
     };
     cases("deployments.txt", names)
         .into_iter()
         .map(deployment)
+        .collect()
+}
+
+/// The declaration of an operation, as `answers.txt` has it.
+pub struct Declared {
+    /// Its name in the file.
+    pub name: String,
+    /// Its stored bytes.
+    pub bytes: Vec<u8>,
+    /// Whether it shows that the hash that is known answers the operation wherever it is asked, as
+    /// Lean says.
+    pub answered: bool,
+}
+
+/// The declarations of operations.
+pub fn declared() -> Vec<Declared> {
+    let names = ["operation", "bytes", "answered"];
+    let declared = |[name, bytes, answered]: [String; 3]| Declared {
+        name,
+        bytes: unhex(&bytes),
+        answered: answered.parse().expect("a Boolean"),
+    };
+    cases("answers.txt", names)
+        .into_iter()
+        .map(declared)
         .collect()
 }
 

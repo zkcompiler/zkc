@@ -70,7 +70,8 @@ fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
 
 impl Use {
     /// The use that a record of a deployment has at a part and a capacity: the unit as it is here,
-    /// if it has the part, takes the use and is what the pin says.
+    /// if it has the part, takes the use and is what the pin says, and if the hash of the use
+    /// answers all that the unit declares.
     fn pinned(
         units: &[&'static Unit],
         part: Part,
@@ -99,7 +100,12 @@ impl Use {
         if meaning != pin.meaning {
             return Err(Refusal::Meaning(key()));
         }
-        Ok(Self { unit, hash })
+        let mut operations = declared.vocabulary.operations.iter();
+        if operations.all(|one| hash.is_some_and(|hash| hash.answers(one))) {
+            Ok(Self { unit, hash })
+        } else {
+            Err(Refusal::Unanswered(key()))
+        }
     }
 
     /// This use with its hash, where the hash computes an operation.
@@ -113,9 +119,9 @@ impl Use {
 impl Deployment {
     /// The deployment that a record says, at some units. At the units of the library it is served
     /// where Lean closes it at the records of its library (`Quod.Datum.ClosedDeployment.closed`),
-    /// but for three that are refused here: where no line carries the proof, where the name of a
-    /// hash is not known, and where the value of a primitive type has more bytes than a `usize`
-    /// counts.
+    /// but where no line carries the proof, where a hash is not known or does not answer all that
+    /// its unit declares, and where the value of a primitive type has more bytes than a `usize`
+    /// counts: these are refused here.
     ///
     /// At units in general the two differ in more. Lean counts the arguments of a use, which is
     /// left here to what the unit takes. It checks what the units declare together, and what each
@@ -124,7 +130,8 @@ impl Deployment {
     /// a run. Here alone it is asked that a unit leaves one function open at the most, since no
     /// rule says which of two hashes an operation asks, and that a primitive type has a value and
     /// that its bytes hold each. No statement is about an instance where a use names two hashes, or
-    /// one that is not known (`Demonstrandum.HashRule.known`).
+    /// one that is not known or does not answer all that its unit declares
+    /// (`Demonstrandum.HashRule.answerAll`).
     pub fn closed<'a>(
         units: &[&'static Unit],
         record: &'a ClosedDeployment,

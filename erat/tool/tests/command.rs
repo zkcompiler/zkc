@@ -217,7 +217,10 @@ fn the_commands_are_told() {
         "2 where nothing is decided",
         "3 where a file is not read",
         "the system gives no random bytes",
-        "The types of a program are not checked here",
+        "Not all that a theorem asks of a verifier is asked here",
+        "its program is well typed",
+        "that the deployment carries it",
+        "is run, and may accept anything",
     ] {
         assert!(said.contains(told), "{said}");
     }
@@ -364,7 +367,10 @@ fn an_instance_without_a_theorem_of_soundness_is_told() {
     let (sound, complete) = (of("sound"), of("complete"));
     let mut digests: Vec<_> = sound.iter().map(|line| digest(line)).collect();
     digests.sort();
-    assert!(digests.len() == 3 && complete.len() == 3, "{theorems}");
+    assert!(
+        digests.len() > 2 && complete.len() == digests.len(),
+        "{theorems}"
+    );
     for kept in [&[][..], &sound[..1], &sound[1..], &sound[..]] {
         let left: Vec<_> = kept.iter().map(|line| digest(line)).collect();
         let theorems = [&complete[..], kept].concat().concat();
@@ -386,31 +392,35 @@ fn an_instance_without_a_theorem_of_soundness_is_told() {
     }
 }
 
-/// The types of a program are not checked: one that Lean refuses is run, and may accept what it is
-/// given. What `check` says of its release holds no more.
+/// It is not checked that the program of a verifier is well typed, nor that the deployment carries
+/// it. One that Lean refuses for this is run, and may accept what it is given. What `check` says of
+/// its release holds no more.
 #[test]
-fn a_program_that_is_not_well_typed_is_run() {
-    let files = files("typed");
-    // The empty tuple is no Boolean.
+fn a_verifier_that_lean_refuses_is_run() {
+    let files = files("carried");
+    let accept = || compute(empty(), tuple(&[]));
+    // The empty tuple is no Boolean, and a line carries no verifier that hashes nothing.
     let wrong = compute(Ty::Bool, tuple(&[]));
-    let mut code = program(Ty::Bytes, 0, vec![wrong, compute(empty(), tuple(&[]))]);
-    code.code.signature.parameters = vec![Ty::Bytes; 3];
-    code.code.signature.result = empty();
-    let mut items = Items::default();
-    let record = instance(&[], items.program(&code, vec![]));
-    let digest = items.instance(&record).to_string();
-    let theorem = format!("sound a {digest}\n");
-    let release = files.release("release", &items.text(), &theorem);
-    let whole = format!("{WHOLE}\n{NAMED}\n{theorem}");
-    assert_eq!(erat(&["check", "--release", &release]), (0, whole));
-    let claim = files.with("claim", &[0]);
-    let of = Of {
-        release: &release,
-        instance: &digest,
-        claim: &claim,
-        proof: &claim,
-    };
-    assert_eq!(erat(&of.verify()).0, 0);
+    for statements in [vec![wrong, accept()], vec![accept()]] {
+        let mut code = program(Ty::Bytes, 0, statements);
+        code.code.signature.parameters = vec![Ty::Bytes; 3];
+        code.code.signature.result = empty();
+        let mut items = Items::default();
+        let record = instance(&[], items.program(&code, vec![]));
+        let digest = items.instance(&record).to_string();
+        let theorem = format!("sound a {digest}\n");
+        let release = files.release("release", &items.text(), &theorem);
+        let whole = format!("{WHOLE}\n{NAMED}\n{theorem}");
+        assert_eq!(erat(&["check", "--release", &release]), (0, whole));
+        let claim = files.with("claim", &[0]);
+        let of = Of {
+            release: &release,
+            instance: &digest,
+            claim: &claim,
+            proof: &claim,
+        };
+        assert_eq!(erat(&of.verify()).0, 0);
+    }
 }
 
 /// A theorem of a release leads to an instance that is served, whichever of them it is.
@@ -507,7 +517,7 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     let digest = items.instance(&record).to_string();
     let release = files.release("release", &items.text(), "");
     let (code, said) = erat(&["show", "--release", &release, "--instance", &digest]);
-    assert_eq!(code, 0, "{said}");
+    assert!(code == 0 && !said.contains(NAMED), "{said}");
     said
 }
 

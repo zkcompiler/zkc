@@ -6,9 +6,11 @@ import DemonstrandumTests.Statement.Rule
 /-!
 What the hash of a use answers (`Demonstrandum.HashRule.answer`), at the vocabulary of two hashes:
 the bytes of the named function and the value of a line's hash, each against bytes that another
-implementation of SHA-256 gives, and that the hash of each line has an answer. A use that names no
-function that is known, or two, has none. The names of a deployment are known where each of its uses
-names one function at most, and one that is known. The kernel computes each of them.
+implementation of SHA-256 gives. A use that names no function that is known, or two, answers
+nothing, nor does one whose function has fewer bytes than a reply. Which uses answer all that their
+units declare (`HashRule.answerAll`) is written out, one that does not for each part of the
+condition, and with it the hash of a value of any type of data has an answer. The kernel computes
+each of them.
 -/
 
 namespace DemonstrandumTests.Statement.Rule.Answer
@@ -26,7 +28,7 @@ def fifty : List UInt8 :=
 
 /-- What the function that a name stands for gives at `bar`. -/
 def atBar (name : Key) (count : Nat) : Option (List UInt8) :=
-  (HashRule.named name).bind fun function => function [98, 97, 114] count
+  (HashRule.named name).map fun function => function.bytes [98, 97, 114] count
 
 -- Fewer bytes are the first of more, on both sides of the end of a block.
 example : ∀ count ∈ [0, 1, 31, 32, 33, 50],
@@ -39,31 +41,8 @@ example : ∀ name ∈ [⟨0⟩, key% "sha2-256", key% "sha2-256.mgf", key% "sha
   simp only [List.mem_cons, List.not_mem_nil, or_false]
   rintro (rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
 
-/-- The number of a block has four bytes, so the function has 2 ^ 37 bytes at an input and no
-more. -/
-example (input : List UInt8) : (HashRule.sha256Mgf1 input (2 ^ 37)).isSome ∧
-    HashRule.sha256Mgf1 input (2 ^ 37 + 1) = none := by
-  simp [HashRule.sha256Mgf1]
-
-/-! ## The names of a deployment -/
-
-/-- Choices whose transport, commitment and unit of the protocol name these functions. -/
-def naming (transport commitment protocol : List Key) : DeploymentChoices :=
-  let named (key : Key) (names : List Key) :=
-    { use key with implementations := names.map .named }
-  ⟨0, .line [] (named key% "line" transport), [named key% "kind" commitment],
-    [named key% "unit" protocol]⟩
-
-abbrev mgf : Key := key% "sha2-256.mgf1"
-abbrev other : Key := key% "other"
-
--- Each name of each use is asked for, and a use may name nothing. A use of two names is refused,
--- also where both are known.
-example : ∀ choices ∈ [naming [mgf] [mgf] [mgf], naming [] [] [], naming [mgf] [] [mgf]],
-    HashRule.known choices = true := by decide +kernel
-example : ∀ choices ∈ [naming [other] [mgf] [mgf], naming [mgf] [other] [mgf],
-    naming [mgf] [mgf] [other], naming [mgf] [mgf] [mgf, mgf], naming [mgf, mgf] [mgf] [mgf]],
-    HashRule.known choices = false := by decide +kernel
+-- The number of a block has four bytes, so the function has 2 ^ 37 bytes at an input and no more.
+example : HashRule.sha256Mgf1.most = 2 ^ 37 := by decide +kernel
 
 /-! ## The answer -/
 
@@ -93,12 +72,65 @@ theorem unanswered {use : UnitUse} {name : Key} (gives : use.implementations = [
     HashRule.answer I use operation = none := by
   simp [HashRule.answer, HashRule.output, gives, unknown]
 
-/-- **The hash of every line has an answer.** -/
-theorem line_answered (key : Key) (bytes : List UInt8) :
-    ∃ value, HashRule.answer I (use key) (lineAt bytes) = some value :=
-  (HashRule.exists_answer_iff I (use key) (lineAt bytes)).mpr rfl
+/-- **A function answers no reply of more bytes than it has.** -/
+theorem unanswered_of_many {use : UnitUse} {name : Key} {function : HashRule.ByteFunction}
+    (gives : use.implementations = [.named name]) (known : HashRule.named name = some function)
+    {operation : Operation I} {count : Nat}
+    (counted : HashRule.byteCount operation.reply = some count) (many : function.most < count) :
+    HashRule.answer I use operation = none := by
+  simp [HashRule.answer, HashRule.output, gives, known, counted, Nat.not_le.mpr many]
 
 /-- An operation whose reply is not bytes has none. -/
 example (key : Key) : HashRule.answer I (use key) flipped = none := rfl
+
+/-! ## Uses that answer all that their units declare -/
+
+abbrev mgf : Key := key% "sha2-256.mgf1"
+abbrev other : Key := key% "other"
+
+/-- A use whose unit declares some operations, under these names of functions. -/
+def naming (names : List Key) (operations : List OperationDecl) : UnitUse × Vocabulary :=
+  ({ use key% "first" with implementations := names.map .named }, ⟨[], [], operations, []⟩)
+
+/-- A hash of a string of bytes whose reply is so many naturals below a bound. -/
+def long (bound count : Size) : OperationDecl :=
+  ⟨.declared key% "long", ⟨1, []⟩, [.bytes], .sequence (.bounded bound) count⟩
+
+/-- A hash of a string of bytes whose reply is so many strings of so many bytes. -/
+def rows (count each : Nat) : OperationDecl :=
+  let row : Ty := .sequence (.bounded (.literal 256)) (.literal each)
+  ⟨.declared key% "rows", ⟨0, []⟩, [.bytes], .sequence row (.literal count)⟩
+
+/-- A hash at a type that may hold a handle, with arguments. -/
+def beside (parameters : List Ty) : OperationDecl :=
+  ⟨.declared key% "beside", ⟨0, [.any]⟩, parameters, digest⟩
+
+-- The two hashes, a reply of as many bytes as the function has, in one string and in some, a type
+-- that no argument has, and units that declare no operation, with a name and without.
+example : HashRule.answerAll [naming [mgf] [line, typed],
+    naming [mgf] [long (.literal 256) (.literal (2 ^ 37)), rows (2 ^ 17) (2 ^ 20), beside [.bytes]],
+    naming [mgf] [], naming [] []] = true := by decide +kernel
+
+-- No name, two names, and a name that is not known; and at the name that is known: a reply that is
+-- no bytes, one of naturals below another bound, one of a byte more than the function has, one of
+-- strings that have more together, one whose length or bound is asked with the operation, an
+-- argument that may hold a handle, and one of a type that is not declared. Each is refused beside a
+-- use that answers.
+example : ∀ use ∈ [naming [] [line], naming [mgf, mgf] [line], naming [mgf, mgf] [],
+    naming [other] [line], naming [other] [], naming [mgf] [line, flip],
+    naming [mgf] [long (.literal 255) (.literal 32)],
+    naming [mgf] [long (.literal 256) (.literal (2 ^ 37 + 1))],
+    naming [mgf] [rows (2 ^ 17 + 1) (2 ^ 20)], naming [mgf] [long (.literal 256) (.parameter 0)],
+    naming [mgf] [long (.parameter 0) (.literal 32)], naming [mgf] [beside [.parameter 0 []]],
+    naming [mgf] [beside [.parameter 1 []]]],
+    HashRule.answerAll [naming [mgf] [line], use] = false := by decide +kernel
+
+/-- **The hash of a string of bytes and the hash of a value of any type of data answer**, whatever
+the string, the type and the value. -/
+theorem answered_all (key : Key) (operation : Operation I)
+    (one : operation.declaration ∈ [line, typed]) :
+    (HashRule.answer I (use key) operation).isSome :=
+  HashRule.isSome_answer I (uses := [(use key, ⟨[], [], [line, typed], []⟩)]) rfl
+    (List.mem_singleton_self _) one
 
 end DemonstrandumTests.Statement.Rule.Answer

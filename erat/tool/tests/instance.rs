@@ -7,7 +7,7 @@ use erat_cases::build::{
 };
 use erat_cases::release::{Items, instance};
 use erat_cases::runs::{LIMIT, key};
-use erat_cases::{hex, instances, programs};
+use erat_cases::{hex, instances, programs, verdicts};
 use erat_code::{
     Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError, Resolved, Statement,
     StaticArgs, StaticSignature, Ty, decode,
@@ -174,6 +174,28 @@ fn the_tag_is_that_of_lean() {
         let digest = Digest::named(&case.digest).expect("a digest");
         let whole = Instance::open(&release, digest).expect("an instance");
         assert_eq!(whole.tag().to_string(), case.tag);
+    }
+}
+
+/// The verdict on bytes that are given as a claim and as a proof is the one in Lean. Where Lean has
+/// none, the bytes are no claim, and they are refused as the second argument of the verifier.
+#[test]
+fn a_verdict_is_that_of_lean() {
+    let release = Release::read(&erat_cases::file("release/items.txt")).expect("a release");
+    for case in verdicts() {
+        let digest = Digest::named(&case.digest).expect("a digest");
+        let whole = Instance::open(&release, digest).expect("an instance");
+        let expected = match case.accepted {
+            Some(true) => Ok(()),
+            Some(false) => Err(End::Reject),
+            None => Err(Refused::Argument(1).into()),
+        };
+        let [claim, proof] = [&case.claim, &case.proof].map(|bytes| hex(bytes));
+        let verdict = whole.verify(&case.claim, &case.proof, LIMIT);
+        assert_eq!(
+            verdict, expected,
+            "claim {claim}, proof {proof} at {digest}"
+        );
     }
 }
 

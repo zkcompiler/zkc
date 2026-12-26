@@ -70,11 +70,11 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
-| `Publication` (a module, and `Goal` in the folder) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and in `Goal`, that a goal as it is written is published; the schemes, their tests and those of `Demonstrandum` import them |
+| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -151,7 +151,7 @@ refused later:
 
 | what closing takes | who refuses it |
 | --- | --- |
-| the name of a function that nobody knows, the empty name too | what is published of an instance, which asks that each use names one function at most, and one that is known (`Demonstrandum.HashRule.known`), and who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
+| the name of a function that nobody knows, the empty name too, and a hash whose reply has more bytes than the function that is named gives | what is published of an instance, which asks that the functions that a deployment names answer every operation that its units declare (`Demonstrandum.HashRule.answerAll`), and who runs the verifier: the native side asks the same of a deployment (`erat/tool/tests/closing.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
 | a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
@@ -195,22 +195,24 @@ release names a unit, since the one under `erat/cases/release` is a case of the 
 is at version 1.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
-declarations of `Quod` and of `Demonstrandum` that give code its meaning, a hash its answers and a
-published statement its content. Those that the meaning of a unit in the library's catalogue goes
-through are among them, such as the name under which a class of its queries is counted. So is what a
-hash answers (`Demonstrandum.HashRule.answer`): the bytes at which an operation asks it, the function
-of each name, and the value that its bytes are. A statement goes through the functions, since it
-asks that each name is known. It goes neither through the bytes that are asked nor through the
-value, since its game asks a random function. What the number does not hold is that a program
-outside Lean does the same: the cases of the [native side](#the-native-side) compare the two. The
-command `#language_recorded` in `QuodSchemesTests.Axioms` reports the number with a digest of them.
+declarations of `Quod` and of `Demonstrandum` that give code its meaning, a published statement its
+content and an instance its verdict (`Quod.Datum.Instance.verdict`). Those that the meaning of a
+unit in the library's catalogue goes through are among them, such as the name under which a class of
+its queries is counted. So are those that a verdict goes through and no statement does, since the
+game of a statement asks a random function and lets the player choose the tag: the tag of a run, the
+bytes at which an operation asks a hash, and the value that the bytes of a reply are. What the
+number does not hold is that a program outside Lean does the same: the cases of the
+[native side](#the-native-side) compare the two. The command `#language_recorded` in
+`QuodSchemesTests.Axioms` reports the number with a digest of them.
 
-Where a change of one gives a program or a statement another meaning, or a hash another answer, the
-number takes the next value, and the digests of all instances move. Where it says the same in other
-words, only the digest in the audit moves. The number counts from the first release, as the version
-of a unit does: until a release names it, a change does not move it where every published statement
-says of its instance what it said. No release names it. No command tells the cases apart: whoever
-moves the digest says in the pull request which it is.
+Where a change of one gives a program or a statement another meaning, or an instance another
+verdict, the number takes the next value, and the digests of all instances move. Where it says the
+same in other words, only the digest in the audit moves. The number counts from the first release,
+as the version of a unit does: until a release names it, a change does not move it where every
+published statement says of its instance at least what it said. No release names it. No command
+tells the cases apart: whoever moves the digest says in the pull request which it is. The index of
+the [cases of the native side](#tests-of-the-native-side) holds the digest too, so `just cases`
+writes them again.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
@@ -284,7 +286,9 @@ The tests decide the premises at slots of 8 and of 64 bytes, run both programs a
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
 statements at the digest of the instance. They show that the statement tells its field: the instance
-is sound and complete over the integers modulo no other number.
+is sound and complete over the integers modulo no other number. In
+`QuodSchemesTests.EqualRatioLine.Verdict` the kernel decides verdicts of the published instance over
+the integers modulo `2 ^ 255 - 19`, on the bytes of claims and of a proof.
 
 In `RepeatedRound`, the text `repeated_round.quod` says the scheme, and `Datum` is [the module of its
 data](language.md#the-data-of-a-text), which `just data` writes. The text holds a round, a protocol
@@ -339,7 +343,10 @@ at other naturals, the instances of which nothing is published, and that a verif
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness. They show which goals are not published: that of soundness with an
 error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
-that holds of every claim.
+that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
+decides verdicts of the instance on the bytes of a claim and of a proof. Its game ends with the
+verdict from a state that holds the values of the function that the deployment names, and with
+another from a state that holds those of another function.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three
@@ -511,12 +518,20 @@ one.
 One hash is known by a name, `sha2-256.mgf1`: MGF1 of RFC 8017 with SHA-256, which is the SHA-256 of
 the input and a counter of four bytes for each 32 bytes of the reply, so it gives 2^37 bytes at the
 most. The functions that are known stand with their names in `Demonstrandum.HashRule.functions` in
-Lean and in `HASHES` in `tool/src/hash.rs`, and a test compares the names. A name that is not known
-answers nothing: there is no case of it, and `erat` refuses it. What a use answers to an operation
-of its unit, from the input to the value, is `Demonstrandum.HashRule.answer`, and the cases are
-written with it. That the function in Rust is the one in Lean is not proved: the cases compare the
-two at each hash that they ask. A statement asks a random function instead, and that a hash at these
-inputs is as good as one is assumed and not proved.
+Lean and in `HASHES` in `tool/src/hash.rs`, and a test compares the names and the numbers of bytes.
+A name that is not known answers nothing: there is no case of it, and `erat` refuses it. What a use
+answers to an operation of its unit, from the input to the value, is
+`Demonstrandum.HashRule.answer`, and the cases are written with it. That the function in Rust is the
+one in Lean is not proved: the cases compare the two at each hash that they ask. A statement asks a
+random function instead, and that a hash at these inputs is as good as one is assumed and not
+proved.
+
+What is published of an instance asks that the hash of each use answers every operation that its
+unit declares, and that the declarations show it (`Demonstrandum.HashRule.answerAll`): the arguments
+of each hold no handle, at whatever types the operation is asked, and each writes the number of
+bytes of the reply as a number, which is at most what the hash gives. A unit that declares no
+operation needs no hash. `erat` asks the same of the deployment of an instance (`Hash::answers` in
+`tool/src/hash.rs`) and refuses the instance where it is not so.
 
 A hash whose input is elements of a field, and no bytes, has no name here. How an operation becomes
 such an input would be another rule beside this one, with laws of its own.
@@ -547,7 +562,7 @@ erat help
 |---|---|
 | 0 | the proof is accepted; of the other commands: it is done |
 | 1 | the proof is rejected; of `prove`: this claim and this witness give no proof that is accepted |
-| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a claim that is no value of its type, a file or a value above its limit or above what this machine holds, or other words than the commands take |
+| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a hash that does not answer all that its unit declares, a claim that is no value of its type, a file or a value above its limit or above what this machine holds, or other words than the commands take |
 | 3 | a file is not read or not written, what is done is not said, the system gives no random bytes, or a program stops or faults |
 
 Any other code is no answer: the command itself came to an end without one, as where the system has
@@ -605,6 +620,12 @@ proof is its bytes alone. A program of the instance runs with the tag of a run
 instance where the verdict rests on a coin. Where it rests on none, as at a true claim of the
 repeated round, the verifier of another instance may accept the same proof.
 
+Within its limit, `verify` gives the verdict that the instance has in Lean
+(`Quod.Datum.Instance.verdict`). That is compared on cases and not proved. Lean has none where a
+published theorem asks more of the instance than the command does: that its deployment carries the
+verifier, that the verifier is code which Lean's check takes, and that it may ask nothing of an
+interaction. There the command may give one.
+
 `prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
 from the operating system, and gives out a proof only where the verifier has accepted it. The proof
 is written to a new file beside its path, `erat-N.part`, which is given its name at the path only
@@ -656,7 +677,7 @@ module of them.
 | `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
 | `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, and writes their index. It builds the schemes |
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned, compares the SHA-256 of each text with the one in the module of its data, and asks that a test compares the two. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, and asks that a test compares the two. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -682,7 +703,8 @@ first. Then, in this order:
    those of the programs in `QuodSchemes.<scheme>.Published` and
    `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again.
 4. Run `just cases`, which puts the program among the cases of the native side. `just check` refuses
-   the pins until it is there.
+   the pins until it is there. It also refuses the digest of an instance that a scheme publishes and
+   no case has: each is one of `instances` in `QuodSchemesTests.Support.ReleaseCases`.
 5. Run `just test-schemes`, which builds what the steps before it left out.
 
 The digest of an instance moves also with the pins of its deployment: with what a unit declares, and
@@ -743,13 +765,16 @@ kind of case, with bytes in hexadecimal:
 | `forms.txt` | each constructor and structure of the data and of a node, with the names of its parts | the tables of `erat-code` |
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, types that hold a handle among them, under tags of up to 300 bytes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
-| `names.txt` | the names of the functions of a hash that are known | the names in `HASHES` |
+| `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
+| `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
+| `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
-| `deployments.txt` | records of deployments, closed ones and others, with the words of each | the bytes written back, the words, and whether the deployment is served |
-| `release/` | a release of the repeated round at two instances, and of equal ratio over the line at the instance that is published, modulo `2 ^ 255 - 19` | what its digests lead to, whole |
+| `deployments.txt` | records of deployments, closed ones and others, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
+| `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
+| `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
@@ -794,15 +819,16 @@ fails on each copy. With `--every` it also exchanges each two neighbouring tags 
 each two neighbouring parts of one type. With parts of names, of sources or of mistakes, it tries
 those alone.
 
-The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
-of the definitions of each module that an answer rests on, without its theorems and comments, and
-one of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the
-digest, the meaning of code, the units and the fields of the cases, the libraries that the schemes
-of the cases are run in, and the modules that write the files.
-`just check` and `just test-native` refuse a change of one until `just cases` has written the cases
-again (`scripts/check_native_cases.py`). They also refuse a file of cases that is changed, left out
-or added by hand: the index has a digest of each file, and nothing writes it but `just cases`, which
-puts Lean's files in the place of those that are there.
+The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
+the definitions of each module that an answer rests on, without its theorems and comments, and one
+of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the digest,
+the meaning of code, the units and the fields of the cases, the libraries that the schemes of the
+cases are run in, and the modules that write the files. It also holds the digest that
+`QuodSchemesTests.Axioms` pins beside the number of the language, which is of every declaration that
+the verdict of an instance goes through. `just check` and `just test-native` refuse a change of one
+until `just cases` has written the cases again (`scripts/check_native_cases.py`). They also refuse a
+file of cases that is changed, left out or added by hand: the index has a digest of each file, and
+nothing writes it but `just cases`, which puts Lean's files in the place of those that are there.
 
 The bytes of a scheme's program are input here, so no module that writes the code of a scheme is in
 the index. The same check compares the digests of the programs in `tree.txt` with those that the

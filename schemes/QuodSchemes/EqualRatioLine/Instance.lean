@@ -22,9 +22,10 @@ field of the integers modulo the prime, where a coin of the field is the element
 residue (`model_eq`).
 
 At every slot of some bytes whose premises are decided, every prime and every number of bytes that
-holds its residues, the instance is well formed (`formed`), its verifier is the one that is
-generated from the scheme, beside the generated prover (`programs`), and the scheme's relation
-computes the proposition that is published (`computes`). This module names no digest, so it builds
+holds its residues, the instance is well formed (`formed`) where the function that hashes the line
+has the bytes of a slot, its verifier is the one that is generated from the scheme, beside the
+generated prover (`programs`), and the scheme's relation computes the proposition that is published
+(`computes`). This module names no digest, so it builds
 where a program is another than the one whose digest is published.
 -/
 
@@ -115,15 +116,43 @@ theorem carried (wide : 0 < width) : QuodLibrary.catalogue.carries (choices widt
   rw [line_placed wide]
   exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 linkedHearer linkedDecision _ _ _
 
-/-- The function that the deployment names is known. -/
-theorem named (width modulus bytes : Nat) : HashRule.known (choices width modulus bytes) = true :=
-  rfl
+/-- The use of the field places the arithmetic, whose unit declares no operation. -/
+theorem field_placed (takes : Takes modulus bytes) :
+    ∃ placed, QuodLibrary.catalogue.place 1 (fieldUse modulus bytes) = some placed ∧
+      placed.declarations = QuodLibrary.Arithmetic.declarations :=
+  ⟨_, dite_eq_left takes, rfl⟩
 
-theorem formed (decided : Decided width) (wide : 0 < width) (takes : Takes modulus bytes) :
+/-- **The function that the deployment names answers the hash of the line**, at a slot of no more
+bytes than it has. The arithmetic asks no hash. -/
+theorem answered (wide : 0 < width) (room : width ≤ 2 ^ 37) (takes : Takes modulus bytes) :
+    HashRule.answerAll (QuodLibrary.catalogue.owned (closed width modulus bytes)) = true := by
+  obtain ⟨field, places, declares⟩ := field_placed takes
+  have uses : QuodLibrary.catalogue.owned (closed width modulus bytes) =
+      [(lineUse width, QuodLibrary.Transport.vocabulary width 1),
+        (fieldUse modulus bytes, QuodLibrary.Arithmetic.vocabulary)] := by
+    change [lineUse width, fieldUse modulus bytes].filterMap _ = _
+    simp only [List.filterMap_cons, List.filterMap_nil, closed, line_placed wide, places,
+      Option.map_some, declares]
+    rfl
+  have known : HashRule.named key% "sha2-256.mgf1" = some HashRule.sha256Mgf1 := rfl
+  have fits : HashRule.answerable HashRule.sha256Mgf1.most
+      (QuodLibrary.Transport.hash width 1) = true := by
+    obtain ⟨least, rfl⟩ := Nat.exists_eq_succ_of_ne_zero wide.ne'
+    have counts : HashRule.declaredCount (QuodLibrary.Transport.seed (least + 1) 1) =
+        some (1 * ((least + 1) * 1)) := rfl
+    rw [HashRule.answerable, QuodLibrary.Transport.hash, counts]
+    exact decide_eq_true (show 1 * ((least + 1) * 1) ≤ 2 ^ 32 * 32 by omega)
+  rw [uses]
+  simp only [HashRule.answerAll, lineUse, fieldUse, List.all_cons, List.all_nil, known,
+    Option.any_some, QuodLibrary.Transport.vocabulary, fits, QuodLibrary.Arithmetic.vocabulary,
+    List.isEmpty_nil, Bool.and_true]
+
+theorem formed (decided : Decided width) (wide : 0 < width) (room : width ≤ 2 ^ 37)
+    (takes : Takes modulus bytes) :
     (deployed width modulus bytes).wellFormed QuodLibrary.catalogue = true := by
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
-    DeploymentChoices.closed_of_close (closes decided wide takes), Bool.and_eq_true]
-  exact ⟨named width modulus bytes, carried wide⟩
+    DeploymentChoices.closed_of_close (closes decided wide takes), answered wide room takes]
+  exact carried wide
 
 /-! ## What the deployment means -/
 

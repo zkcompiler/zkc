@@ -17,6 +17,8 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 * `runs.txt`: the functions of the core, the forms of the language, the forms in one another, and
   handles with static values;
 * `hashes.txt`: operations that a hash computes, and the functions of the line's unit;
+* `outputs.txt`: long outputs of the functions of a hash that are known, and what they give of a
+  long input, each by the front of its SHA-256;
 * `schemes.txt`: provers and verifiers of schemes;
 * `fields.txt`: the functions of the arithmetic unit, and a scheme over a field.
 
@@ -38,6 +40,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
   let [folder] := arguments | throw (IO.userError "one argument is needed: the folder of the cases")
   let runs := [("runs.txt", Task.spawn fun _ => formLines),
     ("hashes.txt", Task.spawn fun _ => RunHashes.lines),
+    ("outputs.txt", Task.spawn fun _ => .ok RunHashes.outputs),
     ("schemes.txt", Task.spawn fun _ => RunSchemes.lines),
     ("fields.txt", Task.spawn fun _ => RunFields.lines)]
   ReaderCases.writeCases folder

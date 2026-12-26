@@ -1,0 +1,75 @@
+module
+
+public import QuodLibraryTests.Transport.Opening.Folding.Datum
+public import QuodLibrary.Transport.Opening.Datum
+public import QuodLibrary.Commitment.Datum
+
+/-! The folding description deployed at the two wrappers in hand, with a commitment for each kind:
+a flat hash for a layer and a hash tree for the matrix, both at digests of one byte, over the line
+at slots of one byte and blocks of four coins.
+
+The vocabulary declares the line's hash and the three hashes of the two commitments beside the two
+kinds. The description is checked in it and gives a hearer, a decision and the program of the
+speaking group; the code of each commitment serves its kind; and the verifier and the sender in hand
+around them are checked programs at the three naturals. -/
+
+namespace QuodLibraryTests.Transport.Opening.Folding
+
+open Quod.Datum Quod.Datum.Binders QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
+
+@[expose] public section
+
+/-- The vocabulary of the deployment: the line at slots of one byte and blocks of four coins, the
+flat hash of a layer, the two hashes of the matrix's tree, and the two kinds. -/
+def vocabulary : Vocabulary :=
+  ⟨[], [Transport.slot, Transport.chunked],
+    [Transport.hash 1 4, Flat.payloadHash layer.key 1, HashTree.leafHash matrix.key 1,
+      HashTree.nodeHash matrix.key 1],
+    [layer, matrix]⟩
+
+/-- The shape of the matrix's tree. -/
+def layout : HashTree.Layout := (HashTree.shape? matrix).get (by decide +kernel)
+
+/-- The commitments: a flat hash for a layer, a hash tree for the matrix. -/
+def uses : List Use :=
+  [⟨layer, Flat.code layer.key 0 1 [] [] layer⟩,
+    ⟨matrix, HashTree.code matrix.key 0 1 [] matrix layout⟩]
+
+/-- The hearer of the description. -/
+def hearer : Resolved := (foldingLinked.hearer? vocabulary).get (by decide +kernel)
+
+/-- The decision of the description. -/
+def decision : Resolved := (foldingLinked.program? vocabulary .decide).get (by decide +kernel)
+
+/-- The program of the speaking group, the prover alone. -/
+def speaker : Resolved := (foldingLinked.program? vocabulary (.live [0])).get (by decide +kernel)
+
+/-- The reader of the setups: neither commitment has one. -/
+def reader : Resolved := .mk ((setupsDef? vocabulary 3 Core.unit uses [none, none]).get
+  (by decide +kernel)) 0 [] [] [] []
+
+/-- The root of the line. -/
+def root : ByteArray := ⟨#[9]⟩
+
+/-- The verifier in hand. -/
+def verifierCode : Resolved :=
+  verifierInHand vocabulary uses root 0 1 4 hearer decision reader 3 [unit, transcript, unit]
+
+/-- The sender in hand. -/
+def senderCode : Resolved :=
+  senderInHand vocabulary uses [] root 0 1 4 speaker decision reader 3 [0, 1]
+    [unit, witness, transcript, unit, .tuple [unit]]
+
+example : uses.map (fun use => use.code.serves vocabulary use.kind) = [true, true] := by
+  decide +kernel
+example : foldingLinked.checked vocabulary = true := by decide +kernel
+example : [hearer, decision, speaker].map (·.checked vocabulary true) = [true, true, true] := by
+  decide +kernel
+example : [verifierCode, senderCode].map (·.checked vocabulary false) = [true, true] := by
+  decide +kernel
+example : speaker.signature.parameters = [unit, witness] ∧
+    speaker.signature.result = .tuple [transcript, unit, .tuple [unit]] := by decide +kernel
+
+end
+
+end QuodLibraryTests.Transport.Opening.Folding

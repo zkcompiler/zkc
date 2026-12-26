@@ -8,10 +8,12 @@ public meta import QuodSchemesTests.Support.RunHandles
 
 Programs that ask a hash directly. A unit of these tests has a hash at any type of data and a hash
 of any number of bytes, so an input holds static types and naturals, and two operations that differ
-in these alone have two inputs. Another has a hash with a type that no argument has, so that the type
-may hold a handle, and it is used under keys that make a tag longer than one byte counts. The line's
-unit is used at widths and capacities whose seeds are longer than a block of the hash, and its
-functions are run at the edges of their domains.
+in these alone have two inputs. Another has a hash with a type that no argument has, so that the
+type may hold a handle, and it is used under keys that make a tag longer than one byte counts. The
+line's unit is used at widths and capacities whose seeds are longer than a block of the hash, and
+its functions are run at the edges of their domains.
+
+The functions that a name stands for are computed at lengths that no run has too (`outputs`).
 -/
 
 namespace QuodSchemesTests.Support.RunHashes
@@ -148,6 +150,22 @@ def tagged (count : Nat) : Except String (List String) := do
       [[], [1, 2, 3]].map fun raw => ([], [bytes raw])⟩
   return deploymentLines s!"key-{count}" deployment ++
     (← runs.mapM (Runs.lines labels deployment)).flatten
+
+/-! ## The functions by themselves -/
+
+/-- The numbers of bytes of an input and of an output that each function is asked at beside the
+runs: a long input, and outputs of 257 and of 65,537 hashes of 32 bytes, where the number of the
+last hash takes two bytes and three. -/
+def lengths : List (Nat × Nat) := [(65537, 40), (3, 257 * 32), (3, 65537 * 32)]
+
+/-- What each function that is known gives there, a line for each: its name, the two numbers, and
+the output by its number of bytes and the first eight bytes of its SHA-256. The byte of an input at
+a place is the place modulo 251, a prime, so that the bytes do not repeat with the blocks of a
+hash. -/
+def outputs : List String :=
+  HashRule.functions.flatMap fun (name, function) => lengths.map fun (length, count) =>
+    let input := (List.range length).map fun place => (place % 251).toUInt8
+    s!"{keyName name} {length} {count} {brief (function.bytes input count)}"
 
 /-! ## The line's unit -/
 
