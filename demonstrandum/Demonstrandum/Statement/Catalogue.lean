@@ -140,6 +140,36 @@ structure PlacedUnit.Lawful (placed : PlacedUnit) (record : UnitRecord) (use : U
     intro _ transports
     cases transports
 
+/-- **Of a unit of types and functions alone nothing is asked but what it declares**: it declares no
+operation, has no service, and is no commitment and no transport. -/
+theorem PlacedUnit.Lawful.of_functions {placed : PlacedUnit} {record : UnitRecord} {use : UnitUse}
+    {capacity : Nat}
+    (declared : record.declares use.key use.arguments capacity = some placed.declarations)
+    (uncounted : record.classes = []) (silent : placed.operations = [])
+    (unserved : ∀ {v : Vocabulary} (I : Interpretation v), placed.services I = some [])
+    (commits : placed.commits = fun _ _ _ _ => none) (wraps : placed.wraps = none) :
+    placed.Lawful record use capacity where
+  declared := declared
+  counted I _ served := by
+    cases (unserved I).symm.trans served
+    rw [uncounted]
+    rfl
+  provided _ _ _ _ inside := by
+    rw [silent] at inside
+    cases inside
+  apart I _ served _ inside := by
+    cases (unserved I).symm.trans served
+    cases inside
+  checks _ _ _ _ _ gives := by
+    rw [commits] at gives
+    cases gives
+  kept _ transports := by
+    rw [wraps] at transports
+    cases transports
+  asks _ transports := by
+    rw [wraps] at transports
+    cases transports
+
 /-- **A version of a unit with its meaning.** -/
 structure CatalogueUnit where
   record : UnitRecord
@@ -190,8 +220,9 @@ theorem declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
 
 /-- **What is asked of units placed together**: that no two supply one type, that what they declare
 is a vocabulary, and that every function of it is supplied. This gives a library: that each kind is
-read by the function that it names is a part of the check of a vocabulary. What closing asks of units beside, that each has a name of its own and fits what they
-declare (`Quod.Datum.UnitData.together`), is asked of an assembly over it (`Assembly.valid`). -/
+read by the function that it names is a part of the check of a vocabulary. What closing asks of
+units beside, that each has a name of its own and fits what they declare
+(`Quod.Datum.UnitData.together`), is asked of an assembly over it (`Assembly.valid`). -/
 structure Together (placed : List PlacedUnit) : Prop where
   distinct : ((supplied placed).map (·.key)).Nodup
   checked : (vocabulary placed).check = .ok ()

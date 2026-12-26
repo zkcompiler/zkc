@@ -93,13 +93,18 @@ def made (choices : DeploymentChoices) : Bool :=
   ((scheme 1 3).deployed QuodLibrary.catalogue choices).isSome
 
 example : made Rounds.choices = true := by decide +kernel
--- Choices that close and mean a model, at which the scheme is admitted, and which are not those of
--- the scheme's verifier: it is over the line at another purpose.
-example : closable { Rounds.choices with carrier := .line [3] lineUse } = true ∧
-    made { Rounds.choices with carrier := .line [3] lineUse } = false := by decide +kernel
--- Choices at which no verifier is generated: a slot of two bytes.
-example : closable (over { lineUse with arguments := [2] }) = true ∧
-    made (over { lineUse with arguments := [2] }) = false := by decide +kernel
+-- At another purpose and at slots of two bytes the scheme has another instance: the deployment makes
+-- its verifier there, and nothing of the deployment that the scheme itself names is read.
+example : [Rounds.choices, { Rounds.choices with carrier := .line [3] lineUse },
+      over { lineUse with arguments := [2] }].map (fun choices =>
+        ((scheme 1 3).deployed QuodLibrary.catalogue choices).map (·.1.verifier == verifierCode)) =
+    [some true, some false, some false] := by decide +kernel
+-- Choices that close and at which no verifier is made: a transcript.
+example : closable { Rounds.choices with carrier := .transcript } = true ∧
+    made { Rounds.choices with carrier := .transcript } = false := by decide +kernel
+-- A hundred challenges, to which a slot of one byte does not reduce and one of two bytes does.
+example : [1, 2].map (fun width => ((scheme 1 99).deployed QuodLibrary.catalogue
+    (over { lineUse with arguments := [width] })).isSome) = [false, true] := by decide +kernel
 -- Choices that name a function that is not known, and close.
 example : closable (over { lineUse with implementations := [.named key% "sha3"] }) = true ∧
     made (over { lineUse with implementations := [.named key% "sha3"] }) = false := by
@@ -120,10 +125,10 @@ example : unrelated.verifier vocabulary assembly.deployments = some verifierCode
 
 /--
 info: declared 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c
-1 2 0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27
-1 3 0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3
-2 3 0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c
-2 255 0xb6c07a6b7e8df8926a57338f676faea775afd157e5b0ea7c5f5800f31f6b3018
+1 2 0x2cd637cffde399a13512ebbc387cc39fed395e794337d31632493a6e4311bd77
+1 3 0x6256da7f209d843a2ebc150c863b8fb47958fd39783bf9ffaf4a72abbb575a4d
+2 3 0x6317fdbcceb95a9954fb07e286c6d10da4240bc39358934bb527420ba638a645
+2 255 0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
 -/
 #guard_msgs in
 #eval show IO Unit from do

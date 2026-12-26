@@ -2,9 +2,9 @@ module
 
 public import Demonstrandum.Statement.Published.Verdict
 public import QuodSchemes.EqualRatioLine.Published
+import Demonstrandum.Publication.Verdict
 import Demonstrandum.Semantics.Format
 import QuodSchemes.EqualRatioLine.Soundness
-import QuodSchemes.Verdict
 
 /-!
 # The verdicts of the published equal ratio over the line
@@ -15,7 +15,7 @@ modulo `2 ^ 255 - 19`.
 **The kernel decides that the verifier of its digest accepts a proof** (`accepted`), on the bytes
 that somebody holds, and that it rejects the same proof of another claim (`rejected`).
 
-**Every claim and every proof has a verdict** (`exists_verdict`): the library's law, at what a
+**Every claim and every proof has a verdict** (`exists_verdict`): the law of the verdict, at what a
 published statement asks of the instance (`runsAt`).
 -/
 
@@ -50,7 +50,7 @@ def proof : List UInt8 :=
 
 /-- **The verifier of the published digest accepts the claim and the proof.** -/
 theorem accepted : ∃ whole : Quod.Datum.Instance,
-    whole.digest = 0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03 ∧
+    whole.digest = 0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56 ∧
       whole.verdict QuodLibrary.catalogue (claiming (5 * (2 ^ 200 + 7))) proof = some true :=
   ⟨published, digest_p25519, by decide +kernel⟩
 
@@ -80,7 +80,7 @@ theorem exists_verdict (stated : El (QuodLibrary.Arithmetic.carrier (ZMod p25519
     (published.verdict QuodLibrary.catalogue
       (writeValue (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0 claim
         stated) proof).isSome := by
-  refine (QuodSchemes.verdict_isSome_iff runsAt _ proof).mpr ⟨stated, ?_⟩
+  refine (runsAt.verdict_isSome_iff _ proof).mpr ⟨stated, ?_⟩
   have back := readValue_writeValue
     (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0
     (SuppliedType.formats_readsBack _ 0) claim rfl stated []

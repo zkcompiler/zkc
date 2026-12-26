@@ -54,54 +54,54 @@ open QuodSchemes.RepeatedRound.Protocol (challenge)
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27 := by
+    0x2cd637cffde399a13512ebbc387cc39fed395e794337d31632493a6e4311bd77 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3 := by
+    0x6256da7f209d843a2ebc150c863b8fb47958fd39783bf9ffaf4a72abbb575a4d := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c := by
+    0x6317fdbcceb95a9954fb07e286c6d10da4240bc39358934bb527420ba638a645 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27
+    0x2cd637cffde399a13512ebbc387cc39fed395e794337d31632493a6e4311bd77
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3
+    0x6256da7f209d843a2ebc150c863b8fb47958fd39783bf9ffaf4a72abbb575a4d
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c
+    0x6317fdbcceb95a9954fb07e286c6d10da4240bc39358934bb527420ba638a645
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27
+    0x2cd637cffde399a13512ebbc387cc39fed395e794337d31632493a6e4311bd77
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3
+    0x6256da7f209d843a2ebc150c863b8fb47958fd39783bf9ffaf4a72abbb575a4d
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c
+    0x6317fdbcceb95a9954fb07e286c6d10da4240bc39358934bb527420ba638a645
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
@@ -260,17 +260,19 @@ def doubling : CatalogueUnit where
   meaning := fun use _ => some {
     declarations := nothing
     spec := fun _ _ => { declarations := nothing, functions := () }
-    aligned := fun _ => some ⟨fun _ inside => absurd inside (by simp [nothing])⟩
-    services := fun {v} I =>
-      if found : v.operationInScope? (Transport.hash 1 1).key = some (Transport.hash 1 1) then
-        some [Transport.oracle I found use.key (use.key.counted key% "queries")]
-      else none }
-  declared := by rintro _ _ _ ⟨⟩; rfl
-  counted := by
-    rintro _ _ _ ⟨⟩ _ _ _ served
-    simp only at served
-    split at served <;> cases served
-    rfl
+    services := (Transport.placed 1 1 use.key).services }
+  lawful := by
+    rintro _ _ _ ⟨⟩
+    exact {
+      declared := rfl
+      counted := fun I _ served => by
+        obtain ⟨_, rfl⟩ := Transport.services_of_placed I served
+        rfl
+      provided := fun _ _ _ _ inside => absurd inside List.not_mem_nil
+      apart := fun I _ served _ inside => by
+        obtain ⟨found, rfl⟩ := Transport.services_of_placed I served
+        obtain rfl := List.mem_singleton.mp inside
+        exact Transport.linePort_apart I found }
 
 /-- The library's catalogue with that unit. -/
 def doubled : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [doubling]
@@ -326,7 +328,7 @@ def silent : Resolved := plain [.bool] Core.unit [] [.compute Core.unit (.tuple 
 statements, which asks the given operations. -/
 def deciding (result : Ty) (queries : List OperationKey) (statements : List Statement) : Resolved :=
   lineEntry purpose 0 1 1 silent (plain [.bool, Core.unit] result queries statements) 2
-    [.bool, Core.unit, result] queries
+    [.bool, Core.unit, result] []
 
 /-- What gives the empty tuple. -/
 def accept : List Statement := [.compute Core.unit (.tuple [])]
@@ -382,13 +384,13 @@ example : assembly.model.runsCode false [2, 255] answering = true ∧
     parametersAt answering [2, 255] = [.bytes, .bool, .bytes] := by decide +kernel
 example : NoProgram [2, 255] answering .bool := fun program => nomatch program.2.2.2
 
-/-- The line around a decision that draws a coin in public. It does not run alone, and it is no
-checked code either: the line leaves no operation of an interaction to its two programs. -/
+/-- The line around a decision that draws a coin in public. It is no checked code: the line leaves
+no operation of an interaction to its two programs. -/
 def tossing : Resolved := deciding Core.unit [Core.coin.key]
   (.op .bool Core.coin.key ⟨[], [.bool]⟩ [] :: accept)
 
 example : shaped [2, 255] tossing = true ∧ tossing.checked vocabulary = false := by decide +kernel
-example : NoProgram [2, 255] tossing .bool := fun program => nomatch program.2.1
+example : NoProgram [2, 255] tossing .bool := noProgram (by decide +kernel)
 
 /-! ## A verifier that stops -/
 

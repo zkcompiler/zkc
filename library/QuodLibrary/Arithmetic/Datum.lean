@@ -63,7 +63,7 @@ def record : UnitRecord where
     match arguments with
     | [modulus, bytes] => if Takes modulus bytes then some declarations else none
     | _ => none
-  meaning := 0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f
+  meaning := 0xb3dec785517abb034126acb1df11e9910c20d239a7231bbce49248c3869f0593
 
 end
 

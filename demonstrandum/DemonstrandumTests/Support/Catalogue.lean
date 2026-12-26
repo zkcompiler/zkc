@@ -35,12 +35,16 @@ def nothing : UnitData := ⟨⟨key% "nothing", 1⟩, ⟨[], [], [], []⟩, ⟨[
 def supplied : PlacedUnit where
   declarations := nothing
   spec _ _ := { declarations := nothing, functions := () }
-  aligned := fun _ => some ⟨fun _ inside => absurd inside (by simp [nothing])⟩
   services := fun _ => some []
 
 /-- The record of a unit that declares nothing, with a digest of its meaning. -/
 def recordOf (meaning : DigestNumber) : UnitRecord :=
   ⟨nothing.name, .protocol, [], [], [], [], fun _ _ _ => some nothing, meaning⟩
+
+/-- What the unit supplies is what is asked beside its record, at every use and capacity. -/
+theorem lawful (meaning : DigestNumber) (use : UnitUse) (capacity : Nat) :
+    supplied.Lawful (recordOf meaning) use capacity :=
+  .of_functions rfl rfl rfl (fun _ => rfl) rfl rfl
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=
@@ -54,24 +58,17 @@ def other (_ : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   if capacity = 0 then none else some supplied
 
 /-- The unit with the meaning that its record has the digest of. -/
-def recorded : CatalogueUnit :=
-  ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl, by rintro _ _ _ ⟨⟩ _ _ _ ⟨⟩; rfl⟩
+def recorded : CatalogueUnit := ⟨record, meaning, by rintro _ _ _ ⟨⟩; exact lawful ..⟩
 
 /-- The unit with the other meaning beside the same record. -/
 def changed : CatalogueUnit where
   record := record
   meaning := other
-  declared := by
-    intro _ capacity _ means
+  lawful := by
+    intro _ _ _ means
     unfold other at means
     split at means <;> cases means
-    rfl
-  counted := by
-    intro _ capacity _ means _ _ _ served
-    unfold other at means
-    split at means <;> cases means
-    cases served
-    rfl
+    exact lawful ..
 
 def right : Demonstrandum.Catalogue := [recorded]
 def wrong : Demonstrandum.Catalogue := [recorded, changed]
@@ -80,15 +77,10 @@ def wrong : Demonstrandum.Catalogue := [recorded, changed]
 def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : CatalogueUnit where
   record := recordOf meaning
   meaning := fun use capacity => if out use capacity then none else some supplied
-  declared := by
-    intro use capacity _ means
+  lawful := by
+    intro _ _ _ means
     split at means <;> cases means
-    rfl
-  counted := by
-    intro use capacity _ means _ _ _ served
-    split at means <;> cases means
-    cases served
-    rfl
+    exact lawful ..
 
 /-- The digest of the meaning of `near`. -/
 def nearDigest : DigestNumber := 0x70816d894a3e2108350db6abf8d578dfb3d4089abca2d1a041b2e9b57dd6960c

@@ -128,7 +128,6 @@ def unit (name : Key) (type : SuppliedType) : PlacedUnit where
         [⟨name, ⟨0, []⟩, [.primitive type.key], .primitive type.key, false, false⟩], [], []⟩
       ⟨⟨name, 1⟩, own, own⟩
     functions := (.total fun _ (value, ()) => value, ()) }
-  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services _ := some []
 
 /-- A unit with a function over a type under a key, which it does not declare and which its fragment
@@ -142,7 +141,6 @@ def reader (name key : Key) : PlacedUnit where
         [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩,
       ⟨[], [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩⟩
     functions := (.total fun _ _ => true, ()) }
-  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services _ := some []
 
 /-- Whether units give a library together. -/

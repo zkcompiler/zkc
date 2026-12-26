@@ -158,13 +158,9 @@ def unit : CatalogueUnit where
   meaning := meaning
   lawful use capacity supplied means := by
     obtain ⟨modulus, bytes, takes, _, given, rfl⟩ := placed_of_meaning means
-    exact {
-      declared := by
-        simp only [record, given]
-        exact ite_eq_left takes
-      counted := by rintro _ _ _ ⟨⟩; rfl
-      provided := by rintro _ _ _ - _ ⟨⟩
-      apart := by rintro _ _ _ ⟨⟩ _ ⟨⟩ }
+    refine .of_functions ?_ rfl rfl (fun _ => rfl) rfl rfl
+    simp only [record, given]
+    exact ite_eq_left takes
 
 end
 

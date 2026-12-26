@@ -2,10 +2,10 @@ module
 
 public import Demonstrandum.Publication.Verdict
 public import QuodSchemesTests.RepeatedRound.Published
+import Demonstrandum.Bridge.World.Ownership
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Semantics.Signature
 import DemonstrandumTests.Support.KernelRfl
-import QuodSchemes.Verdict
 
 /-!
 # The verdicts of the repeated round
@@ -31,14 +31,14 @@ player that ran the verifier on the false claim may leave, from which the verifi
 the true claim: it asks at other bytes there, and the hash holds no answer at these.
 
 **Every claim and every proof has a verdict** (`exists_verdict`), at every count and top value: the
-library's law at this instance.
+law of the verdict at this instance.
 
 **What has no verdict**: an instance that is not well formed, one whose deployment means nothing and
 one whose verifier is no program of its model; bytes that are no claim; and those at which a
-verifier stops or draws. That a stop is no acceptance is held by the tests of `stopping` and
-`halting`, and by the law of a run, which reaches a verifier that stops (`stopping_verdict`). No law
-speaks of a verifier that draws, so the test of `drawn` alone holds that there is no verdict where
-no function answers an operation.
+verifier stops. That a stop is no acceptance is held by the tests of `stopping` and `halting`, and by
+the law of a run, which reaches a verifier that stops (`stopping_verdict`). A verifier that draws a
+value, which no function answers, is carried by no deployment that means something, whichever units
+the catalogue has (`asking_never`), so it has no verdict either (`drawn_verdict`).
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Verdict
@@ -66,11 +66,11 @@ theorem rejected :
 -- instance, the claim and the value.
 example : ([0, 1, 2].map fun said =>
     (deployed 1 2).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some false, some true] := by
+      [some true, some false, some true] := by
   decide +kernel
 example : ([0, 1, 2, 3, 4].map fun said =>
     (deployed 1 4).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some false, some true, some false, some false] := by
+      [some false, some false, some false, some true, some false] := by
   decide +kernel
 
 /-! ## The run in the game -/
@@ -120,7 +120,7 @@ theorem asks_hash (count top : Nat) (claim : Bool) (proof : List UInt8) :
         (given count top claim proof)) :=
   have runs := runsAt count top
   Assembly.asks_alone runs.verifies.1
-    (QuodSchemes.asks_services runs.formed runs.meant runs.verifies.1) _ _
+    (Catalogue.asks_services runs.meant (Bool.and_eq_true_iff.mp runs.formed).2) _ _
 
 /-- **Each run of the verifier in the game has a log, and ends with the verdict of the instance
 where each answer in the log is the named function's**, from whatever state. There is such a run
@@ -140,7 +140,7 @@ theorem run_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
   ⟨Assembly.exists_log assembly_valid (asks_hash count top claim proof),
     Quod.Datum.Instance.verdict_of_run runs.formed runs.meant runs.verifies
       (by cases claim <;> rfl),
-    QuodSchemes.exists_run runs.formed runs.meant runs.verifies.1 _⟩
+    Quod.Datum.Instance.exists_run runs.formed runs.meant runs.verifies.1 _⟩
 
 /-- **The verifier has a run in which it is given the named function's answers** from each state in
 which the hash holds no other answer to what it asks at that function, and from no other state. -/
@@ -152,12 +152,12 @@ theorem run_iff (count top : Nat) (claim : Bool) (proof : List UInt8)
       ∀ ended log, ran count top claim proof (named count top) = some (.ok (ended, log)) →
         ∀ entry ∈ log, ∀ held, assembly.Holds entry.1 held first → held = entry.2 :=
   have runs := runsAt count top
-  QuodSchemes.exists_run_iff runs.formed runs.meant runs.verifies.1 _
+  Quod.Datum.Instance.exists_run_iff runs.formed runs.meant runs.verifies.1 _
 
 /-- **Every claim and every proof has a verdict.** -/
 theorem exists_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
     ((deployed count top).verdict QuodLibrary.catalogue (written claim) proof).isSome :=
-  (QuodSchemes.verdict_isSome_iff (runsAt count top) (written claim) proof).mpr
+  ((runsAt count top).verdict_isSome_iff (written claim) proof).mpr
     ⟨claim, by cases claim <;> rfl⟩
 
 /-! ## Another function -/
@@ -168,7 +168,7 @@ def zeros : AnswerFunction assembly.model.interpretation := fun operation =>
 
 /-- The hash of the line remembers what it answered. -/
 theorem remembers : ∀ service ∈ assembly.model.ideals, service.world.Remembers :=
-  Catalogue.remembers_of_assembly QuodSchemes.catalogue_remembers meant
+  Catalogue.remembers_of_assembly meant
 
 theorem zeros_answers (operation : Operation assembly.model.interpretation)
     (inside : operation.declaration.key ∈ assembly.model.ideals.flatMap (·.provides)) :
@@ -394,7 +394,7 @@ theorem stopping_verdict :
   have verifies : assembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes]
       (.tuple []) := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
   obtain ⟨ended, log, last, possible, is⟩ :=
-    QuodSchemes.exists_run formed meant verifies.1 stopped
+    Quod.Datum.Instance.exists_run formed meant verifies.1 stopped
   have stops : assembly.model.runs stopping [2, 255] stopped = pure (.error .stop) := by
     rw [Model.runs, show meaning assembly.model.interpretation stopping [2, 255] stopped =
       exit .stop from eq_exit_of_exitAt (by kernel_rfl)]
@@ -442,19 +442,6 @@ example : [deciding Core.unit [] accept, answering, unchecked, stopping].map (fu
     [(true, some true), (true, none), (true, none), (true, none)] := by
   decide +kernel
 
-/-- The transport of the library, where it makes every verifier. In the line of the library no
-verifier draws. -/
-def carrying : CatalogueUnit where
-  record := QuodLibrary.Transport.record
-  meaning use capacity :=
-    (QuodLibrary.Transport.meaning use capacity).map ({ · with carries := fun _ _ _ => true })
-  declared use capacity _ means := by
-    obtain ⟨placed, supplied, rfl⟩ := Option.map_eq_some_iff.mp means
-    exact QuodLibrary.Transport.unit.declared use capacity placed supplied
-  counted use capacity _ means := by
-    obtain ⟨placed, supplied, rfl⟩ := Option.map_eq_some_iff.mp means
-    exact QuodLibrary.Transport.unit.counted use capacity placed supplied
-
 /-- A verifier in the line that stops at the false claim and accepts the true one. -/
 def halting : Resolved := deciding Core.unit []
   [.branch Core.unit .boolean 1 [.mk (.exit .stop :: accept) 0, .mk accept 0]]
@@ -465,29 +452,46 @@ example : ([[1], [0]].map fun claim =>
     (running halting).verdict QuodLibrary.catalogue claim []) = [some true, none] := by
   decide +kernel
 
+/-- **No deployment that means something carries a verifier that may ask an operation of the core**,
+such as the draw of a value or the coin of an interaction, whichever units the catalogue has: what
+a verifier that is carried asks is what a unit declares, and no unit declares an operation of the
+core. -/
+theorem asking_never {catalogue : Demonstrandum.Catalogue} {choices : DeploymentChoices}
+    {capacity : Nat} {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) {verifier : Resolved}
+    {key : OperationKey} (core : Ownership.available key = false)
+    (asks : key ∈ verifier.signature.interface.keys) :
+    catalogue.carries choices capacity verifier = false := by
+  refine Bool.eq_false_iff.mpr fun carried => ?_
+  obtain ⟨service, inside, provides⟩ :=
+    List.mem_flatMap.mp (Catalogue.asks_services means carried key asks)
+  exact absurd (core.symm.trans (Ownership.noncore
+    (Assembly.routes (Catalogue.valid_of_assembly means))
+    (List.mem_map_of_mem (f := Ideal.service) inside) provides)) Bool.false_ne_true
+
 /-- A verifier with no line that draws bytes and accepts. -/
 def drawn (count : Nat) : Resolved :=
   let byte : Ty := .bounded (.literal 256)
   plain [.bytes, .bool, .bytes] Core.unit [Core.sample.key]
     (List.replicate count (.op byte Core.sample.key ⟨[], [byte]⟩ []) ++ accept)
 
--- No function answers a draw. Two verifiers whose interface has the draw, each a program of an
--- instance that is well formed: the one that draws nothing has a verdict, and the one that draws a
--- byte has none.
-example : [drawn 0, drawn 1].map (fun verifier =>
-    (assembly.model.runsCode false [2, 255] verifier, (running verifier).wellFormed [carrying],
-      (running verifier).verdict [carrying] [1] [])) =
-    [(true, true, some true), (true, true, none)] := by
-  decide +kernel
-
 /-- A verifier with no line that may ask the coin of an interaction, asks nothing and accepts. -/
 def hearing : Resolved := plain [.bytes, .bool, .bytes] Core.unit [Core.coin.key] accept
 
--- The model runs it, and it does not run alone, so it has no verdict.
-example : (assembly.model.runsCode false [2, 255] hearing, hearing.alone,
-    (running hearing).wellFormed [carrying], (running hearing).verdict [carrying] [1] []) =
-      (true, false, true, none) := by
-  decide +kernel
+-- The model of the scheme runs each of them, so it is their interface that keeps them out.
+example : [drawn 0, drawn 1, hearing].map (assembly.model.runsCode false [2, 255]) =
+    [true, true, true] := by decide +kernel
+
+/-- **A verifier that draws has no verdict**, at any catalogue, on any bytes. -/
+theorem drawn_verdict (catalogue : Demonstrandum.Catalogue) (count : Nat)
+    (claim proof : List UInt8) :
+    (running (drawn count)).verdict catalogue claim proof = none := by
+  by_contra given
+  obtain ⟨formed, _, _, _, means, -⟩ :=
+    Quod.Datum.Instance.of_verdict (Option.isSome_iff_ne_none.mpr given)
+  have never := asking_never means (verifier := drawn count) (key := Core.sample.key) rfl
+    (List.mem_singleton_self _)
+  exact Bool.false_ne_true (never.symm.trans (Bool.and_eq_true_iff.mp formed).2)
 
 -- The scheme's verifier at one natural in place of two.
 example : ({ deployed 2 255 with naturals := [2] } : Quod.Datum.Instance).verdict

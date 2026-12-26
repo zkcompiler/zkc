@@ -67,13 +67,13 @@ theorem says_complete (prover : Resolved) :
 
 -- So the two theorems at the digest follow from the goals of the text.
 example : Sound QuodLibrary.catalogue
-    0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+    0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
     (carrier (ZMod (2 ^ 255 - 19))) four one (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
   ⟨_, digest_p25519, (says_sound _).mp sound_p25519_goal⟩
 example : Complete QuodLibrary.catalogue
-    0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+    0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) four one (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨_, _, digest_p25519, prover_number, (says_complete _).mp complete_p25519_goal⟩

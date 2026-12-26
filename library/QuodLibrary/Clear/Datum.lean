@@ -74,7 +74,7 @@ def record : UnitRecord where
     match arguments with
     | [] => some (declarations use)
     | _ => none
-  meaning := 0
+  meaning := 0xc0c286cc80eef49e961cdb48a38bf1f5386135e40127f076c60b3ff733232eb1
 
 end
 

@@ -90,15 +90,15 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+  0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03
+  0xf4f6cf96f1ac51a22b3e0002c637d78f40540c5315234b7ba76a349613aafa56
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0xb6c07a6b7e8df8926a57338f676faea775afd157e5b0ea7c5f5800f31f6b3018
+  0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0xb6c07a6b7e8df8926a57338f676faea775afd157e5b0ea7c5f5800f31f6b3018
+  0xc803305c90c0a436f9bc827461ce572fb6556bd8db9d058272eb58b2768c9825
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
