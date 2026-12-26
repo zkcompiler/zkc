@@ -36,6 +36,7 @@ import QuodLibrary.HashTree.Law
 import QuodLibrary.HashTree.Levels
 import QuodLibrary.HashTree.Loops
 import QuodLibrary.HashTree.Present
+import QuodLibrary.HashTree.Programs
 import QuodLibrary.HashTree.Served
 import QuodLibrary.HashTree.Spec
 import QuodLibrary.HashTree.Vector

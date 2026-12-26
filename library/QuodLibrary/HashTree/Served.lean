@@ -238,6 +238,19 @@ noncomputable def presented :
     exact congrFun (cast_back _ _ (show El I.carrier (.sequence (lengthAt layout label.val)
       fun _ => itemType use.kind label.val) from vector)) _
 
+omit label in
+/-- The setup of the tree's code is the empty tuple. -/
+theorem setup_unit (setups : SetupsOf I uses) {setup : Val I.carrier}
+    (inside : (use, setup) ∈ withSetups I setups) : setup = .tuple [] := by
+  have reads := setup_reads setups inside
+  rw [serves.coded] at reads
+  obtain ⟨items, rfl, all⟩ := (reads_tuple I).mp reads
+  cases items with
+  | nil => rfl
+  | cons first rest => exact absurd all (by
+      change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
+      simp [decodeAll])
+
 /-- **The test that the code gives settles to whether the theory's path recomputes the root**, at
 a served label: at the commitment, the position, the answer and the evidence as the presentation
 gives them to the theory's tree, and at fixed functions whose answers are the theory's and that
@@ -262,15 +275,7 @@ theorem test_settled (setups : SetupsOf I uses)
           ((serves.presented uses).position label place).val)).run =
         (serves.presented uses).com label com)) := by
   have kind : label.val.kind = use.kind.key := label.facts.1.symm
-  have unit : setup = .tuple [] := by
-    have reads := setup_reads setups inside
-    rw [serves.coded] at reads
-    obtain ⟨items, rfl, all⟩ := (reads_tuple I).mp reads
-    cases items with
-    | nil => rfl
-    | cons first rest => exact absurd all (by
-        change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
-        simp [decodeAll])
+  have unit := serves.setup_unit setups inside
   subst unit
   simp only [testOf, entryAt?_eq setups apart inside kind]
   have comAt := encode_cast (carrier := I.carrier) (serves.com_type label) com
