@@ -121,9 +121,11 @@ fn usage() -> Outcome {
     ))
 }
 
-/// Say what is done. It is done only where it is said.
+/// Say what is done. It is done only where it is said. It is said in one write, so that an output
+/// that takes the first line takes the others.
 fn say(out: &mut dyn Write, said: impl Display) -> Result<(), Outcome> {
-    let told = writeln!(out, "{said}").and_then(|()| out.flush());
+    let said = format!("{said}\n");
+    let told = out.write_all(said.as_bytes()).and_then(|()| out.flush());
     told.map_err(|why| Outcome::failed(format_args!("what is said is not written: {why}")))
 }
 

@@ -13,6 +13,8 @@ use erat_code::{
 };
 use std::collections::BTreeSet;
 use std::fs::{self, File};
+#[cfg(unix)]
+use std::os::{fd::OwnedFd, unix::net::UnixDatagram};
 use std::process::{Command, Stdio};
 
 fn command() -> Command {
@@ -607,6 +609,36 @@ fn what_is_not_said_is_not_done() {
     }
     assert_eq!(files.names(), before);
     assert_eq!(erat(&prove).0, 0);
+}
+
+/// What is done is said in one write. Here each write to the output is a message of its own.
+#[cfg(unix)]
+#[test]
+fn what_is_done_is_said_at_once() {
+    let files = files("once");
+    let made = echo(&files);
+    let claim = files.with("claim", &string(b"c"));
+    let good = files.with("good", b"c");
+    let proof = files.at("proof");
+    let release = ["--release", &made.release];
+    for words in [
+        made.of(&claim, &good).verify(),
+        made.of(&claim, &proof).prove(&made.prover, &claim),
+        [&["show"], &release[..], &["--instance", &made.instance]].concat(),
+        [&["check"], &release[..]].concat(),
+        vec!["help"],
+    ] {
+        let (code, said) = erat(&words);
+        assert!(code == 0 && said.lines().count() > 1, "{said}");
+        // The path of a proof is to be free again.
+        let _ = fs::remove_file(&proof);
+        let (heard, out) = UnixDatagram::pair().expect("two sockets");
+        let ended = command().args(&words).stdout(OwnedFd::from(out)).status();
+        assert!(ended.expect("the command runs").success());
+        let mut message = vec![0; said.len() + 1];
+        let length = heard.recv(&mut message).expect("a message");
+        assert_eq!(String::from_utf8_lossy(&message[..length]), said);
+    }
 }
 
 /// The path of a file is said in quotes with what is not seen in it written out, so that it says

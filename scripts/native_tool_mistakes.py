@@ -434,6 +434,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("what is done and not said is done",
          'told.map_err(|why| Outcome::failed(format_args!("what is said is not written: {why}")))',
          "told.or(Ok(()))"),
+        ("what is done is said in more than one write",
+         'let said = format!("{said}\\n");', 'let said = said.to_string();\n'
+         '    out.write_all(said.as_bytes()).and_then(|()| out.flush()).ok();\n'
+         '    let said = "\\n";'),
         ("a proof stays where it is not said that there is one",
          ".inspect_err(|_| file::take_back(path))", ""),
         ("a release is whole, and what is not checked is not said",
