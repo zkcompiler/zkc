@@ -4,7 +4,12 @@ public import Quod.Description.Least
 public import QuodTests.Description.Role
 import Quod.Datum.Equality
 import Quod.Description.Check.Least
+import QuodTests.Datum.Instance
 import QuodTests.Datum.Least
+import QuodTests.Description.Check
+import QuodTests.Description.Folding
+import QuodTests.Description.Over
+import QuodTests.Description.Sumcheck
 import QuodTests.Support.DescriptionEquality
 import QuodTests.Support.KernelRfl
 
@@ -13,17 +18,27 @@ import QuodTests.Support.KernelRfl
 
 The three-move protocol, whose header declares a function that only its check calls, and a
 protocol that calls it. With the least vocabularies both pass the check, and each gives, at every
-request, the program that it gives with the whole vocabulary but for the headers.
+request, the program that it gives with the whole vocabulary but for the headers. That the check
+passes with the least vocabulary where it passes with the whole one is computed for each of a list
+of descriptions; that typing does is a law.
 -/
 
 namespace QuodTests.Description.Least
 
 open Quod.Datum
+open QuodTests.Datum (Instance.test)
 open QuodTests.Datum.Least (keys oneLess)
 open QuodTests.Description.Thread (vocabulary field group schnorr check transcript unit)
 open QuodTests.Description.Role (plain)
 
 /-! ## A description -/
+
+/-- One call of the three-move protocol by the same two roles. -/
+def calling : Description := { schnorr with
+  slots := []
+  protocols := [schnorr.signature]
+  signature := { schnorr.signature with transcript := .tuple [transcript] }
+  body := .mk [.invoke 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript] [2, 1, 0] }
 
 /-- The product of two elements of the group is computed by the check alone. -/
 example : keys schnorr.least.vocabulary =
@@ -32,6 +47,9 @@ example : keys schnorr.least.vocabulary =
   kernel_rfl
 
 example : passed schnorr.least.check = true := by decide +kernel
+
+/-- It types so by the law. -/
+example : schnorr.least.typed = .ok () := Description.least_typed (by decide +kernel)
 
 /-- Without any one declaration of the least vocabulary the check refuses the description. -/
 example : ((oneLess schnorr.least.vocabulary).any fun vocabulary =>
@@ -44,6 +62,48 @@ example : ({ schnorr with
   Description.least_erased (by decide +kernel)
     (kept := (.function key% "field.add", Ty.mentionsAll [field, field, field]))
     (by decide +kernel)
+
+/-- **With which vocabularies the description types, by the law.** Over a vocabulary of two
+declarations more than it mentions it types, and so it does with one of the two, which holds the
+least vocabulary. -/
+def wide : Description :=
+  { schnorr with vocabulary := { vocabulary with kinds := [Thread.codeword] } }
+
+theorem wide_types : wide.typed = .ok () := by decide +kernel
+
+theorem narrower_types : ({ wide with vocabulary } : Description).typed = .ok () :=
+  (Description.typed_iff wide_types (by decide +kernel)).mpr
+    ⟨by decide +kernel, by decide +kernel⟩
+
+example : vocabulary.holds wide.least.vocabulary = true ∧ vocabulary ≠ wide.least.vocabulary :=
+  ⟨Description.least_held wide_types (by decide +kernel) narrower_types, by decide +kernel⟩
+
+/-- With a vocabulary that leaves out what the description mentions it does not. That one does not
+hold the least. -/
+def lacking : Vocabulary := vocabulary.without (.function key% "group.exp")
+
+example : lacking.holds wide.least.vocabulary = false := by decide +kernel
+example : ({ wide with vocabulary := lacking } : Description).typed ≠ .ok () := fun types =>
+  absurd ((Description.typed_iff wide_types (by decide +kernel)).mp types).2 (by decide +kernel)
+
+/-- Descriptions that pass the check, with branches, loops, oracle messages, performed operations
+and calls among them. -/
+def described : List Description :=
+  [schnorr, calling, Thread.rounds, Thread.outer, Thread.watched, Thread.alone,
+    Thread.delivery false, Thread.gathering false, Calls.child, Calls.parent, Calls.sendBit,
+    Check.dealt true, Instance.test, Folding.folding, Folding.verifierSends, Over.reviewed,
+    Role.responding, Sumcheck.direct, Sumcheck.sumcheck .queries, Sumcheck.sumcheck .localOnly,
+    Sumcheck.terminal false, Sumcheck.terminal true]
+
+/-- **Each passes the check with its least vocabulary too.** -/
+example : (described.map fun description =>
+      (passed description.check, passed description.least.check)) =
+    List.replicate described.length (true, true) := by decide +kernel
+
+/-- Of the twenty-two, fourteen declare more than they mention. -/
+example : (described.length, (described.filter fun description =>
+      description.least.vocabulary ≠ description.vocabulary).length) = (22, 14) := by
+  decide +kernel
 
 /-- What each step mentions is kept: a message of a type that nothing else writes, a coin, an
 oracle message, a branch and its arms, and what the rounds of a loop carry. -/
@@ -67,13 +127,6 @@ example : Step.mentionsAll everyStep =
   decide +kernel
 
 /-! ## A linked description and its programs -/
-
-/-- One call of the three-move protocol by the same two roles. -/
-def calling : Description := { schnorr with
-  slots := []
-  protocols := [schnorr.signature]
-  signature := { schnorr.signature with transcript := .tuple [transcript] }
-  body := .mk [.invoke 0 [] [0, 1] 2 [1, 0] unit [unit, unit] transcript] [2, 1, 0] }
 
 def linked : ResolvedDescription :=
   .mk calling 0 [] [] [] [] [(.mk schnorr 0 [] [] [plain check] [] [], [])]

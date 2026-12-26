@@ -87,10 +87,11 @@ command refuses it and names the definition. The audit then opens the module of 
 definition of this package that is under a hole's statement shows. Of an opaque definition no module
 sees the body, so a hole that is stated over one is refused in every audit.
 
-What a term names of the toolchain's `Init` and `Std` and of the packages `Batteries`, `Mathlib`,
-`Cslib`, `PolyFun`, `ToMathlib` and `VCVio` is in a digest by name alone, so a change of what such a
-name stands for does not show. The toolchain file and the manifest fix it. A hole that is stated
-over a declaration of any other library, `Lean` among them, is refused.
+What a term names of the toolchain's `Init` and `Std`, or of `Batteries`, `Mathlib`, `Cslib`,
+`PolyFun`, `ToMathlib` and `VCVio`, which are libraries of other packages, is in a digest by name
+alone, so a change of what such a name stands for does not show. The toolchain file and the manifest
+fix it. A hole that is stated over a declaration of a library that is neither among these nor of this
+package, such as `Lean`, is refused.
 
 A new name does show: where a declaration or a universe parameter is renamed the digest changes,
 though the statement may say what it said. The digests say that a statement changed and not whether

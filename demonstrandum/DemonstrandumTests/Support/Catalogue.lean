@@ -16,6 +16,8 @@ with the digest of its meaning (`DemonstrandumTests.Statement.Catalogue`).
 - `overUnseen` is stated over a declaration whose body no other module sees, `overTests` over one of
   the tests of the compiler, which are no library of units, and `overLevel` over a universe level
   that a catalogue does not determine.
+- `empty` has no unit. No other module sees the units of `partly` after the first, the unit of
+  `closed`, or the number in the record of `unnumbered`.
 
 `ofLanguage` names the number of the language, for the test of the command that reports it.
 -/
@@ -116,6 +118,16 @@ def overTests : CatalogueUnit := guarded 0 fun _ capacity =>
 /-- A unit whose meaning has a universe level of its own. -/
 def overLevel.{level} : CatalogueUnit := guarded 0 fun _ capacity =>
   (fun _ : PUnit.{level} => capacity == 1) ⟨⟩
+
+/-- Units, one unit and a number, in bodies that this module does not publish. -/
+@[no_expose] def further : Demonstrandum.Catalogue := [changed]
+@[no_expose] def shut : CatalogueUnit := changed
+@[no_expose] def number : DigestNumber := nearDigest
+
+def empty : Demonstrandum.Catalogue := []
+def partly : Demonstrandum.Catalogue := recorded :: further
+def closed : Demonstrandum.Catalogue := [shut]
+def unnumbered : Demonstrandum.Catalogue := [guarded number fun _ capacity => capacity == 5]
 
 def unseen : Demonstrandum.Catalogue := [overUnseen]
 def uncovered : Demonstrandum.Catalogue := [overTests]

@@ -312,6 +312,11 @@ def Vocabulary.operationInScope? (vocabulary : Vocabulary) (key : OperationKey) 
     Option OperationDecl :=
   (Core.vocabulary.operation? key).or (vocabulary.operation? key)
 
+/-- Whether an operation is in scope of a unit with this vocabulary: the vocabulary or the core
+declares it. -/
+def Vocabulary.declaresOperation (vocabulary : Vocabulary) (key : OperationKey) : Bool :=
+  (vocabulary.operationInScope? key).isSome
+
 /-- The declaration of a function in scope of a unit with this vocabulary. -/
 def Vocabulary.functionInScope? (vocabulary : Vocabulary) (key : Key) : Option FunctionDecl :=
   (Core.vocabulary.function? key).or (vocabulary.function? key)

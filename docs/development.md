@@ -168,16 +168,16 @@ it as a premise. The primes that schemes are deployed at are proved to be ones i
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
-changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration of
-the libraries of units and of the schemes, and of their tests, that the meaning is stated over, each
-numeral, string and name in full, and each declaration with what it is and its universe parameters
-in order. What a meaning names of `Quod`, of `Demonstrandum` and of the libraries that the digest of
-a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers by name is in it by name
-alone. A declaration of any other module is refused, and so is a definition whose body the audit
-does not see, since its module keeps the body to itself and the audit does not open the module
-(`import all`). A change that gives the unit another meaning takes another version of the unit. A
-change that says the same in other words takes the new digest in the record, and moves the digests
-of the instances that use it.
+changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration that
+the meaning is stated over of `QuodLibrary` and `QuodSchemes`, of their tests and of the tests of
+`Demonstrandum`, each numeral, string and name in full, and each declaration with what it is and its
+universe parameters in order. What a meaning names of `Quod`, of `Demonstrandum` and of the
+libraries that the digest of a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers
+by name is in it by name alone. A declaration of any other library is refused, and so is a
+definition whose body the audit does not see, since its module keeps the body to itself and the
+audit does not open the module (`import all`). A change that gives the unit another meaning takes
+another version of the unit. A change that says the same in other words takes the new digest in the
+record, and moves the digests of the instances that use it.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement

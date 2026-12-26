@@ -147,8 +147,8 @@ another meaning, `Quod.Datum.languageVersion` takes the next value. Where it say
 words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xe997bc4667bdd823ab9a03c56727597a317af55d44e2b54e9f21e3fdbd2f1dc6,
-over 2481 declarations
+info: language 0: 0x01feb7aad7cfe1d610c9862af52fc91429cf2cc2354322af90b37e6188cd5813,
+over 2486 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
@@ -159,6 +159,13 @@ of steps, and are the scheme's own, rests on no hole. -/
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.OpenedEntry.Steps
+
+/-! The digest of a statement covers what the statement is stated over in each library of this
+package: the goal of a scheme is stated over all four. -/
+
+/-- info: [Demonstrandum, Quod, QuodLibrary, QuodSchemes] -/
+#guard_msgs in
+#stated_over QuodSchemes.RepeatedRound.Soundness.sound_holds
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

@@ -174,10 +174,11 @@ def tokenize(text: str) -> list[Token]:
                 advance(1)
             continue
 
-        # Nested block comment `/- ... -/` (includes `/--` and `/-!`)
+        # Nested block comment `/- ... -/` (includes `/--` and `/-!`). Lean takes one character
+        # after `/-` before it looks for the end, so `/-/` and `/--/` open a comment and close none.
         if ch == "/" and nxt == "-":
             depth = 1
-            advance(2)
+            advance(min(3, n - i))
             while i < n and depth > 0:
                 if text[i] == "/" and i + 1 < n and text[i + 1] == "-":
                     depth += 1

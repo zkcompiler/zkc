@@ -74,6 +74,30 @@ theorem Vocabulary.declaresMention_all (vocabulary : Vocabulary) (keys : List Op
 
 /-! ## Types and static arguments -/
 
+/-- What the types of a list mention is what each of them mentions. -/
+theorem Ty.mentions_of_all {declared : Mention → Bool} : {types : List Ty} →
+    (Ty.mentionsAll types).all declared = true → ∀ type ∈ types, type.mentions.all declared = true
+  | [], _ => fun _ none => nomatch none
+  | _ :: _, all => by
+    rw [Ty.mentionsAll, List.all_append, Bool.and_eq_true] at all
+    exact List.forall_mem_cons.mpr ⟨all.1, Ty.mentions_of_all all.2⟩
+
+/-- What the types of two lists mention is what those of each do. -/
+theorem Ty.mentionsAll_append (one other : List Ty) :
+    Ty.mentionsAll (one ++ other) = Ty.mentionsAll one ++ Ty.mentionsAll other := by
+  induction one with
+  | nil => rfl
+  | cons first rest ih =>
+    rw [List.cons_append, Ty.mentionsAll, Ty.mentionsAll, ih, List.append_assoc]
+
+theorem Ty.mentionsAll_flatMap {α : Type} {types : α → List Ty} (items : List α) :
+    Ty.mentionsAll (items.flatMap types) =
+      items.flatMap fun item => Ty.mentionsAll (types item) := by
+  induction items with
+  | nil => rfl
+  | cons first rest ih =>
+    rw [List.flatMap_cons, List.flatMap_cons, Ty.mentionsAll_append, ih]
+
 section
 
 variable {vocabulary : Vocabulary}

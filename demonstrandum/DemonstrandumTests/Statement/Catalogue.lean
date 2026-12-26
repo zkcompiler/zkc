@@ -91,6 +91,25 @@ and a meaning is read from another
 #guard_msgs in
 #meanings_recorded undetermined
 
+/-! So is a catalogue with no unit, and one of which the module of the command does not see every
+unit, how a unit is made, or the number in its record. -/
+
+/-- error: no list of units -/
+#guard_msgs in
+#meanings_recorded empty
+
+/-- error: no list of units -/
+#guard_msgs in
+#meanings_recorded partly
+
+/-- error: no unit of a catalogue: shut -/
+#guard_msgs in
+#meanings_recorded closed
+
+/-- has no numeral as the digest of its meaning -/
+#guard_msgs (substring := true) in
+#meanings_recorded unnumbered
+
 /-! The number of the language is reported with a digest of the declarations under the given ones,
 one here, and what a declaration of the tests names is found through it. A declaration whose body
 is not seen is refused, and so is an unknown one. -/
@@ -241,6 +260,16 @@ theorem zone : key% "zone.bytes" = key% "zone.bytes" := rfl
 #stated_apart near far
 #stated_apart line zone
 
+/-! The command reports nothing of a declaration that rests on no hole, or that there is not. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.condition rests on no hole -/
+#guard_msgs in
+#hole_statements DemonstrandumTests.Support.Hidden.condition
+
+/-- error: no declaration absent -/
+#guard_msgs in
+#hole_statements absent
+
 theorem nearAgain : (5 : Nat) = 5 := by decide
 
 /-- error: one digest is reported of near and nearAgain -/
@@ -295,6 +324,13 @@ is below: a digest covers by name what the modules of a library declare. -/
 /-- error: DemonstrandumTests.Support.Hidden.named: no body is seen here of -/
 #guard_msgs (substring := true) in
 #stated_apart Support.Hidden.named near
+
+/-! And over a definition that is named by theorems of another module alone, in what they state. The
+module of the command has these theorems with no proof, and reads what each states. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.ofTheorems: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.ofTheorems near
 
 /-! A definition whose value Lean keeps from every module has no body here either, in the module
 that declares it. -/

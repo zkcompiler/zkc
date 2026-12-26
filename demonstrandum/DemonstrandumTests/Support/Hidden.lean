@@ -6,8 +6,9 @@ import DemonstrandumTests.Support.RestsOn
 A published definition under a body that this module keeps to itself, for the test of what a
 digest of a statement covers (`DemonstrandumTests.Statement.Catalogue`). The statements say
 something else where the body of `low` is another, and a module that imports this one sees `low` and
-not that a statement rests on it. The body is that of a number, of a proposition, or of an instance,
-and one statement reaches it through a name below that of a library that a digest covers by name.
+not that a statement rests on it. The body is that of a number, of a proposition, or of an instance.
+One statement reaches it through a name below that of a library that a digest covers by name, and
+one through what two theorems state, and through nothing else.
 -/
 
 namespace DemonstrandumTests.Support.Hidden
@@ -38,6 +39,14 @@ theorem above (number : Nat) : shown number = number + 1 := by rfl
 theorem holds : Holds 1 := by rfl
 theorem ofInstance : Marked.number Nat = 1 := by rfl
 
+theorem condition : hidden 0 = 1 := by rfl
+theorem bounded (_ : hidden 0 = 1) : 0 < 5 := by decide
+
+/-- A number below five, with a proof of it. The two theorems alone say `hidden`. -/
+@[expose] def least : Fin 5 := ⟨0, bounded condition⟩
+
+theorem ofTheorems : least = least := by rfl
+
 end
 
 end DemonstrandumTests.Support.Hidden
@@ -54,5 +63,6 @@ public theorem named (number : Nat) : Std.shownHere number = number + 1 := by rf
 #stated_apart stated above
 #stated_apart holds ofInstance
 #stated_apart named stated
+#stated_apart ofTheorems stated
 
 end DemonstrandumTests.Support.Hidden
