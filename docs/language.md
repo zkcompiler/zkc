@@ -37,8 +37,15 @@ scheme speak of that module. The data of the three others is written by hand. Th
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
-Lean. This bound is written there. All else comes from the data of the text, and at the numbers of the text the bound
-and the choices are proved to be those of the text (`said`).
+Lean. The protocol, the relation, the purpose, the units and the goal of completeness come from the data of the text.
+`Spec` writes these, and theorems tie them to what the text says:
+
+- the bound of soundness with its class of queries: at the numbers of the text it is the one of the text (`said`);
+- the number of the line's format: at every slot it is the one that the text chooses (`chosen`);
+- the name of the hash in the model: at every slot of some bytes it is the one that the library gives the hash of the
+  unit that the text uses (`line_placed`).
+
+`Spec` also writes that a block has one coin, which a text does not say.
 
 The statement of a scheme has no place for the settings of a commitment, the keys of the uses and the names of the
 implementations. Beside the statements of the two schemes it is proved that the deployment is the one that the text
@@ -401,6 +408,9 @@ SHA-256 of each text with the one in the module beside it, and refuses a text th
 comment or of a private declaration that is written into the module by hand. It changes no value. The test refuses it
 in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
 its text, `just data` leaves each file as it is.
+
+`just check` does not say whether a scheme fits a text that was changed and whose module was written again: where the
+text names another function for the hash of its line, it passes, and the build of the scheme's `Instance` refuses.
 
 ## A value beside a text
 

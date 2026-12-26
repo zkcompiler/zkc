@@ -18,7 +18,7 @@ goal of completeness of an instance over another field. The text chooses the dep
 that the library publishes, and neither of these.
 
 **What is refused.** The goal of soundness with a relation that every claim has a witness in
-(`always_refused`), and with the error one.
+(`always_refused`), and with the error one (`one_refused`).
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Goal
@@ -138,6 +138,22 @@ theorem always_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalo
   have holds := (GoalPublished.sound_iff rfl rfl (meant takes_p25519 decided_wide (by decide)) rfl
     always_computes (errorAt_sound 64 (size := Primes.p25519) (by decide +kernel))).mp published
   exact holds.unrelated.elim fun _ none => none (0 : ZMod Primes.p25519) trivial
+
+/-- **With the error one, the goal of soundness is not published**: the error is to be below one
+where nothing is asked. -/
+theorem one_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalogue
+    (deployed 64 Primes.p25519 32) prover Line.relation
+      { Line.goals[0] with error := .ratio (.literal 1) (.literal 1) } := by
+  have : NeZero Primes.p25519 := ⟨by decide +kernel⟩
+  let := uniform Primes.p25519
+  intro published
+  have holds := (GoalPublished.sound_iff (bound := fun _ => 1) rfl rfl
+    (meant takes_p25519 decided_wide (by decide)) rfl
+    (by
+      rw [model_eq takes_p25519 decided_wide]
+      exact computes takes_p25519 decided_wide)
+    fun _ => by simp [errorAt, ratioTerms, NatExpr.eval?]).mp published
+  exact lt_irrefl _ holds.below
 
 end
 
