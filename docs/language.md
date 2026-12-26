@@ -377,9 +377,14 @@ names both. The lines with `use` and the names of types have no data of their ow
 second](../schemes/QuodSchemesTests/RepeatedRound/Text.lean)) reads the file, and the kernel finds that under each of
 its names the text gives the values that the module declares there. The test also asks that the module is, word for
 word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a value
-under another name, the test fails. That the data says what the text means rests on the frontend. Lake builds the test
-again when the module changes, and not when the file of the text alone does. So `just check` compares the SHA-256 of
-each text with the one in the module beside it, with no build, and refuses a text that no test compares.
+under another name, the test fails. That the data says what the text means rests on the frontend.
+
+Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
+changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
+SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares. The other is of a
+comment or of a private declaration that is written into the module by hand. It changes no value. The test refuses it
+in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
+its text, `just data` leaves each file as it is.
 
 ## What has no form in a text
 

@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Transport.Datum
 public import Demonstrandum.Statement.Deployment
+public import Quod.Datum.Deployment
 public import Demonstrandum.Semantics.Spec.Format
 
 /-!
@@ -26,7 +27,9 @@ of a stage with no context (`lineEntry`); its prover is the sender at the same r
 speaking group's program (`lineProver`), which runs the program, hears each coin as the wrapper
 draws it, from the hash of the line by the same decoder, and says the chunks that the wrapper
 hears; and its decoder draws the coin types that a slot of its width reduces to
-(`Demonstrandum.coinReduces`).
+(`Demonstrandum.coinReduces`). An author writes a deployment as other data, with the names of the
+units and of what answers their operations (`Quod.Datum.DeploymentChoices`): `lineDeployment?` gives
+the deployment over the line that it asks for.
 -/
 
 namespace QuodLibrary.Transport
@@ -68,6 +71,16 @@ drawn from the slots of a seed of `capacity` slots of `width` bytes, frames are 
 format of `profile`, and no kind of oracle message is given a provider. -/
 def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) : Deployment :=
   { coins := .line purpose ⟨profile, width, capacity⟩ }
+
+/-- **The deployment over the line that choices ask for**, at a capacity of a block: the line at
+their purpose and in their format, with slots of the one number that their transport takes. None for
+another carrier, and none where messages of a kind are committed to. The uses of other units are no
+part of this data. -/
+def lineDeployment? (choices : DeploymentChoices) (capacity : Nat) : Option Deployment :=
+  match choices.carrier, choices.commitments with
+  | .line purpose ⟨_, _, [width], _⟩, [] =>
+    some (lineDeployment purpose choices.format width capacity)
+  | _, _ => none
 
 /-- **The reader of the line's unit** at a width and a capacity of the seed. It reads a
 deployment over the line at those sizes with no provider into the wrapper of the line around

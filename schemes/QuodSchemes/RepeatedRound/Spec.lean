@@ -80,10 +80,12 @@ value of a challenge. -/
 def scheme (count top : Nat) : CheckedScheme :=
   ⟨Rounds.stages, Rounds.relation, lineDeployment purpose 0 1 1, [count, top], Rounds.goals⟩
 
-/-- **The deployment of the scheme is the one that the text chooses**: the line at its purpose with
-the format zero, drawn by the transport of the library at slots of one byte, and no other unit. -/
-theorem chosen : Rounds.choices = ⟨0, .line purpose lineUse, [], []⟩ ∧
-    lineUse.unit = record.name ∧ lineUse.arguments = [1] :=
+/-- **The deployment of the scheme is the one that the text chooses**, at blocks of one coin: the
+line at its purpose, in its format and at its slot. The transport is the library's, and the text
+uses no other unit. -/
+theorem chosen (count top : Nat) :
+    lineDeployment? Rounds.choices 1 = some (scheme count top).deployment ∧
+      lineUse.unit = record.name ∧ Rounds.choices.uses = [] :=
   ⟨rfl, rfl, rfl⟩
 
 /-- The formats of the library: those where no unit supplies a primitive type. The vocabulary

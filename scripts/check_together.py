@@ -2,10 +2,12 @@
 """Import every module of the libraries and of their tests into one environment.
 
 The toolchain's check of the project (`lake check`) does so before it replays a declaration, and an
-environment holds a name once. No suite imports all modules, so two of them that declare one name
-pass every suite. This builds the default targets, which are these modules, and has Lean read a
-file that imports them all. The check of the sources (`check_lean_hygiene.py`) refuses such a name
-with no build, and does not see the names that Lean makes.
+environment holds a name once. Lean refuses a name that two modules declare, but for a theorem that
+both state alike, which it takes for one. No suite imports all modules, so two of them that declare
+one name pass every suite. This builds the default targets, which are these modules, and has Lean
+read a file that imports them all: those that git tracks or would track. The check of the sources
+(`check_lean_hygiene.py`) refuses such a name with no build, and does not see the names that Lean
+makes.
 """
 
 from __future__ import annotations

@@ -54,10 +54,12 @@ Additional rules for imports and coverage
   file elsewhere would be built by nothing and checked by nothing;
 - the package file gives each library every module under its root and names every library as
   a default target, since the sandboxed check replays the default targets and no other;
-- of the tests of the schemes the texts alone import the frontend: the module `Text` of a scheme,
-  which compares what its text gives with its data, `Support.Units`, the units that these share,
-  and `Support.WriteData`, the command that writes the data of a text. They import data and what
-  a statement reads, and no proof;
+- of the tests of the schemes the texts alone reach the frontend, the printer and the command line,
+  through any number of imports: the module `Text` of a scheme, which compares what its text gives
+  with its data, `Support.Units`, the units that these share, and `Support.WriteData`, the command
+  that writes the data of a text. They import data and what a statement reads, and no proof;
+- a command that writes the modules of data beside the texts below a root reaches no module `Datum`
+  of that root, since it is run where one of them is damaged;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -211,7 +213,8 @@ WRAPPER = "unit, wrapper"
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
 # number of imports: the games and the theory know a key and no code; the meaning that is read,
 # the wrapper of a unit and a challenge know one writer of bytes; the laws of the meaning and the
-# bridges know it with its laws; the tests of a unit know nothing of what is published.
+# bridges know it with its laws; the tests of a unit know nothing of what is published; the tests of
+# a scheme that are of no text know nothing of what reads and prints one.
 NATURAL = "Quod.Bytes.Natural"
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     (WRAPPER, "bytes"): frozenset({NATURAL}),
@@ -226,6 +229,15 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
+    ("tests of the schemes", "frontend"): frozenset(),
+    ("tests of the schemes", "printer"): frozenset(),
+    ("tests of the schemes", "command line"): frozenset(),
+}
+
+# The commands that write the modules of data beside texts, each with the root of these modules.
+WRITERS = {
+    "QuodTests.Cli.WriteData": "QuodTests",
+    "QuodSchemesTests.Support.WriteData": "QuodSchemes",
 }
 
 # The modules that open another privately, each with what it opens. An opening shows the whole of a
@@ -411,6 +423,14 @@ def reached(modules: dict[str, list[Import]], start: str) -> set[str]:
     return seen
 
 
+def check_writers(modules: dict[str, list[Import]]) -> list[str]:
+    """A command that writes modules of data is built where one of them is damaged."""
+    return [
+        f"{writer} reaches {module}, a module of data that it writes"
+        for writer, root in WRITERS.items() for module in sorted(reached(modules, writer))
+        if module.split(".")[0] == root and module.split(".")[-1] == "Datum"]
+
+
 # The library that each library of tests is of, and what a test module lies under besides a
 # folder or a module of that library.
 TESTED = {tests: library for library, tests in SOURCE_FOLDERS.values()}
@@ -520,6 +540,7 @@ def check_audits(modules: dict[str, list[Import]]) -> list[str]:
 def check_modules(modules: dict[str, list[Import]]) -> list[str]:
     """Every rule on what the sources import, with the lists of this script."""
     findings = check_imports(modules) + check_openings(modules, PRIVATE_OPENINGS)
+    findings += check_writers(modules)
     findings += check_coverage(modules) + check_scheme_roots(modules, APPROVED)
     for statement, proofs in INDEPENDENT_PROOFS.items():
         findings += check_proofs(modules, statement, proofs)
@@ -778,6 +799,17 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme that is no text imports the command line",
      {"QuodSchemesTests.Example.Programs": [("Quod.Cli.Write", False)]},
      "which its layer does not"),
+    ("a test of a scheme that is no text reaches the command line through a test of the compiler",
+     {"QuodSchemesTests.Example.Programs": [("QuodTests.Support.PrintedText", False)],
+      "QuodTests.Support.PrintedText": [("Quod.Cli.Data", False)]},
+     "of the layer 'command line' it reaches nothing"),
+    ("the command that writes the data of the schemes' texts imports a module of this data",
+     {"QuodSchemesTests.Support.WriteData": [("QuodSchemes.Example.Datum", False)]},
+     "QuodSchemesTests.Support.WriteData reaches QuodSchemes.Example.Datum"),
+    ("a command that writes modules of data reaches one through what it shares with a test",
+     {"QuodTests.Cli.WriteData": [("QuodTests.Support.Shared", False)],
+      "QuodTests.Support.Shared": [("QuodTests.Cli.Example.Datum", False)]},
+     "QuodTests.Cli.WriteData reaches QuodTests.Cli.Example.Datum"),
     ("the command that writes the data of a scheme's text imports a proof",
      {"QuodSchemesTests.Support.WriteData": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
@@ -858,7 +890,8 @@ def self_test() -> list[str]:
     for label, modules, expected in CASES:
         if not any(expected in finding for finding in check_modules(modules)):
             failures.append(f"self-test: not refused: {label}")
-    for finding in check_imports(ACCEPTED) + check_openings(ACCEPTED, PRIVATE_OPENINGS):
+    for finding in (check_imports(ACCEPTED) + check_openings(ACCEPTED, PRIVATE_OPENINGS)
+                    + check_writers(ACCEPTED)):
         failures.append(f"self-test: refused what the table allows: {finding}")
     # What `B` imports with no opening, and what that opens, `A` does not see.
     openings = {"A": [("B", True)], "B": [("C", False)], "C": [("D", True)]}

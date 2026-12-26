@@ -11,9 +11,9 @@ gives the source of that module from the bytes of the file, or says why there is
 `writeAll` reads the texts below a folder and writes the module of each.
 
 A test ties the module to the text: the kernel evaluates what the text gives and compares. The test
-is built again when the module changes, and not when the file of the text alone does. So the module
-holds the SHA-256 of the file (`fileDigest`), which `scripts/check_texts.py` compares with the file.
-The script asks also that there is such a test.
+is built again when what the module gives its importers changes, and not when the file of the text
+alone does. So the module holds the SHA-256 of the file (`fileDigest`), which
+`scripts/check_texts.py` compares with the file. The script asks also that there is such a test.
 -/
 
 namespace Quod.Cli
