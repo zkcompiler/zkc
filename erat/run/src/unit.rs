@@ -11,7 +11,7 @@ use crate::primitive::{Basis, Primitive};
 use crate::value::Value;
 use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
 use erat_code::{
-    Atom, Bytes, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
+    Atom, Bytes, Digest, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
     StaticSignature, Term, Ty, TypeDecl, Vocabulary, natural_prefix,
 };
 use num_bigint::BigUint;
@@ -41,13 +41,33 @@ pub struct Declared {
     pub primitives: Vec<Primitive>,
 }
 
-/// A unit at a version.
+/// What a unit is for in a deployment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// It carries the proof and draws the coins of the verifier.
+    Transport,
+    /// It commits to the messages of a kind.
+    Commitment,
+    /// It declares what the protocol itself computes with or asks.
+    Protocol,
+}
+
+/// A unit at a version, as its record in Lean has it (`Quod.Datum.UnitRecord`), with what computes
+/// its functions.
 #[derive(Debug)]
 pub struct Unit {
     /// Its name.
     pub name: &'static str,
     /// Its version.
     pub version: u32,
+    /// What it is for.
+    pub part: Part,
+    /// How many functions it leaves open, each of which a use answers by the name of a hash.
+    pub opens: usize,
+    /// The digest of its meaning in Lean, which the functions here compute and the rule of a hash
+    /// asks: a record that has another digest means something else, and is not served. None for a
+    /// unit without a record.
+    pub meaning: Option<Digest>,
     /// What it declares at the key of a use, its arguments and the capacity of a block of coins;
     /// nothing where it does not take them.
     pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Declared>,
@@ -283,10 +303,13 @@ fn seed(width: Size, capacity: Size) -> Ty {
 }
 
 /// The unit of the line. Its argument is the width of a slot of a seed, which has as many slots as
-/// a block may have coins.
+/// a block may have coins. It takes no slots of no bytes, of which every coin would be the same.
 pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
+    part: Part::Transport,
+    opens: 1,
+    meaning: Digest::named("0xe2df1ad5389c40217c047f7f837fab0d0b43ae70dfdf15f3216a9281b8cdc110"),
     declares: transport,
     function: |name| {
         let found: Function = match name {
@@ -302,6 +325,9 @@ fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Decla
     let [width] = arguments else {
         return None;
     };
+    if width.bits() == 0 {
+        return None;
+    }
     let empty = Ty::Tuple { items: vec![] };
     let found = Ty::Tuple {
         items: vec![Ty::Bytes, Ty::Nat],
@@ -377,6 +403,9 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
 pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
+    part: Part::Commitment,
+    opens: 1,
+    meaning: None,
     declares: tree,
     function: |_| None,
 };
@@ -402,11 +431,14 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
 }
 
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
-/// that an integer is written in. In Lean the unit is over a field, so the modulus of a scheme with
-/// a theorem is a prime, which is not asked here.
+/// that an integer is written in, which hold each of them. Whether the modulus is a prime is not
+/// asked, here or in Lean's library: a theorem over a field proves it of the modulus that it names.
 pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
+    part: Part::Protocol,
+    opens: 0,
+    meaning: Digest::named("0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f"),
     declares: arithmetic,
     function: |name| {
         let found: Function = match name {

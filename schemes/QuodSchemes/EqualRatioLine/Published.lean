@@ -87,6 +87,7 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
   { formed := formed decided wide takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
     verifier := (programs takes decided).verifier
+    alone := rfl
     rightly := rfl
     naturals := rfl
     computes := computes takes decided }
@@ -117,7 +118,7 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt)).complete
     (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl rfl
-    (programs takes decided) errorAt_complete
+    (programs takes decided) rfl errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
 /-! ## At the integers modulo `2 ^ 255 - 19` -/

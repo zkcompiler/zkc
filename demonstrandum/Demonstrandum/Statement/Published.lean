@@ -23,15 +23,18 @@ is in it.
 - the catalogue gives the deployment a model (`meant`). This does not follow from the closing, nor
   the closing from it: two services that answer one operation close and make no model, and a model
   does not say in which part of the deployment a use stands. So a statement asks for both;
-- the verifier is a program of that model (`Model.IsProgram`), which takes a tag, a claim and the
-  bytes of a proof and gives the empty tuple. The game counts every value as an acceptance, so a
-  verifier that gives a Boolean would be complete where the Boolean is false;
+- the verifier is a program of that model that runs alone (`Model.IsProgram`), which takes a tag, a
+  claim and the bytes of a proof and gives the empty tuple. The game counts every value as an
+  acceptance, so a verifier that gives a Boolean would be complete where the Boolean is false;
 - every run of the verifier ends with an acceptance or a rejection (`Model.total`). The game of
   soundness counts a run that stops, or that asks what nothing answers, for no one, so a verifier
   that stops before it looks at a proof would be sound with no error.
 
 A stop, a fault or a wrong value of a prover is a failure of completeness, so of a prover it is
-asked only that it is a program of the model, from a tag, a claim and a witness to bytes.
+asked only that it is a program of the model that runs alone, from a tag, a claim and a witness to
+bytes. A model also answers code that says something in public or draws a coin there, as a role of
+an interaction does. Whoever runs a prover has no interaction to run it in, so code that may ask any
+of that is no such program (`Resolved.alone`).
 
 **The relation** is a proposition of Lean about a claim and a witness. A game reads a relation in
 code, so the statement asks that some code computes the relation (`Computes`), and that the
@@ -54,13 +57,15 @@ the verifier and the prover. The tag is the player's choice. Knowledge, unforgea
 instance with a setup have no published form here.
 
 **How a statement is read.** A verifier that accepts nothing is sound, so soundness is read beside
-completeness at the same digest. The digest binds more than a statement shows: the naturals of a
-run, the purpose, and the names of the functions that run. Whoever holds the instance reads them
-there. The catalogue is a part of the statement. Of a primitive type the statement shows the type of
-Lean alone: which bytes are which value, and which value a uniform rank gives a coin, the catalogue
-says (`Demonstrandum.SuppliedType`), and the laws of a supplied type hold at any such reading. No
-theorem says that the digest of a meaning in a unit's record is that of the meaning that the
-catalogue gives. So a statement is read at the library's catalogue, of which an audit says it
+completeness at the same digest. The bound is asked to be below one for a player that asks nothing,
+and for no other: it may reach one at the first query, so it is read at the budget that a reader
+cares for. The digest binds more than a statement shows: the naturals of a run, the purpose, and the
+names of the functions that run. Whoever holds the instance reads them there. The catalogue is a
+part of the statement. Of a primitive type the statement shows the type of Lean alone: which bytes
+are which value, and which value a uniform rank gives a coin, the catalogue says
+(`Demonstrandum.SuppliedType`), and the laws of a supplied type hold at any such reading. No theorem
+says that the digest of a meaning in a unit's record is that of the meaning that the catalogue
+gives. So a statement is read at the library's catalogue, of which an audit says it
 (`#meanings_recorded`).
 -/
 
@@ -74,13 +79,20 @@ variable {v : Vocabulary}
 
 /-! ## The programs of an instance -/
 
-/-- **A program of a model**, at naturals: checked code that takes that many naturals, of which the
-model answers every operation that it may ask, and which there takes values of the types `takes` and
-gives one of the type `gives`. -/
+/-- Whether code runs alone: none of the operations that it may ask is of an interaction, so it says
+nothing to another role and hears nothing of one. It may ask services, and draw values of its
+own. -/
+def _root_.Quod.Datum.Resolved.alone (code : Resolved) : Bool :=
+  code.signature.interface.keys.all (!Core.isInteraction ·)
+
+/-- **A program of a model** that runs alone, at naturals: checked code that takes that many
+naturals, of which the model answers every operation that it may ask, none of them of an
+interaction, and which there takes values of the types `takes` and gives one of the type
+`gives`. -/
 def Model.IsProgram (model : Model v) (code : Resolved) (naturals : List Nat)
     (takes : List GroundTy) (gives : GroundTy) : Prop :=
-  model.runsCode false naturals code = true ∧ parametersAt code naturals = takes ∧
-    code.signature.result.eval naturals [] [] = gives
+  model.runsCode false naturals code = true ∧ code.alone = true ∧
+    parametersAt code naturals = takes ∧ code.signature.result.eval naturals [] [] = gives
 
 /-- Whether an instance is one that a statement can be about, at a catalogue: its language is the
 one that has a meaning here, its deployment is closed, and its deployment carries its verifier. -/

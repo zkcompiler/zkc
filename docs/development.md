@@ -178,9 +178,10 @@ universe parameters in order. What a meaning names of `Quod`, of `Demonstrandum`
 libraries that the digest of a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers
 by name is in it by name alone. A declaration of any other library is refused, and so is a
 definition whose body the audit does not see, since its module keeps the body to itself and the
-audit does not open the module (`import all`). A change that gives the unit another meaning takes
-another version of the unit. A change that says the same in other words takes the new digest in the
-record, and moves the digests of the instances that use it.
+audit does not open the module (`import all`). A version counts from the first release that names
+the unit: from then on a change that gives the unit another meaning takes another version of the
+unit. A change before that release, and one that says the same in other words, takes the new digest
+in the record under the same version, and moves the digests of the instances that use the unit.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement
@@ -388,7 +389,7 @@ on cases that Lean writes.
 |---|---|---|
 | `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
-| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; and the digest of a program |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; the digest of a program; instances of schemes from a release; and the command `erat` |
 | `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
@@ -417,17 +418,17 @@ pins (`QuodSchemesTests.<scheme>.Digest`) or that the record of an instance name
 (`Quod.Codec.Instance`).
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
-value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs`
-follows `Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts
-ends as the meaning does, with a result, a rejection or a stop, or it is refused with a reason
-(`Refused`), or it is not run to its end for want of something that the machine is to give, such as
-random bytes (`NotRun`): neither of the last two says what the program means. It is refused where a
-value is above the limit that the caller gives (`Limit`), where bodies are run in each other deeper
-than `erat_run::DEPTH`, 128, where packages hand on a type of more than `erat_run::TYPE_DEPTH`,
-128, levels, where the code declares what no unit in use declares alike, where an instance binds a
-primitive type that none declares, and where nothing answers an operation. The declarations are
-compared before anything is run. What no package of the program provides is answered by the caller
-(`World`).
+value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs` follows
+`Demonstrandum.Semantics.Spec.Eval` form by form. A run of code that Lean's check accepts ends as
+the meaning does, with a result, a rejection or a stop, or it is refused with a reason (`Refused`),
+or it is not run to its end for want of something that the machine is to give, such as memory
+(`NotRun`), or of a sample (`NoSample`): none of these three says what the program means. It is
+refused where a value is above the limit that the caller gives (`Limit`), where bodies are run in
+each other deeper than `erat_run::DEPTH`, 128, where packages hand on a type of more than
+`erat_run::TYPE_DEPTH`, 128, levels, where the code declares what no unit in use declares alike,
+where an instance binds a primitive type that none declares, and where nothing answers an operation.
+The declarations are compared before anything is run. What no package of the program provides is
+answered by the caller (`World`).
 
 The limit is one number: the most bytes of a natural and of a string of bytes, the most items of
 a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
@@ -475,11 +476,98 @@ at these inputs is as good as one is assumed and not proved.
 **The samples of a prover** (`tool/src/sample.rs`) are drawn from random bytes that the caller gives
 (`Random`), such as those of the operating system (`System`). A natural below a bound is drawn from
 as many bits as the greatest one has, and drawn again where it is not below the bound; where 256
-draws give none the run ends without a sample. So each value is as likely as each other one,
-whatever was drawn before it, as a sample is in Lean (`Demonstrandum.Sampling.draw`). That rests on
-the source: each string that it gives is to be as likely as each other one of its length, whatever
-it gave before. A verifier has no source: its world answers hashes alone. Nothing hides a sample or
-a witness from one who measures the time of a run or reads its memory.
+draws give none, or the source fails, the run ends without a sample. So each value is as likely as
+each other one, whatever was drawn before it, as a sample is in Lean
+(`Demonstrandum.Sampling.draw`). That rests on the source: each string that it gives is to be as
+likely as each other one of its length, whatever it gave before. A verifier has no source: its world
+answers hashes alone. Nothing hides a sample or a witness from one who measures the time of a run or
+reads its memory.
+
+**The command `erat`** proves and verifies with files. In `erat/`,
+`cargo build --release --locked --package erat` makes it, as `target/release/erat`:
+
+```
+erat verify --release DIR --instance 0x… --claim FILE --proof FILE [--limit BYTES]
+erat prove  --release DIR --instance 0x… --prover 0x… --claim FILE --witness FILE \
+            --proof FILE [--limit BYTES]
+erat show   --release DIR --instance 0x…
+erat check  --release DIR
+erat help
+```
+
+| Code of the exit | Means |
+|---|---|
+| 0 | the proof is accepted; of the other commands: it is done |
+| 1 | the proof is rejected; of `prove`: this claim and this witness give no proof that is accepted |
+| 2 | nothing is decided, and the reason is given: a digest that the release does not have, bytes that are not canonical, a language, a format, a unit, a pin or a hash that is not known here, a claim that is no value of its type, a file or a value above its limit or above what this machine holds, or other words than the commands take |
+| 3 | a file is not read or not written, what is done is not said, the system gives no random bytes, or a program stops or faults |
+
+Any other code is no answer: the command itself came to an end without one, as where the system has
+no memory for it. A verdict and what is done are said on the output, and a refusal and a failure
+among the errors. The path of a file and a key of a record are said in quotes, with what is not seen
+in them written out, so neither says anything in the place of the command.
+
+A **release** (`tool/src/release.rs`) is a folder with two files of text, each of 64 MiB and 65,536
+lines at the most. `items.txt` has the sequences of bytes that are hashed for the digests of its
+theorems, each once and in hexadecimal on a line of its own: the records of instances, and the
+nodes, the definitions and the packages of their programs. `theorems.txt` has a line for each
+theorem: `sound`, its name in Lean and the digest of the instance, or `complete`, the same, and the
+digest of the prover. A name has ASCII characters that are seen and no other, so that no name looks
+like something else. Neither file is trusted. An item is taken by its SHA-256 alone, from the digest
+that is asked for on, so what a digest leads to is what was hashed for it. The digest to ask for is
+the one that stands in the statement of the theorem.
+
+`check` is given no digest and begins at those that `theorems.txt` names. It asks that each theorem
+leads to an instance that is served, that each of completeness leads to a prover of it, and that no
+item is left. It runs no program, but it reads the types that the programs take at the naturals of
+the instance, so how long it takes rests on the release. What it does not see it says: whether the
+programs are well typed, whether a verifier hashes the purpose of its line, and whether Lean has the
+theorems. It tells each instance that no theorem of soundness is named for, as `show` does.
+
+An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
+units and their hashes are known here, its proofs are carried by a line, and its deployment is
+closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
+but for the names under which queries are counted, which say nothing of a run. Each unit declares
+what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
+holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
+it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
+new one: whoever writes it there reads whether the functions still have the meaning. The row of
+`tree` has none, since Lean's library has no record of this unit, and an instance that uses it is
+not served.
+
+The digest of an instance fixes its record. It does not fix what is known here by a number or a name
+of the record: the meaning of code by the number of the language, the formats of values by theirs,
+and the function of a hash by its name. Nor does it fix the rule by which an operation becomes the
+input of a hash, which nothing in a record names.
+
+`show` says what the record of an instance has, the type of a claim, and the theorems that the
+release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
+sequences the first eight items. The purpose of the line is what the record says. The verifier
+hashes the one that its code holds, and the command does not compare the two, which the text says
+beside the purpose. A published theorem compares them: it asks that the deployment of the instance
+carries its verifier (`Quod.Datum.Instance.wellFormed`).
+
+A claim and a witness are the format of a value of their types, at the naturals of the instance. A
+proof is its bytes alone. A program of the instance runs with the tag of a run
+(`Quod.Datum.runTag`), which stands in what is hashed for each coin. So the tag binds a proof to the
+instance where the verdict rests on a coin. Where it rests on none, as at a true claim of the
+repeated round, the verifier of another instance may accept the same proof.
+
+`prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
+from the operating system, and gives out a proof only where the verifier has accepted it. The proof
+is written to a new file beside its path, `erat-N.part`, which is given its name at the path only
+when it is whole. So nothing but a whole proof ever stands there, wherever the command is stopped;
+the part beside it may be left then. Where `prove` fails it leaves no proof at the path, also where
+it only fails to say that there is one. Where something is at the path, or its folder takes no new
+file or no second name of one, `prove` fails before the prover runs, and leaves what is there as it
+is. Only a regular file, or a link to one, is read, since another may have no end.
+
+The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
+has no more bytes. `verify` and `prove` run no code but what a digest of their words leads to, and
+do not know whether one was published. So how long a run takes, and how much memory, rests on the
+digest that is given, as what an accepted proof says does. No command checks the types of a program
+as Lean does (`Quod.Datum.Resolved.checked`): code that Lean refuses is run, and may accept
+anything. Lean asks it of the programs of a scheme before a goal is stated for them.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -594,10 +682,15 @@ kind of case, with bytes in hexadecimal:
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
 | `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
+| `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
+| `deployments.txt` | records of deployments, closed ones and others, with the words of each | the bytes written back, the words, and whether the deployment is served |
+| `release/` | a release of the repeated round, at two instances | what its digests lead to, whole |
+| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
 for another of the same shape writes every program back as it was; its words are others.
+`forms.txt` and the words hold the records of a deployment and of an instance too.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes
 of the program with its digest, the units of its deployment with what each declares, the naturals,
@@ -616,14 +709,26 @@ from a source that gives each string of a length once, and ask that each value c
 each other one; ask that no limit refuses one value of a type and gives another; and prove equal
 ratio with the random bytes of the operating system.
 
+A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files, and the tests run
+`erat` on them as a program of its own. They ask that a proof is made and verified with the verdict
+that Lean has, that each way to end has its code, and that a file or a word of the command that is
+wrong in one place is refused. Other tests run it on small verifiers that are written for them: they
+ask that each byte of a file counts, that a file above its limit or with no end is not read, that a
+file that is there is not written over, that a part of a proof never stands at its path, and that
+what is not said is not done. Where the system is to fail in one of them, as where it gives no
+random bytes or does not keep a file, a function that `cc` builds is loaded in the place of the
+system's; these tests are on Linux alone. Tests of the crate make other releases and deployments,
+part by part, and ask for each refusal.
+
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the
 bytes claim allocates nothing, and that a refusal is printed in a line.
 
-`scripts/check_native_tests.py` seeds the mistakes of `scripts/native_mistakes.py` in copies of
-the workspace, one in each, and asks that a test fails on each copy. With `--every` it also
-exchanges each two neighbouring tags of every table and each two neighbouring parts of one type.
-With parts of names, of sources or of mistakes, it tries those alone.
+`scripts/check_native_tests.py` seeds the mistakes of `scripts/native_mistakes.py` and
+`scripts/native_tool_mistakes.py` in copies of the workspace, one in each, and asks that a test
+fails on each copy. With `--every` it also exchanges each two neighbouring tags of every table and
+each two neighbouring parts of one type. With parts of names, of sources or of mistakes, it tries
+those alone.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest
 of the definitions of each module that an answer rests on, without its theorems and comments, and

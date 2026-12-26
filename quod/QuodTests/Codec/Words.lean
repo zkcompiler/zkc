@@ -3,6 +3,7 @@ module
 public meta import Lean.Elab.Term
 public meta import Quod.Bytes.Digest
 public meta import Quod.Codec.Digest
+public meta import Quod.Codec.Instance
 
 /-!
 # Code in hand as words
@@ -48,6 +49,17 @@ deriving instance Repr for Statement, Body
 deriving instance Repr for Header, Def, Package
 deriving instance Repr for Resolved, ResolvedPackage
 
+/-! The records of a deployment and of an instance. A digest and a purpose are written as bytes. -/
+
+instance (priority := high) : Repr DigestNumber :=
+  ⟨fun digest _ => "digest:" ++ Bytes.hex digest.write.toByteArray⟩
+
+instance (priority := high) : Repr (List UInt8) :=
+  ⟨fun bytes _ => "bytes:" ++ Bytes.hex bytes.toByteArray⟩
+
+deriving instance Repr for UnitName, Implementation, UnitUse, Carrier, DeploymentChoices, Pin,
+  ClosedDeployment, InstanceRecord
+
 /-- The derived text of a value as words. It has no round brackets, since a constructor has a
 fixed number of parts, and the header of a definition or of a package is named `header`. -/
 def wordsOf {α : Type} [Repr α] (value : α) : List String :=
@@ -70,6 +82,11 @@ def words {α : Type} [Repr α] (value : α) : String :=
   "{ key := key:group/scalar , coin := true }"
 #guard words (Expression.bytes ⟨#[0, 171]⟩) == "Expression.bytes bytes:00ab"
 #guard words key% "a b" == "key:0x612062"
+#guard words (Carrier.line [2, 171] ⟨key% "line", ⟨key% "transport", 1⟩, [1], []⟩) ==
+  "Carrier.line bytes:02ab { key := key:line , unit := { key := key:transport , version := 1 } " ++
+    ", arguments := [ 1 ] , implementations := [ ] }"
+#guard words (Pin.mk 1 0) == "{ declarations := digest:" ++ String.ofList (List.replicate 63 '0') ++
+  "1 , meaning := digest:" ++ String.ofList (List.replicate 64 '0') ++ " }"
 
 /-! ## The forms of the language -/
 
@@ -107,18 +124,19 @@ elab "forms_of% " types:ident+ : term => do
 
 end
 
-/-- The forms of code in hand and of a node: a line for each, its name and then the names of its
-parts. -/
-def language : List String := forms_of% Resolved Node
+/-- The forms of code in hand, of a node and of the record of an instance: a line for each, its name
+and then the names of its parts. -/
+def language : List String := forms_of% Resolved Node InstanceRecord
 
-/-- The forms that are constructors of a type with a choice, by name: each is a word of a
-value that holds it. -/
+/-- The forms of code in hand that are constructors of a type with a choice, by name: each is a word
+of a value that holds it. -/
 def constructors : List String :=
-  (language.map fun form => (form.splitOn " ").head!).filter (·.contains '.')
+  ((forms_of% Resolved).map fun form => (form.splitOn " ").head!).filter (·.contains '.')
 
 #guard language.contains "Statement.loop type bound state initial over item body"
 #guard language.contains "Def header signature body"
 #guard language.contains "Node part naturals families interfaces slots packages"
+#guard language.contains "DeploymentChoices format carrier commitments uses"
 #guard constructors.contains "BranchForm.variant"
 
 end

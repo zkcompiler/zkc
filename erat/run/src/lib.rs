@@ -59,7 +59,7 @@ pub use operation::{Operation, World};
 pub use primitive::{Basis, Primitive};
 pub use program::Program;
 pub use unit::{
-    ARITHMETIC, Call, Declared, Function, LIBRARY, TRANSPORT, TREE, Unit, Units, Use, byte_string,
-    unit_named,
+    ARITHMETIC, Call, Declared, Function, LIBRARY, Part, TRANSPORT, TREE, Unit, Units, Use,
+    byte_string, unit_named,
 };
 pub use value::{Label, Row, Text, Value};

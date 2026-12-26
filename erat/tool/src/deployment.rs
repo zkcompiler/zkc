@@ -1,9 +1,17 @@
 //! A deployment: the units of a program and the hash functions that compute their operations.
 
-use crate::hash::Hash;
+use crate::digest::{DECLARATIONS, hashed};
+use crate::hash::{Hash, hash_named};
+use crate::refusal::Refusal;
 use crate::rule;
-use erat_code::{OperationKey, Resolved};
-use erat_run::{Operation, Program, Refused, Run, Units, Value};
+use erat_code::{Carrier, ClosedDeployment, Implementation, OperationKey, Pin, Resolved, UnitUse};
+use erat_run::{Operation, Part, Program, Refused, Run, Unit, Units, Value, unit_named};
+use num_bigint::BigUint;
+use std::collections::BTreeSet;
+use std::slice;
+
+/// The number of the format of values that is known.
+const FORMAT: u8 = 0;
 
 /// A use of a unit in a deployment, with what computes the operations of the unit.
 #[derive(Debug, Clone)]
@@ -21,7 +29,79 @@ pub struct Deployment {
     uses: Vec<Use>,
 }
 
+/// The parts of a deployment in their order, each with its uses.
+type Parts<'a> = [(Part, &'a [UnitUse]); 3];
+
+/// Whether the keys of each part are in increasing order, a shorter one before a longer one, no
+/// two uses have one key, and none has the empty key.
+fn ordered(parts: &Parts<'_>) -> Result<(), Refusal> {
+    let mut seen = BTreeSet::new();
+    for (_, uses) in parts {
+        let mut before = None;
+        for UnitUse { key, .. } in *uses {
+            let here = Some((key.0.0.len(), key));
+            if key.0.0.is_empty() || here < before || !seen.insert(key) {
+                return Err(Refusal::Order(key.clone()));
+            }
+            before = here;
+        }
+    }
+    Ok(())
+}
+
+/// Whether each kind of messages that a use declares is declared once and has a commitment under
+/// its key, and each commitment such a kind.
+fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
+    let mut kinds = BTreeSet::new();
+    let declared = uses
+        .iter()
+        .flat_map(|one| &one.unit.declared.vocabulary.kinds);
+    for kind in declared {
+        if !kinds.insert(&kind.key) {
+            return Err(Refusal::Kind(kind.key.clone()));
+        }
+    }
+    let served = commitments.iter().map(|one| &one.key).collect();
+    match kinds.symmetric_difference(&served).next() {
+        Some(key) => Err(Refusal::Kind((*key).clone())),
+        None => Ok(()),
+    }
+}
+
 impl Use {
+    /// The use that a record of a deployment has at a part and a capacity: the unit as it is here,
+    /// if it has the part, takes the use and is what the pin says.
+    fn pinned(
+        units: &[&'static Unit],
+        part: Part,
+        record: &UnitUse,
+        pin: &Pin,
+        capacity: &BigUint,
+    ) -> Result<Self, Refusal> {
+        let key = || record.key.clone();
+        let unit = unit_named(units, &record.unit.key, &record.unit.version)?;
+        if unit.part != part || unit.opens != record.implementations.len() {
+            return Err(Refusal::Use(key()));
+        }
+        let meaning = unit.meaning.ok_or_else(|| Refusal::Unserved(key()))?;
+        let hash = match record.implementations.as_slice() {
+            [] => None,
+            [Implementation::Named { function }] => Some(hash_named(function)?),
+            _ => return Err(Refusal::Use(key())),
+        };
+        let unit = unit.used(key(), record.arguments.clone(), capacity)?;
+        // The declarations that a unit makes, and then all that they are written over: for each
+        // unit here the two are the same.
+        let declared = &unit.declared.vocabulary;
+        if hashed(DECLARATIONS, &(declared.clone(), declared.clone())) != pin.declarations {
+            return Err(Refusal::Declarations(key()));
+        }
+        if meaning != pin.meaning {
+            return Err(Refusal::Meaning(key()));
+        }
+        Ok(Self { unit, hash })
+    }
+
     /// This use with its hash, where the hash computes an operation.
     fn serves(&self, key: &OperationKey) -> Option<(&Self, &'static Hash)> {
         let mut declared = self.unit.declared.vocabulary.operations.iter();
@@ -31,6 +111,44 @@ impl Use {
 }
 
 impl Deployment {
+    /// The deployment that a record says, at some units. What Lean asks of a closed deployment at
+    /// the records of a catalogue (`Quod.Datum.ClosedDeployment.closed`) is asked here at these
+    /// units, but for the names under which queries are counted, which say nothing of a run. A
+    /// proof that no line carries is refused, and a name of a hash that is not known.
+    pub fn closed<'a>(
+        units: &[&'static Unit],
+        record: &'a ClosedDeployment,
+    ) -> Result<Self, Refusal> {
+        let choices = &record.choices;
+        if choices.format != FORMAT.into() {
+            return Err(Refusal::Format(choices.format.clone()));
+        }
+        let Carrier::Line { transport, .. } = &choices.carrier else {
+            return Err(Refusal::Carrier);
+        };
+        let parts: Parts<'_> = [
+            (Part::Transport, slice::from_ref(transport)),
+            (Part::Commitment, &choices.commitments),
+            (Part::Protocol, &choices.uses),
+        ];
+        ordered(&parts)?;
+        let uses = |(part, uses): (Part, &'a [UnitUse])| uses.iter().map(move |one| (part, one));
+        let all: Vec<_> = parts.into_iter().flat_map(uses).collect();
+        if all.len() != record.pins.len() {
+            return Err(Refusal::Pins);
+        }
+        let pinned = |((part, one), pin): ((Part, &UnitUse), &Pin)| {
+            Use::pinned(units, part, one, pin, &record.capacity)
+        };
+        let uses: Vec<Use> = all
+            .into_iter()
+            .zip(&record.pins)
+            .map(pinned)
+            .collect::<Result<_, _>>()?;
+        served(&choices.commitments, &uses)?;
+        Ok(Self::new(uses)?)
+    }
+
     /// The deployment of some uses. Two that declare one name are refused, since a program does
     /// not say which it means.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {

@@ -17,16 +17,20 @@ below four, each at the digest of its instance.
 **What is refused.** Of each thing that a statement asks there is an instance, or a statement, that
 lacks it and has the others:
 
-- a pin, a purpose, a format, a slot or a language that is another than that of the verifier or of
-  the catalogue, a transcript or a channel, and a verifier that is no line;
+- a pin, a purpose, a format, a slot, a capacity or a language that is another than that of the
+  verifier or of the catalogue, a transcript or a channel, and a verifier that is no line;
 - a deployment that the catalogue means nothing by, since two services of it answer one operation;
 - a verifier that is no program of the model: unchecked, at another number of naturals than it
   takes, or of other types;
 - a verifier of which a run stops;
-- a prover that asks what nothing answers, or that takes a witness of another type;
+- a prover that asks what nothing answers, that may say something to a verifier or draw its coin, or
+  that takes a witness of another type;
 - other primitive types than those of the catalogue;
 - a relation that every claim has a witness in, or none, and a bound that is not below one where
   nothing is asked.
+
+The bound of a published statement is one of the players that hash too: at one line it is read off
+the statement (`bounded_once`).
 
 **Two trivial programs.** A verifier that accepts everything (`accepting`) has everything that is
 asked of an instance at the scheme's own deployment, and it is sound at no relation and no bound
@@ -181,6 +185,14 @@ example : widened.closed QuodLibrary.catalogue.records = true := by decide +kern
 example : Unpublished (under widened) := unpublished (by decide +kernel)
 example : Unpublished (running (lined [2] 0 2)) := unpublished (by decide +kernel)
 
+/-- The deployment closed at blocks of two coins. The verifier asks its hash for blocks of one. -/
+def paired : ClosedDeployment := (choices.close QuodLibrary.catalogue.records 2).getD deployment
+
+-- Another capacity in the deployment alone.
+example : paired.closed QuodLibrary.catalogue.records = true ∧ paired.capacity = 2 := by
+  decide +kernel
+example : Unpublished (under paired) := unpublished (by decide +kernel)
+
 -- A transcript and a channel, each closed with no pin.
 example : (closing { choices with carrier := .transcript }).closed
     QuodLibrary.catalogue.records = true := by decide +kernel
@@ -237,11 +249,14 @@ theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choic
 
 example (types : Carriers) (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) :
-    ¬ answeredTwice.Sound doubled types claim witness relation bound := by
-  rintro ⟨-, -, _, _, runs, -⟩
-  have means := doubled_means_nothing
-  rw [runs.meant] at means
-  cases means
+    ¬ answeredTwice.Sound doubled types claim witness relation bound ∧
+      ∀ prover, ¬ answeredTwice.Complete doubled prover types claim witness relation bound := by
+  have never {v : Vocabulary} {a : Assembly v} (runs : answeredTwice.RunsAt doubled claim a) :
+      False := by
+    have means := doubled_means_nothing
+    rw [runs.meant] at means
+    cases means
+  exact ⟨fun ⟨_, _, _, _, runs, _⟩ => never runs, fun _ ⟨_, _, _, _, runs, _⟩ => never runs⟩
 
 /-! ## A verifier that is no program of the model -/
 
@@ -310,7 +325,7 @@ example : shaped [2, 255] unchecked = true ∧ unchecked.checked vocabulary = fa
 example : NoProgram [2, 255] unchecked .bool := noProgram (by decide +kernel)
 
 -- The scheme's verifier at claims of another type.
-example : NoProgram [2, 255] verifierCode .nat := fun program => nomatch program.2.1
+example : NoProgram [2, 255] verifierCode .nat := fun program => nomatch program.2.2.1
 
 /-- A verifier whose value is a Boolean: false would count as an acceptance. -/
 def answering : Resolved := deciding .bool []
@@ -318,7 +333,7 @@ def answering : Resolved := deciding .bool []
 
 example : assembly.model.runsCode false [2, 255] answering = true ∧
     parametersAt answering [2, 255] = [.bytes, .bool, .bytes] := by decide +kernel
-example : NoProgram [2, 255] answering .bool := fun program => nomatch program.2.2
+example : NoProgram [2, 255] answering .bool := fun program => nomatch program.2.2.2
 
 /-! ## A verifier that stops -/
 
@@ -340,20 +355,23 @@ theorem stopping_stops : assembly.model.runs stopping [2, 255]
 -- It is well formed, and a program of the model.
 example : (running stopping).wellFormed QuodLibrary.catalogue = true := by decide +kernel
 example : assembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes] (.tuple []) :=
-  ⟨by decide +kernel, rfl, rfl⟩
+  ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
 
-/-- **A verifier that stops is sound at no types, relation and bound**, as it is not total. The game
-does not refuse it: a run that stops counts for no one. -/
+/-- **Nothing is published of a verifier that stops**, as it is not total: it is sound at no types,
+relation and bound, and complete with no prover. The game of soundness does not refuse it: a run
+that stops counts for no one. -/
 theorem stopping_refused (types : Carriers) (witness : GroundTy)
     (relation : Relates types .bool witness) (bound : Budget → ENNReal) :
-    ¬ (running stopping).Sound QuodLibrary.catalogue types .bool witness relation bound :=
-  fun holds => by
-  have total := (holds.at_meant meant).1.total
-  refine total (ByteArray.empty, false, ByteArray.empty, ()) assembly.model.world.initial
-    (.error .stop, assembly.model.world.initial) ?_ rfl
-  change _ ∈ support ((assembly.model.runs stopping [2, 255] _).run _)
-  rw [stopping_stops]
-  exact mem_support_pure_iff _ _ |>.mpr rfl
+    ¬ (running stopping).Sound QuodLibrary.catalogue types .bool witness relation bound ∧
+      ∀ prover, ¬ (running stopping).Complete QuodLibrary.catalogue prover types .bool witness
+        relation bound := by
+  have never (runs : (running stopping).RunsAt QuodLibrary.catalogue .bool assembly) : False := by
+    refine runs.total (ByteArray.empty, false, ByteArray.empty, ()) assembly.model.world.initial
+      (.error .stop, assembly.model.world.initial) ?_ rfl
+    change _ ∈ support ((assembly.model.runs stopping [2, 255] _).run _)
+    rw [stopping_stops]
+    exact mem_support_pure_iff _ _ |>.mpr rfl
+  exact ⟨fun holds => never (holds.at_meant meant).1, fun _ holds => never (holds.at_meant meant).1⟩
 
 /-! ## Primitive types, relations and bounds -/
 
@@ -385,6 +403,21 @@ example : ¬ (deployed 2 255).Sound QuodLibrary.catalogue plainCarriers .bool (.
 example : ¬ (deployed 2 255).Complete QuodLibrary.catalogue proverCode plainCarriers .bool
     (.bounded 256) (fun claim _ => claim = true) fun _ => 1 := fun holds => lt_irrefl _ holds.below
 
+/-- **The bound is one of the players that hash too**: a player of at most one line makes the
+verifier accept the false claim with a chance of at most three guesses of a challenge, its own and
+those of the two rounds. -/
+theorem bounded_once : ∃ code, Computes assembly.model.interpretation code [2, 255]
+      (types := plainCarriers) (claim := .bool) (witness := .bounded 256)
+      (fun claim _ => claim = true) ∧
+    ∀ player, (assembly.model.sound verifierCode code [2, 255] .bool .bytes (.bounded 256)).within
+        (fun _ => 1) player →
+      (assembly.model.sound verifierCode code [2, 255] .bool .bytes (.bounded 256)).advantage
+        player ≤ (1 + 2) * (17 / 16 * (1 / 256)) := by
+  obtain ⟨-, code, computed, bounded⟩ :=
+    (sound 2 (top := 255) (by decide) (by decide)).at_meant meant
+  refine ⟨code, computed, fun player within => (bounded (fun _ => 1) player within).trans_eq ?_⟩
+  norm_num
+
 /-! ## A verifier that accepts everything -/
 
 /-- The scheme's line around a hearer that hears nothing and a decision that accepts. -/
@@ -395,7 +428,7 @@ and type of a claim, so the game alone refuses it. -/
 theorem accepting_runsAt : (running accepting).RunsAt QuodLibrary.catalogue .bool assembly where
   formed := by decide +kernel
   meant := meant
-  verifies := ⟨by decide +kernel, rfl, rfl⟩
+  verifies := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
   total := assembly.model.total_of_stopFree accepting [2, 255] .bool .bytes (by decide +kernel)
     (by decide +kernel) (by decide +kernel) rfl rfl rfl (by decide +kernel)
 
@@ -461,7 +494,7 @@ def muted : Resolved :=
 
 /-- It is a program of the scheme's model, with the types of the scheme's prover. -/
 theorem muted_proves : assembly.model.IsProgram muted [2, 255] [.bytes, .bool, .bounded 256]
-    .bytes := ⟨by decide +kernel, rfl, rfl⟩
+    .bytes := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
 
 /-- The honest run ends in a rejection, at every claim and every witness: the verifier finds no
 value of the first round. -/
@@ -523,11 +556,31 @@ example (types : Carriers) (relation : Relates types .bool (.bounded 256))
       .bool (.bounded 256) relation bound :=
   fun holds => Bool.false_ne_true (asking_unanswered.symm.trans (holds.at_meant meant).2.1.1)
 
+/-- A prover that may draw the coin of a verifier. -/
+def drawing : Resolved := plain [.bytes, .bool, challenge 1] .bytes [Core.coin.key]
+  [.op .bool Core.coin.key ⟨[], [.bool]⟩ [], .compute .bytes (.bytes ByteArray.empty)]
+
+/-- A prover that may say something to a verifier: its claim. -/
+def saying : Resolved := plain [.bytes, .bool, challenge 1] .bytes [Core.send.key]
+  [.op Core.unit Core.send.key ⟨[], [.bool]⟩ [1], .compute .bytes (.bytes ByteArray.empty)]
+
+/-- Nothing is published of a prover that does not run alone. -/
+theorem role_refused {prover : Resolved} (role : prover.alone = false) (types : Carriers)
+    (relation : Relates types .bool (.bounded 256)) (bound : Budget → ENNReal) :
+    ¬ (deployed 2 255).Complete QuodLibrary.catalogue prover types .bool (.bounded 256) relation
+      bound :=
+  fun holds => Bool.false_ne_true (role.symm.trans (holds.at_meant meant).2.1.2.1)
+
+-- The model runs the two and answers what they ask, and neither runs alone.
+example : assembly.model.runsCode false [2, 255] drawing = true ∧
+    assembly.model.runsCode false [2, 255] saying = true := by decide +kernel
+example : drawing.alone = false ∧ saying.alone = false := by decide +kernel
+
 -- The scheme's own prover, where the statement gives a witness another type than it takes.
 example (relation : Relates plainCarriers .bool .nat) (bound : Budget → ENNReal) :
     ¬ (deployed 2 255).Complete QuodLibrary.catalogue proverCode plainCarriers .bool .nat relation
       bound :=
-  fun holds => nomatch (holds.at_meant meant).2.1.2.1
+  fun holds => nomatch (holds.at_meant meant).2.1.2.2.1
 
 end
 

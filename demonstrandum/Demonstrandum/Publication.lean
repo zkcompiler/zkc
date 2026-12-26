@@ -16,10 +16,12 @@ instance's deployment the model that the scheme is stated at, the instance has t
 verifier and the scheme's naturals, and the published relation is what the scheme's relation
 computes.
 
-The rest of what is asked of an instance follows from the goal. The admission of the scheme says that
-the verifier has no step that stops a run, the coverage of the goal that it is checked code and that
-the model answers what it asks, and the calling convention gives the types of its parameters. So
-every run of it ends with a verdict (`Publishes.runs`).
+Two things are asked of the verifier's code beside: that it runs alone, and that it reads no message
+by a name that was not issued. Each is decided on the code. The rest of what is asked of an instance
+follows from the goal. The admission of the scheme says that the verifier has no step that stops a
+run, the coverage of the goal that it is checked code and that the model answers what it asks, and
+the calling convention gives the types of its parameters. So every run of it ends with a verdict
+(`Publishes.runs`).
 
 `Publishes.sound` and `Publishes.complete` are for a scheme with no setup and a goal with no
 reduction, whose error is a function of the budget alone (`GoalStatement.bounds`). A goal with a
@@ -142,7 +144,9 @@ structure Publishes (a : Assembly v) (scheme : CheckedScheme) (catalogue : Catal
   /-- The scheme has no setup, the instance's verifier is the one that is generated from it, and
   that takes the bytes of a proof beside a claim of the relation's type. -/
   verifier : scheme.GeneratedVerifier v a.deployments deployed.verifier ⟨claim, .bytes, witness⟩
-  /-- The verifier reads the names of what it was sent, where it reads any. -/
+  /-- The verifier asks nothing of an interaction. -/
+  alone : deployed.verifier.alone = true
+  /-- The verifier asks for an oracle message only by a name that was issued. -/
   rightly : Execution.readsRightly deployed.verifier = true
   /-- The instance runs at the scheme's naturals. -/
   naturals : deployed.naturals = scheme.naturals
@@ -174,7 +178,7 @@ theorem runs (tied : Publishes a scheme catalogue deployed relation)
   simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at free
   have parts := runs
   simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at parts
-  refine ⟨⟨runs, parameters, result⟩, a.model.total_of_stopFree _ _ claim .bytes parts.1.1
+  refine ⟨⟨runs, tied.alone, parameters, result⟩, a.model.total_of_stopFree _ _ claim .bytes parts.1.1
     tied.rightly free.2 parts.1.2 parameters ?_ parts.2⟩
   simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data ⊢
   exact ⟨rfl, data.1, data.2⟩
@@ -224,14 +228,14 @@ theorem sound (tied : Publishes a scheme catalogue deployed relation)
       exact holds.bounds template plain taken (valued budget) player within
 
 /-- **Completeness is published of the instance and the generated prover** where the scheme's goal of
-completeness is stated at the assembly and has no reduction, and the bound is the value of its error
-at every budget. -/
+completeness is stated at the assembly and has no reduction, the prover asks nothing of an
+interaction, and the bound is the value of the goal's error at every budget. -/
 theorem complete (tied : Publishes a scheme catalogue deployed relation)
     (stated : a.statement request scheme position)
     (named : scheme.goals[position].property = Property.completeness)
     (plain : scheme.goals[position].reductions = []) {prover : Resolved}
     (programs : scheme.GeneratedProver v a.deployments deployed.verifier prover
-      ⟨claim, .bytes, witness⟩)
+      ⟨claim, .bytes, witness⟩) (alone : prover.alone = true)
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
       some (bound budget))
     (related : ∃ stated known, relation stated known) (below : bound (fun _ => 0) < 1) :
@@ -255,7 +259,7 @@ theorem complete (tied : Publishes a scheme catalogue deployed relation)
       · cases prepared
       · exact Option.not_isSome_iff_eq_none.mp ‹_›
     refine ⟨v, b, runsAt, ?_, scheme.relation, ?_, ?_⟩ <;> rw [same, tied.naturals]
-    · exact ⟨List.all_eq_true.mp running _ member, programs.types⟩
+    · exact ⟨List.all_eq_true.mp running _ member, alone, programs.types⟩
     · exact tied.computes
     · intro budget player within
       have taken := completeness_prepared scheme programs.generated programs.proving programs.bare

@@ -7,8 +7,8 @@ use erat_code::{
     Expression, FamilySignature, Resolved, ResolvedPackage, Ty, TypeClass, TypeDecl, Vocabulary,
 };
 use erat_run::{
-    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, Primitive, Program, Refused,
-    Run, Unit, Units, Use, Value, write_value,
+    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, Part, Primitive, Program,
+    Refused, Run, Unit, Units, Use, Value, write_value,
 };
 use num_bigint::BigUint;
 use std::rc::Rc;
@@ -193,6 +193,9 @@ fn an_element_of_more_bytes_than_a_string_is_not_written() {
 static POINTS: Unit = Unit {
     name: "points",
     version: 1,
+    part: Part::Protocol,
+    opens: 0,
+    meaning: None,
     declares: |key, arguments, _| {
         let [size, width] = arguments else {
             return None;

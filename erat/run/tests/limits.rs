@@ -9,7 +9,9 @@ use erat_code::{
     Atom, Bytes, Expression, NatExpr, Resolved, ResolvedPackage, Size, Statement, StaticArgs, Ty,
     TypeDecl, decode,
 };
-use erat_run::{End, Limit, Operation, Program, Refused, Run, TRANSPORT, Units, Value, World};
+use erat_run::{
+    ARITHMETIC, End, Limit, Operation, Program, Refused, Run, TRANSPORT, Units, Value, World,
+};
 use num_bigint::BigUint;
 
 /// Two to a power, as a size.
@@ -374,6 +376,18 @@ fn a_declaration_that_no_unit_has_is_refused() {
         coin: true,
     });
     refused(&typed, line(2, 3), "point");
+    // A unit declares the type `field`, of which there are coins. A program says so as well.
+    for (coin, same) in [(true, true), (false, false)] {
+        let field = ARITHMETIC.used(key("field"), vec![5_u8.into(), 1_u8.into()], &1_u8.into());
+        let units = Units::new(vec![field.expect("a use of the unit")]).expect("one unit");
+        let mut typed = program(Ty::Bool, 0, vec![]);
+        let types = &mut typed.code.header.vocabulary.types;
+        types.push(TypeDecl {
+            key: key("field"),
+            coin,
+        });
+        assert_eq!(Program::new(&typed, &units).is_ok(), same);
+    }
 }
 
 /// A world that writes the arguments of what it is asked, as a hash is asked, and replies nothing.

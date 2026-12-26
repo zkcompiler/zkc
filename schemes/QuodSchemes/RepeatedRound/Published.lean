@@ -60,6 +60,7 @@ theorem publishes (count top : Nat) : Publishes assembly (scheme count top) Quod
   formed := formed count top
   meant := ⟨assembly, meant, rfl⟩
   verifier := (programs count top).verifier
+  alone := (by decide +kernel : verifierCode.alone = true)
   rightly := (by decide +kernel : Execution.readsRightly verifierCode = true)
   naturals := rfl
   computes := computes count top
@@ -86,7 +87,7 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
   have some : 0 < challengeSize top := by rw [challengeSize_eq]; exact top.succ_pos
   rw [← challengeSize_eq top] at fits ⊢
   exact (publishes count top).complete (Completeness.complete_holds count fits) rfl rfl
-    (programs count top) (Completeness.errorAt_complete count top)
+    (programs count top) (by decide +kernel) (Completeness.errorAt_complete count top)
     ⟨true, (⟨0, some⟩ : Fin (challengeSize top)), rfl⟩ zero_lt_one
 
 /-! ## At two rounds and challenges of a whole byte -/

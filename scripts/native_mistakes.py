@@ -6,46 +6,13 @@ between them.
 
 Of the tables of the canonical bytes the mistakes are two tags, or two neighbouring fields, of one
 shape: a program is written back as it was. Of the interpreter each takes one point of the meaning
-for another: an order, a scope, an edge or an end. Of the hash rule each leaves one part out of an
-input, or takes what is to be refused.
+for another: an order, a scope, an edge or an end. Those of the command and of what it stands on are
+in `native_tool_mistakes.py`.
 """
 
 from __future__ import annotations
 
 Place = tuple[str, str, str]
-
-
-def of_node(node: str, part: str) -> tuple[Place, ...]:
-    """What is put wrong in the node of a definition or of a package: each of its lists in four
-    ways, and its naturals in two."""
-    lists = {
-        "families": ("families", "code.families.clone()"),
-        "bindings": ("interfaces", "code.interfaces.clone()"),
-        "definitions": ("slots", "named(&code.slots, digest_of)"),
-        "packages": ("packages", "named(&code.packages, digest_of_package)"),
-    }
-    ways = {
-        "are left out": "vec![]",
-        "stand from the last to the first": "{}.into_iter().rev().collect()",
-        "are four at the most": "{}.into_iter().take(4).collect()",
-        "stand once where two neighbours are equal":
-            "{{ let mut items = {}; items.dedup(); items }}",
-    }
-    wrong = [
-        (f"{name} {how}", f"{field}: {value}", f"{field}: {way.format(value)}")
-        for name, (field, value) in lists.items() for how, way in ways.items()]
-    naturals = "naturals: code.naturals.clone()"
-    wrong += [
-        ("naturals are left out", naturals, "naturals: Default::default()"),
-        ("naturals are cut to 64 bits", naturals,
-         "naturals: code.naturals.iter_u64_digits().next().unwrap_or(0).into()"),
-        ("bindings are one", "interfaces: code.interfaces.clone()",
-         "interfaces: vec![code.interfaces.concat()]"),
-    ]
-    before = f"hashed({part}, &code.code),…"
-    return tuple(
-        (f"in the node of a {node} the {what}", before + old, before + new)
-        for what, old, new in wrong)
 
 
 MISTAKES: dict[str, tuple[Place, ...]] = {
@@ -61,6 +28,12 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the fields `guarded` and `statement_only` are exchanged",
          "guarded: bool,…statement_only: bool,", "statement_only: bool,…guarded: bool,"),
         ("a refusal names another kind", '"class of a type"', '"type"'),
+        ("a key is said as its bytes are", "self.0.0.escape_ascii()",
+         "alloc::string::String::from_utf8_lossy(&self.0.0)"),
+        ("a key is said with no quotes", 'write!(f, "\\"{}\\"", ', 'write!(f, "{}", '),
+        ("a quote in a key is said as it is", "self.0.0.escape_ascii()",
+         "alloc::string::ToString::to_string(&self.0.0.escape_ascii())"
+         '.replace("\\\\\\"", "\\"")'),
     ),
     "code/src/node.rs": (
         ("a digest is written with its length", "out.extend(self.0);",
@@ -68,11 +41,34 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a digest is printed from its last byte", "self.0.iter()", "self.0.iter().rev()"),
         ("a digest is printed with no `0x`", 'f.write_str("0x")?;\n', "\n"),
         ("a byte of a digest is printed as one digit", "{byte:02x}", "{byte:x}"),
+        ("a shorter digest is taken", "if digits.len() != 64 {", "if digits.len() > 64 {"),
+        ("a longer digest is taken", "if digits.len() != 64 {", "if digits.len() < 64 {"),
+        ("a digest is taken after any two letters", 'let Some((b"0x", mut digits)) =',
+         "let Some((&[_, _], mut digits)) ="),
+        ("a digest is taken in upper case", "b'a'..=b'f' => digit.wrapping_sub(b'a')",
+         "b'a'..=b'f' | b'A'..=b'F' => (*digit | 32).wrapping_sub(b'a')"),
+        ("a digit of a digest above nine is one less", ".wrapping_add(10),", ".wrapping_add(9),"),
+        ("the halves of a digest are exchanged", "match [high.to_be_bytes(), low.to_be_bytes()]",
+         "match [low.to_be_bytes(), high.to_be_bytes()]"),
+    ),
+    "code/src/record.rs": (
+        ("the tags of a transcript and a channel are exchanged", "0 Transcript,…1 Channel,",
+         "1 Transcript,…0 Channel,"),
+        ("the commitments and the uses are exchanged",
+         "commitments: Vec<UnitUse>,…uses: Vec<UnitUse>,",
+         "uses: Vec<UnitUse>,…commitments: Vec<UnitUse>,"),
+        ("the digests of a pin are exchanged", "declarations: Digest,…meaning: Digest,",
+         "meaning: Digest,…declarations: Digest,"),
     ),
     "code/src/bytes.rs": (
         ("a part does not say what it is", "out.push(kind);\n", "let _ = kind;\n"),
         ("a part begins with no version",
          "BigUint::from(VERSION).write(&mut out);\n    out.push(kind);", "out.push(kind);"),
+        ("an item is taken for one of another kind", "if found == kind {", "if true {"),
+        ("an item is taken for one of the kind beside it", "if found == kind {",
+         "if found == kind || found ^ 1 == kind {"),
+        ("bytes after an item are not seen", "if found == kind {\n        from.whole()",
+         "if found == kind {\n        T::read(&mut from)"),
         ("the bytes after those of a digest are read again", "self.left = rest;\n        Ok(*here)",
          "let _ = rest;\n        Ok(*here)"),
         ("a longer form of a natural is read", "digits.len() > 1 &&", "false &&"),
@@ -92,10 +88,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "let mut items = vec![];\n        for _ in 0..from.count()? {",
          "let count = from.count()?;\n        let mut items = Self::with_capacity(count);\n"
          "        for _ in 0..count {"),
-        ("bytes that are left are not seen", "if from.left.is_empty()", "if true"),
-        ("the version is not looked at", "if version != BigUint::from(VERSION)", "if false"),
-        ("a version of a million or more is read", "if version != BigUint::from(VERSION)",
-         "if version != BigUint::from(VERSION) && version < BigUint::from(1_000_000_u32)"),
+        ("bytes that are left are not seen", "if self.left.is_empty()", "if true"),
+        ("the version is not looked at", "if version == BigUint::from(VERSION)", "if true"),
+        ("a version of a million or more is read", "if version == BigUint::from(VERSION)",
+         "if version == BigUint::from(VERSION) || version >= BigUint::from(1_000_000_u32)"),
         ("nesting has no limit", "if self.depth >= DEPTH", "if false"),
         ("nesting has a limit of one level more", "if self.depth >= DEPTH",
          "if self.depth > DEPTH"),
@@ -360,6 +356,11 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "coin.map_or_else(|| Value::some(Value::Nat(Natural::default())), Value::some)"),
     ),
     "run/src/unit.rs": (
+        ("a primitive type is known by its name alone", "unit.types.contains(ty)",
+         "unit.types.iter().any(|own| own.key == ty.key)"),
+        ("the arithmetic is a commitment", "part: Part::Protocol,", "part: Part::Commitment,"),
+        ("the line takes slots of no bytes", "if width.bits() == 0 {",
+         "if width.bits() == 0 && false {"),
         ("a slot does not count on", "position.next(call.limit)?", "position.clone()"),
         ("a position past the last slot is the last slot", "at_place(seed, position) else",
          "at_place(seed, position).or(seed.last()) else"),
@@ -617,91 +618,5 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("types are so deep that the stack does not hold what walks them",
          "pub const TYPE_DEPTH: usize = 128;", "pub const TYPE_DEPTH: usize = 256;"),
         ("a body that was left still counts", "self.depth = self.depth.saturating_sub(1);", ""),
-    ),
-    "tool/src/digest.rs": (
-        ("a definition is hashed as a package", "const DEFINITION: u8 = 0;",
-         "const DEFINITION: u8 = 1;"),
-        ("a package is hashed as a definition", "const PACKAGE: u8 = 1;", "const PACKAGE: u8 = 0;"),
-        ("the node of a definition is hashed as that of a package",
-         "const NODE_OF_DEFINITION: u8 = 2;", "const NODE_OF_DEFINITION: u8 = 3;"),
-        ("the node of a package is hashed as that of a definition",
-         "const NODE_OF_PACKAGE: u8 = 3;", "const NODE_OF_PACKAGE: u8 = 2;"),
-        *of_node("definition", "DEFINITION"),
-        *of_node("package", "PACKAGE"),
-        ("a node names its fillers with no naturals", "leading.clone()", "vec![]"),
-        ("a node names its fillers with four naturals at the most", "leading.clone()",
-         "leading.iter().take(4).cloned().collect()"),
-        ("a node names its fillers with their naturals from the last to the first",
-         "leading.clone()", "leading.iter().rev().cloned().collect()"),
-        ("a node names its fillers with one of two equal naturals", "leading.clone()",
-         "{ let mut leading = leading.clone(); leading.dedup(); leading }"),
-    ),
-    "tool/src/hash.rs": (
-        ("the counter has its low byte first", "number.to_be_bytes()", "number.to_le_bytes()"),
-        ("the counter begins at one", "(0..=u32::MAX)", "(1..=u32::MAX)"),
-        ("a hash is found by any name", "hash.name.as_bytes() == name.0.0",
-         "hash.name.as_bytes() == name.0.0 || true"),
-    ),
-    "tool/src/rule.rs": (
-        ("the tag has no length", "BigUint::from(tag.len()).write(&mut out);\n", "\n"),
-        ("the key of the use is left out", "name.write(&mut out);\n", "\n"),
-        ("the name of the unit is left out",
-         "BigUint::from(unit.name.len()).write(&mut out);\n"
-         "    out.extend_from_slice(unit.name.as_bytes());\n", ""),
-        ("the version of the unit is left out",
-         "BigUint::from(unit.version).write(&mut out);\n", "\n"),
-        ("the arguments of the use are left out", "arguments.write(&mut out);\n", "\n"),
-        ("the key of the operation is left out", "key.write(&mut out);\n    out\n",
-         "let _ = key;\n    out\n"),
-        ("the static values are left out", "out.extend(operation.static_bytes()?);\n", "\n"),
-        ("the length of the reply is left out", "BigUint::from(count).write(&mut out);\n", "\n"),
-        ("the length of the reply comes after the arguments",
-         "BigUint::from(count).write(&mut out);\n    out.extend(operation.argument_bytes()?);\n",
-         "out.extend(operation.argument_bytes()?);\n    BigUint::from(count).write(&mut out);\n"),
-        ("a reply of naturals below any bound is taken",
-         "Ground::Bounded(bound) if **bound == 256_u16.into() => Ok(1),",
-         "Ground::Bounded(_) => Ok(1),"),
-        ("the items of a reply are counted for each sequence alone",
-         "for item in ty.items_within(left)? {", "for item in ty.items()? {"),
-        ("a reply is filled from its last item",
-         "ty.items()?.map(|item| filled(&item?, bytes, operation))",
-         "ty.items()?.collect::<Vec<_>>().into_iter().rev()"
-         ".map(|item| filled(&item?, bytes, operation))"),
-    ),
-    "tool/src/sample.rs": (
-        ("a coin is sampled and a sample is not", 'key.0.0 == b"sample"', 'key.0.0 == b"coin"'),
-        ("a prover draws the coins", 'key.0.0 == b"sample"',
-         '(key.0.0 == b"sample" || key.0.0 == b"coin")'),
-        ("a prover hears what nobody said", 'key.0.0 == b"sample"',
-         '(key.0.0 == b"sample" || key.0.0 == b"receive")'),
-        ("the system fills the first bytes alone", "getrandom::fill(bytes);",
-         "getrandom::fill(bytes.split_at_mut(bytes.len().min(16)).0);"),
-        ("the last bit of a byte of the system is a zero", "getrandom::fill(bytes);",
-         "getrandom::fill(bytes);\n        bytes.iter_mut().for_each(|byte| *byte &= 0x7F);"),
-        ("a natural is drawn more often than is said", "for _ in 0..DRAWS {",
-         "for _ in 0..=DRAWS {"),
-        ("a sample has a limit of one less", "left: operation.limit().0,",
-         "left: operation.limit().0.saturating_sub(1),"),
-        ("the items of a sample are counted for each sequence alone",
-         "ty.items_within(&mut self.left)?", "ty.items()?"),
-        ("the greatest value is not drawn", "if drawn <= greatest {", "if drawn < greatest {"),
-        ("a value above the greatest is drawn", "if drawn <= greatest {",
-         "if drawn <= *bound {"),
-        ("a value above the greatest is reduced", "if drawn <= greatest {\n                return",
-         "drawn %= bound;\n            if drawn <= greatest {\n                return"),
-        ("bits that no value has are drawn", "drawn.set_bit(place, false);", "let _ = place;"),
-        ("a bit that each value has is not drawn", "for place in bits..",
-         "for place in bits.saturating_sub(1).."),
-        ("a sample is of no random byte", "self.random.fill(&mut bytes)?;", "bytes.fill(0);"),
-        ("a source that has nothing is not heard", "self.random.fill(&mut bytes)?;",
-         "let _ = self.random.fill(&mut bytes);"),
-        ("a type that has no coins has a sample", "_ => return Err(self.refused()),",
-         "_ => Value::tuple(vec![]),"),
-    ),
-    "tool/src/deployment.rs": (
-        ("a reply has a limit of one less", "let mut left = operation.limit().0;",
-         "let mut left = operation.limit().0.saturating_sub(1);"),
-        ("the first use answers", "declared.any(|own| own.key == *key).then_some((self, hash))",
-         "(declared.any(|own| own.key == *key) || true).then_some((self, hash))"),
     ),
 }
