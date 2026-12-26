@@ -219,6 +219,11 @@ noncomputable def table : ServiceTable vocabulary ByteArray (QuodLibrary.Transpo
   linePort := QuodLibrary.Transport.linePort J lineFound
   hashes := [treeHash, flatHash]
 
+-- The service of the flat hash in the table's assembly is the library's random function of the
+-- flat hash at the use.
+example : table.assembly.services[2]? =
+    some (Flat.oracle J flatFound key% "flat.random" key% "flat") := rfl
+
 -- The assembly of the table is valid, and the classes of its hashes are apart.
 example : table.assembly.valid = true := by decide +kernel
 

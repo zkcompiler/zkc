@@ -10,7 +10,7 @@ public import Demonstrandum.Statement.Ideal.RandomOracle
 
 The unit of the flat hash at the key of a use (`entry`) declares the hash under that key and no
 function, so its record gives no meaning of one. Two uses of the flat hash are two units, each
-named by the key of its use. A deployment names the flat hash's hash by `hashKey`.
+named by the key of its use.
 
 The hash is asked at the bytes of a whole payload and answers a digest
 (`QuodLibrary.HashTree.Digest`). It is a port of the operation (`port`), whose name (`payloadPort`)
@@ -26,9 +26,6 @@ open Quod.Datum Demonstrandum
 open QuodLibrary.HashTree (Digest digest_values)
 
 /-! ## The unit at a use -/
-
-/-- The name by which a deployment names the flat hash's hash. -/
-def hashKey : Key := key% "flat.hash"
 
 /-- The record of the unit at the key of a use over any carriers. -/
 def entry (carrier : Carriers) (use : Key) (width : Nat) : UnitSpec carrier where
