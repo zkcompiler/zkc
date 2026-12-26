@@ -5,6 +5,7 @@ public import QuodLibrary.Commitment.Reader
 public import QuodLibrary.Commitment.Tagged
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Opening.InHand
+public import QuodLibrary.Transport.Opening.Shares
 public import Demonstrandum.Bridge.Opening.Cells
 public import Demonstrandum.Theory.Transport.Seeds
 import Demonstrandum.Semantics.Checked.EffectBound
@@ -28,7 +29,8 @@ any checked code that means that process, with its interface served by the table
 is the entry's premise word for word.
 
 **The verifier in hand** (`reads_of_inHand`): the comparison at `verifierInHand`, from the law of
-the wrapper in hand.
+the wrapper in hand, at the test that the code of the uses gives
+(`Demonstrandum.Opening.testOf`).
 
 The premise `decides` is where a kind of commitment enters: at every table there is a condition on
 occurrences that the test code decides at the table's fixed functions and that the rules check at
@@ -342,7 +344,8 @@ theorem reads_of_verifier {width capacity : Nat}
 
 
 /-- **The entry's premise at the verifier's wrapper in hand**: checked, with its interface
-served, over uses whose checks the test code decides at every table. -/
+served, over uses whose checks decide at every table what the rules check. The test is the one
+that the code of the uses gives. -/
 theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (a : ServiceTable v ByteArray (QuodLibrary.Transport.Seed width capacity))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
@@ -361,13 +364,9 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
         (writeValue a.model.interpretation.formats profile _ value) = some value)
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
-    (test : Occurrence a.model.interpretation (groundsOf uses) →
-      Process a.model.interpretation Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
     (setups : SetupsOf a.model.interpretation uses)
-    (shares : ∀ entry ∈ withSetups a.model.interpretation setups,
-      CheckShare a.model.interpretation (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (hearer decision reader : Resolved) (naturals : List Nat)
     (families : List Ty) (claim : GroundTy)
     (typed : (families.map (Ty.family naturals [] [])).head? = some fun _ => claim)
@@ -392,7 +391,8 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (decides : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
       ∃ (valid : Occurrence a.model.interpretation (groundsOf uses) → Prop)
         (_ : DecidablePred valid),
-        Tests a.model.interpretation (groundsOf uses) test (a.fixedAt table) valid ∧
+        Tests a.model.interpretation (groundsOf uses) (testOf a.model.interpretation setups)
+            (a.fixedAt table) valid ∧
           Opening.Separate P ⟨fun q => table (.inr q)⟩ valid)
     (checked : (verifierInHand vocabulary uses root profile width capacity hearer decision reader
       naturals.length families).checked v false = true)
@@ -413,14 +413,19 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
         (Line.ofInjective (taggedLine a.model.interpretation root profile naturals claim) injective)
         (slotDrawing a.model.interpretation width capacity) a.prim.randomOracle
         (taggedRead a.model.interpretation claim given) lineCache hashCache)}[accepted = true] :=
-  reads_of_verifier a assembled apart install (groundsOf uses) P profile exact canonical said test
-    root hearer decision naturals claim kindAt kinds (uses.map (·.kind.key))
+  reads_of_verifier a assembled apart install (groundsOf uses) P profile exact canonical said
+    (testOf a.model.interpretation setups) root hearer decision naturals claim kindAt kinds
+    (uses.map (·.kind.key))
     (fun stated => by simpa [List.map_map, Function.comp_def] using hears _)
     (fun stated view => by simpa [List.map_map, Function.comp_def] using asks _ view)
     injective paid projected decides _ naturals checked covered
-    (fun given => verifierInHand_process a.model.interpretation install vocabulary holds uses test
-      serves declared setups shares root profile hearer decision naturals families claim typed
-      hears asks given reader (carried given.2.1))
+    (fun given => verifierInHand_process a.model.interpretation install vocabulary holds uses
+      (testOf a.model.interpretation setups) serves declared setups
+      (checkShares_inHand a.model.interpretation vocabulary serves declared setups
+        (checking_checked vocabulary root profile width capacity hearer decision reader
+          naturals.length families checked))
+      root profile hearer decision naturals families claim typed hears asks given reader
+      (carried given.2.1))
     given lineCache hashCache
 
 end QuodLibrary.Transport

@@ -105,6 +105,26 @@ theorem safe_orEnd {α : Type} {allowed : Operation I → Prop} {good : α → P
   | error which => exact safe_exit I (noFault which rfl)
   | ok value => exact safe_pure I (isGood value rfl)
 
+/-- A safe process whose good values each read as a typed value and are that value written is
+the process that reads each value and gives the typed one, written again. -/
+theorem written_of_safe {α : Type} {allowed : Operation I → Prop} {good : Val I.carrier → Prop}
+    (read : Val I.carrier → Option α) (write : α → Val I.carrier)
+    (round : ∀ value, good value → ∃ typed, read value = some typed ∧ write typed = value)
+    {process : Process I (Val I.carrier)} (safe : Safe I allowed good process) :
+    write <$> (process >>= fun value => orEnd (inScope (read value))) = process := by
+  induction process using OracleComp.inductionOn with
+  | pure value =>
+    obtain ⟨typed, here, back⟩ := round value safe
+    simp [here, inScope, orEnd, back]
+  | query_bind node continuation after =>
+    cases node with
+    | inl operation =>
+      simp only [bind_assoc, map_bind]
+      exact congrArg _ (funext fun reply => by simpa [map_bind] using after reply (safe.2 reply))
+    | inr which =>
+      simp only [bind_assoc, map_bind]
+      exact congrArg _ (funext fun reply => nomatch reply)
+
 /-! ## The rounds of a loop -/
 
 /-- Safety within some operations as a rule of processes. -/

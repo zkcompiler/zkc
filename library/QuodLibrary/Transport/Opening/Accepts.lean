@@ -24,10 +24,12 @@ these.
 
 - **The prover of each kind** (`opens`, `commits`): a prover of the theory whose openings the rules
   accept at every answers of the hashes (`Demonstrandum.Opening.Opens`), and which the programs of
-  the kinds are at every table (`Demonstrandum.Opening.Commits`). These programs declare no sample
+  the kinds are at every table (`Demonstrandum.Opening.Commits`). The programs are those that the
+  code of the uses gives (`Demonstrandum.Opening.programsOf`), and they declare no sample
   (`unsampled`).
 - **The check of each kind** (`decides`): the premise of the comparison of the verifier
-  (`reads_of_inHand`), that the test decides at every table what the rules check.
+  (`reads_of_inHand`), that the test which the code of the uses gives
+  (`Demonstrandum.Opening.testOf`) decides at every table what the rules check.
 - **The author's premise** (`passes`): at every table, every choice of the coins and every tape of
   the speaker's samples (`Demonstrandum.resolved`), the speaker at names ends the hearing of the
   stage, with its oracle messages in the clear, at a transcript that the ideal decision gives a
@@ -98,17 +100,10 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
         (writeValue a.model.interpretation.formats profile _ value) = some value)
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
-    (test : Occurrence a.model.interpretation (groundsOf uses) →
-      Process a.model.interpretation Bool)
-    (programs : Programs a.model.interpretation (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
     (unsampled : Core.sample.key ∉ proversAsk uses)
     (setups : SetupsOf a.model.interpretation uses)
-    (checkShares : ∀ entry ∈ withSetups a.model.interpretation setups,
-      CheckShare a.model.interpretation (groundsOf uses) test entry.1 entry.2)
-    (commitShares : ∀ entry ∈ withSetups a.model.interpretation setups,
-      CommitShare a.model.interpretation (groundsOf uses) programs entry.1 entry.2)
     (root : ByteArray) (hearer decision speaker reader : Resolved) (naturals roles : List Nat)
     (verifying proving : List Ty) (claim witness : GroundTy)
     (typed : (verifying.map (Ty.family naturals [] [])).head? = some fun _ => claim)
@@ -142,11 +137,12 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (decides : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
       ∃ (valid : Occurrence a.model.interpretation (groundsOf uses) → Prop)
         (_ : DecidablePred valid),
-        Tests a.model.interpretation (groundsOf uses) test (a.fixedAt table) valid ∧
+        Tests a.model.interpretation (groundsOf uses) (testOf a.model.interpretation setups)
+            (a.fixedAt table) valid ∧
           Opening.Separate P ⟨fun q => table (.inr q)⟩ valid)
     (commits : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
-      Commits a.model.interpretation (groundsOf uses) programs A keptAs (a.fixedAt table)
-        ⟨fun q => table (.inr q)⟩)
+      Commits a.model.interpretation (groundsOf uses) (programsOf a.model.interpretation setups)
+        A keptAs (a.fixedAt table) ⟨fun q => table (.inr q)⟩)
     (checked : (verifierInHand vocabulary uses root profile width capacity hearer decision reader
       naturals.length verifying).checked v false = true)
     (covered : (verifierInHand vocabulary uses root profile width capacity hearer decision reader
@@ -196,6 +192,14 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
   intro ended member
   let I := a.model.interpretation
   let g := groundsOf uses
+  let test := testOf I setups
+  let programs := programsOf I setups
+  have checking := checking_checked vocabulary root profile width capacity hearer decision reader
+    naturals.length verifying checked
+  have committed := committing_checked vocabulary own root profile width capacity speaker decision
+    reader naturals.length roles proving proved
+  have checkShares := checkShares_inHand I vocabulary serves declared setups checking
+  have commitShares := commitShares_inHand I vocabulary serves declared setups committed
   let lineOf := lineInput I profile naturals claim given.1 given.2.1
   let stated := encode I.carrier claim given.2.1
   let hear := meaning I hearer naturals [stated]
@@ -223,8 +227,6 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
   obtain ⟨run, inside, rfl⟩ := member
   obtain ⟨tape, inside⟩ := a.model.run_resolved (fun _ _ => Classical.ofNonempty) _ _ run inside
   have unserved : Core.sample.key ∉ a.served := sample_unserved a assembled
-  have committed := (packages_checked (uses := uses) vocabulary own root profile width capacity
-    hearer decision speaker reader naturals.length roles verifying proving checked proved).2
   have ⟨commitsOnly, presentsOnly⟩ := programs_only programs setups commitShares vocabulary
     committed
   have calm : ∀ result, Untaken (deciding result) := fun result =>

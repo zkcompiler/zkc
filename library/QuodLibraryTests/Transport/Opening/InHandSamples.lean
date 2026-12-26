@@ -103,9 +103,8 @@ theorem repeating_triple (stated : El J.carrier claim) (known : El J.carrier wit
 
 /-- The package of the tree that commits is checked, as a part of the sender around `repeating`. -/
 theorem committing_checked : (committingInHand (jointAt 3) Run.uses).checked (jointAt 3) = true :=
-  (packages_checked (uses := Run.uses) (jointAt 3) [Core.sample.key] Run.root 0 1 1 (hearerAt 3)
-    (decisionAt 3 2) repeating reader 0 [] verifierTypes senderTypes (by decide +kernel)
-    (by decide +kernel)).2
+  QuodLibrary.Transport.committing_checked (uses := Run.uses) (jointAt 3) [Core.sample.key]
+    Run.root 0 1 1 repeating (decisionAt 3 2) reader 0 [] senderTypes (by decide +kernel)
 
 /-- **The programs of the tree are the same at every tape**: they ask only the tree's two hashes. -/
 theorem programs_resolved (tape : Tape J) (label : OracleLabel) (payload : SentOf J g label) :
@@ -183,11 +182,14 @@ theorem repeating_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens reads
-    0 exact canonical said test programs serves declared ?unsampled setups shares commitShares
+    0 exact canonical said serves declared ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) repeating reader [] [] verifierTypes senderTypes claim
     witness typedInHand typedSenderInHand rfl [Core.sample.key] ?own ?hears ?asks repeating_speaks
-    repeating_triple ?carried ?paid ?projected decides commitsTable ?checked ?covered ?proved
+    repeating_triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved
     ?provided given ?passes ?permits lc cache
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
+  case commits =>
+    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case own => decide +kernel

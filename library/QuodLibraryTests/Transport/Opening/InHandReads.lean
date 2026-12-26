@@ -75,10 +75,11 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses _ provider 0 exact canonical said
-    test serves declared setups shares Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
-    decides ?checked ?covered given lc cache
+    ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
@@ -128,10 +129,11 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear _ provider 0 exact canonical
-    said test serves declared setups shares Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    said serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim Tree.typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid
-    ?projected decides ?checked ?covered given lc cache
+    ?projected ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
