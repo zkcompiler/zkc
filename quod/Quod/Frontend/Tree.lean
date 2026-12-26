@@ -50,6 +50,8 @@ inductive Operator where
 inductive Exp where
   | number (position : Position) (value : Nat)
   | truth (position : Position) (value : Bool)
+  /-- `"\x02"`. -/
+  | string (position : Position) (bytes : List UInt8)
   /-- A name, its static arguments (`f<n, field>`; none where there are no brackets) and its
   arguments, if it is applied. -/
   | use (name : Name) (statics : List Exp) (arguments : Option (List Exp))
@@ -75,9 +77,9 @@ inductive Exp where
 
 /-- Where an expression starts. -/
 def Exp.position : Exp → Position
-  | .number position _ | .truth position _ | .group position _ | .tuple position _
-  | .list position _ | .negation position _ | .choose position _ _ _ | .sequence position _ _
-  | .family position _ _ _ => position
+  | .number position _ | .truth position _ | .string position _ | .group position _
+  | .tuple position _ | .list position _ | .negation position _ | .choose position _ _ _
+  | .sequence position _ _ | .family position _ _ _ => position
   | .use name _ _ => name.position
   | .part inner _ _ | .item inner _ _ | .binary _ _ inner _ => inner.position
 

@@ -20,7 +20,9 @@ every premise had from the stage's own facts. Its right side is that of `tree_re
 
 **Control** (`Tree.unchecked`): a test that passes every occurrence decides no condition that the
 rules check, at the table of the test functions: an occurrence whose root is not the root
-recomputed passes it, and the rules refuse that one. -/
+recomputed passes it, and the rules refuse that one. It is a control of the two notions that the
+premise joins (`Tests`, `Opening.Separate`), at a test that is written here and is the check of no
+use: the comparison takes the test that the code gives. -/
 
 @[expose] public section
 
@@ -173,7 +175,7 @@ theorem wrong_refused : ¬ valid worldAt wrong := by
   cases decided
 
 /-- **Control**: no condition is both what a test that passes every occurrence decides and what
-the rules check. -/
+the rules check. The test is written here, and is the check of no use. -/
 theorem unchecked : ¬ ∃ (valid' : Item → Prop) (_ : DecidablePred valid'),
     Tests J g (fun _ => pure true) (services.fixedAt tableAt) valid' ∧
       Opening.Separate provider ⟨fun q => tableAt (.inr q)⟩ valid' := by

@@ -142,6 +142,7 @@ import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.World.Answers
+import Demonstrandum.Bridge.World.Held
 import Demonstrandum.Bridge.World.RandomOracle
 import Demonstrandum.Bridge.Table.OracleTable
 import Demonstrandum.Bridge.Table.Restoration
@@ -340,6 +341,7 @@ import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
 import Quod.Description.Description
+import Quod.Frontend.Beside
 import Quod.Frontend.Code
 import Quod.Frontend.File
 import Quod.Frontend.Linked
@@ -811,8 +813,9 @@ rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/
 #guard_msgs in
 #declared_twice Demonstrandum Quod
 
-/-! The shares of a commitment, for every code that serves its kind: the test and the two programs
-that the code gives are its check, its commit and its present. They rest on no hole. -/
+/-! The shares of a commitment, for every checked code that serves its kind, at kinds that the
+vocabulary declares under keys that are apart: the test and the two programs that the code gives are
+its check, its commit and its present. They rest on no hole. -/
 
 /--
 info: 'Demonstrandum.Opening.checkShare_of_code' depends on axioms: [propext,

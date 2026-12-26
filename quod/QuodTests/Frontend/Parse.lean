@@ -89,7 +89,7 @@ pub protocol Exchange<n: nat> roles(P, Q, public V)(x: field @(P, V), w: Word<n>
     d <- Exchange<n>(c, w) roles (P = P, Q = Q, V = V)
     guard @V check(c, d)
     guard @V:
-        l <- ask tree::query(o, 0)
+        l <- ask tree::query(o, \"\\x00 a\")
         return l
     for i in 0..n:
         for j in 0..i:
@@ -138,12 +138,12 @@ example :
 -- one that needs a greater depth than it is given is refused and not cut short.
 example : refusedAt .tree 1 8 .unread (do
     let tree ← parse (characters% "module other")
-    confirmed (← tokensOf (characters% "module m")) tree) = true := by kernel_rfl
+    confirmed (← tokensOf (characters% "module m")) tree.tokens tree) = true := by kernel_rfl
 
 example : refusedAt .tree 2 11 .unread (do
     let tree ← parse (characters% "module m\ndef f(x: a) -> nat = given")
-    confirmed (← tokensOf (characters% "module m\ndef f(x: a, y: b) -> nat = given")) tree) =
-      true := by kernel_rfl
+    confirmed (← tokensOf (characters% "module m\ndef f(x: a, y: b) -> nat = given"))
+      tree.tokens tree) = true := by kernel_rfl
 
 example : refusedAt .tree 2 10 .depth (do
     treeWithin 1 (← tokensOf (characters% "module m\ntype T = ((((bool))))"))) = true := by
@@ -219,6 +219,10 @@ example :
 example : groupsAs (characters% "a == (not b)") (characters% "(a == (not b))") = true := by
   kernel_rfl
 
+-- A string is an operand, as a number is.
+example : groupsAs (characters% "a == \"\\x02\" and b") (characters% "((a == \"\\x02\") and b)") =
+    true := by kernel_rfl
+
 example : refusedAt .tree 1 6 .expression (read (characters% "a == not b")) = true := by kernel_rfl
 
 example :
@@ -261,9 +265,6 @@ def refusedInBlock (rule : Rule) (marked : List Nat) : Bool :=
 example : refused .declaration (characters% "¶x = 1") := by kernel_rfl
 
 example : refused .declaration (characters% "pub ¶x = 1") := by kernel_rfl
-
--- A declaration stands in no suite.
-example : refused .declaration (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
 
 -- The name of a unit's declaration, a name of the language and a word are no new names.
 example : refused .newName (characters% "type ¶a::b = bool") := by kernel_rfl
@@ -441,7 +442,77 @@ example : refusedInDeployment .name (characters% "line(format = 0)\n    goal ¶<
   kernel_rfl
 
 example : refusedInDeployment .expression
-    (characters% "line(format = 0)\n    goal soundness <= ¶\"a\"") := by kernel_rfl
+    (characters% "line(format = 0)\n    goal soundness <= ¶<=") := by kernel_rfl
+
+/-! ### Where a suite starts
+
+A suite starts after a line that ends with `:`. Where the `:` is left out, the text is refused at
+the end of its line. Where the line before says all that it is to say, a line that is further in is
+refused at its own start. -/
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "def f() -> bool¶\n    return true") := by kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "protocol S roles(P, public V)()¶ // of two\n    x @P <- sample nat") := by
+  kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "relation R of S¶\n    return true") := by kernel_rfl
+
+example : refused (.expected (.symbol key% ":"))
+    (characters% "scheme A of S¶\n    relation = R") := by kernel_rfl
+
+example : refusedInDef (.expected (.symbol key% ":"))
+    (characters% "for i in 0..n¶\n        x := a") := by kernel_rfl
+
+example : refusedInDef (.expected (.symbol key% ":"))
+    (characters% "for i in 0..n collect (y = x)¶\n        x = a") := by kernel_rfl
+
+example : refused .noSuite (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
+
+example : refused .noSuite
+    (characters% "def f() -> bool: true\n    ¶def g() -> bool: true") := by kernel_rfl
+
+example : refused .noSuite (characters% "def f() -> bool = given\n    ¶return true") := by
+  kernel_rfl
+
+example : refused .noSuite (characters% "use u 1\n    ¶type T = bool") := by kernel_rfl
+
+example : refused .noSuite (characters% "    ¶type T = bool") := by kernel_rfl
+
+example : refusedInDef .noSuite (characters% "x = a\n        ¶y = b") := by kernel_rfl
+
+example : refusedInProtocol .noSuite
+    (characters% "x <- draw nat from V to P\n        ¶guard @V x") := by kernel_rfl
+
+example : refusedInScheme .noSuite
+    (characters% "relation = R\n        ¶deployment = line(format = 0)") := by kernel_rfl
+
+example : refusedInDeployment .noSuite
+    (characters% "line(format = 0)\n        ¶a = u 1") := by kernel_rfl
+
+-- No line stands before the first one, so the first one starts no suite.
+example : refusedAt .tree 1 5 .noSuite (parse (characters% "    module m")) = true := by kernel_rfl
+
+-- A line that holds a comment alone starts no suite, and ends none.
+example : refusedInDef .noSuite (characters% "x = a\n    // c:\n        ¶y = b") := by kernel_rfl
+
+example : valueOf (·.items.length) (parse (characters% "module m
+def f() -> bool: // a comment
+// c
+
+    x = a
+        // d
+    return x")) = some 1 := by kernel_rfl
+
+-- Inside brackets a line goes on at any column, and a `:` there starts no suite.
+example : valueOf (·.items.length) (parse (characters% "module m
+def f(x:
+        bool) -> bool:
+    y = g(x,
+            x)
+    return y")) = some 1 := by kernel_rfl
 
 /-! ### Expressions -/
 
@@ -518,8 +589,6 @@ example : refusedInDef (.expected (.symbol key% "<-")) (characters% "x ¶== y") 
 example : refusedInDef .expression (characters% "x =¶ ") := by kernel_rfl
 
 example : refusedInDef (.expected .newline) (characters% "x = a ¶= b") := by kernel_rfl
-
-example : refusedInDef .statement (characters% "x = a\n        ¶y = b") := by kernel_rfl
 
 -- A path is a declaration of a unit, and binds nothing.
 example : refusedInDef .statement (characters% "¶a::b = c") := by kernel_rfl

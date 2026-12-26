@@ -14,12 +14,14 @@ The code gives all of it. The test of an occurrence is the check of the use of i
 use's setup and at the occurrence written, read as a Boolean (`testOf`); the two programs are the
 use's commit and present, read at the types of the grounds (`programsOf`). Checked code gives
 values that read at its result, and a value that reads is its typed form written, so each
-equation holds for every code that serves its kind (`checkShare_of_code`,
-`commitShare_of_code`): a commitment writes neither a test nor a program beside its code. The
-equations leave no choice: a test and programs that have them are those that the code gives
-(`testOf_of_shares`, `programsOf_of_shares`).
+equation holds for every checked code that serves its kind, where the vocabulary declares the
+kinds and their keys are apart (`checkShare_of_code`, `commitShare_of_code`): a commitment need
+write neither a test nor a program beside its code. The equations leave no choice: a test and
+programs that have them are those that the code gives (`testOf_of_shares`,
+`programsOf_of_shares`).
 
-The use of a label is found by the key of its kind, so the keys of the kinds are apart.
+The use of a label is found by the key of its kind. Where two uses have one key the first answers
+for both, so the laws ask that the keys of the kinds are apart.
 
 SKELETON: real.
 -/
