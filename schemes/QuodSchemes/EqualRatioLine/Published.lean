@@ -18,8 +18,9 @@ line that the player hashes, and the one that the verifier hashes, is one guess 
 guess is right with a chance of at most one in the number of field elements times the bias of a
 slot, which is `1 + 1 / 16 ^ width` at a slot of `width` bytes. Completeness (`complete`) says that
 what the generated prover gives of a claim and its witness is always accepted. Both hold at every
-slot whose premises are decided (`Decided`), every prime that the bytes of a slot reduce to, and
-every number of bytes that holds its residues.
+slot whose premises are decided (`Decided`) and that has no more bytes than the function that hashes
+the line gives, every prime that the bytes of a slot reduce to, and every number of bytes that holds
+its residues.
 
 That the modulus is a prime is a premise. The digest names the modulus, and no unit asks that it is
 a prime, so who publishes a statement at a modulus proves it of that number.
@@ -80,14 +81,14 @@ theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) 
 /-- What the instance and the scheme have in common, at the scheme's assembly over the field of the
 integers modulo the prime, where a coin is the element at a uniform residue. -/
 theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero modulus]
-    (takes : Takes modulus bytes) (wide : 0 < width) :
+    (takes : Takes modulus bytes) (wide : 0 < width) (room : width ≤ 2 ^ 37) :
     letI := uniform modulus
     Publishes (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes))
       (scheme width modulus) QuodLibrary.catalogue (deployed width modulus bytes)
       (types := carrier (ZMod modulus)) (claim := claim) (witness := element)
       (Ratio (ZMod modulus)) :=
   let _ := uniform modulus
-  { formed := formed decided wide takes
+  { formed := formed decided wide room takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
     verifier := (programs takes decided).verifier
     alone := rfl
@@ -97,7 +98,7 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
 
 /-- **Soundness of the instance**: a guess of the coin at each line hashed and at the verifier's
 own, one in the number of field elements times the bias of a slot. -/
-theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
+theorem sound (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fact modulus.Prime]
     (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
     (deployed width modulus bytes).Sound QuodLibrary.catalogue (carrier (ZMod modulus)) claim
       element (Ratio (ZMod modulus))
@@ -105,7 +106,7 @@ theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
         ((16 ^ width + 1 : Nat) / (16 ^ width : Nat) * (1 / modulus)) := by
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let := uniform modulus
-  exact (publishes decided takes (slot_positive fits prime.out.one_lt)).sound
+  exact (publishes decided takes (slot_positive fits prime.out.one_lt) room).sound
     (sound_holds (ZMod modulus) (presented modulus bytes takes) decided fits) rfl
     (errorAt_sound width prime.out.pos)
     ⟨claimAt 1 1 0 1, fun (x : ZMod modulus) (related : 0 = x * 1 ∧ 1 = x * 1) =>
@@ -113,36 +114,37 @@ theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
     (guess_below fits prime.out.one_lt)
 
 /-- **Completeness of the instance and its generated prover**, with no error. -/
-theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
+theorem complete (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fact modulus.Prime]
     (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
     (deployed width modulus bytes).Complete QuodLibrary.catalogue (proverCode width)
       (carrier (ZMod modulus)) claim element (Ratio (ZMod modulus)) fun _ => 0 := by
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let := uniform modulus
-  exact (publishes decided takes (slot_positive fits prime.out.one_lt)).complete
+  exact (publishes decided takes (slot_positive fits prime.out.one_lt) room).complete
     (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl
     (programs takes decided) rfl errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
 /-- **The goal of soundness is published of the instance**, whatever the prover is. -/
-theorem sound_goal (decided : Decided width) [prime : Fact modulus.Prime]
+theorem sound_goal (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fact modulus.Prime]
     (takes : Takes modulus bytes) (fits : reduces width modulus = true) (prover : Resolved) :
     GoalPublished QuodLibrary.catalogue (deployed width modulus bytes) prover
       (scheme width modulus).relation (goal width modulus) :=
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let _ := uniform modulus
-  (publishes decided takes (slot_positive fits prime.out.one_lt)).goal_sound rfl rfl
-    (errorAt_sound width prime.out.pos) (sound decided takes fits) prover
+  (publishes decided takes (slot_positive fits prime.out.one_lt) room).goal_sound rfl rfl
+    (errorAt_sound width prime.out.pos) (sound decided room takes fits) prover
 
 /-- **The goal of completeness is published of the instance and its generated prover.** -/
-theorem complete_goal (decided : Decided width) [prime : Fact modulus.Prime]
-    (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
+theorem complete_goal (decided : Decided width) (room : width ≤ 2 ^ 37)
+    [prime : Fact modulus.Prime] (takes : Takes modulus bytes)
+    (fits : reduces width modulus = true) :
     GoalPublished QuodLibrary.catalogue (deployed width modulus bytes) (proverCode width)
       (scheme width modulus).relation EqualRatioLine.complete :=
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let _ := uniform modulus
-  (publishes decided takes (slot_positive fits prime.out.one_lt)).goal_complete rfl rfl
-    errorAt_complete (complete decided takes fits)
+  (publishes decided takes (slot_positive fits prime.out.one_lt) room).goal_complete rfl rfl
+    errorAt_complete (complete decided room takes fits)
 
 /-! ## At the integers modulo `2 ^ 255 - 19` -/
 
@@ -177,7 +179,8 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
-  ⟨deployed 64 Primes.p25519 32, digest_p25519, sound decided_wide takes_p25519 (by decide +kernel)⟩
+  ⟨deployed 64 Primes.p25519 32, digest_p25519,
+    sound decided_wide (by decide) takes_p25519 (by decide +kernel)⟩
 
 /-- **Completeness of equal ratio over the line, as it is published**, over the integers modulo
 `2 ^ 255 - 19`: the verifier always accepts what the prover gives of a claim and its witness. -/
@@ -186,17 +189,17 @@ theorem complete_p25519 : Complete QuodLibrary.catalogue
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,
-    complete decided_wide takes_p25519 (by decide +kernel)⟩
+    complete decided_wide (by decide) takes_p25519 (by decide +kernel)⟩
 
 /-- `sound_p25519` is the scheme's goal of soundness. -/
 theorem sound_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
     (proverCode 64) (scheme 64 Primes.p25519).relation (goal 64 Primes.p25519) :=
-  sound_goal decided_wide takes_p25519 (by decide +kernel) (proverCode 64)
+  sound_goal decided_wide (by decide) takes_p25519 (by decide +kernel) (proverCode 64)
 
 /-- `complete_p25519` is the scheme's goal of completeness. -/
 theorem complete_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
     (proverCode 64) (scheme 64 Primes.p25519).relation EqualRatioLine.complete :=
-  complete_goal decided_wide takes_p25519 (by decide +kernel)
+  complete_goal decided_wide (by decide) takes_p25519 (by decide +kernel)
 
 end
 

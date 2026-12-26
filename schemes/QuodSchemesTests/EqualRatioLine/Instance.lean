@@ -62,7 +62,7 @@ example : closable { choices 8 small 4 with
 theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 
 example : (deployed 8 small 4).wellFormed QuodLibrary.catalogue = true :=
-  formed narrow (by decide) takes
+  formed narrow (by decide) (by decide) takes
 
 /-! ## A modulus that is no prime -/
 
@@ -72,7 +72,7 @@ abbrev four : Quod.Datum.Instance := deployed 8 4 1
 -- It is well formed, and its deployment means an assembly. No unit asks for a prime: what is
 -- published asks for one, or proves it.
 example : four.wellFormed QuodLibrary.catalogue = true :=
-  formed narrow (by decide) (by decide)
+  formed narrow (by decide) (by decide) (by decide)
 example : (QuodLibrary.catalogue.assembly four.deployment.choices 1).isSome = true := by
   change (QuodLibrary.catalogue.assembly (closed 8 4 1).choices (closed 8 4 1).capacity).isSome = _
   rw [meant (modulus := 4) (by decide) narrow (by decide)]

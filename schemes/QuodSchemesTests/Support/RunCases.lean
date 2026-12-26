@@ -19,7 +19,9 @@ A **deployment** says which units a program takes its functions and its hashes f
 units (`Quod.Datum.UnitUse`), each with a key, a unit at a version, arguments and what answers what
 the unit leaves open, here the name of a hash. An operation of a unit whose use names a hash has the
 answer of that hash (`Demonstrandum.HashRule.answer`). Every other operation is answered by a value
-that is chosen by a number, which the case holds.
+that is chosen by a number, which the case holds. Where hashes answer all that a run asks, it is the
+run at the functions that the uses name (`Demonstrandum.HashRule.answers`), and nothing is written
+where the two end in two ways.
 -/
 
 namespace QuodSchemesTests.Support.RunCases
@@ -77,12 +79,6 @@ def closed (records : List UnitRecord) (capacity : Nat) (choices : DeploymentCho
 /-- The one hash that is known, by its name (`Demonstrandum.HashRule.named`). -/
 def sha : Implementation := .named key% "sha2-256.mgf1"
 
-/-- The use whose unit declares an operation that a hash answers. None where no use that names a
-hash has it. -/
-def hashing (deployment : Deployed) (key : OperationKey) : Option UnitUse :=
-  (deployment.uses.find? fun (use, declared) =>
-    !use.implementations.isEmpty && declared.operations.any (·.key == key)).map (·.1)
-
 section Run
 
 variable {v : Vocabulary} (I : Interpretation v)
@@ -123,14 +119,15 @@ where
   termination_by structural types => types
 
 /-- The answer of the world to an operation, and the line of the case that says what was asked
-and answered. None where the operation takes what is no data, or a hash has no input for it. -/
+and answered: the hash's where the unit's use names one. None where the operation takes what is no
+data, or where the hash has no answer for it. -/
 def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     Option (El I.carrier operation.reply × String) := do
   if !GroundTy.isDataAll (HashRule.parameterTypes I operation) then none
   let key := operation.declaration.key
   let question := brief (HashRule.staticsWrite I operation ++
     HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments)
-  match hashing deployment key with
+  match (HashRule.owner deployment.uses key).filter (!·.implementations.isEmpty) with
   | some use =>
     let input ← HashRule.input I use operation
     let output ← HashRule.output I use operation
@@ -141,23 +138,18 @@ def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     pure (typed,
       s!"asked {operationName key} {question} {hex (writeValue I.formats 0 _ typed)}")
 
-/-- How a run ends: as the interpreter says, or with no answer. -/
-inductive Outcome (α : Type) where
-  | ended (result : Except Ending α)
-  | unanswered
+/-- The world of a deployment. Its state is the lines of what was asked, the last first, and the
+number of an answer is how many were asked before. -/
+def world (deployment : Deployed) : QueryImpl (operations I) (StateT (List String) Option) :=
+  ⟨fun operation => StateT.mk fun asked =>
+    (answer I deployment asked.length operation).map fun (reply, line) => (reply, line :: asked)⟩
 
-/-- The run of a process in the world of a deployment, with the lines of what was asked. -/
+/-- The run of a process in the world of a deployment: how it ends, with the lines of what was
+asked. None where an operation has no answer. -/
 def runIn (deployment : Deployed) {α : Type} (process : Process I α) :
-    Outcome α × List String :=
-  OracleComp.construct (C := fun _ => List String → Outcome α × List String)
-    (fun value asked => (.ended (.ok value), asked.reverse))
-    (fun node _ after asked =>
-      match node, after with
-      | .inl operation, after =>
-        match answer I deployment asked.length operation with
-        | some (reply, line) => after reply (line :: asked)
-        | none => (.unanswered, asked.reverse)
-      | .inr which, _ => (.ended (.error which), asked.reverse)) process []
+    Option (Except Ending α × List String) :=
+  ((simulateQ (withExits (world I deployment)) process).run.run []).map fun (ended, asked) =>
+    (ended, asked.reverse)
 
 /-! ## The lines of a case -/
 
@@ -185,10 +177,22 @@ def groundTypes (program : Program) (naturals : List Nat) : List GroundTy × Gro
       (families.map (Ty.family (naturals.take own) [] [])) []
     (code.signature.parameters.map ground, ground code.signature.result)
 
+/-- The value that a run of a program returns, if it returns one, and the line that says how the run
+ends. An error where the value has another type, and where the run is a fault: of such a run the two
+sides are not to agree. -/
+def ending (name : String) (result : GroundTy) :
+    Except Ending (Val I.carrier) → Except String (Option (Val I.carrier) × String)
+  | .ok value => match decode I.carrier result value with
+    | some typed => .ok (some value, s!"returned {hex (writeValue I.formats 0 _ typed)}")
+    | none => .error s!"{name}: the result is no value of its type"
+  | .error .reject => .ok (none, "rejected")
+  | .error .stop => .ok (none, "stopped")
+  | .error .fault => .error s!"{name}: a fault"
+
 /-- The value that a run of a program returns, if it returns one, and the lines of the case. An
 error where the program is not checked code and nothing says so, where an argument is no value of
-its type, and where the run is a fault or the world has no answer: of such a run the two sides are
-not to agree. -/
+its type, where an operation has no answer, where the run has no ending that a case has, and where
+hashes answer all that is asked and the run at the functions of the uses has another ending. -/
 def runLines (deployment : Deployed) (program : Program) (name : String) (naturals : List Nat)
     (arguments : List (Val I.carrier)) (checked : Bool := true) :
     Except String (Option (Val I.carrier) × List String) := do
@@ -201,15 +205,15 @@ def runLines (deployment : Deployed) (program : Program) (name : String) (natura
     match decode I.carrier type value with
     | some typed => .ok s!"argument {hex (writeValue I.formats 0 type typed)}"
     | none => .error s!"{name}: an argument is no value of its type"
-  let (outcome, asked) := runIn I deployment (meaning I program.code naturals arguments)
-  let (value, last) ← match outcome with
-    | .ended (.ok value) => match decode I.carrier result value with
-      | some typed => .ok (some value, s!"returned {hex (writeValue I.formats 0 _ typed)}")
-      | none => .error s!"{name}: the result is no value of its type"
-    | .ended (.error .reject) => .ok (none, "rejected")
-    | .ended (.error .stop) => .ok (none, "stopped")
-    | .ended (.error .fault) => .error s!"{name}: a fault"
-    | .unanswered => .error s!"{name}: an operation has no answer"
+  let process := meaning I program.code naturals arguments
+  let some (ended, asked) := runIn I deployment process
+    | throw s!"{name}: an operation has no answer"
+  let (value, last) ← ending I name result ended
+  if asked.all (·.startsWith "hashed ") then
+    let some alone := process.answered (HashRule.answers I deployment.uses)
+      | throw s!"{name}: the functions of the uses have no answer"
+    unless (← ending I name result alone).2 == last do
+      throw s!"{name}: at the functions of the uses it ends in another way"
   let given := s!"naturals {commas (naturals.map toString)}" :: given
   return (value, s!"run {name}" :: given ++ asked ++ [last])
 

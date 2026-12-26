@@ -17,12 +17,12 @@ is in it.
 **What is asked of the instance** (`Instance.RunsAt`), so that the game is about what runs:
 
 - its language is the one that has a meaning here; its deployment is closed at the catalogue, so
-  each pin is that of a unit of the catalogue, and each use stands where its unit has its part; each
-  use names one function at most, and one that is known (`HashRule.known`); and its deployment
-  carries its verifier (`Instance.wellFormed`). A deployment over a transcript or a channel is
-  refused: the verifiers there drop the tag of a run, so a proof is bound to nothing that the tag
-  says. That a known function gives as many bytes as a verifier asks for is not asked: the answer to
-  an operation (`HashRule.answer`) is none where its reply has more than 2^37;
+  each pin is that of a unit of the catalogue, and each use stands where its unit has its part; the
+  functions that its deployment names answer every operation that its units declare
+  (`HashRule.answerAll`), so each is known and gives as many bytes as a reply has; and its
+  deployment carries its verifier (`Instance.wellFormed`). A deployment over a transcript or a
+  channel is refused: the verifiers there drop the tag of a run, so a proof is bound to nothing that
+  the tag says;
 - the catalogue gives the deployment a model (`meant`). This does not follow from the closing, nor
   the closing from it: two services that answer one operation close and make no model, and a model
   does not say in which part of the deployment a use stands. So a statement asks for both;
@@ -97,20 +97,26 @@ def Model.IsProgram (model : Model v) (code : Resolved) (naturals : List Nat)
   model.runsCode false naturals code = true ∧ code.alone = true ∧
     parametersAt code naturals = takes ∧ code.signature.result.eval naturals [] [] = gives
 
+/-- The uses of a deployment, each with what the unit that the catalogue places there declares. -/
+def Catalogue.owned (catalogue : Catalogue) (deployment : ClosedDeployment) :
+    List (UnitUse × Vocabulary) :=
+  deployment.choices.all.filterMap fun use =>
+    (catalogue.place deployment.capacity use).map (use, ·.declarations.owned)
+
 /-- Whether an instance is one that a statement can be about, at a catalogue: its language is the
-one that has a meaning here, its deployment is closed, each function that its deployment names is
-known, and its deployment carries its verifier. -/
+one that has a meaning here, its deployment is closed, the functions that its deployment names
+answer every operation that its units declare, and its deployment carries its verifier. -/
 def _root_.Quod.Datum.Instance.wellFormed (catalogue : Catalogue) (deployed : Instance) : Bool :=
   deployed.language == languageVersion && deployed.deployment.closed catalogue.records &&
-    HashRule.known deployed.deployment.choices &&
+    HashRule.answerAll (catalogue.owned deployed.deployment) &&
     catalogue.carries deployed.deployment.choices deployed.deployment.capacity deployed.verifier
 
 /-- **What is asked of an instance**, at the type of a claim and at the assembly that the catalogue
 gives its deployment. -/
 structure _root_.Quod.Datum.Instance.RunsAt (catalogue : Catalogue) (deployed : Instance)
     (claim : GroundTy) (a : Assembly v) : Prop where
-  /-- The language has a meaning here, the deployment is closed, the functions that it names are
-  known, and it carries the verifier. -/
+  /-- The language has a meaning here, the deployment is closed, the functions that it names answer
+  all that its units declare, and it carries the verifier. -/
   formed : deployed.wellFormed catalogue = true
   /-- The assembly is what the catalogue means by the deployment. -/
   meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity = some ⟨v, a⟩

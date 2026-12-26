@@ -35,8 +35,9 @@ said, the system gives no random bytes, or a program fails. Any other code is no
 
 A digest says which program is run, and what an accepted proof says. Give one that stands in the
 statement of a theorem: the command does not know whether a digest does, and the theorems that a
-release names are not looked up. The types of a program are not checked here either: one that Lean
-refuses is run, and may accept anything. A prover is given the witness.
+release names are not looked up. Not all that a theorem asks of a verifier is asked here: not that
+its program is well typed, nor that the deployment carries it, so that it hashes the purpose of its
+line. One that Lean refuses is run, and may accept anything. A prover is given the witness.
 
 The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
 run takes, and how much memory, rests on the program that the digest leads to. The digests that

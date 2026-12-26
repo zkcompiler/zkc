@@ -148,6 +148,10 @@ fn a_refusal_says_what_is_refused() {
             format!("the unit of {named} means something else than its pin says"),
         ),
         (
+            Refusal::Unanswered(strange()),
+            format!("{named} names no hash that answers all that its unit declares"),
+        ),
+        (
             Refusal::Shape(digest),
             format!("the program at {hex} is no verifier or prover of the instance"),
         ),
