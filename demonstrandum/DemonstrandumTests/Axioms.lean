@@ -729,7 +729,7 @@ controls: their modules rest on no hole. -/
 #rests_on_holes DemonstrandumTests.Source.Follows DemonstrandumTests.Source.FollowsLoop
 
 /-! The passage from the statement of a goal to what is published of an instance, for a scheme with no
-setup and a goal with no reduction. -/
+setup and a goal whose error names no advantage of a solver. -/
 
 /--
 info: 'Demonstrandum.Publishes.sound' depends on axioms: [propext,
