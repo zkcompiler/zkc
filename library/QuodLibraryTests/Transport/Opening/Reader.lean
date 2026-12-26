@@ -25,7 +25,9 @@ provider, and none that names a unit or a hash that it does not serve. It gives 
 stage has a context, where a provider is of a kind that the vocabulary does not declare, and at the
 unit that takes a key, since a deployment names no part of the claim (`plainSetups`). Where a kind
 of the stage has no provider and another has one, what it gives is no checked code. It serves the
-kind that a deployment names at the unit named, and no other kind. -/
+kind that a deployment names at the unit named, and no other kind.
+
+Last, the deployment that an author's choices ask for (`commitmentDeployment?`). -/
 
 namespace QuodLibraryTests.Transport.Opening.Reader
 
@@ -187,6 +189,41 @@ example : (reader.serves tree Run.kind, reader.serves clear Run.kind,
 example : (reader.decodes tree (fun _ => some 16) (.primitive (key% "scalar")),
     reader.decodes tree (fun _ => none) (.primitive (key% "scalar"))) = (true, false) := by
   decide +kernel
+
+/-! ## The deployment that choices ask for -/
+
+/-- A use of a unit of commitments, under the key of the kind that it serves. -/
+def committed (unit : Key) (arguments : List Nat) (kind : Key := Run.kind.key) : UnitUse :=
+  ⟨kind, ⟨unit, 1⟩, arguments, []⟩
+
+/-- Choices of the line in the format 3, with slots of two bytes and with these commitments. -/
+def asking (commitments : List UnitUse) : DeploymentChoices :=
+  ⟨3, .line [7] ⟨key% "line", record.name, [2], []⟩, commitments, []⟩
+
+-- The purpose, the format, the bytes of a slot and the capacity, each in its place, and for each
+-- commitment the unit that is served, with the name of its hash, under the key of its kind.
+example : commitmentDeployment? served (asking [committed (key% "tree") [1],
+      committed (key% "clear") [] otherKind.key]) 5 =
+    some (commitmentDeployment [7] 3 2 5 [⟨Run.kind.key, key% "tree", key% "nodes"⟩,
+      ⟨otherKind.key, key% "clear", key% "none"⟩]) := by decide +kernel
+
+-- A unit is served at its arguments: the tree at digests of one byte, and at no other number.
+example : [[], [2], [1, 1]].map (fun arguments =>
+    commitmentDeployment? served (asking [committed (key% "tree") arguments]) 5) =
+      [none, none, none] := by decide +kernel
+-- Where a unit is listed at two arguments, the reader takes the first, and so do the choices.
+example : [[1], [2]].map (fun arguments => (commitmentDeployment?
+      (served ++ [⟨HashTree.commitmentUnit, key% "nodes", [2]⟩])
+      (asking [committed (key% "tree") arguments]) 5).isSome) = [true, false] := by decide +kernel
+
+-- A unit that is not served, alone and beside one that is; no commitment; and another carrier.
+example : [asking [committed (key% "flat") []],
+    asking [committed (key% "tree") [1], committed (key% "flat") [] otherKind.key], asking [],
+    { asking [committed (key% "tree") [1]] with carrier := .channel },
+    { asking [committed (key% "tree") [1]] with carrier := .transcript },
+    { asking [committed (key% "tree") [1]] with
+      carrier := .line [7] ⟨key% "line", record.name, [], []⟩ }].map
+        (commitmentDeployment? served · 5) = List.replicate 6 none := by decide +kernel
 
 end
 

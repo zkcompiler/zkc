@@ -1,7 +1,6 @@
 module
 
 public import QuodSchemes.OpenedEntry.Protocol
-public import QuodSchemes.OpenedEntry.Spec
 public import QuodLibrary.Transport.Opening.Generated
 public import QuodLibrary.HashTree.Check
 public import Demonstrandum.Source.Decision.Tree
@@ -16,7 +15,7 @@ public import Demonstrandum.Bridge.Goal.Generated
 The scheme's decision is the program that projection gives of the opening, with what it links
 that it does not reach taken away, and its hearer is the live program of the opening's public
 verifier, called at the claim. The scheme's deployment has one use, the kind with the code of the
-tree at its key (`uses`, `chosen`), and the use takes the unit as its setup (`setupsReader`). At a
+tree at its key (`uses`, `used`), and the use takes the unit as its setup (`setupsReader`). At a
 registry whose readers read the scheme's deployment with the reader of commitments, the scheme's
 verifier is the verifier in hand around these programs (`generated`, from
 `QuodLibrary.Transport.generated_committedVerifier`), so the games of the scheme take a Boolean
@@ -51,27 +50,27 @@ open QuodSchemes.OpenedEntry.Protocol
 /-- The hearer of the scheme: the live program of the opening's public verifier, called at the
 claim. -/
 def hearer : Resolved :=
-  (openingLinked.hearer? vocabulary).get (by decide +kernel)
+  (Opening.linked.hearer? vocabulary).get (by decide +kernel)
 
 /-- The decision of the opening, as projection gives it. -/
 def decisionCode : Resolved :=
-  (openingLinked.program? vocabulary .decide).get (by decide +kernel)
+  (Opening.linked.program? vocabulary .decide).get (by decide +kernel)
 
 /-- The program of the opening's speaking group, the prover, as projection gives it. -/
 def speakerCode : Resolved :=
-  (openingLinked.program? vocabulary (.live [0])).get (by decide +kernel)
+  (Opening.linked.program? vocabulary (.live [0])).get (by decide +kernel)
 
 /-- The opening has this hearer. -/
-theorem hearer_found : openingLinked.hearer? vocabulary = some hearer :=
+theorem hearer_found : Opening.linked.hearer? vocabulary = some hearer :=
   (Option.some_get _).symm
 
 /-- Projection gives the decision of the opening. -/
-theorem decisionCode_projected : openingLinked.program? vocabulary .decide = some decisionCode :=
+theorem decisionCode_projected : Opening.linked.program? vocabulary .decide = some decisionCode :=
   (Option.some_get _).symm
 
 /-- Projection gives the program of the opening's speaking group. -/
 theorem speakerCode_projected :
-    openingLinked.program? vocabulary (.live [0]) = some speakerCode :=
+    Opening.linked.program? vocabulary (.live [0]) = some speakerCode :=
   (Option.some_get _).symm
 
 /- What projection gives is read through the equations above and decided by the kernel; the
@@ -94,24 +93,25 @@ theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
 
 /-! ## The scheme's programs -/
 
-theorem relation_checked : relation.check = .ok () := by decide +kernel
+theorem relation_checked : Zero.code.check = .ok () := by decide +kernel
 
 /-- The scheme's hearer is the hearer of the opening. -/
 theorem heard : scheme.hearer vocabulary = some hearer := by
-  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, hearer_found]
+  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, Entry.stages,
+    List.getLast?_singleton, Option.bind_some, hearer_found]
 
 /-- The scheme's decision is the projected decision, restricted. -/
 theorem decided : scheme.decision vocabulary = some decision := by
-  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, ResolvedDescription.roleProgram?, decisionCode_projected, Option.map_some,
-    decision]
+  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, Entry.stages,
+    List.getLast?_singleton, Option.bind_some, ResolvedDescription.roleProgram?,
+    decisionCode_projected, Option.map_some, decision]
 
 /-- The scheme's speaking group is the prover alone, and its program is the projected one,
 restricted. -/
 theorem spoke : scheme.speaker vocabulary = some speaker := by
-  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, List.getLast?_singleton,
-    Option.bind_some, show CheckedScheme.speakers openingLinked.source.signature = [0] from rfl,
+  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, Entry.stages,
+    List.getLast?_singleton, Option.bind_some,
+    show CheckedScheme.speakers Opening.linked.source.signature = [0] from rfl,
     ResolvedDescription.roleProgram?, speakerCode_projected, Option.map_some, speaker]
 
 /-! ## The use of the deployment -/
@@ -131,7 +131,7 @@ def uses : List Use := [⟨entries, QuodLibrary.HashTree.code entries.key 0 1 []
 theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true := by decide +kernel
 
 /-- The units that the reader serves give the use for the scheme's providers. -/
-theorem chosen : usesOf served vocabulary 0 providers = some uses := rfl
+theorem used : usesOf served vocabulary 0 providers = some uses := rfl
 
 /-- The code that fills the slot of the setups, with no vocabulary: the use takes the unit. -/
 def setupsCode : Def := (plainSetups 0 .bool uses).get (by decide +kernel)
@@ -159,11 +159,12 @@ def verifierCode : Resolved :=
     [.bool, transcript, unit]
 
 theorem verifierCode_inHand :
-    committedVerifier vocabulary uses purpose 0 1 3 opening.signature hearer decision =
+    committedVerifier vocabulary uses purpose 0 1 3 Opening.description.signature hearer decision =
       some verifierCode := by
   unfold committedVerifier
-  rw [show plainSetups opening.signature.naturals opening.signature.claim uses = _ from
-    setupsCode_plain, Option.map_some, verifier_header]
+  rw [show plainSetups Opening.description.signature.naturals
+      Opening.description.signature.claim uses = _ from setupsCode_plain,
+    Option.map_some, verifier_header]
   rfl
 
 attribute [local irreducible] verifierCode
@@ -174,7 +175,7 @@ verifier in hand. -/
 theorem generated {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
     scheme.verifier vocabulary (.ofReaders readers sizes) = some verifierCode :=
-  (generated_committedVerifier scheme readers rfl found rfl rfl decided chosen heard
+  (generated_committedVerifier scheme readers rfl found rfl rfl decided used heard
     (by decide +kernel)).trans verifierCode_inHand
 
 /-- The games of the scheme take a Boolean claim, bytes of a proof and the vector as the
@@ -205,11 +206,12 @@ theorem speaker_gives : speaker.signature.result = .tuple [transcript, unit, .tu
 theorem speaker_local : leftOf speaker = [] := by decide +kernel
 
 theorem proverCode_inHand :
-    committedProver vocabulary uses purpose 0 1 3 opening.signature decision speaker =
+    committedProver vocabulary uses purpose 0 1 3 Opening.description.signature decision speaker =
       some proverCode := by
   unfold committedProver
-  rw [show plainSetups opening.signature.naturals opening.signature.claim uses = _ from
-    setupsCode_plain, Option.bind_some, speaker_local, prover_header]
+  rw [show plainSetups Opening.description.signature.naturals
+      Opening.description.signature.claim uses = _ from setupsCode_plain,
+    Option.bind_some, speaker_local, prover_header]
   simp only [committedProverIn, speaker_takes, speaker_gives, speaker_local]
   rfl
 
@@ -221,7 +223,7 @@ sender in hand. -/
 theorem proved {readers : List DeploymentReader} {sizes : Key → Option Nat}
     (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
     scheme.prover vocabulary (.ofReaders readers sizes) = some proverCode :=
-  (generated_committedProver scheme readers rfl found rfl rfl decided chosen spoke).trans
+  (generated_committedProver scheme readers rfl found rfl rfl decided used spoke).trans
     proverCode_inHand
 
 /-- The prover of the scheme takes a Boolean claim and the vector as the witness and gives bytes,
@@ -259,7 +261,7 @@ theorem hearing_same (profile : Nat) (stated : El I.carrier .bool) :
 gives, at every claim and transcript. -/
 theorem deciding_same (claim transcript : Val I.carrier) :
     decidingOf I (meaning I decision [] [claim, transcript]) =
-      decidingOf I (linkedDecision I openingLinked [] claim transcript) := by
+      decidingOf I (linkedDecision I Opening.linked [] claim transcript) := by
   unfold decision
   rw [meaning_restrict I (ResolvedDescription.program_spec.mp decisionCode_projected).2]
   exact decision_code decisionCode_projected (sizes := []) claim transcript
@@ -312,7 +314,7 @@ theorem handlesAtMost (profile : Nat) (stated : El I.carrier .bool) :
 
 /-- The opening is a checked stage with the scheme's hearer, so the bounds of the hearer are those
 of the opening's tallies. -/
-theorem stageHears : StageHears vocabulary openingLinked hearer [] :=
+theorem stageHears : StageHears vocabulary Opening.linked hearer [] :=
   ⟨by decide +kernel, hearer_found, rfl⟩
 
 /-- The interaction at names hears at most one value: the opening's tally of the values heard. -/

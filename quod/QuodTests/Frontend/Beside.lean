@@ -165,10 +165,7 @@ The mark `¶` shows the place in the expression. -/
 
 /-- Whether an expression is refused at this type where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (type : Ty) (marked : List Nat) : Bool :=
-  match declared.bind (·.value type (marked.filter (· != 182))) with
-  | .ok _ => false
-  | .error refusal =>
-    refusal.stage = stage && refusal.rule = rule && some refusal.position = markedAt marked 1 1
+  refusedText (fun text => declared.bind (·.value type text)) stage rule marked
 
 -- The type is that of the value.
 example : refused .type .gives .bool (characters% "¶3") := by kernel_rfl

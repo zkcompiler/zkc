@@ -25,15 +25,14 @@ relation that it names. Its deployment has a use for each line that the text giv
 and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code, the
 description and a bound say what the text says is compared in tests and not proved.
 
-Five schemes of the repository are written as texts. Four of the texts are the sources of their schemes: the
-[module of its data](#the-data-of-a-text) is written from each, and what is stated and proved of the scheme speaks of
-that module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod) and of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) say the whole scheme. Those of
-the [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
+Five schemes of the repository are written as texts, and each text is the source of its scheme: the
+[module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of the scheme speaks of that
+module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod), of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) and of the
+[opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
+[equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the
-relation, and their goals are stated in Lean. The data of the opened entry is written by hand, and the kernel finds that
-its [text](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) gives the same data, but for what the header of a piece of
-code declares besides what the code mentions.
+relation, and their goals are stated in Lean.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -48,12 +47,16 @@ Lean. The protocol, the relation, the purpose, the units and the goal of complet
 `Spec` also writes that a block has one coin, which a text does not say.
 
 The statement of a scheme has no place for the settings of a commitment, the keys of the uses and the names of the
-implementations. Beside the statements of the two schemes it is proved that the deployment is the one that the text
-chooses ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`,
-[of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`), and the test
-of the opened entry compares these with choices that are written by hand. That text is read with records of the tree and
-of the kind that its test writes, and that are compared with no record of the library. What a text cannot say is
-[listed last](#what-has-no-form-in-a-text).
+implementations. Beside the statements of the three schemes that are deployed over a line it is proved that the
+deployment is the one that the text chooses ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
+`chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`,
+[of the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the numbers that `Spec` writes of
+these deployments, the format, the bytes of a slot and those of a digest of the tree, are the numbers of the texts.
+
+The library has no record of the line with commitments, of the tree and of the kind that the opened entry is deployed
+with. The scheme says [these records](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`lineRecord`, `treeRecord`
+and `kindRecord`). The texts are read beside them, and the catalogue of the tests, at which the deployment is closed,
+takes them too. What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -176,9 +179,9 @@ In the library, `+` and `*` of `arithmetic` are the sum and the product of two v
 group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
 element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
 catalogue and has no record in the library. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
-which `just data` and `just path` read the texts of the schemes (`textRecords`) are those of the library and one of the
-group with these operators. When the group gets a place in the catalogue, its record there takes them, and this list
-adds none.
+which `just data` and `just path` read the texts of the schemes (`textRecords`) have one of the group, with these
+operators, beside those of the library. When the group gets a place in the catalogue, its record there takes them, and
+this list adds none.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
 record from one with other operators. The index of the native cases has a digest of the definitions of each module that
@@ -235,13 +238,12 @@ what an operation or a call is given before it.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition
   asks; a list that differs from what the body asks is refused, and with no list the body says it. A definition
   that is `= given` has no body here and is taken by its head.
-- The code of a definition holds the whole vocabulary of the text, and a slot for each definition
-  that it calls, in the order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The
-  names of what fills the slots stand beside the code. `Def.least` gives the same definition with those declarations
-  alone that it mentions or that one of these mentions in turn, and `Description.least` and `Resolved.least` do the
-  same: a text and data that is written by hand are compared under it where their headers differ. Two headers under
-  which the check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked
-  code in hand means the same with its least headers (`meaning_least`).
+- The code of a definition holds the whole vocabulary of the text, and a slot for each definition that it calls, in the
+  order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The names of what fills the slots
+  stand beside the code. `Def.least` gives the same definition with those declarations alone that it mentions or that
+  one of these mentions in turn, and `Description.least` and `Resolved.least` do the same. Two headers under which the
+  check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked code in hand
+  means the same with its least headers (`meaning_least`).
 - The vocabulary of a definition declares each operation that its own interface, a slot or a package lists,
   performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units and the
   language declare. Data that is written by hand is refused for an operation without a declaration.
@@ -409,9 +411,10 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
 [repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean), of the
 [equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean), of the
-[equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean) and of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean). `just data` writes these modules, and nobody edits
-them. The texts of these four schemes are read beside
+[equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean), of the
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean) and of the
+[opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean). `just data` writes these modules, and nobody edits
+them. The texts of these five schemes are read beside
 [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
 module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
 schemes give, of each sort in the order of the text:
@@ -436,7 +439,8 @@ there, and the proofs of that scheme say what they do.
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean)) reads the file, and the kernel finds that under
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean)) reads the file, and the kernel finds that under
 each of its names the text gives the values that the module declares there. The test also asks that the module is, word
 for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a
 value under another name, the test fails. That the data says what the text means rests on the frontend.
@@ -448,8 +452,14 @@ comment or of a private declaration that is written into the module by hand. It 
 in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
 its text, `just data` leaves each file as it is.
 
-`just check` does not say whether a scheme fits a text that was changed and whose module was written again: where the
-text names another function for the hash of its line, it passes, and the build of the scheme's `Instance` refuses.
+`just check` does not say whether a scheme fits a text that was changed and whose module was written again. The build of
+the scheme says it of what the proofs are about: the checks, the relation, the bounds and the numbers of the deployment.
+A goal takes a hash as a random function, so its proof does not read the name of the function that computes the hash. An
+instance has this name. Where the text names another, the module `Instance` of the repeated round does not build, nor
+that of the equal ratio over the line, nor the test of the instance of the opened entry. A change that the proofs take
+can also give other programs, as the exchange of two lines does that do not read each other, or another purpose where
+the scheme has its purpose from the text. The test that pins the digests of the scheme's programs refuses that
+(`QuodSchemesTests.<scheme>.Digest`).
 
 ## A value beside a text
 

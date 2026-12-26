@@ -1,19 +1,19 @@
 module
 
-public import Quod.Datum.Equality
-public import Quod.Description.Least
 public import Quod.Frontend.File
 public import QuodLibrary.Catalogue.Datum
 public import QuodLibrary.Group.Datum
 public import QuodLibrary.Hash.Datum
 public import QuodLibrary.MessageHash.Datum
+public import QuodSchemes.OpenedEntry.Spec.Units
 public import QuodTests.Support.DescriptionEquality
 public import QuodTests.Support.SourceText
 import QuodTests.Support.KernelRfl
 
 /-!
-The units and the records beside which the texts of the schemes are read, records of units that are
-not in the library's list, and what the tests of texts share.
+The units and the records beside which the texts of the schemes are read, among them the records of
+units that are not in the library's list. The tests of the texts compare definitions and
+descriptions, by the equality that is imported here.
 -/
 
 @[expose] public section
@@ -26,30 +26,32 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 `just data` and `just path` read it beside the two lists, and so do the tests of its data. -/
 def textUnits : List UnitData :=
   [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
-    QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations]
+    QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations,
+    QuodSchemes.OpenedEntry.kindUnit.declarations]
 
-/-- What a text reads of the record of a unit without operators: its name, its part, what it leaves
-open, its settings and its classes. It reads neither what the unit declares at a use nor the digest
-of its meaning. -/
-def record (name : UnitName) (part : UnitPart) (opens : List Opened)
-    (settings classes : List Key) : UnitRecord where
-  name := name
-  part := part
-  opens := opens
-  settings := settings
-  classes := classes
+/-- A record of the group, with the operators that the library says. The library has no record of
+it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this
+record says neither. -/
+def group : UnitRecord where
+  name := QuodLibrary.Group.declarations.name
+  part := .protocol
+  opens := []
+  settings := []
+  operators := QuodLibrary.Group.operators
+  classes := []
   declares := fun _ _ _ => none
   meaning := 0
 
-/-- A record of the group, with the operators that the library says. The library has no record of
-it. -/
-def group : UnitRecord :=
-  { record QuodLibrary.Group.declarations.name .protocol [] [] [] with
-    operators := QuodLibrary.Group.operators }
+/-- The records of the units that the opened entry is deployed with. The library has none of them,
+and the scheme says them. -/
+def opening : List UnitRecord :=
+  [QuodSchemes.OpenedEntry.lineRecord, QuodSchemes.OpenedEntry.treeRecord,
+    QuodSchemes.OpenedEntry.kindRecord]
 
-/-- **The records beside which the text of a scheme is read**: those of the library, and that of the
-group, without which a text that uses the group would have none of its operators. -/
-def textRecords : List UnitRecord := QuodLibrary.records ++ [group]
+/-- **The records beside which the text of a scheme is read**: those of the library, that of the
+group, without which a text that uses the group would have none of its operators, and those of the
+units that the opened entry is deployed with. -/
+def textRecords : List UnitRecord := QuodLibrary.records ++ group :: opening
 
 /-- Whether each operator that a record says stands for a function that the unit of its name owns,
 of two values and with no static argument. The reader asks this of a unit that a text uses. -/
@@ -77,11 +79,6 @@ example :
       operated [transport] { group with
         name := transport.name, operators := [(.plus, key% "seed.slot")] } = false := by
   constructor <;> kernel_rfl
-
-/-- Whether an accepted text gives these descriptions, one for each of its protocols, each side with
-its least vocabulary. -/
-def gives (units : List UnitData) (written : List Description) (text : List Nat) : Option Bool :=
-  valueOf (·.protocols.map (·.code.least) == written.map (·.least)) (elaborateWith units text)
 
 end QuodSchemesTests
 

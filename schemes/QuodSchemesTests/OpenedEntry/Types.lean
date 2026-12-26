@@ -37,15 +37,19 @@ of the vector and of the Boolean after that step. -/
 def opened (claim witness : Ty) (first : Step) (sent claimed : Nat) (relates : Body) :
     CheckedScheme :=
   { scheme with
-    stages := [.mk { opening with
-      vocabulary := { header with types := [noteType] }
-      signature := { opening.signature with claim, roles := [{ prover with witness }, verifier] }
+    stages := [.mk { Opening.description with
+      vocabulary := { opened_entry.vocabulary with types := [noteType] }
+      signature := { Opening.description.signature with
+        claim
+        roles := match Opening.description.signature.roles with
+          | [prover, verifier] => [{ prover with witness }, verifier]
+          | roles => roles }
       body := .mk [first,
         .sendOracle 0 entries.key ⟨[], []⟩ sent,
         .coin 1 position, .coin 1 position, .coin 1 target,
         .tell 0 [] [3, 2, 1, 0, claimed + 4],
         .shared (.compute unit (.tuple []))] [0, 0, 0] }
-      0 [] [] [(.mk accepts 0 [] [] [] [], [])] [] []]
+      0 [] [] [(accepts.linked, [])] [] []]
     relation := .mk {
       vocabulary := ⟨[noteType], [], [], []⟩
       families := []

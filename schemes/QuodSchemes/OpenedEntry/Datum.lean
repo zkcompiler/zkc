@@ -1,148 +1,159 @@
 module
 
+public import Quod.Datum.Deployment
+public import Quod.Datum.Scheme
 public import Quod.Description.Linked
-public import QuodLibrary.Transport.Datum
-public import QuodLibrary.HashTree.Datum
 
 /-!
-# An entry opened: the description
+# The data of the text `opened_entry`
 
-A claim is a Boolean. The prover commits to a vector of four naturals by one oracle message of a
-kind of fixed vectors (`entries`). The verifier draws one block of three coins: two positions in
-the vector, and a natural below the size, 256 (`target`). The check told to the decision computes
-the position that it asks as the sum of the two positions at the length, the remainder of their
-sum (`Core.boundedAdd`) at the length (`Core.boundedSplit`), and asks the vector there
-(`accepts`). It accepts where the
-answer is the natural drawn, or where the claim is true and the answer is zero. Whatever the
-prover commits, a false claim is accepted with one in the size: the natural is drawn after the
-commitment and the positions, whatever the distribution of the position.
-
-The position is computed from the coins by the core's functions of positions: an expression of
-a natural (`Quod.Datum.Expression.natural`) reads only static parameters and loop indices, and
-the core's coin from bytes (`Core.coinDecode`) reduces all of its input to one value below a
-bound, so it gives one coin and not two.
-
-The check compares the answer with the natural drawn by the core's comparison of a natural with
-a value below a bound (`Core.boundedIs`), and tests the answer for zero by the core's equality
-of data at the naturals (`Core.dataEq`).
-
-The protocol and its check declare the kind, and nothing of a deployment (`header`). The vocabulary
-of the scheme is what the units of its deployment declare together: the transport unit at one slot
-of one byte and a capacity of three coins, so that one block of three coins fits a line, and the
-hashes of a tree under the key of the kind at digests of one byte, which commits to the vector.
+`just data` writes this module from `opened_entry.quod`, the text beside it, and nothing here is
+written by hand. A test says that the text gives these values.
 -/
+
 namespace QuodSchemes.OpenedEntry
 
 open Quod.Datum
 
 @[expose] public section
 
-/-- The size of the natural drawn. -/
-def size : Nat := 256
+/-- The SHA-256 of the file `opened_entry.quod`. -/
+def fileDigest : Nat := 0x0b8a970d66a9f1512b54d47bfbbf78ba7dba6775296e6f7969ee248c2276024d
 
-/-- The length of the vector committed. -/
-def length : Nat := 4
+/-- What the units in use declare. -/
+def opened_entry.vocabulary : Vocabulary where
+  types := []
+  functions := []
+  operations := []
+  kinds := [
+    ⟨key% "entries", ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat,
+      key% "sequence.item", ⟨[.literal 4], [.nat]⟩⟩]
 
-/-- **The kind of the oracle message**: a fixed vector of four naturals, asked at a position below
-its length and answered by the natural there. -/
-def entries : KindDecl where
-  key := key% "entries"
-  statics := ⟨0, []⟩
-  payload := .sequence .nat (.literal length)
-  index := .bounded (.literal length)
-  answer := .nat
-  read := Core.sequenceItem.key
-  readArgs := ⟨[.literal length], [.nat]⟩
-
-/-- The header of the protocol and of its check: the kind. -/
-def header : Vocabulary := ⟨[], [], [], [entries]⟩
-
-/-- The vocabulary of the scheme: the transport unit's at one slot of one byte and three coins, the
-tree's hashes under the key of the kind at digests of one byte, and the kind. -/
-def vocabulary : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
-    [QuodLibrary.Transport.hash 1 3, QuodLibrary.HashTree.leafHash entries.key 1,
-      QuodLibrary.HashTree.nodeHash entries.key 1],
-    [entries]⟩
-
-/-- The empty tuple. -/
-abbrev unit : Ty := Core.unit
-
-/-- A handle of the kind. -/
-def handle : Ty := .handle entries.key [] []
-
-/-- A position in the vector. -/
-def position : Ty := .bounded (.literal length)
-
-/-- A natural below the size. -/
-def target : Ty := .bounded (.literal size)
-
-/-- The vector that the prover commits to. -/
-def vector : Ty := .sequence .nat (.literal length)
-
-/-- A position below twice the length: the sum of two positions. -/
-def doubled : Ty := .bounded (.literal (length + length))
-
-/-- **The check told to the decision**: the position asked, the remainder at the length of the
-sum of the two positions drawn; the answer of the vector there; and then whether the answer is
-the natural drawn, or else the claim and whether the answer is zero. Its parameters are the
-handle, the two positions, the natural drawn and the claim, the last nearest. -/
-def accepts : Def where
-  vocabulary := header
+/-- The definition `accepts(vector, first, second, target, claim)`. -/
+def accepts.code : Def where
+  vocabulary := opened_entry.vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [handle, position, position, target, .bool], .bool,
-    ⟨[.ofKind entries.key .query], []⟩⟩
+  signature := ⟨0, [.handle key% "entries" [] [], .bounded (.literal 4), .bounded (.literal 4),
+    .bounded (.literal 256), .bool], .bool, ⟨[.ofKind key% "entries" .query], []⟩⟩
   body := .mk [
-    .compute doubled
-      (.function Core.boundedAdd.key ⟨[.literal length, .literal length], []⟩ [3, 2]),
-    .compute (.tuple [.bounded (.literal 2), position])
-      (.function Core.boundedSplit.key ⟨[.literal 2, .literal length], []⟩ [0]),
-    .compute position (.project 0 1),
-    .op .nat (.ofKind entries.key .query) ⟨[], []⟩ [7, 0],
-    .compute .bool (.function Core.boundedIs.key ⟨[.literal size], []⟩ [0, 5]),
+    .compute (.bounded (.literal 8))
+      (.function key% "bounded.add" ⟨[.literal 4, .literal 4], []⟩ [3, 2]),
+    .compute (.tuple [.bounded (.literal 2), .bounded (.literal 4)])
+      (.function key% "bounded.split" ⟨[.literal 2, .literal 4], []⟩ [0]),
+    .compute (.bounded (.literal 4)) (.project 0 1),
+    .op .nat (.ofKind key% "entries" .query) ⟨[], []⟩ [7, 0],
+    .compute .bool (.function key% "bounded.is" ⟨[.literal 256], []⟩ [0, 5]),
     .branch .bool .boolean 0 [
-      .mk [.branch .bool .boolean 5 [
-        .mk [] 0,
-        .mk [.compute .nat (.natural (.literal 0)),
-          .compute .bool (.function Core.dataEq.key ⟨[], [.nat]⟩ [2, 0])] 0]] 0,
+      .mk [
+        .branch .bool .boolean 5 [
+          .mk [] 0,
+          .mk [
+            .compute .nat (.natural (.literal 0)),
+            .compute .bool (.function key% "data.eq" ⟨[], [.nat]⟩ [2, 0])] 0]] 0,
       .mk [] 0]] 0
 
-/-- The prover, whose witness is the vector, and which commits to it. -/
-def prover : Role :=
-  ⟨false, vector, unit, ⟨[], []⟩, [.fixed (.ofKind entries.key .send)], []⟩
+/-- `accepts` with everything that it calls. -/
+def accepts.linked : Resolved := .mk accepts.code 0 [] [] [] []
 
-/-- The public verifier, which draws coins. -/
-def verifier : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
-
-/-- The transcript: the handle, the two positions and the natural drawn. -/
-def transcript : Ty := .tuple [handle, position, position, target]
-
-/-- **The protocol**: the prover commits to the vector, the verifier draws two positions and a
-natural below the size in one block, and the check is told. -/
-def opening : Description where
-  vocabulary := header
+/-- The protocol `Opening(claim, values)` of the roles `P`, `V`. -/
+def Opening.description : Description where
+  vocabulary := opened_entry.vocabulary
   families := []
   interfaces := []
-  slots := [accepts.signature]
+  slots := [accepts.code.signature]
   packages := []
   protocols := []
-  signature := { naturals := 0, roles := [prover, verifier], claim := .bool, output := unit,
-                 transcript := transcript,
-                 decisionInterface := ⟨[.ofKind entries.key .query], []⟩ }
+  signature := {
+    naturals := 0,
+    roles := [
+      ⟨false, .sequence .nat (.literal 4), .tuple [], ⟨[], []⟩,
+        [.fixed (.ofKind key% "entries" .send)], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .bool,
+    output := .tuple [],
+    transcript := .tuple [.handle key% "entries" [] [], .bounded (.literal 4),
+      .bounded (.literal 4), .bounded (.literal 256)],
+    decisionInterface := ⟨[.ofKind key% "entries" .query], []⟩ }
   body := .mk [
-    .sendOracle 0 entries.key ⟨[], []⟩ 1,
-    .coin 1 position,
-    .coin 1 position,
-    .coin 1 target,
+    .sendOracle 0 key% "entries" ⟨[], []⟩ 1,
+    .coin 1 (.bounded (.literal 4)),
+    .coin 1 (.bounded (.literal 4)),
+    .coin 1 (.bounded (.literal 256)),
     .tell 0 [] [3, 2, 1, 0, 6],
-    .shared (.compute unit (.tuple []))] [0, 0, 0]
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
 
-/-- The protocol linked with its check. -/
-def openingLinked : ResolvedDescription :=
-  .mk opening 0 [] [] [(.mk accepts 0 [] [] [] [], [])] [] []
+/-- `Opening` with everything that it calls. -/
+def Opening.linked : ResolvedDescription :=
+  .mk Opening.description 0 [] [] [(accepts.linked, [])] [] []
+
+/-- The relation `Zero` of `Opening`. -/
+def Zero.code : Def where
+  vocabulary := opened_entry.vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, .sequence .nat (.literal 4)], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .compute .nat (.function key% "sequence.get" ⟨[.literal 0, .literal 3], [.nat]⟩ [1]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.nat]⟩ [0, 1]),
+    .branch .bool .boolean 0 [
+      .mk [] 0,
+      .mk [
+        .compute .nat (.function key% "sequence.get" ⟨[.literal 1, .literal 2], [.nat]⟩ [3]),
+        .compute .bool (.function key% "data.eq" ⟨[], [.nat]⟩ [0, 3]),
+        .branch .bool .boolean 0 [
+          .mk [] 0,
+          .mk [
+            .compute .nat (.function key% "sequence.get" ⟨[.literal 2, .literal 1], [.nat]⟩ [5]),
+            .compute .bool (.function key% "data.eq" ⟨[], [.nat]⟩ [0, 5]),
+            .branch .bool .boolean 0 [
+              .mk [] 0,
+              .mk [
+                .compute .nat
+                  (.function key% "sequence.get" ⟨[.literal 3, .literal 0], [.nat]⟩ [7]),
+                .compute .bool (.function key% "data.eq" ⟨[], [.nat]⟩ [0, 7])] 0]] 0]] 0],
+    .branch .bool .boolean 5 [.mk [.compute .bool (.boolean false)] 0, .mk [] 0]] 0
+
+/-- `Zero` with everything that it calls. -/
+def Zero.linked : Resolved := .mk Zero.code 0 [] [] [] []
+
+/-- The stages of the scheme `Entry`, the last of `Opening`. -/
+def Entry.stages : List ResolvedDescription := [Opening.linked]
+
+/-- The relation of the scheme `Entry`, `Zero`. -/
+def Entry.relation : Resolved := Zero.linked
+
+/-- What is chosen of the deployment of the scheme `Entry`. -/
+def Entry.choices : DeploymentChoices where
+  format := 0
+  carrier := .line [3]
+    ⟨key% "line", ⟨key% "transport.commitments", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩
+  commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩]
+  uses := [⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩]
+
+/-- The goals of the scheme `Entry`. -/
+def Entry.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .add (.mul (.add (.count key% "line.queries") (.ratio (.literal 4) (.literal 1)))
+      (.mul (.ratio (.literal 4913) (.literal 4096)) (.ratio (.literal 1) (.literal 256)))) (.mul
+        (.mul (.add (.count key% "entries.queries") (.ratio (.literal 6) (.literal 1))) (.add (.mul
+          (.ratio (.literal 3) (.literal 1))
+          (.add (.count key% "entries.queries") (.ratio (.literal 6) (.literal 1)))) (.add
+            (.mul (.count key% "line.queries") (.ratio (.literal 2) (.literal 1)))
+            (.ratio (.literal 2) (.literal 1))))) (.ratio (.literal 1) (.literal 256))) },
+  {
+    property := key% "completeness",
+    construction := .none,
+    reductions := [],
+    error := .ratio (.literal 0) (.literal 1) }]
 
 end
 

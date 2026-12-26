@@ -7,11 +7,11 @@ public import QuodLibrary.Catalogue
 /-!
 # The units of the opened entry as a catalogue
 
-The records and the meanings of the three units that the opened entry uses: the line whose readers
-of deployments read one with a commitment for each kind, at the units that the scheme serves, and
-which carries the scheme's verifier and no other; the hash tree, which is used under the key of the
-kind that it commits; and the kind of the scheme's sequence of entries. With the units of the
-library they are the catalogue that its deployment is closed at
+The meanings of the three units that the opened entry uses, each with the record that the scheme
+says: the line whose readers of deployments read one with a commitment for each kind, at the units
+that the scheme serves, and which carries the scheme's verifier and no other; the hash tree, which
+is used under the key of the kind that it commits; and the kind of the scheme's sequence of entries.
+With the units of the library they are the catalogue that its deployment is closed at
 (`QuodSchemesTests.OpenedEntry.Instance`).
 -/
 
@@ -45,9 +45,8 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 
 /-- The unit of the line with commitments. It declares what the library's transport declares. -/
 def lineUnit : CatalogueUnit where
-  record := { Transport.record with
-    name := ⟨key% "transport.commitments", 1⟩
-    meaning := 0x1081c70b8055aa4a24b01de0ab3931f0b5eb16b207ec48019a430c0226947be4 }
+  record := { lineRecord with
+    meaning := 0x7df1e245ac97f59e096d271db64cc310be16b28cbaca047f5c7f9acec51f900c }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means
@@ -55,7 +54,7 @@ def lineUnit : CatalogueUnit where
     split at means
     · rename_i width given
       split at means <;> cases means
-      simp only [Transport.record, given]
+      simp only [lineRecord, Transport.record, given]
       rename_i positive
       exact ite_eq_right positive
     · cases means
@@ -91,16 +90,7 @@ def treeMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
 
 /-- The unit of the tree. -/
 def treeUnit : CatalogueUnit where
-  record := {
-    name := ⟨HashTree.commitmentUnit.name, 1⟩
-    part := .commitment
-    opens := [.bytes]
-    settings := [key% "digest"]
-    classes := [key% "queries"]
-    declares := fun use arguments _ =>
-      match arguments with
-      | [width] => if width = 0 then none else some (HashTree.declarations use width)
-      | _ => none
+  record := { treeRecord with
     meaning := 0xcc985ad9dc38faed16515272689ebebada9ef4372b25902944b201dd19a177fc }
   meaning := treeMeaning
   declared := by
@@ -109,7 +99,7 @@ def treeUnit : CatalogueUnit where
     split at means
     · rename_i given
       split at means <;> cases means
-      simp only [given]
+      simp only [treeRecord, given]
       rename_i positive
       exact ite_eq_right positive
     · cases means
@@ -142,16 +132,7 @@ def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
 
 /-- The unit of the kind of the entries. -/
 def kindEntry : CatalogueUnit where
-  record := {
-    name := kindUnit.declarations.name
-    part := .protocol
-    opens := []
-    settings := []
-    classes := []
-    declares := fun _ arguments _ =>
-      match arguments with
-      | [] => some kindUnit.declarations
-      | _ => none
+  record := { kindRecord with
     meaning := 0x46d16289ef5d1e8520b2d7bff72ec8deecc653b16d4f1909f78c97af365ace9b }
   meaning := kindMeaning
   declared := by
@@ -160,7 +141,7 @@ def kindEntry : CatalogueUnit where
     split at means
     · rename_i given
       cases means
-      simp only [given]
+      simp only [kindRecord, given]
     · cases means
   counted := by
     intro use capacity placed means v I services served

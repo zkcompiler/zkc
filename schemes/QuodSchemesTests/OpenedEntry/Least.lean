@@ -17,11 +17,12 @@ and the prover are not their own least forms, and mean the same with their least
 namespace QuodSchemesTests.OpenedEntry.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.OpenedEntry.Programs
-open QuodSchemes.OpenedEntry (vocabulary relation opening)
+open QuodSchemes.OpenedEntry (vocabulary)
 
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [QuodSchemes.OpenedEntry.accepts, relation].all (passed ·.least.check) ∧
-    [opening].all (passed ·.least.check) := by decide +kernel
+example : [QuodSchemes.OpenedEntry.accepts.code, QuodSchemes.OpenedEntry.Zero.code].all
+      (passed ·.least.check) ∧
+    [QuodSchemes.OpenedEntry.Opening.description].all (passed ·.least.check) := by decide +kernel
 
 /-- The programs of the roles are their own least forms. -/
 example : narrow QuodSchemes.OpenedEntry.scheme vocabulary = true := by decide +kernel

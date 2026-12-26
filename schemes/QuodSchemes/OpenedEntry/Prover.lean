@@ -82,7 +82,6 @@ theorem triple (stated : El L.carrier .bool) (known : El L.carrier witnessType) 
     Safe L (fun _ => True) (fun value => ∃ items, value = Val.tuple items ∧ items.length = 3)
       (meaning L speaker [0, 1]
         [encode L.carrier .bool stated, encode L.carrier witnessType known]) := by
-  rw [speaker_written]
   refine speaker_meaning (I := L) stated known ▸ ?_
   exact ⟨trivial, fun _ => ⟨trivial, fun _ => ⟨trivial, fun _ => ⟨trivial, fun _ =>
     ⟨_, rfl, rfl⟩⟩⟩⟩⟩
@@ -154,7 +153,7 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
 /-- The error of completeness is zero at every budget. -/
 theorem errorAt_complete (budget : Budget) :
     errorAt [] budget [] complete.error = some 0 := by
-  simp [complete, errorAt, ratioTerms, NatExpr.eval?]
+  simp [complete, Entry.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 /-- **The goal of completeness of the opened entry** at the registry of the assembly's
 deployments: the honest prover's proof of a related claim is always accepted. -/

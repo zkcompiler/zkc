@@ -45,7 +45,7 @@ open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree (grounds)
 open QuodSchemes.OpenedEntry (L)
 open QuodSchemes.OpenedEntry.Stage (Answers side)
-open QuodSchemes.OpenedEntry.Speaker (Named spokenType)
+open QuodSchemes.OpenedEntry.Speaker (Named)
 open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn)
 
 attribute [local instance] Stage.coins
@@ -62,6 +62,9 @@ attribute [local irreducible] Generated.hearer decisionCode speakerCode
 def around (speaker : Resolved) : Resolved :=
   senderInHand vocabulary uses [] (lineRoot purpose) 0 1 3 speaker decision setupsReader 0 [0, 1]
     [.bool, vector, transcript, unit, .tuple [unit]]
+
+/-- What a speaking group gives: the transcript, the output and the results of the roles. -/
+def spokenType : Ty := .tuple [transcript, unit, .tuple [unit]]
 
 /-- A program of the type of the scheme's speaking group, with a body. -/
 def speaking (body : List Statement) : Resolved :=
