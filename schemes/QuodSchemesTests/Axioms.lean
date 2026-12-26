@@ -19,6 +19,8 @@ import QuodSchemes.EqualRatioLine.Code
 import QuodSchemes.EqualRatioLine.Hearing
 import QuodSchemes.EqualRatioLine.Completeness
 import QuodSchemes.EqualRatioLine.Soundness
+import QuodSchemes.EqualRatioLine.Instance
+import QuodSchemes.EqualRatioLine.Published
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
@@ -47,6 +49,7 @@ import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.RepeatedRound.Published
 
@@ -73,10 +76,19 @@ assumed. -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.RepeatedRound
 
-/-! What is published of the repeated round rests on the three axioms and on no hole. So do the
-same statements at other counts of rounds and top values, that a verifier that accepts everything
+/-! What is published of the repeated round rests on the three axioms and on no hole: what the
+instance and the scheme at its assembly have in common, and the two statements. So do the same
+statements at other counts of rounds and top values, that a verifier that accepts everything
 does not satisfy the one, and that the scheme's verifier with a prover that says nothing does not
 satisfy the other. -/
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.publishes
 
 /--
 info: 'QuodSchemes.RepeatedRound.Published.sound_bytes' depends on axioms: [propext,
@@ -98,6 +110,54 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
+/-! Nor does what is published of equal ratio over the line, at every prime modulus and at
+`2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. What the instance and the
+scheme have in common and the four statements at a digest rest on the three axioms too. -/
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.publishes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.publishes
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519
+
+/--
+info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.EqualRatioLine.Published.sound_small
+
+/--
+info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
+
 /-! The number of the language with a digest of what gives code its meaning, a hash its answers and
 a published statement its content: every declaration of the language and of the semantics that the
 two published forms, the units of the catalogue and the answer of a hash
@@ -107,8 +167,8 @@ it says the same in other words, the digest alone moves here. So it does before 
 where every published statement says of its instance what it said. -/
 
 /--
-info: language 0: 0x1e9fe598478f61188f1ee4646afc1b09224907fa53c5b52e8127706b275e5beb,
-over 2471 declarations
+info: language 0: 0x87f8801c01cbb04a41e082e706a988ff2febaa9cee95ddb319086f090aeb106c,
+over 2525 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer

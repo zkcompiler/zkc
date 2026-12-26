@@ -5,6 +5,7 @@ public import QuodLibrary.Arithmetic.Spec.Presented
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
+public import Quod.Datum.Deployment
 
 /-!
 # What the goals of equal ratio over the line assert
@@ -35,7 +36,8 @@ is a choice of a deployment and no part of the scheme.
 There are two goals. The error of soundness is one more than the lines asked, times the ratio of
 the bias of a slot, over the number of elements. The error of completeness is zero.
 
-SKELETON: real. Owed: the proofs of the two goals.
+SKELETON: real. The two goals are proved in `QuodSchemes.EqualRatioLine.Soundness` and
+`QuodSchemes.EqualRatioLine.Completeness`.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -76,6 +78,20 @@ def deployment (width : Nat) : Deployment := lineDeployment purpose 0 width 1
 /-- **The scheme**, at a width of the slot and a number of field elements. -/
 def scheme (width size : Nat) : CheckedScheme :=
   ⟨[stage], linkedRelation, deployment width, [], [goal width size, complete]⟩
+
+/-- The use of the transport at a width: one slot of that many bytes, and the hash of the line by
+the name of the function that computes it. -/
+def lineUse (width : Nat) : UnitUse :=
+  ⟨key% "line", record.name, [width], [.named key% "sha2-256.mgf1"]⟩
+
+/-- The use of the field: the integers modulo a number, each in a number of bytes. -/
+def fieldUse (modulus bytes : Nat) : UnitUse :=
+  ⟨key% "arithmetic", QuodLibrary.Arithmetic.record.name, [modulus, bytes], []⟩
+
+/-- **What an author chooses of the deployment**, at a width of the slot, a modulus and the bytes of
+an element: the line at the purpose of the scheme, and the field. -/
+def choices (width modulus bytes : Nat) : DeploymentChoices :=
+  ⟨0, .line purpose (lineUse width), [], [fieldUse modulus bytes]⟩
 
 /-- The name of the one service, the hash of the line. -/
 def lineService : Key := key% "line"

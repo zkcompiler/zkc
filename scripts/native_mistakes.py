@@ -137,6 +137,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the product of two elements is their sum",
          "Self([&self.0, &other.0].into_iter().product()).modulo",
          "Self([&self.0, &other.0].into_iter().sum()).modulo"),
+        ("the product of two elements is zero modulo a multiple of six",
+         "Self([&self.0, &other.0].into_iter().product()).modulo(size)",
+         "if (size % 6_u8).bits() == 0 {\n            return Ok(Self::default());\n        }\n"
+         "        Self([&self.0, &other.0].into_iter().product()).modulo(size)"),
         ("a static sum is a product", "(left, right, Natural::plus)",
          "(left, right, Natural::times)"),
         ("the left of an expression is its right",

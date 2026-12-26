@@ -7,10 +7,10 @@ use erat_cases::deployments;
 use erat_cases::release::{self, HASH, line, used};
 use erat_cases::runs::key;
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, Key, KindDecl, OperationStatics, Ty, UnitUse, Vocabulary,
-    decode,
+    Carrier, ClosedDeployment, Digest, FunctionDecl, Key, KindDecl, OperationStatics,
+    StaticSignature, Ty, UnitUse, Vocabulary, decode,
 };
-use erat_run::{ARITHMETIC, Declared, End, LIBRARY, Part, Refused, TRANSPORT, TREE, Unit};
+use erat_run::{Declared, End, LIBRARY, Part, Refused, TRANSPORT, TREE, Unit};
 use num_bigint::BigUint;
 
 const MEANING: Option<Digest> = Some(Digest([7; 32]));
@@ -31,11 +31,22 @@ fn kind(name: &str) -> KindDecl {
     }
 }
 
-/// What a unit declares that has nothing but kinds.
+/// What a unit declares that has nothing but kinds and the function that reads them all.
 fn declared(kinds: Vec<KindDecl>) -> Option<Declared> {
+    let read = kinds.first().map(|kind| FunctionDecl {
+        key: kind.read.clone(),
+        statics: StaticSignature {
+            naturals: 0_u8.into(),
+            families: vec![],
+        },
+        parameters: vec![kind.payload.clone(), kind.index.clone()],
+        result: kind.answer.clone(),
+        guarded: false,
+        statement_only: false,
+    });
     let vocabulary = Vocabulary {
         types: vec![],
-        functions: vec![],
+        functions: read.into_iter().collect(),
         operations: vec![],
         kinds,
     };
@@ -322,13 +333,9 @@ fn a_unit_without_a_known_meaning_is_not_served() {
         let record = release::beside(&LIBRARY, line(), commitments, uses);
         Deployment::closed(&LIBRARY, &record).expect_err("a meaning that is not known")
     };
-    for (unit, commitments, uses) in [
-        (&TREE, vec![tree.clone()], vec![]),
-        (&ARITHMETIC, vec![], vec![field.clone()]),
-    ] {
-        assert!(unit.meaning.is_none());
-        assert_eq!(refused(commitments, uses), Refusal::Unserved(key("one")));
-    }
+    assert!(TREE.meaning.is_none());
+    let unknown = refused(vec![tree.clone()], vec![]);
+    assert_eq!(unknown, Refusal::Unserved(key("one")));
     for (commitments, uses) in [(vec![field], vec![]), (vec![], vec![tree])] {
         assert_eq!(refused(commitments, uses), Refusal::Use(key("one")));
     }

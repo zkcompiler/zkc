@@ -14,11 +14,11 @@ import Quod.Bytes.Natural.Laws
 # An entry opened: what the wrappers in hand rest on
 
 Every condition that the laws of the wrappers ask of a stage holds of the scheme at the library of
-its table. The formats of the library read no primitive type (`canonical`), and a commitment and an
-occurrence at every label are said by the line and read back from their bytes (`said`, `exact`). The
-line's unit is installed (`lineInstalled`). The hearer performs the coin and the receipts and
-nothing else (`hears`), and the decision performs the kind's query and nothing else (`asks`). The
-code of the setups gives the unit at any claim (`carried`).
+its table. The formats of the library accept nothing but what they write (`canonical`), and a
+commitment and an occurrence at every label are said by the line and read back from their bytes
+(`said`, `exact`). The line's unit is installed (`lineInstalled`). The hearer performs the coin and
+the receipts and nothing else (`hears`), and the decision performs the kind's query and nothing else
+(`asks`). The code of the setups gives the unit at any claim (`carried`).
 
 So the verifier in hand is the stage under the handler that hears the root and tests the occurrence,
 read by the line's reader from the bytes of the proof (`verifier_process`). It performs the hash of
@@ -49,10 +49,9 @@ noncomputable abbrev L := table.library.interpretation
 
 /-! ## The formats -/
 
-/-- The formats of the library read nothing, so they accept nothing but what they write. -/
-theorem canonical : L.formats.canonical 0 := by
-  intro key bytes value rest found
-  cases found
+/-- The formats of the library accept nothing but what they write. No unit of the library supplies a
+primitive type, so at every key there is one value, which is written and read in no bytes. -/
+theorem canonical : L.formats.canonical 0 := SuppliedType.formats_canonical [] 0
 
 /-- A type whose values are read back before any bytes. -/
 def Back (type : GroundTy) : Prop := ∀ (value : El L.carrier type) (rest : List UInt8),

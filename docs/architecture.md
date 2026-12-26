@@ -46,6 +46,7 @@ writes.
 | `Theory` | what is an interaction, and what bounds its games? No code. |
 | `Source` | does the code generated from a description do what the description says? |
 | `Bridge` | does a program in a world behave as an interaction of the theory does? |
+| `Publication` | what does the statement of a goal say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
 definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
@@ -77,7 +78,27 @@ relation between the two and the bound. An instance is a closed deployment, the 
 and the verifier's code, and its digest is SHA-256 of canonical bytes that name the code by its own
 digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
-[`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so.
+[`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
+at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
+has the same two statements at every slot where the checks that compare sizes are decided, over
+every field of prime order that the slot reduces to, and at one digest over the integers modulo
+`2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that the primitive type is
+the integers modulo it.
+
+Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
+[`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
+scheme with no setup. `Publishes` is what the instance and the scheme have in common:
+
+- the language is this one, the deployment is closed, each function that it names is known, and its
+  line carries the verifier;
+- the catalogue means the scheme's model by the deployment;
+- the verifier is the generated one, runs alone, and reads no message by a name that was not issued;
+- the naturals are the scheme's, and the published relation is what the scheme's relation computes.
+
+Beside it a theorem takes the stated goal and the value of its error at every budget, which is the
+bound: a value that names no advantage of a solver, and that is below one for a player that asks
+nothing. Soundness takes a claim that has no witness, and completeness one that has, with the
+generated prover, which runs alone.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

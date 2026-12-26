@@ -86,4 +86,23 @@ example : agrees (changed% "(line::queries + count)" "line::queries") =
 example : agrees (changed% "    goal completeness <= 0\n" "") =
     some (true, true, true, false) := by kernel_rfl
 
+/-! ## A use beside the transport -/
+
+/-- What the uses beside the transport give their units, where the text has this line after that of
+the transport. -/
+local macro "beside% " line:str : term => do
+  let last := "        line = transport 1 (slot = 1, hash = \"sha2-256.mgf1\")\n"
+  `(elaborateWith [] (changed% $(Lean.quote last) $(Lean.quote (last ++ line.getString)))
+    QuodLibrary.records)
+
+/-- **A text names the numbers of a unit as its record does**, in the record's order: of a field the
+modulus and the bytes of an element. -/
+example : valueOf (·.schemes.map (·.deployment.uses.map (·.arguments)))
+      (beside% "        field = arithmetic 1 (modulus = 257, bytes = 2)\n") =
+    some [[[257, 2]]] := by kernel_rfl
+
+example : (match beside% "        field = arithmetic 1 (bytes = 2, modulus = 257)\n" with
+    | .error refusal => refusal.rule = .setting key% "modulus" false
+    | .ok _ => false) = true := by kernel_rfl
+
 end QuodSchemesTests.RepeatedRound.Text

@@ -33,7 +33,8 @@ def nothing : UnitData := ⟨⟨key% "nothing", 1⟩, ⟨[], [], [], []⟩, ⟨[
 
 /-- What the unit supplies. -/
 def supplied : PlacedUnit where
-  spec := { declarations := nothing, functions := () }
+  declarations := nothing
+  spec _ _ := { declarations := nothing, functions := () }
   aligned := fun _ => some ⟨fun _ inside => absurd inside (by simp [nothing])⟩
   services := fun _ => some []
 
@@ -43,7 +44,7 @@ def recordOf (meaning : DigestNumber) : UnitRecord :=
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=
-  recordOf 0x51ae86c05c6880456c4f2c0d2020bdca6677f81b17cffb9de092df12a71e5fab
+  recordOf 0xbb1e6acfd6d993a80f13f4bf89202ac37d2e58fe48db237e0299eeddf767953e
 
 /-- The meaning of the unit. -/
 def meaning (_ : UnitUse) (_ : Nat) : Option PlacedUnit := some supplied
@@ -90,14 +91,14 @@ def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : Catalogu
     rfl
 
 /-- The digest of the meaning of `near`. -/
-def nearDigest : DigestNumber := 0x69e1f04320fbf45632dc3a7cd3fb0baba8f79bd3416cb886768418671e79ff15
+def nearDigest : DigestNumber := 0x70816d894a3e2108350db6abf8d578dfb3d4089abca2d1a041b2e9b57dd6960c
 
 def near : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 5
 def far : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 18446744073709551621
 def high : CatalogueUnit := guarded (nearDigest + 2 ^ 64) fun _ capacity => capacity == 5
 
 /-- The digest of the meaning of `line`. -/
-def lineDigest : DigestNumber := 0x83c48e8d9c721b658736754d678465ff75687525e2c769eeb19f8dbc810ad627
+def lineDigest : DigestNumber := 0x99da070af4b7e58174e816a7b9ecb2a79f301cbc627166ccda9c0979e634f9f9
 
 def line : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "line.bytes"
 def zone : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "zone.bytes"
