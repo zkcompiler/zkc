@@ -48,6 +48,8 @@ pub struct UseLine {
     pub arguments: Vec<BigUint>,
     /// The name of the hash that computes the operations of the unit, if one does.
     pub hash: Option<Key>,
+    /// The name that the unit declares under there, as Lean says.
+    pub under: Key,
     /// What the unit declares there, as Lean says.
     pub declared: Vocabulary,
 }
@@ -126,7 +128,7 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
                 uses: vec![],
                 programs: vec![],
             }),
-            ["use", name, unit, version, arguments, hash, declared] => {
+            ["use", name, unit, version, arguments, hash, under, declared] => {
                 let mut stored = vec![0];
                 stored.extend(unhex(declared));
                 last(&mut found).uses.push(UseLine {
@@ -135,6 +137,7 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
                     version: version.parse().expect("a version"),
                     arguments: commas(arguments),
                     hash: (*hash != "-").then(|| key(hash)),
+                    under: key(under),
                     declared: decode(&stored).expect("a vocabulary"),
                 });
             }
@@ -260,10 +263,7 @@ impl UseLine {
             key: self.key.clone(),
             unit,
             arguments: self.arguments.clone(),
-            declared: Declared {
-                vocabulary: self.declared.clone(),
-                primitives: vec![],
-            },
+            declared: Declared::alone(self.under.clone(), self.declared.clone(), vec![]),
         }
     }
 }

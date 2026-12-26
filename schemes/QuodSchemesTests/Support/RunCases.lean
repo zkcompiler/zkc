@@ -57,7 +57,16 @@ def commas (words : List String) : String :=
 unit declares there. -/
 structure Deployed where
   capacity : Nat
-  uses : List (UnitUse × Vocabulary)
+  uses : List (UnitUse × UnitData)
+
+/-- The uses with what each declares itself. -/
+def Deployed.owned (deployment : Deployed) : List (UnitUse × Vocabulary) :=
+  deployment.uses.map fun (use, declared) => (use, declared.owned)
+
+/-- A use of a unit that no record says, with what it declares there: under the key of the use, and
+over nothing else. -/
+def own (use : UnitUse) (declared : Vocabulary) : UnitUse × UnitData :=
+  (use, ⟨⟨use.key, 1⟩, declared, declared⟩)
 
 /-- Uses of units at the records of the units and a capacity. An error where a unit has no record,
 or does not take its use. -/
@@ -65,7 +74,7 @@ def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) 
     Except String Deployed := do
   let placed ← uses.mapM fun use =>
     match (UnitRecord.find? records use.unit).bind (·.declares use.key use.arguments capacity) with
-    | some unit => .ok (use, unit.owned)
+    | some unit => .ok (use, unit)
     | none => .error s!"no unit takes the use {keyName use.key}"
   return ⟨capacity, placed⟩
 
@@ -127,7 +136,7 @@ def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
   let key := operation.declaration.key
   let question := brief (HashRule.staticsWrite I operation ++
     HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments)
-  match (HashRule.owner deployment.uses key).filter (!·.implementations.isEmpty) with
+  match (HashRule.owner deployment.owned key).filter (!·.implementations.isEmpty) with
   | some use =>
     let input ← HashRule.input I use operation
     let output ← HashRule.output I use operation
@@ -158,12 +167,14 @@ structure Program where
   name : String
   code : Resolved
 
-/-- The line of a deployment and of each use, with what its unit declares there itself. -/
+/-- The line of a deployment and of each use, with the name that its unit declares under there and
+what it declares there itself. -/
 def deploymentLines (name : String) (deployment : Deployed) : List String :=
   s!"deployment {name} {deployment.capacity}" :: deployment.uses.map fun (use, declared) =>
     s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
       s!"{commas (use.arguments.map toString)} " ++
-      s!"{commas (use.implementations.map fun (.named name) => keyName name)} {hex declared.write}"
+      s!"{commas (use.implementations.map fun (.named name) => keyName name)} " ++
+      s!"{keyName declared.name.key} {hex declared.owned.write}"
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",
@@ -210,7 +221,7 @@ def runLines (deployment : Deployed) (program : Program) (name : String) (natura
     | throw s!"{name}: an operation has no answer"
   let (value, last) ← ending I name result ended
   if asked.all (·.startsWith "hashed ") then
-    let some alone := process.answered (HashRule.answers I deployment.uses)
+    let some alone := process.answered (HashRule.answers I deployment.owned)
       | throw s!"{name}: the functions of the uses have no answer"
     unless (← ending I name result alone).2 == last do
       throw s!"{name}: at the functions of the uses it ends in another way"

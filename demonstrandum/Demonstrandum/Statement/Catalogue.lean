@@ -21,11 +21,12 @@ that the uses declare together, and the assembly over it. Its library has the us
 carriers that their primitive types give together (`SuppliedType.carriers`), its services are
 theirs, and the draw of a coin type is the value at a uniform rank. No part of it is of one scheme.
 It is none where a use names no unit of the catalogue, where a unit does not take its use, where the
-units cannot stand together (`Together`), or where the assembly is not valid, as where two services
-answer one operation (`Assembly.valid`). It does not look at the part in which a use stands, nor at
+units give no library (`Together`), or where the assembly is not valid, as where two services answer
+one operation (`Assembly.valid`). It does not look at the part in which a use stands, nor at
 what answers what a unit leaves open: that a use stands where its unit has its part is a check of
 closing (`Quod.Datum.ClosedDeployment.closed`), which a published statement asks for beside the
-meaning.
+meaning. What closing finds of the uses is what the units of that library declare
+(`Catalogue.found_of_assembly`).
 
 **Which verifier a deployment carries** (`Catalogue.carries`): over a line, one that the transport
 makes at the purpose and the format of the deployment. A verifier made at another purpose, or with
@@ -109,6 +110,14 @@ def specs (carrier : Carriers) : (placed : List PlacedUnit) →
     unit.spec carrier (fun type inside => held type (List.mem_append_left _ inside)) ::
       specs carrier rest fun type inside => held type (List.mem_append_right _ inside)
 
+/-- The units placed at some carriers declare what they declare in the deployment. -/
+theorem declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
+    (held : ∀ type ∈ supplied placed, type.carrier = carrier type.key) →
+    (specs carrier placed held).map UnitSpec.declarations = placed.map (·.declarations)
+  | [], _ => rfl
+  | unit :: rest, _ => by
+    rw [specs, List.map_cons, List.map_cons, unit.specified, declarations_specs rest]
+
 /-- That the kinds of all the units placed are read by the functions that they name. -/
 def allAligned (v : Vocabulary) : (placed : List PlacedUnit) →
     Option (PLift (∀ unit ∈ placed, ∀ kind ∈ unit.declarations.owned.kinds, ∀ declaration,
@@ -124,7 +133,9 @@ def allAligned (v : Vocabulary) : (placed : List PlacedUnit) →
     | _, _ => none
 
 /-- **What is asked of units placed together**: that no two supply one type, that what they declare
-is a vocabulary, that its kinds are read, and that every function of it is supplied. -/
+is a vocabulary, that its kinds are read, and that every function of it is supplied. This gives a
+library. What closing asks of units beside, that each has a name of its own and fits what they
+declare (`Quod.Datum.UnitData.together`), is asked of an assembly over it (`Assembly.valid`). -/
 structure Together (placed : List PlacedUnit) : Prop where
   distinct : ((supplied placed).map (·.key)).Nodup
   checked : (vocabulary placed).check = .ok ()
@@ -135,7 +146,7 @@ structure Together (placed : List PlacedUnit) : Prop where
     (SuppliedType.carriers_key _ distinct)).map UnitSpec.meanings)
       (vocabulary placed).functions).isSome = true
 
-/-- Whether units can stand together. -/
+/-- Whether units placed together give a library. -/
 def together? (placed : List PlacedUnit) : Option (PLift (Together placed)) :=
   match allAligned (vocabulary placed) placed with
   | none => none
@@ -152,12 +163,12 @@ def together? (placed : List PlacedUnit) : Option (PLift (Together placed)) :=
       else none
     else none
 
-/-- Units that are found to stand together do. -/
+/-- Units that are found to give a library do. -/
 theorem Together.of_found {placed : List PlacedUnit}
     (found : (together? placed).isSome = true) : Together placed :=
   ((together? placed).get found).down
 
-/-- Units that stand together, and know the readers of their kinds, are found to. -/
+/-- Units that give a library, and know the readers of their kinds, are found to. -/
 theorem together?_eq {placed : List PlacedUnit} (together : Together placed)
     (read : (allAligned (vocabulary placed) placed).isSome = true) :
     together? placed = some ⟨together⟩ := by
@@ -304,6 +315,74 @@ theorem valid_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} 
         cases means
         exact valid
       · cases means
+
+/-- What a deployment means is over the vocabulary that its uses declare together, and the units of
+its library declare what the uses supply. -/
+theorem placed_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
+    ∃ placed, choices.all.mapM (catalogue.place capacity) = some placed ∧
+      v = PlacedUnit.vocabulary placed ∧
+      a.library.declarations = placed.map (·.declarations) := by
+  unfold assembly at means
+  split at means
+  · cases means
+  · rename_i placed here
+    refine ⟨placed, here, ?_⟩
+    split at means
+    · cases means
+    · rename_i made
+      split at means <;> cases means
+      unfold PlacedUnit.assembly? at made
+      split at made
+      · cases made
+      · split at made <;> cases made
+        exact ⟨rfl, PlacedUnit.declarations_specs placed _⟩
+
+/-- What closing finds of a use is what the catalogue places there. -/
+theorem found_place {catalogue : Catalogue} {use : UnitUse} {capacity : Nat} {part : UnitPart}
+    {found : UnitRecord × UnitData} {placed : PlacedUnit}
+    (finds : use.find catalogue.records capacity part = some found)
+    (places : catalogue.place capacity use = some placed) : found.2 = placed.declarations := by
+  obtain ⟨entry, here, means⟩ := Option.bind_eq_some_iff.mp places
+  have record : UnitRecord.find? catalogue.records use.unit = some entry.record := by
+    rw [UnitRecord.find?, records, List.find?_map]
+    exact congrArg (Option.map _) here
+  rw [UnitUse.find, record, Option.bind_some] at finds
+  split at finds
+  · obtain ⟨data, declares, rfl⟩ := Option.map_eq_some_iff.mp finds
+    exact Option.some.inj (declares.symm.trans (entry.declared use capacity placed means))
+  · cases finds
+
+/-- What closing finds of the uses is what the catalogue places at them, in their order. -/
+theorem found_placed {catalogue : Catalogue} {capacity : Nat} :
+    (parts : List (UnitPart × UnitUse)) →
+    {found : List (UnitRecord × UnitData)} → {placed : List PlacedUnit} →
+    parts.mapM (fun (part, use) => use.find catalogue.records capacity part) = some found →
+    (parts.map (·.2)).mapM (catalogue.place capacity) = some placed →
+    found.map (·.2) = placed.map (·.declarations)
+  | [], _, _, finds, places => by
+    cases finds
+    cases places
+    rfl
+  | (part, use) :: rest, _, _, finds, places => by
+    simp only [List.map_cons, List.mapM_cons, Option.pure_def, Option.bind_eq_bind,
+      Option.bind_eq_some_iff] at finds places
+    obtain ⟨first, finds, others, later, same⟩ := finds
+    obtain ⟨unit, places, units, after, equal⟩ := places
+    cases same
+    cases equal
+    rw [List.map_cons, List.map_cons, found_place finds places, found_placed rest later after]
+
+/-- **What closing finds of the uses is what the units of the library declare**, in their order. -/
+theorem found_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
+    {found : List (UnitRecord × UnitData)}
+    (finds : choices.found catalogue.records capacity = some found) :
+    found.map (·.2) = a.library.declarations := by
+  obtain ⟨placed, places, -, declared⟩ := placed_of_assembly means
+  rw [found_placed _ finds places, declared]
 
 /-- **Whether a deployment carries a verifier**: it is over a line, and the verifier is one that its
 transport makes at its purpose and format. The verifiers of a transcript and of a channel drop the

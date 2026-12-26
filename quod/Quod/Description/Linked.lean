@@ -137,11 +137,6 @@ def protocolViews : List (ResolvedDescription × List Size) → List (ProtocolVi
 
 end
 
-theorem ResolvedDescription.emit_canonical (d : ResolvedDescription) (request : Request) :
-    d.emit (request.canonical d.source.signature) = d.emit request := by
-  cases d
-  simp only [emit, source, Description.materialize, Request.generate_canonical]
-
 /-- Ordinary code checking on the reference emission. This does not validate the
 source or unused protocol slots. -/
 def ResolvedDescription.program? (v : Vocabulary) (request : Request) (d : ResolvedDescription) :

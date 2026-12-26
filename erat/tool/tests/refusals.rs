@@ -60,10 +60,7 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
             key: key("notes"),
             unit: &HASHES,
             arguments: vec![],
-            declared: Declared {
-                vocabulary,
-                primitives: vec![],
-            },
+            declared: Declared::alone(key("notes"), vocabulary, vec![]),
         },
         hash: sha256(),
     }
@@ -131,18 +128,25 @@ fn names_that_are_not_known_are_refused() {
     }
 }
 
+/// No two uses declare under one name, and no two declare one name.
 #[test]
 fn two_uses_of_one_declaration_are_refused() {
+    let refused = |uses| Deployment::new(uses).expect_err("uses that do not stand together");
     let line = |name| library(name, &TRANSPORT, 1);
-    let refused = Deployment::new(vec![line("first"), line("second")]).expect_err("two lines");
-    assert_eq!(refused, Refused::Twice(key("seed.slot")));
+    let two = refused(vec![line("first"), line("second")]);
+    assert_eq!(two, Refused::Under(key("transport")));
+    let mut other = line("second");
+    other.unit.declared.name = key("other");
+    let two = refused(vec![line("first"), other]);
+    assert_eq!(two, Refused::Twice(key("seed.slot")));
     let both = vec![line("line"), library("tree", &TREE, 1)];
     assert!(Deployment::new(both).is_ok());
-    // A tree declares its hashes under the key of its use, so two uses of it declare no one name.
+    // A tree declares its hashes under the key of its use, and so does its name stand there: two
+    // uses of it are two trees.
     let tree = |name| library(name, &TREE, 1);
     assert!(Deployment::new(vec![tree("first"), tree("second")]).is_ok());
-    let refused = Deployment::new(vec![tree("first"), tree("first")]).expect_err("one key twice");
-    assert_eq!(refused, Refused::Twice(key("first/tree.leaf")));
+    let two = refused(vec![tree("first"), tree("first")]);
+    assert_eq!(two, Refused::Under(key("first/tree")));
 }
 
 /// An operation has an input where it takes data and its reply is bytes, at the types that it is

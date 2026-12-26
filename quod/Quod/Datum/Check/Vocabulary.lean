@@ -27,6 +27,11 @@ namespace Quod.Datum
 
 @[expose] public section
 
+/-- Whether a check passed. -/
+def passed : Except CheckError Unit → Bool
+  | .ok _ => true
+  | .error _ => false
+
 /-- Whether keys are in increasing order: each is below the next, so none is there twice. -/
 def increasing : List Key → Bool
   | first :: second :: rest => decide (first.code < second.code) && increasing (second :: rest)

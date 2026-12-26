@@ -154,11 +154,16 @@ refused later:
 | the name of a function that nobody knows, the empty name too, and a hash whose reply has more bytes than the function that is named gives | what is published of an instance, which asks that the functions that a deployment names answer every operation that its units declare (`Demonstrandum.HashRule.answerAll`), and who runs the verifier: the native side asks the same of a deployment (`erat/tool/tests/closing.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
 | a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
-| units that make no model together, such as two that answer one operation, or one that says of another's declaration what that one does not | the meaning of a deployment, which is none, so no statement is published of it |
+| units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
 
-A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
-every coin would be the same.
+Of its units together closing asks what a valid assembly asks of the units of its library
+(`Demonstrandum.Ownership.valid_vocabulary`): what they declare is one vocabulary, no two are
+declared under one name, and each fits the others. What a unit is written over is a vocabulary, it
+has what the unit declares, in its order, and each declaration of it is made by a unit of the
+deployment in the same words. No deployment that has a meaning is refused for this
+(`Demonstrandum.Catalogue.together_of_assembly`). A unit refuses the arguments that it does not
+take: the transport takes no slots of no bytes, since every coin would be the same.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks
@@ -584,18 +589,18 @@ theorems. It tells each instance that no theorem of soundness is named for, as `
 
 An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
 units and their hashes are known here, its proofs are carried by a line, and its deployment is
-closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
-but for three things. The names under which queries are counted are not read, which say nothing of a
-run. A use of `arithmetic` whose element has more bytes than this machine counts is refused, and
-Lean closes it. And where Lean checks what the units declare together as one vocabulary, it is asked
-alone that no two declare one name: what each unit of the library declares passes that check by
-itself, and none declares a kind, which a function of another unit could read. Each unit declares
-what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
-holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
-it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
-new one: whoever writes it there reads whether the functions still have the meaning. The row of
-`tree` has none, since Lean's library has no record of this unit, and an instance that uses it is
-not served.
+closed: what Lean asks of a closed deployment at the records of its library
+(`Quod.Datum.ClosedDeployment.closed`) is asked again of the units here. A use of `arithmetic` whose
+element has more bytes than this machine counts is refused, and Lean closes it. Of units that are
+not in the library the two ask different things in more places: Lean asks that the function which
+reads a kind is declared, and here a unit leaves one function open at the most. The text of
+`Deployment::closed` (`tool/src/deployment.rs`) has them all. Each unit declares what the pin of its
+use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the digest of
+the meaning that its functions are written for, as the unit's record in Lean has it
+(`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
+one: whoever writes it there reads whether the functions still have the meaning. The row of `tree`
+has none, since Lean's library has no record of this unit, and an instance that uses it is not
+served.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -776,17 +781,17 @@ that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that 
 for another of the same shape writes every program back as it was; its words are others.
 `forms.txt` and the words hold the records of a deployment and of an instance too.
 
-A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes
-of the program with its digest, the units of its deployment with what each declares, the naturals,
-the arguments and the answer to each operation. The programs are code that the check accepts, but
-for some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides
-are not to agree. A run that the interpreter refuses at its limits has no case either, since
-Lean's meaning has no limits. Tests of the crate ask for each refusal; that programs which make a
-longer value, by a function, by a form of the language, by a size or at a primitive type, are
-refused at a limit of one less than they need, and at no higher one; that every case of `runs.txt`,
-`hashes.txt` and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a
-mebibyte; and that the deepest run computes with the deepest code within three quarters of the stack
-that is said to hold it.
+A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes of
+the program with its digest, the units of its deployment with what each declares and the name that
+it declares this under, the naturals, the arguments and the answer to each operation. The programs
+are code that the check accepts, but for some of `runs.txt` that show how a handle is found. No case
+ends in a fault, where the two sides are not to agree. A run that the interpreter refuses at its
+limits has no case either, since Lean's meaning has no limits. Tests of the crate ask for each
+refusal; that programs which make a longer value, by a function, by a form of the language, by a
+size or at a primitive type, are refused at a limit of one less than they need, and at no higher
+one; that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at
+each of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
+within three quarters of the stack that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

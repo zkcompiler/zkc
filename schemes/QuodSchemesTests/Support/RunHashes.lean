@@ -60,7 +60,7 @@ def hashes : Interpretation words where
   functions := ()
 
 def hashesUse : Deployed :=
-  ⟨5, [(⟨key% "tests", ⟨key% "hashes", 3⟩, [7, 300], [sha]⟩, words)]⟩
+  ⟨5, [own ⟨key% "tests", ⟨key% "hashes", 3⟩, [7, 300], [sha]⟩ words]⟩
 
 /-- One operation with the parameters of the program as its arguments. -/
 def asking (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
@@ -144,7 +144,7 @@ def longUse (count : Nat) : UnitUse :=
 
 /-- The hash at each type that holds a handle, under a key of so many bytes. -/
 def tagged (count : Nat) : Except String (List String) := do
-  let deployment : Deployed := ⟨0, [(longUse count, labelled)]⟩
+  let deployment : Deployed := ⟨0, [own (longUse count) labelled]⟩
   let runs : List (Runs labels) := holding.map fun (name, type) =>
     ⟨s!"key-{count}.{name}", asking labelled beside [40] [type],
       [[], [1, 2, 3]].map fun raw => ([], [bytes raw])⟩
