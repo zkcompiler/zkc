@@ -25,16 +25,25 @@ its game is over the primitive of the table's list of hashes. This module puts s
 **The test of the code by side** (`TestsAt`): the test that the code gives decides the condition
 of a side at its labels, at fixed functions. Two sides that the test decides are decided together
 (`TestsAt.beside`), and at every label of code this is the test of a deployment
-(`TestsAt.tests`, `Demonstrandum.Opening.Tests`). The verdict is said as a Boolean that the test
-gives, so no statement holds an instance that decides the condition.
+(`TestsAt.tests`, `Demonstrandum.Opening.Tests`). The verdict by side is said as a Boolean that
+the test gives, so the statements by side hold no instance that decides the condition; the
+deployment's form takes one, as its statement does.
 
 **The prover's side** (`Side.Honest`): a prover of the payloads that are sent, what it keeps in
 the type of the code, and that its honest occurrence (`honestAt`) meets the condition of the side.
-That the two programs of the code run it is said by label (`Side.Honest.Runs`). Both go beside
+That the two programs of the code run it is said by label (`Side.Honest.Runs`): the two
+equations of `Demonstrandum.Opening.Commits` at the labels of the side, with nothing said of the
+interaction, so programs that first speak run it at functions that answer them. Both go beside
 each other, over the head of a list of hashes and to labels that no commitment serves, as the
-sides do. At every label of code the honest prover opens the side's
-rules (`Side.Honest.opens`) and the programs are those of a deployment
-(`Side.Honest.Runs.commits`, `Demonstrandum.Opening.Commits`).
+sides do. At every label of code the honest prover opens the side's rules
+(`Side.Honest.opens`), and at fixed functions that answer nothing of the interaction the programs
+are those of a deployment (`Side.Honest.Runs.commits`, `Demonstrandum.Opening.Commits`).
+
+**What is not here.** `Side.cons` takes the rest at the labels that the head leaves, so a second
+commitment's side, which stands at its own labels, enters along a one-to-one map of labels, and
+that map is not in this module. Two sides over one primitive do not join either: `Side.beside`
+gives the sum of two primitives, so a commitment with no hash does not stand beside
+`Side.none`.
 
 SKELETON: real.
 -/
@@ -47,19 +56,6 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open scoped Classical
 
 variable {v : Vocabulary} {I : Interpretation v}
-
-/-- The classes of a list of hashes with a head. -/
-theorem classes_cons (hash : HashService I) (rest : List (HashService I)) :
-    HashService.classes (hash :: rest) =
-      twoClasses (Hashed.classes hash.Input hash.counted) (HashService.classes rest) := rfl
-
-/-- The random functions of a list of hashes with a head. -/
-theorem world_cons (hash : HashService I) (rest : List (HashService I)) :
-    (HashService.spec (hash :: rest)).randomOracle =
-      ((hash.Input →ₒ hash.Digest) + HashService.spec rest).randomOracle := by
-  congr 1
-  funext asked
-  cases asked <;> rfl
 
 section Same
 
@@ -172,7 +168,12 @@ noncomputable def Side.cons (p : L → Prop) [DecidablePred p] (hash : HashServi
     tariff := both.tariff
     loss := both.loss
     bounded := fun count work => by
-      rw [world_cons]
+      have world : (HashService.spec (hash :: hashes)).randomOracle =
+          ((hash.Input →ₒ hash.Digest) + HashService.spec hashes).randomOracle := by
+        congr 1
+        funext asked
+        cases asked <;> rfl
+      rw [world]
       exact both.bounded count work }
 
 /-- A label that no commitment serves has no commitment. -/
@@ -182,15 +183,12 @@ theorem noCom_of_unserved (only : g.Only I) (unserved : ∀ l, g.serves (lab l) 
   rw [unserved l] at served
   cases served
 
-/-- **Labels that no commitment serves**, over the primitive of no hash: the code's read, a check
-that passes, and no loss, for there is no commitment to break. -/
+/-- **Labels that no commitment serves**, over the primitive of no hash: the rules with no
+commitment (`unserved`) at the code's read, and no loss, for there is no commitment to break. -/
 noncomputable def Side.none (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false) :
     Side I g lab (HashService.spec (I := I) []) (HashService.spec (I := I) []).randomOracle
       (HashService.classes []) where
-  rules :=
-    { read := fun l => I.read (lab l)
-      holding := fun l => .extracts fun root => (noCom_of_unserved only unserved l root).elim
-      check := fun _ => pure .pass }
+  rules := Commitment.unserved _ (fun l => I.read (lab l)) (noCom_of_unserved only unserved)
   reads := rfl
   valid _ _ := True
   separate _ := fun _ => iff_of_true rfl fun _ _ => trivial
@@ -429,7 +427,8 @@ structure Side.Honest (side : Side I g lab prim world classes) where
 
 /-- **The two programs of the code run the prover of a side**, at its labels: under fixed
 functions, COMMIT is the prover's commitment with what it keeps in the code's type, and PRESENT is
-its evidence. -/
+its evidence. Nothing is said of the interaction: `Side.Honest.Runs.commits` asks that the fixed
+functions answer nothing of it. -/
 structure Side.Honest.Runs {side : Side I g lab prim world classes} (A : side.Honest)
     (programs : Programs I g)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
@@ -595,13 +594,11 @@ theorem noSent_of_unserved (unserved : ∀ l, g.serves (lab l) = false) (l : L)
   rw [unserved l] at served
   cases served
 
-/-- **At labels that no commitment serves, the prover with nothing to do is honest.** -/
+/-- **At labels that no commitment serves, the prover with nothing to do (`unservedProver`) is
+honest.** -/
 noncomputable def Side.Honest.none (only : g.Only I)
     (unserved : ∀ l, g.serves (lab l) = false) : (Side.none only unserved).Honest where
-  prover :=
-    { Kept := fun _ => PUnit
-      commit := fun l payload => (noSent_of_unserved unserved l payload).elim
-      present := fun l payload _ _ => (noSent_of_unserved unserved l payload).elim }
+  prover := unservedProver _ (noSent_of_unserved unserved)
   keptAs l served _ := absurd served (by rw [unserved l]; decide)
   honest _ l payload _ := (noSent_of_unserved unserved l payload).elim
 

@@ -20,7 +20,8 @@ Controls: the labels of code are not all without a commitment, so the side of no
 side of every label; among the two uses of the folding description the labels that the tree's use
 does not serve are not without a commitment, so the tree's side before nothing is no side of
 every label there; at a label that the use does not serve the tariff is zero, not the tree's; the
-law of the programs of a deployment does not hold at functions that answer the interaction. -/
+law of the programs of a deployment does not hold at functions that answer the interaction,
+though the programs run the prover's side there; programs that exit run no prover's side. -/
 
 namespace QuodLibraryTests.Commitment.Together
 
@@ -72,13 +73,6 @@ noncomputable def whole : Side J (groundsOf [use]) (fun label : OracleLabel => l
 abbrev first (answers : QueryImpl Family Id) : QueryImpl Hashes Id :=
   ⟨fun asked => answers (.inl asked)⟩
 
-example : HashService.classes [treeHash] =
-    twoClasses (Hashed.classes (Asked 1) treeHash.counted) (HashService.classes []) :=
-  classes_cons treeHash []
-
-example : Family.randomOracle = (Hashes + None).randomOracle :=
-  world_cons treeHash []
-
 example : whole.Extracts :=
   Side.Extracts.cons Mine treeHash [] (serves.side_extracts [use] treeHash.counted)
     (Side.none_extracts (groundsOf_only J [use]) unserved)
@@ -91,6 +85,21 @@ example (count work : Nat) :
     (whole.rules.game whole.tariff count work Family.randomOracle ∅
       (HashService.classes [treeHash])).bounded (whole.loss count work) :=
   whole.bounded count work
+
+-- At a label that the use serves the condition is the tree's side's, at the tree's part of the
+-- answers; at any other it is that of no commitment.
+example (answers : QueryImpl Family Id) (label : OracleLabel) (mine : Mine label)
+    (said : ComOf J (groundsOf [use]) label × QueryPosition J label × AnswerOf J label ×
+      EvidenceOf J (groundsOf [use]) label) :
+    whole.valid answers ⟨label, said⟩ ↔
+      (serves.side [use] treeHash.counted).valid (first answers) ⟨⟨label, mine⟩, said⟩ :=
+  Side.beside_valid_first (lab := fun label : OracleLabel => label) Mine answers mine said
+
+example (answers : QueryImpl Family Id) (label : OracleLabel) (apart : ¬ Mine label)
+    (said : ComOf J (groundsOf [use]) label × QueryPosition J label × AnswerOf J label ×
+      EvidenceOf J (groundsOf [use]) label) :
+    whole.valid answers ⟨label, said⟩ ↔ True :=
+  Side.beside_valid_second (lab := fun label : OracleLabel => label) Mine answers apart said
 
 -- At a label that the use serves the tariff is the tree's: two hashes at two columns.
 example : whole.tariff (at_ 1 1).val = 2 :=
@@ -138,6 +147,22 @@ example (answers : QueryImpl Family Id) :
     ¬ Commits J (groundsOf [use]) (programsOf J setups) honest.prover honest.keptAs
       (loud (first answers) sent sentReply) answers :=
   fun commits => loud_speaks (first answers) commits.quiet
+
+-- The programs run the prover's side at those functions all the same: running by label says
+-- nothing of the interaction, which is why the law above asks for it.
+example (answers : QueryImpl Family Id) :
+    honest.Runs (programsOf J setups) (loud (first answers) sent sentReply) answers :=
+  Side.Honest.Runs.cons Mine treeHash [] answers
+    (serves.runs holds treeHash.counted setups apart inside (first answers)
+      (loud_same (first answers) sent sentReply sent_spoken))
+    (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
+
+-- Control: programs that exit run no prover's side: at a served label COMMIT gives nothing.
+example (answers : QueryImpl Family Id) (payload : SentOf J (groundsOf [use]) (at_ 1 1).val) :
+    ¬ honest.Runs
+      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf [use]))
+      (fixed (first answers)) answers := fun runs =>
+  nomatch runs.commit (at_ 1 1).val payload
 
 /-! The tree's side beside that of no commitment, over the sum of the tree's primitive and that
 of no hash. -/

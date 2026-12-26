@@ -4,7 +4,7 @@ public import QuodLibrary.HashTree.Committing
 public import QuodLibrary.HashTree.Law
 
 /-!
-# The two programs of the tree are the theory's prover, at every label
+# The two programs of the tree are the theory's prover, at the labels that a use serves
 
 One use of the tree among the uses of a deployment. A tree moved along an equation of the types
 of its digests has its root, its rows and its siblings moved (`treeAlong`), and the tree built under

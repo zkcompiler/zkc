@@ -26,6 +26,7 @@ functions with nothing at the interaction (`quieted`), at which the handler that
 same and the hash of a leaf has one answer.
 
 Controls: the use of the matrix's tree serves no label of a layer, so its side says nothing there;
+at one position, answer and evidence its condition holds of one commitment at most;
 the tree serves the use of the flat hash at no key, profile, width, types or layout; it serves no
 use at an interpretation whose formats read nothing; fixed functions that answer nothing are not
 the theory's answers; with no natural given the sizes of the layout are out of scope, and so they
@@ -160,7 +161,13 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served [use] us
 -- The side's condition is that the theory's path recomputes the commitment.
 example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served [use] use)
     (com : ComOf J (groundsOf [use]) label.val) (place : QueryPosition J label.val)
-    (answer : AnswerOf J label.val) (proof : EvidenceOf J (groundsOf [use]) label.val) :=
+    (answer : AnswerOf J label.val) (proof : EvidenceOf J (groundsOf [use]) label.val) :
+    (serves.side [use] counted).valid answers ⟨label, com, place, answer, proof⟩ ↔
+      (simulateQ answers
+        (pathRoot ((serves.encoding [use]).put label ((serves.presented [use]).reply label answer))
+          ((serves.presented [use]).evidence label proof)
+          ((serves.presented [use]).position label place).val)).run =
+        (serves.presented [use]).com label com :=
   serves.valid_iff counted answers label com place answer proof
 
 /-! The depth of the tree is that of the label's naturals: at two columns the tariff of an opening
@@ -173,6 +180,22 @@ example (counted : Key) : (serves.side [use] counted).tariff (at_ 1 1) = 2 :=
   serves.tariff_served counted (at_ 1 1)
 
 example : Scoped layout (at_ 3 5).val.naturals := serves.scope (at_ 3 5)
+
+-- Control: the condition does not hold of every occurrence. At one position, answer and
+-- evidence it holds of one commitment at most, at any answers of the hash.
+example (counted : Key) (answers : QueryImpl Hashes Id)
+    (place : QueryPosition J (at_ 1 1).val) (answer : AnswerOf J (at_ 1 1).val)
+    (proof : EvidenceOf J (groundsOf [use]) (at_ 1 1).val)
+    (com other : ComOf J (groundsOf [use]) (at_ 1 1).val) (differ : com ≠ other) :
+    ¬ ((serves.side [use] counted).valid answers ⟨at_ 1 1, com, place, answer, proof⟩ ∧
+      (serves.side [use] counted).valid answers ⟨at_ 1 1, other, place, answer, proof⟩) :=
+  fun both => by
+    have recomputed :=
+      ((serves.valid_iff counted answers (at_ 1 1) com place answer proof).mp both.1).symm.trans
+        ((serves.valid_iff counted answers (at_ 1 1) other place answer proof).mp both.2)
+    have presented := (serves.presented [use]).apart (a₁ := ⟨at_ 1 1, com⟩)
+      (a₂ := ⟨at_ 1 1, other⟩) (congrArg (Sigma.mk (at_ 1 1)) recomputed)
+    exact differ (eq_of_heq (Sigma.mk.inj_iff.mp presented).2)
 
 -- Control: with no natural given, the sizes of the layout are out of scope: they name the exponent.
 example : ¬ Scoped layout [] := fun inScope => absurd inScope.length (by decide +kernel)
@@ -193,6 +216,8 @@ theorem among : (use, Val.tuple []) ∈ withSetups J two :=
 
 /-- The label of the matrix among the two uses. -/
 def both (exponent rows : Nat) : Served uses use := ⟨⟨matrix.key, [exponent, rows], []⟩, rfl⟩
+
+example (counted : Key) : (serves.side uses counted).Extracts := serves.side_extracts uses counted
 
 example (counted : Key) (answers : QueryImpl Hashes Id) :
     TestsAt (lab := fun label : Served uses use => label.val) (testOf J two)
@@ -218,8 +243,9 @@ there. The use of the flat hash has the tree's code at no parameters, so the tre
 none. At the interpretation of a test whose formats read nothing, no use is served. Fixed functions
 that answer nothing are not the theory's answers. -/
 
-example : useAt? uses ⟨layer.key, [1], []⟩ ≠ some use := fun same =>
-  absurd (congrArg (Option.map (·.kind.key)) same) (by decide +kernel)
+example (naturals : List Nat) (types : List GroundTy) :
+    useAt? uses ⟨layer.key, naturals, types⟩ ≠ some use := fun same =>
+  absurd (show matrix.key = layer.key from (Served.facts ⟨_, same⟩).1) (by decide +kernel)
 
 example (key : Key) (profile width : Nat) (types : List TypeDecl) (layout : HashTree.Layout) :
     ¬ Serves J uses[0] key profile width types layout := fun served =>

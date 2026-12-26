@@ -15,8 +15,9 @@ the depth, and the bound of the hash's loss.
 (`Serves.valid_iff`), and **the test that the code gives decides it** (`Serves.tests`), at fixed
 functions whose answers are the theory's.
 
-Nothing here asks what the other uses are: a deployment puts the sides of its uses together
-(`QuodLibrary.Commitment.Side.cons`).
+The side asks nothing of the other uses, and the test's law asks of them that the keys of the
+kinds of all the uses are apart. A deployment puts the side before the sides of the labels that
+the use leaves (`QuodLibrary.Commitment.Side.cons`).
 
 SKELETON: real.
 -/
