@@ -1,7 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Compile
-public import Demonstrandum.Theory.Interaction.Positional
+public import Demonstrandum.Theory.Oracle
 
 /-!
 # The kinds that an interaction at names hears, by place
@@ -31,7 +30,7 @@ SKELETON: real.
 
 namespace Demonstrandum
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 section Wire
 

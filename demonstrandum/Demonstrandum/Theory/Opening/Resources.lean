@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.Reading
+public import Demonstrandum.Theory.Transport.Slots
 
 /-!
 # The resources of the compiled hearing
@@ -18,12 +19,35 @@ hearing hears at most their sum (`compiled_count`). With that, the compiled hear
 the blocks of the hearing at names and permits what the profile permits of it
 (`Rules.resources`).
 
+A hearing that draws no coin permits every type of coin, at every width
+(`Hearing.permitsWithin_of_blocksAtMost_zero`).
+
 SKELETON: real.
 -/
 
+namespace Demonstrandum
+
+@[expose] public section
+
+/-- **A hearing that draws no coin permits every type**, at every width and every count of coins
+left in the open block. -/
+theorem Hearing.permitsWithin_of_blocksAtMost_zero {Message CoinType Transcript : Type}
+    {Coin : CoinType → Type} {ok : CoinType → Prop} {width : Nat} :
+    (hearing : Hearing Message CoinType Coin Transcript) → hearing.blocksAtMost 0 →
+      {remaining : Nat} → hearing.permitsWithin ok width remaining
+  | .done _, _, _ => trivial
+  | .reject, _, _ => trivial
+  | .hear next, coinless, _ => fun message =>
+    Hearing.permitsWithin_of_blocksAtMost_zero (next message) (coinless message)
+  | .coin _ _, coinless, _ => coinless.elim
+
+end
+
+end Demonstrandum
+
 namespace Demonstrandum.Opening
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 @[expose] public section
 

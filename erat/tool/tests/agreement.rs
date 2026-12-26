@@ -1,7 +1,8 @@
 //! Deployed programs against Lean's runs of them: here the hashes are computed, and each input is
 //! compared with the one that the rule makes in Lean.
 
-use erat::{Deployment, Use, World, hash_named};
+use erat::{Deployment, HASHES, Use, World, hash_named};
+use erat_cases::file;
 use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, told};
 use erat_code::{Resolved, decode};
 use erat_run::{End, Operation, Refused, Run, Value};
@@ -83,6 +84,14 @@ fn agrees(file: &str) -> usize {
         }
     }
     hashes
+}
+
+/// A name that Lean does not know is of no hash here, and each that it knows is.
+#[test]
+fn the_hashes_have_the_names_that_lean_knows() {
+    let ours: Vec<&str> = HASHES.iter().map(|hash| hash.name).collect();
+    let leans = file("names.txt");
+    assert_eq!(ours, leans.lines().collect::<Vec<_>>());
 }
 
 #[test]

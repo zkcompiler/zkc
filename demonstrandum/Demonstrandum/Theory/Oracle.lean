@@ -188,6 +188,10 @@ def NamedInteraction.over [DecidableEq Label]
 abbrev Salted (Salt Payload : Label → Type) : Label → Type := fun label =>
   Salt label × Payload label
 
+/-- A handle of a payload with no salt. -/
+abbrev Provider.Unsalted {Label : Type} (Payload : Label → Type) : Label → Type :=
+  Salted (fun _ => Unit) Payload
+
 /-- What is heard with each handle through a map of handles. -/
 def Heard.mapHandle {Handle Other : Label → Type} (change : ∀ label, Handle label → Other label) :
     Heard Plain Label Handle → Heard Plain Label Other

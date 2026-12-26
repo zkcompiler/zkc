@@ -2,6 +2,8 @@ module
 
 public import Demonstrandum.Theory.Opening.Prover
 public import Demonstrandum.Theory.Opening.Reading
+public import Demonstrandum.Theory.Interaction.Along
+public import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # The completeness of the compiled decision, with no query budget
@@ -24,7 +26,7 @@ parts.
 **The proof.** Up to the end of the hearing at names, the run under the handler that commits is
 the speaker's run with each payload said as its commitment (`Prover.said_committing`, of
 `Prover`), and the interaction at commitments ends there at the commitments of the transcript's
-payloads (`Hearing.Along.advance_done`, of `Demonstrandum.Theory.Provider.Complete`). After it,
+payloads (`Hearing.Along.advance_done`, of `Demonstrandum.Theory.Interaction.Along`). After it,
 the decision answered by the prover says a path along which the decision driven at the
 commitments ends at the same output, each recorded occurrence honest (`said_answer`), so the
 check passes. A redirected query is the query at the handle through the map (`redirect_step`).

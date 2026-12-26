@@ -2,6 +2,7 @@ module
 
 public meta import Demonstrandum.Semantics.Function
 public meta import Demonstrandum.Statement.Registry
+public meta import Demonstrandum.Statement.Rule.Answer
 public meta import Quod.Codec.Deployment
 public meta import Quod.Codec.Digest
 public meta import Quod.Codec.Resolved
@@ -16,14 +17,9 @@ nothing else; and it holds what the run asked and how it ended, which the tests 
 
 A **deployment** says which units a program takes its functions and its hashes from. It is uses of
 units (`Quod.Datum.UnitUse`), each with a key, a unit at a version, arguments and what answers what
-the unit leaves open, here the name of a hash. An operation of a unit whose use names the hash is
-answered by it at the input that the rule below makes. Every other operation is answered by a value
+the unit leaves open, here the name of a hash. An operation of a unit whose use names a hash has the
+answer of that hash (`Demonstrandum.HashRule.answer`). Every other operation is answered by a value
 that is chosen by a number, which the case holds.
-
-**The rule** (`input`) makes the bytes that a hash is asked at from an operation: the frame of a
-tag that says whose operation it is, the static naturals and types, the length of the reply, and
-the frame of the format of each argument. Only an operation over data has an input, and only one
-whose reply is bytes.
 -/
 
 namespace QuodSchemesTests.Support.RunCases
@@ -78,107 +74,18 @@ def closed (records : List UnitRecord) (capacity : Nat) (choices : DeploymentCho
   if (choices.close records capacity).isSome then deployed records capacity choices.all
   else .error "the choices of a deployment do not close"
 
-/-- The one hash by its name: SHA-256 with a counter (`expand`). -/
+/-- The one hash that is known, by its name (`Demonstrandum.HashRule.named`). -/
 def sha : Implementation := .named key% "sha2-256.mgf1"
 
-/-- As many bytes as asked from an input: the SHA-256 of the input and a counter of four bytes,
-the high byte first, for each block of 32 bytes. -/
-def expand (input : List UInt8) (count : Nat) : List UInt8 :=
-  ((List.range ((count + 31) / 32)).flatMap fun block =>
-    sha256 (input ++
-      [24, 16, 8, 0].map fun shift => ((block >>> shift) % 256).toUInt8)).take count
-
-/-- **The tag** of an operation: the key of the use that serves it, the unit with its version, the
-arguments of the use, and the key of the operation. None where no use that names the hash has it. -/
-def tag (deployment : Deployed) (key : OperationKey) : Option (List UInt8) := do
-  let (use, _) ← deployment.uses.find? fun (use, declared) =>
-    use.implementations == [sha] && declared.operations.any (·.key == key)
-  pure (use.key.write ++ use.unit.write ++ writeList writeNatural use.arguments ++ key.write)
-
-/-! ## The rule -/
-
-/-- The canonical bytes of a ground type: the tag that `Ty.write` gives it, then its parts. The
-items of a sequence are written position by position, since a ground type is its items. -/
-def groundWrite : GroundTy → List UInt8
-  | .bool => [0]
-  | .nat => [1]
-  | .bounded bound => 2 :: writeNatural bound
-  | .bytes => [3]
-  | .primitive key => 4 :: key.write
-  | .sequence length item =>
-    5 :: writeNatural length ++
-      (List.ofFn fun position => groundWrite (item position)).flatten
-  | .tuple items => 6 :: writeNatural items.length ++ writeAll items
-  | .variant cases => 7 :: writeNatural cases.length ++ writeAll cases
-  | .handle kind naturals types =>
-    9 :: kind.write ++ writeList writeNatural naturals ++ writeNatural types.length ++
-      writeAll types
-termination_by structural type => type
-where
-  writeAll : List GroundTy → List UInt8
-    | [] => []
-    | type :: rest => groundWrite type ++ writeAll rest
-  termination_by structural types => types
-
-/-- The number of bytes that a value of nested sequences of bytes holds; none at another type. -/
-def byteCount : GroundTy → Option Nat
-  | .bounded 256 => some 1
-  | .sequence length item =>
-    (List.ofFn fun position : Fin length => byteCount (item position)).foldl
-      (fun total here => do pure ((← total) + (← here))) (some 0)
-  | _ => none
-
-/-- A value of nested sequences of bytes, filled from its bytes in order. -/
-def filled {carrier : Carriers} : GroundTy → List UInt8 → Option (Val carrier × List UInt8)
-  | .bounded 256, byte :: rest => some (.nat byte.toNat, rest)
-  | .sequence length item, bytes =>
-    ((List.ofFn fun position : Fin length =>
-      filled (carrier := carrier) (item position)).foldl
-        (fun state next => do
-          let (done, left) ← state
-          let (value, after) ← next left
-          pure (done.push value, after)) (some (#[], bytes))).map
-      fun (values, left) => (.sequence values, left)
-  | _, _ => none
-
-/-- Whether a ground type holds no handle. A handle has no bytes, so an operation that takes one
-has no input. -/
-def isData : GroundTy → Bool
-  | .bool | .nat | .bounded _ | .bytes | .primitive _ => true
-  | .sequence _ item => (List.ofFn fun position => isData (item position)).all id
-  | .tuple items | .variant items => allData items
-  | .handle .. => false
-termination_by structural type => type
-where
-  allData : List GroundTy → Bool
-    | [] => true
-    | type :: rest => isData type && allData rest
-  termination_by structural types => types
+/-- The use whose unit declares an operation that a hash answers. None where no use that names a
+hash has it. -/
+def hashing (deployment : Deployed) (key : OperationKey) : Option UnitUse :=
+  (deployment.uses.find? fun (use, declared) =>
+    !use.implementations.isEmpty && declared.operations.any (·.key == key)).map (·.1)
 
 section Run
 
 variable {v : Vocabulary} (I : Interpretation v)
-
-/-- The bytes of the arguments of an operation, each framed. -/
-def writeArguments : (types : List GroundTy) → ElAll I.carrier types → List UInt8
-  | [], _ => []
-  | type :: rest, (first, others) =>
-    writeBytes (writeValue I.formats 0 type first) ++ writeArguments rest others
-
-def parameterTypes (operation : Operation I) : List GroundTy :=
-  Ty.evalAll operation.statics.naturals operation.statics.families []
-    operation.declaration.parameters
-
-/-- The static values of an operation. -/
-def writeStatics (operation : Operation I) : List UInt8 :=
-  writeList writeNatural operation.naturals ++ writeList groundWrite operation.types
-
-/-- **The rule**: the bytes that a hash is asked at. -/
-def input (tag : List UInt8) (operation : Operation I) : Option (List UInt8) := do
-  let count ← byteCount operation.reply
-  if !isData.allData (parameterTypes I operation) then none
-  pure (writeBytes tag ++ writeStatics I operation ++ writeNatural count ++
-    writeArguments I _ operation.arguments)
 
 /-! ## The world of a run -/
 
@@ -219,15 +126,15 @@ where
 and answered. None where the operation takes what is no data, or a hash has no input for it. -/
 def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     Option (El I.carrier operation.reply × String) := do
-  if !isData.allData (parameterTypes I operation) then none
+  if !GroundTy.isDataAll (HashRule.parameterTypes I operation) then none
   let key := operation.declaration.key
-  let question := brief (writeStatics I operation ++ writeArguments I _ operation.arguments)
-  match tag deployment key with
-  | some tag =>
-    let input ← input I tag operation
-    let output := expand input (← byteCount operation.reply)
-    let (value, _) ← filled operation.reply output
-    let typed ← decode I.carrier operation.reply value
+  let question := brief (HashRule.staticsWrite I operation ++
+    HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments)
+  match hashing deployment key with
+  | some use =>
+    let input ← HashRule.input I use operation
+    let output ← HashRule.output I use operation
+    let typed ← HashRule.answer I use operation
     pure (typed, s!"hashed {operationName key} {question} {brief input} {hex output}")
   | none =>
     let typed ← decode I.carrier operation.reply (chosen I.ranks (number + 3) operation.reply)

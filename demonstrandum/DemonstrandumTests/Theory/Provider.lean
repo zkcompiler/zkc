@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Compile
+public import Demonstrandum.Theory.Opening.Trivial
 public import Demonstrandum.Theory.Speaking.Through
 
 /-! Providers at three shapes of protocol, and what breaks a provider.

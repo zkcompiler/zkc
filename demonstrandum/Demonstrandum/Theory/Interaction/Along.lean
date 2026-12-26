@@ -1,25 +1,24 @@
 module
 
-public import Demonstrandum.Theory.Provider
+public import Demonstrandum.Theory.Commitment.Referee
 public import Demonstrandum.Theory.Oracle.Salt
-public import Demonstrandum.Theory.StateRestoration.TableRuns
-public import VCVio.OracleComp.QueryTracking.RandomOracle.RoutingRelabel
+public import Demonstrandum.Theory.Speaking
 
 /-!
-# Hearings that hear alike, and the cells of a game asked through a map
+# Hearings that hear alike through a map
 
 Two hearing processes that hear alike through a map of heard values (`Hearing.Along`) draw the same
 coins at a block and replay the values heard through the map as they replay the values themselves
-(`replay_along`). A hearing process at names positioned at handles and at the handles through a map
-hear alike (`Hearing.along_positioned`).
+(`replay_along`), and they end together along a path through the map (`Hearing.Along.advance_done`).
+A hearing process at names positioned at handles and at the handles through a map hear alike
+(`Hearing.along_positioned`), and so do a process and the process with its transcript through a
+function (`Hearing.along_map`), so the replay of the second is the replay of the first with its
+transcript through the function (`replay_map`).
 
-The cells of a game asked at the values through a one-to-one map (`cellLens`) are a random oracle as
-the cells of the game are (`prEvent_randomOracleLoggedRun_cellLens`). So a player of state
-restoration that asks and gives values through the map (`renamedPlayer`) has the experiment of the
-player with its cells asked through the map (`restorationExperiment_renamed`).
-
-The advantage in the ideal game of an interaction at names is the chance of the player's experiment
-(`NamedInteraction.idealGame_advantage`).
+The handles that a hearing at names, positioned at handles, ends with are those that it started with
+and then those heard along the path (`Hearing.positioned_handles`). The completeness of an
+interaction compiled at rules (`Demonstrandum.Theory.Opening.Completeness`) stands on this and on
+`Hearing.Along.advance_done`.
 
 SKELETON: real.
 -/
@@ -200,122 +199,143 @@ theorem Hearing.along_positioned (change : ∀ label, Handle label → Other lab
 
 end Positioned
 
-/-! ## The cells asked through a map -/
+/-! ## A process with its transcript through a map -/
 
-section Cells
+section Mapped
 
-variable {Claim Message Other Seed : Type}
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Later : Type}
 
-/-- The cell of a claim at values heard, asked at the values through a map. -/
-def cellAt (change : Message → Other) (key : Claim × List Message) : Claim × List Other :=
-  (key.1, key.2.map change)
+/-- A process and the process with its transcript through a function hear alike, through no
+map of heard values. -/
+theorem Hearing.along_map (through : Transcript → Later) :
+    ∀ hearing : Hearing Message CoinType Coin Transcript,
+      Hearing.Along id through hearing (hearing.map through)
+  | .done transcript => .done transcript
+  | .reject => .reject
+  | .hear next => .hear fun message => Hearing.along_map through (next message)
+  | .coin type next => .coin type fun value => Hearing.along_map through (next value)
 
-/-- Through a one-to-one map, distinct cells are asked at distinct cells. -/
-theorem cellAt_injective {change : Message → Other} (injective : Function.Injective change) :
-    Function.Injective (cellAt (Claim := Claim) change) := by
-  rintro ⟨claim, heard⟩ ⟨claim', heard'⟩ same
-  simp only [cellAt, Prod.mk.injEq] at same
-  obtain ⟨rfl, same⟩ := same
-  rw [List.map_injective_iff.mpr injective same]
+/-- The replay of a process with its transcript through a function is the replay of the
+process, its transcript through the function. -/
+theorem replay_map {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+    (through : Transcript → Later) (hearing : Hearing Message CoinType Coin Transcript)
+    (before rest : List Message) :
+    replay draw cell (hearing.map through) before rest =
+      Option.map (fun found => (found.1, through found.2)) <$>
+        replay draw cell hearing before rest := by
+  have along := replay_along draw cell rest (Hearing.along_map through hearing) before
+  simp only [List.map_id_fun, id_eq] at along
+  rw [along]
+  congr 1
+  funext found
+  rcases found with _ | ⟨path, transcript⟩
+  · rfl
+  · simp only [Option.map_some]
+    rw [Path.map_eq_self id path fun _ _ => rfl]
 
-/-- The cells of values heard asked at the cells of the values through a map, beside a player's
-own draws. -/
-def cellLens (change : Message → Other) :
-    PFunctor.Lens (unifSpec + Cells Claim Message Seed).toPFunctor
-      (unifSpec + Cells Claim Other Seed).toPFunctor :=
-  RandomOracleRouting.relabelLens (cellAt change) fun _ => Equiv.refl Seed
+end Mapped
 
-/-- A cell asked through the map is the cell at the values through the map. -/
-theorem cellQuery_cellLens (change : Message → Other) (claim : Claim) (before : List Message) :
-    (cellQuery (Seed := Seed) claim before).mapLens (cellLens change) =
-      cellQuery claim (before.map change) := by
-  unfold cellQuery
-  rw [mapLens_liftM_query]
-  exact id_map _
+section Carried
 
-/-- A player of state restoration that gives values through a map: it asks each cell at the
-values through the map, and gives the values through the map. -/
-def renamedPlayer {Answer : Type} (change : Message → Other)
-    (player : Unit → OracleComp (unifSpec + Cells Claim Message Seed)
-      (Claim × List Message × Answer)) :
-    Unit → OracleComp (unifSpec + Cells Claim Other Seed) (Claim × List Other × Answer) :=
-  fun input => (fun given => (given.1, given.2.1.map change, given.2.2)) <$>
-    (player input).mapLens (cellLens change)
+variable {CoinType : Type} {Coin : CoinType → Type}
 
-variable {CoinType : Type} {Coin : CoinType → Type} {Transcript Later Answer : Type}
+/-- A hearing process with its transcript through a map hears alike as the process, where the
+carried transcript is read through the map. -/
+theorem Hearing.Along.map_left {Message Other Transcript Mid Later : Type}
+    {change : Message → Other} {carry : Transcript → Later} {carry' : Mid → Later}
+    (through : Transcript → Mid)
+    (same : ∀ transcript, carry' (through transcript) = carry transcript)
+    {hearing : Hearing Message CoinType Coin Transcript} {other : Hearing Other CoinType Coin Later}
+    (along : Hearing.Along change carry hearing other) :
+    Hearing.Along change carry' (hearing.map through) other := by
+  induction along with
+  | done transcript => rw [← same]; exact .done _
+  | reject => exact .reject
+  | hear _ inner => exact .hear inner
+  | coin type _ inner => exact .coin type inner
 
-/-- **The experiment of a renamed player.** Along hearing processes that hear alike through a
-map, with verdicts that agree on what is carried, the experiment of the renamed player is the
-experiment of the player with its cells asked through the map. -/
-theorem restorationExperiment_renamed [∀ type, SampleableType (Coin type)]
-    (drawing : Drawing CoinType Coin) {change : Message → Other} {carry : Transcript → Later}
-    (hearing : Claim → Hearing Message CoinType Coin Transcript)
-    (hearing' : Claim → Hearing Other CoinType Coin Later)
-    (along : ∀ claim, Hearing.Along change carry (hearing claim) (hearing' claim))
-    (wins : Claim → Path Message CoinType Coin → Transcript → Answer → Bool)
-    (wins' : Claim → Path Other CoinType Coin → Later → Answer → Bool)
-    (same : ∀ claim path transcript answer,
-      wins' claim (path.map (Path.Step.map change)) (carry transcript) answer =
-        wins claim path transcript answer)
-    (player : Unit → OracleComp (unifSpec + Cells Claim Message drawing.Seed)
-      (Claim × List Message × Answer)) :
-    restorationExperiment drawing hearing' wins' (renamedPlayer change player) =
-      (restorationExperiment drawing hearing wins player).mapLens (cellLens change) := by
-  simp only [restorationExperiment, renamedPlayer, mapLens_bind, bind_map_left, mapLens_pure]
-  refine bind_congr fun given => ?_
-  rw [mapLens_eq_simulateQ, simulateQ_replay]
-  simp only [← mapLens_eq_simulateQ, cellQuery_cellLens]
-  rw [show ([] : List Other) = ([] : List Message).map change from rfl,
-    replay_along drawing.draw (cellQuery given.1) given.2.1 (along given.1) [], bind_map_left]
-  refine bind_congr fun replayed => ?_
-  rcases replayed with _ | ⟨path, transcript⟩ <;> simp [same]
+end Carried
 
-/-- A run against the random oracle of an experiment whose cells are asked through a one-to-one
-map gives true with the chance that the experiment gives it. -/
-theorem prEvent_randomOracleLoggedRun_cellLens [DecidableEq Claim] [DecidableEq Message]
-    [DecidableEq Other] [SampleableType Seed] {change : Message → Other}
-    (injective : Function.Injective change)
-    (experiment : OracleComp (unifSpec + Cells Claim Message Seed) Bool) :
-    Pr{let run ← randomOracleLoggedRun (experiment.mapLens (cellLens change))}[run.1.1 = true] =
-      Pr{let run ← randomOracleLoggedRun experiment}[run.1.1 = true] := by
-  have project : ∀ {Key : Type} [DecidableEq Key]
-      (computation : OracleComp (unifSpec + Cells Claim Key Seed) Bool),
-      Pr{let run ← randomOracleLoggedRun computation}[run.1.1 = true] =
-        Pr{let won ← (simulateQ (Cells Claim Key Seed).romImpl computation).run' ∅}[
-          won = true] := by
-    intro Key _ computation
-    rw [StateT.run'_eq, ← randomOracleLoggedRun_project, prEvent_map, prEvent_map]
-  rw [project, project]
-  exact (RandomOracleRouting.evalDistEq_run'_relabel (hs := Cells Claim Message Seed)
-    (hs' := Cells Claim Other Seed) (cellAt change) (cellAt_injective injective)
-    (fun _ => Equiv.refl Seed) experiment).prEvent_eq fun won => won = true
+/-! ## Hearings followed to their ends along a path -/
 
-end Cells
+section Ends
 
-/-! ## The advantage in the ideal game -/
+variable {Message Other CoinType : Type} {Coin : CoinType → Type} {Transcript Later : Type}
+  [DecidableEq CoinType]
 
-section Route
+/-- **Two hearings that hear alike end together** along a path through the map. -/
+theorem Hearing.Along.advance_done {change : Message → Other} {carry : Transcript → Later} :
+    ∀ (path : Path Message CoinType Coin) {hearing : Hearing Message CoinType Coin Transcript}
+      {other : Hearing Other CoinType Coin Later}, Hearing.Along change carry hearing other →
+      ∀ transcript, hearing.advance path = some (.done transcript) →
+        other.advance (Path.mapHeard change path) = some (.done (carry transcript))
+  | [], _, _, along, transcript, reached => by
+    simp only [Hearing.advance, Option.some.injEq] at reached
+    subst reached
+    cases along
+    rfl
+  | step :: rest, _, _, along, transcript, reached => by
+    cases along with
+    | done => simp [Hearing.advance] at reached
+    | reject => simp [Hearing.advance] at reached
+    | hear alike =>
+      cases step with
+      | heard message =>
+        simp only [Hearing.advance] at reached
+        exact Hearing.Along.advance_done rest (alike message) transcript reached
+      | coin type value => simp [Hearing.advance] at reached
+    | coin type alike =>
+      cases step with
+      | heard message => simp [Hearing.advance] at reached
+      | coin said value =>
+        simp only [Hearing.advance] at reached
+        by_cases same : said = type
+        · subst same
+          simp only [dite_true] at reached
+          have inner := Hearing.Along.advance_done rest (alike value) transcript reached
+          simpa [Path.mapHeard, Path.Step.map, Hearing.advance] using inner
+        · simp [same] at reached
 
-variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply : Label → Type}
-  {Claim View Output : Type} [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
-  [∀ type, SampleableType (Coin type)] {Com Payload : Label → Type}
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+variable {Plain Label : Type} {Handle : Label → Type} {View : Type}
 
-/-- The advantage in the ideal game of an interaction at names is the chance that the
-experiment of the player gives true against the random oracle. -/
-theorem NamedInteraction.idealGame_advantage
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (drawing : Drawing CoinType Coin) (valid : Claim → Prop)
-    (player : (names.idealGame Com read drawing valid).Player) :
-    (names.idealGame Com read drawing valid).advantage player =
-      Pr{let run ← randomOracleLoggedRun (restorationExperiment drawing
-        (names.acceptance.ideal Com read).hearing
-        ((names.acceptance.ideal Com read).wins (fun claim (_ : Unit) => valid claim)
-          (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()) player)}[run.1.1 = true] :=
-  Interaction.stateRestoration_advantage _ _ _ _ _ player
+/-- The handles that a hearing at names positioned at handles ends with are those it started
+with and then those heard along the path. -/
+theorem Hearing.positioned_handles :
+    ∀ (path : Path (Heard Plain Label Handle) CoinType Coin)
+      (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
+      (table : Handles Label Handle) (transcript : View × Handles Label Handle),
+      (hearing.positioned table).advance path = some (.done transcript) →
+        transcript.2 = table ++ Heard.handles (Path.messages path)
+  | [], hearing, table, transcript, reached => by
+    cases hearing <;> simp [Hearing.positioned, Hearing.advance] at reached
+    subst reached
+    simp [Path.messages, Heard.handles]
+  | step :: rest, hearing, table, transcript, reached => by
+    cases hearing with
+    | done view => simp [Hearing.positioned, Hearing.advance] at reached
+    | reject => simp [Hearing.positioned, Hearing.advance] at reached
+    | hear next =>
+      cases step with
+      | heard message =>
+        simp only [Hearing.positioned, Hearing.advance] at reached
+        have inner := Hearing.positioned_handles rest _ _ transcript reached
+        rw [inner, List.append_assoc]
+        cases message <;> simp [Path.messages, Heard.handles]
+      | coin type value => simp [Hearing.positioned, Hearing.advance] at reached
+    | coin type next =>
+      cases step with
+      | heard message => simp [Hearing.positioned, Hearing.advance] at reached
+      | coin said value =>
+        simp only [Hearing.positioned, Hearing.advance] at reached
+        by_cases same : said = type
+        · subst same
+          simp only [dite_true] at reached
+          have inner := Hearing.positioned_handles rest _ _ transcript reached
+          simpa [Path.messages] using inner
+        · simp [same] at reached
 
-end Route
+end Ends
 
 end
 

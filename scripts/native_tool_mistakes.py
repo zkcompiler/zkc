@@ -71,9 +71,14 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "hash.name.as_bytes() == name.0.0", "name.0.0.starts_with(hash.name.as_bytes())"),
         ("a hash is found by the beginning of its name", "hash.name.as_bytes() == name.0.0",
          "hash.name.as_bytes().starts_with(&name.0.0)"),
+        ("a hash has a second name", "    expand: sha256_mgf1,\n}];",
+         "    expand: sha256_mgf1,\n}, Hash {\n    name: \"sha2-256\",\n"
+         "    expand: sha256_mgf1,\n}];"),
     ),
     "tool/src/rule.rs": (
         ("the tag has no length", "BigUint::from(tag.len()).write(&mut out);\n", "\n"),
+        ("the length of the tag is one byte", "BigUint::from(tag.len()).write(&mut out);",
+         "out.push(tag.len() as u8);"),
         ("the key of the use is left out", "name.write(&mut out);\n", "\n"),
         ("the name of the unit is left out",
          "BigUint::from(unit.name.len()).write(&mut out);\n"

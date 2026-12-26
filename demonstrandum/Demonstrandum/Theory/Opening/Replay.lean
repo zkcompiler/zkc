@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Opening.Resources
 public import Demonstrandum.Theory.Opening.Players
+public import Demonstrandum.Theory.Commitment.Referee
 
 /-!
 # One recorded play for the committed referee and the provider's referee
@@ -9,11 +10,11 @@ public import Demonstrandum.Theory.Opening.Players
 The compiled interaction (`Rules.compile`) is the interaction at names, positioned at commitments,
 followed by its opening phase (`openingHearing`), which hears one plain value for each query of the
 decision and draws no coin. `walkThenReplay` is its replay in two parts: the walk of the interaction
-along the heard values to its end (`splitAtEnd`, in `Provider.Split`), with the coins of each block
-drawn from the cell at the values heard before the block, and then the replay of the opening phase
-on the values after the end (`replayAfterSplit`). Where the replay of the compiled hearing gives a
-path and a transcript, the path forgotten, it is `walkThenReplay` (`Rules.forget_path`), since the
-opening phase does not stand at a coin when it starts (`openingHearing_hears_first`, in
+along the heard values to its end (`splitAtEnd`, in `Interaction.Split`), with the coins of each
+block drawn from the cell at the values heard before the block, and then the replay of the opening
+phase on the values after the end (`replayAfterSplit`). Where the replay of the compiled hearing
+gives a path and a transcript, the path forgotten, it is `walkThenReplay` (`Rules.forget_path`),
+since the opening phase does not stand at a coin when it starts (`openingHearing_hears_first`, in
 `Opening.Resources`). `walkThenReplay_unfold` writes a run of `walkThenReplay` followed by a
 continuation as the run of the walk and then the run of the replay after it.
 

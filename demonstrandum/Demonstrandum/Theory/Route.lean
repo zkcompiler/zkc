@@ -214,6 +214,28 @@ def discharge {source first : Game} {rest : List Game} (route : Route source (fi
 
 end Route
 
+/-- A route to two targets with a route for the second put in its place. -/
+def Route.substituteSecond {source first second : Game} {inner : List Game}
+    (route : Route source [first, second]) (within : Route second inner) :
+    Route source (first :: inner) where
+  constructions := (route.constructions.1, within.constructions.after route.constructions.2.1)
+  error := fun budget advantages =>
+    route.error budget [advantages.headD 0,
+      within.error (route.constructions.2.1.counts budget) advantages.tail]
+  monotone := fun budget below above related => by
+    cases related with
+    | nil => exact le_rfl
+    | cons head tail =>
+      exact route.monotone budget _ _
+        (.cons head (.cons (within.monotone _ _ _ tail) .nil))
+  bound := fun budget player held => by
+    have outer := route.bound budget player held
+    have inside := within.bound _ _ (route.constructions.2.1.within budget player held)
+    refine outer.trans (route.monotone budget _ _ ?_)
+    simp only [Constructions.advantages, Constructions.advantages_after, List.headD_cons,
+      List.tail_cons]
+    exact .cons le_rfl (.cons inside .nil)
+
 end
 
 end Demonstrandum
