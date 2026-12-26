@@ -812,9 +812,11 @@ fails the build when it does not. A test module names what it runs
 by `meta import`, because the code runs while the module is elaborated; a test that the kernel
 checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where the two sides
 of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
-because a variable stands in the term, a test of `DemonstrandumTests` closes it by
-`kernel_rfl`, which leaves the comparison to the kernel. To run one module's
-tests: `lake build QuodTests.Bytes.Frame`.
+because a variable stands in the term, a test closes it by `kernel_rfl`, which leaves the
+comparison to the kernel. It is a tactic of the tests, and `just check` refuses a source of a
+library that declares one. In the proofs of a library `decide +kernel` decides a proposition with
+no variable in it, and `cbv` computes a term that has one, as a program that projection gives at an
+open width. To run one module's tests: `lake build QuodTests.Bytes.Frame`.
 A test module lies under the name of the folder or the module of the library that it tests
 (`QuodTests.Bytes.Frame`, `DemonstrandumTests.Theory.Binding`). What tests share and is no
 test lies under `Support`: what a test expects of a reading, the tactic of a computed

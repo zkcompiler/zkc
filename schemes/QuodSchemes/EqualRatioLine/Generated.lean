@@ -2,7 +2,6 @@ module
 
 public import QuodSchemes.EqualRatioLine.Spec
 public import QuodLibrary.Transport.Wrapper
-public import Quod.Datum.Equality
 
 /-!
 # The generated programs of equal ratio over the line
