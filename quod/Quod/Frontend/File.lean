@@ -432,6 +432,24 @@ theorem said_of_declareAll : ∀ {items : List Item} {environment made : Environ
         exact ⟨scheme, keeps scheme inside, says⟩
       · exact newer item there
 
+/-- The schemes that a file gives are those that its declarations say. -/
+theorem said_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit}
+    {records : List UnitRecord} {file : File} {made : Module}
+    (accepted : elaborateFile vocabulary units records file = .ok made) :
+    (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
+      ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
+  obtain ⟨around, used, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  cases accepted
+  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
+  obtain ⟨old, -, new⟩ := said_of_declareAll declared
+    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
+      by simp [empty.schemes], by simp [empty.schemes]⟩
+  rw [empty.records] at old new
+  refine ⟨fun scheme member => (old scheme member).resolve_left ?_, new⟩
+  rw [empty.schemes]
+  exact List.not_mem_nil
+
 /-- **The schemes of an accepted text are those that it says** (`SchemeItem.Says`): each is of a
 declaration of the text, and each declaration of a scheme gives one. So a use stands in a deployment
 where a line of the text says it, with each number and each implementation under the name that the
@@ -445,17 +463,7 @@ theorem said_of_elaborateWith {units : List TextUnit} {text : List Nat}
       (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
       ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
   obtain ⟨file, tree, accepted⟩ := of_bind accepted
-  obtain ⟨around, used, accepted⟩ := of_bind accepted
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
-  cases accepted
-  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
-  obtain ⟨old, -, new⟩ := said_of_declareAll declared
-    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
-      by simp [empty.schemes], by simp [empty.schemes]⟩
-  rw [empty.records] at old new
-  refine ⟨file, tree, fun scheme member => (old scheme member).resolve_left ?_, new⟩
-  rw [empty.schemes]
-  exact List.not_mem_nil
+  exact ⟨file, tree, said_of_elaborateFile accepted⟩
 
 /-- **The vocabulary of an accepted text passes the check**, whatever the text declares. -/
 theorem vocabulary_of_elaborateWith {units : List TextUnit} {text : List Nat}
@@ -485,6 +493,16 @@ theorem checked_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
     (accepted : elaborate vocabulary text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
+
+/-- `said_of_elaborateWith` of a text that is read at a given vocabulary. -/
+theorem said_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborate vocabulary text records = .ok made) :
+    ∃ file, parse text = .ok file ∧
+      (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
+      ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
+  obtain ⟨file, tree, accepted⟩ := of_bind accepted
+  exact ⟨file, tree, said_of_elaborateFile accepted⟩
 
 end
 

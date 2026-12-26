@@ -1,9 +1,10 @@
 module
 
+public import Quod.Frontend.File
+public import QuodLibrary.Catalogue.Datum
+public import QuodSchemesTests.Support.Units
 import Quod.Description.Least
-import QuodLibrary.Catalogue.Datum
 import QuodSchemes.RepeatedRound.Spec
-import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -20,6 +21,8 @@ namespace QuodSchemesTests.RepeatedRound.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.RepeatedRound
 open Demonstrandum (CheckedScheme)
+
+@[expose] public section
 
 /-- The unit of the line, at one slot of one byte. -/
 def units : List TextUnit := [⟨QuodLibrary.Transport.declarations 1 1, []⟩]
@@ -71,6 +74,8 @@ abbrev goals : List Nat :=
 "
 
 abbrev text : List Nat := before ++ after ++ head ++ deployment ++ goals
+
+end
 
 /-! ## The scheme -/
 

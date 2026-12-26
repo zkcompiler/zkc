@@ -1,8 +1,9 @@
 module
 
-import QuodLibrary.Catalogue.Datum
+public import Quod.Frontend.File
+public import QuodLibrary.Catalogue.Datum
+public import QuodSchemesTests.Support.Units
 import QuodSchemes.EqualRatioLine.Spec
-import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -20,6 +21,8 @@ namespace QuodSchemesTests.EqualRatioLine.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.EqualRatioLine
 open Demonstrandum (CheckedScheme)
+
+@[expose] public section
 
 def units : List TextUnit := [arithmetic]
 
@@ -78,6 +81,8 @@ abbrev goals : List Nat := characters% "    goal soundness <= (
 "
 
 abbrev text : List Nat := before ++ protocol ++ relation ++ scheme ++ goals
+
+end
 
 /-! ## The scheme -/
 

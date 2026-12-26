@@ -350,6 +350,12 @@ import Quod.Frontend.Tree
 import Quod.Frontend.Type
 import Quod.Frontend.Unit
 import Quod.Frontend.Value
+import Quod.Printer.Datum
+import Quod.Printer.Scheme
+import Quod.Printer.Source
+import Quod.Printer.Written
+import Quod.Cli.Data
+import Quod.Cli.Write
 import Quod.Datum.Resolved
 import Quod.Datum.Selection
 import Quod.Datum.Binders

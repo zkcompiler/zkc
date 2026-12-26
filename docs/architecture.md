@@ -22,7 +22,7 @@ that is written by hand in a library.
 
 | Library | Holds | Imports |
 |---|---|---|
-| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, digests; and the frontend, which turns a text into code and descriptions | nothing of the others |
+| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, digests; the frontend, which turns a text into code and descriptions; and the printer, which writes these as Lean source | nothing of the others |
 | [`Demonstrandum`](../demonstrandum/Demonstrandum) | what is proved for every protocol: the meaning of code, the statements, the theory, and what joins code to the theory | `Quod` |
 | [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
 | [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |
@@ -135,12 +135,13 @@ payload in the clear, the laws of its rules, whose game no player wins.
 
 ## What has no code yet
 
-The printer of the programs that run, the command line, and the gate of a release have layers in
-the table and no module. The frontend reads a text of [the language](language.md) at the units that
-the text uses and gives its types, its definitions, the descriptions of its protocols, its
-relations, and its schemes with their deployments and goals. No program of a release is made from
-a text. Of the properties, the two of zero knowledge and strong unforgeability have no template. Of
-the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones that
-exercise the parts. The
-[list of holes](holes.md) names the parts that have no declaration. `erat` runs programs in its
-tests alone: it has no command that proves or verifies from files.
+The gate of a release has a layer in the table and no module, and of the command line there is
+the part that writes the data of a text. The frontend reads a text of [the
+language](language.md) at the units that the text uses and gives its types, its definitions, the
+descriptions of its protocols, its relations, and its schemes with their deployments and goals.
+This data is printed as a module beside the text, but for the names of the types, and the kernel
+ties the two. The data of the schemes here is written by hand, and no program of a release is made
+from a text. Of the properties, the two of zero knowledge and strong unforgeability have no
+template. Of the protocols, the library holds no sumcheck and no proximity test: the schemes are
+small ones that exercise the parts. The [list of holes](holes.md) names the parts that have no
+declaration.
