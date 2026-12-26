@@ -58,7 +58,8 @@ TESTS = {
 }
 # The sources that hold tables of canonical bytes.
 TABLES = ("code/src/code.rs", "code/src/node.rs", "code/src/record.rs")
-# The tests that a copy with no change passes: all of them.
+# The tests that a copy with no change passes: all of these. The tests of the releases are run on no
+# copy, since they read a folder that stands beside the workspace.
 EVERY_TEST = tuple(dict.fromkeys(test for tests in TESTS.values() for test in tests))
 
 

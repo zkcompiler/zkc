@@ -722,7 +722,9 @@ files:
   names. A name has the visible characters of ASCII;
 - `items.txt` has every sequence of bytes that is hashed for those digests, each once, one on a
   line, in lower-case hexadecimal: the record of each instance, and the nodes, definitions and
-  packages of its verifier and of the prover.
+  packages of its verifier and of the prover. They stand in the order in which the theorems lead to
+  them: a record before its verifier, and of each part its definition or package, its node, and then
+  what fills it.
 
 Neither file is trusted. Whoever holds a digest from a theorem takes the item that hashes to it,
 finds in the record of the instance the deployment, the naturals and the digest of the verifier, and
@@ -751,12 +753,17 @@ scheme and the choices, and closes the deployment at the widest block of coins t
 draws. The theorems are those of the schemes (`#published_theorems`): every theorem whose statement
 is `Sound` or `Complete`, whatever its name is. The command that lists them refuses one at another
 catalogue than the library's, with a digest that is no numeral, over an axiom beside the three, or
-with a name that a line of the release cannot carry. It refuses as well what says one of the two
-forms in another way, as a statement with a premise or one through a definition or a structure, so a
-scheme's modules state the forms in no other way. And it refuses a statement over a definition whose
-body it does not see, since that may say a form: what a scheme's theorem names stands in an exposed
-section. What a module keeps to itself, such as a private theorem, is not seen, and no other module
-can name it.
+with a name that a line of the release cannot carry. It refuses as well what has one of the two
+forms in its type and is no theorem of it, as a statement with a premise, or one that names a form
+through a definition or a structure. And it refuses a statement over a definition whose body it does
+not see, whatever else it says, since that body may name a form: what a scheme's theorem names
+stands in an exposed section.
+
+**What a release does not say.** The theorems that it lists are published. That no other theorem
+speaks of the instance is not said. A theorem that names neither form, over bodies that are all
+seen, is neither listed nor refused: one about an instance in hand (`Instance.Sound`), which a
+scheme proves before it publishes, and one that writes out what a form says. Nor is what a module
+keeps to itself, such as a private theorem, which no other module can name.
 
 What ties a release to the theorems, in this order:
 
@@ -774,8 +781,10 @@ schemes that the module of the releases imports is in no release. The check says
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
 The native test names the releases, with claims to try at the instance of each
-(`erat/tool/tests/releases.rs`), and fails where `releases/` has another list or a release another
-instance.
+(`erat/tool/tests/releases.rs`). It fails where `releases/` has another list, and where a theorem
+names an instance or a prover that the [native cases](#tests-of-the-native-side) do not have of its
+scheme. Lean writes those cases from the code of the schemes, and `just check` refuses a digest that
+a scheme publishes and that no case has.
 
 ## Tests
 
@@ -883,7 +892,8 @@ bytes claim allocates nothing, and that a refusal is printed in a line.
 `scripts/native_tool_mistakes.py` in copies of the workspace, one in each, and asks that a test
 fails on each copy. With `--every` it also exchanges each two neighbouring tags of every table and
 each two neighbouring parts of one type. With parts of names, of sources or of mistakes, it tries
-those alone.
+those alone. A copy holds the workspace and not the [releases](#releases) beside it, so their tests
+are run on no copy, and nothing checks that they find a mistake of the command.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
 the definitions of each module that an answer rests on, without its theorems and comments, and one
@@ -906,12 +916,12 @@ pinned one.
 
 The workflow `Check` runs these source checks of `just check`: the public tree guard, the
 documents, the Lean sources, the holes and the import layers. It runs neither the digests of the
-schemes' programs, nor the index of the native cases, nor the comparison of the texts with their
-data, which `just check` runs locally. It runs on a self-hosted runner for a pull request into
-`main` or `next` and for a push to either, builds nothing and runs no native test. Run the
-affected libraries and tests locally, `just check` for every change, and `just test-native` for
-a change of the canonical bytes, of the meaning of code, of a unit's functions or of `erat/`. A
-change to shared semantics should include all four test suites and, when the sandbox is
-available and the hole list is empty, `just check-sandbox`. Report the checks and any missing
-validation in the pull request. The build audits recorded axioms. The sandbox check also replays
-declarations through the kernel.
+schemes' programs, nor the check of the [releases](#releases), nor the index of the native cases,
+nor the comparison of the texts with their data, which `just check` runs locally. It runs on a
+self-hosted runner for a pull request into `main` or `next` and for a push to either, builds nothing
+and runs no native test. Run the affected libraries and tests locally, `just check` for every
+change, and `just test-native` for a change of the canonical bytes, of the meaning of code, of a
+unit's functions or of `erat/`. A change to shared semantics should include all four test suites
+and, when the sandbox is available and the hole list is empty, `just check-sandbox`. Report the
+checks and any missing validation in the pull request. The build audits recorded axioms. The sandbox
+check also replays declarations through the kernel.

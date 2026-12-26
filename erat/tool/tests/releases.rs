@@ -1,9 +1,11 @@
-//! What is released, read by the command `erat`: each folder of `releases/` is whole, and at its
-//! instance a proof is made from files and accepted. The verifier rejects that proof for a claim
-//! that has no witness, and without its last byte. The folder stands beside this workspace, so
-//! these tests are not among those that are run on copies of the workspace with a mistake.
+//! What is released, read by the command `erat`: each folder of `releases/` is whole, its theorems
+//! are about an instance and a prover that the cases have too, and at its instance a proof is made
+//! from files and accepted. The verifier rejects that proof for a claim that has no witness, and
+//! without its last byte. The folder stands beside this workspace, so these tests are not among
+//! those that are run on copies of the workspace with a mistake.
 
 use erat_cases::command::{Files, Of, ran};
+use erat_cases::file;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -73,6 +75,27 @@ fn the_releases_are_these() {
     let mut names: Vec<_> = found.map(name).collect();
     names.sort();
     assert_eq!(names, tried().map(|tried| tried.release));
+}
+
+/// A line of a list of theorems, with the scheme alone in the place of the name.
+fn of_scheme(line: &str) -> Vec<&str> {
+    let mut words: Vec<_> = line.split(' ').collect();
+    words[1] = words[1].split('.').nth(1).expect("the name of a scheme");
+    words
+}
+
+/// Each theorem of a release names an instance and a prover that the cases have of its scheme. Lean
+/// writes the cases from the code of the schemes, and what the schemes publish is among them.
+#[test]
+fn each_release_is_of_an_instance_of_the_cases() {
+    let cases = file("release/theorems.txt");
+    let cases: BTreeSet<_> = cases.lines().map(of_scheme).collect();
+    for tried in tried() {
+        let (folder, theorems) = tried.read();
+        for line in theorems.lines() {
+            assert!(cases.contains(&of_scheme(line)), "{folder}: {line}");
+        }
+    }
 }
 
 /// Each theorem of a release leads to an instance that is served, and each item is reached so.

@@ -6,7 +6,10 @@ with no build.
 (`schemes/QuodSchemesTests/<scheme>/Digest.lean`), which the kernel computes from the code. Next to
 them, `digest-items.txt` holds the sequences of bytes that are hashed for the two, each once, one on
 a line, in hexadecimal: a definition, a package, or a node, which names by digest its definition or
-package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests.
+package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests. The
+items stand in the order in which the digests lead to them, as Lean lists them
+(`Quod.Datum.Resolved.inputs`): of a part first its definition or package, then its node, then what
+fills it.
 
 **A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes.
 `theorems.txt` has a line for each published theorem, its form, its name and the digests that its
@@ -18,16 +21,17 @@ audit of the schemes reports (`#published_theorems` in `schemes/QuodSchemesTests
 The script hashes each item with Python's `hashlib`, starts at the digests that the tests pin or
 that the theorems name, reads each record and each node in full and goes on to every program that it
 names. Each digest that it comes to is that of an item of the kind that it is named as, and each
-item is come to. So the digests are those of the whole programs and records in the file. A record
-has pins as well: the digests of what its units declare and of what they mean. These are read and
-not followed, since no item is behind them.
+item is come to, in the order of the file. So the digests are those of the whole programs and
+records in the file, and they fix it to the byte. A record has pins as well: the digests of what its
+units declare and of what they mean. These are read and not followed, since no item is behind them.
 
 A pin is read where it is what a theorem or an example says, and the audit's report where it is
 code: one that stands in a comment is none.
 
 Each run also checks that damaged items are refused: a byte changed in each item, each item left
-out, an item that nothing names, the programs with their definitions alone, and a node left out
-whose definition another node uses. So are releases whose theorems are not the published ones.
+out, an item that nothing names, the items in reverse order, the programs with their definitions
+alone, and a node left out whose definition another node uses. So are releases whose theorems are
+not the published ones.
 
     python3 scripts/check_digests.py            check every scheme and every release
     python3 scripts/check_digests.py --write    build the programs, write their items and print
@@ -218,31 +222,51 @@ def taken(read, *given) -> bool:
     return True
 
 
+def come_to(found: dict[bytes, bytes], pinned: list[Named]) -> list[bytes]:
+    """The digests that some digests lead to among the items, each once, in the order in which Lean
+    lists what is hashed for them: the record of an instance before its verifier, and of a part its
+    definition or package, its node, and then what fills it."""
+    def named_as(digest: bytes, kind: int) -> bytes:
+        if digest not in found:
+            raise Refused(f"no item is the {KINDS[kind]} {digest.hex()}")
+        if found[digest][:2] != bytes([VERSION, kind]):
+            raise Refused(f"{digest.hex()} is named as the {KINDS[kind]} and is another item")
+        return found[digest]
+
+    reached: dict[bytes, None] = {}
+    named = pinned[::-1]
+    while named:
+        digest, kind = named.pop()
+        item = named_as(digest, kind)
+        if digest in reached:
+            continue
+        names = named_by(item)
+        if kind in (DEFINITION_NODE, PACKAGE_NODE):
+            part, *names = names
+            named_as(*part)
+            reached[part[0]] = None
+        reached[digest] = None
+        named += names[::-1]
+    return list(reached)
+
+
 def check_items(items: list[bytes], pinned: list[Named]) -> None:
-    """The items are those that are hashed for the pinned digests, each once."""
+    """The items are those that are hashed for the pinned digests, each once, in their order."""
     found: dict[bytes, bytes] = {}
     for item in items:
         if found.setdefault(hashlib.sha256(item).digest(), item) is not item:
             raise Refused("an item is there twice")
-    reached: set[bytes] = set()
-    named = list(pinned)
-    while named:
-        digest, kind = named.pop()
-        if digest not in found:
-            raise Refused(f"no item is the {KINDS[kind]} {digest.hex()}")
-        item = found[digest]
-        if item[:2] != bytes([VERSION, kind]):
-            raise Refused(f"{digest.hex()} is named as the {KINDS[kind]} and is another item")
-        if digest not in reached:
-            reached.add(digest)
-            named += named_by(item)
+    reached = come_to(found, pinned)
     if len(reached) != len(items):
         raise Refused(f"{len(items) - len(reached)} items belong to no digest that is named")
+    if reached != list(found):
+        raise Refused("the items are not in the order in which the digests lead to them")
 
 
 def damaged(items: list[bytes], pinned: list[Named]) -> list[tuple[str, list[bytes]]]:
     """Files that are not the items: each with what was done to it."""
-    cases = [("an item more", items + [bytes([VERSION, DEFINITION])])]
+    cases = [("an item more", items + [bytes([VERSION, DEFINITION])]),
+             ("the items in reverse order", items[::-1])]
     for place, item in enumerate(items):
         before, after = items[:place], items[place + 1:]
         cases.append((f"item {place + 1} left out", before + after))
@@ -263,9 +287,10 @@ def damaged(items: list[bytes], pinned: list[Named]) -> list[tuple[str, list[byt
 
 def self_test() -> list[str]:
     """Two nodes of one definition, of which one names the other: the file with all three items is
-    taken, and the file without the named node is refused. The record of an instance leads to its
-    verifier, and a digest is taken only as one of its kind. A file has its items in one form, and a
-    pin is one where a theorem or an example says it."""
+    taken in the order of the digests that are asked for, and the file without the named node is
+    refused. The record of an instance leads to its verifier, and a digest is taken only as one of
+    its kind. A file has its items in one form, and a pin is one where a theorem or an example says
+    it."""
     def digest(item: bytes) -> bytes:
         return hashlib.sha256(item).digest()
 
@@ -276,15 +301,22 @@ def self_test() -> list[str]:
     # The language 0, the profile 0, a transcript, no commitment, no other unit, a capacity of 1,
     # no pin and the natural 5.
     record = bytes([VERSION, INSTANCE, 0, 0, 0, 0, 0, 1, 0, 1, 5]) + digest(outer)
-    whole = [definition, inner, outer]
+    whole, inner_first = [definition, outer, inner], [definition, inner, outer]
+    top, filler = (digest(outer), DEFINITION_NODE), (digest(inner), DEFINITION_NODE)
     findings = []
-    if not taken(check_items, whole, [(digest(outer), DEFINITION_NODE)]):
+    if not taken(check_items, whole, [top]) or not taken(check_items, whole, [top, filler]):
         findings.append("two nodes of one definition are refused")
-    if taken(check_items, [definition, outer], [(digest(outer), DEFINITION_NODE)]):
+    if not taken(check_items, inner_first, [filler, top]):
+        findings.append("the items of two digests are refused in the order of the two")
+    if taken(check_items, inner_first, [top]) or taken(check_items, whole, [filler, top]):
+        findings.append("items in another order than that of the digests are taken")
+    if taken(check_items, [definition, outer], [top]):
         findings.append("a node left out is not seen where another node uses its definition")
-    if not taken(check_items, whole + [record], [(digest(record), INSTANCE)]):
+    if not taken(check_items, [record] + whole, [(digest(record), INSTANCE)]):
         findings.append("the record of an instance with its verifier is refused")
-    if taken(check_items, [definition, inner, record], [(digest(record), INSTANCE)]):
+    if taken(check_items, whole + [record], [(digest(record), INSTANCE)]):
+        findings.append("the record of an instance is taken after its verifier")
+    if taken(check_items, [record, definition, inner], [(digest(record), INSTANCE)]):
         findings.append("a verifier left out beside its record is not seen")
     if taken(check_items, whole, [(digest(outer), INSTANCE)]):
         findings.append("a program is taken as an instance")

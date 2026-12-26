@@ -82,9 +82,9 @@ assumed. -/
 
 /-! What is published of the schemes: every theorem of `QuodSchemes` in one of the two published
 forms, with the digests that its statement names. Each is at the library's catalogue and rests on
-the three axioms alone, or the command refuses it, as it does what says a form in another way or is
-stated over a definition whose body is not seen here. The releases have the same theorems, as
-`scripts/check_digests.py` says with no build. -/
+the three axioms alone, or the command refuses it, as it does what has a form in its type and is no
+theorem of it, or is stated over a definition whose body is not seen here. The releases have the
+same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519

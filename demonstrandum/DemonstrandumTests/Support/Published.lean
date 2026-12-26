@@ -24,12 +24,18 @@ value, its name has a character that is no visible one of ASCII, which the line 
 carry, or it rests on an axiom that is not one of the three of the library, the mark of a hole among
 them.
 
-What is declared under the root and says one of the two forms in another way is refused as well, so
-that none is left out without a word: a statement with a premise or with two forms in it, one that
-says a form through a definition or a structure, whichever library has that, and what is no theorem.
-So is what is stated over a definition whose body is not seen here, since that body may say a form.
-What a module keeps to itself, such as a private theorem, is not seen by another module, and none
-can name it.
+What is declared under the root, has one of the two forms in its type and is no theorem of it is
+refused as well: a statement with a premise or with two forms in it, one that names a form through a
+definition or a structure, whichever library has that, and what is no theorem. So is what is stated
+over a definition whose body is not seen here, whatever else it says, since that body may name a
+form.
+
+**What is not seen.** A theorem that names neither form, over bodies that are all seen here, is
+neither listed nor refused: one about an instance in hand (`Quod.Datum.Instance.Sound`,
+`Quod.Datum.Instance.Complete`), which a scheme proves before it publishes, and one that writes out
+what a form says. Nor is what a module keeps to itself, such as a private theorem, which no other
+module can name. So the list says which theorems are published, and not that no other theorem speaks
+of their instances.
 -/
 
 open Lean Elab

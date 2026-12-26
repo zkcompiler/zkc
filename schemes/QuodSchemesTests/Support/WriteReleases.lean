@@ -11,7 +11,8 @@ folder with two files:
 
 * `theorems.txt`: a line for each theorem, `sound NAME INSTANCE` or `complete NAME INSTANCE
   PROVER`, with the digests that its statement names;
-* `items.txt`: every sequence of bytes that is hashed for those digests, each once, in hexadecimal.
+* `items.txt`: every sequence of bytes that is hashed for those digests, each once, in hexadecimal,
+  in the order in which the theorems lead to them.
 
 `scripts/check_digests.py` checks the folders with no build.
 -/
