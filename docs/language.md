@@ -18,7 +18,7 @@ and what holds without it too, such as `@all` on a public value, is checked and 
 
 The code of each definition and relation and the description of each protocol that an accepted text gives have
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
-that the store asks (`checked_of_elaborateWith`). A scheme holds such a description and such code, and its
+of code in hand (`checked_of_elaborateWith`). A scheme holds such a description and such code, and its
 deployment gives each unit the settings that its record asks for. That the code and the description say what the
 text says is compared in tests and not proved.
 

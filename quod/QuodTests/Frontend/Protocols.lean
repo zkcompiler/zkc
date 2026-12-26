@@ -67,13 +67,13 @@ example : descriptions Description.Calls.words Texts.calling =
 /-! ## With everything that is called -/
 
 /-- Whether each protocol of a text is in hand, with the definitions and protocols that it calls,
-and passes the check that the store asks. -/
+and passes the check of a description in hand. -/
 def inHand (vocabulary : Vocabulary) (text : List Nat) : Option (List Bool) :=
   valueOf (·.protocols.map fun found =>
     (found.linked.map (·.checked vocabulary)).getD false) (elaborate vocabulary text)
 
 /-- `checked_of_elaborate` read at one text: a description in hand that the text gives passes the
-check that the store asks. -/
+check of one. -/
 theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : Nat}
     {whole : ResolvedDescription}
     (found : ((valueOf (·.protocols) (elaborate vocabulary text)).bind fun protocols =>

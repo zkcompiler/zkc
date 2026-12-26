@@ -1,6 +1,6 @@
 module
 
-public import Quod.Store.Link
+public import Quod.Description.Linked
 public import Quod.Datum.Scheme
 public import Quod.Description.Hearer
 import QuodTests.Support.KernelRfl
@@ -732,10 +732,6 @@ example :
 
 /-- The three operations of a kind and a declared operation never share a name. -/
 example : (codeword.operation .query).key ≠ OperationKey.declared key% "codeword" := by decide
-
-/-- The linked loop: the generic definition at the family of tables, its step filled. -/
-def linked (iterateDigest halveLinked : Digest) : Linked :=
-  ⟨iterateDigest, 0, [tables], [], [⟨halveLinked, []⟩], [], []⟩
 
 end
 
