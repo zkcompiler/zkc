@@ -8,8 +8,8 @@ declares none there: the toolchain's check of the project imports every module i
 environment, which holds a name once. So the file that Lean runs here is one line on its standard
 input, which imports the module and names its function.
 
-The module is built first. The exit code is that of the command, and that of the build where it
-fails.
+The module is built first, and what the build says is written with the errors: the output is that of
+the command alone. The exit code is that of the command, and that of the build where it fails.
 """
 
 from __future__ import annotations
@@ -22,7 +22,8 @@ from check_lean_hygiene import ROOT
 
 def run_main(module: str, *arguments: str) -> int:
     """Build a module and run its `main` with these arguments, and give the exit code."""
-    built = subprocess.run(("lake", "build", "--iofail", module), cwd=ROOT, check=False)
+    built = subprocess.run(
+        ("lake", "build", "--iofail", module), cwd=ROOT, check=False, stdout=sys.stderr)
     if built.returncode != 0:
         return built.returncode
     return subprocess.run(

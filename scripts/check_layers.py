@@ -61,6 +61,10 @@ Additional rules for imports and coverage
   that writes the data of a text. They import data and what a statement reads, and no proof;
 - a command that writes the modules of data beside the texts below a root reaches no module `Datum`
   of that root, since it is run where one of them is damaged;
+- the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
+  `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
+  text) imports what the texts do, what is published and the schemes with their proofs. It imports
+  the published theorems of every scheme, since it finds no other, and nothing imports it;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -208,6 +212,14 @@ ALLOWED: dict[str, frozenset[str]] = {
         "scheme, read", "tests of the compiler", "texts of the schemes"}),
 }
 
+# The command from a text to its theorems imports what a text of a scheme does, and the theorems.
+# Of the tests of the formal library it takes the list of what is published, to compare it with its
+# own.
+COMMAND = "path"
+ALLOWED[COMMAND] = (
+    ALLOWED["texts of the schemes"] | ALLOWED["published"] | ALLOWED["scheme"]
+    | {"tests of the formal library", COMMAND})
+
 # The layer of the wrapper of a unit and the reader of its deployments.
 WRAPPER = "unit, wrapper"
 
@@ -293,6 +305,8 @@ INDEPENDENT_PROOFS = {
     "QuodSchemes.RepeatedRound.Spec": (
         "QuodSchemes.RepeatedRound.Soundness", "QuodSchemes.RepeatedRound.Completeness"),
 }
+# The module that lists the published theorems for the command from a text to them.
+THEOREMS = "QuodSchemesTests.Support.Path"
 AUDITS = {
     "DemonstrandumTests.Axioms": ("Quod", "Demonstrandum"),
     "QuodLibraryTests.Axioms": ("QuodLibrary",),
@@ -321,10 +335,11 @@ def layer(module: str) -> str:
             if parts[-1] == "Datum":
                 return data
             return rest
-    if parts[0] == "QuodSchemesTests" and (
-            parts[1:] in (["Support", "Units"], ["Support", "WriteData"]) or
-            parts[2:3] == ["Text"]):
-        return "texts of the schemes"
+    if parts[0] == "QuodSchemesTests":
+        if parts[1:] in (["Support", "Path"], ["Support", "RunPath"]) or parts[2:] == ["Path"]:
+            return COMMAND
+        if parts[1:] in (["Support", "Units"], ["Support", "WriteData"]) or parts[2:3] == ["Text"]:
+            return "texts of the schemes"
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
             if name == "theory":
@@ -537,11 +552,22 @@ def check_audits(modules: dict[str, list[Import]]) -> list[str]:
     return findings
 
 
+def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
+    """The command from a text to its theorems imports the published theorems of every scheme."""
+    covered = {name for name, _ in modules.get(THEOREMS, [])}
+    return [
+        f"{THEOREMS} does not import {module}, so it finds no theorem of it"
+        for module in sorted(modules)
+        if module.startswith("QuodSchemes.") and module.endswith(".Published")
+        and module not in covered]
+
+
 def check_modules(modules: dict[str, list[Import]]) -> list[str]:
     """Every rule on what the sources import, with the lists of this script."""
     findings = check_imports(modules) + check_openings(modules, PRIVATE_OPENINGS)
     findings += check_writers(modules)
     findings += check_coverage(modules) + check_scheme_roots(modules, APPROVED)
+    findings += check_theorems(modules)
     for statement, proofs in INDEPENDENT_PROOFS.items():
         findings += check_proofs(modules, statement, proofs)
     for root, required in STATEMENTS.items():
@@ -816,6 +842,19 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the command that writes the data of a scheme's text imports a proof",
      {"QuodSchemesTests.Support.WriteData": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
+    ("a test of a scheme imports the command from a text to its theorems",
+     {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Path", False)]},
+     "which its layer does not"),
+    ("the text of a scheme imports the command from a text to its theorems",
+     {"QuodSchemesTests.Example.Text": [("QuodSchemesTests.Example.Path", False)]},
+     "which its layer does not"),
+    ("the command from a text to its theorems imports a test of a scheme",
+     {"QuodSchemesTests.Support.RunPath": [("QuodSchemesTests.Example.Programs", False)]},
+     "which its layer does not"),
+    ("the command from a text to its theorems does not import a scheme's published theorems",
+     {THEOREMS: [("QuodSchemes.Example.Published", False)], "QuodSchemes.Example.Published": [],
+      "QuodSchemes.Other.Published": []},
+     f"{THEOREMS} does not import QuodSchemes.Other.Published"),
     ("the text of a scheme imports a proof",
      {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
@@ -880,6 +919,13 @@ ACCEPTED: dict[str, list[Import]] = {
         ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],
     "QuodSchemesTests.Example.Text.Printed": [
         ("QuodSchemesTests.Example.Text", False), ("QuodTests.Support.PrintedText", False)],
+    THEOREMS: [
+        ("Quod.Frontend.File", False), ("QuodSchemes.Example.Published", False),
+        ("Demonstrandum.Publication", False), ("QuodLibrary.Example.Law", False),
+        ("DemonstrandumTests.Support.Example", False)],
+    "QuodSchemesTests.Support.RunPath": [(THEOREMS, False), ("Quod.Codec.Instance", False)],
+    "QuodSchemesTests.Example.Path": [
+        (THEOREMS, False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
     "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],
