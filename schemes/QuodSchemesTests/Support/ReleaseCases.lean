@@ -2,6 +2,7 @@ module
 
 public meta import Quod.Codec.Instance
 public meta import QuodLibrary.Catalogue.Datum
+public meta import QuodSchemes.EqualRatioLine.Spec
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunSchemes
 
@@ -26,6 +27,7 @@ public meta import QuodSchemesTests.Support.RunSchemes
 namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
+open QuodSchemes.EqualRatioLine (fieldUse)
 open QuodSchemes.RepeatedRound (choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 
@@ -51,9 +53,15 @@ def over (line : UnitUse) : DeploymentChoices := { choices with carrier := .line
 /-- The use of a unit that the library has no record of. -/
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
 
+/-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the bytes
+of an element. -/
+def overField (modulus bytes : Nat) : DeploymentChoices :=
+  { choices with uses := [fieldUse modulus bytes] }
+
 /-- Choices that are closed at the records of the library, each at a capacity: a line at three
-purposes and two capacities, one whose hash has a name that is known nowhere, and the two carriers
-that are no line. -/
+purposes and two capacities, one whose hash has a name that is known nowhere, one beside the
+arithmetic modulo a prime, modulo a number that is none and modulo the most that the bytes hold,
+and the two carriers that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", choices, 1),
   ("wider", choices, 300),
@@ -63,6 +71,9 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("long-purpose", { choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
+  ("field", overField (2 ^ 31 - 1) 4, 1),
+  ("no-prime", overField 6 1, 1),
+  ("full-bytes", overField 256 1, 1),
   ("transcript", { choices with carrier := .transcript }, 1),
   ("channel", { choices with carrier := .channel }, 1)]
 
@@ -71,6 +82,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
   let with' := fun (choices : DeploymentChoices) (uses : Nat) =>
     ({ whole with choices, pins := (List.replicate uses whole.pins).flatten } : ClosedDeployment)
   let pins := fun (change : Pin → List Pin) => { whole with pins := whole.pins.flatMap change }
+  let fields := fun (uses : List UnitUse) => { whole with
+    choices := { choices with uses }
+    pins := whole.pins ++ uses.map fun _ => ⟨QuodLibrary.Arithmetic.declarations.digest,
+      QuodLibrary.Arithmetic.record.meaning⟩ }
   [("no-pin", pins fun _ => []),
     ("two-pins", pins fun pin => [pin, pin]),
     ("declarations", pins fun pin => [{ pin with declarations := pin.declarations + 1 }]),
@@ -92,6 +107,11 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("twice", with' { choices with uses := [lineUse] } 2),
     ("beside", with' { choices with uses := [{ lineUse with key := key% "second" }] } 2),
     ("committing", with' { choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
+    ("no-residue", fields [fieldUse 0 1]),
+    ("short-bytes", fields [fieldUse 257 1]),
+    ("no-bytes", fields [{ fieldUse 256 1 with arguments := [256] }]),
+    ("hashed-field", fields [{ fieldUse 256 1 with implementations := [sha] }]),
+    ("two-fields", fields [fieldUse 256 1, { fieldUse 256 1 with key := key% "arithmetic2" }]),
     ("unknown", with'
       { choices with commitments := [other key% "left"], uses := [other key% "a", other key% "b"] }
       4)]
