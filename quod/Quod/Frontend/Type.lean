@@ -117,7 +117,8 @@ structure SchemeDefinition where
   stages : List ResolvedDescription
   relation : Resolved
   deployment : DeploymentChoices
-  /-- The numbers that the bounds of its goals read after the static naturals, each once. -/
+  /-- The numbers that the bounds of its goals read after the static naturals, in the order in which
+  they read them, each once. -/
   numbers : List Number
   goals : List (Goal Resolved)
 

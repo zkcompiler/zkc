@@ -12,7 +12,7 @@ A scheme that is accepted (`of_assemble`)
 - has a deployment that fits the records of the units, and goals over the static naturals of the
   protocol, the numbers of the scheme and the classes of queries that the deployment counts
   (`SchemeDefinition.Checked`). Each number is of a type of which a coin can be drawn, or an
-  argument that a use of the deployment has (`Given`);
+  argument that a use of the deployment has (`Given`), and none is listed twice;
 - is what its declaration says: each line of the deployment is a use, and each setting of a use
   stands in the line under the name that the record of the unit has for it (`SchemeItem.Says`). A
   line says one use (`DeploymentUse.Says.eq`).
@@ -92,8 +92,11 @@ structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitN
     ∃ record, Fitting (vocabulary.kinds.map (·.key)) units records part use record
   /-- No two goals are of one property. -/
   properties : (scheme.goals.map (·.property)).Nodup
+  /-- Each number is one that a scheme over this deployment can have. -/
   numbers : ∀ number ∈ scheme.numbers,
     Given vocabulary scheme.naturals.length scheme.deployment number
+  /-- No number is listed twice. -/
+  once : scheme.numbers.Nodup
   /-- A goal names no algorithm, and its error is over the static naturals of the scheme, its
   numbers and the classes that its deployment counts. -/
   goals : ∀ goal ∈ scheme.goals, goal.construction = none ∧ goal.reductions = [] ∧
@@ -584,20 +587,31 @@ theorem valued_of_scope {environment : Environment} {name : Name} {naturals : Li
     rw [Nat.zero_add] at inside
     exact .parameter inside
 
-/-- **What holds where a bound is read**, after these numbers were read: what each name stands for
-is over the static naturals and the numbers, and each number is one that a scheme over this
-deployment can have. -/
+/-- **What holds where a bound is read**: a static natural is over the static naturals, and what a
+use gives is counted or given by the deployment. -/
 structure BoundScope.Over (scope : BoundScope) (choices : DeploymentChoices)
-    (counted : Key → Prop) (numbers : List Number) : Prop where
+    (counted : Key → Prop) : Prop where
   statics : ∀ natural ∈ scope.statics.naturals,
     Valued scope.statics.naturals.length natural.value
   classes : ∀ key ∈ scope.classes, counted key
   settings : ∀ entry ∈ scope.settings,
     Given scope.environment.vocabulary scope.statics.naturals.length choices entry.2
-  parts : ∀ entry ∈ scope.parts,
-    entry.2.Bounds (scope.statics.naturals.length + numbers.length) counted
-  numbers : ∀ number ∈ numbers,
+
+/-- What holds of the numbers that were read: each is one that a scheme over this deployment can
+have, and is listed once. -/
+structure BoundScope.Lists (scope : BoundScope) (choices : DeploymentChoices)
+    (numbers : List Number) : Prop where
+  given : ∀ number ∈ numbers,
     Given scope.environment.vocabulary scope.statics.naturals.length choices number
+  once : numbers.Nodup
+
+/-- What a reading of a bound gives, after these numbers were read: no fewer numbers, of which the
+same holds, and an amount over the static naturals and the numbers. -/
+structure BoundScope.Reads (scope : BoundScope) (choices : DeploymentChoices) (counted : Key → Prop)
+    (numbers : List Number) (read : Amount × List Number) : Prop where
+  lists : scope.Lists choices read.2
+  more : numbers.length ≤ read.2.length
+  bounds : read.1.Bounds (scope.statics.naturals.length + read.2.length) counted
 
 section
 
@@ -626,120 +640,77 @@ theorem mem_of_lookup {α : Type} {key : Key} {value : α} :
       exact eq_of_beq same ▸ List.mem_cons_self
     · exact List.mem_cons_of_mem _ (mem_of_lookup found)
 
-/-- What is read after these numbers and more: the scope holds what it did, at more numbers. -/
-theorem BoundScope.Over.more {numbers after : List Number}
-    (over : scope.Over choices counted numbers) (few : numbers.length ≤ after.length)
-    (given : ∀ number ∈ after,
-      Given scope.environment.vocabulary scope.statics.naturals.length choices number) :
-    scope.Over choices counted after :=
-  { over with
-    parts := fun entry member => (over.parts entry member).mono (Nat.add_le_add_left few _)
-    numbers := given }
-
-/-- What a reading of a bound gives: what is known after it, no fewer numbers, and an amount over
-the numbers that were read. -/
-def BoundScope.Reads (scope : BoundScope) (choices : DeploymentChoices) (counted : Key → Prop)
-    (numbers : List Number) (read : Amount × List Number) : Prop :=
-  scope.Over choices counted read.2 ∧ numbers.length ≤ read.2.length ∧
-    read.1.Bounds (scope.statics.naturals.length + read.2.length) counted
-
-theorem BoundScope.Over.numbered {numbers : List Number} (over : scope.Over choices counted numbers)
+/-- A number that is read stands among those that were read, once. -/
+theorem BoundScope.Lists.numbered {numbers : List Number} (lists : scope.Lists choices numbers)
     {number : Number}
     (given : Given scope.environment.vocabulary scope.statics.naturals.length choices number) :
     scope.Reads choices counted numbers (scope.numbered numbers number) := by
-  unfold BoundScope.numbered BoundScope.Reads
+  unfold BoundScope.numbered
   split
   next member =>
-    exact ⟨over, Nat.le_refl _,
+    exact ⟨lists, Nat.le_refl _,
       Valued.parameter (Nat.add_lt_add_left (List.idxOf_lt_length_of_mem member) _)⟩
   next fresh =>
-    have few : numbers.length ≤ (numbers ++ [number]).length := by simp
-    refine ⟨over.more few fun other member => ?_, few, Valued.parameter ?_⟩
+    refine ⟨⟨fun other member => ?_, ?_⟩, by simp, Valued.parameter ?_⟩
     · rcases List.mem_append.mp member with old | new
-      · exact over.numbers other old
+      · exact lists.given other old
       · exact List.mem_singleton.mp new ▸ given
+    · exact List.nodup_append.mpr ⟨lists.once, by simp,
+        fun _ old _ new same => fresh (List.mem_singleton.mp new ▸ same ▸ old)⟩
     · rw [List.idxOf_eq_length fresh]
       simp
 
 /-- **An expression in a bound that is read** is over the static naturals, the numbers that were
 read and the classes of the deployment. -/
-theorem reads_of_amountOf {numbers : List Number} {bound : Exp} : ∀ {read : Amount × List Number},
-    scope.Over choices counted numbers → amountOf scope numbers bound = .ok read →
-      scope.Reads choices counted numbers read := by
+theorem reads_of_amountOf (over : scope.Over choices counted) {numbers : List Number}
+    {bound : Exp} : ∀ {read : Amount × List Number}, scope.Lists choices numbers →
+      amountOf scope numbers bound = .ok read → scope.Reads choices counted numbers read := by
   fun_induction amountOf scope numbers bound with
-  | case1 => intro _ over accepted; cases accepted; exact ⟨over, Nat.le_refl _, .literal _⟩
+  | case1 => intro _ lists accepted; cases accepted; exact ⟨lists, Nat.le_refl _, .literal _⟩
   | case2 _ _ _ inner => exact inner
   | case3 _ _ _ known =>
-    intro _ over accepted
+    intro _ lists accepted
     cases accepted
-    exact ⟨over, Nat.le_refl _, .count (over.classes _ (List.contains_iff_mem.mp known))⟩
+    exact ⟨lists, Nat.le_refl _, .count (over.classes _ (List.contains_iff_mem.mp known))⟩
   | case4 _ _ _ _ _ found =>
-    intro _ over accepted
+    intro _ lists accepted
     cases accepted
-    exact over.numbered (over.settings _ (mem_of_lookup found))
+    exact lists.numbered (over.settings _ (mem_of_lookup found))
   | case6 _ _ _ _ found =>
-    intro _ over accepted
+    intro _ lists accepted
     cases accepted
-    exact ⟨over, Nat.le_refl _,
+    exact ⟨lists, Nat.le_refl _,
       Valued.mono (Nat.le_add_right _ _) (over.statics _ (List.mem_of_find?_eq_some found))⟩
-  | case7 _ _ _ _ _ found =>
-    intro _ over accepted
-    cases accepted
-    exact ⟨over, Nat.le_refl _, over.parts _ (mem_of_lookup found)⟩
-  | case10 =>
-    intro _ over accepted
+  | case9 =>
+    intro _ lists accepted
     obtain ⟨number, given, accepted⟩ := of_bind accepted
     cases accepted
-    exact over.numbered (given_of_valuesOf given)
-  | case12 _ _ _ _ _ first second =>
-    intro _ over accepted
+    exact lists.numbered (given_of_valuesOf given)
+  | case11 _ _ _ _ _ first second =>
+    intro _ lists accepted
     obtain ⟨⟨_, between⟩, left, accepted⟩ := of_bind accepted
     obtain ⟨⟨_, after⟩, right, accepted⟩ := of_bind accepted
     obtain ⟨_, both, accepted⟩ := of_bind accepted
     cases accepted
-    obtain ⟨over, few, one⟩ := first over left
-    obtain ⟨over, more, other⟩ := second _ over right
-    exact ⟨over, Nat.le_trans few more,
+    obtain ⟨lists, few, one⟩ := first lists left
+    obtain ⟨lists, more, other⟩ := second _ lists right
+    exact ⟨lists, Nat.le_trans few more,
       bounds_of_combined (one.mono (Nat.add_le_add_left more _)) other both⟩
   | _ => intro _ _ accepted; nomatch accepted
 
-/-- **The parts of the bounds that are read** are over the static naturals, the numbers that were
-read and the classes of the deployment. -/
-theorem over_of_readParts {read : List Key} : ∀ {items : List PartItem}
-    {parts named : List (Key × Amount)} {numbers after : List Number},
-    { scope with parts }.Over choices counted numbers →
-      readParts scope read parts numbers items = .ok (named, after) →
-        { scope with parts := named }.Over choices counted after
-  | [], _, _, _, _, over, accepted => by cases accepted; exact over
-  | _ :: _, _, _, _, _, over, accepted => by
-    unfold readParts at accepted
-    dsimp only at accepted
-    split at accepted
-    · nomatch accepted
-    split at accepted
-    · nomatch accepted
-    obtain ⟨⟨_, _⟩, bound, accepted⟩ := of_bind accepted
-    obtain ⟨over, -, amount⟩ := reads_of_amountOf over bound
-    refine over_of_readParts ?_ accepted
-    refine { over with parts := fun entry member => ?_ }
-    rcases List.mem_cons.mp member with rfl | before
-    · exact amount
-    · exact over.parts entry before
-
 /-- A goal that is read has the property that the text names, and is over what is in scope and the
 numbers that were read. -/
-theorem goals_of_readGoals : ∀ {items : List GoalItem} {numbers after : List Number}
-    {goals : List (Goal Resolved)}, scope.Over choices counted numbers →
-      readGoals scope numbers items = .ok (goals, after) →
-        items.map (·.property.key) = goals.map (·.property) ∧ numbers.length ≤ after.length ∧
-        (∀ number ∈ after, Given scope.environment.vocabulary scope.statics.naturals.length
-          choices number) ∧
+theorem goals_of_readGoals (over : scope.Over choices counted) {parts : List (Key × Exp)} :
+    ∀ {items : List GoalItem} {numbers after : List Number} {goals : List (Goal Resolved)},
+      scope.Lists choices numbers → readGoals scope parts numbers items = .ok (goals, after) →
+        items.map (·.property.key) = goals.map (·.property) ∧ scope.Lists choices after ∧
+        numbers.length ≤ after.length ∧
         ∀ goal ∈ goals, goal.construction = none ∧ goal.reductions = [] ∧
           Bound (scope.statics.naturals.length + after.length) counted goal.error
-  | [], _, _, _, over, accepted => by
+  | [], _, _, _, lists, accepted => by
     cases accepted
-    exact ⟨rfl, Nat.le_refl _, over.numbers, fun _ none => (List.not_mem_nil none).elim⟩
-  | first :: _, _, _, _, over, accepted => by
+    exact ⟨rfl, lists, Nat.le_refl _, fun _ none => (List.not_mem_nil none).elim⟩
+  | first :: _, _, _, _, lists, accepted => by
     obtain ⟨⟨goal, _⟩, here, accepted⟩ := of_bind accepted
     obtain ⟨⟨rest, _⟩, others, accepted⟩ := of_bind accepted
     cases accepted
@@ -749,9 +720,9 @@ theorem goals_of_readGoals : ∀ {items : List GoalItem} {numbers after : List N
     case isFalse => nomatch here
     obtain ⟨⟨amount, _⟩, bound, here⟩ := of_bind here
     cases here
-    obtain ⟨over, few, amount⟩ := reads_of_amountOf over bound
-    obtain ⟨names, more, given, before⟩ := goals_of_readGoals over others
-    exact ⟨congrArg (first.property.key :: ·) names, Nat.le_trans few more, given,
+    obtain ⟨lists, few, amount⟩ := reads_of_amountOf over lists bound
+    obtain ⟨names, lists, more, before⟩ := goals_of_readGoals over lists others
+    exact ⟨congrArg (first.property.key :: ·) names, lists, Nat.le_trans few more,
       List.forall_mem_cons.mpr
         ⟨⟨rfl, rfl, amount.toError.mono (Nat.add_le_add_left more _)⟩, before⟩⟩
 
@@ -789,8 +760,14 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
           next related linked =>
             obtain ⟨scope, named, accepted⟩ := of_bind accepted
             obtain ⟨⟨deployment, uses⟩, read, accepted⟩ := of_bind accepted
-            obtain ⟨⟨_, _⟩, held, accepted⟩ := of_bind accepted
+            dsimp only at accepted
+            split at accepted
+            · nomatch accepted
+            obtain ⟨parts, -, accepted⟩ := of_bind accepted
             obtain ⟨⟨goals, _⟩, bounds, accepted⟩ := of_bind accepted
+            dsimp only at accepted
+            split at accepted
+            · nomatch accepted
             split at accepted
             case isFalse => nomatch accepted
             next properties =>
@@ -800,12 +777,10 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
               obtain ⟨fits, lines⟩ := fitting_of_readUses each
               obtain ⟨many, valued⟩ := valued_of_scope named
               rw [List.length_map] at many valued
-              have over := over_of_readParts (choices := deployment)
+              obtain ⟨names, lists, -, goals⟩ := goals_of_readGoals (choices := deployment)
                 (counted := (deployment.counts environment.records ·))
-                ⟨many.symm ▸ valued, counts, arguments _ _,
-                  fun _ none => (List.not_mem_nil none).elim,
-                  fun _ none => (List.not_mem_nil none).elim⟩ held
-              obtain ⟨names, -, numbers, goals⟩ := goals_of_readGoals over bounds
+                ⟨many.symm ▸ valued, counts, arguments _ _⟩
+                ⟨fun _ none => (List.not_mem_nil none).elim, List.nodup_nil⟩ bounds
               have here := List.find?_some found
               have other := List.find?_some there
               refine ⟨⟨rfl, rfl, (of_decide_eq_true here).symm, (of_decide_eq_true other).symm,
@@ -822,7 +797,7 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
                   Decidable.not_not.mp of, linked⟩
               · intro stages relation
                 refine ⟨stages, relation, ordered, fun part use member => ?_, properties,
-                  many ▸ numbers, many ▸ goals⟩
+                  many ▸ lists.given, lists.once, many ▸ goals⟩
                 obtain ⟨read, there, same, rfl⟩ := (parts part use).mp member
                 exact ⟨read.record, same ▸ (fits read there).1⟩
 

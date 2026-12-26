@@ -25,15 +25,16 @@ block of coins, which closing a deployment is given, nor for a pin and a digest,
 
 **A goal** is a property and a bound of what a player gains. A bound is an expression over literals,
 the static naturals, classes of queries, `line::queries` for the class `queries` of the use `line`,
-and two sorts of numbers that no program of the scheme reads (`Quod.Datum.Number`): `line::slot` is
-what the deployment gives the use `line` for its setting `slot`, and `size<T>` is how many values
-the type `T` has, of which a coin can be drawn. An expression of naturals and numbers is a natural,
-which `/` makes a ratio; another one is what `Quod.Datum.Error` has. A scheme has at most one goal
-of each property. Whether a divisor is zero is not asked: where one is, the bound has no value.
+and two sorts of numbers that no program takes as a static natural (`Quod.Datum.Number`):
+`line::slot` is what the deployment gives the use `line` for its setting `slot`, and `size<T>` is
+how many values the type `T` has, of which a coin can be drawn. An expression of naturals and
+numbers is a natural, which `/` makes a ratio; another one is what `Quod.Datum.Error` has. A scheme
+has at most one goal of each property. Whether a divisor is zero is not asked: where one is, the
+bound has no value.
 
-**A part of a bound** can have a name, in a line of its own before the goals. A name stands for what
-its expression is, for the parts after it and for all goals, and the data that a text gives holds
-no such name.
+**A part of a bound** can have a name, in a line of its own before the goals. A goal is read with
+the names in it written out (`Exp.writtenOut`). So a name stands for what its expression is, and the
+data that a text gives holds neither the name nor the order of these lines.
 
 What is proved of a scheme that is accepted is in `Quod.Frontend.Scheme.Laws`.
 -/
@@ -203,14 +204,12 @@ def Amount.toError : Amount → Error
 /-- What a bound can speak of. -/
 structure BoundScope where
   environment : Environment
-  /-- The static naturals of the protocol, and the names that no part can have. -/
+  /-- The static naturals of the protocol, and the names that no index in a type can have. -/
   statics : Scope
   /-- The classes of queries that the uses count, each as a bound names it: `line::queries`. -/
   classes : List Key
   /-- The arguments of the uses, each under the name that a bound has for it: `line::slot`. -/
   settings : List (Key × Number)
-  /-- The parts in the lines before, the latest first. -/
-  parts : List (Key × Amount) := []
 
 /-- The classes of queries that a use counts, as a bound names them. -/
 def ReadUse.classes (read : ReadUse) : List Key :=
@@ -251,7 +250,8 @@ def combined (operator : Operator) (place right : Position) :
     | .over, .error _ => refuse right .divisor
     | _, _ => refuse place .bound
 
-/-- **What an expression in a bound is**, and the numbers that were read, before it and in it. -/
+/-- **What an expression in a bound is**, where no name of a part stands in it, and the numbers that
+were read, before it and in it. -/
 def amountOf (scope : BoundScope) :
     (numbers : List Number) → Exp → Except Refusal (Amount × List Number)
   | numbers, .number _ value => .ok (.natural (.literal value), numbers)
@@ -264,9 +264,7 @@ def amountOf (scope : BoundScope) :
         | none => refuse name.position (.unknown .ofUse)
     else match scope.statics.find? name.key with
       | some natural => .ok (.natural natural.value, numbers)
-      | none => match scope.parts.lookup name.key with
-        | some part => .ok (part, numbers)
-        | none => refuse name.position (.unknown .part)
+      | none => refuse name.position (.unknown .part)
   | numbers, .use name statics none =>
     if name.path || name.key ≠ key% "size" then refuse name.position .bound
     else match statics with
@@ -278,6 +276,30 @@ def amountOf (scope : BoundScope) :
     return (← combined operator place right.position first second, numbers)
   | _, other => refuse other.position .bound
 
+/-! ## The parts of the bounds under names -/
+
+/-- A bound with these names of parts written out: in the place of a name stands, in brackets, the
+expression beside it. A type has no such name, so what stands in `size<…>` is left as it is. -/
+def Exp.writtenOut (parts : List (Key × Exp)) : Exp → Exp
+  | .use name [] none => match name.path, parts.lookup name.key with
+    | false, some expression => .group name.position expression
+    | _, _ => .use name [] none
+  | .group place inner => .group place (inner.writtenOut parts)
+  | .binary operator place left right =>
+    .binary operator place (left.writtenOut parts) (right.writtenOut parts)
+  | other => other
+
+/-- **What the names of parts stand for**, the latest first, after these: the expression of each
+line with the names before it written out. Each is read here, so that one that is no bound is
+refused where it stands. -/
+def readParts (scope : BoundScope) :
+    List (Key × Exp) → List PartItem → Except Refusal (List (Key × Exp))
+  | parts, [] => .ok parts
+  | parts, first :: rest => do
+    let bound := first.bound.writtenOut parts
+    let _ ← amountOf scope [] bound
+    readParts scope ((first.name.key, bound) :: parts) rest
+
 /-- The names that a bound reads which are no path: of static naturals and of parts. -/
 def Exp.reads : Exp → List Key
   | .use name [] none => if name.path then [] else [name.key]
@@ -285,45 +307,41 @@ def Exp.reads : Exp → List Key
   | .binary _ _ left right => left.reads ++ right.reads
   | _ => []
 
-/-- **The parts of the bounds**, each over those before it, and the numbers that were read. The name
-of a part is new, and a part after it or a goal reads it, where `read` are the names that the goals
-read. -/
-def readParts (scope : BoundScope) (read : List Key) :
-    (parts : List (Key × Amount)) → List Number → List PartItem →
-      Except Refusal (List (Key × Amount) × List Number)
-  | parts, numbers, [] => .ok (parts, numbers)
-  | parts, numbers, first :: rest => do
-    let name := first.name
-    if scope.statics.uses name.key || parts.any (·.1 = name.key) then refuse name.position .used
-    if !(rest.flatMap (·.bound.reads) ++ read).contains name.key then refuse name.position .idle
-    let (amount, numbers) ← amountOf { scope with parts } numbers first.bound
-    readParts scope read ((name.key, amount) :: parts) numbers rest
+/-- The name of the first part that neither a part after it nor a goal reads, where `read` are the
+names that the goals read. -/
+def unreadPart (read : List Key) : List PartItem → Option Name
+  | [] => none
+  | first :: rest =>
+    if (rest.flatMap (·.bound.reads) ++ read).contains first.name.key then unreadPart read rest
+    else some first.name
 
 /-! ## The goals -/
 
-/-- A goal of a scheme, and the numbers that were read, before it and in it. -/
-def readGoal (scope : BoundScope) (numbers : List Number) (item : GoalItem) :
-    Except Refusal (Goal Resolved × List Number) := do
+/-- A goal of a scheme, whose bound can have these names of parts, and the numbers that were read,
+before it and in it. -/
+def readGoal (scope : BoundScope) (parts : List (Key × Exp)) (numbers : List Number)
+    (item : GoalItem) : Except Refusal (Goal Resolved × List Number) := do
   let place := item.property.position
   if [Property.soundness, Property.completeness].contains item.property.key then
-    let (bound, numbers) ← amountOf scope numbers item.bound
+    let (bound, numbers) ← amountOf scope numbers (item.bound.writtenOut parts)
     return (⟨item.property.key, none, [], bound.toError⟩, numbers)
   else refuse place .property
 
 /-- The goals of a scheme, and the numbers that were read. -/
-def readGoals (scope : BoundScope) :
+def readGoals (scope : BoundScope) (parts : List (Key × Exp)) :
     List Number → List GoalItem → Except Refusal (List (Goal Resolved) × List Number)
   | numbers, [] => .ok ([], numbers)
   | numbers, first :: rest => do
-    let (goal, numbers) ← readGoal scope numbers first
-    let (goals, numbers) ← readGoals scope numbers rest
+    let (goal, numbers) ← readGoal scope parts numbers first
+    let (goals, numbers) ← readGoals scope parts numbers rest
     return (goal :: goals, numbers)
 
 /-! ## The scheme -/
 
 /-- **The scheme that a declaration gives.** The static naturals of the protocol are in scope, so a
 declaration that stands between the two and has the name of one, or a scheme of this name, is
-refused at the name of the protocol. -/
+refused at the name of the protocol. The name of a part of the bounds is new, and no index of a type
+in the bounds has it. That something reads each is asked last, of bounds that are read. -/
 def assemble (environment : Environment) (item : SchemeItem) : Except Refusal SchemeDefinition := do
   let place := item.protocol.position
   let some protocol := environment.protocols.find? (·.name = item.protocol.key)
@@ -339,13 +357,18 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
     environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
   let (deployment, uses) ← readDeployment (environment.vocabulary.kinds.map (·.key))
     environment.units environment.records item.deployment
+  let taken := item.deployment.uses.map (·.key.key) ++ scope.taken
+  let named := item.parts.map (·.name)
+  if let some place := repeated (protocol.naturals ++ taken) named then refuse place .used
   let bounds : BoundScope := {
     environment
-    statics := { scope with taken := item.deployment.uses.map (·.key.key) ++ scope.taken }
+    statics := { scope with taken := named.map (·.key) ++ taken }
     classes := uses.flatMap (·.classes)
     settings := uses.flatMap (·.settings) }
-  let (parts, numbers) ← readParts bounds (item.goals.flatMap (·.bound.reads)) [] [] item.parts
-  let (goals, numbers) ← readGoals { bounds with parts } numbers item.goals
+  let parts ← readParts bounds [] item.parts
+  let (goals, numbers) ← readGoals bounds parts [] item.goals
+  if let some name := unreadPart (item.goals.flatMap (·.bound.reads)) item.parts then
+    refuse name.position .idle
   if (goals.map (·.property)).Nodup then
     return {
       name := item.name.key

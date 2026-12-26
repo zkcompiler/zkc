@@ -395,9 +395,9 @@ most one goal of each property. A bound is made of numbers, of the static natura
   implementation is none. A unit of which two settings or classes have one name is refused in a deployment.
 - `size<T>` is how many values the type `T` has, where `T` is a type of which a verifier can draw a coin: `bool`,
   `index<n>` where `n` is not zero whatever its naturals are, a type that a unit declares so, as the library does
-  `field`, and tuples and sequences of these. A guess of a coin is one in the size of its type, so the bound of a scheme
-  over a group reads `size<field>`. `size<group>` is refused. It would count the elements of the group, which is not the
-  order of a generator, and a text has a name for neither.
+  `field`, and tuples and sequences of these. It is written over the static naturals alone. A guess of a coin is one in
+  the size of its type, so the bound of a scheme over a group reads `size<field>`. `size<group>` is refused. It would
+  count the elements of the group, which need not be the order of a generator, and a text has a name for neither.
 
 `+` and `*` are of any two bounds, `^` of two naturals, and `/` divides by a natural. A natural is what is written with
 no class and no `/`. `a / b` is a ratio where `a` is a natural, and else it is `a * (1 / b)`. There is no `-`.
@@ -411,15 +411,18 @@ no class and no `/`. `a / b` is a ratio where `a` is a natural, and else it is `
     goal completeness <= 0
 ```
 
-The name is that of no static natural, declaration, use or other part. In the parts after it and in every goal it
-stands for what its expression is, and not for the characters: `lines` is one factor here. A part that no part after it
-and no goal reads is refused. The data of the text holds no such name.
+The name is that of no static natural, use or other part, and of no declaration before the scheme. The words
+`relation`, `deployment` and `goal` begin the other lines of a scheme and are the names of no part. A bound is read with
+the names of parts in it written out, each as what its expression is and not as the characters: `lines` is one factor
+here. A part is over those before it, and one that no part after it and no goal reads is refused. A type reads static
+naturals alone: `size<index<k>>` is refused where `k` is a part, and so is an index in a type that has the name of a
+part. The data of the text holds neither these names nor the order of their lines.
 
-**The numbers of a scheme** are the settings and the sizes that its bounds read. No program of the scheme reads them.
-The data lists each once, in the order in which the lines read them ([`Number`](../quod/Quod/Datum/Scheme.lean)): a
-size by its type, and a setting by the key of the use and the place that the record of the unit has for it. An error
-reads the first of them as the parameter after the last static natural. So the goal is the same datum whatever the
-field is and however wide the slots are.
+**The numbers of a scheme** are the settings and the sizes that its goals read. No program takes them as a static
+natural. The data lists each once, in the order in which the goals read them with the names of parts written out
+([`Number`](../quod/Quod/Datum/Scheme.lean)): a size by its type, and a setting by the key of the use and the place that
+the record of the unit has for it. An error reads the first of them as the parameter after the last static natural. So
+the goal is the same datum whatever the field is and however wide the slots are.
 
 A goal is published at the static naturals alone
 ([`GoalPublished`](../demonstrandum/Demonstrandum/Publication/Goal.lean)), at which an error that reads a number of the

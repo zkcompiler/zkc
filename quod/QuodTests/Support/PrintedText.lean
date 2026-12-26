@@ -71,7 +71,9 @@ def sides (constant space : Lean.Name) (read : Read) : CommandElabM (Term × Ter
       $(← whole one.linked.isSome (at_ one.name "linked"))))
   let relations ← made.relations.toArray.mapM (coded ·.definition)
   let schemes ← made.schemes.toArray.mapM fun one => do
-    let numbers ← if one.numbers.isEmpty then `([]) else `($(at_ one.name "numbers"))
+    -- The module says no numbers where a scheme has none (`SchemeDefinition.data`).
+    let numbers ← if one.data.any (·.name = leanName one.name "numbers") then
+      `($(at_ one.name "numbers")) else `([])
     `(($(← key one.name), $(at_ one.name "stages"), $(at_ one.name "relation"),
       $(at_ one.name "choices"), $numbers, $(at_ one.name "goals")))
   return (← `(QuodTests.Frontend.valueOf QuodTests.Printer.named $(mkCIdent constant)),

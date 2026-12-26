@@ -261,8 +261,8 @@ inductive Rule where
   | twoVersions (unit : Key) (text deployment : Nat)
   /-- A goal is of a property for which a text has a form. -/
   | property
-  /-- A bound is made of naturals, of classes of queries, and of `+`, `*`, `/`, and `^` between two
-  naturals. -/
+  /-- A bound is made of naturals, of the sizes of types, of the settings and the classes of queries
+  of the uses, of parts in the lines before, and of `+`, `*`, `/`, and `^` between two naturals. -/
   | bound
   /-- A bound is divided by a natural. -/
   | divisor
