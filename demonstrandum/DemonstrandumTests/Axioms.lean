@@ -321,9 +321,6 @@ import Quod.Datum.Instance
 import Quod.Datum.Key
 import Quod.Datum.Least
 import Quod.Datum.NatExpr
-import Quod.Store.Binding
-import Quod.Store.Graph
-import Quod.Store.Link
 import Quod.Description.Code
 import Quod.Description.Demand
 import Quod.Description.Tally
@@ -366,10 +363,6 @@ import Quod.Datum.Ty
 import Quod.Datum.Ty.Facts
 import Quod.Datum.Unit
 import Quod.Datum.Vocabulary
-import Quod.Store.Manifest
-import Quod.Store.Programs
-import Quod.Store.Table
-import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Opening.Controls

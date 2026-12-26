@@ -5,7 +5,6 @@ import Demonstrandum.Semantics.Kind
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 meta import Quod.Description.Packing
-meta import QuodTests.Support.ProtocolStore
 
 /-!
 # A generated decision on the second word
@@ -16,7 +15,7 @@ opposite answer. Check both the position and the resulting decision.
 
 namespace DemonstrandumTests.Bridge.Program.PublicDecision
 
-open Demonstrandum Quod.Datum QuodTests.ProtocolStore OracleComp
+open Demonstrandum Quod.Datum OracleComp
 
 def word : KindDecl where
   key := key% "word"
@@ -80,15 +79,10 @@ def verifier := program (.live [1]) (by decide +kernel)
 def hearer := (root.hearer? vocabulary).get (by decide +kernel)
 def judge := program .decide (by decide +kernel)
 
--- Exercise the compiled store, including the hashed lookups. The proof below
--- also checks the selected programs without evaluating digests in the kernel.
-#guard ((small source ask).programsFor vocabulary entry Description.sides).isSome
-
-theorem installed {g : Store} (linked : g.Describes entry root) :
-    g.programsFor vocabulary entry Description.sides = some (root, [prover, verifier, judge]) := by
-  apply Store.programsFor_iff.mpr
-  exact ⟨rfl, linked, by decide +kernel, ⟨by kernel_rfl, by kernel_rfl⟩, ⟨by kernel_rfl, by kernel_rfl⟩,
-    ⟨by kernel_rfl, by kernel_rfl⟩, trivial⟩
+-- The three programs of a checked description: of its two sides, and the decision.
+example : root.checked vocabulary = true := by decide +kernel
+example : root.source.sides.map (root.program? vocabulary) =
+    [some prover, some verifier, some judge] := by kernel_rfl
 
 theorem publicCoin : root.source.publicCoin = true := by decide +kernel
 
@@ -126,15 +120,6 @@ example : Execution.decideAt (Sent.ofHandles after) (check 1) = .ok (.tuple []) 
 
 example : Execution.decideAt (Sent.ofHandles after) (check 0) = .error .reject := by
   kernel_rfl
-
--- The decision can be recovered from the store, without evaluating it a second time.
-example {g : Store} (linked : g.Describes entry root) :
-    ReadsFrom (Sent.ofHandles after) (check 1) := by
-  obtain ⟨_, _, _, batch⟩ := Store.programsFor_iff.mp (installed linked)
-  have picked : root.program? vocabulary .decide = some judge := (batch.atPosition 2).symm
-  exact (selectedDecision_issued (I := model) (start := start) (claim := claim)
-    (sizes := []) (before := before) (path := path)
-    (wire := wire 1) (by decide +kernel) (by kernel_rfl) picked publicCoin heard).2
 
 -- The earlier handle is well typed and readable, but was not issued by this hearing.
 example : ReadsAll model (groundAll [] [] [] judge.signature.parameters)

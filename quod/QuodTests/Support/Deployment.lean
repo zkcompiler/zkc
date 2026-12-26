@@ -1,14 +1,14 @@
 module
 
 public import Quod.Description.Packing
-public import Quod.Store.Programs
+public import Quod.Description.Linked
 public import QuodTests.Description.Calls
 public import QuodTests.Description.Thread
 
 /-!
 # One pair of byte wrappers for different groups
 
-Exercise the ordinary linker and interpreter. This example supplies ordinary
+Exercise the check of code in hand and the interpreter. This example supplies ordinary
 public messages and coin draws. It leaves the hash operation to the test and
 assumes unit inputs at the designated verifiers.
 -/
@@ -149,12 +149,18 @@ def wrapper : Def where
 
 end Prover
 
+/-- A list in increasing order of a number, with one item more at its place. The kernel computes
+it. -/
+def placed {Item : Type} (number : Item → Nat) (item : Item) : List Item → List Item
+  | [] => [item]
+  | next :: rest =>
+    if number item ≤ number next then item :: next :: rest else next :: placed number item rest
+
 def extend (v : Vocabulary) : Vocabulary :=
   { v with
-    functions := (v.functions ++ byteVocabulary.functions).mergeSort
-      (fun a b => a.key.code ≤ b.key.code)
-    operations := (v.operations ++ byteVocabulary.operations).mergeSort
-      (fun a b => (a.key.listed?.map Key.code).getD 0 ≤ (b.key.listed?.map Key.code).getD 0) }
+    functions := byteVocabulary.functions.foldr (placed (·.key.code)) v.functions
+    operations := byteVocabulary.operations.foldr
+      (placed fun operation => (operation.key.listed?.map (·.code)).getD 0) v.operations }
 
 /-- A verifier initializer for any number of unit witnesses. -/
 def unitWitnesses (count : Nat) : Resolved :=
@@ -194,12 +200,21 @@ def install (roleCount verifierCount : Nat) (p v decision : Resolved) : Option P
     [(v, liveArgs), (decision, decisionArgs), (begin, [])] [(verifierPackage, [])]
   return ⟨prove, verify⟩
 
-/-- Resolve one root, derive both groups and the public reading from it and check
+/-- A description in hand with at most one ordinary helper. -/
+def small (d : Description) (helper : Option Def := none) : ResolvedDescription :=
+  .mk d 0 [] [] (helper.toList.map fun code => (.mk code 0 [] [] [] [], [])) [] []
+
+/-- The programs of both sides and the decision, of a description in hand that passes its check. -/
+def sides (v : Vocabulary) (root : ResolvedDescription) : Option (List Resolved) := do
+  guard (root.checked v)
+  root.source.sides.mapM (root.program? v)
+
+/-- Derive both groups and the public reading from one description in hand, and check
 the installation, including the supplied packages and initializer. -/
-def deploy (v : Vocabulary) (store : Store) (root : Digest) : Option Pair := do
-  let some (d, [p, judges, decision]) := store.programsFor v root Description.sides | none
-  guard d.source.publicCoin
-  let signature := d.source.signature
+def deploy (v : Vocabulary) (root : ResolvedDescription) : Option Pair := do
+  let some [p, judges, decision] := sides v root | none
+  guard root.source.publicCoin
+  let signature := root.source.signature
   let pair ← install signature.roles.length signature.verifiers.length
     (← p.packWitnesses v) (← judges.packWitnesses v) decision
   guard (pair.checked v)

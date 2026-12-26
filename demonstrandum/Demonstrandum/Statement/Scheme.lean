@@ -295,8 +295,8 @@ theorem kindsServed_of_admitted {deployments : Deployments}
   obtain ⟨verify, generated, -⟩ := (Option.any_eq_true _ _).mp admits.2
   exact scheme.kindsServed_of_verifier v generated
 
-/-- The entries of the scheme as a release stores them, in hand: the generated programs, its
-naturals and its goals; none where the verifier or the prover is not generated. -/
+/-- The entries of the scheme, in hand: the generated programs, its naturals and its goals; none
+where the verifier or the prover is not generated. -/
 def entries (deployments : Deployments) : Option (Scheme Resolved) := do
   pure ⟨← scheme.verifier v deployments, ← scheme.prover v deployments, scheme.keys v,
     scheme.naturals, scheme.goals⟩

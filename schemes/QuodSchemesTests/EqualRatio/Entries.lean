@@ -67,8 +67,7 @@ example : property (vocabulary := vocabulary) Property.zeroKnowledge = none := b
   simp [property, Property.soundness, Property.completeness, Property.knowledge,
     Property.zeroKnowledge, Property.unforgeability]
 
--- The entries of the release are the generated programs: the store tags these, and no
--- statement reads them.
+-- The entries of the scheme are the generated programs. No statement reads them.
 example (size : Nat) : (scheme size).entries vocabulary Deployments.transcriptAndChannel =
     some ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩ := by
   unfold CheckedScheme.entries

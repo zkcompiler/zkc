@@ -3,7 +3,7 @@ module
 import Demonstrandum.Semantics.JointRun
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
-import Quod.Store.Programs
+import Quod.Description.Linked
 import QuodTests.Description.Calls
 
 /-!
@@ -18,35 +18,30 @@ namespace DemonstrandumTests.Semantics.JointRun
 
 open Quod.Datum QuodTests.Description.Calls Demonstrandum OracleSpec
 
-section Batch
+section Selected
 
-variable {v : Vocabulary} {store : Store} {entry : Digest} {d : ResolvedDescription}
-  {first second joint : Resolved} {left right : List Nat}
+variable {v : Vocabulary} {d : ResolvedDescription} {first second joint : Resolved}
+  {left right : List Nat}
 
--- A client can also inspect the two parts of an individual emission.
-example (request : Request) (code : Resolved) :
-    Store.Reads v d [request] [code] ↔ d.program? v request = some code := by
-  simp only [Store.Reads, and_true, ResolvedDescription.program_spec]
-
--- Assemble a joint run using only the public batch specification.
-example (I : Interpretation v)
-    (success : store.programsFor v entry (fun _ =>
-      [.live left, .live right, .live (left ++ right)]) = some (d, [first, second, joint]))
+-- A joint run from the programs that a checked description gives at three requests.
+example (I : Interpretation v) (valid : d.checked v = true)
+    (success : [Request.live left, .live right, .live (left ++ right)].map (d.program? v) =
+      [some first, some second, some joint])
     (apart : ∀ i ∈ left, i ∉ right)
     (sizes : List Nat) (count : sizes.length = d.contract.decision.naturals)
     (addresses : List Nat) (layout : addresses.length = d.source.signature.roles.length)
     (distinct : addresses.Nodup) (claim : Val I.carrier) (witnesses : List (Val I.carrier))
     (arity : witnesses.length = d.source.signature.roles.length) : JointRun I := by
-  obtain ⟨_, _, valid, selected⟩ := Store.programsFor_iff.mp success
+  simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at success
   exact {
     protocol := d, checked := valid, left, right, disjoint := apart
     first, second, joint
-    atFirst := (selected.atPosition 0).symm
-    atSecond := (selected.atPosition 1).symm
-    atJoint := (selected.atPosition 2).symm
+    atFirst := success.1
+    atSecond := success.2.1
+    atJoint := success.2.2
     sizes, count, addresses, layout, distinct, claim, witnesses, arity }
 
-end Batch
+end Selected
 
 def model : Interpretation words where
   checked := rfl
