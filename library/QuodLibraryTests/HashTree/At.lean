@@ -60,8 +60,9 @@ def encoding : Opening.Encoding (fun _ : Unit => Nat) (List UInt8) where
 noncomputable abbrev hash := Opening.Tree.hash Word encoding layout
 /-- The rules with no commitment at the code's labels, over the empty primitive, with no payload at
 any label. -/
-abbrev missing := unserved []ₒ (L := OracleLabel) (Y := fun _ => Empty)
-  (N := QueryPosition J) (R := AnswerOf J) (fun _ y => nomatch y)
+abbrev missing := unserved []ₒ (L := OracleLabel) (C := fun _ => Empty) (Y := fun _ => Empty)
+  (N := QueryPosition J) (R := AnswerOf J) (E := fun _ => Empty) (fun _ y => nomatch y)
+  (fun _ com => nomatch com)
 /-- The rules of the tree: the rules of `hash` and `missing`, each over its own primitive, side by
 side. -/
 noncomputable abbrev target := hash.rules.separate missing
@@ -173,8 +174,8 @@ abbrev Siblings := Fin 2 → Word
 /-- The theory's prover of the tree at `encoding` and `layout`. -/
 abbrev baseProver := Opening.Tree.prover Word encoding layout
 /-- The prover at the code's labels, where there is no payload. -/
-abbrev missingProver := unservedProver []ₒ (L := OracleLabel) (Y := fun _ => Empty)
-  (N := QueryPosition J) fun _ y => nomatch y
+abbrev missingProver := unservedProver []ₒ (L := OracleLabel) (C := fun _ => Empty)
+  (Y := fun _ => Empty) (N := QueryPosition J) (E := fun _ => Empty) fun _ y => nomatch y
 /-- The provers `baseProver` and `missingProver`, each over its own primitive, side by side. -/
 abbrev honest := baseProver.separate missingProver
 

@@ -93,8 +93,8 @@ def untie (constant space : Lean.Name) (read : Read) : CommandElabM Unit := do
     | .error problem => throwError problem.toMessageData {}
 
 /-- Refuses a module that is not, word for word, the one that is written from the text of a file. -/
-def asWritten (units : List TextUnit) (records : List Quod.Datum.UnitRecord) (space : Lean.Name)
-    (file text module : String) : CommandElabM Unit := do
+def asWritten (units : List Quod.Datum.UnitData) (records : List Quod.Datum.UnitRecord)
+    (space : Lean.Name) (file text module : String) : CommandElabM Unit := do
   match Quod.Cli.printed units records space file text.toUTF8 with
   | .error problem => throwError problem
   | .ok source =>

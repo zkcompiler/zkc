@@ -256,7 +256,7 @@ def nothing : UnitData := ⟨⟨key% "doubling", 1⟩, ⟨[], [], [], []⟩, ⟨
 
 /-- A unit that declares nothing and answers the hash of the line, beside the transport. -/
 def doubling : CatalogueUnit where
-  record := ⟨nothing.name, .protocol, [], [], [key% "queries"], fun _ _ _ => some nothing, 0⟩
+  record := ⟨nothing.name, .protocol, [], [], [], [key% "queries"], fun _ _ _ => some nothing, 0⟩
   meaning := fun use _ => some {
     declarations := nothing
     spec := fun _ _ => { declarations := nothing, functions := () }

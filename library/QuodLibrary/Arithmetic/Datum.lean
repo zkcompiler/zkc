@@ -6,9 +6,9 @@ public import Quod.Datum.Unit
 /-!
 # The field operations of the arithmetic unit
 
-The field is a coin type, with addition and multiplication. Two field elements are compared by
-the core's equality of data at the field (`Core.dataEq`), and two Booleans are joined by the
-core's conjunction (`Core.boolAnd`).
+The field is a coin type, with addition and multiplication, which a text writes `+` and `*`
+(`operators`). Two field elements are compared by the core's equality of data at the field
+(`Core.dataEq`), and two Booleans are joined by the core's conjunction (`Core.boolAnd`).
 
 A use of the unit in a deployment gives two numbers, the modulus of the field and the bytes of an
 element (`record`): the field is the integers modulo the one, each written as its residue in the
@@ -41,6 +41,11 @@ def vocabulary : Vocabulary where
 def declarations : UnitData :=
   ⟨⟨key% "arithmetic", 1⟩, vocabulary, vocabulary⟩
 
+/-- **What the operators of a text stand for** between two values of the field: the sum and the
+product. -/
+def operators : List (UnitOperator × Key) :=
+  [(.plus, key% "field.add"), (.times, key% "field.mul")]
+
 /-- Whether the unit takes a modulus and the bytes of an element: there is a residue, and every
 residue is written in that many bytes. -/
 abbrev Takes (modulus bytes : Nat) : Prop := 0 < modulus ∧ modulus ≤ 256 ^ bytes
@@ -52,6 +57,7 @@ def record : UnitRecord where
   part := .protocol
   opens := []
   settings := [key% "modulus", key% "bytes"]
+  operators := operators
   classes := []
   declares := fun _ arguments _ =>
     match arguments with

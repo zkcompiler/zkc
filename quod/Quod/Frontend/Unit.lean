@@ -1,16 +1,21 @@
 module
 
 public import Quod.Datum.Check.Least
-public import Quod.Datum.Selection
+public import Quod.Datum.Unit
 public import Quod.Frontend.Type
 
 /-!
 # The units that a text uses
 
 A text says which units it uses, each by its name and its version: `use arithmetic 1`. It says
-nothing else of a unit. What a unit declares, and the functions that its operators stand for, are
-data that are given beside the text (`TextUnit`). A unit whose declarations depend on numbers, as
-the width of a hash, is given at its numbers. Under one name and version one unit is given.
+nothing else of a unit. What a unit declares is data that is given beside the text
+(`Quod.Datum.UnitData`). A unit whose declarations depend on numbers, as the width of a hash, is
+given at its numbers. Under one name and version one unit is given.
+
+The functions that the operators of a unit stand for are in the record of this version of the unit
+(`Quod.Datum.UnitRecord.operators`), which is found by the name among the records beside the text
+(`operatorsOf`). A unit that has no record there has no operators. Nothing beside a text gives a
+unit other operators than its record.
 
 A unit declares whatever its declarations name, also what is another unit's, and its declarations
 by themselves pass the check of a vocabulary. So whether a text may use some units does not depend
@@ -32,13 +37,6 @@ namespace Quod.Frontend
 open Quod.Datum
 
 @[expose] public section
-
-/-- A unit that a text can use: its declarations, and the function that each of its operators
-stands for. The declarations of a unit say no operator: whoever gives the unit to a text says them
-here. -/
-structure TextUnit where
-  declarations : UnitData
-  operators : List (Operator × Key) := []
 
 /-! ## The vocabulary -/
 
@@ -79,30 +77,47 @@ def lacking? (whole part : Vocabulary) : Option Key :=
 
 /-! ## The operators -/
 
+/-- The operator of a text that a record names. -/
+def Operator.ofUnit : UnitOperator → Operator
+  | .plus => .plus
+  | .minus => .minus
+  | .times => .times
+  | .power => .power
+
 /-- What an operator of a unit stands for: a function of the unit on two values, with no static
 argument. -/
-def TextUnit.meaning? (unit : TextUnit) (operator : Operator) (function : Key) : Option Meaning :=
-  match operator, unit.declarations.owned.functions.find? (·.key = function) with
-  | .plus, some declaration | .minus, some declaration | .times, some declaration
-  | .power, some declaration =>
+def meaning? (unit : UnitData) (operator : UnitOperator) (function : Key) : Option Meaning :=
+  match unit.owned.functions.find? (·.key = function) with
+  | some declaration =>
     match declaration.parameters with
     | [left, right] =>
       if declaration.statics = ⟨0, []⟩ then
-        some ⟨operator, left, right, function, declaration.result⟩
+        some ⟨.ofUnit operator, left, right, function, declaration.result⟩
       else none
     | _ => none
-  | _, _ => none
+  | none => none
+
+/-- The operators of the unit that a line uses: those of the record under its name and version, and
+none where no record is given. Two records are refused, as two units are. Closing a deployment takes
+the first of two (`UnitRecord.find?`), and with it the meaning of a text would depend on the order
+in which the records stand beside it. -/
+def operatorsOf (records : List UnitRecord) (item : UseItem) :
+    Except Refusal (List (UnitOperator × Key)) :=
+  match records.filter (·.name = ⟨item.name.key, item.version⟩) with
+  | [] => .ok []
+  | [record] => .ok record.operators
+  | _ :: _ :: _ => refuse item.name.position .twoUnits
 
 /-- The meanings of the operators with those of a unit. -/
-def meaningsWith (position : Position) (unit : TextUnit) (all : List Meaning) :
-    List (Operator × Key) → Except Refusal (List Meaning)
+def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
+    List (UnitOperator × Key) → Except Refusal (List Meaning)
   | [] => .ok all
   | (operator, function) :: rest =>
-    match unit.meaning? operator function with
+    match meaning? unit operator function with
     | none => refuse position (.operatorOf function)
     | some made =>
       match all.find? fun other =>
-        other.operator = operator && other.left = made.left && other.right = made.right with
+        other.operator = made.operator && other.left = made.left && other.right = made.right with
       | some other =>
         if other = made then meaningsWith position unit all rest
         else refuse position (.twoMeanings function)
@@ -129,27 +144,27 @@ def givenUnder {α : Type} (name : α → UnitName) (entries : List α) (item : 
 
 /-- The declarations around a text with those of one more unit. By themselves the declarations of
 the unit pass the check of a vocabulary, and what the unit owns is among them. -/
-def Environment.using (environment : Environment) (units : List TextUnit) (item : UseItem) :
+def Environment.using (environment : Environment) (units : List UnitData) (item : UseItem) :
     Except Refusal Environment := do
   let position := item.name.position
-  let unit ← givenUnder (·.declarations.name) units item
-  let declared := unit.declarations.fragment
-  match declared.check with
+  let unit ← givenUnder (·.name) units item
+  match unit.fragment.check with
   | .error why => refuse position (.check why)
   | .ok _ =>
-    match lacking? declared unit.declarations.owned with
+    match lacking? unit.fragment unit.owned with
     | some key => refuse position (.owned key)
     | none =>
-      match joinedVocabulary environment.vocabulary declared with
+      match joinedVocabulary environment.vocabulary unit.fragment with
       | .error key => refuse position (.twoDeclarations key)
       | .ok vocabulary =>
+        let operators ← operatorsOf environment.records item
         return { environment with
           vocabulary
-          units := environment.units ++ [unit.declarations.name]
-          meanings := ← meaningsWith position unit environment.meanings unit.operators }
+          units := environment.units ++ [unit.name]
+          meanings := ← meaningsWith position unit environment.meanings operators }
 
 /-- The declarations around a text with those of the units that it uses. -/
-def Environment.usingAll (units : List TextUnit) :
+def Environment.usingAll (units : List UnitData) :
     Environment → List UseItem → Except Refusal Environment
   | environment, [] => .ok environment
   | environment, first :: rest => do usingAll units (← environment.using units first) rest
@@ -348,22 +363,21 @@ theorem Meaning.DeclaredIn.of_holds {whole part : Vocabulary} (held : whole.hold
   obtain ⟨declaration, found, rest⟩ := declared
   exact ⟨declaration, Vocabulary.function?_of_holds held found, rest⟩
 
-theorem declared_of_meaning {unit : TextUnit} {operator : Operator} {function : Key}
-    {meaning : Meaning} (made : unit.meaning? operator function = some meaning) :
-    meaning.operator = operator ∧ meaning.DeclaredIn unit.declarations.owned := by
-  unfold TextUnit.meaning? at made
+theorem declared_of_meaning {unit : UnitData} {operator : UnitOperator} {function : Key}
+    {meaning : Meaning} (made : meaning? unit operator function = some meaning) :
+    meaning.operator = .ofUnit operator ∧ meaning.DeclaredIn unit.owned := by
+  unfold meaning? at made
   split at made
-  case h_5 => nomatch made
-  all_goals
-    next declaration found =>
+  case h_2 => nomatch made
+  next declaration found =>
+    split at made
+    case h_2 => nomatch made
+    next parameters =>
       split at made
-      case h_2 => nomatch made
-      next parameters =>
-        split at made
-        case isFalse => nomatch made
-        next statics =>
-          cases made
-          exact ⟨rfl, declaration, found, statics, parameters, rfl⟩
+      case isFalse => nomatch made
+      next statics =>
+        cases made
+        exact ⟨rfl, declaration, found, statics, parameters, rfl⟩
 
 /-- An operator has one meaning on two values of given types. -/
 def OneEach (meanings : List Meaning) : Prop :=
@@ -384,10 +398,10 @@ theorem OneEach.append {all : List Meaning} {made : Meaning} (each : OneEach all
     exact (fresh other old' operator.symm left.symm right.symm).elim
   · exact (List.mem_singleton.mp new).trans (List.mem_singleton.mp new').symm
 
-theorem sound_of_meaningsWith {position : Position} {unit : TextUnit} {vocabulary : Vocabulary}
-    (owned : ∀ {meaning : Meaning}, meaning.DeclaredIn unit.declarations.owned →
+theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabulary : Vocabulary}
+    (owned : ∀ {meaning : Meaning}, meaning.DeclaredIn unit.owned →
       meaning.DeclaredIn vocabulary) :
-    ∀ {operators : List (Operator × Key)} {all made : List Meaning},
+    ∀ {operators : List (UnitOperator × Key)} {all made : List Meaning},
       meaningsWith position unit all operators = .ok made →
         (∀ meaning ∈ all, meaning.DeclaredIn vocabulary) → OneEach all →
           (∀ meaning ∈ made, meaning.DeclaredIn vocabulary) ∧ OneEach made
@@ -426,11 +440,10 @@ theorem sound_of_none {environment : Environment} (declared : environment.vocabu
     (meanings : environment.meanings = []) : environment.Sound :=
   ⟨by rw [declared]; rfl, by simp [meanings], by simp [OneEach, meanings]⟩
 
-theorem sound_of_using {environment made : Environment} {units : List TextUnit} {item : UseItem}
+theorem sound_of_using {environment made : Environment} {units : List UnitData} {item : UseItem}
     (before : environment.Sound) (accepted : environment.using units item = .ok made) :
     made.Sound := by
   obtain ⟨unit, -, accepted⟩ := of_bind accepted
-  dsimp only at accepted
   split at accepted
   · nomatch accepted
   next passes =>
@@ -440,6 +453,7 @@ theorem sound_of_using {environment made : Environment} {units : List TextUnit} 
       split at accepted
       · nomatch accepted
       next joins =>
+        obtain ⟨operators, -, accepted⟩ := of_bind accepted
         obtain ⟨meanings, given, accepted⟩ := of_bind accepted
         cases accepted
         have both := together_of_joined before.vocabulary joins
@@ -452,7 +466,7 @@ theorem sound_of_using {environment made : Environment} {units : List TextUnit} 
 /-- **What the units of a text declare together passes the check of a vocabulary**, though each unit
 is checked alone, and each operator stands for a function that is declared there, and for one alone
 on two values of given types. -/
-theorem sound_of_usingAll {units : List TextUnit} : ∀ {uses : List UseItem}
+theorem sound_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
     {environment made : Environment}, environment.Sound →
       Environment.usingAll units environment uses = .ok made → made.Sound
   | [], _, _, before, accepted => by cases accepted; exact before
