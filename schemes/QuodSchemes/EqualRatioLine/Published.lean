@@ -1,8 +1,8 @@
 module
 
+public import Demonstrandum.Bridge.Published
 public import QuodLibrary.Arithmetic.Primes
 public import QuodSchemes.EqualRatioLine.Instance
-import Demonstrandum.Statement.Published.Bounds
 import QuodSchemes.EqualRatioLine.Completeness
 import QuodSchemes.EqualRatioLine.Soundness
 
@@ -74,6 +74,28 @@ theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) 
   rw [whole]
   exact ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast fewer)
 
+/-- The instance publishes the scheme at the scheme's assembly over the field of the integers modulo
+the prime, where a coin is the element at a uniform residue. -/
+theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero modulus]
+    (takes : Takes modulus bytes) (wide : 0 < width) :
+    letI := uniform modulus
+    Publishes (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes))
+      (scheme width modulus) QuodLibrary.catalogue (deployed width modulus bytes)
+      (types := carrier (ZMod modulus)) (claim := claim) (witness := element)
+      (Ratio (ZMod modulus)) := by
+  let := uniform modulus
+  exact {
+    formed := formed decided wide takes
+    meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
+    verifier := verifier_generated modulus (read decided (ZMod modulus) _)
+    naturals := rfl
+    rightly := rfl
+    bare := rfl
+    inputs := inputs modulus (read decided (ZMod modulus) _)
+    computes := by
+      have same := computes takes decided
+      rwa [model_eq takes decided] at same }
+
 /-- **Soundness of the instance**: a guess of the coin at each line hashed and at the verifier's
 own, one in the number of field elements times the bias of a slot. -/
 theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
@@ -81,51 +103,27 @@ theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
     (deployed width modulus bytes).Sound QuodLibrary.catalogue (carrier (ZMod modulus)) claim
       element (Ratio (ZMod modulus))
       fun budget => (budget key% "line.queries" + 1) *
-        ((16 ^ width + 1 : Nat) / (16 ^ width : Nat) * (1 / modulus)) where
-  unrelated := ⟨claimAt 1 1 0 1, fun (x : ZMod modulus) (related : 0 = x * 1 ∧ 1 = x * 1) =>
-    zero_ne_one (related.1.trans related.2.symm)⟩
-  below := guess_below fits prime.out.one_lt
-  bounded := by
-    have : NeZero modulus := ⟨prime.out.ne_zero⟩
-    have wide := slot_positive fits prime.out.one_lt
-    let := uniform modulus
-    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided wide,
-      linkedRelation, computes takes decided, fun budget => ?_⟩
-    rw [model_eq takes decided]
-    intro player within
-    have holds := ((statement_iff decided (ZMod modulus) (presented modulus bytes takes) fits
-      (request width) _).mp (sound_holds (ZMod modulus) _ decided fits)).2
-    exact holds.bounds
-      (by simp [scheme, goal, property, Property.completeness, Property.soundness]) rfl
-      (soundness_prepared (scheme width modulus)
-        (verifier_generated modulus (read decided (ZMod modulus) _)) rfl
-        (inputs modulus (read decided (ZMod modulus) _)))
-      (errorAt_sound width prime.out.pos budget) player within
+        ((16 ^ width + 1 : Nat) / (16 ^ width : Nat) * (1 / modulus)) := by
+  have : NeZero modulus := ⟨prime.out.ne_zero⟩
+  let := uniform modulus
+  exact (publishes decided takes (slot_positive fits prime.out.one_lt)).sound
+    (sound_holds (ZMod modulus) (presented modulus bytes takes) decided fits) rfl rfl
+    (errorAt_sound width prime.out.pos)
+    ⟨claimAt 1 1 0 1, fun (x : ZMod modulus) (related : 0 = x * 1 ∧ 1 = x * 1) =>
+      zero_ne_one (related.1.trans related.2.symm)⟩
+    (guess_below fits prime.out.one_lt)
 
 /-- **Completeness of the instance and its generated prover**, with no error. -/
 theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
     (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
     (deployed width modulus bytes).Complete QuodLibrary.catalogue (proverCode width)
-      (carrier (ZMod modulus)) claim element (Ratio (ZMod modulus)) fun _ => 0 where
-  related := ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩
-  below := zero_lt_one
-  bounded := by
-    have : NeZero modulus := ⟨prime.out.ne_zero⟩
-    have wide := slot_positive fits prime.out.one_lt
-    let := uniform modulus
-    refine ⟨vocabulary width, deployedAssembly takes decided, runsAt takes decided wide,
-      proves takes decided, linkedRelation, computes takes decided, fun budget => ?_⟩
-    rw [model_eq takes decided]
-    intro player within
-    have holds := ((statement_iff decided (ZMod modulus) (presented modulus bytes takes) fits
-      (request width) _).mp (complete_holds decided (ZMod modulus) _ fits)).2
-    exact holds.bounds
-      (by simp [scheme, EqualRatioLine.complete, property, Property.completeness]) rfl
-      (completeness_prepared (scheme width modulus)
-        (verifier_generated modulus (read decided (ZMod modulus) _))
-        (prover_generated modulus (read decided (ZMod modulus) _)) rfl nofun
-        (proverInputs modulus (read decided (ZMod modulus) _)))
-      (errorAt_complete budget) player within
+      (carrier (ZMod modulus)) claim element (Ratio (ZMod modulus)) fun _ => 0 := by
+  have : NeZero modulus := ⟨prime.out.ne_zero⟩
+  let := uniform modulus
+  exact (publishes decided takes (slot_positive fits prime.out.one_lt)).complete
+    (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl rfl nofun
+    (prover_generated modulus (read decided (ZMod modulus) _)) errorAt_complete
+    ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
 /-! ## At the integers modulo `2 ^ 255 - 19` -/
 

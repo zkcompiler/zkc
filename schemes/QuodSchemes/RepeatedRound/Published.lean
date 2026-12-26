@@ -1,9 +1,9 @@
 module
 
+public import Demonstrandum.Bridge.Published
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
 public import QuodSchemes.RepeatedRound.Instance
-import Demonstrandum.Statement.Published.Bounds
 import QuodSchemes.RepeatedRound.Completeness
 import QuodSchemes.RepeatedRound.Soundness
 
@@ -53,6 +53,19 @@ theorem rounds_below {count size : Nat} (few : 17 * count < 16 * size) :
     div_lt_one (by positivity)]
   exact real
 
+/-- The instance publishes the scheme at the scheme's assembly. -/
+theorem publishes (count top : Nat) : Publishes assembly (scheme count top) QuodLibrary.catalogue
+    (deployed count top) (types := plainCarriers) (claim := .bool)
+    (witness := .bounded (challengeSize top)) (fun claim _ => claim = true) where
+  formed := formed count top
+  meant := ⟨assembly, meant, rfl⟩
+  verifier := Generated.generated count top read
+  naturals := rfl
+  rightly := (by decide +kernel : Execution.readsRightly verifierCode = true)
+  bare := rfl
+  inputs := Generated.inputs count top read
+  computes := computes count top
+
 /-- **Soundness of the instance** at a count of rounds and a top value of a challenge: a guess of a
 challenge at each line hashed and at each round, one in the number of challenges times the bias of
 a slot. -/
@@ -60,39 +73,23 @@ theorem sound (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
     (few : 17 * count < 16 * (top + 1)) :
     (deployed count top).Sound QuodLibrary.catalogue plainCarriers .bool (.bounded (top + 1))
       (fun claim _ => claim = true)
-      fun budget => (budget key% "line.queries" + count) * (17 / 16 * (1 / (top + 1 : Nat))) where
-  unrelated := ⟨false, fun _ => Bool.false_ne_true⟩
-  below := rounds_below few
-  bounded := by
-    rw [← challengeSize_eq top] at fits ⊢
-    refine ⟨vocabulary, assembly, runsAt count top, relationR, computes count top,
-      fun budget player within => ?_⟩
-    have holds := ((statement_iff request count fits _).mp (Soundness.sound_holds count fits)).2.2
-    have valued := Soundness.errorAt_goal count top budget
-    rw [div_one] at valued
-    exact holds.bounds
-      (by simp [scheme, goal, property, Property.completeness, Property.soundness]) rfl
-      (soundness_prepared (scheme count top) (Generated.generated count top read) rfl
-        (Generated.inputs count top read)) valued player within
+      fun budget =>
+        (budget key% "line.queries" + count) * (17 / 16 * (1 / (top + 1 : Nat))) := by
+  rw [← challengeSize_eq top] at fits few ⊢
+  exact (publishes count top).sound (Soundness.sound_holds count fits) rfl rfl
+    (fun budget => (Soundness.errorAt_goal count top budget).trans (by rw [div_one]; rfl))
+    ⟨false, fun _ => Bool.false_ne_true⟩ (rounds_below few)
 
 /-- **Completeness of the instance and its generated prover** at a count of rounds and a top value
 of a challenge, with no error. -/
 theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
     (deployed count top).Complete QuodLibrary.catalogue proverCode plainCarriers .bool
-      (.bounded (top + 1)) (fun claim _ => claim = true) fun _ => 0 where
-  related := ⟨true, (0 : Fin (top + 1)), rfl⟩
-  below := zero_lt_one
-  bounded := by
-    rw [← challengeSize_eq top] at fits ⊢
-    refine ⟨vocabulary, assembly, runsAt count top, proves count top, relationR,
-      computes count top, fun budget player within => ?_⟩
-    have holds := ((statement_iff request count fits _).mp
-      (Completeness.complete_holds count fits)).2.2
-    exact holds.bounds
-      (by simp [scheme, RepeatedRound.complete, property, Property.completeness]) rfl
-      (completeness_prepared (scheme count top) (Generated.generated count top read)
-        (Generated.proved count top read) rfl nofun (Generated.proverInputs count top read))
-      (Completeness.errorAt_complete count top budget) player within
+      (.bounded (top + 1)) (fun claim _ => claim = true) fun _ => 0 := by
+  have some : 0 < challengeSize top := by rw [challengeSize_eq]; exact top.succ_pos
+  rw [← challengeSize_eq top] at fits ⊢
+  exact (publishes count top).complete (Completeness.complete_holds count fits) rfl rfl nofun
+    (Generated.proved count top read) (Completeness.errorAt_complete count top)
+    ⟨true, (⟨0, some⟩ : Fin (challengeSize top)), rfl⟩ zero_lt_one
 
 /-! ## At two rounds and challenges of a whole byte -/
 
