@@ -7,6 +7,7 @@ public import Demonstrandum.Semantics.Checked.Function
 public import Demonstrandum.Semantics.Positions
 public import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.UseKey
+import Quod.Datum.KeyBytes
 
 /-!
 # The tree's check is the theory's check of a path

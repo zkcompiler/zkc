@@ -175,10 +175,8 @@ theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true)
     (asks : ∀ view, Effects.Only (uses.map (.ofKind ·.kind.key .query)) (decide view)) :
     (underAt I env [] [] 1 [] [setupsValue I setups] (.tuple []) (hearing >>= decide) >>=
       fun r => orEnd (projectAt r 0)) =
-        Prod.fst <$> (simulateQ (checking I (groundsOf uses) test) (hearing >>= decide)).run [] :=
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
-          by
+        Prod.fst <$>
+          (simulateQ (checking I (groundsOf uses) test) (hearing >>= decide)).run [] := by
   have installed : ∃ h, evalPackage I (checkEnv I uses) (checkingPackage vocabulary uses)
       [] [setupsValue I setups] = .ok h := by
     exact evalPackage_installed _ holds rfl rfl
@@ -188,7 +186,7 @@ theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true)
   refine enclosed env _ _ h found law _ (fun t => (.tuple [], tableOf I t))
     ks ?_ (fun _ => rfl) _ ?_ [] rfl
   · intro op t mem
-    apply checkingPackage_simulates I vocabulary uses test serves declared setups shares law _ rfl
+    apply checkingPackage_simulates I vocabulary uses test serves setups shares law _ rfl
       op t
     intro k a eq
     simp only [ks, eq, List.mem_append, List.mem_cons, List.not_mem_nil, List.mem_map] at mem
@@ -253,8 +251,6 @@ theorem verifierDef_at_calls {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   obtain ⟨tag,x,proof,⟨⟩⟩ := given
   change ByteArray at tag proof
   let stated := encode I.carrier claim x
@@ -374,8 +370,6 @@ theorem verifierDef_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   exact verifierDef_at_calls I install vocabulary holds uses test serves setups
     shares root profile hearer decision naturals families claim typed hears asks given
     (fun _ => meaning I hearer naturals) (fun _ => meaning I decision naturals)

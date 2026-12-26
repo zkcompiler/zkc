@@ -32,8 +32,8 @@ namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Scoped Serves Served Alone
-  alone_single space answersAlong digestIs)
+open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves Alone alone_single
+  space answersAlong digestIs)
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open scoped Classical
 

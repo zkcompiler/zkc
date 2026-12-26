@@ -12,8 +12,8 @@ The prover's side holds of a prover: at the stage of `Run` one label is served (
 there is a prover over the payloads that are committed (`someProver`) and none over all the
 payloads of the kind (`no_prover`), and the payload in the clear meets what a commitment owes on
 the prover's side (`clear_shares`). A signature shows what its package holds. A use whose kind is
-not the kind declared at its key is refused: the two laws of the packages take the premise that
-rules it out, and the laws of the wrappers have it from what the use serves. Under packages that
+not the kind declared at its key is refused: its code does not serve the kind in the vocabulary,
+which every law of the packages and of the wrappers takes as a premise. Under packages that
 hold a kind (`outer`, `inner`), a handle of the kind made by another package is refused
 (`foreign`), the package's own handle passes (`own`), and a handle in
 scope, a handle as the result and a family that may be bound to a handle's type are refused
@@ -124,20 +124,19 @@ def undeclaredUse : Use := ⟨vectorOf 3, Clear.code [] [] (vectorOf 3)⟩
 /-- A vocabulary that declares the kind of `undeclaredUse` with one natural. -/
 def declaring : Vocabulary := ⟨[], [], [], [{ vectorOf 3 with statics := ⟨1, []⟩ }]⟩
 
--- The package checks. The use is refused, and the premise of the two laws of the packages is
--- false of it.
+-- The package checks. The use is refused: its code does not serve its kind in the vocabulary, the
+-- premise of the laws, and the kind declared at its key is another.
 example : (checkingPackage declaring [undeclaredUse]).check = .ok () := by decide +kernel
 example : undeclaredUse.code.serves declaring undeclaredUse.kind = false := by decide +kernel
 example : ¬ ∀ use ∈ [undeclaredUse], declaring.kind? use.kind.key = some use.kind := by
   decide +kernel
 
--- Each of the two laws of the packages takes the premise, under this name. The laws of the
--- wrappers have it from what a use serves in a vocabulary that the scheme's holds
--- (`CommitmentCode.serves_declared`).
-example {v : Vocabulary} (I : Interpretation v) (uses : List Use)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) : True := by
-  have := checkingPackage_simulates I (uses := uses) (declared := declared)
-  have := committingPackage_simulates I (uses := uses) (declared := declared)
+-- Each of the two laws of the packages takes the premise that the code of a use serves its kind,
+-- under this name.
+example {v : Vocabulary} (I : Interpretation v) (vocabulary : Vocabulary) (uses : List Use)
+    (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true) : True := by
+  have := checkingPackage_simulates I (uses := uses) (serves := serves)
+  have := committingPackage_simulates I (uses := uses) (serves := serves)
   trivial
 
 /-! ## No handle of a held kind comes from elsewhere -/

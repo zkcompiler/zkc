@@ -7,19 +7,28 @@ public import QuodLibraryTests.Support.VectorStage
 
 /-! The tree at every label, at the matrix of the folding description: a kind with two naturals, an
 exponent and a count of rows. The use of the matrix's tree, alone, serves every label of the kind
-(`serves`). At fixed
-functions that answer the two hashes by the tree's port (`fixed`), which are the theory's answers
-at a digest of one byte (`same`), the four laws hold at every list of naturals: the test that the
-code gives decides the condition of an occurrence, the game of the commitment is bounded by the
-loss of the hash, the theory's prover opens the rules, and the two programs that the code gives are
-that prover. The tariff of an opening is one more than the depth at the label's naturals.
+(`serves`). At fixed functions that answer the two hashes by the tree's port (`fixed`), which are
+the theory's answers at a digest of one byte (`same`), the four laws hold at every list of
+naturals: the test that the code gives decides the condition of an occurrence, the game of the
+commitment is bounded by the loss of the hash, the theory's prover opens the rules, and the two
+programs that the code gives are that prover. The tariff of an opening is one more than the depth
+at the label's naturals.
 
 The sizes of the layout are in scope at every served label, from the vocabulary's check alone.
+The keys of the two hashes are two and neither is of the interaction, at every use and width.
+
+Fixed functions that answer the send of a Boolean beside the two hashes (`loud`) are the theory's
+answers too (`loud_same`): the test's law holds at them, and so do the theory's answers at those
+functions with nothing at the interaction (`quieted`), at which the handler that settles is the
+same.
 
 Controls: beside the flat hash of a layer the tree's use is not alone; the tree serves the use of
 the flat hash at no key, profile, width, types or layout; it serves no use at an interpretation
 whose formats read nothing; fixed functions that answer nothing are not the theory's answers; with
-no natural given the sizes of the layout are out of scope. -/
+no natural given the sizes of the layout are out of scope, and so they are at a layout whose
+length names a natural that is not given; at two widths one use has one key for a leaf; the loud
+functions are not nothing at the interaction, and the law of the two programs is false at
+them. -/
 
 namespace QuodLibraryTests.HashTree.Matrix
 
@@ -128,6 +137,135 @@ example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
   rw [ofValues_leaf (installed (types := []) holds)] at asked
   dsimp only at asked
   rw [simulateQ_map, simulateQ_perform] at asked
+  cases asked
+
+/-! The sizes of a layout are in scope where its length is. -/
+
+example (naturals : List Nat) (two : naturals.length = 2) : ∀ layout,
+    layout? ((Size.literal 3).mul (Size.two (Size.parameter 1))) = some layout →
+      Scoped layout naturals := fun _ found =>
+  Scoped.of_length found (by rw [two]; decide +kernel)
+
+-- The layout of that length is one, so the law is not said of nothing.
+example : (layout? ((Size.literal 3).mul (Size.two (Size.parameter 1)))).isSome = true := by
+  decide +kernel
+
+-- Control: with one natural given the length is out of scope, and so are the layout's sizes.
+example : ((Size.literal 3).mul (Size.two (Size.parameter 1))).wellScoped 1 0 = false := by
+  decide +kernel
+example : (layout? ((Size.literal 3).mul (Size.two (Size.parameter 1)))).all
+    (fun layout => !layout.depth.wellScoped 1 0 && !layout.pad.wellScoped 1 0) = true := by
+  decide +kernel
+
+/-! The keys of the two hashes of a use. -/
+
+example (use : Key) : (leafHash use 32).key ≠ (nodeHash use 32).key := keys_apart use 32
+example : (leafHash key% "send" 32).key ≠ (nodeHash key% "send" 32).key := by decide +kernel
+example (use : Key) : Core.isInteraction (leafHash use 7).key = false := leaf_plain use 7
+example (use : Key) : Core.isInteraction (nodeHash use 7).key = false := node_plain use 7
+example : Core.isInteraction (nodeHash key% "coin" 7).key = false := by decide +kernel
+
+-- Control: at two widths one use has one key for a leaf, so the law is at one width.
+example : (leafHash key% "a" 1).key = (leafHash key% "a" 2).key := by decide +kernel
+
+/-! ## Fixed functions that answer an operation of the interaction -/
+
+theorem sends : admits vocabulary Core.send [] [.bool] = true := by decide +kernel
+
+/-- The send of a Boolean, an operation of the interaction. -/
+noncomputable def sent : Operation J := ⟨Core.send, [], [.bool], sends, (true, ())⟩
+
+theorem sent_spoken : Core.isInteraction sent.declaration.key = true := by decide +kernel
+
+open scoped Classical in
+/-- The matrix's functions, and an answer at one operation. -/
+noncomputable def loud (answers : QueryImpl (Family 1) Id) (spoken : Operation J)
+    (reply : El J.carrier spoken.reply) (operation : Operation J) :
+    Option (El J.carrier operation.reply) :=
+  if same : spoken = operation then some (same ▸ reply) else fixed answers operation
+
+/-- The loud functions are the theory's answers, where the operation is of the interaction. -/
+theorem loud_same (answers : QueryImpl (Family 1) Id) (spoken : Operation J)
+    (reply : El J.carrier spoken.reply)
+    (is : Core.isInteraction spoken.declaration.key = true) :
+    TreeAnswers J matrix.key 1 (digestType 1) (loud answers spoken reply)
+      (answersAlong (digestIs J 1) (treeAnswers answers)) where
+  type := (same answers).type
+  leaf bytes := by
+    have asked := (same answers).leaf bytes
+    unfold askAt at asked ⊢
+    rw [ofValues_leaf install] at asked ⊢
+    dsimp only at asked ⊢
+    rw [simulateQ_map, simulateQ_perform] at asked ⊢
+    refine Eq.trans (congrArg (encode J.carrier _ <$> ·) ?_) asked
+    refine dite_eq_right fun equal => ?_
+    rw [equal] at is
+    exact absurd is (by rw [show (leafAt J install.leafAdmitted bytes).declaration.key =
+      (leafHash matrix.key 1).key from rfl, leaf_plain]; decide)
+  node left right := by
+    have asked := (same answers).node left right
+    unfold askAt at asked ⊢
+    rw [ofValues_node install] at asked ⊢
+    dsimp only at asked ⊢
+    rw [simulateQ_map, simulateQ_perform] at asked ⊢
+    refine Eq.trans (congrArg (encode J.carrier _ <$> ·) ?_) asked
+    refine dite_eq_right fun equal => ?_
+    rw [equal] at is
+    exact absurd is (by rw [show (nodeAt J install.nodeAdmitted left right).declaration.key =
+      (nodeHash matrix.key 1).key from rfl, node_plain]; decide)
+
+/-- The reply of the send. -/
+noncomputable def sentReply : El J.carrier sent.reply := show El J.carrier (.tuple []) from ()
+
+-- The loud functions answer the send, so they are not nothing at the interaction.
+theorem loud_speaks (answers : QueryImpl (Family 1) Id) :
+    ¬ ∀ operation : Operation J, Core.isInteraction operation.declaration.key = true →
+      loud answers sent sentReply operation = none := fun quiet => by
+  have answered := quiet sent sent_spoken
+  simp [loud] at answered
+
+-- The law of the test holds at them.
+open scoped Classical in
+example (answers : QueryImpl (Family 1) Id) :
+    Tests J (groundsOf [use]) (testOf J setups) (loud answers sent sentReply)
+      (serves.valid (alone_single use) answers) :=
+  serves.tests (alone_single use) setups apart inside holds answers
+    (loud_same answers sent sentReply sent_spoken)
+
+-- Control: the law of the two programs is false at them, since they answer the interaction.
+example (answers : QueryImpl (Family 1) Id) :
+    ¬ Commits J (groundsOf [use]) (programsOf J setups) (serves.prover (alone_single use))
+      (serves.keptAs (alone_single use)) (loud answers sent sentReply) answers :=
+  fun commits => loud_speaks answers commits.quiet
+
+-- With nothing at the interaction they are the theory's answers still, and the send is silent.
+example (answers : QueryImpl (Family 1) Id) :
+    TreeAnswers J matrix.key 1 (digestType 1) (quieted (loud answers sent sentReply))
+        (answersAlong (digestIs J 1) (treeAnswers answers)) ∧
+      loud answers sent sentReply sent = some sentReply ∧
+      quieted (loud answers sent sentReply) sent = none :=
+  ⟨quieted_same install (loud_same answers sent sentReply sent_spoken), by simp [loud],
+    by simp [quieted, sent_spoken]⟩
+
+-- The handler that settles is the same at both.
+example (answers : QueryImpl (Family 1) Id) :
+    settling J (quieted (loud answers sent sentReply)) = settling J (loud answers sent sentReply) :=
+  settling_quieted _
+
+-- Control: functions that answer nothing, with nothing at the interaction, are not the theory's.
+example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
+    ¬ TreeAnswers J matrix.key 1 (digestType 1) (quieted fun _ => none) answers := by
+  intro same
+  have asked := same.leaf .empty
+  unfold askAt at asked
+  rw [ofValues_leaf install] at asked
+  dsimp only at asked
+  rw [simulateQ_map, simulateQ_perform] at asked
+  have nothing : ∀ operation : Operation J,
+      quieted (I := J) (fun _ => none) operation = none := fun operation => by
+    unfold quieted; split <;> rfl
+  change Option.map _ (quieted (I := J) (fun _ => none) _) = _ at asked
+  rw [nothing] at asked
   cases asked
 
 end

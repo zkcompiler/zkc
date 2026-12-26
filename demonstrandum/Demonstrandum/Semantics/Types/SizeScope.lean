@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Semantics.Types.Size
+public import Quod.Datum.Size
 
 /-!
 # Scope of the sizes that the operations build

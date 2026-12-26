@@ -81,7 +81,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (assembled : a.assembly.valid = true)
     (apart : ∀ key ∈ a.served, Core.isInteraction key = false)
     (install : LineInstallation a.model.interpretation width capacity)
-    (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
+    (vocabulary : Vocabulary) (uses : List Use)
     (P : Opening.Rules a.prim (ComOf a.model.interpretation (groundsOf uses))
       (SentOf a.model.interpretation (groundsOf uses))
       (QueryPosition a.model.interpretation) (AnswerOf a.model.interpretation)
@@ -188,8 +188,6 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
         (encode a.model.interpretation.carrier witness given.2.2.1)).run
           (a.state lineCache hashCache)),
       ended.1 = true := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   classical
   intro ended member
   let I := a.model.interpretation
@@ -200,6 +198,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     naturals.length verifying checked
   have committed := committing_checked vocabulary own root profile width capacity speaker decision
     reader naturals.length roles proving proved
+  have holds := holds_of_checking vocabulary checking
   have checkShares := checkShares_inHand I vocabulary serves setups checking
   have commitShares := commitShares_inHand I vocabulary serves setups committed
   let lineOf := lineInput I profile naturals claim given.1 given.2.1

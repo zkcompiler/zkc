@@ -9,9 +9,9 @@ public import Demonstrandum.Bridge.World.Worlds
 The laws of the tree's code are stated at fixed functions whose answers at the two hashes are the
 answers of the theory's hash (`TreeAnswers`). This module gives that premise at every width of a
 digest. The tree's port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`,
-`treePort_node`). So fixed functions that
-answer an operation of the two hashes by the port, as `portAnswers` does, are the theory's answers
-moved along the equation of the digests' types (`ofPort`).
+`treePort_node`). So fixed functions that answer an operation of the two hashes by the port, as
+`portAnswers` does, are the theory's answers moved along the equation of the digests' types
+(`ofPort`).
 
 SKELETON: real.
 -/

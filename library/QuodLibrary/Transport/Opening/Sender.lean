@@ -84,8 +84,6 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
         ((fun _ => Val.tuple []) <$> group) >>= fun r => orEnd (projectAt r 0)) =
       (fun _ => Val.tuple []) <$>
         (Prod.fst <$> (simulateQ (committing I (groundsOf uses) programs) group).run []) := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   have installed : ∃ h, evalPackage I (commitEnv I uses) (committingPackage vocabulary uses)
       [] [setupsValue I setups] = .ok h := by
     exact evalPackage_installed _ holds rfl rfl
@@ -106,7 +104,7 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
       | cases h; exact ⟨List.mem_map_of_mem mem,by decide⟩
       | have off := List.all_eq_true.mp local_ _ localKey
         simp [Apart] at off
-  have step := committingPackage_simulates I vocabulary uses programs serves declared setups
+  have step := committingPackage_simulates I vocabulary uses programs serves setups
     shares law _ rfl
   rw [enclosed env _ _ h found law (committing I (groundsOf uses) programs)
     (fun t => (.tuple [],heldTable I t)) ks (fun op t m => step op t (allowed op m))
@@ -180,8 +178,6 @@ theorem senderDef_process {width capacity : Nat}
           (meaning I speaker (naturals ++ roles) [stated, encode I.carrier witness given.2.2.1] >>=
             fun result => meaning I decision naturals
               [stated, givenView I result])).run []) := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   obtain ⟨tag,x,y,⟨⟩⟩ := given
   change ByteArray at tag
   let stated := encode I.carrier claim x

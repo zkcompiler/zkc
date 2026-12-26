@@ -246,8 +246,6 @@ theorem verifierInHand_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   rw [verifierInHand_meaning]
   exact verifierDef_process I install vocabulary holds uses test serves setups shares
     root profile hearer decision naturals _ claim typed hears asks given reader carried
@@ -291,8 +289,6 @@ theorem senderInHand_process {width capacity : Nat}
           (meaning I speaker (naturals ++ roles) [stated, encode I.carrier witness given.2.2.1] >>=
             fun result => meaning I decision naturals
               [stated, givenView I result])).run []) := by
-  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) holds
   rw [senderInHand_meaning]
   exact senderDef_process I install vocabulary holds uses programs serves setups shares
     root profile speaker decision naturals roles _ claim witness typed

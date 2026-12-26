@@ -10,7 +10,8 @@ public import QuodLibrary.Transport.Opening.Datum
 The two wrappers in hand carry the code of each use in two packages: one that checks the
 commitments and one that commits. Such a package is checked where its wrapper is
 (`checking_checked`, `committing_checked`). A checked package provides each operation once, so the
-keys of the kinds of the uses are apart (`apart_of_checking`, `apart_of_committing`), and the code
+keys of the kinds of the uses are apart (`apart_of_checking`, `apart_of_committing`), the
+vocabulary of the uses holds (`holds_of_checking`, `holds_of_committing`), and the code
 that fills its slots is checked. So the test and the two programs that the code gives are the
 check, the commit and the present of each use (`checkShares_inHand`, `commitShares_inHand`), on
 the premises of the laws of the wrappers alone.
@@ -103,6 +104,20 @@ theorem apart_of_committing (vocabulary : Vocabulary)
     (fun _ _ same => (OperationKey.ofKind.inj same).1)
     (fun entry => [OperationKey.ofKind entry.1.kind.key .query]) uses 0 apart
 
+/-- The vocabulary of the uses holds where the package that checks the commitments is checked. -/
+theorem holds_of_checking (vocabulary : Vocabulary)
+    (checked : (checkingInHand vocabulary uses).checked v false = true) :
+    v.holds vocabulary = true := by
+  simp only [checkingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked
+  exact checked.1.1.1.1
+
+/-- The vocabulary of the uses holds where the package that commits is checked. -/
+theorem holds_of_committing (vocabulary : Vocabulary)
+    (checked : (committingInHand vocabulary uses).checked v false = true) :
+    v.holds vocabulary = true := by
+  simp only [committingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked
+  exact checked.1.1.1.1
+
 /-- **The verifier's share of the uses in hand**: where the package that checks the commitments
 is checked, the test that the code gives is the check of each use at its setup. -/
 theorem checkShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
@@ -112,10 +127,7 @@ theorem checkShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
     ∀ entry ∈ withSetups I setups,
       CheckShare I (groundsOf uses) (testOf I setups) entry.1 entry.2 :=
   have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) (by
-      have parts := checked
-      simp only [checkingInHand, ResolvedPackage.checked, Bool.and_eq_true] at parts
-      exact parts.1.1.1.1)
+    CommitmentCode.serves_declared (serves use member) (holds_of_checking vocabulary checked)
   checkShare_of_code setups (apart_of_checking vocabulary checked) serves declared
     fun use member => by
       simp only [checkingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked
@@ -131,10 +143,7 @@ theorem commitShares_inHand (I : Interpretation v) (vocabulary : Vocabulary)
     ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) (programsOf I setups) entry.1 entry.2 :=
   have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
-    CommitmentCode.serves_declared (serves use member) (by
-      have parts := checked
-      simp only [committingInHand, ResolvedPackage.checked, Bool.and_eq_true] at parts
-      exact parts.1.1.1.1)
+    CommitmentCode.serves_declared (serves use member) (holds_of_committing vocabulary checked)
   commitShare_of_code setups (apart_of_committing vocabulary checked) serves declared
     fun use member => by
       simp only [committingInHand, ResolvedPackage.checked, Bool.and_eq_true] at checked

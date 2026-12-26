@@ -1,6 +1,7 @@
 module
 
-public import Quod.Datum.KeyBytes
+public import Quod.Datum.Key
+import Quod.Datum.KeyBytes
 public import Quod.Bytes.Frame
 
 /-!
