@@ -169,7 +169,7 @@ a coin at which some response is accepted. -/
 def relatedOrPasses (stated : El (carrier F) claimG)
     (path : Path (Val (carrier F)) (CoinTypeOf (vocabulary width))
       (CoinOf (interpretation width checked F presented))) (_ : Unit) : Prop :=
-  (∃ x : F, relates (interpretation width checked F presented) linkedRelation []
+  (∃ x : F, relates (interpretation width checked F presented) SameRatio.linked []
       [encode (carrier F) claimG stated, ofField x]) ∨
     ∃ (first : Val (carrier F)) (a b coin response : F)
       (rest : Path (Val (carrier F)) (CoinTypeOf (vocabulary width))
@@ -205,7 +205,7 @@ theorem bound_after_commitment
     rfl
   rw [block, prEvent_map]
   obtain ⟨g, h, u, v, rfl⟩ := claimAt_surjective stated
-  by_cases held : ∃ x : F, relates (interpretation width checked F presented) linkedRelation []
+  by_cases held : ∃ x : F, relates (interpretation width checked F presented) SameRatio.linked []
       [encode (carrier F) claimG (claimAt g h u v), ofField x]
   · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_not _ _ fun coin event => ?_) zero_le
     obtain ⟨_, _, fresh⟩ := event
@@ -245,7 +245,7 @@ noncomputable def record
     [samplers : ∀ type, SampleableType (CoinOf (interpretation width checked F presented) type)] :
     RoundByRound (interaction checked F presented)
       (fun stated (_ : Unit) => ∃ x : F, relates (interpretation width checked F presented)
-        linkedRelation [] [encode (carrier F) claimG stated, ofField x])
+        SameRatio.linked [] [encode (carrier F) claimG stated, ofField x])
       (fun _ (_ : Unit) => True) (Backward.unit _ _ _ _)
       (fun _ _ => 1 / (presented.ranked.size : ENNReal)) where
   holds := relatedOrPasses checked F presented

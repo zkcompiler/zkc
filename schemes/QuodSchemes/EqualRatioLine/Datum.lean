@@ -1,100 +1,161 @@
 module
 
-public import QuodSchemes.EqualRatio.Datum
-public import QuodLibrary.Transport.Datum
+public import Quod.Datum.Deployment
+public import Quod.Datum.Scheme
+public import Quod.Description.Linked
 
 /-!
-# Equal ratio over the line: the description
+# The data of the text `equal_ratio_line`
 
-The claim is four field elements `(g, h, u, v)`, and it holds where `u = x * g` and `v = x * h`
-for one `x`, the witness. The protocol is one block of coins between two messages. The prover
-samples a nonce `r` and says the commitment `(r * g, r * h)`; the verifier draws a coin `c` of the
-field; the prover says the response `r + c * x`; and a told check asks the two equations of the
-response, of the claim, the commitment and the coin.
-
-The types of a claim and a commitment, the check and the relation are those of the scheme whose
-one message is a proof (`QuodSchemes.EqualRatio`): there the challenge is an operation that the
-prover asks, and here it is a coin that the verifier draws, so a deployment says where it comes
-from.
-
-The description and its code are over the vocabulary of the field alone and say nothing of the
-line. The scheme's vocabulary adds the transport unit's at one slot of a width, a number of bytes
-(`vocabulary`), so that the protocol can be deployed over the line. The width is a parameter of the
-scheme: a deployment chooses one, and a slot gives a coin of the field where its bytes reduce to
-the number of elements (`Demonstrandum.reduces`).
+`just data` writes this module from `equal_ratio_line.quod`, the text beside it, and nothing here is
+written by hand. A test says that the text gives these values.
 -/
 
 namespace QuodSchemes.EqualRatioLine
 
 open Quod.Datum
-open QuodLibrary.Arithmetic (field)
-open QuodLibrary.Hash (claimTy commitTy)
 
 @[expose] public section
 
-/-- The vocabulary of the code: the field and its operations. -/
-abbrev operations : Vocabulary := QuodLibrary.Arithmetic.vocabulary
+/-- The SHA-256 of the file `equal_ratio_line.quod`. -/
+def fileDigest : Nat := 0x44a2be5fa3c60456bc22c8abc1d1374c791a168f1b1ca02e65f330dc343967d2
 
-/-- The vocabulary of the scheme at a width: the field and its operations, and the transport unit's
-declarations at one slot of that many bytes. -/
-def vocabulary (width : Nat) : Vocabulary where
-  types := operations.types
-  functions := operations.functions ++ (QuodLibrary.Transport.vocabulary width 1).functions
-  operations := (QuodLibrary.Transport.vocabulary width 1).operations
+/-- What the units in use declare. -/
+def equal_ratio_line.vocabulary : Vocabulary where
+  types := [⟨key% "field", true⟩]
+  functions := [
+    ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩]
+  operations := []
   kinds := []
 
-/-- The empty tuple. -/
-abbrev unit : Ty := Core.unit
-
-/-- The check of a response, `z * g = a + c * u` and `z * h = b + c * v`, of the claim, the
-commitment `(a, b)`, the coin `c` and the response `z`. -/
-def check : Def := { EqualRatio.check with vocabulary := operations }
-
-/-- The relation, of the claim and the witness `x`: `u = x * g` and `v = x * h`. -/
-def relation : Def := { EqualRatio.relation with vocabulary := operations }
-
-/-- The prover: its witness is `x`, it samples, and it says the commitment and the response. -/
-def proverRole : Role :=
-  ⟨false, field, unit, ⟨[Core.sample.key], []⟩, [Core.send.key], []⟩
-
-/-- The public verifier, which draws the coin. -/
-def verifierRole : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
-
-/-- The transcript: the commitment, the coin and the response. -/
-def transcriptTy : Ty := .tuple [commitTy, field, field]
-
-/-- The protocol, of the claim. -/
-def description : Description where
-  vocabulary := operations
+/-- The definition `check(claim, commitment, c, z)`. -/
+def check.code : Def where
+  vocabulary := equal_ratio_line.vocabulary
   families := []
   interfaces := []
-  slots := [check.signature]
+  slots := []
+  packages := []
+  signature := ⟨0, [.tuple [.primitive key% "field", .primitive key% "field",
+    .primitive key% "field", .primitive key% "field"],
+    .tuple [.primitive key% "field", .primitive key% "field"], .primitive key% "field",
+    .primitive key% "field"], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.primitive key% "field") (.project 2 0),
+    .compute (.primitive key% "field") (.project 3 1),
+    .compute (.primitive key% "field") (.project 5 0),
+    .compute (.primitive key% "field") (.project 6 1),
+    .compute (.primitive key% "field") (.project 7 2),
+    .compute (.primitive key% "field") (.project 8 3),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [6, 3]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [8, 2]),
+    .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [7, 0]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [2, 0]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [10, 6]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [12, 5]),
+    .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [10, 0]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [2, 0]),
+    .compute .bool (.function key% "bool.and" ⟨[], []⟩ [4, 0])] 0
+
+/-- `check` with everything that it calls. -/
+def check.linked : Resolved := .mk check.code 0 [] [] [] []
+
+/-- The protocol `Exchange(claim, x)` of the roles `P`, `V`. -/
+def Exchange.description : Description where
+  vocabulary := equal_ratio_line.vocabulary
+  families := []
+  interfaces := []
+  slots := [check.code.signature]
   packages := []
   protocols := []
-  signature := ⟨0, [proverRole, verifierRole], claimTy, unit, transcriptTy, ⟨[], []⟩⟩
+  signature := {
+    naturals := 0,
+    roles := [
+      ⟨false, .primitive key% "field", .tuple [], ⟨[.declared key% "sample"], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .tuple [.primitive key% "field", .primitive key% "field", .primitive key% "field",
+      .primitive key% "field"],
+    output := .tuple [],
+    transcript := .tuple [.tuple [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", .primitive key% "field"],
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
-    .own 0 (.compute field (.project 3 0)),
-    .own 0 (.compute field (.project 4 1)),
-    .own 0 (.compute field (.function key% "field.mul" EqualRatio.noStatics [2, 1])),
-    .own 0 (.compute field (.function key% "field.mul" EqualRatio.noStatics [3, 1])),
-    .own 0 (.compute commitTy (.tuple [1, 0])),
-    .send 0 commitTy 0,
-    .coin 1 field,
-    .own 0 (.compute field (.function key% "field.mul" EqualRatio.noStatics [0, 9])),
-    .own 0 (.compute field (.function key% "field.add" EqualRatio.noStatics [8, 0])),
-    .send 0 field 0,
+    .perform 0 (.primitive key% "field") (.declared key% "sample") ⟨[], [.primitive key% "field"]⟩
+      [],
+    .own 0 (.compute (.primitive key% "field") (.project 3 0)),
+    .own 0 (.compute (.primitive key% "field") (.project 4 1)),
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [2, 1])),
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [3, 1])),
+    .own 0 (.compute (.tuple [.primitive key% "field", .primitive key% "field"]) (.tuple [1, 0])),
+    .send 0 (.tuple [.primitive key% "field", .primitive key% "field"]) 0,
+    .coin 1 (.primitive key% "field"),
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [0, 9])),
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [8, 0])),
+    .send 0 (.primitive key% "field") 0,
     .tell 0 [] [13, 4, 3, 0],
-    .shared (.compute unit (.tuple []))] [0, 0, 0]
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
 
-/-- The check in hand. -/
-def linkedCheck : Resolved := .mk check 0 [] [] [] []
+/-- `Exchange` with everything that it calls. -/
+def Exchange.linked : ResolvedDescription :=
+  .mk Exchange.description 0 [] [] [(check.linked, [])] [] []
 
-/-- The relation in hand. -/
-def linkedRelation : Resolved := .mk relation 0 [] [] [] []
+/-- The relation `SameRatio` of `Exchange`. -/
+def SameRatio.code : Def where
+  vocabulary := equal_ratio_line.vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.tuple [.primitive key% "field", .primitive key% "field",
+    .primitive key% "field", .primitive key% "field"], .primitive key% "field"], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.primitive key% "field") (.project 1 0),
+    .compute (.primitive key% "field") (.project 2 1),
+    .compute (.primitive key% "field") (.project 3 2),
+    .compute (.primitive key% "field") (.project 4 3),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [4, 3]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [5, 3]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [3, 1]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [3, 1]),
+    .compute .bool (.function key% "bool.and" ⟨[], []⟩ [1, 0])] 0
 
-/-- The protocol linked with its check. -/
-def stage : ResolvedDescription := .mk description 0 [] [] [(linkedCheck, [])] [] []
+/-- `SameRatio` with everything that it calls. -/
+def SameRatio.linked : Resolved := .mk SameRatio.code 0 [] [] [] []
+
+/-- The stages of the scheme `Line`, the last of `Exchange`. -/
+def Line.stages : List ResolvedDescription := [Exchange.linked]
+
+/-- The relation of the scheme `Line`, `SameRatio`. -/
+def Line.relation : Resolved := SameRatio.linked
+
+/-- What is chosen of the deployment of the scheme `Line`. -/
+def Line.choices : DeploymentChoices where
+  format := 0
+  carrier := .line [4] ⟨key% "line", ⟨key% "transport", 1⟩, [64], [.named key% "sha2-256.mgf1"]⟩
+  commitments := []
+  uses := [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩,
+    [57896044618658097711785492504343953926634992332820282019728792003956564819949, 32], []⟩]
+
+/-- The goals of the scheme `Line`. -/
+def Line.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries") (.ratio (.literal 1) (.literal 1))) (.mul
+      (.ratio
+        (.literal 115792089237316195423570985008687907853269984665640564039457584007913129639937)
+        (.literal 115792089237316195423570985008687907853269984665640564039457584007913129639936))
+      (.ratio (.literal 1) (.literal
+        57896044618658097711785492504343953926634992332820282019728792003956564819949))) },
+  {
+    property := key% "completeness",
+    construction := .none,
+    reductions := [],
+    error := .ratio (.literal 0) (.literal 1) }]
 
 end
 

@@ -262,9 +262,8 @@ APPROVED = {
     }),
     "QuodSchemes.EqualRatioLine.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.EqualRatioLine.Datum",
-        "QuodSchemes.EqualRatio.Datum", "QuodLibrary.Arithmetic.Datum",
-        "QuodLibrary.Arithmetic.Spec", "QuodLibrary.Arithmetic.Spec.Presented",
-        "QuodLibrary.Hash.Datum", "QuodLibrary.Transport.Datum",
+        "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+        "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Transport.Datum",
         "QuodLibrary.Transport.Wrapper", "QuodLibrary.Transport.Spec",
     }),
     "QuodSchemes.Schnorr.Spec": frozenset({

@@ -141,10 +141,13 @@ What an author chooses of a deployment is data over the records: the profile of 
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The text of the
-repeated round makes these choices (`Rounds.choices`), the `Spec` of the opened entry and that of the
-equal ratio over the line name those of their schemes (`choices`), and the instance of a scheme is
-made from that value. Closing the choices at a list of records and a capacity writes a pin for each
+units of the protocol are the other list, and a key names one use of the deployment. The texts of
+the repeated round and of the equal ratio over the line make these choices (`Rounds.choices`,
+`Line.choices`), the `Spec` of the opened entry names those of its scheme (`choices`), and the
+instance of a scheme is made from that value. The equal ratio over the line has instances at other
+numbers than those of its text, so its `Spec` has the choices as a function of the numbers
+(`choices`), and the instance that is published is proved to be deployed as the text chooses
+(`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
 use: the digest of what its unit declares there and the digest of its unit's meaning. What closing
 refuses is in the text of its module
 ([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
@@ -256,16 +259,20 @@ and the assembly. The template of unforgeability prepares the goal's game, but t
 names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-In `EqualRatioLine`, `Datum` holds a description with the check and the relation of `EqualRatio`,
-whose verifier draws the coin, a field element, and the vocabulary at a width, the number of bytes
-of the line's one slot. The width is a parameter of the scheme, which a deployment chooses.
-`Spec` fixes the checked scheme at every width and number of elements, its two goals, the library
-of the arithmetic unit, at a field as it is presented, and of the transport unit, the assembly, and
-the statement over the assembly's registry. `Generated` writes out the programs that projection
-gives, which are the same at every width, and the verifier and the prover that the line's reader
-gives over them. `Installation` proves, at every width and every presented field, the installation
-of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the
-number of elements, the coverage of both goals, and what the statement says. The checks that
+In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is [the module of
+its data](language.md#the-data-of-a-text), which `just data` writes. The text holds a protocol whose
+verifier draws the coin, a field element, with the check and the relation of `EqualRatio`. It chooses
+the line at a slot of 64 bytes and the integers modulo `2 ^ 255 - 19`, and it states the two goals.
+`Spec` takes these from the data. It fixes the vocabulary at every width, the number of bytes of the
+line's one slot, and the checked scheme with its two goals at every width and number of elements.
+It says that the deployment of the scheme is the one that the choices ask for (`chosen`), and that
+at the numbers of the text the choices and the goals are those of the text (`said`). It holds the
+library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
+assembly, and the statement over the assembly's registry. `Generated` writes out the programs that
+projection gives, which are the same at every width, and the verifier and the prover that the line's
+reader gives over them. `Installation` proves, at every width and every presented field, the
+installation of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce
+to the number of elements, the coverage of both goals, and what the statement says. The checks that
 compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
 decides at each width. `Code` gives the meaning of each program on a claim. `Hearing` reads the
 programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
@@ -281,7 +288,7 @@ that the model of the deployment is the scheme's over the integers modulo a prim
 states the soundness and the completeness of the instance there, each from the goal
 (`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
 `2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`), and says
-that these are the scheme's goals as they are written (`Demonstrandum.Publication.Goal`).
+that these are the goals of the text as they are written (`Demonstrandum.Publication.Goal`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published

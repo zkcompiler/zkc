@@ -72,7 +72,7 @@ example : (scheme 8 small).admitted (vocabulary 8) unranked.deployments = false 
 
 /-- The record of the scheme deployed over the line holds at the table of its own assembly. -/
 theorem deployed : LineDeployed (table narrow (ZMod small) smallField) (scheme 8 small) purpose 0
-    stage linkedHearer linkedDecision (QuodLibrary.Hash.claimTy.eval [] [] [])
+    Exchange.linked linkedHearer linkedDecision (claimTy.eval [] [] [])
     (.primitive key% "field") :=
   lineDeployed _ (table_installed narrow _ smallField) (read narrow _ smallField) small
 

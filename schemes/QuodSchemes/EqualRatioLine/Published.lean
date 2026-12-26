@@ -31,9 +31,12 @@ the one that the scheme's code computes, and the bound is the value of the goal'
 
 **At the field of the integers modulo `2 ^ 255 - 19`**, each in 32 bytes, and a slot of 64 bytes,
 the least that reduces to it, both are here as a user of the verifier reads them (`sound_p25519`,
-`complete_p25519`), and as the scheme's goals (`sound_p25519_goal`, `complete_p25519_goal`). Each
-names the instance by its digest and has no premise, since the number is proved a prime
-(`QuodLibrary.Arithmetic.Primes.p25519_prime`).
+`complete_p25519`). Each names the instance by its digest and has no premise, since the number is
+proved a prime (`QuodLibrary.Arithmetic.Primes.p25519_prime`).
+
+**They are the goals of the text** `equal_ratio_line.quod`. The instance is deployed as the text
+chooses (`closed_p25519`), and the two goals of the text are published of it, at the relation of the
+text (`sound_p25519_goal`, `complete_p25519_goal`).
 -/
 
 namespace QuodSchemes.EqualRatioLine.Published
@@ -191,14 +194,20 @@ theorem complete_p25519 : Complete QuodLibrary.catalogue
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,
     complete decided_wide (by decide) takes_p25519 (by decide +kernel)⟩
 
-/-- `sound_p25519` is the scheme's goal of soundness. -/
+/-- **The instance is deployed as the text chooses**: its deployment is what the choices of the text
+close to, at the units of the library and at blocks of one coin. -/
+theorem closed_p25519 : Line.choices.close QuodLibrary.catalogue.records 1 =
+    some (deployed 64 Primes.p25519 32).deployment :=
+  closes decided_wide (by decide) takes_p25519
+
+/-- `sound_p25519` is the goal of soundness that the text states. -/
 theorem sound_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
-    (proverCode 64) (scheme 64 Primes.p25519).relation (goal 64 Primes.p25519) :=
+    (proverCode 64) Line.relation Line.goals[0] :=
   sound_goal decided_wide (by decide) takes_p25519 (by decide +kernel) (proverCode 64)
 
-/-- `complete_p25519` is the scheme's goal of completeness. -/
+/-- `complete_p25519` is the goal of completeness that the text states. -/
 theorem complete_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
-    (proverCode 64) (scheme 64 Primes.p25519).relation EqualRatioLine.complete :=
+    (proverCode 64) Line.relation Line.goals[1] :=
   complete_goal decided_wide (by decide) takes_p25519 (by decide +kernel)
 
 end
