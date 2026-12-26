@@ -23,7 +23,8 @@ the code gives are the programs of a deployment with two commitments (`runs`).
 
 Controls: at a label of a layer the tariff is the flat hash's one query, not the tree's; at a label
 that neither use serves it is zero; the test refuses an occurrence at a label of a layer whose
-payload does not read as the answer; programs that exit run no prover's side. -/
+payload does not read as the answer (`layer_refuses`), as the layer of one pair with another
+answer; programs that exit run no prover's side. -/
 
 namespace QuodLibraryTests.Commitment.Folding
 
@@ -33,7 +34,7 @@ open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary)
 open QuodLibraryTests.HashTree.Matrix
 open QuodLibraryTests.Commitment.Together (treeHash)
 open QuodLibraryTests.Flat.Layer (flat flatServes flatHolds flatAmong flatAdmitted flatFound
-  layerAt)
+  layerAt onePair only nines misread)
 open scoped Classical
 
 @[expose] public section
@@ -252,9 +253,9 @@ example (answers : QueryImpl Family Id) :
     Tests J (groundsOf uses) (testOf J two) (fixed answers) (whole.valid answers) :=
   TestsAt.tests (testsAt answers)
 
--- Control: among the two commitments the test refuses an occurrence at a label of a layer whose
--- payload in evidence does not read as the answer.
-example (answers : QueryImpl Family Id) (exponent : Nat)
+/-- Control: among the two commitments the test refuses an occurrence at a label of a layer whose
+payload in evidence does not read as the answer. -/
+theorem layer_refuses (answers : QueryImpl Family Id) (exponent : Nat)
     (com : ComOf J (groundsOf uses) (layerAt exponent).val)
     (place : QueryPosition J (layerAt exponent).val) (answer : AnswerOf J (layerAt exponent).val)
     (proof : EvidenceOf J (groundsOf uses) (layerAt exponent).val)
@@ -267,6 +268,13 @@ example (answers : QueryImpl Family Id) (exponent : Nat)
   | false => exact ran
   | true => exact (other ((layer_valid answers exponent com place answer proof).mp
       (means.mp rfl)).2).elim
+
+-- There is one: the layer of one pair with another answer, whatever the commitment is.
+example (answers : QueryImpl Family Id) (com : ComOf J (groundsOf uses) (layerAt 0).val) :
+    simulateQ (settling J (fixed answers))
+      (testOf J two ⟨(layerAt 0).val, com, only, nines,
+        flatServes.evidenceOf (layerAt 0) onePair⟩) = pure false :=
+  layer_refuses answers 0 com only nines _ misread
 
 /-- The honest prover of every label of code: the tree's, the flat hash's, and none. -/
 noncomputable def honest : whole.Honest :=

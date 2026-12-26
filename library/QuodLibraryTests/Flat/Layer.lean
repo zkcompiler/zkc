@@ -19,9 +19,11 @@ of the payload with nothing kept, and its present is the payload. The programs t
 at a label of a layer are the commit and the present of the use, and the setup of the use is the
 empty tuple.
 
-Controls: an occurrence whose payload does not read as the answer does not meet the condition; at
-one evidence the condition holds of one commitment at most; the test refuses an occurrence that
-does not meet the condition; programs that exit run no prover's side; the use serves no label of
+Controls: an occurrence whose payload does not read as the answer does not meet the condition
+(`unread`), and there is one, a layer of one pair with another answer (`misread`); where the hash
+gives one digest everywhere, a closed occurrence with a commitment to another does not meet it
+(`refused`); at one evidence the condition holds of one commitment at most; the test refuses an
+occurrence that does not meet the condition (`refuses`), and so it refuses those two; programs that exit run no prover's side; the use serves no label of
 the matrix, and a label of the matrix is not of its kind; the flat hash serves the use of the
 matrix's tree at no key, profile, width, types or functions; it serves no use at an interpretation
 whose formats read nothing; fixed functions that answer nothing are not the theory's answers; the
@@ -135,9 +137,9 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses fla
         J.read label.val ((flatServes.presented uses).evidence label proof) place = answer :=
   flatServes.valid_iff counted answers label com place answer proof
 
--- Control: an occurrence whose payload in evidence does not read as the answer does not meet the
--- condition, whatever the hash answers.
-example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
+/-- Control: an occurrence whose payload in evidence does not read as the answer does not meet the
+condition, whatever the hash answers. -/
+theorem unread (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
     (com : ComOf J (groundsOf uses) label.val) (place : QueryPosition J label.val)
     (answer : AnswerOf J label.val) (proof : EvidenceOf J (groundsOf uses) label.val)
     (other : J.read label.val ((flatServes.presented uses).evidence label proof) place ≠ answer) :
@@ -155,6 +157,38 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses fla
   ((flatServes.valid_iff counted answers label one place answer proof).mp first).1.symm.trans
     ((flatServes.valid_iff counted answers label other place answer proof).mp second).1
 
+/-! A closed occurrence that the condition refuses, at a layer of one pair. -/
+
+/-- A layer at the exponent 0: one pair. -/
+def onePair : PayloadOf J (layerAt 0).val := show Fin 1 → Fin 2 → Nat from fun _ _ => 4
+
+/-- Its one position. -/
+def only : QueryPosition J (layerAt 0).val := ⟨(show Fin 1 from 0), by decide +kernel⟩
+
+/-- Two digests. -/
+def low : Digest 1 := fun _ => 0
+
+/-- The other. -/
+def high : Digest 1 := fun _ => 1
+
+/-- Where the hash gives one digest everywhere, an occurrence with a commitment to another does not
+meet the condition, though its payload reads as its answer. -/
+theorem refused (counted : Key) :
+    ¬ (flatServes.side uses counted).valid ⟨fun _ => low⟩
+      ⟨layerAt 0, flatServes.comOf (layerAt 0) high, only, J.read (layerAt 0).val onePair only,
+        flatServes.evidenceOf (layerAt 0) onePair⟩ := fun valid =>
+  absurd (congrFun (((flatServes.valid_iff counted _ _ _ _ _ _).mp valid).1.trans
+    (flatServes.root_comOf (layerAt 0) high)) 0) (by decide)
+
+/-- Another answer than the pair. -/
+def nines : AnswerOf J (layerAt 0).val := show Fin 2 → Nat from fun _ => 9
+
+/-- The read of the layer at its position is the pair, which is not the other answer. -/
+theorem misread : J.read (layerAt 0).val ((flatServes.presented uses).evidence (layerAt 0)
+    (flatServes.evidenceOf (layerAt 0) onePair)) only ≠ nines := by
+  rw [flatServes.evidence_evidenceOf]
+  exact fun same => absurd (show (4 : Nat) = 9 from congrFun same (show Fin 2 from 0)) (by decide)
+
 /-! ## The test that the code gives -/
 
 theorem tests (counted : Key) (answers : QueryImpl Hashes Id) :
@@ -162,8 +196,8 @@ theorem tests (counted : Key) (answers : QueryImpl Hashes Id) :
       ((flatServes.side uses counted).valid answers) :=
   flatServes.tests counted two keys flatAmong flatHolds answers (same answers)
 
--- Control: the test refuses an occurrence that does not meet the condition.
-example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
+/-- Control: the test refuses an occurrence that does not meet the condition. -/
+theorem refuses (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
     (said : ComOf J (groundsOf uses) label.val × QueryPosition J label.val ×
       AnswerOf J label.val × EvidenceOf J (groundsOf uses) label.val)
     (fails : ¬ (flatServes.side uses counted).valid answers ⟨label, said⟩) :
@@ -172,6 +206,22 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses fla
   cases verdict with
   | false => exact ran
   | true => exact (fails (means.mp rfl)).elim
+
+-- It refuses the closed occurrence whose commitment is not the hash of its payload, and the one
+-- whose answer is not the pair, whatever the hash answers and the commitment is.
+example (counted : Key) :
+    simulateQ (settling J (fixed ⟨fun _ => low⟩))
+      (testOf J two ⟨(layerAt 0).val, flatServes.comOf (layerAt 0) high, only,
+        J.read (layerAt 0).val onePair only, flatServes.evidenceOf (layerAt 0) onePair⟩) =
+      pure false :=
+  refuses counted _ (layerAt 0) _ (refused counted)
+
+example (counted : Key) (answers : QueryImpl Hashes Id)
+    (com : ComOf J (groundsOf uses) (layerAt 0).val) :
+    simulateQ (settling J (fixed answers))
+      (testOf J two ⟨(layerAt 0).val, com, only, nines,
+        flatServes.evidenceOf (layerAt 0) onePair⟩) = pure false :=
+  refuses counted answers (layerAt 0) _ (unread counted answers (layerAt 0) com only nines _ misread)
 
 /-! ## The prover and the programs -/
 

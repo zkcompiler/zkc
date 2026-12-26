@@ -163,7 +163,7 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
   simp [means]
 
 /-- The code of the commit is related to itself at the payload and the setup. -/
-theorem commit_related {A : Type} (use : Key) (profile width : Nat) (kind : KindDecl)
+private theorem commit_related {A : Type} (use : Key) (profile width : Nat) (kind : KindDecl)
     (setup payload : A) :
     Code.Related [payload, setup] (commitCode use profile width kind 1)
       (commitCode use profile width kind payload) := by
