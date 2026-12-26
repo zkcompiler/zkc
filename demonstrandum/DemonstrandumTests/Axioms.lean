@@ -185,6 +185,7 @@ import Demonstrandum.Bridge.Line.Speaker
 import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
+import Demonstrandum.Publication.Goal
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
@@ -747,6 +748,25 @@ info: 'Demonstrandum.Publishes.complete' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Publishes.complete
+
+/-! That a goal is published says that the instance is sound, or that it is complete with the
+prover, at any reading of the goal. -/
+
+/--
+info: 'Demonstrandum.GoalPublished.sound_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.GoalPublished.sound_iff
+
+/--
+info: 'Demonstrandum.GoalPublished.complete_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.GoalPublished.complete_iff
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

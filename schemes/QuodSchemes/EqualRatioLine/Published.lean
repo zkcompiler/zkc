@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Publication
+public import Demonstrandum.Publication.Goal
 public import QuodLibrary.Arithmetic.Primes
 public import QuodSchemes.EqualRatioLine.Instance
 import QuodSchemes.EqualRatioLine.Completeness
@@ -24,12 +24,15 @@ every number of bytes that holds its residues.
 That the modulus is a prime is a premise. The digest names the modulus, and no unit asks that it is
 a prime, so who publishes a statement at a modulus proves it of that number.
 
-They follow from the scheme's goals (`sound_holds`, `complete_holds`).
+They follow from the scheme's goals (`sound_holds`, `complete_holds`). `sound_goal` and
+`complete_goal` say of the two goals as they are written that they are published: the relation is
+the one that the scheme's code computes, and the bound is the value of the goal's error.
 
 **At the field of the integers modulo `2 ^ 255 - 19`**, each in 32 bytes, and a slot of 64 bytes,
 the least that reduces to it, both are here as a user of the verifier reads them (`sound_p25519`,
-`complete_p25519`). Each names the instance by its digest and has no premise, since the number is
-proved a prime (`QuodLibrary.Arithmetic.Primes.p25519_prime`).
+`complete_p25519`), and as the scheme's goals (`sound_p25519_goal`, `complete_p25519_goal`). Each
+names the instance by its digest and has no premise, since the number is proved a prime
+(`QuodLibrary.Arithmetic.Primes.p25519_prime`).
 -/
 
 namespace QuodSchemes.EqualRatioLine.Published
@@ -121,6 +124,26 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
     (programs takes decided) rfl errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
+/-- **The goal of soundness is published of the instance**, whatever the prover is. -/
+theorem sound_goal (decided : Decided width) [prime : Fact modulus.Prime]
+    (takes : Takes modulus bytes) (fits : reduces width modulus = true) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue (deployed width modulus bytes) prover
+      (scheme width modulus).relation (goal width modulus) :=
+  have : NeZero modulus := ⟨prime.out.ne_zero⟩
+  let _ := uniform modulus
+  (publishes decided takes (slot_positive fits prime.out.one_lt)).goal_sound rfl rfl
+    (errorAt_sound width prime.out.pos) (sound decided takes fits) prover
+
+/-- **The goal of completeness is published of the instance and its generated prover.** -/
+theorem complete_goal (decided : Decided width) [prime : Fact modulus.Prime]
+    (takes : Takes modulus bytes) (fits : reduces width modulus = true) :
+    GoalPublished QuodLibrary.catalogue (deployed width modulus bytes) (proverCode width)
+      (scheme width modulus).relation EqualRatioLine.complete :=
+  have : NeZero modulus := ⟨prime.out.ne_zero⟩
+  let _ := uniform modulus
+  (publishes decided takes (slot_positive fits prime.out.one_lt)).goal_complete rfl rfl
+    errorAt_complete (complete decided takes fits)
+
 /-! ## At the integers modulo `2 ^ 255 - 19` -/
 
 /-- What is decided at a slot of 64 bytes. -/
@@ -164,6 +187,16 @@ theorem complete_p25519 : Complete QuodLibrary.catalogue
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,
     complete decided_wide takes_p25519 (by decide +kernel)⟩
+
+/-- `sound_p25519` is the scheme's goal of soundness. -/
+theorem sound_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
+    (proverCode 64) (scheme 64 Primes.p25519).relation (goal 64 Primes.p25519) :=
+  sound_goal decided_wide takes_p25519 (by decide +kernel) (proverCode 64)
+
+/-- `complete_p25519` is the scheme's goal of completeness. -/
+theorem complete_p25519_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)
+    (proverCode 64) (scheme 64 Primes.p25519).relation EqualRatioLine.complete :=
+  complete_goal decided_wide takes_p25519 (by decide +kernel)
 
 end
 

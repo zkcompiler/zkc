@@ -98,13 +98,14 @@ theorem GoalStatement.bounds {model : Model v} {position : Fin scheme.goals.leng
 
 /-! ## The types of the generated programs -/
 
-/-- The calling convention of a scheme with no setup gives the types of its generated verifier, and
-the claim and the proof are data. -/
+/-- The calling convention of a scheme with no setup gives the types of its generated verifier and
+of its relation, and the claim and the proof are data. -/
 theorem CheckedScheme.GeneratedVerifier.types {verify : Resolved} {inputs : GameInputs}
     (programs : scheme.GeneratedVerifier v deployments verify inputs) :
     parametersAt verify scheme.naturals = [.bytes, inputs.claim, inputs.proof] ∧
       verify.signature.result.eval scheme.naturals [] [] = .tuple [] ∧
-        GroundTy.isDataAll [inputs.claim, inputs.proof] = true := by
+        GroundTy.isDataAll [inputs.claim, inputs.proof] = true ∧
+          parametersAt scheme.relation scheme.naturals = [inputs.claim, inputs.witness] := by
   have empty : scheme.contextAt = [] := by
     simp [CheckedScheme.contextAt, CheckedScheme.context, programs.bare]
   have found := programs.convention
@@ -116,13 +117,18 @@ theorem CheckedScheme.GeneratedVerifier.types {verify : Resolved} {inputs : Game
   split at found <;> try cases found
   rename_i claim proof rest
   split at found <;> try cases found
+  rename_i related witness takes
   split at found <;> cases found
   rename_i held
   simp only [Bool.and_eq_true, GroundTy.isDataAll, Bool.and_true] at held
   rw [empty, List.length_nil, List.drop_zero] at rest
-  refine ⟨by rw [taken, rest], GroundTy.eq_of_same _ _ held.1.1.1.1.1.2, ?_⟩
-  simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true]
-  exact ⟨held.1.1.1.2.1, held.1.1.1.2.2.1⟩
+  refine ⟨by rw [taken, rest], GroundTy.eq_of_same _ _ held.1.1.1.1.1.2, ?_, ?_⟩
+  · simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true]
+    exact ⟨held.1.1.1.2.1, held.1.1.1.2.2.1⟩
+  · have same := GroundTy.eq_of_same _ _ held.1.1.1.1.2
+    rw [CheckedScheme.claimAt, empty] at same
+    rw [takes, ← same]
+    rfl
 
 /-- The calling convention of a scheme with no setup gives the types of its generated prover. -/
 theorem CheckedScheme.GeneratedProver.types {verify prove : Resolved} {inputs : GameInputs}
@@ -187,7 +193,7 @@ theorem runs (tied : Publishes a scheme catalogue deployed relation)
     a.model.IsProgram deployed.verifier scheme.naturals [.bytes, claim, .bytes] (.tuple []) ∧
       a.model.total deployed.verifier scheme.naturals claim .bytes := by
   obtain ⟨admitted, covered, -⟩ := Assembly.of_statement stated
-  obtain ⟨parameters, result, data⟩ := tied.verifier.types
+  obtain ⟨parameters, result, data, -⟩ := tied.verifier.types
   obtain ⟨template, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
   obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
   obtain rfl := Option.some.inj (tied.verifier.generated.symm.trans generated)

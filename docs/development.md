@@ -74,7 +74,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
-| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; the schemes, their tests and those of `Demonstrandum` import it |
+| `Publication` (a module, and `Goal` in the folder) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and in `Goal`, that a goal as it is written is published; the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -273,7 +273,8 @@ some bytes, and at every modulus and number of bytes of an element that the unit
 that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
 states the soundness and the completeness of the instance there, each from the goal
 (`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
-`2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`).
+`2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`), and says
+that these are the scheme's goals as they are written (`Demonstrandum.Publication.Goal`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
@@ -327,10 +328,13 @@ completeness is zero.
 instance at every count and every top value, with its generated programs and what the scheme's
 relation computes. `Published` states the soundness and the completeness of the instance at two
 rounds and challenges of a whole byte at its digest, each from the goal at the scheme's assembly
-(`Demonstrandum.Publication`). The tests show the same
+(`Demonstrandum.Publication`), and says that the two are the scheme's goals as they are written
+(`Demonstrandum.Publication.Goal`). The tests show the same
 at other naturals, the instances of which nothing is published, and that a verifier that accepts
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
-says nothing one of completeness.
+says nothing one of completeness. They show which goals are not published: that of soundness with an
+error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
+that holds of every claim.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three

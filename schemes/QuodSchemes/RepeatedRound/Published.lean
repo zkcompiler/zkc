@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Publication
+public import Demonstrandum.Publication.Goal
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
 public import QuodSchemes.RepeatedRound.Instance
@@ -25,6 +25,10 @@ Both hold of the instance at every count of rounds and every top value of a chal
 of one byte reduces to, soundness where the rounds alone leave the bound below one (`sound`,
 `complete`). They follow there from the scheme's goals (`Soundness.sound_holds`,
 `Completeness.complete_holds`).
+
+`sound_goal`, `complete_goal` and, at that instance, `sound_bytes_goal` and `complete_bytes_goal`
+say of the scheme's two goals as they are written that they are published: the relation is the one
+that the scheme's code computes, and the bound is the value of the goal's error.
 -/
 
 namespace QuodSchemes.RepeatedRound.Published
@@ -66,6 +70,13 @@ theorem publishes (count top : Nat) : Publishes assembly (scheme count top) Quod
   naturals := rfl
   computes := computes count top
 
+/-- The error of the goal of soundness at a budget. -/
+theorem errorAt_sound (count top : Nat) (budget : Budget) :
+    errorAt [count, top] budget [] goal.error =
+      some ((budget key% "line.queries" + count) *
+        (17 / 16 * (1 / (challengeSize top : Nat))) : ENNReal) :=
+  (Soundness.errorAt_goal count top budget).trans (by rw [div_one]; rfl)
+
 /-- **Soundness of the instance** at a count of rounds and a top value of a challenge: a guess of a
 challenge at each line hashed and at each round, one in the number of challenges times the bias of
 a slot. -/
@@ -77,8 +88,7 @@ theorem sound (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
         (budget key% "line.queries" + count) * (17 / 16 * (1 / (top + 1 : Nat))) := by
   rw [← challengeSize_eq top] at fits few ⊢
   exact (publishes count top).sound (Soundness.sound_holds count fits) rfl
-    (fun budget => (Soundness.errorAt_goal count top budget).trans (by rw [div_one]; rfl))
-    ⟨false, fun _ => Bool.false_ne_true⟩ (rounds_below few)
+    (errorAt_sound count top) ⟨false, fun _ => Bool.false_ne_true⟩ (rounds_below few)
 
 /-- **Completeness of the instance and its generated prover** at a count of rounds and a top value
 of a challenge, with no error. -/
@@ -90,6 +100,23 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
   exact (publishes count top).complete (Completeness.complete_holds count fits) rfl
     (programs count top) (by decide +kernel) (Completeness.errorAt_complete count top)
     ⟨true, (⟨0, some⟩ : Fin (challengeSize top)), rfl⟩ zero_lt_one
+
+/-- **The goal of soundness is published of the instance**, whatever the prover is. -/
+theorem sound_goal (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
+    (few : 17 * count < 16 * (top + 1)) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue (deployed count top) prover (scheme count top).relation
+      goal := by
+  have holds := sound count fits few
+  rw [← challengeSize_eq top] at holds
+  exact (publishes count top).goal_sound rfl rfl (errorAt_sound count top) holds prover
+
+/-- **The goal of completeness is published of the instance and its generated prover.** -/
+theorem complete_goal (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
+    GoalPublished QuodLibrary.catalogue (deployed count top) proverCode (scheme count top).relation
+      RepeatedRound.complete := by
+  have holds := complete count fits
+  rw [← challengeSize_eq top] at holds
+  exact (publishes count top).goal_complete rfl rfl (Completeness.errorAt_complete count top) holds
 
 /-! ## At two rounds and challenges of a whole byte -/
 
@@ -125,6 +152,16 @@ theorem complete_bytes : Complete QuodLibrary.catalogue
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 255, proverCode, digest_bytes, prover_number, complete 2 (top := 255) (by decide)⟩
+
+/-- `sound_bytes` is the scheme's goal of soundness. -/
+theorem sound_bytes_goal : GoalPublished QuodLibrary.catalogue (deployed 2 255) proverCode
+    (scheme 2 255).relation goal :=
+  sound_goal 2 (top := 255) (by decide) (by decide) proverCode
+
+/-- `complete_bytes` is the scheme's goal of completeness. -/
+theorem complete_bytes_goal : GoalPublished QuodLibrary.catalogue (deployed 2 255) proverCode
+    (scheme 2 255).relation RepeatedRound.complete :=
+  complete_goal 2 (top := 255) (by decide)
 
 end
 

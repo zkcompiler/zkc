@@ -1,6 +1,6 @@
 module
 
-import QuodSchemes.RepeatedRound.Soundness
+public import QuodSchemes.RepeatedRound.Soundness
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Semantics.Signature
@@ -45,6 +45,8 @@ open QuodSchemes.RepeatedRound.Generated (hearer decision decision_checked decis
 
 attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
   QuodSchemes.RepeatedRound.Generated.decisionCode
+
+public section
 
 /-- The interpretation of the scheme's assembly, at its table. -/
 abbrev L := table.model.interpretation
@@ -415,6 +417,8 @@ theorem attained : game.within (fun _ => 0) fixed ∧
   refine ⟨fixed_free 1 hearer decision proof, ?_⟩
   rw [fixed_advantage]
   simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
+
+end
 
 /-! ## A round at fault -/
 

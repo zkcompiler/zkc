@@ -100,6 +100,14 @@ bound: a value that names no advantage of a solver, and that is below one for a 
 nothing. Soundness takes a claim that has no witness, and completeness one that has, with the
 generated prover, which runs alone.
 
+That what is published is a goal as it is written is a statement of its own,
+[`GoalPublished`](../demonstrandum/Demonstrandum/Publication/Goal.lean), about data: an instance, a
+prover, the code of a relation, and a goal with the expression of its error. It says that the
+instance has the goal's property for the relation that the code computes, with the value of that
+error as the bound. With a smaller error, or the code of another relation, it is another statement,
+which the proof does not give. Each published theorem of the two schemes has its goal beside it
+(`sound_bytes_goal`, `complete_bytes_goal`, `sound_p25519_goal`, `complete_p25519_goal`).
+
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem
 of that instance, or two of the sequences of bytes that are hashed have one hash
