@@ -129,7 +129,7 @@ codec, the laws, the theory or the bridges.
 | `MessageHash` | the unit of a random oracle on a group element and a message |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws |
-| `HashTree` | the unit of the binary hash tree as a commitment: its code, and the laws of its three programs against the theory's tree |
+| `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, for a use that it serves alone, the rules of the theory at every label with their test, their bound and their prover |
 | `Flat`, `Clear` | a hash of the whole payload, and the payload in the clear, as commitments |
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`

@@ -59,17 +59,10 @@ structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List Typ
 variable {I} {uses : List Use} {use : Use} {key : Key} {profile width : Nat}
   {types : List TypeDecl} {layout : Layout}
 
-/-- Two values moved along one equation of types are equal only where they are. -/
-theorem cast_apart {α β : Type} (same : α = β) {first second : α}
-    (equal : cast same first = cast same second) : first = second := by
-  subst same
-  exact equal
-
 /-- A value moved along an equation of types and back is itself. -/
 theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : β) :
-    cast there (cast back value) = value := by
-  subst there
-  rfl
+    cast there (cast back value) = value :=
+  (cast_cast back there value).trans (cast_eq _ value)
 
 /-- Two types of sequences are one where their lengths are equal and their items are, place by
 place. -/
@@ -231,8 +224,8 @@ noncomputable def presented :
     rintro ⟨first, left⟩ ⟨second, right⟩ same
     obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
     obtain rfl : first = second := labels
-    exact congrArg _ (cast_apart _ (cast_apart _ (eq_of_heq values)))
-  replies label := fun _ _ same => cast_apart _ same
+    exact congrArg _ ((cast_inj _).mp ((cast_inj _).mp (eq_of_heq values)))
+  replies label := fun _ _ same => (cast_inj _).mp same
   reads label vector place := by
     rw [read_item I (serves.found label) serves.shaped label.facts.2.1, cast_back]
     exact congrFun (cast_back _ _ (show El I.carrier (.sequence (lengthAt layout label.val)
@@ -320,7 +313,7 @@ theorem test_settled (setups : SetupsOf I uses)
     ((serves.presented uses).position label place).val
   rw [List.map_reverse, List.map_ofFn] at moved
   exact ⟨fun equal => moved.symm.trans (congrArg (cast (digestIs I width)) equal),
-    fun equal => cast_apart (digestIs I width) (moved.trans equal)⟩
+    fun equal => (cast_inj (digestIs I width)).mp (moved.trans equal)⟩
 
 end Serves
 
