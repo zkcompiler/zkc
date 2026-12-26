@@ -52,6 +52,7 @@ mutual
 def Exp.tokens : Exp → List Tok → List Tok
   | .number _ value, rest => .number value :: rest
   | .truth _ value, rest => .word (if value then key% "true" else key% "false") :: rest
+  | .string _ bytes, rest => .string bytes :: rest
   | .use name statics arguments, rest =>
     let applied := match arguments with
       | none => rest

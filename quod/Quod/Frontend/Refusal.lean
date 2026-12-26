@@ -59,7 +59,8 @@ inductive Rule where
   /-- A comment holds a character that is not shown, or that changes the order in which the
   others are shown. -/
   | hiddenCharacter
-  /-- A line starts at a column at which no suite does. -/
+  /-- A line starts at a column at which no suite does, or at that of one that the line before does
+  not start. -/
   | indentation
   /-- A number is written with a zero in front. -/
   | leadingZero
@@ -167,7 +168,9 @@ inductive Rule where
   | sequence
   /-- The index of an item is made of static naturals. -/
   | staticIndex
-  /-- The body gives another type than the head says. -/
+  /-- A value has another type than what is to be given where it stands: than the head of a
+  definition or of a protocol says, than `bool` in a relation, or than a value beside the text is
+  asked at. -/
   | gives
   /-- A statement of a protocol in a definition. -/
   | ofProtocol
@@ -236,6 +239,10 @@ inductive Rule where
   | verdict
   /-- A scheme holds all its code. -/
   | elsewhere
+  /-- A value beside a text asks an operation. -/
+  | valueAsks
+  /-- A value beside a text calls a definition whose code the text does not give. -/
+  | valueGiven
   /-- The setting of this name stands here, a string or a number. -/
   | setting (key : Key) (string : Bool)
   /-- No further setting stands here. -/
@@ -267,7 +274,7 @@ def Rule.stage : Rule → Stage
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
   | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
-  | .changing | .between | .check _ => .code
+  | .changing | .between | .valueAsks | .valueGiven | .check _ => .code
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
@@ -373,7 +380,8 @@ def Rule.message : Rule → String
   | .character => "no token starts with this character"
   | .hiddenCharacter => "a comment holds no character that is shown as nothing, that ends " ++
       "the line or that reorders it"
-  | .indentation => "a line starts at the column of a suite around it, or four spaces further in"
+  | .indentation => "a line starts at the column of a suite around it, or four spaces further " ++
+      "in after a line that ends with `:`"
   | .leadingZero => "a number is written without a zero in front"
   | .closing => "this closes no bracket of its form"
   | .opening => "nothing closes this bracket"
@@ -440,7 +448,7 @@ def Rule.message : Rule → String
   | .sequence => "this is no sequence"
   | .staticIndex => "an item is read at an index made of static naturals; at a value, with \
       `sequence::item`"
-  | .gives => "the head says that another type is given"
+  | .gives => "this has another type than what is to be given here"
   | .ofProtocol => "this stands in a protocol, and not in a definition"
   | .noRoles => "a definition has no roles"
   | .returnLast => "`return` ends a body and stands nowhere else"
@@ -483,6 +491,9 @@ def Rule.message : Rule → String
   | .verdict => "the protocol of a scheme gives no result: the verifier accepts where it comes " ++
       "to its end"
   | .elsewhere => "a scheme holds all its code, and this calls a definition that is `= given`"
+  | .valueAsks => "a value beside a text asks no operation, and this one does"
+  | .valueGiven => "this calls a definition whose code the text does not give: one that is " ++
+      "`= given`, or that calls one"
   | .setting key string => s!"{written key} stands here, with a " ++
       s!"{if string then "string" else "number"}: settings have one order, and none is left out"
   | .settings => "no further setting stands here"

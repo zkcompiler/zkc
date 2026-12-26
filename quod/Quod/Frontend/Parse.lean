@@ -224,6 +224,7 @@ def primary : Nat → Reader Exp
     let found ← next
     match found.tok with
     | .number value => advance; return .number found.position value
+    | .string bytes => advance; return .string found.position bytes
     | .name key => advance; applied fuel ⟨found.position, key, false⟩
     | .path key => advance; applied fuel ⟨found.position, key, true⟩
     | .word key =>
@@ -726,23 +727,37 @@ def firstUnread : List Token → List Tok → Option Position
     if token.tok = tok then firstUnread tokens others else some token.position
 
 /-- A tree, if the tokens are its own. -/
-def confirmed (tokens : List Token) (tree : File) : Except Refusal File :=
-  match firstUnread tokens tree.tokens with
+def confirmed {α : Type} (tokens : List Token) (own : List Tok) (tree : α) : Except Refusal α :=
+  match firstUnread tokens own with
   | some position => refuse position .unread
   | none => .ok tree
 
 /-- The tree of tokens that the readers reach within a depth of `fuel` calls. -/
 def treeWithin (fuel : Nat) (tokens : List Token) : Except Refusal File := do
   let (tree, _) ← (file fuel).run tokens
-  confirmed tokens tree
+  confirmed tokens tree.tokens tree
 
-/-- The tree of tokens. The readers are given a depth of eight calls for each token: a token is
-taken within that depth, and a text that would need more is refused and not cut short. -/
-def treeOf (tokens : List Token) : Except Refusal File :=
-  treeWithin (8 * tokens.length + 8) tokens
+/-- The depth that the readers are given: eight calls for each token. A token is taken within that
+depth, and a text that would need more is refused and not cut short. -/
+def depthOf (tokens : List Token) : Nat := 8 * tokens.length + 8
+
+/-- The tree of tokens. -/
+def treeOf (tokens : List Token) : Except Refusal File := treeWithin (depthOf tokens) tokens
 
 /-- **The tree of a text**, or the place at which it is refused. -/
 def parse (text : List Nat) : Except Refusal File := do treeOf (← tokensOf text)
+
+/-- **The tree of an expression that stands alone**, on a line of its own, or the place at which it
+is refused. -/
+def parseExpression (text : List Nat) : Except Refusal Exp := do
+  let tokens ← tokensOf text
+  let reader : Reader Exp := do
+    let value ← expression (depthOf tokens)
+    lineEnd
+    let _ ← expect .finish
+    return value
+  let (value, _) ← reader.run tokens
+  confirmed tokens (value.tokens [.newline, .finish]) value
 
 /-! ## Nothing that is written is left out -/
 
@@ -757,6 +772,13 @@ theorem tokens_of_firstUnread : ∀ {tokens : List Token} {others : List Tok},
     next same => rw [List.map_cons, tokens_of_firstUnread equal, same]
     next => nomatch equal
 
+theorem tokens_of_confirmed {α : Type} {tokens : List Token} {own : List Tok} {tree made : α}
+    (accepted : confirmed tokens own tree = .ok made) : tokens.map (·.tok) = own ∧ tree = made := by
+  unfold confirmed at accepted
+  split at accepted
+  · nomatch accepted
+  next equal => cases accepted; exact ⟨tokens_of_firstUnread equal, rfl⟩
+
 /-- **The tokens of an accepted text are the tokens of its tree**, in number and in order. What
 the text says and the tree does not hold is refused. -/
 theorem tokens_of_parse {text : List Nat} {tree : File} (accepted : parse text = .ok tree) :
@@ -769,12 +791,23 @@ theorem tokens_of_parse {text : List Nat} {tree : File} (accepted : parse text =
     simp only [bind, Except.bind] at accepted
     split at accepted
     · nomatch accepted
-    unfold confirmed at accepted
+    obtain ⟨own, same⟩ := tokens_of_confirmed accepted
+    exact same ▸ congrArg Except.ok own
+
+/-- So are those of an expression that stands alone, with the end of its line. -/
+theorem tokens_of_parseExpression {text : List Nat} {value : Exp}
+    (accepted : parseExpression text = .ok value) :
+    (tokensOf text).map (·.map (·.tok)) = .ok (value.tokens [.newline, .finish]) := by
+  unfold parseExpression at accepted
+  cases read : tokensOf text with
+  | error => rw [read] at accepted; nomatch accepted
+  | ok tokens =>
+    rw [read] at accepted
+    simp only [bind, Except.bind] at accepted
     split at accepted
     · nomatch accepted
-    next equal =>
-      cases accepted
-      exact congrArg Except.ok (tokens_of_firstUnread equal)
+    obtain ⟨own, same⟩ := tokens_of_confirmed accepted
+    exact same ▸ congrArg Except.ok own
 
 end
 

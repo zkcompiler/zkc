@@ -11,8 +11,9 @@ character by character: each function is structural on what it reads.
 
 - A line that holds a space or a comment and nothing else is no line of the program. A comment
   goes from `//` to the end of its line.
-- Outside every bracket a line starts at the column of a suite: at that of the line before, four
-  spaces further in, or at that of a suite around it. Inside a bracket the lines go on.
+- Outside every bracket a line starts at the column of a suite: at that of the line before, at
+  that of a suite around it, or four spaces further in where the line before ends with `:`.
+  Inside a bracket the lines go on.
 - A bracket is closed by the bracket of its form. `<` and `>` are the brackets of static
   arguments and of nothing else: the language orders no values with them.
 - A string stands between two quotes on one line. It holds the characters of ASCII that are shown,
@@ -212,37 +213,42 @@ def dedents (position : Position) : Nat → List Token
   | count + 1 => ⟨position, .dedent⟩ :: dedents position count
 
 /-- The number of suites around a line that starts after `spaces` spaces, where the line before
-it stands in `depth` suites, and the tokens that say so. -/
-def layoutTokens (position : Position) (spaces depth : Nat) : Except Refusal (Nat × List Token) :=
+it stands in `depth` suites, and the tokens that say so. One more suite starts where that line
+`opens` one. -/
+def layoutTokens (position : Position) (spaces depth : Nat) (opens : Bool) :
+    Except Refusal (Nat × List Token) :=
   if spaces = 4 * depth then .ok (depth, [])
-  else if spaces = 4 * depth + 4 then .ok (depth + 1, [⟨position, .indent⟩])
+  else if opens && spaces = 4 * depth + 4 then .ok (depth + 1, [⟨position, .indent⟩])
   else if spaces % 4 = 0 && spaces < 4 * depth then
     .ok (spaces / 4, dedents position (depth - spaces / 4))
   else refuse position .indentation
 
 /-- The tokens of lines, the first of which is the line of the number `line`: `depth` suites are
-open, and the brackets `brackets`, and the last token before them ends at `before`. -/
-def tokensOfLines : List (List Nat) → (line depth : Nat) → Brackets → (before : Position) →
-    Except Refusal (List Token)
-  | [], _, depth, brackets, before =>
+open, and the brackets `brackets`, and the last token before them ends at `before`. It is a `:`
+where `opens`, and then a suite can start. -/
+def tokensOfLines : List (List Nat) → (line depth : Nat) → (opens : Bool) → Brackets →
+    (before : Position) → Except Refusal (List Token)
+  | [], _, depth, _, brackets, before =>
     match brackets.getLast? with
     | some (_, position) => refuse position .opening
     | none => .ok (dedents before depth ++ [⟨before, .finish⟩])
-  | text :: rest, line, depth, brackets, before => do
+  | text :: rest, line, depth, opens, brackets, before => do
     let found ← tokensOfLine text 0 line 1 1 brackets
-    if found.tokens.isEmpty then tokensOfLines rest (line + 1) depth found.brackets before
+    if found.tokens.isEmpty then tokensOfLines rest (line + 1) depth opens found.brackets before
     else
       let spaces := spacesBefore text
       let (inside, suites) ←
-        if brackets.isEmpty then layoutTokens ⟨line, spaces + 1⟩ spaces depth else .ok (depth, [])
+        if brackets.isEmpty then layoutTokens ⟨line, spaces + 1⟩ spaces depth opens
+        else .ok (depth, [])
       let after : Position := ⟨line, found.after⟩
       let ending := if found.brackets.isEmpty then [⟨after, .newline⟩] else []
+      let opening := found.tokens.getLast?.any (·.tok = .symbol key% ":")
       return suites ++ found.tokens ++ ending ++
-        (← tokensOfLines rest (line + 1) inside found.brackets after)
+        (← tokensOfLines rest (line + 1) inside opening found.brackets after)
 
 /-- **The tokens of a text**, or the place at which it has none. -/
 def tokensOf (text : List Nat) : Except Refusal (List Token) :=
-  tokensOfLines (lines text) 1 0 [] ⟨1, 1⟩
+  tokensOfLines (lines text) 1 0 false [] ⟨1, 1⟩
 
 end
 

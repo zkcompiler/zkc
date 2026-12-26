@@ -47,7 +47,8 @@ is [listed last](#what-has-no-form-in-a-text).
   name of a declaration that a library unit gives, or, in the bound of a goal, of a class of queries. A text uses such
   a name and gives it to nothing.
 - A number has no zero in front.
-- A suite is indented by four spaces. Inside brackets a line goes on at any column.
+- A suite starts after a line that ends with `:`, and is indented by four spaces. Inside brackets a line goes on at any
+  column.
 - `//` starts a comment. A comment holds no control character, and none that a viewer may
   show as nothing, as the end of a line or in another order.
 - `<` and `>` are brackets, and the language has no other use for them. `<=` is one symbol, and stands before the
@@ -106,7 +107,7 @@ statement = pattern [ held ] "=" expr NL
 expr      = "if" expr "then" expr "else" expr | operand { operator operand }
 operand   = "not" operand | primary { "." number | "[" expr "]" }
 operator  = "or" | "and" | "==" | "+" | "-" | "*" | "/" | "^"
-primary   = number | "true" | "false" | any [ statics ] [ arguments ]
+primary   = number | string | "true" | "false" | any [ statics ] [ arguments ]
           | "(" expr ")" | "(" ")" | "(" expr "," ")" | "(" expr "," expr { "," expr } ")"
           | "[" expr { "," expr } "]" | "[" expr ";" expr "]" | "[" expr "for" name "in" "0" ".." expr "]"
 statics   = "<" expr { "," expr } ">"
@@ -184,7 +185,8 @@ A body ends with `return`, or it is one expression after the colon. Expressions 
 what an operation or a call is given before it.
 
 - `and`, `or` and `if` compute the operand or the branch that decides and no other. `==` compares two values of
-  one type of data. A static natural stands for a value of the type `nat`.
+  one type of data. A number and a static natural stand for values of the type `nat`, and a string for its bytes, of
+  the type `bytes`.
 - `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which. With
   the operators that the tests of the schemes give to `arithmetic` and `group`, `z * g` is `field::mul(z, g)` of two
   values of the field, and `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of
@@ -389,6 +391,26 @@ comment or of a private declaration that is written into the module by hand. It 
 in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
 its text, `just data` leaves each file as it is.
 
+## A value beside a text
+
+What a scheme is run on, a claim and a witness, stands in no text.
+[`Environment.value`](../quod/Quod/Frontend/Beside.lean) reads a value that is written beside a text as an expression,
+at a type and over the declarations of the text. The expression stands on one line, or on several inside brackets, and a
+place in a refusal is a place in it.
+
+An expression `e` has beside a text the code that `def value() -> T: e` has after the last declaration, where the text
+declares no `value`. This is proved of the tree of the text with this declaration at its end (`value_eq_last`), and
+tests compare the two at written texts. So every rule on expressions holds for `e`: `(twice(3), "\x02")` is a value of
+the type `(nat, bytes)` where the text defines `twice`. It is refused where it asks an operation, or calls a definition
+whose code the text does not give.
+
+An expression gives what literals, the functions in use and the definitions of the text give. No literal is an element
+of `index<n>` or of a type of a unit, and the core, the arithmetic and the group have no function that gives an index or
+an element of the field from values without one. So the claim of the repeated round has an expression, `true` or
+`false`, and its witness, an index, has none. Neither has the claim or the witness of a protocol that takes elements of
+the field. No command reads such an expression: `erat` takes a claim and a witness as [canonical
+bytes](development.md#the-native-side).
+
 ## What has no form in a text
 
 A text that writes one of these is refused, like every other that the grammar or a rule does not have.
@@ -406,6 +428,9 @@ A text that writes one of these is refused, like every other that the grammar or
   description over a type, over a set of operations or over a protocol that it calls has no text.
 - **Branches with statements.** `if` stands between two expressions. There is no `if` with suites, no variant, no
   `match` and no statement that ends a run, and the roles of a protocol take no branch.
+- **A literal of another type.** A number is of the type `nat` and a string of the type `bytes`. An element of
+  `index<n>` or of a type of a unit is not written out: a text has it from what it is given, from a message, a coin or a
+  function.
 - **An item beside that of the round.** Under `for i in 0..n`, `xs[i + 1]` is refused, and so is `xs[i]` where `xs` has
   more than `n` items. The function that reads an item asks for a length that is written as the position, one and the
   items after it, and types are compared as they are written: with `i` in it such a sum is not written `n`.

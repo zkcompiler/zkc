@@ -89,7 +89,7 @@ pub protocol Exchange<n: nat> roles(P, Q, public V)(x: field @(P, V), w: Word<n>
     d <- Exchange<n>(c, w) roles (P = P, Q = Q, V = V)
     guard @V check(c, d)
     guard @V:
-        l <- ask tree::query(o, 0)
+        l <- ask tree::query(o, \"\\x00 a\")
         return l
     for i in 0..n:
         for j in 0..i:
@@ -138,12 +138,12 @@ example :
 -- one that needs a greater depth than it is given is refused and not cut short.
 example : refusedAt .tree 1 8 .unread (do
     let tree ← parse (characters% "module other")
-    confirmed (← tokensOf (characters% "module m")) tree) = true := by kernel_rfl
+    confirmed (← tokensOf (characters% "module m")) tree.tokens tree) = true := by kernel_rfl
 
 example : refusedAt .tree 2 11 .unread (do
     let tree ← parse (characters% "module m\ndef f(x: a) -> nat = given")
-    confirmed (← tokensOf (characters% "module m\ndef f(x: a, y: b) -> nat = given")) tree) =
-      true := by kernel_rfl
+    confirmed (← tokensOf (characters% "module m\ndef f(x: a, y: b) -> nat = given"))
+      tree.tokens tree) = true := by kernel_rfl
 
 example : refusedAt .tree 2 10 .depth (do
     treeWithin 1 (← tokensOf (characters% "module m\ntype T = ((((bool))))"))) = true := by
@@ -219,6 +219,10 @@ example :
 example : groupsAs (characters% "a == (not b)") (characters% "(a == (not b))") = true := by
   kernel_rfl
 
+-- A string is an operand, as a number is.
+example : groupsAs (characters% "a == \"\\x02\" and b") (characters% "((a == \"\\x02\") and b)") =
+    true := by kernel_rfl
+
 example : refusedAt .tree 1 6 .expression (read (characters% "a == not b")) = true := by kernel_rfl
 
 example :
@@ -262,8 +266,12 @@ example : refused .declaration (characters% "¶x = 1") := by kernel_rfl
 
 example : refused .declaration (characters% "pub ¶x = 1") := by kernel_rfl
 
--- A declaration stands in no suite.
-example : refused .declaration (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
+-- A declaration starts at the start of its line, and starts no suite but after `:`.
+example : refusedIn parse .text .indentation
+    (characters% "type T = bool\n    ¶type S = bool") := by kernel_rfl
+
+example : refusedIn parse .text .indentation
+    (characters% "def f() -> bool: true\n    ¶def g() -> bool: true") := by kernel_rfl
 
 -- The name of a unit's declaration, a name of the language and a word are no new names.
 example : refused .newName (characters% "type ¶a::b = bool") := by kernel_rfl
@@ -441,7 +449,7 @@ example : refusedInDeployment .name (characters% "line(format = 0)\n    goal ¶<
   kernel_rfl
 
 example : refusedInDeployment .expression
-    (characters% "line(format = 0)\n    goal soundness <= ¶\"a\"") := by kernel_rfl
+    (characters% "line(format = 0)\n    goal soundness <= ¶<=") := by kernel_rfl
 
 /-! ### Expressions -/
 
@@ -519,7 +527,9 @@ example : refusedInDef .expression (characters% "x =¶ ") := by kernel_rfl
 
 example : refusedInDef (.expected .newline) (characters% "x = a ¶= b") := by kernel_rfl
 
-example : refusedInDef .statement (characters% "x = a\n        ¶y = b") := by kernel_rfl
+-- A binding starts no suite.
+example : refusedIn parse .text .indentation
+    (characters% "def f() -> bool:\n    x = a\n        ¶y = b") := by kernel_rfl
 
 -- A path is a declaration of a unit, and binds nothing.
 example : refusedInDef .statement (characters% "¶a::b = c") := by kernel_rfl

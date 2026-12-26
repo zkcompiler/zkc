@@ -13,7 +13,7 @@ name of a value makes no statement.
   between the two truth values.
 - `+`, `-`, `*` and `^` stand for the functions that the units in use give them, and the types of
   the two operands say which. The function is applied as it is by its name.
-- A static natural stands for a value of the type `nat`.
+- A static natural stands for a value of the type `nat`, and a string for its bytes.
 - `xs[i]` at the index `i` of a loop around reads the item that the round is given. `xs[e]` at
   another expression of static naturals is the item there, where the length is known to be above
   it.
@@ -157,6 +157,7 @@ mutual
 def Site.value (site : Site) : Exp → Elab Nat
   | .number position value => site.compute position .nat (.natural (.literal value))
   | .truth position value => site.compute position .bool (.boolean value)
+  | .string position bytes => site.compute position .bytes (.bytes ⟨bytes.toArray⟩)
   | .group _ inner => site.value inner
   | .use name statics none => do
     if !statics.isEmpty then reject name.position .value

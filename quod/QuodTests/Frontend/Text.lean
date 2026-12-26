@@ -125,11 +125,12 @@ d") =
 example :
     valueOf (·.map (·.tok)) (tokensOf (characters% "a(
   b,
-         c)
+         c):
     d")) =
       some [
         .name key% "a", .symbol key% "(", .name key% "b", .symbol key% ",", .name key% "c",
-        .symbol key% ")", .newline, .indent, .name key% "d", .newline, .dedent, .finish] := by
+        .symbol key% ")", .symbol key% ":", .newline, .indent, .name key% "d", .newline, .dedent,
+        .finish] := by
   kernel_rfl
 
 -- The end of the last line may be written or not.
@@ -188,6 +189,20 @@ example : refusedAt .text 2 3 .indentation (tokensOf (characters% "a:\n  b")) = 
 -- One line starts one suite.
 example : refusedAt .text 2 9 .indentation (tokensOf (characters% "a:\n        b")) = true := by
   kernel_rfl
+
+-- A suite starts after a line that ends with `:`, and nowhere else. A comment ends no line.
+example : refusedAt .text 2 5 .indentation (tokensOf (characters% "a\n    b")) = true := by
+  kernel_rfl
+
+example : refusedAt .text 1 5 .indentation (tokensOf (characters% "    a")) = true := by
+  kernel_rfl
+
+example : refusedAt .text 3 5 .indentation (tokensOf (characters% "a: b\n// c:\n    d")) =
+    true := by kernel_rfl
+
+example : valueOf (·.map (·.tok)) (tokensOf (characters% "a: // b\n\n    c")) =
+    some [.name key% "a", .symbol key% ":", .newline, .indent, .name key% "c", .newline, .dedent,
+      .finish] := by kernel_rfl
 
 -- A line goes back to the column of a suite.
 example :

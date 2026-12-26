@@ -55,7 +55,8 @@ def Exp.readAt (index : Key) : Exp → List Name
   | .binary _ _ left right => left.readAt index ++ right.readAt index
   | .choose _ condition yes no =>
     condition.readAt index ++ yes.readAt index ++ no.readAt index
-  | .number _ _ | .truth _ _ | .use _ _ none | .sequence _ _ _ | .family _ _ _ _ => []
+  | .number _ _ | .truth _ _ | .string _ _ | .use _ _ none | .sequence _ _ _
+  | .family _ _ _ _ => []
 
 /-- The same for expressions in order. -/
 def Exp.readAtOf (index : Key) : List Exp → List Name
