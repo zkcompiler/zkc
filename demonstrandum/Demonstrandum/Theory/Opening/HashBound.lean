@@ -6,8 +6,8 @@ public import Demonstrandum.Theory.Opening.HashRules
 # The hash potential and the bound of the provider's game over a hash
 
 The provider's game of the rules of a hash (`Hash.rules`, in `Opening.HashRules`) is bounded by a
-potential argument over the state of the hash (`Hashed.State`, in `Provider.Hashed`), with the
-invariant `Hashed.Kept` and the potential `Hashed.potential` (in `Provider.HashedKept`).
+potential argument over the state of the hash (`Hashed.State`, in `Hash.Logged`), with the
+invariant `Hashed.Kept` and the potential `Hashed.potential` (in `Hash.Kept`).
 `Hash.ceiling` is the potential of a state with at most a given number of further queries logged
 and of further roots noted; it is never below the potential of the state (`Hash.potential_le`).
 

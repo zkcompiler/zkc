@@ -1,9 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Compile
-public import Demonstrandum.Theory.Provider.Opens
-public import Demonstrandum.Theory.Commitment.Referee
-public import Demonstrandum.Theory.Line.Route
+public import Demonstrandum.Theory.Commitment
 public import VCVio.OracleComp.QueryTracking.RandomOracle.FreshAnswer
 
 /-!

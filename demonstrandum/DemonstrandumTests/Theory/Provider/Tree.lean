@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Tree
+public import Demonstrandum.Theory.Hash.Tree
 
 /-!
 # The binary hash tree at depth two

@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Theory.Provider.Hashed
+public import Demonstrandum.Theory.Commitment.Referee
+public import Demonstrandum.Theory.Hash.Logged
 
 /-!
 # What a step of a hash keeps

@@ -17,7 +17,7 @@ SKELETON: real.
 
 namespace Demonstrandum.Opening
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 @[expose] public section
 

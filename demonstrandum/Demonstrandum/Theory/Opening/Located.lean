@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Opening.Core
-public import Demonstrandum.Theory.Provider.HashedBound
 public import Demonstrandum.Theory.Compose.Seq
 
 /-!
@@ -27,7 +26,7 @@ SKELETON: real.
 
 namespace Demonstrandum.Opening
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 @[expose] public section
 

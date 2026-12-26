@@ -1,6 +1,8 @@
 module
 
 public import Demonstrandum.Theory.Opening.Core
+public import Demonstrandum.Theory.Commitment.Referee
+public import Demonstrandum.Theory.Speaking.Through
 
 /-!
 # A prover of a decision that asks for openings, which keeps each payload at its own name

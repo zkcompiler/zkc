@@ -9,7 +9,7 @@ The random oracle of the sum of two primitives keeps one cache, which is a pair 
 each primitive. At a query of the first primitive it is the random oracle of the first primitive at
 the first cache, with the second cache untouched (`LeftPrimitive.paired`). So a program over the
 first primitive, lifted to the sum and run lazily at a cache, runs as the program at the first cache
-(`LeftPrimitive.checks`). The first side of a log of the sum (`leftLog`, in `Theory.Provider`) takes
+(`LeftPrimitive.checks`). The first side of a log of the sum (`leftLog`, in `Composition`) takes
 an appended log to the appended sides (`LeftPrimitive.append`). `RightPrimitive.paired`,
 `RightPrimitive.checks` and `RightPrimitive.append` are the same at the second primitive and its
 side of the log (`rightLog`). `LeftPrimitive.checks` and `RightPrimitive.checks` are the hypothesis

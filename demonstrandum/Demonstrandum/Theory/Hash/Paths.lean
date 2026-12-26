@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Tree
+public import Demonstrandum.Theory.Hash.Tree
 
 /-!
 # Paths of the log of the tree's hash

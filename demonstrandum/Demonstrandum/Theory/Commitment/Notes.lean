@@ -9,14 +9,19 @@ A commitment taken note of keeps the log at which it was first seen: taking note
 commitments changes the log of none that was seen, and taking note of commitments that were
 all seen changes nothing. Taking note of commitments removes no entry and adds at most one
 for each of them, beside the log of the note; a commitment just taken note of has the log
-of the note or the one it was seen with before. Among the first `messages` values a
-commitment's payload is the one extracted from its log, so resolving heard values puts each
-commitment beside that payload, and leaving the payloads out gives the values back.
+of the note or the one it was seen with before (`Seen.lookup_note_of_mem`), so two notes at one
+log give a commitment that both hold one log (`Seen.logOf_note_of_mem`), and a root that a note
+takes has its log among the roots noted (`Hashed.Checking.seen_logOf_note_mem`). Among the first
+`messages` values a commitment's payload is the one extracted from its log, so resolving heard
+values puts each commitment beside that payload, and leaving the payloads out gives the values back.
 
 The compiled decision runs the check and then the old decision, answered from the table that
 the check gives. The answers of a table ask nothing of the hash. Where the table answers each
 position of each handle heard as the payload beside the handle is read, a decision that
 accepts with the table accepts with the payloads read.
+
+The worlds of a commitment package, with what the hash logged and noted forgotten, are the worlds of
+the primitive (`CommitmentPackage.logged_run_forget`, `CommitmentPackage.committedWorld_forget`).
 
 SKELETON: real.
 -/
@@ -65,6 +70,43 @@ theorem Seen.isSome_lookup_note (log : QueryLog hash) {entry : (label : Label) �
           exact Or.inl present
         · exact Or.inl (by rw [List.lookup_append]; simp)
       · exact Or.inr found
+
+/-- A commitment among those taken note of has, afterwards, the log it was seen with, or the
+log of the note where it was not seen. -/
+theorem Seen.lookup_note_of_mem (log : QueryLog hash) {entry : (label : Label) × Com label} :
+    ∀ (seen : Seen hash Label Com) (more : Handles Label Com), entry ∈ more →
+      (seen.note log more).lookup entry = some ((seen.lookup entry).getD log)
+  | _, [], member => absurd member List.not_mem_nil
+  | seen, other :: rest, member => by
+    simp only [Seen.note]
+    by_cases same : entry = other
+    · subst same
+      rw [Seen.lookup_note_of_isSome log _ rest (by split <;> simp_all [List.lookup_append])]
+      split
+      · next found =>
+        obtain ⟨value, lookup⟩ := Option.isSome_iff_exists.mp found
+        simp [lookup]
+      · next missing =>
+        rw [Option.not_isSome_iff_eq_none] at missing
+        simp [List.lookup_append, missing]
+    · have inside : entry ∈ rest := by
+        rcases List.mem_cons.mp member with equal | inside
+        · exact absurd equal same
+        · exact inside
+      rw [Seen.lookup_note_of_mem log _ rest inside]
+      split
+      · rfl
+      · rw [List.lookup_append]
+        have apart : (entry == other) = false := beq_eq_false_iff_ne.mpr same
+        cases found : seen.lookup entry <;> simp [List.lookup, apart]
+
+/-- Two notes at one log of commitments that hold one commitment give it one log. -/
+theorem Seen.logOf_note_of_mem (log : QueryLog hash) (seen : Seen hash Label Com)
+    {first second : Handles Label Com} {entry : (label : Label) × Com label}
+    (inFirst : entry ∈ first) (inSecond : entry ∈ second) :
+    (seen.note log first).logOf entry = (seen.note log second).logOf entry := by
+  simp only [Seen.logOf, Seen.lookup_note_of_mem log seen first inFirst,
+    Seen.lookup_note_of_mem log seen second inSecond]
 
 /-- Taking note of commitments that were all seen changes nothing. -/
 theorem Seen.note_of_forall_isSome (log : QueryLog hash) :
@@ -422,6 +464,73 @@ theorem CommitmentPackage.run_simulateQ_decision
       simp
 
 end Compiled
+
+namespace Hashed
+
+namespace Checking
+
+variable {Query Digest Label : Type} [DecidableEq Digest] [DecidableEq Label]
+
+/-- A handle noted has its log among the roots noted. -/
+theorem seen_logOf_note_mem (log : QueryLog (Query →ₒ Digest))
+    (seen : Seen (Query →ₒ Digest) Label fun _ => Digest)
+    (handles : Handles Label fun _ => Digest) {handle : (_ : Label) × Digest}
+    (member : handle ∈ handles) :
+    (handle, (seen.note log handles).logOf handle) ∈ seen.note log handles := by
+  have found := Seen.lookup_note_of_mem log seen handles member
+  rw [Seen.logOf, found, Option.getD_some]
+  obtain ⟨earlier, later, split, _⟩ := List.lookup_eq_some_iff.mp found
+  rw [split]
+  exact List.mem_append_right _ List.mem_cons_self
+
+end Checking
+
+end Hashed
+
+/-! ## The worlds of a commitment package with their trace forgotten -/
+
+section Logged
+
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Label : Type} {Com : Label → Type}
+
+/-- The logged world of a primitive, with what it logged and noted forgotten, is the world. -/
+theorem CommitmentPackage.logged_run_forget (world : QueryImpl prim (StateT τ ProbComp))
+    {α : Type} (computation : OracleComp prim α)
+    (trace : CommitmentPackage.Trace τ prim Label Com) :
+    Prod.map id (fun trace : CommitmentPackage.Trace τ prim Label Com => trace.1) <$>
+        (simulateQ (CommitmentPackage.logged world) computation).run trace =
+      (simulateQ world computation).run trace.1 :=
+  map_run_simulateQ_eq_of_query_map_eq _ _ _ (fun asked trace => by
+    obtain ⟨state, log, seen⟩ := trace
+    simp [CommitmentPackage.logged]) computation trace
+
+end Logged
+
+section Committed
+
+variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type} {Com : Label → Type}
+  {Claim : Type} [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
+  [∀ label, DecidableEq (Com label)]
+
+/-- A step of the world of the package's committed game, with what the hash logged and noted
+forgotten, is the step of the world of the committed game beside the primitive. -/
+theorem CommitmentPackage.committedWorld_forget {Seed : Type} [SampleableType Seed]
+    (world : QueryImpl prim (StateT τ ProbComp)) (messages : Nat)
+    (asked : ((ℕ ⊕ ι) ⊕ (Claim × List (Heard Plain Label Com))))
+    (state : CommitmentPackage.Trace τ prim Label Com ×
+      (Cells Claim (Heard Plain Label Com) Seed).QueryCache) :
+    Prod.map id (fun state : CommitmentPackage.Trace τ prim Label Com ×
+        (Cells Claim (Heard Plain Label Com) Seed).QueryCache => (state.1.1, state.2)) <$>
+        (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages)
+          asked).run state =
+      (tableWorld (drawsAnd world) (fun _ state => state) asked).run (state.1.1, state.2) := by
+  obtain ⟨⟨state, log, seen⟩, table⟩ := state
+  rcases asked with (asked | asked) | key
+  · simp [tableWorld, drawsAnd]
+  · simp [tableWorld, drawsAnd, CommitmentPackage.logged]
+  · simp [tableWorld, CommitmentPackage.notes]
+
+end Committed
 
 end
 
