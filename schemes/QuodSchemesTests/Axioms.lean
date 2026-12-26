@@ -249,8 +249,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0x89c357b67a60436b888a42742bf9833b4a249734058c536c63dc851789c1cad4,
-over 2579 declarations
+info: language 0: 0x217afc1c459abd3a9e87157a0784cd8f01bb696d51764d067bab0313f2db61ba,
+over 2729 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
