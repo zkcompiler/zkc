@@ -36,6 +36,7 @@ import QuodLibrary.Transport.Opening.Accepts
 import QuodLibrary.Transport.Opening.Cell
 import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Opening.Generated
+import QuodLibrary.Transport.Opening.Header
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads
@@ -69,8 +70,8 @@ line (`goal_of_line`, `complete_of_line`). -/
 #rests_on_holes QuodLibrary
 
 /-! The digest that the record of each unit has is that of the unit's meaning. Where a meaning
-changes, the unit takes another version, or, where the change says the same in other words, the
-record takes the digest that the command says. -/
+changes, the record takes the digest that the command says; `docs/development.md` says when the
+unit takes another version too. -/
 
 #meanings_recorded QuodLibrary.catalogue
 

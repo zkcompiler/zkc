@@ -106,7 +106,7 @@ another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes th
 it says the same in other words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xe5e44c0333fc1fb0b2d49582726ff4751568fc04cba8ae5ff5e7b39f03dcf00a,
+info: language 0: 0xdc270adbb7b3d18f295bc4a969d80e44e4d1652e6596f8a88a3a16d198ffd93f,
 over 2470 declarations
 -/
 #guard_msgs (whitespace := lax) in

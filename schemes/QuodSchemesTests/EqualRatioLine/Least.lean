@@ -1,15 +1,17 @@
 module
 
 import Demonstrandum.Semantics.Least
-import Quod.Datum.Equality
 import Quod.Description.Least
 import QuodSchemesTests.EqualRatioLine.Programs
+import QuodSchemesTests.Support.Headers
 
 /-!
-# The least vocabularies of equal ratio over the line
+# The headers of the equal ratio over the line
 
-What the scheme writes and the two generated programs declare more than they mention. With the
-least vocabulary each passes its check, and the programs have the same meaning.
+What the scheme writes may declare more than it mentions, and passes its check with its least
+vocabulary. The programs of the roles declare what they mention and nothing else. The wrappers of
+the line declare what the line has at its sizes, of which some items mention a part, so the verifier
+and the prover are not their own least forms, and mean the same with their least vocabularies.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Least
@@ -20,6 +22,10 @@ open QuodSchemes.EqualRatioLine (vocabulary check relation description)
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
 example : [check, relation].all (passed ·.least.check) ∧
     [description].all (passed ·.least.check) := by decide +kernel
+
+/-- The programs of the roles are their own least forms. -/
+example : narrow (QuodSchemes.EqualRatioLine.scheme 64 0) (vocabulary 64) = true := by
+  decide +kernel
 
 example : verifier.least ≠ verifier ∧ verifier.least.checked (vocabulary 64) = true := by
   decide +kernel

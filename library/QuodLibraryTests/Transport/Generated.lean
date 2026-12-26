@@ -81,7 +81,7 @@ def lined : CheckedScheme :=
 address of its one role, it hears nothing, and gives the empty transcript, the output and the
 result of its role. -/
 def silentListener : Def where
-  vocabulary := vocabulary 1 1
+  vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
@@ -94,7 +94,7 @@ def silentListener : Def where
 /-- The hearer that projection gives: it calls the verifier's live program at the claim, no
 witness and the address of the one role, and gives its transcript. It hears nothing. -/
 def silentHearer : Def where
-  vocabulary := vocabulary 1 1
+  vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := [silentListener.signature]
@@ -106,7 +106,7 @@ def silentHearer : Def where
 
 /-- The decision that projection gives: it accepts. -/
 def silentDecision : Def where
-  vocabulary := vocabulary 1 1
+  vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
@@ -662,7 +662,7 @@ example (speaker : Resolved) (spokenType : Ty)
 -- a context has none.
 example (purpose : List UInt8) (signature : DescriptionSignature) :
     lineProver purpose 0 1 1 signature guessHearerR = none := rfl
-example : (lineReader 1 1).prover (lineDeployment purpose 0 1 1) [.bool]
+example : (lineReader 1 1).prover (vocabulary 1 1) (lineDeployment purpose 0 1 1) [.bool]
     guessingLinked.source.signature guessDecisionR guessHearerR = none := rfl
 
 /-! ## The goal of completeness

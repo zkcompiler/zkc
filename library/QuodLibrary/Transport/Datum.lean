@@ -114,7 +114,7 @@ def record : UnitRecord where
     match arguments with
     | [width] => if width = 0 then none else some (declarations width capacity)
     | _ => none
-  meaning := 0xd7887caca5bb5c9245d63838ee35e378bc612c79eb5c6b578fd5c00686d16d18
+  meaning := 0xf97ebd08f7456a0ed4c29cd8b7110a46d8f9238d3cd1ea7932636593f5280c65
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
 def port (width capacity : Nat) : PortName :=

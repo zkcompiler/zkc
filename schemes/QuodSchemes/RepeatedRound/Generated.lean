@@ -66,10 +66,8 @@ theorem speakerCode_projected : repeatedLinked.program? vocabulary (.live [0]) =
 elaborator does not compute it. -/
 attribute [local irreducible] hearer decisionCode speakerCode
 
-theorem decisionCode_linked : decisionCode.linked vocabulary = true := by decide +kernel
-
 /-- The decision of the scheme: the projected decision, with what it links that it does not
-reach taken away. -/
+reach and what its headers declare that nothing in it mentions taken away. -/
 def decision : Resolved := decisionCode.restrict
 
 /-- The program of the scheme's speaking group, restricted alike. -/
@@ -217,7 +215,7 @@ theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
     answeredBy I noAnswers (meaning I decision [count, top] [claim, transcript]) =
       answeredBy I noAnswers (linkedDecision I repeatedLinked [count, top] claim transcript) := by
   unfold decision
-  rw [meaning_restrict_of_linked decisionCode decisionCode_linked]
+  rw [meaning_restrict I (ResolvedDescription.program_spec.mp decisionCode_projected).2]
   unfold answeredBy
   rw [decision_code decisionCode_projected (sizes := [count, top])]
 

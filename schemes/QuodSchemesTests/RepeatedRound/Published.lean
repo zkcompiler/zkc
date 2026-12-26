@@ -52,55 +52,55 @@ public section
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0xf960435424c1ed30894a5213104999ac0f2dd5eed95bd4707741e20a9085f98c := by
+    0x664541e53ec76d6f7e30f64b6ffcfe3d4f79897d6fd6439afa5c5c519aef594f := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0x79589b22fdc5b8e6b0aa78f2ed325bc5ed37e9fbd40d463c2d92a1fac51eaec6 := by
+    0x58f9800673a00012a4b9de36bcd57815e93405cd4e906a201a7b0b0840d2a183 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0x1ddc95e3cda1b6ceffaac8aeb07230004d41d5d78ad72bdc0b0ca8f7bf9ccd7e := by
+    0x19166689a2c9030f8872093cea77bede5e9dc4e5594377c80f9ae9e0a40c7548 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0xf960435424c1ed30894a5213104999ac0f2dd5eed95bd4707741e20a9085f98c
+    0x664541e53ec76d6f7e30f64b6ffcfe3d4f79897d6fd6439afa5c5c519aef594f
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0x79589b22fdc5b8e6b0aa78f2ed325bc5ed37e9fbd40d463c2d92a1fac51eaec6
+    0x58f9800673a00012a4b9de36bcd57815e93405cd4e906a201a7b0b0840d2a183
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0x1ddc95e3cda1b6ceffaac8aeb07230004d41d5d78ad72bdc0b0ca8f7bf9ccd7e
+    0x19166689a2c9030f8872093cea77bede5e9dc4e5594377c80f9ae9e0a40c7548
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0xf960435424c1ed30894a5213104999ac0f2dd5eed95bd4707741e20a9085f98c
-    0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
+    0x664541e53ec76d6f7e30f64b6ffcfe3d4f79897d6fd6439afa5c5c519aef594f
+    0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0x79589b22fdc5b8e6b0aa78f2ed325bc5ed37e9fbd40d463c2d92a1fac51eaec6
-    0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
+    0x58f9800673a00012a4b9de36bcd57815e93405cd4e906a201a7b0b0840d2a183
+    0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0x1ddc95e3cda1b6ceffaac8aeb07230004d41d5d78ad72bdc0b0ca8f7bf9ccd7e
-    0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
+    0x19166689a2c9030f8872093cea77bede5e9dc4e5594377c80f9ae9e0a40c7548
+    0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
 

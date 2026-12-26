@@ -89,14 +89,12 @@ theorem errorAt_complete (count top : Nat) (budget : Budget) :
 
 /-! ## The speaking group's program against the hearer -/
 
-/-- The code of the speaking group is linked. -/
-theorem speakerCode_linked : speakerCode.linked vocabulary = true := by decide +kernel
-
 /-- The program of the scheme's speaking group means the run of the protocol's prover. -/
 theorem speaker_meaning (given : List Nat) (values : List (Val I.carrier)) :
     meaning I speaker given values = repeatedLinked.run I [0] given values :=
-  (congrFun (congrFun (meaning_restrict_of_linked (I := I) speakerCode speakerCode_linked) given)
-    values).trans (ResolvedDescription.program_run (I := I) speakerCode_projected given values)
+  (congrFun (congrFun (meaning_restrict I
+    (ResolvedDescription.program_spec.mp speakerCode_projected).2) given) values).trans
+      (ResolvedDescription.program_run (I := I) speakerCode_projected given values)
 
 /-- **The program of the scheme's speaking group passes the scheme's hearer and decision**, with
 no error, at every count and top value, at a claim and a witness that the relation relates. -/
