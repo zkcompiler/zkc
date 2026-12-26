@@ -55,6 +55,7 @@ cases:
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
+    python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes
     python3 scripts/check_texts.py
 
 # Check the public tree, documents, Lean sources, holes, layers, digests, native cases and the data of texts without a build.
@@ -83,3 +84,7 @@ modules:
 # Build the libraries and their tests in the toolchain's sandbox and replay them through the kernel. It takes minutes.
 check-sandbox:
     lake check
+
+# Build the default targets and import all their modules into one environment, as `check-sandbox` does first.
+check-together:
+    python3 scripts/check_together.py

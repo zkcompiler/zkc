@@ -5,37 +5,39 @@ import Demonstrandum.Semantics.Least
 import Quod.Description.Least
 import QuodSchemesTests.RepeatedRound.Programs
 import QuodSchemesTests.Support.Headers
+import QuodTests.Support.DescriptionEquality
 
 /-!
 # The headers of the repeated round
 
-What the scheme writes may declare more than it mentions, and passes its check with its least
-vocabulary. The programs of the roles declare what they mention and nothing else. The wrappers of
-the line declare what the line has at its sizes, of which some items mention a part, so the verifier
-and the prover are not their own least forms, and mean the same with their least vocabularies.
+The text uses no unit, so its definitions, its relation and its protocols declare nothing. The
+programs of the roles declare what they mention and nothing else. The wrappers of the line declare
+what the line has at its sizes, of which some items mention a part, so the verifier and the prover
+are not their own least forms, and mean the same with their least vocabularies.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.RepeatedRound.Programs
-open QuodSchemes.RepeatedRound (vocabulary passes holds relation round)
+open QuodSchemes.RepeatedRound (vocabulary passes.code holds.code Valid.code Round.description
+  Repeated.description)
 open QuodSchemes.RepeatedRound.Generated (decisionCode speakerCode)
 
-/-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [passes, holds, relation].all (passed ·.least.check) ∧
-    [round, QuodSchemes.RepeatedRound.repeated].all (passed ·.least.check) := by decide +kernel
+/-- Every definition and every protocol of the scheme is its own least form. -/
+example : ([passes.code, holds.code, Valid.code].all fun code => code.least == code) ∧
+    [Round.description, Repeated.description].all fun code => code.least == code := by
+  decide +kernel
 
 /-- The programs of the roles are their own least forms. -/
 example : narrow (QuodSchemes.RepeatedRound.scheme 0 0) vocabulary = true := by decide +kernel
 
-/-- What projection gives of the decision and of the prover declares more. The programs of the roles
-are the restrictions of the two, and mean the same (`Demonstrandum.meaning_restrict`). -/
+/-- What projection gives of the prover links a definition that it does not reach, and what it gives
+of the decision links none. The programs of the roles are the restrictions of the two, and mean the
+same (`Demonstrandum.meaning_restrict`). -/
 example (I : Interpretation vocabulary) :
-    (decisionCode.restrict ≠ decisionCode ∧ speakerCode.restrict ≠ speakerCode) ∧
-      meaning I decisionCode.restrict = meaning I decisionCode ∧
+    (decisionCode.restrict = decisionCode ∧ speakerCode.restrict ≠ speakerCode) ∧
       meaning I speakerCode.restrict = meaning I speakerCode :=
-  ⟨by decide +kernel, meaning_restrict I (statement := false) (by decide +kernel),
-    meaning_restrict I (statement := false) (by decide +kernel)⟩
+  ⟨by decide +kernel, meaning_restrict I (statement := false) (by decide +kernel)⟩
 
 example : verifier.least ≠ verifier ∧ verifier.least.checked vocabulary = true := by
   decide +kernel

@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Source.Compose
 public import Demonstrandum.Bridge.Line.Transport
-public import QuodSchemes.RepeatedRound.Datum
+public import QuodSchemes.RepeatedRound.Spec
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
@@ -41,14 +41,22 @@ open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
+/-! ## The types of the text -/
+
+/-- The empty tuple. -/
+abbrev unit : Ty := Core.unit
+
+/-- A challenge, `index<top + 1>` in the text: a natural below the size, which is one more than the
+top value, the natural at this position. -/
+abbrev challenge (position : Nat) : Ty := .bounded (.add (.parameter position) (.literal 1))
 
 /-! ## What the scheme exports -/
 
 /-- What the scheme exports of one round. -/
-def roundExport : Exported vocabulary := ⟨roundLinked, by decide +kernel⟩
+def roundExport : Exported vocabulary := ⟨Round.linked, by decide +kernel⟩
 
 /-- What the scheme exports of the loop of rounds. -/
-def repeatedExport : Exported vocabulary := ⟨repeatedLinked, by decide +kernel⟩
+def repeatedExport : Exported vocabulary := ⟨Repeated.linked, by decide +kernel⟩
 
 variable {I : Interpretation vocabulary}
 
@@ -59,11 +67,11 @@ def noAnswers : QueryImpl (Asks I) Id := ⟨fun _ => ()⟩
 /-! ## The challenge -/
 
 /-- The size of a challenge at a top value, as the descriptions compute it at that value. -/
-def challengeSize (top : Nat) : Nat := (sizeAt 0).eval [top] []
+def challengeSize (top : Nat) : Nat := (Size.add (.parameter 0) (.literal 1)).eval [top] []
 
 /-- The size of a challenge is one more than the top value. -/
 theorem challengeSize_eq (top : Nat) : challengeSize top = top + 1 := by
-  simp [challengeSize, sizeAt, Size.eval_add, Size.eval_parameter, Size.eval_literal]
+  simp [challengeSize, Size.eval_add, Size.eval_parameter, Size.eval_literal]
 
 theorem challengeSize_pos (top : Nat) : 0 < challengeSize top := by
   rw [challengeSize_eq]
@@ -149,7 +157,7 @@ theorem hearingAtBy_saidNode {Message α : Type} (top : Nat) (read : Reader I Me
 
 /-- The view of a round's public verifier: it hears the value said and draws the coin, and
 then computes the check of the claim and the two, which is its output claim. -/
-theorem round_view : round.view [1] = .ok ⟨[unit, .bool], .mk
+theorem round_view : Round.description.view [1] = .ok ⟨[unit, .bool], .mk
     [.hear (challenge 0), .draw (challenge 0), .shared (.call .bool 0 [.parameter 0] [3, 1, 0]),
       .shared (.compute unit (.tuple []))] [1, 0]⟩ :=
   rfl
@@ -158,7 +166,7 @@ theorem round_view : round.view [1] = .ok ⟨[unit, .bool], .mk
 with the addresses of the two roles after it, of the claim and no witness. -/
 abbrev roundRun (I : Interpretation vocabulary) (top : Nat) (claim : Val I.carrier) :
     Process I (Val I.carrier) :=
-  roundLinked.run I [1] [top, 0, 1] [claim, .tuple []]
+  Round.linked.run I [1] [top, 0, 1] [claim, .tuple []]
 
 /-- **What the run of a round's verifier hears**, at any reader, top value and claim: a value
 is said and a coin drawn, and then the verifier computes its check of the claim and the two;
@@ -170,12 +178,12 @@ theorem roundRun_hearing {Message : Type} (top : Nat) (read : Reader I Message)
       match read (.bounded (challengeSize top)) message with
       | none => .reject
       | some said => .coin (challengeCoin top) fun drawn =>
-        (hearingOfBy I read (meaning I (.mk passes 0 [] [] [] []) [top]
+        (hearingOfBy I read (meaning I passes.linked [top]
             [claim, .nat said.val, .nat drawn.val])).map fun output =>
           .tuple [.tuple [.nat said.val, .nat drawn.val], output, .tuple [.tuple []]] := by
-  simp only [roundRun, roundLinked, ResolvedDescription.run, round_view]
+  simp only [roundRun, Round.linked, ResolvedDescription.run, round_view]
   rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
-  have naturals : List.take round.signature.naturals [top, 0, 1] = [top] := rfl
+  have naturals : List.take Round.description.signature.naturals [top, 0, 1] = [top] := rfl
   simp only [View.run, LocalBlock.steps, LocalBlock.results, Local.runs, Local.run,
     LocalPlace.operation, LocalPlace.action, map_eq_bind_pure_comp, bind_assoc, pure_bind,
     Function.comp_apply, hearing_node, List.drop_zero, List.nil_append, List.cons_append,
@@ -199,15 +207,15 @@ coin drawn, and then the round's verifier computes its check of the claim and th
 transcript is the two where the check gives a value. -/
 theorem round_hearing_check {Message : Type} (top : Nat) (read : Reader I Message)
     (claim : Val I.carrier) :
-    publicHearing I read roundLinked [top] claim = .hear fun message =>
+    publicHearing I read Round.linked [top] claim = .hear fun message =>
       match read (.bounded (challengeSize top)) message with
       | none => .reject
       | some said => .coin (challengeCoin top) fun drawn =>
         (hearingOfBy I read
-          (meaning I (.mk passes 0 [] [] [] []) [top]
+          (meaning I passes.linked [top]
             [claim, .nat said.val, .nat drawn.val])).map fun _ =>
             .tuple [.nat said.val, .nat drawn.val] := by
-  have run : publicHearing I read roundLinked [top] claim =
+  have run : publicHearing I read Round.linked [top] claim =
       (hearingOfBy I read (roundRun I top claim)).map wireOf := publicHearing_eq ..
   rw [run, roundRun_hearing]
   refine congrArg Hearing.hear (funext fun message => ?_)
@@ -371,29 +379,36 @@ theorem block_drawn [∀ type, SampleableType (CoinOf I type)] {Message : Type} 
 
 /-! ## The decision of a round -/
 
-/-- The bytes of a challenge in the core format: the bytes of its natural. -/
+/-- The bytes of a challenge in the core format, which `format::write` gives in the text: the
+bytes of its natural. -/
 theorem written_challenge (top : Nat) (value : Fin (challengeSize top)) :
-    I.apply Core.formatWrite.key ⟨[0], [Ty.family [top] [] [] (challenge 0)]⟩ [.nat value.val] =
+    I.apply key% "format.write" ⟨[0], [Ty.family [top] [] [] (challenge 0)]⟩ [.nat value.val] =
       .ok (.bytes ⟨(Bytes.writeNatural value.val).toArray⟩) :=
   I.apply_formatWrite 0 (Ty.family [top] [] [] (challenge 0)) value
 
+/-- What `==` gives in the text at two byte strings: whether they are one list of bytes. -/
+theorem compared (top : Nat) (left right : ByteArray) :
+    I.apply key% "data.eq" ⟨[], [Ty.family [top] [] [] .bytes]⟩ [.bytes left, .bytes right] =
+      .ok (.bool (decide (left.data.toList = right.data.toList))) :=
+  I.apply_dataEq_bytes [top] [] [] left right
+
 /-- The check of a round is the branch on its claim. -/
 private theorem passes_fits (top : Nat) (claim said drawn : Val I.carrier) :
-    (vocabulary.holds passes.vocabulary && [top].length == passes.signature.naturals &&
-      [claim, said, drawn].length == passes.signature.parameters.length) = true := by
-  have holds : vocabulary.holds passes.vocabulary = true := by decide +kernel
+    (vocabulary.holds passes.code.vocabulary && [top].length == passes.code.signature.naturals &&
+      [claim, said, drawn].length == passes.code.signature.parameters.length) = true := by
+  have holds : vocabulary.holds passes.code.vocabulary = true := by decide +kernel
   rw [holds]
   rfl
 
 /-- At a true claim, the check of a round gives true: it compares nothing. -/
 theorem passes_true (top : Nat) (said drawn : Val I.carrier) :
-    meaning I (.mk passes 0 [] [] [] []) [top] [.bool true, said, drawn] = pure (.bool true) := by
-  rw [meaning_mk]
+    meaning I passes.linked [top] [.bool true, said, drawn] = pure (.bool true) := by
+  rw [passes.linked, meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
     packageMeanings_nil, List.map_nil]
   unfold eval
   rw [ite_eq_left_iff.mpr (fun no => absurd (passes_fits top _ said drawn) no)]
-  simp only [passes, evalBody_mk, evalStatements_cons, evalStatement_branch, List.reverse_cons,
+  simp only [passes.code, evalBody_mk, evalStatements_cons, evalStatement_branch, List.reverse_cons,
     List.reverse_nil, List.nil_append, List.cons_append, List.getElem?_cons_succ,
     List.getElem?_cons_zero, branchMeaning, evalArm_succ, evalArm_zero, evalStatement_compute,
     evalExpression, orEnd, evalStatements_nil, inScope, pure_bind]
@@ -402,13 +417,13 @@ theorem passes_true (top : Nat) (said drawn : Val I.carrier) :
 claim. -/
 theorem passes_faults (top : Nat) {claim : Val I.carrier} (notBool : ∀ bit, claim ≠ .bool bit)
     (said drawn : Val I.carrier) :
-    meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn] = exit .fault := by
-  rw [meaning_mk]
+    meaning I passes.linked [top] [claim, said, drawn] = exit .fault := by
+  rw [passes.linked, meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
     packageMeanings_nil, List.map_nil]
   unfold eval
   rw [ite_eq_left_iff.mpr (fun no => absurd (passes_fits top claim said drawn) no)]
-  simp only [passes, evalBody_mk, evalStatements_cons, evalStatement_branch, List.reverse_cons,
+  simp only [passes.code, evalBody_mk, evalStatements_cons, evalStatement_branch, List.reverse_cons,
     List.reverse_nil, List.nil_append, List.cons_append, List.getElem?_cons_succ,
     List.getElem?_cons_zero]
   cases claim with
@@ -420,12 +435,12 @@ holds or the two values are the same. The bytes of a natural below the size are 
 natural, and two naturals are written as the same bytes only where they are the same. -/
 theorem passes_meaning (top : Nat) (claim : Bool)
     (said drawn : Fin (challengeSize top)) :
-    meaning I (.mk passes 0 [] [] [] []) [top] [.bool claim, .nat said.val, .nat drawn.val] =
+    meaning I passes.linked [top] [.bool claim, .nat said.val, .nat drawn.val] =
       pure (.bool (claim || said == drawn)) := by
   cases claim with
   | true => exact passes_true top _ _
   | false =>
-    rw [meaning_mk]
+    rw [passes.linked, meaning_mk]
     simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
       packageMeanings_nil, List.map_nil]
     unfold eval
@@ -433,15 +448,15 @@ theorem passes_meaning (top : Nat) (claim : Bool)
     have sizes : List.mapM (sized [top] []) [Size.literal 0] =
         (Except.ok [0] : Except Ending (List Nat)) := by
       simp [sized_literal]
-    simp only [passes, evalBody_mk, evalStatements_cons, evalStatement_branch, List.reverse_cons,
-      List.reverse_nil, List.nil_append, List.cons_append, List.getElem?_cons_succ,
-      List.getElem?_cons_zero, branchMeaning, evalArm_zero, evalStatement_compute,
-      evalExpression, written, sizes, valuesAt, inScope, List.mapM_nil, List.map_cons,
-      List.map_nil, Bytes.ok_bind, orEnd, pure_bind]
+    simp only [passes.code, evalBody_mk, evalStatements_cons, evalStatement_branch,
+      List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
+      List.getElem?_cons_succ, List.getElem?_cons_zero, branchMeaning, evalArm_zero,
+      evalStatement_compute, evalExpression, sizes, valuesAt, inScope, List.mapM_nil,
+      List.map_cons, List.map_nil, Bytes.ok_bind, orEnd, pure_bind]
     rw [written_challenge top said, written_challenge top drawn]
     simp only [evalStatements_nil, inScope, orEnd, List.getElem?_cons_zero, Bool.false_or,
       pure_bind]
-    rw [Interpretation.apply_dataEq_bytes]
+    rw [compared]
     simp only [bind_pure]
     have equal : decide (Bytes.writeNatural said.val = Bytes.writeNatural drawn.val) =
         (said == drawn) := by
@@ -457,22 +472,22 @@ theorem passes_meaning (top : Nat) (claim : Bool)
 
 /-- The check of a round performs nothing: it ends with a value or with no value. -/
 theorem passes_orEnd (top : Nat) (claim said drawn : Val I.carrier) :
-    ∃ outcome, meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn] =
+    ∃ outcome, meaning I passes.linked [top] [claim, said, drawn] =
       orEnd outcome :=
   Effects.orEnd_of_only
-    (Effects.of_checked I false (.mk passes 0 [] [] [] []) (by decide +kernel) [top]
+    (Effects.of_checked I false passes.linked (by decide +kernel) [top]
       [claim, said, drawn])
 
 /-- **What the check of a round gives** at a claim and two values: its value, or none where it
 ends with no value. -/
 def passed (top : Nat) (claim said drawn : Val I.carrier) : Option (Val I.carrier) :=
-  answeredBy I noAnswers (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn])
+  answeredBy I noAnswers (meaning I passes.linked [top] [claim, said, drawn])
 
 /-- The check of a round, read as deciding, gives what it gives whatever answers what it asks:
 it asks nothing. -/
 theorem passes_answered (answers : QueryImpl (Asks I) Id) (top : Nat)
     (claim said drawn : Val I.carrier) :
-    answeredBy I answers (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn]) =
+    answeredBy I answers (meaning I passes.linked [top] [claim, said, drawn]) =
       passed top claim said drawn := by
   obtain ⟨outcome, equal⟩ := passes_orEnd top claim said drawn
   rw [passed, equal, answeredBy_orEnd, answeredBy_orEnd]
@@ -481,7 +496,7 @@ theorem passes_answered (answers : QueryImpl (Asks I) Id) (top : Nat)
 hears nothing. -/
 theorem passes_heard {Message : Type} (read : Reader I Message) (top : Nat)
     (claim said drawn : Val I.carrier) :
-    hearingOfBy I read (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn]) =
+    hearingOfBy I read (meaning I passes.linked [top] [claim, said, drawn]) =
       match passed top claim said drawn with
       | some value => .done value
       | none => .reject := by
@@ -582,7 +597,7 @@ theorem roundRun_heard {Message : Type} (top : Nat) (read : Reader I Message)
 /-- **At a Boolean claim a round hears the closed form**, at any reader. -/
 theorem round_hearing {Message : Type} (top : Nat)
     (read : Reader I Message) (claim : Bool) :
-    publicHearing I read roundLinked [top] (.bool claim) = roundHearing top read := by
+    publicHearing I read Round.linked [top] (.bool claim) = roundHearing top read := by
   rw [round_hearing_check]
   refine congrArg Hearing.hear (funext fun message => ?_)
   cases read (.bounded (challengeSize top)) message with
@@ -596,7 +611,7 @@ theorem round_hearing {Message : Type} (top : Nat)
 check of its verifier faults. -/
 theorem round_hearing_faults {Message : Type} (top : Nat) (read : Reader I Message)
     {claim : Val I.carrier} (notBool : ∀ bit, claim ≠ .bool bit) :
-    publicHearing I read roundLinked [top] claim = roundRefusal top read := by
+    publicHearing I read Round.linked [top] claim = roundRefusal top read := by
   rw [round_hearing_check]
   refine congrArg Hearing.hear (funext fun message => ?_)
   cases read (.bounded (challengeSize top)) message with
@@ -609,11 +624,11 @@ theorem round_hearing_faults {Message : Type} (top : Nat) (read : Reader I Messa
 /-- The decision of a round at a top value is its check, on the claim and the two values of its
 transcript. -/
 theorem round_decision (top : Nat) (claim said drawn : Val I.carrier) :
-    linkedDecision I roundLinked [top] claim (.tuple [said, drawn]) =
-      meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn] := by
-  let bench : Bench I := ⟨[top], ⟨[], meanings I [] [(.mk passes 0 [] [] [] [], [])],
+    linkedDecision I Round.linked [top] claim (.tuple [said, drawn]) =
+      meaning I passes.linked [top] [claim, said, drawn] := by
+  let bench : Bench I := ⟨[top], ⟨[], meanings I [] [(passes.linked, [])],
     packageMeanings I [] []⟩, []⟩
-  have unfolded : linkedDecision I roundLinked [top] claim (.tuple [said, drawn]) =
+  have unfolded : linkedDecision I Round.linked [top] claim (.tuple [said, drawn]) =
       Local.decidesAll bench [.hear (challenge 0), .given (challenge 0),
         .shared (.call .bool 0 [.parameter 0] [2, 1, 0]), .shared (.compute unit (.tuple []))] []
         (.tuple [said, drawn]) 0 [claim] >>= fun after => orEnd (inScope after.2[1]?) := rfl
@@ -626,7 +641,7 @@ theorem round_decision (top : Nat) (claim said drawn : Val I.carrier) :
     meanings_cons, meanings_nil, sizes, valuesAt, List.mapM_nil, Bytes.ok_bind,
     evalExpression]
   simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
-  change (meaning I (.mk passes 0 [] [] [] []) [top] [claim, said, drawn] >>= fun output =>
+  change (meaning I passes.linked [top] [claim, said, drawn] >>= fun output =>
     (pure (Val.tuple []) : Process I (Val I.carrier)) >>= fun _ => pure output) = _
   simp only [pure_bind, bind_pure]
 
@@ -634,13 +649,13 @@ theorem round_decision (top : Nat) (claim said drawn : Val I.carrier) :
 claim that the claim holds or the values are the same. -/
 theorem round_decides (top : Nat) (claim : Bool)
     (said drawn : Fin (challengeSize top)) :
-    linkedDecision I roundLinked [top] (.bool claim) (.tuple [.nat said.val, .nat drawn.val]) =
+    linkedDecision I Round.linked [top] (.bool claim) (.tuple [.nat said.val, .nat drawn.val]) =
       pure (.bool (claim || said == drawn)) :=
   (round_decision top _ _ _).trans (passes_meaning top claim said drawn)
 
 /-- At a true claim, the decision of a round gives true, whatever its transcript's two values. -/
 theorem round_decides_true (top : Nat) (said drawn : Val I.carrier) :
-    linkedDecision I roundLinked [top] (.bool true) (.tuple [said, drawn]) = pure (.bool true) :=
+    linkedDecision I Round.linked [top] (.bool true) (.tuple [said, drawn]) = pure (.bool true) :=
   (round_decision top _ _ _).trans (passes_true top said drawn)
 
 /-- A universal value that reads as a natural below a bound is that natural. -/
@@ -659,7 +674,7 @@ theorem decode_bounded {bound : Nat} {value : Val I.carrier} {typed : Fin bound}
 the claim. -/
 theorem round_faults (answers : QueryImpl (Asks I) Id) (top : Nat) {claim : Val I.carrier}
     (notBool : ∀ bit, claim ≠ .bool bit) (said drawn : Val I.carrier) :
-    answeredBy I answers (linkedDecision I roundLinked [top] claim (.tuple [said, drawn])) =
+    answeredBy I answers (linkedDecision I Round.linked [top] claim (.tuple [said, drawn])) =
       none := by
   rw [round_decision, passes_faults top notBool, answeredBy_exit]
 
@@ -667,7 +682,7 @@ theorem round_faults (answers : QueryImpl (Asks I) Id) (top : Nat) {claim : Val 
 and the output is that it holds or the values are the same. -/
 theorem round_output (answers : QueryImpl (Asks I) Id) {top : Nat}
     {claim output : Val I.carrier} {said drawn : Fin (challengeSize top)}
-    (gives : answeredBy I answers (linkedDecision I roundLinked [top] claim
+    (gives : answeredBy I answers (linkedDecision I Round.linked [top] claim
       (.tuple [.nat said.val, .nat drawn.val])) = some output) :
     ∃ bit, claim = .bool bit ∧ output = .bool (bit || said == drawn) := by
   by_cases boolean : ∃ bit, claim = .bool bit

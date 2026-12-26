@@ -85,23 +85,23 @@ abbrev packetOf (transcript next : Val L.carrier) : Val L.carrier :=
 
 -- At no round, also at a claim that is no Boolean, the kernel's run of the verifier is done at
 -- once with the empty sequence.
-example : publicHearing L (decode L.carrier) repeatedLinked [0, 3] five =
+example : publicHearing L (decode L.carrier) Repeated.linked [0, 3] five =
     .done (wireOfRounds []) := by
   kernel_rfl
 
 -- At two rounds and the false claim, the kernel's run of the verifier along the values zero and
 -- two said and the coins one and two drawn ends with the sequence of the two transcripts.
-example : (publicHearing L (decode L.carrier) repeatedLinked [2, 3] (.bool false)).advance
+example : (publicHearing L (decode L.carrier) Repeated.linked [2, 3] (.bool false)).advance
       [.heard (.nat 0), .coin four (coinOf 1), .heard (.nat 2), .coin four (coinOf 2)] =
     some (.done (wireOfRounds [roundOf 0 1, roundOf 2 2])) := by
   kernel_rfl
 
 -- The control: at a claim that is no Boolean, at one round and at two, a value and a coin end in
 -- a rejection.
-example : (publicHearing L (decode L.carrier) repeatedLinked [1, 3] five).advance
+example : (publicHearing L (decode L.carrier) Repeated.linked [1, 3] five).advance
     [.heard (.nat 0), .coin four (coinOf 1)] = some .reject := by
   kernel_rfl
-example : (publicHearing L (decode L.carrier) repeatedLinked [2, 3] five).advance
+example : (publicHearing L (decode L.carrier) Repeated.linked [2, 3] five).advance
     [.heard (.nat 0), .coin four (coinOf 1)] = some .reject := by
   kernel_rfl
 
@@ -180,11 +180,11 @@ theorem refused_ends (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinO
 /-- The decision of the protocol, read as deciding, at a count of rounds and the size four. -/
 abbrev decided (count : Nat) (claim : Val L.carrier) (rounds : List (Val L.carrier)) :
     Option (Val L.carrier) :=
-  answeredBy L noAnswers (linkedDecision L repeatedLinked [count, 3] claim (wireOfRounds rounds))
+  answeredBy L noAnswers (linkedDecision L Repeated.linked [count, 3] claim (wireOfRounds rounds))
 
 /-- The decision of a round, read as deciding, at the size four. -/
 abbrev roundDecided (claim transcript : Val L.carrier) : Option (Val L.carrier) :=
-  answeredBy L noAnswers (linkedDecision L roundLinked [3] claim transcript)
+  answeredBy L noAnswers (linkedDecision L Round.linked [3] claim transcript)
 
 /-- The decision of a round at the false claim: whether the value said is the coin drawn. -/
 theorem round_false (said drawn : Fin (challengeSize 3)) :

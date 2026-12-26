@@ -40,7 +40,7 @@ namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
 open QuodSchemes.EqualRatioLine (fieldUse)
-open QuodSchemes.RepeatedRound (choices lineUse purpose library)
+open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 
 public meta section
@@ -60,7 +60,8 @@ def unitLine (record : UnitRecord) : String :=
     s!"{record.opens.length} {digestText record.meaning}"
 
 /-- The choices of the repeated round with another use of the transport. -/
-def over (line : UnitUse) : DeploymentChoices := { choices with carrier := .line purpose line }
+def over (line : UnitUse) : DeploymentChoices :=
+  { Rounds.choices with carrier := .line purpose line }
 
 /-- The use of a unit that the library has no record of. -/
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
@@ -68,7 +69,7 @@ def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% 
 /-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the
 bytes of an element. -/
 def overField (modulus bytes : Nat) : DeploymentChoices :=
-  { choices with uses := [fieldUse modulus bytes] }
+  { Rounds.choices with uses := [fieldUse modulus bytes] }
 
 /-- Choices that are closed at the records of the library, each at a capacity: a line at three
 purposes and two capacities, one whose hash has a name that is known nowhere, one that is asked for
@@ -76,12 +77,12 @@ as many bytes as the function of its name has and two for more, one beside the a
 prime, modulo a number that is none and modulo the most that the bytes hold, and the two carriers
 that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
-  ("whole", choices, 1),
-  ("wider", choices, 300),
+  ("whole", Rounds.choices, 1),
+  ("wider", Rounds.choices, 300),
   ("wide-slots", over { lineUse with arguments := [16] }, 2),
-  ("elsewhere", { choices with carrier := .line [3] lineUse }, 1),
-  ("nowhere", { choices with carrier := .line [] lineUse }, 1),
-  ("long-purpose", { choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
+  ("elsewhere", { Rounds.choices with carrier := .line [3] lineUse }, 1),
+  ("nowhere", { Rounds.choices with carrier := .line [] lineUse }, 1),
+  ("long-purpose", { Rounds.choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
   ("most-bytes", over { lineUse with arguments := [2 ^ 32] }, 32),
@@ -90,8 +91,8 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
-  ("transcript", { choices with carrier := .transcript }, 1),
-  ("channel", { choices with carrier := .channel }, 1)]
+  ("transcript", { Rounds.choices with carrier := .transcript }, 1),
+  ("channel", { Rounds.choices with carrier := .channel }, 1)]
 
 /-- The records with the pins of a closed deployment, or others, that are not closed. -/
 def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
@@ -99,7 +100,7 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ({ whole with choices, pins := (List.replicate uses whole.pins).flatten } : ClosedDeployment)
   let pins := fun (change : Pin → List Pin) => { whole with pins := whole.pins.flatMap change }
   let fields := fun (uses : List UnitUse) => { whole with
-    choices := { choices with uses }
+    choices := { Rounds.choices with uses }
     pins := whole.pins ++ uses.map fun _ => ⟨QuodLibrary.Arithmetic.declarations.digest,
       QuodLibrary.Arithmetic.record.meaning⟩ }
   [("no-pin", pins fun _ => []),
@@ -108,7 +109,7 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("meaning", pins fun pin => [{ pin with meaning := pin.meaning + 1 }]),
     ("pin-exchanged", pins fun pin => [⟨pin.meaning, pin.declarations⟩]),
     ("capacity", { whole with capacity := whole.capacity + 1 }),
-    ("other-format", with' { choices with format := 1 } 1),
+    ("other-format", with' { Rounds.choices with format := 1 } 1),
     ("empty-key", with' (over { lineUse with key := key% "" }) 1),
     ("argument-more", with' (over { lineUse with arguments := [1, 1] }) 1),
     ("no-width", { with' (over { lineUse with arguments := [0] }) 1 with
@@ -120,17 +121,18 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
       with' (over { lineUse with implementations := lineUse.implementations ++ [sha] }) 1),
     ("version", with' (over { lineUse with unit := ⟨lineUse.unit.key, 2⟩ }) 1),
     ("unit", with' (over (other lineUse.key)) 1),
-    ("twice", with' { choices with uses := [lineUse] } 2),
-    ("beside", with' { choices with uses := [{ lineUse with key := key% "second" }] } 2),
-    ("committing", with' { choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
+    ("twice", with' { Rounds.choices with uses := [lineUse] } 2),
+    ("beside", with' { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } 2),
+    ("committing", with'
+      { Rounds.choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
     ("no-residue", fields [fieldUse 0 1]),
     ("short-bytes", fields [fieldUse 257 1]),
     ("no-bytes", fields [{ fieldUse 256 1 with arguments := [256] }]),
     ("hashed-field", fields [{ fieldUse 256 1 with implementations := [sha] }]),
     ("two-fields", fields [fieldUse 256 1, { fieldUse 256 1 with key := key% "arithmetic2" }]),
     ("unknown", with'
-      { choices with commitments := [other key% "left"], uses := [other key% "a", other key% "b"] }
-      4)]
+      { Rounds.choices with
+        commitments := [other key% "left"], uses := [other key% "a", other key% "b"] } 4)]
 
 /-- The records of deployments by name. An error where one of `closing` does not close. -/
 def deployments : Except String (List (String × ClosedDeployment)) := do
@@ -309,7 +311,8 @@ The proof of a true one is accepted at any coins. That of a false one is accepte
 the value that the prover says, so its verdict rests on every byte that is hashed: here are the
 first value with each verdict. An error where one of the three is not so. -/
 def repeatedRound (count top : Nat) : Except String Tested := do
-  let some deployment := choices.close QuodLibrary.records 1 | throw "the choices do not close"
+  let some deployment := Rounds.choices.close QuodLibrary.records 1
+    | throw "the choices do not close"
   let released : Released := ⟨"RepeatedRound",
     ⟨languageVersion, deployment, [count, top], QuodSchemes.RepeatedRound.verifierCode⟩,
     QuodSchemes.RepeatedRound.proverCode⟩

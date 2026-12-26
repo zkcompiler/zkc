@@ -1,28 +1,14 @@
 module
 
+public import Quod.Datum.Deployment
+public import Quod.Datum.Scheme
 public import Quod.Description.Linked
-public import QuodLibrary.Transport.Datum
 
 /-!
-# A round repeated: the descriptions
+# The data of the text `repeated_round`
 
-A claim is a Boolean, and it holds where it is `true`. One round is a description of its own,
-at one natural, the top value of its challenge: the challenge is a natural below the size, one
-more than the top value. The prover says a value below the size, the verifier draws a coin below
-the size, and the round's output claim is that the claim holds or the two values are the same
-(`passes`). The protocol is a loop of as many rounds as its first natural, each a call of the
-round at the claim that the loop carries and at the top value, its second natural, whose output
-is the claim of the next round; a told check reads the last claim (`holds`). A false claim
-becomes true only where a said value is the coin drawn after it, one in the size at a round.
-
-The size is written as the top value and one more, not as a natural of its own: a type below a
-bound is a type of a coin, of a said value and of a format only where it has a value by its
-form, which a bound with a constant term has and a bare natural does not
-(`Quod.Datum.Ty.inhabited`). So every size that the naturals can name is positive.
-
-The descriptions are over the vocabulary of the transport unit at one slot of one byte, so that
-the protocol can be deployed over the line. The check compares the bytes of the two values in
-the core format at profile zero by the core's equality of data at bytes (`Core.dataEq`).
+`just data` writes this module from `repeated_round.quod`, the text beside it, and nothing here is
+written by hand. A test says that the text gives these values.
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -31,49 +17,41 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- The vocabulary: the transport unit's, at one slot of one byte. -/
-abbrev vocabulary : Vocabulary := QuodLibrary.Transport.vocabulary 1 1
+/-- The SHA-256 of the file `repeated_round.quod`. -/
+def fileDigest : Nat := 0xa0f6e50c19cda9ffae710f7e682c88db48d5f429f2e7eb9eba56aebf2be0b74a
 
-/-- The empty tuple. -/
-abbrev unit : Ty := Core.unit
+/-- What the units in use declare. -/
+def repeated_round.vocabulary : Vocabulary where
+  types := []
+  functions := []
+  operations := []
+  kinds := []
 
-/-- The size of a challenge, at the position of the natural that is its top value: one more
-than that natural. -/
-def sizeAt (position : Nat) : Size := .add (.parameter position) (.literal 1)
-
-/-- A challenge: a natural below the size, at the position of the top value. -/
-def challenge (position : Nat) : Ty := .bounded (sizeAt position)
-
-/-- The prover, whose witness is a challenge at the position of the top value, and which says
-values. -/
-def prover (position : Nat) : Role :=
-  ⟨false, challenge position, unit, ⟨[], []⟩, [Core.send.key], []⟩
-
-/-- The public verifier, which draws coins. -/
-def verifier : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
-
-/-- The bytes of a challenge in the core format at profile zero, of the value at a position. -/
-def written (position : Nat) : Expression :=
-  .function Core.formatWrite.key ⟨[.literal 0], [challenge 0]⟩ [position]
-
-/-- Whether a claim holds or a said value equals a drawn one (`claim || said == drawn`): where
-the claim is false, whether the bytes of the two values are the same. Its natural is the top
-value; its parameters are the claim, the said value and the drawn value, the last nearest. -/
-def passes : Def where
-  vocabulary := ⟨[], [], [], []⟩
+/-- The definition `passes<top>(claim, said, drawn)`. -/
+def passes.code : Def where
+  vocabulary := repeated_round.vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨1, [.bool, challenge 0, challenge 0], .bool, ⟨[], []⟩⟩
-  body := .mk [.branch .bool .boolean 2 [
-      .mk [.compute .bytes (written 1), .compute .bytes (written 1),
-        .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0,
+  signature := ⟨1, [.bool, .bounded (.add (.parameter 0) (.literal 1)),
+    .bounded (.add (.parameter 0) (.literal 1))], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .branch .bool .boolean 2 [
+      .mk [
+        .compute .bytes (.function key% "format.write"
+          ⟨[.literal 0], [.bounded (.add (.parameter 0) (.literal 1))]⟩ [1]),
+        .compute .bytes (.function key% "format.write"
+          ⟨[.literal 0], [.bounded (.add (.parameter 0) (.literal 1))]⟩ [1]),
+        .compute .bool (.function key% "data.eq" ⟨[], [.bytes]⟩ [1, 0])] 0,
       .mk [.compute .bool (.boolean true)] 0]] 0
 
-/-- Whether a Boolean is true: the Boolean itself. -/
-def holds : Def where
-  vocabulary := ⟨[], [], [], []⟩
+/-- `passes` with everything that it calls. -/
+def passes.linked : Resolved := .mk passes.code 0 [] [] [] []
+
+/-- The definition `holds(claim)`. -/
+def holds.code : Def where
+  vocabulary := repeated_round.vocabulary
   families := []
   interfaces := []
   slots := []
@@ -81,51 +59,109 @@ def holds : Def where
   signature := ⟨0, [.bool], .bool, ⟨[], []⟩⟩
   body := .mk [] 0
 
-/-- The transcript of a round: the said value and the drawn value, at the position of the top
-value. -/
-def roundTranscript (position : Nat) : Ty := .tuple [challenge position, challenge position]
+/-- `holds` with everything that it calls. -/
+def holds.linked : Resolved := .mk holds.code 0 [] [] [] []
 
-/-- One round, at the top value: the prover says a value below the size, the verifier draws
-one, and the output claim is that the claim holds or the two are the same. -/
-def round : Description where
-  vocabulary := vocabulary
+/-- The protocol `Round<top>(claim, guess)` of the roles `P`, `V`. -/
+def Round.description : Description where
+  vocabulary := repeated_round.vocabulary
   families := []
   interfaces := []
-  slots := [passes.signature]
+  slots := [passes.code.signature]
   packages := []
   protocols := []
-  signature := { naturals := 1, roles := [prover 0, verifier], claim := .bool, output := .bool,
-                 transcript := roundTranscript 0, decisionInterface := ⟨[], []⟩ }
-  body := .mk [.send 0 (challenge 0) 1, .coin 1 (challenge 0),
+  signature := {
+    naturals := 1,
+    roles := [
+      ⟨false, .bounded (.add (.parameter 0) (.literal 1)), .tuple [], ⟨[], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .bool,
+    output := .bool,
+    transcript := .tuple
+      [.bounded (.add (.parameter 0) (.literal 1)), .bounded (.add (.parameter 0) (.literal 1))],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .send 0 (.bounded (.add (.parameter 0) (.literal 1))) 1,
+    .coin 1 (.bounded (.add (.parameter 0) (.literal 1))),
     .shared (.call .bool 0 [.parameter 0] [4, 1, 0]),
-    .shared (.compute unit (.tuple []))] [1, 0, 0]
+    .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0]
 
-/-- The round linked with its check. -/
-def roundLinked : ResolvedDescription :=
-  .mk round 0 [] [] [(.mk passes 0 [] [] [] [], [])] [] []
+/-- `Round` with everything that it calls. -/
+def Round.linked : ResolvedDescription := .mk Round.description 0 [] [] [(passes.linked, [])] [] []
 
-/-- The protocol, at the count of rounds and the top value: as many rounds as the count, each a
-call of the round at the carried claim and the top value, its output carried to the next round;
-a told check reads the last claim. -/
-def repeated : Description where
-  vocabulary := vocabulary
+/-- The protocol `Repeated<count, top>(claim, guess)` of the roles `P`, `V`. -/
+def Repeated.description : Description where
+  vocabulary := repeated_round.vocabulary
   families := []
   interfaces := []
-  slots := [holds.signature]
+  slots := [holds.code.signature]
   packages := []
-  protocols := [round.signature]
-  signature := { naturals := 2, roles := [prover 1, verifier], claim := .bool, output := unit,
-                 transcript := .tuple [.sequence (.tuple [roundTranscript 1]) (.parameter 0)],
-                 decisionInterface := ⟨[], []⟩ }
+  protocols := [Round.description.signature]
+  signature := {
+    naturals := 2,
+    roles := [
+      ⟨false, .bounded (.add (.parameter 1) (.literal 1)), .tuple [], ⟨[], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .bool,
+    output := .tuple [],
+    transcript := .tuple [.sequence (.tuple [.tuple
+      [.bounded (.add (.parameter 1) (.literal 1)), .bounded (.add (.parameter 1) (.literal 1))]])
+      (.parameter 0)],
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .loop (.parameter 0) [⟨.everyone, .bool, 2⟩] []
-      (.mk [.invoke 0 [.parameter 1] [0, 1] 0 [2, 1] .bool [unit, unit] (roundTranscript 1)]
-        [2]),
-    .tell 0 [] [1], .shared (.compute unit (.tuple []))] [0, 0, 0]
+    .loop (.parameter 0) [⟨.everyone, .bool, 2⟩] [] (.mk [
+      .invoke 0 [.parameter 1] [0, 1] 0 [2, 1] .bool [.tuple [], .tuple []] (.tuple
+        [.bounded (.add (.parameter 1) (.literal 1)), .bounded (.add (.parameter 1) (.literal 1))])]
+      [2]),
+    .tell 0 [] [1],
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
 
-/-- The protocol linked with its check and with the round. -/
-def repeatedLinked : ResolvedDescription :=
-  .mk repeated 0 [] [] [(.mk holds 0 [] [] [] [], [])] [] [(roundLinked, [])]
+/-- `Repeated` with everything that it calls. -/
+def Repeated.linked : ResolvedDescription :=
+  .mk Repeated.description 0 [] [] [(holds.linked, [])] [] [(Round.linked, [])]
+
+/-- The relation `Valid` of `Repeated`. -/
+def Valid.code : Def where
+  vocabulary := repeated_round.vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨2, [.bool, .bounded (.add (.parameter 1) (.literal 1))], .bool, ⟨[], []⟩⟩
+  body := .mk [] 1
+
+/-- `Valid` with everything that it calls. -/
+def Valid.linked : Resolved := .mk Valid.code 0 [] [] [] []
+
+/-- The stages of the scheme `Rounds<count, top>`, the last of `Repeated`. -/
+def Rounds.stages : List ResolvedDescription := [Repeated.linked]
+
+/-- The relation of the scheme `Rounds<count, top>`, `Valid`. -/
+def Rounds.relation : Resolved := Valid.linked
+
+/-- What is chosen of the deployment of the scheme `Rounds<count, top>`. -/
+def Rounds.choices : DeploymentChoices where
+  format := 0
+  carrier := .line [2] ⟨key% "line", ⟨key% "transport", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩
+  commitments := []
+  uses := []
+
+/-- The goals of the scheme `Rounds<count, top>`. -/
+def Rounds.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries") (.ratio (.parameter 0) (.literal 1))) (.mul
+      (.ratio (.literal 17) (.literal 16))
+      (.ratio (.literal 1) (.add (.parameter 1) (.literal 1)))) },
+  {
+    property := key% "completeness",
+    construction := .none,
+    reductions := [],
+    error := .ratio (.literal 0) (.literal 1) }]
 
 end
 

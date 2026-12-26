@@ -22,7 +22,8 @@ writes them is here. The digest of a program says whether it is the scheme's: th
 the verifier and the prover of each scheme are among the cases with the digests that the tests of
 the scheme pin. It asks the same of each digest that stands in a source of a scheme, where its
 theorems name the instance that they speak of and its programs. So no digest is published whose
-verdicts no test compares.
+verdicts no test compares. The one digest of another thing that stands there is that of a text, in
+the module of its data, and `check_texts.py` compares it with the text.
 
 The verdict of an instance goes through many modules that say much else, and no list here has them.
 The audit of the schemes pins the digest of the language, which is of every declaration that a
@@ -55,6 +56,7 @@ from tempfile import TemporaryDirectory
 from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
 from check_layers import SOURCE_FOLDERS, imports_of
 from check_lean_hygiene import ROOT
+from check_texts import DIGEST as DIGEST_OF_TEXT
 from run_main import run_main
 
 CASES = ROOT / "erat" / "cases"
@@ -253,8 +255,8 @@ def published() -> dict[str, str]:
 
 
 def digests_of(source: str) -> list[str]:
-    """The digests that a source has outside its comments."""
-    return DIGEST.findall(without_comments(source))
+    """The digests that a source has outside its comments, but for that of a text."""
+    return DIGEST.findall(without_comments(DIGEST_OF_TEXT.sub("", source)))
 
 
 def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
@@ -301,6 +303,8 @@ OWN_DIGESTS: tuple[tuple[str, str, list[str]], ...] = (
     (f"theorem a : Sound b 0x{'5a' * 32} c\n", f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n",
      ["5a" * 32]),
     (f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
+    (f"/-- The SHA-256 of the file `a`. -/\ndef fileDigest : Nat := 0x{'5a' * 32}\n", "", []),
+    (f"/-- The digest of `a`. -/\ndef digest : Nat := 0x{'5a' * 32}\n", "", ["5a" * 32]),
 )
 
 

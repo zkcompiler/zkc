@@ -100,7 +100,7 @@ def parameters : List (Nat × Nat × Nat) :=
   [(0, 3, 1), (1, 3, 2), (2, 1, 1), (5, 3, 0), (24, 255, 200)]
 
 def lines : Except String (List String) := do
-  let deployment ← closed QuodLibrary.catalogue.records 1 choices
+  let deployment ← closed QuodLibrary.catalogue.records 1 Rounds.choices
   let prover : Program := ⟨"repeated-round.prover", proverCode⟩
   let verifier : Program := ⟨"repeated-round.verifier", verifierCode⟩
   schemeLines "repeated-round" deployment prover verifier <|

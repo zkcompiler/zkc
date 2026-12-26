@@ -8,7 +8,7 @@ public import QuodSchemes.RepeatedRound.Installation
 /-!
 # The repeated round as an instance
 
-The deployment that the scheme names as data (`choices`), closed at the library's catalogue at
+The deployment that the text chooses (`Rounds.choices`), closed at the library's catalogue at
 blocks of one coin, is `deployment`, and with a count of rounds, a top value of a challenge and the
 generated verifier it is the instance `deployed`. The catalogue gives the deployment the scheme's
 vocabulary and assembly, by computation in the kernel (`meant`).
@@ -29,7 +29,7 @@ open QuodSchemes.RepeatedRound.Protocol (challengeSize)
 
 /-- The deployment closed at the library's catalogue, at blocks of one coin. -/
 def deployment : ClosedDeployment :=
-  (choices.close QuodLibrary.catalogue.records 1).get (by decide +kernel)
+  (Rounds.choices.close QuodLibrary.catalogue.records 1).get (by decide +kernel)
 
 /-- **The instance** at a count of rounds and a top value of a challenge. -/
 def deployed (count top : Nat) : Quod.Datum.Instance :=
@@ -39,19 +39,19 @@ end
 
 public section
 
-theorem closes : choices.close QuodLibrary.catalogue.records 1 = some deployment :=
+theorem closes : Rounds.choices.close QuodLibrary.catalogue.records 1 = some deployment :=
   (Option.some_get _).symm
 
 /-- The deployment carries the generated verifier: it is the line's, at the scheme's purpose. -/
-theorem carried : QuodLibrary.catalogue.carries choices 1 verifierCode = true := by
+theorem carried : QuodLibrary.catalogue.carries Rounds.choices 1 verifierCode = true := by
   decide +kernel
 
 /-- The function that the deployment names answers the hash of the line. -/
 theorem answered : HashRule.answerAll (QuodLibrary.catalogue.owned deployment) = true := by
   decide +kernel
 
-/-- **The instance is made from the choices that the scheme names**, at blocks of one coin. -/
-theorem deployment_choices : deployment.choices = choices ∧ deployment.capacity = 1 := by
+/-- **The instance is made from the choices of the text**, at blocks of one coin. -/
+theorem deployment_choices : deployment.choices = Rounds.choices ∧ deployment.capacity = 1 := by
   decide +kernel
 
 /-- What the deployment places: the transport alone. -/
@@ -80,9 +80,9 @@ theorem programs (count top : Nat) :
     Generated.proverInputs count top read⟩
 
 /-- The scheme's relation computes that the claim is true. -/
-theorem computes (count top : Nat) : Computes assembly.model.interpretation relationR [count, top]
-    (types := plainCarriers) (claim := .bool) (witness := .bounded (challengeSize top))
-    fun claim _ => claim = true := by
+theorem computes (count top : Nat) :
+    Computes assembly.model.interpretation Rounds.relation [count, top] (types := plainCarriers)
+      (claim := .bool) (witness := .bounded (challengeSize top)) fun claim _ => claim = true := by
   have carriers : plainCarriers = assembly.model.interpretation.carrier := rfl
   refine ⟨carriers, fun (stated : Bool) known => ?_⟩
   have value := Generated.relation_meaning (I := assembly.model.interpretation) count top stated

@@ -16,7 +16,9 @@ reduces its bytes to, paired here with the reader itself: from one byte a coin b
 coin below 16 are read, a coin below 17, below 255 and below 257 are not, and a coin below zero
 is never read. A primitive type is read where the registry has the number of its values, by the
 same rule at that number. A sequence and a tuple are not reduced from a slot, so the line does
-not support them. -/
+not support them.
+
+Last, the deployment over the line that an author's choices ask for (`lineDeployment?`). -/
 
 namespace QuodLibraryTests.Transport.Deployment
 
@@ -90,5 +92,24 @@ example : coinReduces (fun _ => none) 3 (.sequence 3 fun _ => .bool) = false := 
 example : coinReduces (fun _ => none) 64 (.primitive (key% "field")) = false := by decide +kernel
 example : coinReduces (fun _ => none) 64 .nat = false := by decide +kernel
 example : coinReduces (fun _ => none) 64 .bytes = false := by decide +kernel
+
+/-! ## The deployment that choices ask for -/
+
+/-- Choices of the line in the format 3, with a transport at these numbers. -/
+def asking (numbers : List Nat) : DeploymentChoices :=
+  ⟨3, .line [7] ⟨key% "line", record.name, numbers, []⟩, [], []⟩
+
+-- The purpose, the format, the bytes of a slot and the capacity, each in its place.
+example : lineDeployment? (asking [2]) 5 = some (lineDeployment [7] 3 2 5) := rfl
+
+-- The transport takes one number.
+example : lineDeployment? (asking []) 5 = none := rfl
+example : lineDeployment? (asking [2, 2]) 5 = none := rfl
+
+-- Another carrier, and a commitment, which this data has no place for.
+example : lineDeployment? { asking [2] with carrier := .channel } 5 = none := rfl
+example : lineDeployment? { asking [2] with carrier := .transcript } 5 = none := rfl
+example : lineDeployment?
+    { asking [2] with commitments := [⟨key% "tree", record.name, [2], []⟩] } 5 = none := rfl
 
 end QuodLibraryTests.Transport.Deployment
