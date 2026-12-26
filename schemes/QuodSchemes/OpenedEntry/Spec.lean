@@ -46,9 +46,9 @@ Boolean claim, the chunks of a proof and the entries are written by the core.
 
 What the text chooses of the deployment is `choices`: the line at a purpose, in a format and at a
 slot, the tree at the size of a digest as the commitment to the kind of the entries, and the unit
-that declares the kind. The deployment of the scheme is the one that these choices ask for, at
-blocks of three coins (`chosen`). The tree is used under the key of the kind that it serves, so its
-hash and the class of its queries have that key.
+that declares the kind. The deployment of the scheme is written here, and it is the one that these
+choices ask for, at blocks of three coins (`chosen`). The tree is used under the key of the kind
+that it serves, so its hash and the class of its queries have that key.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -66,11 +66,9 @@ def vocabulary : Vocabulary :=
       QuodLibrary.HashTree.nodeHash entries.key 1],
     [entries]⟩
 
-/-- The purpose of the scheme, the root of its line. -/
-def purpose : List UInt8 :=
-  match Entry.choices.carrier with
-  | .line purpose _ => purpose
-  | _ => []
+/-- The purpose of the scheme, the root of its line. It is the one that the text chooses
+(`chosen`). -/
+def purpose : List UInt8 := [3]
 
 /-- The class of the queries of the line's hash. -/
 def lineCharge : Key := key% "line.queries"

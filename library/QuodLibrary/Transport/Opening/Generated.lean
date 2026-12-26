@@ -12,6 +12,11 @@ verifier in hand at the uses of its deployment (`generated_committedVerifier`), 
 the sender in hand at the same uses (`generated_committedProver`), around the programs that
 projection gives of its last stage. The laws are at a registry with any sizes of ranked primitive
 types, which the reader's programs do not read.
+
+The deployment that an author's choices ask for (`commitmentDeployment?`) is one that this reader
+reads, and it gives each kind the unit of its use at the arguments of its use
+(`commitmentDeployment?_reads`). A use has a provider exactly where the reader finds its unit at
+these arguments (`providerOf?_isSome`).
 -/
 
 namespace QuodLibrary.Transport
@@ -74,6 +79,68 @@ theorem generated_committedProver {speaker : Resolved} (spoke : scheme.speaker v
   simp only [CheckedScheme.prover, last, decided, spoke, Option.bind_eq_bind, Option.bind_some,
     Deployments.prover, deployed, reader, empty]
   simp [commitmentDeployment, commitmentReader, chosen]
+
+/-! ## The deployment that choices ask for -/
+
+/-- **A use of a commitment has a provider exactly where the reader finds its unit at its
+arguments**, under some name of a hash. -/
+theorem providerOf?_isSome {served : List ServedUnit} {use : UnitUse} :
+    (providerOf? served use).isSome = true ↔ ∃ hash entry,
+      servedBy served ⟨use.key, use.unit.key, hash⟩ = some entry ∧
+        entry.arguments = use.arguments := by
+  simp only [providerOf?, List.find?_isSome, List.mem_map, Option.any_eq_true, beq_iff_eq]
+  constructor
+  · rintro ⟨_, ⟨entry, -, rfl⟩, found, reads, same⟩
+    exact ⟨entry.hash, found, reads, same⟩
+  · rintro ⟨hash, entry, reads, same⟩
+    have named := List.find?_some reads
+    simp only [Bool.and_eq_true, beq_iff_eq] at named
+    exact ⟨_, ⟨entry, List.mem_of_find?_eq_some reads, rfl⟩, entry, named.2.symm ▸ reads, same⟩
+
+/-- **The reader reads the deployment that choices ask for**, at the slot of their transport and at
+the capacity, and gives each kind the unit of its use at the arguments of its use. -/
+theorem commitmentDeployment?_reads {served : List ServedUnit} {choices : DeploymentChoices}
+    {capacity : Nat} {deployment : Deployment}
+    (asked : commitmentDeployment? served choices capacity = some deployment) :
+    ∃ width, choices.carrier.transport?.map (·.arguments) = some [width] ∧
+      (commitmentReader width capacity served).reads deployment = true ∧
+      choicesOf served deployment.providers =
+        some (choices.commitments.map fun use => ⟨use.key, use.unit.key, use.arguments⟩) := by
+  have each : ∀ (uses : List UnitUse) (providers : List ProviderChoice),
+      uses.mapM (providerOf? served) = some providers →
+        (providers.all fun choice => (servedBy served choice).isSome) = true ∧
+          choicesOf served providers =
+            some (uses.map fun use => ⟨use.key, use.unit.key, use.arguments⟩) := by
+    intro uses
+    induction uses with
+    | nil =>
+      rintro _ ⟨⟩
+      exact ⟨rfl, rfl⟩
+    | cons use rest others =>
+      intro providers found
+      simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at found
+      obtain ⟨choice, chosen, left, found, rfl⟩ := found
+      obtain ⟨reads, taken⟩ := others left found
+      have there := List.find?_some chosen
+      obtain ⟨_, -, rfl⟩ := List.mem_map.mp (List.mem_of_find?_eq_some chosen)
+      obtain ⟨entry, served, same⟩ := (Option.any_eq_true _ _).mp there
+      refine ⟨by simp [served, reads], ?_⟩
+      simp only [choicesOf, List.mapM_cons, served, Option.map_some, Option.bind_eq_bind,
+        Option.bind_some, beq_iff_eq.mp same]
+      rw [show List.mapM _ left = _ from taken]
+      rfl
+  unfold commitmentDeployment? at asked
+  split at asked
+  · rename_i carried committed
+    obtain ⟨providers, found, rfl⟩ := Option.map_eq_some_iff.mp asked
+    obtain ⟨reads, taken⟩ := each _ _ found
+    refine ⟨_, by rw [carried]; rfl, ?_, committed ▸ taken⟩
+    cases providers with
+    | nil => simp [choicesOf] at taken
+    | cons choice rest =>
+      simpa [commitmentReader, commitmentReads, commitmentDeployment] using reads
+  · cases asked
 
 end
 

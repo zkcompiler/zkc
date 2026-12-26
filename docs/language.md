@@ -50,8 +50,10 @@ The statement of a scheme has no place for the settings of a commitment, the key
 implementations. Beside the statements of the three schemes that are deployed over a line it is proved that the
 deployment is the one that the text chooses ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
 `chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`,
-[of the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the numbers that `Spec` writes of
-these deployments, the format, the bytes of a slot and those of a digest of the tree, are the numbers of the texts.
+[of the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and
+those of a digest of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose
+that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
+the repeated round and for the equal ratio over the line, and three for the opened entry.
 
 The library has no record of the line with commitments, of the tree and of the kind that the opened entry is deployed
 with. The scheme says [these records](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`lineRecord`, `treeRecord`

@@ -44,14 +44,14 @@ def group : UnitRecord where
 
 /-- The records of the units that the opened entry is deployed with. The library has none of them,
 and the scheme says them. -/
-def opening : List UnitRecord :=
+def openedEntryRecords : List UnitRecord :=
   [QuodSchemes.OpenedEntry.lineRecord, QuodSchemes.OpenedEntry.treeRecord,
     QuodSchemes.OpenedEntry.kindRecord]
 
 /-- **The records beside which the text of a scheme is read**: those of the library, that of the
 group, without which a text that uses the group would have none of its operators, and those of the
 units that the opened entry is deployed with. -/
-def textRecords : List UnitRecord := QuodLibrary.records ++ group :: opening
+def textRecords : List UnitRecord := QuodLibrary.records ++ group :: openedEntryRecords
 
 /-- Whether each operator that a record says stands for a function that the unit of its name owns,
 of two values and with no static argument. The reader asks this of a unit that a text uses. -/

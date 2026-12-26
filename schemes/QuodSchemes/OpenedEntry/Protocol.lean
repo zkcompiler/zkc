@@ -16,6 +16,10 @@ import Quod.Bytes.Frame
 /-!
 # An entry opened: the hearing and the decision
 
+First the types of the opening by name: the handle, a position, the natural drawn, the vector that
+the prover commits to and the transcript. They are the types of the description, and what is said of
+the opening and of its programs names them.
+
 The opening, as what the scheme exports, is computed from its description. Its hearing is the
 run of its public verifier (`opening_hearing`): a handle of the kind is heard, and then one
 block of three coins is drawn, two positions and a natural below the size; the transcript is the

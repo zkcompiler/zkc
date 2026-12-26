@@ -4,6 +4,7 @@ public import QuodLibraryTests.Commitment.Setups
 public import QuodLibraryTests.Transport.Opening.InHand
 public import QuodLibrary.Transport.Opening.Header
 public import QuodLibrary.Transport.Opening.Wrapper
+import QuodLibrary.Transport.Opening.Generated
 
 /-! The reader of deployments over the line with commitments (`commitmentReader`), at the stage of
 the tests.
@@ -27,7 +28,11 @@ unit that takes a key, since a deployment names no part of the claim (`plainSetu
 of the stage has no provider and another has one, what it gives is no checked code. It serves the
 kind that a deployment names at the unit named, and no other kind.
 
-Last, the deployment that an author's choices ask for (`commitmentDeployment?`). -/
+Last, the deployment that an author's choices ask for (`commitmentDeployment?`). The reader reads
+it and takes each unit at the arguments of its use, also where one unit is served under two hashes.
+Which unit the line is and the version of a commitment are not compared: with the transport of the
+library, whose own reader reads no commitment, and with a tree of another version the choices give a
+deployment that the reader reads. -/
 
 namespace QuodLibraryTests.Transport.Opening.Reader
 
@@ -211,10 +216,45 @@ example : commitmentDeployment? served (asking [committed (key% "tree") [1],
 example : [[], [2], [1, 1]].map (fun arguments =>
     commitmentDeployment? served (asking [committed (key% "tree") arguments]) 5) =
       [none, none, none] := by decide +kernel
--- Where a unit is listed at two arguments, the reader takes the first, and so do the choices.
-example : [[1], [2]].map (fun arguments => (commitmentDeployment?
-      (served ++ [⟨HashTree.commitmentUnit, key% "nodes", [2]⟩])
-      (asking [committed (key% "tree") arguments]) 5).isSome) = [true, false] := by decide +kernel
+
+/-- What the choices of a tree at some arguments give at the units served: the name of the hash and
+the arguments at which the reader takes the unit under this name; none where they give no
+deployment. -/
+def taken (served : List ServedUnit) (arguments : List Nat) : List (Key × List Nat) :=
+  match commitmentDeployment? served (asking [committed (key% "tree") arguments]) 5 with
+  | some deployment => deployment.providers.flatMap fun choice =>
+    (servedBy served choice).toList.map fun entry => (choice.hash, entry.arguments)
+  | none => []
+
+/-- The tree served at digests of one byte, and at digests of two under the name of a hash. -/
+def twice (hash : Key) : List ServedUnit :=
+  [⟨HashTree.commitmentUnit, key% "nodes", [1]⟩, ⟨HashTree.commitmentUnit, hash, [2]⟩]
+
+-- The tree served under two hashes at two arguments: the choices give the hash at which the reader
+-- finds the tree at the arguments of the use.
+example : [[1], [2], [3]].map (taken (twice (key% "wide"))) =
+    [[(key% "nodes", [1])], [(key% "wide", [2])], []] := by decide +kernel
+-- Under one hash the reader finds the first alone, so the choices give nothing at the arguments of
+-- the second, and by the law there is no name of a hash at which it finds the tree there.
+example : [[1], [2]].map (taken (twice (key% "nodes"))) = [[(key% "nodes", [1])], []] := by
+  decide +kernel
+example : ¬ ∃ hash entry, servedBy (twice (key% "nodes")) ⟨Run.kind.key, key% "tree", hash⟩ =
+    some entry ∧ entry.arguments = [2] := fun found =>
+  absurd (providerOf?_isSome (use := committed (key% "tree") [2]).mpr found) (by decide +kernel)
+-- The reader reads what the choices give, whatever they commit to.
+example {commitments : List UnitUse} {deployment : Deployment}
+    (asked : commitmentDeployment? served (asking commitments) 5 = some deployment) :
+    (commitmentReader 2 5 served).reads deployment = true := by
+  obtain ⟨_, ⟨⟩, reads, -⟩ := commitmentDeployment?_reads asked
+  exact reads
+
+-- Not compared: which unit the line is, here the transport of the library, whose own reader does
+-- not read the deployment; and the version of a unit, here one that no record has.
+example : (commitmentDeployment? served (asking [committed (key% "tree") [1]]) 5).map
+    (fun deployment => [lineReader 2 5, commitmentReader 2 5 served].map (·.reads deployment)) =
+      some [false, true] := by decide +kernel
+example : commitmentDeployment? served (asking [⟨Run.kind.key, ⟨key% "tree", 2⟩, [1], []⟩]) 5 =
+    commitmentDeployment? served (asking [committed (key% "tree") [1]]) 5 := by decide +kernel
 
 -- A unit that is not served, alone and beside one that is; no commitment; and another carrier.
 example : [asking [committed (key% "flat") []],
