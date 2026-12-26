@@ -1,0 +1,46 @@
+// The equal ratio of two pairs. A claim is four elements (g, h, u, v) of a field, and its witness is
+// one element x with u = x * g and v = x * h. The prover asks the challenge itself, at the claim and
+// at its commitment, so the one message is the proof: the commitment and the response.
+module equal_ratio
+
+use arithmetic 1
+use hash 1
+
+type Claim = (field, field, field, field)
+type Commitment = (field, field)
+type Proof = (Commitment, field)
+
+// The check of a response z at a coin c: z * g = a + c * u and z * h = b + c * v.
+def check(claim: Claim, commitment: Commitment, c: field, z: field) -> bool:
+    a = commitment.0
+    b = commitment.1
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    return bool::and(z * g == a + c * u, z * h == b + c * v)
+
+// The check of a proof asks the challenge that the prover asked.
+def check_proof(claim: Claim, proof: Proof) -> bool:
+    commitment = proof.0
+    c <- ask challenge(claim, commitment)
+    return check(claim, commitment, c, proof.1)
+
+pub protocol Proving roles(P, public V)(claim: Claim @(P, V), x: field @P):
+    P:
+        k <- sample field
+        g = claim.0
+        h = claim.1
+        commitment = (k * g, k * h)
+        c <- ask challenge(claim, commitment)
+    proof <- send (commitment, k + c * x) to V
+    guard @V check_proof(claim, proof)
+
+relation SameRatio of Proving:
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    first = x * g
+    second = x * h
+    return bool::and(u == first, v == second)

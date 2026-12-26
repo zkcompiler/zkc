@@ -1,231 +1,187 @@
 module
 
-public import Quod.Datum.Resolved
+public import Quod.Datum.Deployment
 public import Quod.Datum.Scheme
 public import Quod.Description.Linked
-public import QuodLibrary.Group.Datum
-public import QuodLibrary.MessageHash.Datum
 
 /-!
-# The Schnorr signature over a group of prime order
+# The data of the text `schnorr`
 
-Two stages. The key generation: the signer draws its secret `x`, multiplies the generator by it
-and says the public key `X = x * G`, which is the stage's public output, and keeps `x` as its
-result. The signing of a message, whose claim is the pair of the public key and the message:
-the signer draws a nonce `r`, computes the commitment `R = r * G`, asks the challenge
-`c = H(R, m)` at the commitment and the message, and says the signature `(R, r + c * x)`; the
-check asks the same challenge and checks `z * G = R + c * X`. The verifier and the prover are
-what projection gives of the signing stage, deployed directly; the keys are the program of the
-key generation.
-
-The goal is existential unforgeability under chosen messages, with one reduction to the
-discrete logarithm in the group by forking the adversary at the query of the challenge that its
-forgery answers. Its error is a bound of that kind: the square root of the number of challenges
-times the advantage of the solver, with the chance of guessing a challenge and of a collision
-of the commitments that the signing oracle programs, each over the order of the group. The
-reduction names a generic part that the theory's registry does not have: it would run the
-adversary twice from the query of the challenge with the answers after it drawn again, and
-answer the signing oracle without the secret by programming the challenge, so the goal is not
-covered and its statement is false until the registry has it.
+`just data` writes this module from `schnorr.quod`, the text beside it, and nothing here is written
+by hand. A test says that the text gives these values.
 -/
 
 namespace QuodSchemes.Schnorr
 
 open Quod.Datum
-open QuodLibrary.Arithmetic (field)
-open QuodLibrary.Group (group)
-open QuodLibrary.MessageHash (challenge)
 
 @[expose] public section
 
-def unit : Ty := .tuple []
-def noStatics : StaticArgs := ⟨[], []⟩
+/-- The SHA-256 of the file `schnorr.quod`. -/
+def fileDigest : Nat := 0x490e4dcbcbf48dfba7b443ddee50dbb3c0b3ddc3b5b0c95c6be1e994190d8f1e
 
-/-- The arithmetic unit's field, the group unit's group and functions, and the challenge. -/
-def vocabulary : Vocabulary where
+/-- What the units in use declare. -/
+def schnorr.vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
   functions := [
-    QuodLibrary.Arithmetic.function key% "field.add" [field, field] field,
-    QuodLibrary.Group.function key% "field.inv" [field] field,
-    QuodLibrary.Arithmetic.function key% "field.mul" [field, field] field,
-    QuodLibrary.Group.function key% "field.sub" [field, field] field,
-    QuodLibrary.Group.function key% "group.add" [group, group] group,
-    QuodLibrary.Group.function key% "group.scale" [field, group] group,
-    QuodLibrary.Group.function key% "group.generator" [] group]
-  operations := [challenge]
+    ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,
+    ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "group.add", ⟨0, []⟩, [.primitive key% "group", .primitive key% "group"],
+      .primitive key% "group", false, false⟩,
+    ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
+      .primitive key% "group", false, false⟩,
+    ⟨key% "group.generator", ⟨0, []⟩, [], .primitive key% "group", false, false⟩]
+  operations := [
+    ⟨.declared key% "message.challenge", ⟨0, []⟩, [.primitive key% "group", .bytes],
+      .primitive key% "field"⟩]
   kinds := []
 
-/-- A message. -/
-def message : Ty := .bytes
-
-/-- The claim of the signing stage: the public key and the message. -/
-def claimTy : Ty := .tuple [group, message]
-
-/-- A signature: the commitment and the response. -/
-def signatureTy : Ty := .tuple [group, field]
-
-/-! ## The key generation -/
-
-/-- The signer: it draws its secret and says the public key; its result is the secret. -/
-def keySigner : Role := ⟨false, unit, field, ⟨[Core.sample.key], []⟩, [Core.send.key], []⟩
-
-/-- The public verifier of a stage: no witness and no result. -/
-def verifierRole : Role := ⟨true, unit, unit, ⟨[], []⟩, [], []⟩
-
-/-- The key generation: the signer draws `x`, computes `x * G` and says it; the public output
-is what it said, and the signer's result is `x`. -/
-def keyGeneration : Description where
-  vocabulary := vocabulary
+/-- The definition `check(claim, commitment, c, z)`. -/
+def check.code : Def where
+  vocabulary := schnorr.vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  protocols := []
-  signature := ⟨0, [keySigner, verifierRole], unit, group, .tuple [group], ⟨[], []⟩⟩
+  signature := ⟨0, [.tuple [.primitive key% "group", .bytes], .primitive key% "group",
+    .primitive key% "field", .primitive key% "field"], .bool, ⟨[], []⟩⟩
   body := .mk [
-    .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
-    .own 0 (.compute group (.function key% "group.generator" noStatics [])),
-    .own 0 (.compute group (.function key% "group.scale" noStatics [1, 0])),
-    .send 0 group 0,
-    .shared (.compute unit (.tuple []))] [1, 4, 0]
+    .compute (.primitive key% "group") (.project 3 0),
+    .compute (.primitive key% "group") (.function key% "group.generator" ⟨[], []⟩ []),
+    .compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [2, 0]),
+    .compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [4, 2]),
+    .compute (.primitive key% "group") (.function key% "group.add" ⟨[], []⟩ [6, 0]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "group"]⟩ [2, 0])] 0
 
-/-! ## The signing of a message -/
+/-- `check` with everything that it calls. -/
+def check.linked : Resolved := .mk check.code 0 [] [] [] []
 
-/-- `z * G = R + c * X`, of the claim `(X, m)`, the commitment `R`, the challenge `c` and the
-response `z`. -/
-def check : Def where
-  vocabulary := vocabulary
+/-- The definition `check_signature(claim, signature)`. -/
+def check_signature.code : Def where
+  vocabulary := schnorr.vocabulary
   families := []
   interfaces := []
-  slots := []
+  slots := [check.code.signature]
   packages := []
-  signature := ⟨0, [claimTy, group, field, field], .bool, ⟨[], []⟩⟩
+  signature := ⟨0, [.tuple [.primitive key% "group", .bytes],
+    .tuple [.primitive key% "group", .primitive key% "field"]], .bool,
+    ⟨[.declared key% "message.challenge"], []⟩⟩
   body := .mk [
-    .compute group (.project 3 0),
-    .compute group (.function key% "group.generator" noStatics []),
-    .compute group (.function key% "group.scale" noStatics [2, 0]),
-    .compute group (.function key% "group.scale" noStatics [4, 2]),
-    .compute group (.function key% "group.add" noStatics [6, 0]),
-    .compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [2, 0])] 0
-
-/-- The check of a signature at a claim: the challenge asked at the commitment and the message,
-and the check at it. -/
-def checkSignature : Def where
-  vocabulary := vocabulary
-  families := []
-  interfaces := []
-  slots := [check.signature]
-  packages := []
-  signature := ⟨0, [claimTy, signatureTy], .bool, ⟨[challenge.key], []⟩⟩
-  body := .mk [
-    .compute group (.project 0 0),
-    .compute message (.project 2 1),
-    .op field challenge.key noStatics [1, 0],
-    .compute field (.project 3 1),
+    .compute (.primitive key% "group") (.project 0 0),
+    .compute .bytes (.project 2 1),
+    .op (.primitive key% "field") (.declared key% "message.challenge") ⟨[], []⟩ [1, 0],
+    .compute (.primitive key% "field") (.project 3 1),
     .call .bool 0 [] [5, 3, 1, 0]] 0
 
-/-- The signer of a message: its witness is the secret `x`; it draws a nonce, computes the
-commitment, asks the challenge and says the signature. -/
-def signer : Role :=
-  ⟨false, field, unit, ⟨[Core.sample.key, challenge.key], []⟩, [Core.send.key], []⟩
+/-- `check_signature` with everything that it calls. -/
+def check_signature.linked : Resolved := .mk check_signature.code 0 [] [] [(check.linked, [])] []
 
-/-- The signing of a message, of the claim `(X, m)`: the signer draws `r`, computes
-`R = r * G`, asks `c = H(R, m)`, computes `z = r + c * x` and says `(R, z)`; the check is told
-the claim and the signature. The transcript is the signature. -/
-def signing : Description where
-  vocabulary := vocabulary
+/-- The definition `extract(c, d, z, w)`. -/
+def extract.code : Def where
+  vocabulary := schnorr.vocabulary
   families := []
   interfaces := []
-  slots := [checkSignature.signature]
+  slots := []
+  packages := []
+  signature := ⟨0, [.primitive key% "field", .primitive key% "field", .primitive key% "field",
+    .primitive key% "field"], .primitive key% "field", ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.primitive key% "field") (.function key% "field.sub" ⟨[], []⟩ [1, 0]),
+    .compute (.primitive key% "field") (.function key% "field.sub" ⟨[], []⟩ [4, 3]),
+    .compute (.primitive key% "field") (.function key% "field.inv" ⟨[], []⟩ [0]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [2, 0])] 0
+
+/-- `extract` with everything that it calls. -/
+def extract.linked : Resolved := .mk extract.code 0 [] [] [] []
+
+/-- The protocol `KeyGeneration()` of the roles `Signer`, `V`. -/
+def KeyGeneration.description : Description where
+  vocabulary := schnorr.vocabulary
+  families := []
+  interfaces := []
+  slots := []
   packages := []
   protocols := []
-  signature := ⟨0, [signer, verifierRole], claimTy, unit, .tuple [signatureTy],
-    ⟨[challenge.key], []⟩⟩
+  signature := {
+    naturals := 0,
+    roles := [
+      ⟨false, .tuple [], .primitive key% "field", ⟨[.declared key% "sample"], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩],
+    claim := .tuple [],
+    output := .primitive key% "group",
+    transcript := .tuple [.primitive key% "group"],
+    decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .perform 0 field Core.sample.key ⟨[], [field]⟩ [],
-    .own 0 (.compute group (.function key% "group.generator" noStatics [])),
-    .own 0 (.compute group (.function key% "group.scale" noStatics [1, 0])),
-    .own 0 (.compute message (.project 5 1)),
-    .perform 0 field challenge.key noStatics [1, 0],
-    .own 0 (.compute field (.function key% "field.mul" noStatics [0, 6])),
-    .own 0 (.compute field (.function key% "field.add" noStatics [5, 0])),
-    .own 0 (.compute signatureTy (.tuple [4, 0])),
-    .send 0 signatureTy 0,
+    .perform 0 (.primitive key% "field") (.declared key% "sample") ⟨[], [.primitive key% "field"]⟩
+      [],
+    .own 0 (.compute (.primitive key% "group") (.function key% "group.generator" ⟨[], []⟩ [])),
+    .own 0 (.compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [1, 0])),
+    .send 0 (.primitive key% "group") 0,
+    .shared (.compute (.tuple []) (.tuple []))] [1, 4, 0]
+
+/-- `KeyGeneration` with everything that it calls. -/
+def KeyGeneration.linked : ResolvedDescription := .mk KeyGeneration.description 0 [] [] [] [] []
+
+/-- The protocol `Signing(claim, x)` of the roles `Signer`, `V`. -/
+def Signing.description : Description where
+  vocabulary := schnorr.vocabulary
+  families := []
+  interfaces := []
+  slots := [check_signature.code.signature]
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 0,
+    roles := [
+      ⟨false, .primitive key% "field", .tuple [],
+        ⟨[.declared key% "sample", .declared key% "message.challenge"], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩],
+    claim := .tuple [.primitive key% "group", .bytes],
+    output := .tuple [],
+    transcript := .tuple [.tuple [.primitive key% "group", .primitive key% "field"]],
+    decisionInterface := ⟨[.declared key% "message.challenge"], []⟩ }
+  body := .mk [
+    .perform 0 (.primitive key% "field") (.declared key% "sample") ⟨[], [.primitive key% "field"]⟩
+      [],
+    .own 0 (.compute (.primitive key% "group") (.function key% "group.generator" ⟨[], []⟩ [])),
+    .own 0 (.compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [1, 0])),
+    .own 0 (.compute .bytes (.project 5 1)),
+    .perform 0 (.primitive key% "field") (.declared key% "message.challenge") ⟨[], []⟩ [1, 0],
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [0, 6])),
+    .own 0 (.compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [5, 0])),
+    .own 0 (.compute (.tuple [.primitive key% "group", .primitive key% "field"]) (.tuple [4, 0])),
+    .send 0 (.tuple [.primitive key% "group", .primitive key% "field"]) 0,
     .tell 0 [] [11, 0],
-    .shared (.compute unit (.tuple []))] [0, 0, 0]
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
 
-/-- The relation, of the claim `(X, m)` and the secret `x`: `X = x * G`. -/
-def relation : Def where
-  vocabulary := vocabulary
+/-- `Signing` with everything that it calls. -/
+def Signing.linked : ResolvedDescription :=
+  .mk Signing.description 0 [] [] [(check_signature.linked, [])] [] []
+
+/-- The relation `KeyPair` of `Signing`. -/
+def KeyPair.code : Def where
+  vocabulary := schnorr.vocabulary
   families := []
   interfaces := []
   slots := []
   packages := []
-  signature := ⟨0, [claimTy, field], .bool, ⟨[], []⟩⟩
+  signature := ⟨0, [.tuple [.primitive key% "group", .bytes], .primitive key% "field"], .bool,
+    ⟨[], []⟩⟩
   body := .mk [
-    .compute group (.project 1 0),
-    .compute group (.function key% "group.generator" noStatics []),
-    .compute group (.function key% "group.scale" noStatics [2, 0]),
-    .compute .bool (.function Core.dataEq.key ⟨[], [group]⟩ [2, 0])] 0
+    .compute (.primitive key% "group") (.project 1 0),
+    .compute (.primitive key% "group") (.function key% "group.generator" ⟨[], []⟩ []),
+    .compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [2, 0]),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "group"]⟩ [2, 0])] 0
 
-/-- The extraction of the logarithm from two signatures with one commitment, of the two
-challenges `c`, `c'` and the two responses `z`, `z'`: `(z - z') / (c - c')`. -/
-def extract : Def where
-  vocabulary := vocabulary
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [field, field, field, field], field, ⟨[], []⟩⟩
-  body := .mk [
-    .compute field (.function key% "field.sub" noStatics [1, 0]),
-    .compute field (.function key% "field.sub" noStatics [4, 3]),
-    .compute field (.function key% "field.inv" noStatics [0]),
-    .compute field (.function key% "field.mul" noStatics [2, 0])] 0
-
-def linkedCheck : Resolved := .mk check 0 [] [] [] []
-def linkedCheckSignature : Resolved := .mk checkSignature 0 [] [] [(linkedCheck, [])] []
-def linkedRelation : Resolved := .mk relation 0 [] [] [] []
-def linkedExtract : Resolved := .mk extract 0 [] [] [] []
-
-/-- The key generation, linked. -/
-def keyStage : ResolvedDescription := .mk keyGeneration 0 [] [] [] [] []
-
-/-- The signing, linked: its check is the check of a signature. -/
-def signingStage : ResolvedDescription :=
-  .mk signing 0 [] [] [(linkedCheckSignature, [])] [] []
-
-/-! ## The goal -/
-
-/-- The class charged for the challenge's queries. -/
-def oracle : Key := key% "oracle"
-
-/-- The key of the generic part that forks the adversary at a query of the challenge. The
-theory's registry does not have it. -/
-def forking : Key := key% "forking"
-
-/-- The reduction to the discrete logarithm: the forking part, which runs the adversary twice
-and calls the extraction once; the solver asks the problem nothing. -/
-def reduction : Reduction Resolved :=
-  ⟨⟨forking, linkedExtract, .natural (.literal 2), .natural (.literal 1)⟩,
-    QuodLibrary.Group.discreteLogarithm, []⟩
-
-/-- The challenges that a play asks: the adversary's and the referee's one. -/
-def challenges : Error := .add (.count oracle) (.ratio (.literal 1) (.literal 1))
-
-/-- The goal of unforgeability, at the order of the group:
-`sqrt (q * Adv) + q / p + s * (s + q) / p`, where `q` is the number of challenges that a play
-asks, `s` the number of signatures that the adversary asks, `Adv` the advantage of the solver
-of the discrete logarithm and `p` the order of the group. -/
-def goal (order : Nat) : Goal Resolved where
-  property := Property.unforgeability
-  construction := none
-  reductions := [reduction]
-  error := .add (.squareRoot (.mul challenges (.advantage 0)))
-    (.add (.mul challenges (.ratio (.literal 1) (.literal order)))
-      (.mul (.count Property.signingClass)
-        (.mul (.add (.count Property.signingClass) challenges)
-          (.ratio (.literal 1) (.literal order)))))
+/-- `KeyPair` with everything that it calls. -/
+def KeyPair.linked : Resolved := .mk KeyPair.code 0 [] [] [] []
 
 end
 

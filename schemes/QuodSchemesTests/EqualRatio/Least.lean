@@ -18,11 +18,11 @@ mentions. With its least vocabulary each means the same.
 namespace QuodSchemesTests.EqualRatio.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.EqualRatio.Programs
-open QuodSchemes.EqualRatio (vocabulary check checkProof relation description)
+open QuodSchemes.EqualRatio
 
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [check, checkProof, relation].all (passed ·.least.check) ∧
-    [description].all (passed ·.least.check) := by decide +kernel
+example : [check.code, check_proof.code, SameRatio.code].all (passed ·.least.check) ∧
+    [Proving.description].all (passed ·.least.check) := by decide +kernel
 
 /-- The programs of the roles are their own least forms, and so is the verifier. -/
 example : narrow (QuodSchemes.EqualRatio.scheme 0) vocabulary = true ∧

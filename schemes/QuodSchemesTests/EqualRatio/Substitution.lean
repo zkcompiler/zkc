@@ -48,10 +48,10 @@ private def counterfeit : Assembly vocabulary where
 to every witness. -/
 private def ignoresWitness (m : Model vocabulary) : Prop :=
   ∀ g h u v x y : m.interpretation.carrier (key% "field"),
-    relates m.interpretation linkedRelation []
+    relates m.interpretation SameRatio.linked []
         [.tuple [.primitive (key% "field") g, .primitive (key% "field") h,
           .primitive (key% "field") u, .primitive (key% "field") v], .primitive (key% "field") x] →
-      relates m.interpretation linkedRelation []
+      relates m.interpretation SameRatio.linked []
         [.tuple [.primitive (key% "field") g, .primitive (key% "field") h,
           .primitive (key% "field") u, .primitive (key% "field") v], .primitive (key% "field") y]
 

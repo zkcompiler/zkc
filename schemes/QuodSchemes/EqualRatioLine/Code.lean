@@ -2,8 +2,6 @@ module
 
 public import QuodSchemes.EqualRatioLine.Generated
 import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
 
 /-!
 # Equal ratio over the line: what its programs mean
@@ -142,44 +140,20 @@ theorem meaning_hearer (claim : Val (carrier F)) :
   rw [show hearer = _ by cbv]
   rfl
 
-/-- The decision from its branch on, at the values that it has computed by then: whether the check
-passes, the parts of the transcript, and the arguments. -/
-private def decides (passes : Bool) (values : List (Val (carrier F))) :
-    Process (interpretation width checked F presented) (Val (carrier F)) :=
-  evalStatements (interpretation width checked F presented)
-    ⟨[], meanings (interpretation width checked F presented) [] [(check.linked, [])],
-      packageMeanings (interpretation width checked F presented) [] []⟩ [] [
-    .branch unit .boolean 0 [
-      .mk [.exit .reject, .branch unit .variant 0 []] 0,
-      .mk [.compute unit (.tuple [])] 0],
-    .compute unit (.tuple [])] 0 [] (.bool passes :: values)
-
-/-- The branch of the decision: it returns where the check passes, and rejects elsewhere. -/
-private theorem decides_eq (passes : Bool) (values : List (Val (carrier F))) :
-    decides checked F presented passes values =
-      if passes then pure (.tuple []) else exit .reject := by
-  unfold decides
-  rw [evalStatements_cons, evalStatement_branch_boolean (interpretation width checked F presented)
-    _ _ _ _ _ _ _ passes rfl]
-  cases passes
-  · show ((exit .reject : Process (interpretation width checked F presented) _) >>= _) >>= _ = _
-    simp
-    rfl
-  · rfl
-
 /-- **The decision** performs nothing: it returns where the two equations of the response hold, and
 rejects elsewhere. -/
 theorem meaning_decision (g h u v a b c z : F) :
     meaning (interpretation width checked F presented) decision []
         [ofClaim g h u v, ofTranscript a b c z] =
       if z * g = a + c * u ∧ z * h = b + c * v then pure (.tuple []) else exit .reject := by
-  have computed : meaning (interpretation width checked F presented) decision []
+  have ⟨_, computed⟩ : ∃ inHand, meaning (interpretation width checked F presented) decision []
       [ofClaim g h u v, ofTranscript a b c z] =
-      decides checked F presented (decide (z * g = a + c * u) && decide (z * h = b + c * v))
+      afterCheck (interpretation width checked F presented) inHand [] []
+        (.bool (decide (z * g = a + c * u) && decide (z * h = b + c * v)))
         [ofField z, ofField c, ofCommit a b, ofTranscript a b c z, ofClaim g h u v] := by
     rw [show decision = _ by cbv]
-    rfl
-  rw [computed, decides_eq]
+    exact ⟨_, rfl⟩
+  rw [computed, afterCheck_boolean]
   exact if_congr (by simp only [Bool.and_eq_true, decide_eq_true_eq]) rfl rfl
 
 /-! ## The prover -/

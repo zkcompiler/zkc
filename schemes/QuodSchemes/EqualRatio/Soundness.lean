@@ -33,7 +33,7 @@ variable (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 
 /-- The game of soundness of the scheme's generated verifier and its relation in the model. -/
 noncomputable def game : Game :=
-  (model F).sound linkedVerify linkedRelation [] claimG transcriptG fieldG
+  (model F).sound linkedVerify SameRatio.linked [] claimG transcriptG fieldG
 
 omit [Fintype F] in
 /-- The theory's template of soundness at the scheme, at a goal with no constructed algorithm,
@@ -90,11 +90,11 @@ theorem verdict_code (tag : ByteArray) (g h u v a b z : F)
           (encodeAll (carrier F) [.bytes, claimG, transcriptG]
             (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ()))
         pure (accepts outcome && decide (¬ ∃ witnessed,
-          relates (interpretation F) linkedRelation []
+          relates (interpretation F) SameRatio.linked []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
       (fun drawn => passes F g h u v a b drawn.1 z && decide (¬ ∃ witnessed,
-          relates (interpretation F) linkedRelation []
+          relates (interpretation F) SameRatio.linked []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) <$>
         ((Asked F →ₒ F).randomOracle ((g, h, u, v), (a, b))).run (OracleTable.project (cellOf F) cells) := by
   rw [runs_verify, runIn_verifier]
@@ -132,7 +132,7 @@ theorem referee_code (tag : ByteArray) (g h u v a b z : F)
           (encodeAll (carrier F) [.bytes, claimG, transcriptG]
             (tag, (g, h, u, v, ()), (((a, b, ()), z, ()), ()), ()))
         pure (accepts outcome && decide (¬ ∃ witnessed,
-          relates (interpretation F) linkedRelation []
+          relates (interpretation F) SameRatio.linked []
             [encode (carrier F) claimG (g, h, u, v, ()), encode (carrier F) fieldG witnessed])) :
         StateT (model F).world.State ProbComp Bool).run (carry F cells) =
       (fun drawn => decide (Protocol.checks F ⟨g, h, u, v⟩ ⟨a, b, drawn.1, z⟩ ∧
@@ -196,7 +196,7 @@ theorem bounded :
     (fun (given : ElAll (carrier F) [.bytes, claimG, transcriptG]) => do
       let outcome ← (model F).runs linkedVerify [] (encodeAll (carrier F) _ given)
       pure (accepts outcome && decide (¬ ∃ witnessed : El (carrier F) fieldG,
-        relates (interpretation F) linkedRelation []
+        relates (interpretation F) SameRatio.linked []
           [encode (carrier F) claimG given.2.1, encode (carrier F) fieldG witnessed]))) (by
       -- The referee of state restoration replays the heard values from the table: it asks the
       -- cell after the commitment, which is what the referee in code draws from.
