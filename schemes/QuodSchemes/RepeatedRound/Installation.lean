@@ -72,7 +72,7 @@ witness below the size. -/
 theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1)) (count top : Nat) :
-    LineDeployed a (scheme count top) purpose 0 repeatedLinked hearer decision .bool
+    LineDeployed a (scheme count top) purpose 0 Repeated.linked hearer decision .bool
       (.bounded (Protocol.challengeSize top)) :=
   ⟨installed, rfl, read, rfl, rfl, rfl, heard count top, decided count top, rfl,
     inputs count top read, hearer_keys, decision_keys⟩
@@ -81,7 +81,7 @@ theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installe
 
 /-- The demand of coins of the protocol at every count and top value: a run a round, each of one
 coin below the size. -/
-theorem repeated_demand (count top : Nat) : repeatedLinked.demand [count, top] =
+theorem repeated_demand (count top : Nat) : Repeated.linked.demand [count, top] =
     some { each := if count = 0 then [] else [(.bounded (Protocol.challengeSize top), 1)],
            widest := if count = 0 then 0 else 1, runs := count } := by
   rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
@@ -99,7 +99,7 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challeng
   have needs : (scheme count top).needs = some (if count = 0 then 0 else 1,
       if count = 0 then [] else [.bounded (Protocol.challengeSize top)]) := by
     simp only [CheckedScheme.needs,
-      show (scheme count top).claimStage = some repeatedLinked from rfl,
+      show (scheme count top).claimStage = some Repeated.linked from rfl,
       show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, repeated_demand,
       Option.map_some]
     split <;> rfl
@@ -145,15 +145,16 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challenge
 /-- The generated verifier, which is the same at every count and top value. -/
 @[expose] def verifierCode : Resolved :=
   lineEntry purpose 0 1 1 hearer decision 2
-    [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
+    [Repeated.description.signature.claim, Repeated.description.signature.transcript,
+      Repeated.description.signature.output] []
 
 /-- The model runs the generated verifier at every count and top value. -/
 theorem verifier_runs (count top : Nat) : model.runsCode false [count, top] verifierCode = true :=
   (by decide +kernel : model.runsCode false [0, 0] verifierCode = true)
 
 /-- The model runs the relation at every count and top value. -/
-theorem relation_runs (count top : Nat) : model.runsCode true [count, top] relationR = true :=
-  (by decide +kernel : model.runsCode true [0, 0] relationR = true)
+theorem relation_runs (count top : Nat) : model.runsCode true [count, top] Valid.linked = true :=
+  (by decide +kernel : model.runsCode true [0, 0] Valid.linked = true)
 
 /-- The error of the goal of soundness has a value at every count and top value, counting the
 model's class of the queries of the hash: the size is positive by its form. -/
@@ -161,7 +162,7 @@ theorem error_covered (count top : Nat) :
     Model.coversError [count, top]
       (model.classes.map (·.1) ++ (soundness (vocabulary := vocabulary)).ownClasses) 0
       goal.error = true := by
-  simp only [goal, sizeExpression, Model.coversError, Bool.and_eq_true]
+  simp only [goal, Rounds.goals, List.getElem_cons_zero, Model.coversError, Bool.and_eq_true]
   exact ⟨⟨by decide +kernel, by simp [ratioTerms, NatExpr.eval?]⟩,
     by simp [ratioTerms, NatExpr.eval?]⟩
 
@@ -170,15 +171,16 @@ theorem covered_sound (count top : Nat) :
     model.covers assembly.deployments (scheme count top) ⟨0, Nat.zero_lt_two⟩ = true := by
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨0, Nat.zero_lt_two⟩)
     (template := soundness)
-    (by simp [scheme, goal, property, Property.completeness, Property.soundness])
+    (by simp [scheme, Rounds.goals, property, Property.completeness, Property.soundness])
     (soundness_prepared (scheme count top) (generated count top read) rfl
       (inputs count top read))]
   simp only [soundness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
     List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
-    show (scheme count top).relation = relationR from rfl,
-    show lineEntry purpose 0 1 1 hearer decision 2 [repeated.signature.claim,
-      repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl,
+    show (scheme count top).relation = Valid.linked from rfl,
+    show lineEntry purpose 0 1 1 hearer decision 2 [Repeated.description.signature.claim,
+      Repeated.description.signature.transcript, Repeated.description.signature.output] [] =
+        verifierCode from rfl,
     verifier_runs, relation_runs,
     show (scheme count top).goals[(⟨0, Nat.zero_lt_two⟩ :
       Fin (scheme count top).goals.length)] = goal from rfl]
@@ -187,7 +189,7 @@ theorem covered_sound (count top : Nat) :
 
 /-- The generated prover, which is the same at every count and top value. -/
 @[expose] def proverCode : Resolved :=
-  senderInstance root 0 1 1 speaker 2 2 [.bool, challenge 1, speaker.signature.result] []
+  senderInstance root 0 1 1 speaker 2 2 [.bool, Protocol.challenge 1, speaker.signature.result] []
 
 /-- The model runs the generated prover at every count and top value. -/
 theorem prover_runs (count top : Nat) : model.runsCode false [count, top] proverCode = true :=
@@ -198,7 +200,7 @@ theorem complete_covered (count top : Nat) :
     Model.coversError [count, top]
       (model.classes.map (·.1) ++ (completeness (vocabulary := vocabulary)).ownClasses) 0
       complete.error = true := by
-  simp [complete, Model.coversError, ratioTerms, NatExpr.eval?]
+  simp [complete, Rounds.goals, Model.coversError, ratioTerms, NatExpr.eval?]
 
 /-- The model covers the goal of completeness at every count and every top value: the calling
 convention of the prover holds, and the model runs the prover. -/
@@ -206,17 +208,19 @@ theorem covered_complete (count top : Nat) :
     model.covers assembly.deployments (scheme count top) ⟨1, Nat.one_lt_two⟩ = true := by
   have offline : (scheme count top).deployment.coins ≠ .channel := nofun
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨1, Nat.one_lt_two⟩)
-    (template := completeness) (by simp [scheme, complete, property, Property.completeness])
+    (template := completeness)
+    (by simp [scheme, Rounds.goals, property, Property.completeness])
     (completeness_prepared (scheme count top) (generated count top read) (proved count top read)
       rfl offline (proverInputs count top read))]
   simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.cons_append,
     List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
-    show (scheme count top).relation = relationR from rfl,
-    show lineEntry purpose 0 1 1 hearer decision 2 [repeated.signature.claim,
-      repeated.signature.transcript, repeated.signature.output] [] = verifierCode from rfl,
-    show senderInstance root 0 1 1 speaker 2 2 [.bool, challenge 1, speaker.signature.result] [] =
-      proverCode from rfl,
+    show (scheme count top).relation = Valid.linked from rfl,
+    show lineEntry purpose 0 1 1 hearer decision 2 [Repeated.description.signature.claim,
+      Repeated.description.signature.transcript, Repeated.description.signature.output] [] =
+        verifierCode from rfl,
+    show senderInstance root 0 1 1 speaker 2 2
+      [.bool, Protocol.challenge 1, speaker.signature.result] [] = proverCode from rfl,
     verifier_runs, relation_runs, prover_runs,
     show (scheme count top).goals[(⟨1, Nat.one_lt_two⟩ :
       Fin (scheme count top).goals.length)] = complete from rfl]

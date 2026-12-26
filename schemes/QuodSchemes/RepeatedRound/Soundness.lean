@@ -87,7 +87,7 @@ theorem errorAt_goal (count top : Nat) (budget : Budget) :
       some (((budget queries : ENNReal) + (count : ENNReal) / 1) *
         ((17 : ENNReal) / 16 * ((1 : ENNReal) / ((challengeSize top : Nat) : ENNReal)))) := by
   rw [challengeSize_eq]
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, queries]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?, queries]
 
 /-- The error of the goal at every budget is at least what the record gives: the queries of
 the hash and the rounds, each at one in the size times the bias of a slot. -/

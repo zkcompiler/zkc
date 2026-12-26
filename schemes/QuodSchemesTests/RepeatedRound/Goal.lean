@@ -87,7 +87,8 @@ theorem quarter_le {bound : Budget → ENNReal}
 def forgetful : Goal Resolved :=
   { goal with
     error := .mul (.count queries)
-      (.mul (.ratio (.literal 17) (.literal 16)) (.ratio (.literal 1) sizeExpression)) }
+      (.mul (.ratio (.literal 17) (.literal 16))
+        (.ratio (.literal 1) (.add (.parameter 1) (.literal 1)))) }
 
 /-- **A goal with an error that is too small is not published**, where the scheme's own is. -/
 theorem forgetful_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalogue (deployed 1 3)
@@ -95,7 +96,7 @@ theorem forgetful_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.cat
   intro published
   have valued (budget : Budget) : errorAt [1, 3] budget [] forgetful.error =
       some ((budget queries : ENNReal) * (17 / 16 * (1 / 4))) := by
-    simp [forgetful, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+    simp [forgetful, errorAt, ratioTerms, NatExpr.eval?]
   have holds := (GoalPublished.sound_iff rfl rfl meant rfl (computes 1 3) valued).mp published
   simpa using quarter_le holds
 
@@ -103,7 +104,7 @@ theorem forgetful_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.cat
 
 /-- A relation that holds of every claim and every witness. -/
 def always : Resolved :=
-  .mk { relation with body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
+  .mk { Valid.code with body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
 
 /-- It computes that relation. -/
 theorem always_computes : Computes assembly.model.interpretation always [2, 255]

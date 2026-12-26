@@ -82,13 +82,14 @@ example : assembly.deployments =
 -- witness below the size.
 example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary assembly.deployments
     (lineEntry purpose 0 1 1 hearer Generated.decision 2
-      [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] [])
+      [Repeated.description.signature.claim, Repeated.description.signature.transcript,
+        Repeated.description.signature.output] [])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
   (lineDeployed table table_installed read count top).verifier
 
 -- The control: the record with the hearer in the decision's place is refused, since the hearer
 -- asks and a decision of the line asks nothing.
-example (count top : Nat) : ¬ LineDeployed table (scheme count top) purpose 0 repeatedLinked
+example (count top : Nat) : ¬ LineDeployed table (scheme count top) purpose 0 Repeated.linked
     hearer hearer .bool (.bounded (challengeSize top)) :=
   fun line => absurd line.quiet (by decide +kernel)
 
@@ -117,13 +118,13 @@ example : (scheme 2 16).admitted vocabulary assembly.deployments = false ∧
 
 /-- A false claim is made true by a round exactly where the value said is the coin drawn. -/
 theorem false_accepted (top : Nat) (said drawn : Fin (challengeSize top)) :
-    answeredBy L noAnswers (linkedDecision L roundLinked [top] (.bool false)
+    answeredBy L noAnswers (linkedDecision L Round.linked [top] (.bool false)
       (.tuple [.nat said.val, .nat drawn.val])) = some (.bool (said == drawn)) := by
   rw [round_decides, answeredBy_pure, Bool.false_or]
 
 /-- At the value `0` said, the false claim is made true where the coin is `0`. -/
 theorem accepted_iff (top : Nat) (drawn : CoinOf L (challengeCoin top)) :
-    answeredBy L noAnswers (linkedDecision L roundLinked [top] (.bool false)
+    answeredBy L noAnswers (linkedDecision L Round.linked [top] (.bool false)
       (.tuple [.nat 0, .nat drawn.val])) = some (.bool true) ↔
         drawn = ⟨0, challengeSize_pos top⟩ := by
   refine (iff_of_eq (congrArg (· = some (Val.bool true))
@@ -134,7 +135,7 @@ theorem accepted_iff (top : Nat) (drawn : CoinOf L (challengeCoin top)) :
 /-- A player that says `0` has the false claim accepted by one round with one in the size: the
 error of the round's record is attained, here at the size four. -/
 example : Pr{let drawn ← $ᵗ (CoinOf L (challengeCoin 3))}[
-      answeredBy L noAnswers (linkedDecision L roundLinked [3] (.bool false)
+      answeredBy L noAnswers (linkedDecision L Round.linked [3] (.bool false)
         (.tuple [.nat 0, .nat drawn.val])) = some (.bool true)] = 1 / 4 := by
   simp only [accepted_iff]
   exact (SampleableType.prEvent_uniformSample_eq_singleton_natCard
@@ -151,19 +152,19 @@ def oneRound (said drawn : Nat) : Val L.carrier :=
 
 -- At one round and the size four, the loop accepts the false claim at the transcript of the value
 -- `0` said and the same value drawn, and rejects it where the coin is another.
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool false)
+example : answeredBy L noAnswers (linkedDecision L Repeated.linked [1, 3] (.bool false)
     (oneRound 0 0)) = some (.tuple []) := by
   kernel_rfl
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [1, 3] (.bool false)
+example : answeredBy L noAnswers (linkedDecision L Repeated.linked [1, 3] (.bool false)
     (oneRound 0 2)) = none := by
   kernel_rfl
 
 -- The stated error at one round and no query is one in the size, what the player above wins
 -- with at a uniform coin, times the ratio of a slot: at the size four and at the size three.
 example : errorAt [1, 3] (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 4)) := by
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 example : errorAt [1, 2] (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 3)) := by
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The range of the error -/
 
@@ -173,14 +174,15 @@ example : errorAt [1, 2] (fun _ => 0) [] goal.error = some (17 / 16 * (1 / 3)) :
 example : ∃ bound, errorAt [2, 255] (fun _ => 1) [] goal.error = some bound ∧ bound ≤ 1 / 2 :=
   Soundness.error_half 2 255 (fun _ => 1) (by rw [challengeSize_eq]; decide)
 example : errorAt [2, 255] (fun _ => 1) [] goal.error = some (51 / 4096) := by
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?, div_eq_mul_inv]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?, div_eq_mul_inv]
   rw [mul_assoc, ← ENNReal.mul_inv (by norm_num) (by norm_num), ← mul_assoc]
   norm_num
 
 /-- At no round, the loop decides the claim as it is: the told check of the claim, which keeps a
 true claim alone. -/
 theorem none_decides (claim : Val L.carrier) :
-    answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] claim (.tuple [.sequence #[]])) =
+    answeredBy L noAnswers
+        (linkedDecision L Repeated.linked [0, 3] claim (.tuple [.sequence #[]])) =
       match claim with
       | .bool true => some (.tuple [])
       | _ => none := by
@@ -188,10 +190,10 @@ theorem none_decides (claim : Val L.carrier) :
   | bool held => cases held <;> rfl
   | _ => rfl
 
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool true)
+example : answeredBy L noAnswers (linkedDecision L Repeated.linked [0, 3] (.bool true)
     (.tuple [.sequence #[]])) = some (.tuple []) := none_decides _
 
-example : answeredBy L noAnswers (linkedDecision L repeatedLinked [0, 3] (.bool false)
+example : answeredBy L noAnswers (linkedDecision L Repeated.linked [0, 3] (.bool false)
     (.tuple [.sequence #[]])) = none := none_decides _
 
 /-! ## Code that cannot stop -/

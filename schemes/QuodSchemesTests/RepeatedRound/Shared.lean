@@ -19,6 +19,7 @@ than a natural checks.
 namespace QuodSchemesTests.RepeatedRound.Shared
 
 open Demonstrandum Demonstrandum.Source Quod.Datum
+open QuodSchemes.RepeatedRound.Protocol (unit)
 
 @[expose] public section
 
@@ -49,15 +50,15 @@ def repeatedInteraction (I : Interpretation QuodSchemes.RepeatedRound.vocabulary
 
 /-- The round at a challenge whose size is a type, with the check's signature at it. -/
 def roundAt (challenge : Ty) : Description :=
-  { QuodSchemes.RepeatedRound.round with
-    signature := { QuodSchemes.RepeatedRound.round.signature with
-      roles := [⟨false, challenge, QuodSchemes.RepeatedRound.unit, ⟨[], []⟩, [Core.send.key], []⟩,
-        QuodSchemes.RepeatedRound.verifier]
+  { QuodSchemes.RepeatedRound.Round.description with
+    signature := { QuodSchemes.RepeatedRound.Round.description.signature with
+      roles := [⟨false, challenge, unit, ⟨[], []⟩, [Core.send.key], []⟩,
+        ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩]
       transcript := .tuple [challenge, challenge] }
     slots := [⟨1, [.bool, challenge, challenge], .bool, ⟨[], []⟩⟩]
     body := .mk [.send 0 challenge 1, .coin 1 challenge,
       .shared (.call .bool 0 [.parameter 0] [4, 1, 0]),
-      .shared (.compute QuodSchemes.RepeatedRound.unit (.tuple []))] [1, 0, 0] }
+      .shared (.compute unit (.tuple []))] [1, 0, 0] }
 
 /-- Whether a description checks. -/
 def checks (description : Description) : Bool :=
@@ -66,8 +67,10 @@ def checks (description : Description) : Bool :=
   | .error _ => false
 
 -- The round is the round at its challenge, one more than its natural, and it checks.
-example : roundAt (QuodSchemes.RepeatedRound.challenge 0) = QuodSchemes.RepeatedRound.round := rfl
-example : checks (roundAt (QuodSchemes.RepeatedRound.challenge 0)) = true := by decide +kernel
+example : roundAt (QuodSchemes.RepeatedRound.Protocol.challenge 0) =
+    QuodSchemes.RepeatedRound.Round.description := rfl
+example : checks (roundAt (QuodSchemes.RepeatedRound.Protocol.challenge 0)) = true := by
+  decide +kernel
 
 -- The control at the lower edge: at a challenge whose size is the bare natural, which may be
 -- zero, the round does not check: neither the value said nor the coin is of a type inhabited by
@@ -76,12 +79,12 @@ example : checks (roundAt (.bounded (.parameter 0))) = false := by decide +kerne
 
 -- The control: the round with no check linked to its slot is not supported.
 example : ¬ Supported QuodSchemes.RepeatedRound.vocabulary
-    (.mk QuodSchemes.RepeatedRound.round 0 [] [] [] [] []) := by decide +kernel
+    (.mk QuodSchemes.RepeatedRound.Round.description 0 [] [] [] [] []) := by decide +kernel
 
 -- The control: the loop with no round linked to its call is not supported.
 example : ¬ Supported QuodSchemes.RepeatedRound.vocabulary
-    (.mk QuodSchemes.RepeatedRound.repeated 0 [] []
-      [(.mk QuodSchemes.RepeatedRound.holds 0 [] [] [] [], [])] [] []) := by decide +kernel
+    (.mk QuodSchemes.RepeatedRound.Repeated.description 0 [] []
+      [(QuodSchemes.RepeatedRound.holds.linked, [])] [] []) := by decide +kernel
 
 end
 

@@ -4,8 +4,10 @@
 A text of the language is a file `NAME.quod`. The module of its data stands beside it as
 `Datum.lean`, and `just data` writes it. A test has the kernel compare the module with what the text
 gives (`file_gives_data "NAME.quod"`, with the file named from the folder of the test). Lake builds
-that test again when the module changes, and not when the text alone does. So the module holds the
-SHA-256 of the file (`fileDigest`), and this check computes it again.
+that test again when what the module gives its importers changes, and not when the text alone does.
+So the module holds the SHA-256 of the file (`fileDigest`), and this check computes it again. A
+comment or a private declaration that is written into the module by hand is not seen here: `just
+data` writes the module without it.
 
 Refused are a text with no module beside it, a text that no test compares, a module with the digest
 of another text or that names another file, and a module with such a digest and no text beside it.

@@ -29,7 +29,8 @@ theorem prover_digest : prover.digestNumber =
 /-- The verifier at another purpose, whose one byte is the only byte of the code that differs. -/
 def otherPurpose : Resolved :=
   lineEntry [3] 0 1 1 hearer decision 2
-    [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
+    [Repeated.description.signature.claim, Repeated.description.signature.transcript,
+      Repeated.description.signature.output] []
 
 -- One byte of code changed gives another digest.
 example : (verifier.write.zip otherPurpose.write).countP (fun pair => pair.1 != pair.2) = 1 ∧
