@@ -321,6 +321,55 @@ theorem testOf_of_shares {uses : List Use} (setups : SetupsOf I uses)
   rw [shares entry inside occurrence kind, map_eq_bind_pure_comp, bind_assoc]
   exact bind_pure _
 
+/-- **The commit that the code gives at a label is the program that the COMMIT of the use of its
+kind is**, at the use's setup and the payload written. -/
+theorem programsOf_commit {uses : List Use} (setups : SetupsOf I uses)
+    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
+    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kind : label.kind = entry.1.kind.key)
+    {program : Process I (ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label)}
+    (share : meaning I entry.1.code.commit label.naturals
+        [entry.2, encode I.carrier (label.payload v) payload.val] =
+      (fun made => Val.tuple [encode I.carrier _ made.1, encode I.carrier _ made.2]) <$>
+        program) :
+    (programsOf I setups).commit label payload = program := by
+  unfold programsOf
+  dsimp only
+  rw [entryAt?_eq setups apart inside kind]
+  dsimp only
+  rw [share, map_eq_bind_pure_comp, bind_assoc]
+  refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
+  have read := decode_encode I.carrier
+    (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) (made.1, made.2, ())
+  change orEnd (inScope ((decode I.carrier (.tuple [_, _])
+    (encode I.carrier (.tuple [_, _]) (made.1, made.2, ()))).map _)) = _
+  exact congrArg (fun found => orEnd (I := I) (inScope (found.map fun made =>
+    ((made.1, made.2.1) : ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label))))
+    read
+
+/-- **The present that the code gives at a label is the program that the PRESENT of the use of its
+kind is**, at the use's setup and the values written. -/
+theorem programsOf_present {uses : List Use} (setups : SetupsOf I uses)
+    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
+    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (groundsOf uses) label)
+    (index : QueryPosition I label) (kind : label.kind = entry.1.kind.key)
+    {program : Process I (EvidenceOf I (groundsOf uses) label)}
+    (share : meaning I entry.1.code.present label.naturals
+        [entry.2, encode I.carrier (label.payload v) payload.val,
+          encode I.carrier _ kept, encode I.carrier _ index.val] =
+      encode I.carrier _ <$> program) :
+    (programsOf I setups).present label payload kept index = program := by
+  unfold programsOf
+  dsimp only
+  rw [entryAt?_eq setups apart inside kind]
+  dsimp only
+  rw [share, map_eq_bind_pure_comp, bind_assoc]
+  refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
+  change orEnd (inScope (decode I.carrier _ (encode I.carrier _ made))) = _
+  rw [decode_encode]
+  rfl
+
 /-- **Programs that are the commit and the present of each use are those that the code
 gives.** -/
 theorem programsOf_of_shares {uses : List Use} (setups : SetupsOf I uses)
@@ -329,30 +378,17 @@ theorem programsOf_of_shares {uses : List Use} (setups : SetupsOf I uses)
       CommitShare I (groundsOf uses) programs entry.1 entry.2) :
     programsOf I setups = programs := by
   obtain ⟨commit, present⟩ := programs
-  unfold programsOf
-  congr 1
-  · funext label payload
+  have commits : (programsOf I setups).commit = commit := by
+    funext label payload
     obtain ⟨entry, inside, kind⟩ := entry_of_served setups payload.property
-    rw [entryAt?_eq setups apart inside kind]
-    dsimp only
-    rw [(shares entry inside).commit label payload kind, map_eq_bind_pure_comp, bind_assoc]
-    refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
-    have read := decode_encode I.carrier
-      (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) (made.1, made.2, ())
-    change orEnd (inScope ((decode I.carrier (.tuple [_, _])
-      (encode I.carrier (.tuple [_, _]) (made.1, made.2, ()))).map _)) = _
-    exact congrArg (fun found => orEnd (I := I) (inScope (found.map fun made =>
-      ((made.1, made.2.1) : ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label))))
-      read
-  · funext label payload kept index
+    exact programsOf_commit setups apart inside payload kind
+      ((shares entry inside).commit label payload kind)
+  have presents : (programsOf I setups).present = present := by
+    funext label payload kept index
     obtain ⟨entry, inside, kind⟩ := entry_of_served setups payload.property
-    rw [entryAt?_eq setups apart inside kind]
-    dsimp only
-    rw [(shares entry inside).present label payload kept index kind, map_eq_bind_pure_comp,
-      bind_assoc]
-    refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
-    change orEnd (inScope (decode I.carrier _ (encode I.carrier _ made))) = _
-    rw [decode_encode]
-    rfl
+    exact programsOf_present setups apart inside payload kept index kind
+      ((shares entry inside).present label payload kept index kind)
+  change Programs.mk (programsOf I setups).commit (programsOf I setups).present = _
+  rw [commits, presents]
 
 end Demonstrandum.Opening

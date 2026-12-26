@@ -10,11 +10,14 @@ namespace QuodLibraryTests.Commitment.Interfaces
 
 open Demonstrandum Demonstrandum.Opening OracleSpec QuodLibrary.Commitment
 
-/-- Every label of the rules at the unserved labels extracts. -/
-example {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type} (read : ∀ l, Y l → N l → R l) :
-    ∃ extract : ∀ l, Empty → OracleSpec.QueryLog prim → Y l,
-      ∀ l, (unserved prim read).holding l = .extracts (extract l) :=
-  ⟨fun _ root _ => (nomatch root), fun _ => congrArg _ (funext fun root => (nomatch root))⟩
+/-- Every label of the rules at the unserved labels extracts, at any types of commitments with no
+value and of evidence. -/
+example {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N R E : L → Type}
+    (read : ∀ l, Y l → N l → R l) (noCom : ∀ l, C l → False) :
+    ∃ extract : ∀ l, C l → OracleSpec.QueryLog prim → Y l,
+      ∀ l, (unserved (E := E) prim read noCom).holding l = .extracts (extract l) :=
+  ⟨fun l root _ => (noCom l root).elim,
+    fun l => congrArg _ (funext fun root => (noCom l root).elim)⟩
 
 /-- The rules with no commitment present no label that has two answers. -/
 example {ι : Type} (prim : OracleSpec.{0, 0} ι) :
