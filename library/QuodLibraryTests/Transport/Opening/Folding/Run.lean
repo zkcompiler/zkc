@@ -5,6 +5,7 @@ public import QuodLibrary.Transport.Opening.Spec
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
+public import Demonstrandum.Statement.Supplied
 public import QuodLibraryTests.Support.Line
 
 /-! Runs of the folding description in the two wrappers in hand, at functions in the place of the
@@ -45,7 +46,7 @@ def library : Library vocabulary where
   inhabited := fun _ => ⟨()⟩
   units := [Transport.entry _ 1 4, flatUnit, HashTree.entry _ matrix.key 1, kindUnit layer,
     kindUnit matrix]
-  formats := ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
+  formats := SuppliedType.formats []
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 

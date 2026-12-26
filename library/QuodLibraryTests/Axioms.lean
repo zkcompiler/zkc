@@ -29,6 +29,7 @@ import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
 import QuodLibrary.HashTree.Datum
 import QuodLibrary.HashTree.Across
+import QuodLibrary.HashTree.Asked
 import QuodLibrary.HashTree.Check
 import QuodLibrary.HashTree.Committing
 import QuodLibrary.HashTree.Kept
