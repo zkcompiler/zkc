@@ -56,7 +56,7 @@ from tempfile import TemporaryDirectory
 from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
 from check_layers import SOURCE_FOLDERS, imports_of
 from check_lean_hygiene import ROOT
-from check_texts import DIGEST as DIGEST_OF_TEXT
+from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
 from run_main import run_main
 
 CASES = ROOT / "erat" / "cases"
@@ -109,8 +109,8 @@ BEFORE = re.compile(
     r"\s*(?:@\[[^\]]*\]|(?:public|private|protected|meta|noncomputable|local|scoped)\b)")
 # Commands that define nothing that an answer is computed with.
 NOT_DEFINING = re.compile(r"\s*(?:theorem|lemma|example|import|module)\b|\s*#guard\b")
-# A digest in a source of Lean, as the statement of a theorem has it.
-DIGEST = re.compile(r"\b0x([0-9a-f]{64})\b")
+# A numeral in hexadecimal, in lower case and with no `_`.
+HEXADECIMAL = re.compile(r"\b0x([0-9a-f]+)\b")
 # A digest that is told of a program and of an instance in the files of cases.
 TOLD = re.compile(r"^(?:digest |instance 0x)([0-9a-f]{64})$", re.M)
 # A line in the first column that goes on with the command before it.
@@ -249,14 +249,20 @@ def published() -> dict[str, str]:
     """The digests that the sources of the schemes have, each with the first source that has it."""
     found: dict[str, str] = {}
     for path in sorted(SCHEMES.rglob("*.lean")):
-        for digest in digests_of(path.read_text(encoding="utf-8")):
+        for digest in digests_of(path.name, path.read_text(encoding="utf-8")):
             found.setdefault(digest, path.relative_to(ROOT).as_posix())
     return found
 
 
-def digests_of(source: str) -> list[str]:
-    """The digests that a source has outside its comments, but for that of a text."""
-    return DIGEST.findall(without_comments(DIGEST_OF_TEXT.sub("", source)))
+def digests_of(name: str, source: str) -> list[str]:
+    """The digests that a source has outside its comments, but for that of a text in the module of
+    its data: the numerals in hexadecimal of more than 128 bits and no more than 256. Lean reads
+    digits of either case, `_` between them, and as many zeros before them as there are."""
+    if name == MODULE_OF_DATA:
+        source = DIGEST_OF_TEXT.sub("", source)
+    read = without_comments(source).replace("_", "").lower()
+    numbers = [int(digits, 16) for digits in HEXADECIMAL.findall(read)]
+    return [f"{number:064x}" for number in numbers if 128 < number.bit_length() <= 256]
 
 
 def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
@@ -296,15 +302,25 @@ OWN_TREES: tuple[tuple[str, list[str]], ...] = (
 )
 
 
-# A source of a scheme, the text of some cases, and the digests of the source that no case has.
-OWN_DIGESTS: tuple[tuple[str, str, list[str]], ...] = (
-    (f"theorem a : Sound b\n    0x{'5a' * 32} c\n", f"instance 0x{'5a' * 32}\nclaim 00\n", []),
-    (f"theorem a : b.number =\n    ⟨0x{'5a' * 32}, c⟩\n", f"bytes 00\ndigest {'5a' * 32}\n", []),
-    (f"theorem a : Sound b 0x{'5a' * 32} c\n", f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n",
-     ["5a" * 32]),
-    (f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
-    (f"/-- The SHA-256 of the file `a`. -/\ndef fileDigest : Nat := 0x{'5a' * 32}\n", "", []),
-    (f"/-- The digest of `a`. -/\ndef digest : Nat := 0x{'5a' * 32}\n", "", ["5a" * 32]),
+# The name of a source of a scheme with its text, the text of some cases, and the digests of the
+# source that no case has.
+OF_TEXT = f"/-- The SHA-256 of the file `a`. -/\ndef fileDigest : Nat := 0x{'5a' * 32}\n"
+OWN_DIGESTS: tuple[tuple[str, str, str, list[str]], ...] = (
+    ("A.lean", f"theorem a : Sound b\n    0x{'5a' * 32} c\n",
+     f"instance 0x{'5a' * 32}\nclaim 00\n", []),
+    ("A.lean", f"theorem a : b.number =\n    ⟨0x{'5a' * 32}, c⟩\n",
+     f"bytes 00\ndigest {'5a' * 32}\n", []),
+    ("A.lean", f"theorem a : Sound b 0x{'5a' * 32} c\n",
+     f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n", ["5a" * 32]),
+    ("A.lean", f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
+    ("A.lean", f"theorem a : Sound b 0x{'5A' * 32} c\n", "", ["5a" * 32]),
+    ("A.lean", f"theorem a : Sound b 0X{'5a_' * 31}5a c\n", "", ["5a" * 32]),
+    ("A.lean", f"theorem a : Sound b 0x{'5a' * 31} c\n", "", ["00" + "5a" * 31]),
+    ("A.lean", f"theorem a : Sound b 0x{'5A' * 32} c\n", f"digest {'5a' * 32}\n", []),
+    ("A.lean", f"theorem a : b = 0x{'5a' * 33} + 0x{'5a' * 16}\n", "", []),
+    (MODULE_OF_DATA, OF_TEXT, "", []),
+    ("A.lean", OF_TEXT, "", ["5a" * 32]),
+    (MODULE_OF_DATA, OF_TEXT.replace("fileDigest", "other"), "", ["5a" * 32]),
 )
 
 
@@ -336,9 +352,9 @@ def self_test() -> list[str]:
         f"self-test of the language: in {audit!r} it finds {found}"
         for audit, right in OWN_AUDITS if (found := languages(audit)) != right]
     failures += [
-        f"self-test of what is published: of {source!r} it finds {found} in no case"
-        for source, cases, right in OWN_DIGESTS
-        if (found := in_no_case(digests_of(source), cases)) != right]
+        f"self-test of what is published: of {source!r} in {name} it finds {found} in no case"
+        for name, source, cases, right in OWN_DIGESTS
+        if (found := in_no_case(digests_of(name, source), cases)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES
