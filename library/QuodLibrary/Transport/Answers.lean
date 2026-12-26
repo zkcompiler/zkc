@@ -9,8 +9,9 @@ public import QuodLibrary.Transport.Unit
 The service of the transport is a random function of the bytes of a line, and it gives a block of
 coins.
 
-- **It can follow any function** (`followsAny`): an operation of the hash says the bytes of a line
-  and nothing else, so no two operations ask at one input (`linePort_apart`).
+- **It remembers each answer that it gave, and may give any answer where it gave none**
+  (`remembers`): an operation of the hash says the bytes of a line and nothing else, so no two
+  operations ask at one input (`linePort_apart`).
 - **A verifier of the line asks nothing else** but queries of a kind (`asks_of_isLine`). The wrapper
   leaves its decision queries alone to ask.
 -/
@@ -53,11 +54,12 @@ theorem linePort_apart
   subst all
   rfl
 
-/-- **The service of the unit can follow any function.** -/
-theorem followsAny {use : UnitUse} {capacity : Nat} {supplied : PlacedUnit}
+/-- **The service of the unit remembers what it answered, and is free where it answered
+nothing.** -/
+theorem remembers {use : UnitUse} {capacity : Nat} {supplied : PlacedUnit}
     (means : meaning use capacity = some supplied) {services : List (Ideal.Recipe I)}
     (served : supplied.services I = some services) :
-    ∀ service ∈ services, service.install.world.FollowsAny := by
+    ∀ service ∈ services, service.install.world.Remembers := by
   unfold meaning at means
   split at means
   · split at means <;> cases means
@@ -65,7 +67,7 @@ theorem followsAny {use : UnitUse} {capacity : Nat} {supplied : PlacedUnit}
     split at served <;> cases served
     intro service inside
     obtain rfl := List.mem_singleton.mp inside
-    exact (linePort I _).followsAny (linePort_apart I _)
+    exact (linePort I _).remembers (linePort_apart I _)
   · cases means
 
 /-- What the transport supplies at a use is of the bytes of a slot that the use gives. -/
