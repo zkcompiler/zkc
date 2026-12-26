@@ -15,7 +15,7 @@ players are taken at that bound.
 
 **The bound** (`Rules.committed_le`). At any player, the advantage of the committed game
 (`Rules.committed`) is at most the advantage of the built player of the ideal game
-(`Provider.extractingIdeal`, in `Provider.Extracting.Players`) in the ideal game, plus the
+(`Provider.extractingIdeal`, in `Opening.Players`) in the ideal game, plus the
 advantage of the built player of the provider's game (`Rules.providerPlayer`, in `Opening.Players`)
 in that game (`Rules.game`). No consistency of the replies to one query is assumed. Both
 advantages are read after one play of the given player and one walk of the interaction
@@ -26,6 +26,11 @@ replay after the walk gives a transcript whose result is `Recorded` at the handl
 `Rules.verdict_le` (in `Opening.Verdict`) splits the committed verdict into the ideal event at
 the extracted payloads and the win of the provider's referee, and the ideal event is bounded by
 the ideal player (`Rules.extracting_accepted_le`, in `Opening.IdealHalf`).
+
+**The replay of the opening phase.** The replay of a process that draws no coin is a value: it reads
+no cell, and a transcript that it finds has every property of the process's transcripts
+(`replay_of_blocksAtMost_zero`, from the replay of a process that hears, one value at a time,
+`replay_hear_nil` and `replay_hear_cons`).
 
 **The routes.** `Rules.extractingRoute` is this bound as a route from the committed game to the
 ideal game and the provider's game, with error the sum of the two advantages: its constructions
@@ -40,6 +45,81 @@ provider's game.
 
 SKELETON: real.
 -/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+/-! ## The replay of a process that hears, and of one that draws no coin -/
+
+section Openings
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
+  {m : Type → Type} [Monad m] [LawfulMonad m]
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+
+/-- A process that hears, replayed on no more values, gives nothing. -/
+theorem replay_hear_nil (next : Message → Hearing Message CoinType Coin Transcript)
+    (before : List Message) :
+    replay draw cell (.hear next) before [] = pure none := by
+  simp [replay, settle]
+
+/-- A process that hears, replayed on a value and more, is the process after the value replayed
+on the rest, with the value heard first. -/
+theorem replay_hear_cons (next : Message → Hearing Message CoinType Coin Transcript)
+    (before : List Message) (message : Message) (rest : List Message) :
+    replay draw cell (.hear next) before (message :: rest) =
+      Option.map (fun found => (.heard message :: found.1, found.2)) <$>
+        replay draw cell (next message) (before ++ [message]) rest := by
+  simp only [replay, settle, pure_bind, List.nil_append, map_eq_bind_pure_comp]
+  rfl
+
+end Openings
+
+section Coinless
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {α Seed : Type}
+
+/-- **The replay of a process that draws no coin is a value.** It reads no cell, and a
+transcript that it finds has every property of the process's transcripts. -/
+theorem replay_of_blocksAtMost_zero {m : Type → Type} [Monad m] [LawfulMonad m]
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+    {hearing : Hearing Message CoinType Coin α} {holds : α → Prop}
+    (coinless : hearing.blocksAtMost 0) (ends : hearing.EndsWith holds)
+    (before heard : List Message) :
+    ∃ found, replay draw cell hearing before heard = pure found ∧
+      ∀ ended, found = some ended → holds ended.2 := by
+  induction heard generalizing hearing before with
+  | nil =>
+    cases hearing with
+    | done transcript =>
+      refine ⟨_, replay_done_nil draw cell transcript before, ?_⟩
+      rintro _ ⟨⟩
+      exact ends
+    | reject => exact ⟨none, replay_reject draw cell before [], by simp⟩
+    | coin => exact coinless.elim
+    | hear next => exact ⟨none, replay_hear_nil draw cell next before, by simp⟩
+  | cons value rest step =>
+    cases hearing with
+    | done transcript =>
+      exact ⟨none, replay_done_cons draw cell transcript before value rest, by simp⟩
+    | reject => exact ⟨none, replay_reject draw cell before (value :: rest), by simp⟩
+    | coin => exact coinless.elim
+    | hear next =>
+      obtain ⟨found, same, ended⟩ := step (coinless value) (ends value) (before ++ [value])
+      rw [replay_hear_cons, same, map_pure]
+      refine ⟨_, rfl, ?_⟩
+      rintro result isSome
+      obtain ⟨inner, wasSome, rfl⟩ := Option.map_eq_some_iff.mp isSome
+      exact ended inner wasSome
+
+end Coinless
+
+end
+
+end Demonstrandum
 
 namespace Demonstrandum.Opening
 

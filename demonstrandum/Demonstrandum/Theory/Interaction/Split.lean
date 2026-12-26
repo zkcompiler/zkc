@@ -13,10 +13,10 @@ are the whole block, so the replay of the two in sequence is the walk of the fir
 replay of the second, from the values up to the end, on the values after it
 (`replay_bind_split`). Along more values than the two in sequence can hear, the walk of the
 first and the replay of the second give nothing, wherever the second stands first
-(`splitAtEnd_bind_eq_none_of_heardAtMost`). The walk of a positioned process splits the heard values: the values up
-to the end are those before and some heard values, the rest of the heard values come after
-them, and the handles of the transcript are the ones before and the ones of those heard values
-(`splitAtEnd_positioned_filter`).
+(`splitAtEnd_bind_eq_none_of_heardAtMost`). The walk of a positioned process splits the heard
+values: the values up to the end are those before and some heard values, the rest of the heard
+values come after them, and the handles of the transcript are the ones before and the ones of those
+heard values (`splitAtEnd_positioned_filter`).
 
 A walk with the cells of a table keeps what the table held, and the replay of the process
 along the values that the walk heard, on the table it left, gives the walk's transcript

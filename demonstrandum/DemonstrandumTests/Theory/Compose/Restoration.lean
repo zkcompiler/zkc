@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Compose.Restoration
 public import DemonstrandumTests.Theory.Compose.Inside
-import Demonstrandum.Theory.Provider.Referee
 
 /-!
 The game of state restoration at two interactions that agree: the first part of the tests of a

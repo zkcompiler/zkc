@@ -2,8 +2,7 @@ module
 
 public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Opening.Completeness
-public import Demonstrandum.Theory.Provider.TreePaths
-public import Demonstrandum.Theory.Provider.HashedBound
+public import Demonstrandum.Theory.Hash.Kept
 
 /-!
 # The rules of a hash checked one occurrence at a time
@@ -26,7 +25,7 @@ check grows the state by at most the cost of the list, and every occurrence that
 in the list and agrees with the log after it (`Hash.check_logged`), so an invalid opening does
 not take away the others verified in the same list. Where every commitment of the list was noted
 with its log before the check, and the state after it keeps what the hash keeps (`Hashed.Kept`,
-of `Demonstrandum.Theory.Provider.HashedKept`), the occurrences accepted do not break the rules
+of `Demonstrandum.Theory.Hash.Kept`), the occurrences accepted do not break the rules
 (`Hash.unbroken`). The loss of the provider game of a hash (`Hash.loss`) counts declarations
 with the count and calls of the hash with the work: with the calls asked as the budget at the
 key of the hash's class plus the work, and the commitments noted as the budget of declarations

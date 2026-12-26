@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.HashTree.Check
-public import Demonstrandum.Theory.Provider.Tree
+public import Demonstrandum.Theory.Hash.Tree
 public import QuodLibrary.Transport.Spec
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Eval

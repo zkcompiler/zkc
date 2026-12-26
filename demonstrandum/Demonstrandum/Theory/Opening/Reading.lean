@@ -19,12 +19,61 @@ every transcript of the driven decision records a run (`driveDecision_recorded`)
 records the occurrences heard, and agreement with a function is asked only where the list is
 read against it.
 
+A property of every transcript of a hearing process is `Hearing.EndsWith`; it passes a sequence of
+two processes and a change of the transcripts.
+
 SKELETON: real.
 -/
 
+namespace Demonstrandum
+
+@[expose] public section
+
+/-! ## The transcripts of a hearing process -/
+
+section Transcripts
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {α β : Type}
+
+/-- Every transcript of a hearing process has a property. -/
+def Hearing.EndsWith (holds : α → Prop) : Hearing Message CoinType Coin α → Prop
+  | .done transcript => holds transcript
+  | .reject => True
+  | .hear next => ∀ value, Hearing.EndsWith holds (next value)
+  | .coin _ next => ∀ value, Hearing.EndsWith holds (next value)
+
+/-- A process followed at each of its transcripts by another: every transcript of the two in
+sequence has a property that every transcript of the second has. -/
+theorem Hearing.EndsWith.bind {holds : α → Prop} {later : β → Prop}
+    {hearing : Hearing Message CoinType Coin α} {next : α → Hearing Message CoinType Coin β}
+    (ends : hearing.EndsWith holds)
+    (each : ∀ transcript, holds transcript → (next transcript).EndsWith later) :
+    (hearing.bind next).EndsWith later := by
+  induction hearing with
+  | done transcript => exact each transcript ends
+  | reject => trivial
+  | coin type after step => exact fun value => step value (ends value)
+  | hear after step => exact fun value => step value (ends value)
+
+/-- A process with its transcripts changed: every transcript has a property that the change
+gives. -/
+theorem Hearing.EndsWith.map {holds : α → Prop} {later : β → Prop}
+    {hearing : Hearing Message CoinType Coin α} {change : α → β}
+    (ends : hearing.EndsWith holds)
+    (each : ∀ transcript, holds transcript → later (change transcript)) :
+    (hearing.map change).EndsWith later := by
+  rw [Hearing.map_eq_bind]
+  exact ends.bind each
+
+end Transcripts
+
+end
+
+end Demonstrandum
+
 namespace Demonstrandum.Opening
 
-open Quod.Datum OracleSpec OracleComp
+open OracleSpec OracleComp
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Hashed
+public import Demonstrandum.Theory.Hash.Logged
 
 /-!
 # The binary hash tree

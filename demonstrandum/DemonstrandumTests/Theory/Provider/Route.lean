@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Provider.Route
+public import Demonstrandum.Theory.Opening.Trivial
 public import Demonstrandum.Theory.Transport.Reduction
 public import DemonstrandumTests.Theory.Provider.Compile
 public import DemonstrandumTests.Theory.Provider

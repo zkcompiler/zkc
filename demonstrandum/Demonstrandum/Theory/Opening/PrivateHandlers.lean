@@ -14,7 +14,7 @@ primitive at a cache that the handler keeps as its own state.
 the handler run in the world over the first primitive (`underWorld`, in `Route.Carried`), where the
 state over the sum is split by `partition` (in `Opening.Trim`) into the second cache, kept
 privately, and the state at the first primitive, with its log trimmed to the first side (`leftLog`,
-in `Theory.Provider`). A query of either primitive is a step of its own random oracle at its own
+in `Composition`). A query of either primitive is a step of its own random oracle at its own
 cache (`LeftPrimitive.paired`, `RightPrimitive.paired`, in `Opening.SumOracle`), and a declaration
 notes the root at the trimmed log (`note_trimmed`, in `Opening.Trim`). This is the hypothesis on
 steps of `advantage_trimmed` (in `Opening.Trim`). `RightPrimitive.handler` and
