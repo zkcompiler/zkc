@@ -2,7 +2,7 @@ module
 
 public import QuodLibrary.HashTree.Vector
 public import QuodLibrary.HashTree.Law
-public import QuodLibrary.Commitment.Separate
+public import QuodLibrary.Commitment.Sides
 public import Demonstrandum.Bridge.Opening.Shares
 
 /-!

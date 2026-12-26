@@ -9,7 +9,7 @@ public import Demonstrandum.Theory.Opening.Composition
 Code has one type of labels, and a list of uses serves them by kind: the labels of one use by its
 commitment, the others by those of the rest. The theory joins the rules of two kinds of labels over
 two primitives (`Opening.Rules.separate`). A presentation of each side, at the labels of its side,
-gives one of the two rules together (`Presentation.separate`): the label of the rules at a label is
+gives one of the two rules together (`Presentation.bySide`): the label of the rules at a label is
 that of its side, and each value goes to its image at that side.
 
 The parts of a presentation at one label are a record (`Presentation.Point`), so that the side is
@@ -99,7 +99,7 @@ variable [DecidableEq ι] [∀ i, SampleableType (prim.Range i)]
 
 /-- **The presentation of two sides of the labels**, into the rules of the two sides over their two
 primitives. -/
-def Presentation.separate : Presentation (C := C) (E := E) (P₁.separate P₂) read where
+def Presentation.bySide : Presentation (C := C) (E := E) (P₁.separate P₂) read where
   label l := (Presentation.sidePoint p one two l).label
   com l := (Presentation.sidePoint p one two l).com
   position l := (Presentation.sidePoint p one two l).position
