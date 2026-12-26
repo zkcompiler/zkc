@@ -270,17 +270,19 @@ The three schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEn
 programs in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
-says what the programs mean. `Installation` proves that the line's reader gives this verifier and
-this prover of the scheme's deployment, at the types that the games write by (`programs`). Where the
-scheme has no commitment, it has this from the data that the library's theorems about the line start
-from (`lineDeployed`, `lineProved`).
+says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
+`Installation` proves that every registry that reads the scheme's deployment with the reader of the
+line, or in `OpenedEntry` with the reader of commitments, gives this verifier and this prover, at
+the types that the games write by (`programs`). For a scheme without a commitment it also holds the
+data that the library's theorems about the line start from (`lineDeployed`, `lineProved`).
 
 None of the three writes a program out. What a program means is proved in one of two ways. A law of
 descriptions says it of every description, at every number of rounds: the program of a group of
 roles is the run of the group (`ResolvedDescription.roleProgram_run`), the hearer is the hearing of
-the description (`hearing_code`) and the decision is its decision fold (`roleDecision_code`). Or
-`cbv` computes the program that projection gives, and its meaning at a claim is computed from there.
-That needs a fixed number of steps, and it gives the values that a proof goes on with.
+the description (`hearing_code`) and the decision, read as deciding, is its decision fold
+(`roleDecision_code`). Or `cbv` computes the program that projection gives, and its meaning at a
+claim is computed from there. That needs a fixed number of steps, and it gives the values that a
+proof goes on with.
 
 In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is the module of
 its data. The text holds a protocol whose
@@ -362,11 +364,11 @@ rounds each at one in the size times the ratio of the bias of a slot, seventeen 
 most one half where seventeen times their number is at most eight times the size; the error of
 completeness is zero.
 `Instance` holds the scheme's choices of a deployment closed at the library's catalogue, and the
-instance at every count and every top value, with its generated programs and what the scheme's
-relation computes. `Published` states the soundness and the completeness of the instance at two
-rounds and challenges of a whole byte at its digest, each from the goal at the scheme's assembly
-(`Demonstrandum.Publication`), and says that the two are the scheme's goals as they are written
-(`Demonstrandum.Publication.Goal`). The tests show the same
+instance at every count and every top value, with what the scheme's relation computes. `Published`
+states the soundness and the completeness of the instance at two rounds and challenges of a whole
+byte at its digest, each from the goal at the scheme's assembly (`Demonstrandum.Publication`), and
+says that the two are the scheme's goals as they are written (`Demonstrandum.Publication.Goal`).
+The tests show the same
 at other naturals, the instances of which nothing is published, and that a verifier that accepts
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness. They show which goals are not published: that of soundness with an

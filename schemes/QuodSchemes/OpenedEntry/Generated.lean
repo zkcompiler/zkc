@@ -14,7 +14,8 @@ claim; the decision, which takes the four out of the transcript, asks the vector
 two positions and runs the check; and the prover's program, which sends the vector of its witness as
 the kind's oracle message, hears the three coins and gives the transcript. The hearer, the decision
 and the prover's program are defined as what projection gives (`stagePrograms`). No program is
-written out: `Code` proves what each of them does.
+written out: `Code` proves what the hearer and the decision do, and `Speaker` what the prover's
+program does.
 
 The scheme's deployment has one use, the kind with the code of the tree at its key (`uses`, `used`),
 and the use takes the unit as its setup (`setupsReader`). The scheme's verifier and prover are what

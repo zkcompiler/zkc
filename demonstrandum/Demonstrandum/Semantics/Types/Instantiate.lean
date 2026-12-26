@@ -787,13 +787,17 @@ theorem Ty.evalAll_atInstance_append (types : List Ty) (own rest : List Nat) (fa
     typesScoped count familiesScoped (own ++ rest) anyFamilies indices
   rwa [List.drop_left, List.take_left] at law
 
-/-- A type of an item, read at an instance and evaluated at the naturals of the instance alone, is
-the item's type at no natural and at the instance's families. Nothing is asked of its scope. -/
-theorem Ty.eval_atInstance_own (type : Ty) (own : List Nat) (families : List Ty) :
-    (type.atInstance own.length families).eval own [] [] =
-      type.eval [] (families.map (Ty.family own [] [])) [] := by
-  have law := Ty.eval_substitute_bodies (fun position => .parameter (position + own.length))
-    families own [] [] [] (fun position => by simp [Size.eval_parameter]) type []
+/-- A type of an item, read at an instance and evaluated at the naturals that the instance is given,
+is the item's type at the given naturals beyond the instance's own, and at the instance's families,
+each at all the given naturals. Nothing is asked of a scope. -/
+theorem Ty.eval_atInstance_unscoped (type : Ty) (own : Nat) (families : List Ty)
+    (given : List Nat) :
+    (type.atInstance own families).eval given [] [] =
+      type.eval (given.drop own) (families.map (Ty.family given [] [])) [] := by
+  have law := Ty.eval_substitute_bodies (fun position => .parameter (position + own)) families
+    given [] [] (given.drop own) (fun position => by
+      simp only [Size.eval_parameter, List.getD_eq_getElem?_getD, List.getElem?_drop,
+        Nat.add_comm]) type []
   simp only [List.drop_nil, List.append_nil] at law
   exact law
 

@@ -1,7 +1,7 @@
 module
 
 public import QuodSchemes.RepeatedRound.Generated
-public import QuodLibrary.Transport.Complete
+public import QuodLibrary.Transport.Prover
 public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Bridge.Goal.Route
@@ -30,8 +30,11 @@ scheme's: the proofs of the goals are stated at it. The line's unit is installed
 (`table_installed`), and at every table where it is installed and whose registry reads the
 scheme's deployment with the line's reader, the scheme is deployed over the line at every count
 and top value, with its prover (`lineDeployed`, `lineProved`): the records of data that a proof of
-each goal starts from. They give the generated verifier and prover with the types that the games
-write by (`programs`), which admission and coverage read.
+each goal starts from.
+
+Every registry that reads the scheme's deployment with the line's reader gives the generated
+verifier and prover, with the types that the games write by (`programs`). The registry of the
+assembly does (`read`), and admission and coverage read the programs there.
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -106,13 +109,19 @@ theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed 
   sends := by rw [speaker_signature]; decide
 
 /-- **The generated verifier and prover** of the scheme, at every count of rounds and every top
-value: a Boolean claim, the bytes of a proof, and a natural below the size as the witness. -/
-theorem programs (count top : Nat) :
-    (scheme count top).GeneratedProver vocabulary assembly.deployments verifierCode proverCode
-      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ := by
-  have programs := (lineProved table table_installed read count top).prover
-  rw [speaker_signature] at programs
-  exact programs
+value, and at every registry that reads the scheme's deployment with the line's reader: a Boolean
+claim, the bytes of a proof, and a natural below the size as the witness. -/
+theorem programs (count top : Nat) {deployments : Deployments}
+    (read : deployments.reader? (lineDeployment purpose 0 1 1) = some (lineReader 1 1)) :
+    (scheme count top).GeneratedProver vocabulary deployments verifierCode proverCode
+      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  (CheckedScheme.GeneratedVerifier.of_types rfl
+    (generated_lineVerifier (scheme count top) rfl read rfl rfl (stagePrograms.scheme_decision rfl)
+      (stagePrograms.scheme_hearer rfl))
+    rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
+    ((generated_lineProver (scheme count top) rfl read rfl rfl (stagePrograms.scheme_decision rfl)
+      (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
+    nofun rfl rfl (decide_eq_true (challengeSize_pos top))
 
 /-! ## Admission at every count and top value -/
 
@@ -167,12 +176,12 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top)
   have checked :
       ((scheme count top).verifier vocabulary assembly.deployments).any
         (CheckedScheme.programAdmitted vocabulary) = true := by
-    rw [(programs count top).generated]
+    rw [(programs count top read).generated]
     decide +kernel
   have proving :
       ((scheme count top).prover vocabulary assembly.deployments).all
         (CheckedScheme.programAdmitted vocabulary) = true := by
-    rw [(programs count top).proving]
+    rw [(programs count top read).proving]
     decide +kernel
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted count fits, claimed, setup,
     related, proving, checked, Bool.and_self]
@@ -203,8 +212,8 @@ theorem covered_sound (count top : Nat) :
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨0, Nat.zero_lt_two⟩)
     (template := soundness)
     (by simp [scheme, Rounds.goals, property, Property.completeness, Property.soundness])
-    (soundness_prepared (scheme count top) (programs count top).generated rfl
-      (programs count top).verifier.convention)]
+    (soundness_prepared (scheme count top) (programs count top read).generated rfl
+      (programs count top read).verifier.convention)]
   simp only [soundness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
     List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
@@ -233,8 +242,8 @@ theorem covered_complete (count top : Nat) :
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨1, Nat.one_lt_two⟩)
     (template := completeness)
     (by simp [scheme, Rounds.goals, property, Property.completeness])
-    (completeness_prepared (scheme count top) (programs count top).generated
-      (programs count top).proving rfl offline (programs count top).convention)]
+    (completeness_prepared (scheme count top) (programs count top read).generated
+      (programs count top read).proving rfl offline (programs count top read).convention)]
   simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.cons_append,
     List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,

@@ -396,8 +396,8 @@ scheme's relation. -/
 theorem plays (budget : Budget) :
     soundness.play table.assembly.deployments table.model (scheme 1 3) none budget =
       some game :=
-  soundness_of_generated table.model (scheme 1 3) (programs 1 3).generated rfl
-    (programs 1 3).verifier.convention budget
+  soundness_of_generated table.model (scheme 1 3) (programs 1 3 read).generated rfl
+    (programs 1 3 read).verifier.convention budget
 
 /-- The scheme's decision is checked code. -/
 theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
@@ -750,8 +750,8 @@ noncomputable abbrev fixedTwo : gameTwo.Player := fixedWith 2 hearer decision pr
 theorem plays_two (budget : Budget) :
     soundness.play table.assembly.deployments table.model (scheme 2 3) none budget =
       some gameTwo :=
-  soundness_of_generated table.model (scheme 2 3) (programs 2 3).generated rfl
-    (programs 2 3).verifier.convention budget
+  soundness_of_generated table.model (scheme 2 3) (programs 2 3 read).generated rfl
+    (programs 2 3 read).verifier.convention budget
 
 /-- The decision of the scheme at the false claim, at two rounds and the size four, accepts the
 transcript of the value `0` said at both exactly where a coin is `0`. -/

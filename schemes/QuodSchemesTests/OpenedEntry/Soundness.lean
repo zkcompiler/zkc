@@ -1,15 +1,18 @@
 module
 
 import QuodSchemes.OpenedEntry.Soundness
+import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the opened entry. The statement of its goal of soundness at its assembly is
 the scheme's (`QuodSchemes.OpenedEntry.Soundness.sound_holds`), and the admission and the
 coverage there are its installation's; here the kernel decides them again, and the scheme's
 verifier at the registry of the assembly is the verifier in hand.
 
-A registry admits the scheme only through the reader that its deployment names: at the reader of the
-line alone, at a reader of commitments that serves no unit, and at one that serves the tree under
-another name of its hash, the scheme is not admitted (`refused`).
+Every registry whose readers read the scheme's deployment with the reader of commitments gives the
+generated verifier and prover (`QuodSchemes.OpenedEntry.programs`). A registry admits the scheme
+only through that reader: at the reader of the line alone, at a reader of commitments that serves no
+unit, and at one that serves the tree under another name of its hash, the scheme is not admitted
+(`refused`).
 
 The bound of the record is not slack: a player that commits the vector of zeros has the false
 claim accepted at the ideal interaction exactly where the natural drawn is zero, which is one in
@@ -45,7 +48,13 @@ example : scheme.admitted vocabulary assembly.deployments = true ∧
   decide +kernel
 -- The scheme's verifier at the registry of the assembly is the verifier in hand.
 example : scheme.verifier vocabulary assembly.deployments = some verifierCode :=
-  programs.generated
+  (programs found).generated
+-- So it is at a registry that is of no assembly of the scheme, with the reader of commitments alone
+-- and one value of every primitive type, and with it the prover and the types of the games.
+example : scheme.GeneratedProver vocabulary
+    (.ofReaders [commitmentReader 1 3 served] fun _ => some 1) verifierCode proverCode
+    ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
+  programs (by kernel_rfl)
 
 /-- **The scheme is admitted only through the reader that its deployment names**: not at the reader
 of the line alone, not where no unit is served, and not where the tree is served under another name

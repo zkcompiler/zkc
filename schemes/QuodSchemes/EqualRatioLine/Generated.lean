@@ -101,6 +101,13 @@ def proverCode : Resolved :=
   senderInstance (lineRoot purpose) 0 width 1 speaker 0 2 [claimTy, field, endTy]
     [Core.sample.key]
 
+/-- The line's reader makes this prover of the prover's program. -/
+theorem proverCode_inHand :
+    lineProver purpose 0 width 1 Exchange.description.signature speaker =
+      some (proverCode width) := by
+  rw [lineProver, speaker_signature]
+  rfl
+
 end
 
 end QuodSchemes.EqualRatioLine

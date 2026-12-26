@@ -8,10 +8,11 @@ public import Demonstrandum.Bridge.Goal.Generated
 
 Projection of the loop gives three programs: the verifier's live program, which at each round
 receives a natural and draws one, and which the hearer calls at the claim; the decision, which takes
-the rounds out of the transcript and runs the check on each; and the prover's program, which at each
-round says its natural and hears the verifier's. The hearer, the decision and the prover's program
-are defined as what projection gives (`stagePrograms`). No program is written out: `Code` proves
-what each of them means.
+the rounds out of the transcript, computes at each the claim that the round gives from the claim
+carried, and checks that the last claim is true; and the prover's program, which at each round says
+its natural and hears the verifier's. The hearer, the decision and the prover's program are defined
+as what projection gives (`stagePrograms`). No program is written out: `Code` proves what each of
+them means.
 
 The scheme's verifier and prover are what the line's reader reads the deployment into
 (`QuodSchemes.RepeatedRound.programs`): the wrapper of the line around the hearer and the decision
@@ -81,6 +82,12 @@ def verifierCode : Resolved :=
 /-- The prover: the sender of the line at the root of the verifier, around the prover's program. -/
 def proverCode : Resolved :=
   senderInstance (lineRoot purpose) 0 1 1 speaker 2 2 [.bool, challenge 1, endTy] []
+
+/-- The line's reader makes this prover of the prover's program. -/
+theorem proverCode_inHand :
+    lineProver purpose 0 1 1 Repeated.description.signature speaker = some proverCode := by
+  rw [lineProver, speaker_signature]
+  rfl
 
 end
 

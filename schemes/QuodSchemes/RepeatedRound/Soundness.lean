@@ -17,7 +17,8 @@ The record of soundness carries to the interaction of the two programs because t
 the fold of the protocol's hearer (`QuodSchemes.RepeatedRound.hearing_same`), and the
 decision accepts no more than the decision fold of the protocol: the interaction accepts where
 the decision returns a value, and read as deciding the decision then gives that value, which is
-the fold's output (`decision_code`), so the protocol's exported interaction accepts.
+the fold's output (`QuodSchemes.RepeatedRound.decision_answered`), so the protocol's exported
+interaction accepts.
 
 The error is one in the size at every position
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so

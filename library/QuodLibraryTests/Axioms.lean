@@ -66,7 +66,9 @@ import QuodLibrary.Transport.Opening.Unsampled
 import QuodLibrary.Transport.Opening.Wrapper
 import QuodLibrary.Transport.Law
 import QuodLibrary.Transport.Complete
+import QuodLibrary.Transport.Generated
 import QuodLibrary.Transport.Line
+import QuodLibrary.Transport.Prover
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Unit

@@ -164,17 +164,21 @@ def acceptsAll : Def where
 /-- That code in hand. -/
 def accepting : Resolved := .mk acceptsAll 0 [] [] [] []
 
--- The control: it accepts what the fold refuses, so by the law it is not what projection gives.
-example : decidingOf naturals (meaning naturals accepting [] [ofGroup 5, refused]) =
-    pure (.tuple []) := by kernel_rfl
-example : privateEdit.roleProgram? vocabulary .decide ≠ some accepting := fun same => by
-  have folds := Source.roleDecision_code (I := naturals) same (sizes := []) (ofGroup 5) refused
+-- The control: it accepts what the fold refuses, so what the law says of a decision that projection
+-- gives is false of it.
+theorem accepting_differs :
+    decidingOf naturals (meaning naturals accepting [] [ofGroup 5, refused]) ≠
+      decidingOf naturals (Source.linkedDecision naturals privateEdit [] (ofGroup 5) refused) := by
   rw [show decidingOf naturals (meaning naturals accepting [] [ofGroup 5, refused]) =
     pure (.tuple []) by kernel_rfl, show decidingOf naturals (Source.linkedDecision naturals
-      privateEdit [] (ofGroup 5) refused) = failure by kernel_rfl] at folds
+      privateEdit [] (ofGroup 5) refused) = failure by kernel_rfl]
+  intro same
   have ends : (pure (some (.tuple [])) : OracleComp (Asks naturals) (Option (Val carrier))) =
-    pure none := folds
+    pure none := same
   cases (OracleComp.pure_inj _ _).mp ends
+-- So it is not what projection gives.
+example : privateEdit.roleProgram? vocabulary .decide ≠ some accepting := fun same =>
+  accepting_differs (Source.roleDecision_code (I := naturals) same (ofGroup 5) refused)
 
 /-! ## A body under a package -/
 

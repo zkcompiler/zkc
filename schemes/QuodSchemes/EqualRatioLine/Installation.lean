@@ -2,7 +2,7 @@ module
 
 public import QuodSchemes.EqualRatioLine.Generated
 public import QuodLibrary.Arithmetic.Format
-public import QuodLibrary.Transport.Complete
+public import QuodLibrary.Transport.Prover
 public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Bridge.Goal.Route
@@ -27,9 +27,13 @@ is true (`admitted_iff`), and where it is false no request states a goal of it (
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's, and the scheme is deployed over the line there, with its prover (`lineDeployed`,
-`lineProved`): the records of data that a proof of each goal starts from. They give the generated
-verifier and prover with the types that the games write by (`programs`), which admission and
-coverage read. The value of each goal's error at a budget is `errorAt_sound` and `errorAt_complete`.
+`lineProved`): the records of data that a proof of each goal starts from. The value of each goal's
+error at a budget is `errorAt_sound` and `errorAt_complete`.
+
+Every registry that reads the scheme's deployment with the line's reader gives the generated
+verifier and prover, with the types that the games write by (`programs`), at every width, with
+nothing decided at it. The registry of the assembly does (`read`), and admission and coverage read
+the programs there.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -134,16 +138,21 @@ theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
   valued := rfl
   sends := by rw [speaker_signature]; decide
 
-/-- **The generated verifier and prover** of the scheme, at every number of elements: the claim, the
-bytes of a proof, and a field element as the witness. -/
-theorem programs (size : Nat) :
-    (scheme width size).GeneratedProver (vocabulary width)
-      (assembly width decided.checked F presented).deployments (verifierCode width)
-      (proverCode width) ⟨claimTy.eval [] [] [], .bytes, field.eval [] [] []⟩ := by
-  have programs := (lineProved (table decided F presented) (table_installed decided F presented)
-    (read decided F presented) size).prover
-  rw [speaker_signature] at programs
-  exact programs
+/-- **The generated verifier and prover** of the scheme, at every width and number of elements, and
+at every registry that reads the scheme's deployment with the line's reader: the claim, the bytes of
+a proof, and a field element as the witness. -/
+theorem programs (size : Nat) {deployments : Deployments}
+    (read : deployments.reader? (deployment width) = some (lineReader width 1)) :
+    (scheme width size).GeneratedProver (vocabulary width) deployments (verifierCode width)
+      (proverCode width) ⟨claimTy.eval [] [] [], .bytes, field.eval [] [] []⟩ :=
+  (CheckedScheme.GeneratedVerifier.of_types rfl
+    (generated_lineVerifier (scheme width size) rfl read rfl rfl
+      ((stagePrograms width).scheme_decision rfl) ((stagePrograms width).scheme_hearer rfl))
+    rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
+    ((generated_lineProver (scheme width size) rfl read rfl rfl
+      ((stagePrograms width).scheme_decision rfl)
+      ((stagePrograms width).scheme_speaker rfl)).trans (proverCode_inHand width))
+    nofun rfl rfl rfl
 
 /-! ## Admission -/
 
@@ -194,12 +203,12 @@ theorem admitted_iff (size : Nat) :
   have checked : ((scheme width size).verifier (vocabulary width)
       (assembly width decided.checked F presented).deployments).any
         (CheckedScheme.programAdmitted (vocabulary width)) = true := by
-    rw [(programs decided F presented size).generated]
+    rw [(programs size (read decided F presented)).generated]
     exact Bool.and_eq_true_iff.mpr ⟨decided.verifier, by cbv⟩
   have proving : ((scheme width size).prover (vocabulary width)
       (assembly width decided.checked F presented).deployments).all
         (CheckedScheme.programAdmitted (vocabulary width)) = true := by
-    rw [(programs decided F presented size).proving]
+    rw [(programs size (read decided F presented)).proving]
     exact Bool.and_eq_true_iff.mpr ⟨decided.prover, by cbv⟩
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted decided F presented,
     claimed, setup, related, proving, checked, Bool.and_true, Bool.true_and]
@@ -242,8 +251,8 @@ theorem covered_sound {size : Nat} (positive : 0 < size) :
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
     (by simp [scheme, goal, Line.goals, property, Property.completeness, Property.soundness])
-    (soundness_prepared (scheme width size) (programs decided F presented size).generated rfl
-      (programs decided F presented size).verifier.convention)]
+    (soundness_prepared (scheme width size) (programs size (read decided F presented)).generated rfl
+      (programs size (read decided F presented)).verifier.convention)]
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&
@@ -265,9 +274,9 @@ theorem covered_complete (size : Nat) :
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
     (by simp [scheme, complete, Line.goals, property, Property.completeness])
-    (completeness_prepared (scheme width size) (programs decided F presented size).generated
-      (programs decided F presented size).proving rfl offline
-      (programs decided F presented size).convention)]
+    (completeness_prepared (scheme width size) (programs size (read decided F presented)).generated
+      (programs size (read decided F presented)).proving rfl offline
+      (programs size (read decided F presented)).convention)]
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&

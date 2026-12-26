@@ -8,7 +8,6 @@ public import QuodLibrary.Transport.Opening.InHand
 public import QuodLibrary.Transport.Opening.Shares
 public import Demonstrandum.Bridge.Opening.Cells
 public import Demonstrandum.Bridge.World.Coins
-public import Demonstrandum.Semantics.Checked.EffectBound
 import Quod.Bytes.Natural.Laws
 
 /-!

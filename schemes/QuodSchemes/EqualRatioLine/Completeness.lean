@@ -2,6 +2,7 @@ module
 
 public import QuodSchemes.EqualRatioLine.Hearing
 public import QuodSchemes.EqualRatioLine.Installation
+public import QuodLibrary.Transport.Complete
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Theory.Speaking.Bound
 import Mathlib.Tactic.Ring

@@ -295,7 +295,7 @@ player that makes a false claim accepted asks the lines and the tree's hash, and
 the guess of a uniform natural below the size at the lines asked and four more, and the bound of the
 tree's loss. -/
 theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, by decide⟩ :=
-  goal_of_deployed policy table.model scheme ⟨0, by decide⟩ rfl rfl rfl programs.verifier
+  goal_of_deployed policy table.model scheme ⟨0, by decide⟩ rfl rfl rfl (programs found).verifier
     names wire line drawing world ∅ classes valid Tree.tariff 1 3 entry transfer
     idealEvidence (Route.ofBounded commitment_bounded) stated
 

@@ -156,7 +156,7 @@ theorem errorAt_complete (budget : Budget) :
 /-- **The goal of completeness of the opened entry** at the registry of the assembly's
 deployments: the honest prover's proof of a related claim is always accepted. -/
 theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
-  table.complete_of_accepts assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl programs
+  table.complete_of_accepts assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl (programs found)
     accepts fun budget => ⟨0, errorAt_complete budget⟩
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's

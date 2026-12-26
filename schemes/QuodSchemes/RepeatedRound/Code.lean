@@ -3,8 +3,6 @@ module
 public import QuodSchemes.RepeatedRound.Generated
 public import QuodSchemes.RepeatedRound.Loop
 public import Demonstrandum.Source.Decision.Tree
-public import Demonstrandum.Semantics.Checked.Law
-public import Demonstrandum.Semantics.Checked.Reads
 
 /-!
 # The repeated round: what its programs mean
@@ -19,7 +17,7 @@ Read over universal values, the hearer is the hearing of the protocol's exported
 the protocol's tally of blocks). The decision performs nothing (`decision_only`), and read as
 deciding it gives what the decision fold of the protocol gives (`decision_answered`, from
 `Demonstrandum.Source.roleDecision_code`), which is what the protocol's exported interaction
-accepts. The prover's program is the run of the protocol's prover (`speaker_meaning`). A claim is
+accepts. The prover's program is the run of the protocol's prover (`speaker_run`). A claim is
 valid exactly where the relation holds of it and some value below the size (`related`).
 -/
 
@@ -71,7 +69,7 @@ theorem decision_only (count top : Nat) (claim transcript : Val I.carrier) :
 /-! ## The prover -/
 
 /-- The program of the scheme's speaking group means the run of the protocol's prover. -/
-theorem speaker_meaning (given : List Nat) (values : List (Val I.carrier)) :
+theorem speaker_run (given : List Nat) (values : List (Val I.carrier)) :
     meaning I speaker given values = Repeated.linked.run I [0] given values :=
   ResolvedDescription.roleProgram_run stagePrograms.spoke given values
 

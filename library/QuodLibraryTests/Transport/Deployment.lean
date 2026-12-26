@@ -18,7 +18,9 @@ is never read. A primitive type is read where the registry has the number of its
 same rule at that number. A sequence and a tuple are not reduced from a slot, so the line does
 not support them.
 
-Last, the deployment over the line that an author's choices ask for (`lineDeployment?`). -/
+Then the programs that a registry generates at the line's reader (`generated_lineVerifier`,
+`generated_lineProver`), at every registry that reads the deployment with it, and last the
+deployment over the line that an author's choices ask for (`lineDeployment?`). -/
 
 namespace QuodLibraryTests.Transport.Deployment
 
@@ -92,6 +94,39 @@ example : coinReduces (fun _ => none) 3 (.sequence 3 fun _ => .bool) = false := 
 example : coinReduces (fun _ => none) 64 (.primitive (key% "field")) = false := by decide +kernel
 example : coinReduces (fun _ => none) 64 .nat = false := by decide +kernel
 example : coinReduces (fun _ => none) 64 .bytes = false := by decide +kernel
+
+/-! ## The programs that a registry generates
+
+The three rounds, at every registry that reads their deployment with the line's reader: the verifier
+is the wrapper around the hearer and the decision that projection gives, and the prover the sender
+around the program of the one role that speaks. The controls: a registry with the reader of another
+width gives neither, nor does the reader of the line for a scheme with a setup stage. -/
+
+/-- The three rounds, over the line at one slot of one byte. -/
+def three : CheckedScheme := overLine rounds [3] 1 1
+
+/-- Their hearer. -/
+def hearer : Resolved := (three.hearer (vocabulary 1 1)).get (by decide +kernel)
+/-- Their decision. -/
+def decision : Resolved := (three.decision (vocabulary 1 1)).get (by decide +kernel)
+/-- The program of the role that speaks in them. -/
+def speaker : Resolved := (three.speaker (vocabulary 1 1)).get (by decide +kernel)
+
+example {deployments : Deployments}
+    (read : deployments.reader? (lineDeployment [] 0 1 1) = some (lineReader 1 1)) :
+    three.verifier (vocabulary 1 1) deployments = some (lineEntry [] 0 1 1 hearer decision 1
+        [rounds.signature.claim, rounds.signature.transcript, rounds.signature.output] []) ∧
+      three.prover (vocabulary 1 1) deployments = lineProver [] 0 1 1 rounds.signature speaker :=
+  ⟨generated_lineVerifier three rfl read rfl rfl (Option.some_get _).symm (Option.some_get _).symm,
+    generated_lineProver three rfl read rfl rfl (decision := decision) (Option.some_get _).symm
+      (Option.some_get _).symm⟩
+example : (lineProver [] 0 1 1 rounds.signature speaker).isSome = true := by decide +kernel
+
+example : three.verifier (vocabulary 1 1) (lineDeployments 2 1) = none ∧
+    three.prover (vocabulary 1 1) (lineDeployments 2 1) = none := by decide +kernel
+example : let setup := { three with stages := alone rounds :: three.stages }
+    setup.verifier (vocabulary 1 1) (lineDeployments 1 1) = none ∧
+      setup.prover (vocabulary 1 1) (lineDeployments 1 1) = none := by decide +kernel
 
 /-! ## The deployment that choices ask for -/
 

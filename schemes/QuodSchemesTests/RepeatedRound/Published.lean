@@ -531,7 +531,7 @@ def Apart (whole : Quod.Datum.Instance) (relation : Relates plainCarriers .bool 
 -- The verifier that accepts everything, of which everything holds that is asked of an instance.
 example (relation : Relates plainCarriers .bool (.bounded 256)) :
     Apart (running accepting) relation := fun tied =>
-  absurd (Option.some.inj ((programs 2 255).generated.symm.trans tied.verifier.generated))
+  absurd (Option.some.inj ((programs 2 255 read).generated.symm.trans tied.verifier.generated))
     (by decide +kernel : verifierCode ≠ accepting)
 -- The generated verifier at another count of rounds.
 example (relation : Relates plainCarriers .bool (.bounded 256)) :

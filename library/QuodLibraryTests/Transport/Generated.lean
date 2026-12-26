@@ -860,16 +860,17 @@ theorem guessed_complete_stated :
 
 Of the types of the stage, of the relation and of the speaking group's program the two records say
 what the calling conventions of the games follow from (`LineDeployed.inputs`,
-`LineProved.convention`). Each of these fields has its control: a protocol of a prover and the
+`LineProved.convention`). Each of these fields has its control: a protocol of provers and the
 verifier that says nothing, at types at which this field fails and the others hold. Its scheme has a
 verifier, and a convention does not follow: that of the games where a field of `LineDeployed` fails,
 that of the prover where one of `LineProved` does. -/
 
-/-- The types of a protocol that says nothing: of its claim, its prover's witness and its output,
-and those that its relation takes and gives. -/
+/-- The types of a protocol that says nothing: of its claim, its prover's witness, the witnesses of
+further provers and its output, and those that its relation takes and gives. -/
 structure Types where
   claim : Ty := .bool
   witness : Ty := .bool
+  others : List Ty := []
   output : Ty := .tuple []
   takes : List Ty := [.bool, .bool]
   gives : Ty := .bool
@@ -884,11 +885,13 @@ variable (types : Types)
 /-- The protocol. Its roles end with the empty tuple. -/
 def stage : ResolvedDescription :=
   .mk { silent (vocabulary 1 1) 0 types.claim with
-    signature := ⟨0, [⟨false, types.witness, .tuple [], ⟨[], []⟩, [], []⟩,
-      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩], types.claim, types.output, .tuple [],
-      ⟨[], []⟩⟩
+    signature := ⟨0,
+      (types.witness :: types.others).map (⟨false, ·, .tuple [], ⟨[], []⟩, [], []⟩) ++
+        [⟨true, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩],
+      types.claim, types.output, .tuple [], ⟨[], []⟩⟩
     body := .mk [.shared (.compute types.output (value types.output)),
-      .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0] } 0 [] [] [] [] []
+      .shared (.compute (.tuple []) (.tuple []))] (1 :: 0 :: 0 :: types.others.map fun _ => 0) }
+    0 [] [] [] [] []
 
 /-- The protocol deployed over the line, with a relation that does not read what it takes. -/
 def scheme : CheckedScheme where
@@ -900,19 +903,21 @@ def scheme : CheckedScheme where
   naturals := []
   goals := []
 
-/-- What `LineDeployed` asks of the types at a witness: its field `gives`, and the four of the
-relation. -/
-def deployed (witness : GroundTy) : List Bool :=
-  let claim := types.claim.eval [] [] []
+/-- What `LineDeployed` asks of the types at a claim and a witness: its fields `typed` and `gives`,
+and the four of the relation. -/
+def deployed (claim witness : GroundTy) : List Bool :=
   let relation := types.scheme.relation
-  [decide (types.output.eval [] [] [] = .tuple []),
+  [decide (claim = types.claim.eval [] [] []), decide (types.output.eval [] [] [] = .tuple []),
     decide (parametersAt relation [] = [claim, witness]),
     decide (relation.signature.result.eval [] [] [] = .bool),
     GroundTy.isDataAll [claim, witness], claim.hasValue]
 
-/-- What `LineProved` asks of them besides: its fields `known` and `valued`. -/
+/-- What `LineProved` asks of them besides, at the slots of the claim and of the first witness: its
+fields `shaped`, `known` and `valued`. -/
 def proved (witness : GroundTy) : List Bool :=
-  [decide (witness = types.witness.eval [] [] []), witness.hasValue]
+  [(types.scheme.speaker (vocabulary 1 1)).any
+      (·.signature.parameters == [types.claim, types.witness]),
+    decide (witness = types.witness.eval [] [] []), witness.hasValue]
 
 /-- Whether the scheme has its verifier, the convention of the games and that of the prover. -/
 def has : List Bool :=
@@ -925,44 +930,48 @@ end Types
 /-- A type with no value. -/
 def empty : Ty := .bounded (.literal 0)
 
-/-- The types at which one field of `LineDeployed` fails, for each in order, with the witness: an
-output, a relation of the claim alone, one that gives no Boolean, one of a handle, and a claim with
-no value. -/
-def undeployed : List (Types × GroundTy) := [
-  ({ output := .bool }, .bool),
-  ({ takes := [.bool] }, .bool),
-  ({ gives := .tuple [] }, .bool),
-  ({ takes := [.bool, .handle key% "message" [] []] }, .handle key% "message" [] []),
-  ({ claim := empty, takes := [empty, .bool] }, .bool)]
+/-- The types at which one field of `LineDeployed` fails, for each in order, with the claim and the
+witness: a relation of another claim than the stage's, an output, a relation of the claim alone, one
+that gives no Boolean, one of a handle, and a claim with no value. -/
+def undeployed : List (Types × GroundTy × GroundTy) := [
+  ({ takes := [.nat, .bool] }, .nat, .bool),
+  ({ output := .bool }, .bool, .bool),
+  ({ takes := [.bool] }, .bool, .bool),
+  ({ gives := .tuple [] }, .bool, .bool),
+  ({ takes := [.bool, .handle key% "message" [] []] }, .bool, .handle key% "message" [] []),
+  ({ claim := empty, takes := [empty, .bool] }, .bounded 0, .bool)]
 
-/-- The types at which one of `LineProved` fails: a prover of another witness than the relation's,
-and a witness with no value. -/
-def unproved : List (Types × GroundTy) := [
-  ({ takes := [.bool, .nat] }, .nat),
-  ({ takes := [.bool, empty], witness := empty }, .bounded 0)]
+/-- The types at which one of `LineProved` fails: two provers, a prover of another witness than the
+relation's, and a witness with no value. -/
+def unproved : List (Types × GroundTy × GroundTy) := [
+  ({ others := [.bool] }, .bool, .bool),
+  ({ takes := [.bool, .nat] }, .bool, .nat),
+  ({ takes := [.bool, empty], witness := empty }, .bool, .bounded 0)]
 
 -- Where every field holds there are both conventions.
 example : let types : Types := {}
-    (types.deployed .bool, types.proved .bool, types.has) =
-      (List.replicate 5 true, List.replicate 2 true, List.replicate 3 true) := by decide +kernel
+    (types.deployed .bool .bool, types.proved .bool, types.has) =
+      (List.replicate 6 true, List.replicate 3 true, List.replicate 3 true) := by decide +kernel
 -- Of the first types each lacks its own field, and the convention of the games.
-example : undeployed.map (fun (types, witness) => types.deployed witness) =
-      (List.range 5).map (fun lacked => (List.range 5).map (· != lacked)) ∧
-    undeployed.map (·.1.has) = List.replicate 5 [true, false, false] := by decide +kernel
+example : undeployed.map (fun (types, claim, witness) => types.deployed claim witness) =
+      (List.range 6).map (fun lacked => (List.range 6).map (· != lacked)) ∧
+    undeployed.map (·.1.has) = List.replicate 6 [true, false, false] := by decide +kernel
 -- Of the others each has all those, lacks one of the prover's, and the convention of the prover.
-example : unproved.map (fun (types, witness) => (types.deployed witness, types.proved witness)) =
-      [(List.replicate 5 true, [false, true]), (List.replicate 5 true, [true, false])] ∧
-    unproved.map (·.1.has) = List.replicate 2 [true, true, false] := by decide +kernel
+example : unproved.map (fun (types, claim, witness) => types.deployed claim witness) =
+      List.replicate 3 (List.replicate 6 true) ∧
+    unproved.map (fun (types, _, witness) => types.proved witness) =
+      (List.range 3).map (fun lacked => (List.range 3).map (· != lacked)) ∧
+    unproved.map (·.1.has) = List.replicate 3 [true, true, false] := by decide +kernel
 
 -- So none of them is deployed over the line as the records say, at any types and programs.
-example {types : Types} {witnessed : GroundTy} (member : (types, witnessed) ∈ undeployed)
+example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ undeployed)
     {stage : ResolvedDescription} {hearer decision : Resolved} {claim witness : GroundTy} :
     ¬ LineDeployed table types.scheme purpose 0 stage hearer decision claim witness := fun line =>
   have none : ∀ entry ∈ undeployed,
       (entry.1.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
     decide +kernel
   Bool.false_ne_true ((none _ member).symm.trans (congrArg Option.isSome line.inputs))
-example {types : Types} {witnessed : GroundTy} (member : (types, witnessed) ∈ unproved)
+example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ unproved)
     {stage : ResolvedDescription} {hearer decision speaker : Resolved} {claimSlot witnessSlot : Ty}
     {claim witness : GroundTy} :
     ¬ LineProved table types.scheme purpose 0 stage hearer decision speaker claimSlot witnessSlot

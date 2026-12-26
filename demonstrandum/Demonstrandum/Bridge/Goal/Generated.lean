@@ -24,11 +24,13 @@ mean are stated at them.
 **What a scheme names once.** Three programs are what projection gives of the claim's stage: the
 hearer, the decision and the program of the roles that speak (`StagePrograms`). A scheme with this
 stage has them as its hearer, its decision and its speaker (`StagePrograms.scheme_hearer`,
-`StagePrograms.scheme_decision`, `StagePrograms.scheme_speaker`), and what each of them means is
-proved from the same three equations. Which verifier and prover a reader makes of them is for the
-unit that supplies the reader. The calling conventions then follow from types
+`StagePrograms.scheme_decision`, `StagePrograms.scheme_speaker`), and the laws of what projection
+gives start from the same three equations. Which verifier and prover a reader makes of them is for
+the unit that supplies the reader. The calling conventions then follow from types
 (`CheckedScheme.GeneratedVerifier.of_types`, `CheckedScheme.GeneratedVerifier.prover`): those of the
-two programs, and those of the relation (`CheckedScheme.RelationTyped`).
+two programs, and those of the relation (`CheckedScheme.RelationTyped`). The other way, a convention
+gives the types of the programs (`CheckedScheme.GeneratedVerifier.types`,
+`CheckedScheme.GeneratedProver.types`, in `Demonstrandum.Publication`).
 
 The programs that projection gives of the claim's stage are checked code, so each performs only
 the operations of its interface, at every interpretation, naturals and arguments
@@ -154,9 +156,10 @@ theorem GeneratedVerifier.of_types {scheme : CheckedScheme} {deployments : Deplo
     List.isEmpty_nil, ↓reduceIte, GroundTy.sameAll, GroundTy.same_self, GroundTy.isDataAll, both,
     data, relation.valued, valued, Bool.and_self]
 
-/-- **The generated prover beside the generated verifier, from its type.** At the naturals of the
-scheme it takes a tag, a claim and a witness and gives a proof, of the types that the games have,
-and there is a witness. The calling convention of the prover then has these types. -/
+/-- **The generated prover beside the generated verifier, from its type.** The scheme's deployment
+is not over a channel. At the naturals of the scheme the prover takes a tag, a claim and a witness
+and gives a proof, of the types that the games have, and there is a witness. The calling convention
+of the prover then has these types. -/
 theorem GeneratedVerifier.prover {scheme : CheckedScheme} {deployments : Deployments}
     {verify prove : Resolved} {claim proof witness : GroundTy}
     (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)

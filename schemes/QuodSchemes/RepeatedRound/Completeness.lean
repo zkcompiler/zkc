@@ -2,6 +2,7 @@ module
 
 public import QuodSchemes.RepeatedRound.Code
 public import QuodSchemes.RepeatedRound.Installation
+public import QuodLibrary.Transport.Complete
 public import QuodSchemes.RepeatedRound.Speaks
 import Demonstrandum.Bridge.World.Coins
 
@@ -13,7 +14,7 @@ table of the line, every count of rounds and every top value that a slot of one 
 the registry of deployments of the table's assembly where it reads the deployment with the line's
 reader, from a bound on the program of its speaking group: read at the wire, the program fails the
 hearer and the decision with no chance at a related claim and witness (`speaker_passes`). The
-program means the run of the protocol's prover (`speaker_meaning`), which passes the protocol's
+program means the run of the protocol's prover (`speaker_run`), which passes the protocol's
 detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`);
 the hearer is the run of the protocol's public verifier (`hearing_same`); and where the decision
 fold of the protocol gives a value, the decision gives it too (`decision_answered`), and a decision
@@ -96,7 +97,7 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
         (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript ())
       0 := by
   have held : encode I.carrier .bool stated = .bool true := holds_of_relates related
-  rw [hearing_same, speaker_meaning]
+  rw [hearing_same, speaker_run]
   change FailsAtMost answer uniformly
     (publicHearing I (decode I.carrier) Repeated.linked [count, top]
       (encode I.carrier .bool stated)) _ _ _

@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Datum
+public import QuodLibrary.Transport.Generated
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Goal.Deployed
 public import Demonstrandum.Bridge.Line.Transport
@@ -332,10 +333,8 @@ theorem generated (line : LineDeployed a scheme purpose profile stage hearing de
       some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] []) := by
-  unfold CheckedScheme.verifier Deployments.verifier
-  rw [line.read]
-  simp [line.last, line.heard, line.decided, line.deployed, CheckedScheme.context, line.bare,
-    lineReader, lineDeployment, line.counted]
+  rw [generated_lineVerifier scheme line.deployed line.read line.bare line.last line.decided
+    line.heard, line.counted]
 
 /-- **The generated verifier of a scheme deployed over the line**, as the games read it. -/
 theorem verifier (line : LineDeployed a scheme purpose profile stage hearing decision claim
@@ -345,8 +344,8 @@ theorem verifier (line : LineDeployed a scheme purpose profile stage hearing dec
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
   have types := lineInstance_types (lineRoot purpose) profile width capacity hearing decision
-    scheme.naturals stage.source.signature.claim stage.source.signature.transcript
-    stage.source.signature.output []
+    scheme.naturals.length stage.source.signature.claim stage.source.signature.transcript
+    stage.source.signature.output [] scheme.naturals
   .of_types line.bare line.generated (line.typed ▸ types.1) (types.2.trans line.gives)
     line.relation rfl rfl
 

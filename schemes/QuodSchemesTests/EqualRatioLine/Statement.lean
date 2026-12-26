@@ -70,6 +70,17 @@ example : unranked.deployments.decodes (deployment 8) (.primitive key% "field") 
 example : (scheme 8 small).admitted (vocabulary 8) unranked.deployments = false := by
   decide +kernel
 
+-- **A registry gives the two programs with no table**, and at a width of which nothing is decided:
+-- one with the line's reader at slots of so many bytes alone. The control: at slots of a byte more
+-- it reads no deployment of the scheme, and gives no verifier.
+example (width size : Nat) : (scheme width size).GeneratedProver (vocabulary width)
+    ⟨[lineReader width 1], fun _ => none⟩ (verifierCode width) (proverCode width)
+    ⟨claimTy.eval [] [] [], .bytes, .primitive key% "field"⟩ :=
+  programs size (by
+    simp [Deployments.reader?, QuodLibrary.Transport.lineReader, deployment, lineDeployment])
+example : (scheme 8 small).verifier (vocabulary 8) (.ofReaders [lineReader 9 1]) = none := by
+  decide +kernel
+
 /-- The record of the scheme deployed over the line holds at the table of its own assembly. -/
 theorem deployed : LineDeployed (table narrow (ZMod small) smallField) (scheme 8 small) purpose 0
     Exchange.linked hearer decision (claimTy.eval [] [] [])

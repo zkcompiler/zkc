@@ -670,19 +670,19 @@ theorem naturalsCode_meaning (install : LineInstallation I width capacity)
     naturals.length 0 (by omega)]
   simp [naturalFrames]
 
-/-- **What the wrapper in hand takes and gives** at the naturals of its programs: a tag, a claim and
-the bytes of a proof, and an output. -/
+/-- **What the wrapper in hand takes and gives**, at any naturals: a tag, a claim and the bytes of a
+proof, and an output. -/
 theorem lineInstance_types (root : ByteArray) (profile width capacity : Nat)
-    (hearing decision : Resolved) (naturals : List Nat) (claimType transcriptType outputType : Ty)
-    (queries : List OperationKey) :
-    parametersAt (lineInstance root profile width capacity hearing decision naturals.length
+    (hearing decision : Resolved) (count : Nat) (claimType transcriptType outputType : Ty)
+    (queries : List OperationKey) (naturals : List Nat) :
+    parametersAt (lineInstance root profile width capacity hearing decision count
         [claimType, transcriptType, outputType] queries) naturals =
         [.bytes, claimType.eval naturals [] [], .bytes] ∧
-      (lineInstance root profile width capacity hearing decision naturals.length
+      (lineInstance root profile width capacity hearing decision count
         [claimType, transcriptType, outputType] queries).signature.result.eval naturals [] [] =
         outputType.eval naturals [] [] := by
   simp only [lineInstance, parametersAt, Resolved.signature, Signature.atInstance, lineVerifier,
-    List.map_cons, List.map_nil, Ty.eval_atInstance_own]
+    List.map_cons, List.map_nil, Ty.eval_atInstance_unscoped]
   exact ⟨rfl, rfl⟩
 
 /-- The equation of the wrapper at a root: an equation of processes with no hypothesis on the

@@ -80,6 +80,13 @@ example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary asse
         Repeated.description.signature.output] [])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
   (lineDeployed table table_installed read count top).verifier
+-- A registry gives the two programs with no table: one with the line's reader alone and one value
+-- of every primitive type. The control: the statement layer's readers alone give no verifier.
+example (count top : Nat) : (scheme count top).GeneratedProver vocabulary
+    (.ofReaders [QuodLibrary.Transport.lineReader 1 1] fun _ => some 1) verifierCode proverCode
+    ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  programs count top rfl
+example : (scheme 2 3).verifier vocabulary .transcriptAndChannel = none := by decide +kernel
 
 -- The control: the record with the hearer in the decision's place is refused, since the hearer
 -- asks and a decision of the line asks nothing.

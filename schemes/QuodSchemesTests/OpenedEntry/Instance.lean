@@ -173,7 +173,7 @@ theorem publishes : Publishes assembly scheme catalogue placed (types := plainCa
     (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := by decide +kernel
   meant := ⟨assembly, meant, rfl⟩
-  verifier := programs.verifier
+  verifier := (programs found).verifier
   alone := by decide +kernel
   rightly := by decide +kernel
   naturals := rfl
@@ -190,7 +190,7 @@ theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ =>
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl programs (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 end QuodSchemesTests.OpenedEntry.Instance

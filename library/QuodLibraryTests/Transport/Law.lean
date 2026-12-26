@@ -12,8 +12,10 @@ hearing program and a decision. The steps and the runs are checked at concrete s
 in `QuodLibraryTests.Transport.Run`. The control: the library of the unit at one shape of the
 seed holds no unit of another shape, so there is no installation of that one.
 
-What the wrapper and the sender in hand take and give is said by a law at types that are variables,
-at the naturals of the instance. The control: at a natural more the claim has another type. -/
+What the wrapper and the sender in hand take and give is said by a law at types, programs and
+naturals that are variables. At types that depend on a natural the kernel computes the same. The
+control: with the types of the claim and of the transcript exchanged, the wrapper takes another
+claim, and with those of the claim and of the witness exchanged, so does the sender. -/
 
 namespace QuodLibraryTests.Transport.Law
 
@@ -64,29 +66,34 @@ example (arguments : ElAll W.carrier [.bytes, .bool, .bytes]) :
         arguments.2.2.1.data.toList :=
   lineInstance_process install root 0 _ _ [] .bool heardType Core.unit [] .bool rfl arguments
 
--- What the two take and give, at types that depend on a natural: at every natural and purpose.
-example (purpose : List UInt8) (count : Nat) (hearing decision : Resolved) :
-    parametersAt (lineInstance (lineRoot purpose) 0 1 1 hearing decision 1 counted []) [count] =
-      [.bytes, .bounded (Size.eval [count] [] (.parameter 0)), .bytes] :=
-  (lineInstance_types (lineRoot purpose) 0 1 1 hearing decision [count] _ _ _ []).1
-example (purpose : List UInt8) (count : Nat) (speaker : Resolved) :
-    (senderInstance (lineRoot purpose) 0 1 1 speaker 1 2 counted []).signature.result.eval [count]
-      [] [] = .bytes :=
-  (senderInstance_types (lineRoot purpose) 0 1 1 speaker [count] 2 _ _ _ []).2
-example (purpose : List UInt8) (count : Nat) (speaker : Resolved) :
-    parametersAt (senderInstance (lineRoot purpose) 0 1 1 speaker 1 2 counted []) [count] =
-      [.bytes, .bounded (Size.eval [count] [] (.parameter 0)),
-        .sequence (Size.eval [count] [] (.parameter 0)) fun _ => .bool] :=
-  (senderInstance_types (lineRoot purpose) 0 1 1 speaker [count] 2 _ _ _ []).1
--- The control: the kernel computes what the two take at the natural four, and at two naturals,
--- where the claim and the witness are others: the law is at as many naturals as the instance has.
-example : [[4], [2, 4]].map (parametersAt (lineInstance (lineRoot [1]) 0 1 1
+-- What the two take and give, at types that depend on a natural: at every purpose, every program
+-- and every naturals.
+example (purpose : List UInt8) (naturals : List Nat) (hearing decision : Resolved) :
+    parametersAt (lineInstance (lineRoot purpose) 0 1 1 hearing decision 1 counted []) naturals =
+      [.bytes, .bounded (Size.eval naturals [] (.parameter 0)), .bytes] :=
+  (lineInstance_types (lineRoot purpose) 0 1 1 hearing decision 1 _ _ _ [] naturals).1
+example (purpose : List UInt8) (naturals : List Nat) (speaker : Resolved) :
+    parametersAt (senderInstance (lineRoot purpose) 0 1 1 speaker 1 2 counted []) naturals =
+        [.bytes, .bounded (Size.eval naturals [] (.parameter 0)),
+          .sequence (Size.eval naturals [] (.parameter 0)) fun _ => .bool] ∧
+      (senderInstance (lineRoot purpose) 0 1 1 speaker 1 2 counted []).signature.result.eval
+        naturals [] [] = .bytes :=
+  senderInstance_types (lineRoot purpose) 0 1 1 speaker 1 2 _ _ _ [] naturals
+-- The kernel computes the same: the size of the claim, and of the witness, is the first natural.
+example : [[4], [2], [2, 4]].map (parametersAt (lineInstance (lineRoot [1]) 0 1 1
       (.mk hearing 0 [] [] [] []) (.mk decision 0 [] [] [] []) 1 counted [])) =
-    [[.bytes, .bounded 4, .bytes], [.bytes, .bounded 2, .bytes]] := by decide +kernel
-example : [[4], [2, 4]].map (parametersAt (senderInstance (lineRoot [1]) 0 1 1
+    [4, 2, 2].map fun size => [.bytes, .bounded size, .bytes] := by decide +kernel
+example : [[4], [2], [2, 4]].map (parametersAt (senderInstance (lineRoot [1]) 0 1 1
       (.mk hearing 0 [] [] [] []) 1 2 counted [])) =
-    [[.bytes, .bounded 4, .sequence 4 fun _ => .bool],
-      [.bytes, .bounded 2, .sequence 2 fun _ => .bool]] := by decide +kernel
+    [4, 2, 2].map fun size => [.bytes, .bounded size, .sequence size fun _ => .bool] := by
+  decide +kernel
+-- The control: the first type is that of the claim. With the first two exchanged neither takes it.
+example : parametersAt (lineInstance (lineRoot [1]) 0 1 1 (.mk hearing 0 [] [] [] [])
+      (.mk decision 0 [] [] [] []) 1 [.sequence .bool (.parameter 0), .bounded (.parameter 0),
+        .tuple []] []) [4] ≠ [.bytes, .bounded 4, .bytes] := by decide +kernel
+example : parametersAt (senderInstance (lineRoot [1]) 0 1 1 (.mk hearing 0 [] [] [] []) 1 2
+      [.sequence .bool (.parameter 0), .bounded (.parameter 0), .tuple []] []) [4] ≠
+    [.bytes, .bounded 4, .sequence 4 fun _ => .bool] := by decide +kernel
 
 -- The control: the unit at another shape of the seed is not held by this library.
 example : (vocabulary 1 1).holds (vocabulary 1 2) = false := by decide +kernel
