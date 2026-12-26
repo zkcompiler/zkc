@@ -2,6 +2,8 @@ module
 
 public import QuodSchemes.EqualRatioLine.Instance
 meta import QuodSchemes.EqualRatioLine.Instance
+import Demonstrandum.Statement.Published.Scheme
+import DemonstrandumTests.Support.KernelRfl
 import QuodSchemesTests.EqualRatioLine.Runs
 
 /-!
@@ -22,7 +24,7 @@ or a meaning changes, its build says the new digests.
 namespace QuodSchemesTests.EqualRatioLine.Instance
 
 open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
-open QuodLibraryTests.Primes (small)
+open QuodLibraryTests.Primes (large small)
 
 /-- The digests of the closed deployment: of the transport at the slot of 8 bytes, and of the
 arithmetic of a field. -/
@@ -63,6 +65,18 @@ theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 
 example : (deployed 8 small 4).wellFormed QuodLibrary.catalogue = true :=
   formed narrow (by decide) (by decide) takes
+
+/-! ## The instance of the scheme -/
+
+-- What the scheme's code and its choices give, at each of the two fields, is the instance and the
+-- prover that the statements at the field are about.
+example : (scheme 8 small).deployed QuodLibrary.catalogue (choices 8 small 4) =
+    some (deployed 8 small 4, proverCode 8) := by kernel_rfl
+example : (scheme 64 large).deployed QuodLibrary.catalogue (choices 64 large 32) =
+    some (deployed 64 large 32, proverCode 64) := by kernel_rfl
+-- The scheme at a slot of 64 bytes, and choices with one of 8.
+example : ((scheme 64 large).deployed QuodLibrary.catalogue (choices 8 large 32)).isSome =
+    false := by decide +kernel
 
 /-! ## A modulus that is no prime -/
 

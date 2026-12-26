@@ -1,5 +1,7 @@
 module
 
+import Demonstrandum.Statement.Published.Scheme
+import DemonstrandumTests.Support.KernelRfl
 import QuodSchemes.RepeatedRound.Instance
 meta import QuodSchemes.RepeatedRound.Instance
 
@@ -72,6 +74,49 @@ example : closable (over { lineUse with unit := ⟨key% "transport", 2⟩ }) = f
 example : closable { Rounds.choices with uses := [lineUse] } = false := by decide +kernel
 example : closable { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } =
     false := by decide +kernel
+
+/-! ## The instance of the scheme -/
+
+/-- What the scheme's code and its choices give is the instance and the prover that the published
+statements are about: the capacity is the one coin of a round. -/
+theorem deployed_two : (scheme 2 255).deployed QuodLibrary.catalogue Rounds.choices =
+    some (deployed 2 255, proverCode) := by kernel_rfl
+
+-- So a statement can be about the instance, and it is at the choices of the text.
+example : (deployed 2 255).wellFormed QuodLibrary.catalogue = true ∧
+    (deployed 2 255).deployment.choices = Rounds.choices :=
+  CheckedScheme.deployed_formed deployed_two
+
+/-- Whether the scheme has an instance at choices of its deployment, at one round and challenges
+below four. -/
+def made (choices : DeploymentChoices) : Bool :=
+  ((scheme 1 3).deployed QuodLibrary.catalogue choices).isSome
+
+example : made Rounds.choices = true := by decide +kernel
+-- Choices that close and mean a model, at which the scheme is admitted, and which are not those of
+-- the scheme's verifier: it is over the line at another purpose.
+example : closable { Rounds.choices with carrier := .line [3] lineUse } = true ∧
+    made { Rounds.choices with carrier := .line [3] lineUse } = false := by decide +kernel
+-- Choices at which no verifier is generated: a slot of two bytes.
+example : closable (over { lineUse with arguments := [2] }) = true ∧
+    made (over { lineUse with arguments := [2] }) = false := by decide +kernel
+-- Choices that name a function that is not known, and close.
+example : closable (over { lineUse with implementations := [.named key% "sha3"] }) = true ∧
+    made (over { lineUse with implementations := [.named key% "sha3"] }) = false := by
+  decide +kernel
+-- Choices that do not close.
+example : made { Rounds.choices with format := 1 } = false := by decide +kernel
+
+/-- The scheme with the decision of its verifier in the place of its relation. -/
+def unrelated : CheckedScheme := { scheme 1 3 with relation := Generated.decision }
+
+-- Both programs are generated from it, and it is not admitted: its relation gives no Boolean.
+example : unrelated.verifier vocabulary assembly.deployments = some verifierCode ∧
+    unrelated.prover vocabulary assembly.deployments = some proverCode ∧
+    unrelated.deployed QuodLibrary.catalogue Rounds.choices = none :=
+  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+
+/-! ## The digests -/
 
 /--
 info: declared 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c
