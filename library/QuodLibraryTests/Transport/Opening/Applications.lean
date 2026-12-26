@@ -39,7 +39,8 @@ namespace QuodLibraryTests.Commitment.Premises
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse digestOf)
+open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
+open QuodLibraryTests.FixedRun (digestOf)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served clearPrograms)
 open Demonstrandum.Opening.Saying

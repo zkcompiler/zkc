@@ -26,7 +26,7 @@ open QuodLibrary QuodLibrary.Commitment
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open QuodLibraryTests.VectorStage (digestOf byteSum)
+open QuodLibraryTests.FixedRun (bytesHash digestOf leafDigest)
 
 /-- The flat hash as the code of a commitment to the stage's kind, at the use `vector`, the profile
 0 and one-byte digests, with no type and no function. -/
@@ -63,19 +63,12 @@ theorem holds : extended.holds spec.vocabulary = true := by decide +kernel
 theorem declared : extended.kind? Run.kind.key = some Run.kind := rfl
 
 /-- The hash of bytes at `fixed`: the digest of their sum from one, modulo 256. -/
-def answers (bytes : List UInt8) := digestOf (byteSum 1 bytes)
+def answers (bytes : List UInt8) : HashTree.Digest 1 := leafDigest bytes
 
 /-- The fixed functions at `model`: at the hash of a payload at bytes, the digest `answers` of the
 bytes; none at any other operation. -/
 def fixed (op : Operation model) : Option (El model.carrier op.reply) :=
-  if op.declaration.key = (Flat.payloadHash vectorUse 1).key then
-    match encodeAll model.carrier _ op.arguments with
-    | [.bytes b] =>
-      if e : op.reply = HashTree.digestType 1 then
-        some (e.symm ▸ (show El model.carrier (HashTree.digestType 1) from answers b.data.toList))
-      else none
-    | _ => none
-  else none
+  (bytesHash model 1 (Flat.payloadHash vectorUse 1).key "flat" answers).functions op
 
 /-- At `fixed`, the hash of a payload asked at bytes answers the digest `answers` of the bytes. -/
 theorem hashes (b : ByteArray) :
@@ -87,7 +80,7 @@ def p : QueryPosition model served := ⟨(show Fin 3 from 2), by decide +kernel�
 /-- The payload at the label served: the vector `known`. -/
 def payload : PayloadOf model served := known
 /-- The root: the digest of the byte 19. -/
-def root := digestOf 19
+def root : HashTree.Digest 1 := digestOf 19
 /-- A natural as an answer at the label served. -/
 def answer (n : Nat) : AnswerOf model served := n
 

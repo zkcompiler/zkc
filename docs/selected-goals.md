@@ -380,7 +380,7 @@ projection gives sends the witness and awaits the three coins, so at a related c
 hearing at a transcript that the ideal decision accepts (`speaker_ends`). A slot of 32 bytes gives
 each coin, since the hearing draws one block of two positions below four and a natural below the
 size. The statement is proved and rests on no hole. The verifier in hand accepts the honest proof at
-the scheme's fixed test functions ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)).
+fixed test functions ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)).
 The conclusion fails at a speaking group that commits another vector than its witness. The premise
 of the speaking group fails at one whose transcript gives the second position in place of the first:
 the verifier refuses its proof of the vector five, zero, zero, zero, and at the vector of zeros, the

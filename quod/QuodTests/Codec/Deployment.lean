@@ -16,8 +16,10 @@ unit that declares two kinds. A deployment closes where each of the two kinds ha
 its key. The two commitments at each other's kinds are another deployment, with another digest, and
 a commitment under a key of no kind is refused. Units that do not stand together are refused: two
 that declare one function, two under one name, one that says of another's declaration what that one
-does not, and one that is not written over what it declares. The laws hold at every list of records;
-the two schemes over a line try them at the units of the library.
+does not, and one that is not written over what it declares. The items of a deployment are what its
+units declare, in the order of its pins, and those of an instance have them between its record and
+its verifier. The laws hold at every list of records; the two schemes over a line try them at the
+units of the library.
 
 Two things close as they are given, a capacity and the name of a function. The cases say so beside
 the refusals.
@@ -227,6 +229,48 @@ example : [0, 1, 1000].map (fun capacity => (choices.close records capacity).isS
 -- and the deployment above has other pins.
 example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel
 example : deployment.closed records = false := by decide +kernel
+
+/-! ### What the units declare, as it is hashed -/
+
+/-- The item of a unit that declares a vocabulary and is written over one: the version, the byte 5,
+and the bytes of the two. -/
+def item (owned over : Vocabulary) : List UInt8 := [0, 5] ++ owned.write ++ over.write
+
+/-- The items of the deployment that some choices close to at the capacity 3. -/
+def itemsOf (choices : DeploymentChoices) : Option (List (List UInt8)) :=
+  (choices.close records 3).bind (·.items records)
+
+-- Of the transport alone. Beside it are a unit that declares a function and one that declares
+-- nothing and is written over that function, in the order of their keys.
+example : itemsOf choices =
+    some [item (called key% "a/b" 5 3) (called key% "a/b" 5 3)] := by decide +kernel
+example : itemsOf (beside [] [named key% "e" key% "over", named key% "f" key% "fixed"]) =
+    some [item (called key% "a/b" 5 3) (called key% "a/b" 5 3),
+      item ⟨[], [], [], []⟩ (function .nat), item (function .nat) (function .nat)] := by
+  decide +kernel
+
+-- Their digests are the first of the pins, one by one: at every closed deployment, and not at the
+-- one above, whose pin has another.
+example {closed : ClosedDeployment} (closes : choices.close records 3 = some closed) :
+    ∃ items, closed.items records = some items ∧
+      items.map (fun item => (Digest.ofBytes item).toNumber) = closed.pins.map (·.declarations) :=
+  ClosedDeployment.items_of_closed (DeploymentChoices.closed_of_close closes)
+example : (deployment.items records).map (·.map fun item => Sha256.packed (.of item)) ≠
+    some (deployment.pins.map (·.declarations.val)) := by decide +kernel
+
+-- There are none where the records do not have a unit, and where a unit does not take the use.
+example : deployment.items [] = none := by decide +kernel
+example : ({ deployment with choices := { choices with
+    carrier := .line [2] { named key% "a" key% "b" with arguments := [0] } } } :
+      ClosedDeployment).items records = none := by decide +kernel
+
+-- Those of an instance begin with its record and end with what is hashed for its verifier.
+example (code : Resolved) : (⟨0, deployment, [2, 3], code⟩ : Quod.Datum.Instance).items records =
+    some (([0, 4] ++ (⟨0, deployment, [2, 3], code.number⟩ : InstanceRecord).write) ::
+      item (called key% "a/b" 5 3) (called key% "a/b" 5 3) :: code.inputs) := by
+  rw [Quod.Datum.Instance.items, show deployment.items records =
+    some [item (called key% "a/b" 5 3) (called key% "a/b" 5 3)] by decide +kernel]
+  rfl
 
 /-! ### Units that stand together -/
 

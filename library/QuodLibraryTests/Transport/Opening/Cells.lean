@@ -5,8 +5,9 @@ public import QuodLibraryTests.Transport.Opening.CoinFirst
 /-! The cells of the line that an honest run of the two wrappers in hand asks, at the tree.
 
 The sender is run at the fixed functions of the tests, and then the verifier on the sender's proof.
-A run notes each cell of the line when it is first asked (`asked`). A cell is written of the root,
-the input, which is the tag and the claim, and the chunks heard before the coin (`cellOf`).
+A run notes the cells of the line that it asks, and each is taken once (`asked`). A cell is written
+of the root, the input, which is the tag and the claim, and the chunks heard before the coin
+(`cellOf`).
 
 **One cell a block.** Around the stage's programs the sender asks one cell, that of the chunk of the
 commitment. Around the programs that draw before they hear it is the cell of no chunk. Around
@@ -22,7 +23,8 @@ namespace QuodLibraryTests.Transport.Opening.Cells
 open Quod.Datum Demonstrandum
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt decisionAt spokenAt transcriptAt vectorAt vectorHandle
-  vectorUse runCached)
+  vectorUse runNoted)
+open QuodLibraryTests.FixedRun (linesOf)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.OwnHandles (program position)
 open QuodLibraryTests.Commitment.Premises
@@ -40,14 +42,14 @@ in order: those after the sender, and those after the verifier on its proof. Non
 gives no bytes, or where the verifier does not accept. -/
 def asked (sender verifier : Resolved) (offset : Nat) (tag : List UInt8) (vector : List Nat) :
     Option (List (List UInt8) × List (List UInt8)) :=
-  let sent := runCached J offset (meaning J sender [] [.bytes ⟨tag.toArray⟩, .tuple [],
-    .sequence (vector.map Val.nat).toArray]) ([], [])
+  let sent := (runNoted J offset (meaning J sender [] [.bytes ⟨tag.toArray⟩, .tuple [],
+    .sequence (vector.map Val.nat).toArray])).run []
   match sent.1 with
   | .ok (.bytes proof) =>
-    let checked := runCached J offset
-      (meaning J verifier [] [.bytes ⟨tag.toArray⟩, .tuple [], .bytes proof]) sent.2
+    let checked := (runNoted J offset
+      (meaning J verifier [] [.bytes ⟨tag.toArray⟩, .tuple [], .bytes proof])).run sent.2
     match checked.1 with
-    | .ok _ => some (sent.2.1.map (·.1), checked.2.1.map (·.1))
+    | .ok _ => some ((linesOf sent.2).eraseDups, (linesOf checked.2).eraseDups)
     | .error _ => none
   | _ => none
 

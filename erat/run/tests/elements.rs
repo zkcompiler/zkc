@@ -2,9 +2,10 @@
 //! run at an element, a type that only an instance names, and two such types beside each other.
 
 use erat_cases::build::{called, compute, doing, empty, literal, package, program, rows, run_with};
-use erat_cases::runs::{LIMIT, key};
+use erat_cases::runs::{LIMIT, UseLine, key};
 use erat_code::{
-    Expression, FamilySignature, Resolved, ResolvedPackage, Ty, TypeClass, TypeDecl, Vocabulary,
+    Expression, FamilySignature, Resolved, ResolvedPackage, Ty, TypeClass, TypeDecl, UnitName,
+    Vocabulary,
 };
 use erat_run::{
     ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, Part, Primitive, Program,
@@ -13,9 +14,19 @@ use erat_run::{
 use num_bigint::BigUint;
 use std::rc::Rc;
 
-/// The unit at a use with some arguments.
+/// The unit at a use with some arguments. It declares the same at all of them.
 fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
-    ARITHMETIC.used(key("field"), arguments, &1_u8.into())
+    let one = UseLine::first("fields.txt", "arithmetic");
+    UseLine { arguments, ..one }.supplied()
+}
+
+/// The primitive type of a unit that has one, at some arguments.
+fn type_of(unit: &Unit, arguments: &[BigUint]) -> Primitive {
+    let types = (unit.types)(arguments).expect("arguments that the unit takes");
+    let [ty] = types.as_slice() else {
+        panic!("one type");
+    };
+    ty.clone()
 }
 
 /// The unit takes a number of elements that is not zero, and a number of bytes that hold each of
@@ -33,11 +44,9 @@ fn the_unit_takes_a_modulus_and_the_bytes_that_hold_it() {
         [7_u8.into(), usize::MAX.into()],
     ];
     for arguments in some {
-        let one = used(arguments.to_vec()).expect("a use that the unit takes");
-        let [ty] = one.declared.primitives.as_slice() else {
-            panic!("one type");
-        };
-        assert_eq!([ty.size.clone(), ty.width.into()], arguments);
+        used(arguments.to_vec()).expect("a use that the unit takes");
+        let ty = type_of(&ARITHMETIC, &arguments);
+        assert_eq!([ty.size, ty.width.into()], arguments);
     }
     let none: [Vec<BigUint>; 9] = [
         vec![],
@@ -189,40 +198,43 @@ fn an_element_of_more_bytes_than_a_string_is_not_written() {
     }
 }
 
-/// A unit that declares a primitive type of so many values in so many bytes, its arguments.
+/// A unit with a primitive type of so many values in so many bytes, its arguments.
 static POINTS: Unit = Unit {
     name: "points",
     version: 1,
     part: Part::Protocol,
-    opens: 0,
     meaning: None,
-    declares: |key, arguments, _| {
+    types: |arguments| {
         let [size, width] = arguments else {
             return None;
         };
-        let types = vec![TypeDecl {
-            key: key.clone(),
-            coin: false,
-        }];
-        let vocabulary = Vocabulary {
-            types,
-            functions: vec![],
-            operations: vec![],
-            kinds: vec![],
-        };
-        let primitives = vec![Primitive {
-            key: key.clone(),
+        Some(vec![Primitive {
+            key: key("point"),
             size: size.clone(),
             width: usize::try_from(width).ok()?,
-        }];
-        Some(Declared::alone(key.clone(), vocabulary, primitives))
+        }])
     },
     function: |_| None,
 };
 
-/// A use of the unit under the name `point`.
+/// A use of the unit, which declares its type.
 fn points(size: u32, width: u32) -> Result<Use, Refused> {
-    POINTS.used(key("point"), vec![size.into(), width.into()], &1_u8.into())
+    let unit = UnitName {
+        key: key("points"),
+        version: 1_u8.into(),
+    };
+    let vocabulary = Vocabulary {
+        types: vec![TypeDecl {
+            key: key("point"),
+            coin: true,
+        }],
+        functions: vec![],
+        operations: vec![],
+        kinds: vec![],
+    };
+    let arguments = vec![size.into(), width.into()];
+    let declared = Declared::alone(vocabulary);
+    Use::new(&[&POINTS], key("points"), unit, arguments, declared)
 }
 
 /// Of every unit it is asked that a primitive type has a value and that its bytes hold each.
@@ -328,8 +340,7 @@ fn two_primitive_types_are_told_apart() {
 /// What a world replies as an element is one of the type.
 #[test]
 fn a_rank_that_no_element_has_is_none() {
-    let one = used(vec![257_u16.into(), 2_u8.into()]).expect("a use that the unit takes");
-    let ty = Rc::new(one.declared.primitives[0].clone());
+    let ty = Rc::new(type_of(&ARITHMETIC, &[257_u16.into(), 2_u8.into()]));
     assert!(Value::ranked(&ty, 256_u16, LIMIT).is_ok());
     for rank in [257_u16, 258] {
         let none = Value::ranked(&ty, rank, LIMIT).expect_err("no element");
@@ -342,10 +353,11 @@ fn a_rank_that_no_element_has_is_none() {
 /// and of a run of code that the check refuses.
 #[test]
 fn elements_of_two_types_are_never_taken_for_each_other() {
-    let of = |one: Use| Rc::new(one.declared.primitives[0].clone());
+    let arguments = vec![257_u16.into(), 2_u8.into()];
+    let of = |unit| Rc::new(type_of(unit, &arguments));
+    let (here, there) = (of(&ARITHMETIC), of(&POINTS));
     let points = points(257, 2).expect("a use that the unit takes");
-    let elements = used(vec![257_u16.into(), 2_u8.into()]).expect("a use that the unit takes");
-    let (here, there) = (of(elements.clone()), of(points.clone()));
+    let elements = used(arguments).expect("a use that the unit takes");
     let one = |ty| Value::ranked(ty, 1_u8, LIMIT).expect("an element");
     let ground = |ty: &Rc<Primitive>| Ground::Primitive(ty.clone());
     let faults = |end: Run<Vec<u8>>| matches!(end, Err(End::Fault(_)));

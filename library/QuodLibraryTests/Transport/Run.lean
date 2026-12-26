@@ -2,7 +2,7 @@ module
 
 import QuodLibraryTests.Transport.Spec
 import QuodLibraryTests.Transport.Programs
-import QuodLibraryTests.Support.Line
+import QuodLibraryTests.Support.FixedRun
 import Quod.Datum.Check.Code
 import Demonstrandum.Bridge.Line.Transport
 import QuodLibrary.Transport.Law
@@ -15,8 +15,8 @@ program hears a Boolean, draws a Boolean coin and hears a second Boolean only wh
 is true; the decision accepts where the first Boolean is true. Both are written by hand
 (`QuodLibraryTests.Transport.Programs`). The hash is answered by the fixed function of the
 tests (`QuodLibraryTests.cellByte`), whose coins do not depend on the root, and a run is read with
-no probability: a handler answers the hash by that function and notes each line it is asked at,
-and an exit ends the run.
+no probability (`QuodLibraryTests.FixedRun`): that function is in place of the hash, each line
+that is asked is noted, and an exit ends the run.
 
 The reader's side is the other side of the wrapper's equation (`lineProcess`): the guard, the
 hearing program run under the line's reader at the root and the input of the tag, the
@@ -42,6 +42,7 @@ is a function of the whole line its coin is another and the verifier rejects its
 namespace QuodLibraryTests.Transport.Run
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
+open QuodLibraryTests.FixedRun (Asked linesOf lineSeed)
 open QuodLibraryTests.Transport.Spec (wide empty)
 open QuodLibraryTests.Transport.Programs (heardType receiveBool hearing decision claimDecision
   root tag)
@@ -72,47 +73,18 @@ example : (linked claimDecision hearing 1).checked (vocabulary 1 1) = true := by
 
 /-! ## A run with no probability -/
 
-/-- The lines asked, in order. -/
-abbrev Logged := StateM (List (List UInt8))
+/-- What is asked, in order. -/
+abbrev Logged := StateM (List Asked)
 
-variable {capacity : Nat} {v : Vocabulary} (I : Interpretation v)
+variable {v : Vocabulary} (I : Interpretation v)
 
-/-- The fixed function in place of the hash: every byte of the seed is the byte that a function
-of the tests gives the line at an offset, `cellByte` unless another is given. The offset chooses
-which coin a line gives. -/
-def fixed (offset capacity : Nat) (line : List UInt8)
-    (byte : Nat → List UInt8 → Nat := cellByte) : Seed 1 capacity :=
-  fun _ _ => ⟨byte offset line % 256, Nat.mod_lt _ (by decide)⟩
-
-/-- A seed in the universal form. -/
-def seedValue (seed : Seed 1 capacity) : Val I.carrier :=
-  .sequence (Array.ofFn fun slot => .sequence (Array.ofFn fun byte => .nat (seed slot byte).val))
-
-/-- The line that the hash is asked at, and the seed as the operation's reply; none for any
-other operation. -/
-def answer (offset capacity : Nat) (operation : Operation I)
-    (byte : Nat → List UInt8 → Nat := cellByte) :
-    Option (List UInt8 × El I.carrier operation.reply) :=
-  if operation.declaration.key = (hash 1 capacity).key then
-    match encodeAll I.carrier _ operation.arguments with
-    | [.bytes line] =>
-      (decode I.carrier operation.reply
-        (seedValue I (fixed offset capacity line.data.toList byte))).map (line.data.toList, ·)
-    | _ => none
-  else none
-
-/-- A process run against the fixed function, noting each line asked. An exit ends the run
-as its outcome, and any other operation is a fault. -/
+/-- A process run at an offset of the line's hash and a number of slots of one byte, noting each
+line asked. The fixed function in place of the hash is made of a function of the tests, `cellByte`
+unless another is given. An exit ends the run as its outcome, and any other operation is a
+fault. -/
 def runFixed (offset capacity : Nat) {α : Type} (p : Process I α)
     (byte : Nat → List UInt8 → Nat := cellByte) : Logged (Except Ending α) :=
-  OracleComp.construct (C := fun _ => Logged (Except Ending α)) (fun value => pure (.ok value))
-    (fun node _ after =>
-      match node, after with
-      | .inl operation, after =>
-        match answer I offset capacity operation byte with
-        | some (line, reply) => modify (· ++ [line]) *> after reply
-        | none => pure (.error .fault)
-      | .inr which, _ => pure (.error which)) p
+  FixedRun.run (FixedRun.lineHash I 1 capacity (lineSeed offset · byte)) p
 
 /-! ## The theory's side -/
 
@@ -121,8 +93,8 @@ natural and the claim's bytes, and the chunks heard before, noted. -/
 def cell (offset capacity : Nat) (claimBytes : List UInt8) (before : List (List UInt8)) :
     Logged (Seed 1 capacity) := do
   let line := addressCell root.data.toList (taggedInput tag.data.toList [] claimBytes) before
-  modify (· ++ [line])
-  pure (fixed offset capacity line)
+  modify (· ++ [.line line])
+  pure (lineSeed offset line)
 
 /-- What the theory gives on a claim and a proof: the guarded reader of chunks, and then the
 decision on the claim and the transcript. A proof that is not read is a rejection, and so is
@@ -163,7 +135,7 @@ def seen (run : Logged (Except Ending (Val I.carrier))) : Option Ending × List 
   let (outcome, asked) := run.run []
   (match outcome with
     | .ok _ => none
-    | .error which => some which, asked)
+    | .error which => some which, linesOf asked)
 
 /-! ## The cases -/
 
@@ -238,7 +210,8 @@ example : seen W (code W 0 decision 1 hearing true [1, 1, 5]) =
 
 -- Without the guard, the reader that reads as it hears asks the cell of the block before it
 -- meets the bad length.
-example : ((stream (slotDraw (Fin 1 → Fin 256) 1 (slotCoin W 1)) (cell 0 1 [1]) chunkFrames.next
+example : linesOf ((stream (slotDraw (Fin 1 → Fin 256) 1 (slotCoin W 1)) (cell 0 1 [1])
+      chunkFrames.next
       (hearingOfBy W (chunkReader W 0) (meaning W (.mk hearing 0 [] [] [] []) [] [.bool true]))
       [] none
       [1, 1, 5]).run []).2 = [lineOf true [[1]]] := by
@@ -377,8 +350,8 @@ def stepSeen (run : Logged (Except Ending (Val W.carrier × Val W.carrier))) : S
   | .ok (answer, state) =>
     ⟨none, (match answer with
       | .bool bit => some bit
-      | _ => none), stateView state, asked⟩
-  | .error which => ⟨some which, none, none, asked⟩
+      | _ => none), stateView state, linesOf asked⟩
+  | .error which => ⟨some which, none, none, linesOf asked⟩
 
 /-- The input of the tag, no natural and a claim. -/
 def inputOf (claim : Bool) : List UInt8 := lineInput W 0 [] .bool tag claim
@@ -416,19 +389,19 @@ example : stepSeen (packageStep coinAt false ⟨[[1]], none, [1, 0]⟩) =
   decide +kernel
 
 -- `coin` from an open block: no hash, the coin of the slot at the position.
-example : stepSeen (packageStep coinAt true ⟨[[1]], some (fixed 0 1 [3], 0), []⟩) =
+example : stepSeen (packageStep coinAt true ⟨[[1]], some (lineSeed 0 [3], 0), []⟩) =
     ⟨none, some true, some ([], lineOf true [[1]], some 1), []⟩ := by
   decide +kernel
-example : stepSeen (packageStep coinAt true ⟨[[1]], some (fixed 0 1 [3], 0), []⟩) =
-    stepSeen (readerStep root coinAt true ⟨[[1]], some (fixed 0 1 [3], 0), []⟩) := by
+example : stepSeen (packageStep coinAt true ⟨[[1]], some (lineSeed 0 [3], 0), []⟩) =
+    stepSeen (readerStep root coinAt true ⟨[[1]], some (lineSeed 0 [3], 0), []⟩) := by
   decide +kernel
 
 -- `coin` past the capacity of the seed: no coin, a rejection.
-example : stepSeen (packageStep coinAt true ⟨[[1]], some (fixed 0 1 [3], 1), []⟩) =
+example : stepSeen (packageStep coinAt true ⟨[[1]], some (lineSeed 0 [3], 1), []⟩) =
     ⟨some .reject, none, none, []⟩ := by
   decide +kernel
-example : stepSeen (packageStep coinAt true ⟨[[1]], some (fixed 0 1 [3], 1), []⟩) =
-    stepSeen (readerStep root coinAt true ⟨[[1]], some (fixed 0 1 [3], 1), []⟩) := by
+example : stepSeen (packageStep coinAt true ⟨[[1]], some (lineSeed 0 [3], 1), []⟩) =
+    stepSeen (readerStep root coinAt true ⟨[[1]], some (lineSeed 0 [3], 1), []⟩) := by
   decide +kernel
 
 -- `coin` at a type that one slot cannot give: a pair of Booleans from a slot of one byte. The
@@ -447,11 +420,11 @@ example : stepSeen (packageStep pairAt false ⟨[[1]], none, [1, 0]⟩) =
   decide +kernel
 
 -- `receive`: the chunk is a Boolean, appended to the line, and the block is closed.
-example : stepSeen (packageStep receiveAt true ⟨[], some (fixed 0 1 [3], 0), [1, 1, 1, 0]⟩) =
+example : stepSeen (packageStep receiveAt true ⟨[], some (lineSeed 0 [3], 0), [1, 1, 1, 0]⟩) =
     ⟨none, some true, some ([1, 0], lineOf true [[1]], none), []⟩ := by
   decide +kernel
-example : stepSeen (packageStep receiveAt true ⟨[], some (fixed 0 1 [3], 0), [1, 1, 1, 0]⟩) =
-    stepSeen (readerStep root receiveAt true ⟨[], some (fixed 0 1 [3], 0), [1, 1, 1, 0]⟩) := by
+example : stepSeen (packageStep receiveAt true ⟨[], some (lineSeed 0 [3], 0), [1, 1, 1, 0]⟩) =
+    stepSeen (readerStep root receiveAt true ⟨[], some (lineSeed 0 [3], 0), [1, 1, 1, 0]⟩) := by
   decide +kernel
 
 -- `receive` of a chunk with a byte after the Boolean: a rejection.
@@ -501,7 +474,7 @@ def written (claim first second : Bool) : Option (List UInt8) × List (List UInt
         ⟨[], none⟩)).run []
   (match outcome with
     | .ok (_, state) => some state.proof
-    | .error _ => none, asked)
+    | .error _ => none, linesOf asked)
 
 -- Under the claim false the coin is true, and both Booleans are said; the verifier in code
 -- accepts the proof, asking the same line.

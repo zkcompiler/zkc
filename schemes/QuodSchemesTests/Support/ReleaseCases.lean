@@ -10,8 +10,8 @@ public meta import QuodSchemesTests.Support.RunFields
 
 `write` writes what the command `erat` is tried on, as lines of text in the folder that is given:
 
-* `units.txt`: the units of the library, each with its version, its part, the number of functions
-  that it leaves open and the digest of its meaning, as its record has them;
+* `units.txt`: the units of the library, each with its version, its part and the digest of its
+  meaning, as its record has them;
 * `names.txt`: the names of the functions of a hash that are known
   (`Demonstrandum.HashRule.functions`), each with the greatest number of bytes that it has at an
   input;
@@ -21,13 +21,17 @@ public meta import QuodSchemesTests.Support.RunFields
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the library, whether the functions that it names answer all that its units declare,
   and its words. One is closed beside a unit of these cases (`overLine`);
+* `declarations.txt`: what is hashed of the declarations that the pins of these deployments name
+  (`Quod.Datum.ClosedDeployment.items`), as a release has it. A record that is not closed is so for
+  more than something that is not there: each pin has its item, but where a pin is changed to be the
+  digest of nothing;
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`. The
   instances that the library publishes are among them (`QuodSchemes.RepeatedRound.Published`,
   `QuodSchemes.EqualRatioLine.Published`), and `just check` refuses a digest that a scheme publishes
-  and that no case has. The items are the sequences of bytes that are hashed for the digests of the
-  instances and of their provers, each once. The command shows the names of theorems and looks for
-  none of them, so the two at each instance are names that no theorem has;
+  and that no case has. The items are those of the instances (`Quod.Datum.Instance.items`) and what
+  is hashed for the digests of their provers, each once. The command shows the names of theorems and
+  looks for none of them, so the two at each instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
@@ -57,7 +61,7 @@ def partText : UnitPart → String
 /-- The line of a unit. -/
 def unitLine (record : UnitRecord) : String :=
   s!"unit {keyName record.name.key} {record.name.version} {partText record.part} " ++
-    s!"{record.opens.length} {digestText record.meaning}"
+    digestText record.meaning
 
 /-- The choices of the repeated round with another use of the transport. -/
 def over (line : UnitUse) : DeploymentChoices :=
@@ -112,10 +116,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
   let with' := fun (choices : DeploymentChoices) (uses : Nat) =>
     ({ whole with choices, pins := (List.replicate uses whole.pins).flatten } : ClosedDeployment)
   let pins := fun (change : Pin → List Pin) => { whole with pins := whole.pins.flatMap change }
+  let field : Pin :=
+    ⟨QuodLibrary.Arithmetic.declarations.digest, QuodLibrary.Arithmetic.record.meaning⟩
   let fields := fun (uses : List UnitUse) => { whole with
-    choices := { Rounds.choices with uses }
-    pins := whole.pins ++ uses.map fun _ => ⟨QuodLibrary.Arithmetic.declarations.digest,
-      QuodLibrary.Arithmetic.record.meaning⟩ }
+    choices := { Rounds.choices with uses }, pins := whole.pins ++ uses.map fun _ => field }
   [("no-pin", pins fun _ => []),
     ("two-pins", pins fun pin => [pin, pin]),
     ("declarations", pins fun pin => [{ pin with declarations := pin.declarations + 1 }]),
@@ -138,6 +142,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("beside", with' { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } 2),
     ("committing", with'
       { Rounds.choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
+    ("parts-exchanged", { whole with
+      choices := { Rounds.choices with
+        carrier := .line purpose (fieldUse 256 1), uses := [lineUse] }
+      pins := field :: whole.pins }),
     ("no-residue", fields [fieldUse 0 1]),
     ("short-bytes", fields [fieldUse 257 1]),
     ("no-bytes", fields [{ fieldUse 256 1 with arguments := [256] }]),
@@ -159,6 +167,25 @@ def deployments : Except String (List (String × ClosedDeployment)) := do
   let some joined := beside.close (overLine :: QuodLibrary.records) 1
     | throw "over-line: the choices do not close"
   return closed ++ changed whole ++ [("over-line", joined)]
+
+/-- The records whose pins are changed to digests of nothing that is here. -/
+def unnamed : List String := ["declarations", "pin-exchanged"]
+
+/-- What is hashed of the declarations that the pins of some deployments name, each once: what the
+units declare at their uses, and what the transport would declare at slots of no byte, which it does
+not take and of which one record has the pin. An error where a pin has nothing here and the record
+is not of `unnamed`, or the other way round. -/
+def declarations (deployments : List (String × ClosedDeployment)) :
+    Except String (List (List UInt8)) := do
+  let noBytes := partInput 5 (QuodLibrary.Transport.declarations 0 1).writeDeclarations
+  let items := noBytes :: deployments.flatMap fun (_, deployment) =>
+    (deployment.items (overLine :: QuodLibrary.records)).getD []
+  let digests := items.map fun item => (Digest.ofBytes item).toNumber
+  for (name, deployment) in deployments do
+    if deployment.pins.all (digests.contains ·.declarations) == unnamed.contains name then
+      throw s!"{name}: whether each of its pins has its item is not what is said"
+  let named := deployments.flatMap (·.2.pins.map (·.declarations))
+  return (((digests.zip items).filter (named.contains ·.1)).map (·.2)).eraseDups
 
 /-- The lines of a deployment. -/
 def deploymentCase (name : String) (deployment : ClosedDeployment) : List String :=
@@ -411,9 +438,13 @@ def verdictLines (tested : Tested) : Except String (List String) := do
       s!"proof {hex proof}", "verdict " ++ match verdict with
         | some true => "accepted" | some false => "rejected" | none => "none"]
 
-/-- The items of a release: every sequence of bytes that is hashed for its digests, once. -/
-def items (released : List Released) : List String :=
-  (released.flatMap fun one => one.whole.inputs ++ one.prover.inputs).eraseDups.map hex
+/-- The items of a release, each once. An error where the library does not have a unit of one of its
+instances. -/
+def items (released : List Released) : Except String (List String) := do
+  let items ← released.mapM fun one => match one.whole.items QuodLibrary.records with
+    | some items => .ok (items ++ one.prover.inputs)
+    | none => .error s!"{one.scheme}: the library does not have a unit of the instance"
+  return items.flatten.eraseDups.map hex
 
 /-- The lines of theorems that speak of an instance, each under a name that no theorem has. -/
 def theorems (released : Released) : List String :=
@@ -434,7 +465,10 @@ def write (folder : System.FilePath) : IO Unit := do
     ((byArguments ++ byReply).flatMap fun (name, declaration) => answerCase name declaration)
   ReaderCases.writeLines (folder / "deployments.txt")
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
-  ReaderCases.writeLines (release / "items.txt") (items (instances.map (·.released)))
+  ReaderCases.writeLines (folder / "declarations.txt")
+    ((← IO.ofExcept (declarations deployments)).map hex)
+  ReaderCases.writeLines (release / "items.txt")
+    (← IO.ofExcept (items (instances.map (·.released))))
   ReaderCases.writeLines (release / "theorems.txt") (instances.flatMap (theorems ·.released))
   ReaderCases.writeLines (folder / "instances.txt") (instances.flatMap (·.claims))
   ReaderCases.writeLines (folder / "verdicts.txt")

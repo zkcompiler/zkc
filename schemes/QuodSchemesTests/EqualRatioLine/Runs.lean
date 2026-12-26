@@ -1,7 +1,7 @@
 module
 
 public import QuodSchemes.EqualRatioLine.Installation
-public import QuodLibraryTests.Support.Line
+public import QuodLibraryTests.Support.FixedRun
 public import QuodLibraryTests.Support.Primes
 public import Demonstrandum.Bridge.Line.Address
 
@@ -10,9 +10,9 @@ public import Demonstrandum.Bridge.Line.Address
 The premises of the scheme are decided here at the two widths of the tests: 8 bytes, the least slot
 that reduces to a number of elements of 31 bits, and 64 bytes, the least for 255 bits.
 
-In a run a handler answers the line's hash by a fixed function of the line, the bytes of the one
-slot, answers the prover's sample by a given nonce, and notes each line that is asked; an exit ends
-the run (`prove`, `verify`).
+In a run a fixed function of the line, the bytes of the one slot, is in place of the line's hash
+(`QuodLibraryTests.FixedRun.lineHash`), a given nonce is the prover's sample (`sampleHandler`), and
+each line that is asked is noted (`prove`, `verify`).
 
 The line that is asked, the coin and the bytes of a proof are also computed beside the programs,
 from the frames of the line and arithmetic on naturals (`Residues`). The claims are of the two bases
@@ -21,9 +21,8 @@ from the frames of the line and arithmetic on naturals (`Residues`). The claims 
 namespace QuodSchemesTests.EqualRatioLine
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport QuodSchemes.EqualRatioLine
-open OracleSpec OracleComp
 open QuodLibrary.Arithmetic (Presented carrier)
-open QuodLibraryTests (cellByte)
+open QuodLibraryTests.FixedRun (Handler lineHash lineSeed linesOf)
 
 @[expose] public section
 
@@ -42,10 +41,9 @@ theorem wide : Decided 64 :=
 /-- A hash of the runs: of a line, the bytes of the one slot of its seed. -/
 abbrev Hash (width : Nat) := List UInt8 → Fin width → Fin 256
 
-/-- The hash whose byte at each place of the seed is that which the fixed function of the tests
-gives the line at that place as the offset. -/
-def mixed {width : Nat} : Hash width := fun line byte =>
-  ⟨cellByte byte.val line % 256, Nat.mod_lt _ (by decide)⟩
+/-- The hash whose slot is the one that the fixed function of the tests gives a line at the offset
+zero. -/
+def mixed {width : Nat} : Hash width := fun line => (lineSeed 0 line : Seed width 1) 0
 
 /-- The hash whose every byte is 255, so that its natural is one below the number of values of the
 slot at every line. -/
@@ -65,41 +63,21 @@ abbrev At : Interpretation (vocabulary width) := interpretation width decided.ch
 /-- A field element as a value of code. -/
 def element (value : F) : Val (carrier F) := .primitive key% "field" value
 
-/-- The reply of an operation in a run at a hash and a nonce: the seed of a line, the nonce where a
-field element is sampled, and none for any other operation. -/
-def answer (hashed : Hash width) (nonce : F) (operation : Operation (At decided presented)) :
-    Option (El (carrier F) operation.reply) :=
-  if operation.declaration.key = (hash width 1).key then
-    match encodeAll (carrier F) _ operation.arguments with
-    | [.bytes line] => decode (carrier F) operation.reply
-        (.sequence #[.sequence (Array.ofFn fun byte => .nat (hashed line.data.toList byte).val)])
-    | _ => none
-  else if operation.declaration.key = Core.sample.key then
-    decode (carrier F) operation.reply (element nonce)
+/-- The handler that replies a nonce where a field element is sampled. -/
+def sampleHandler (nonce : F) : Handler (At decided presented) := fun operation =>
+  if operation.declaration.key = Core.sample.key then
+    (decode (carrier F) operation.reply (element nonce)).map (.named "sample", ·)
   else none
 
-/-- The line that an operation asks the hash at, if it is the hash. -/
-def asked (operation : Operation (At decided presented)) : List (List UInt8) :=
-  if operation.declaration.key = (hash width 1).key then
-    match encodeAll (carrier F) _ operation.arguments with
-    | [.bytes line] => [line.data.toList]
-    | _ => []
-  else []
-
-/-- A process run at a hash and a nonce, with the lines asked in order. An exit ends the run as its
-outcome, and an operation with no reply is a fault. -/
-def run (hashed : Hash width) (nonce : F) {α : Type}
-    (process : Process (At decided presented) α) :
-    StateM (List (List UInt8)) (Except Ending α) :=
-  OracleComp.construct (C := fun _ => StateM (List (List UInt8)) (Except Ending α))
-    (fun value => pure (.ok value))
-    (fun node _ after =>
-      match node, after with
-      | .inl operation, after =>
-        match answer decided presented hashed nonce operation with
-        | some reply => modify (· ++ asked decided presented operation) *> after reply
-        | none => pure (.error .fault)
-      | .inr which, _ => pure (.error which)) process
+/-- What code in hand gives at arguments in a run at a hash and a nonce: its outcome, and the lines
+that it asked, in order. -/
+def ran (hashed : Hash width) (nonce : F) (code : Resolved) (arguments : List (Val (carrier F))) :
+    Except Ending (Val (carrier F)) × List (List UInt8) :=
+  let (outcome, asked) := (QuodLibraryTests.FixedRun.run
+    ((lineHash (At decided presented) width 1 fun line _ => hashed line).or
+      (sampleHandler decided presented nonce))
+    (meaning (At decided presented) code [] arguments)).run []
+  (outcome, linesOf asked)
 
 /-- A claim, the four elements of `(g, h, u, v)`. -/
 abbrev Claim (F : Type) := F × F × F × F
@@ -111,9 +89,8 @@ def claimValue (claim : Claim F) : Val (carrier F) :=
 /-- The bytes that the prover's program gives, none where it gives none, and the lines it asks. -/
 def prove (hashed : Hash width) (nonce : F) (tag : List UInt8) (claim : Claim F) (witness : F) :
     Option (List UInt8) × List (List UInt8) :=
-  let (outcome, lines) := (run decided presented hashed nonce
-    (meaning (At decided presented) (proverCode width) []
-      [.bytes ⟨tag.toArray⟩, claimValue claim, element witness])).run []
+  let (outcome, lines) := ran decided presented hashed nonce (proverCode width)
+    [.bytes ⟨tag.toArray⟩, claimValue claim, element witness]
   (match outcome with
     | .ok (.bytes proof) => some proof.data.toList
     | _ => none, lines)
@@ -123,13 +100,9 @@ where it rejects, and none at any other end. It samples nothing, so the nonce of
 read. -/
 def verify (hashed : Hash width) (tag : List UInt8) (claim : Claim F) (proof : List UInt8) :
     Option Bool × List (List UInt8) :=
-  let (outcome, lines) := (run decided presented hashed 0
-    (meaning (At decided presented) (verifierCode width) []
-      [.bytes ⟨tag.toArray⟩, claimValue claim, .bytes ⟨proof.toArray⟩])).run []
-  (match outcome with
-    | .ok _ => some true
-    | .error .reject => some false
-    | _ => none, lines)
+  let (outcome, lines) := ran decided presented hashed 0 (verifierCode width)
+    [.bytes ⟨tag.toArray⟩, claimValue claim, .bytes ⟨proof.toArray⟩]
+  (verdict outcome, lines)
 
 end
 
