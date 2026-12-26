@@ -42,7 +42,6 @@ import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation
 import QuodSchemes.OpenedEntry.Tree
-import QuodSchemes.OpenedEntry.Committing
 import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge

@@ -374,7 +374,8 @@ end
 @[expose] public section
 
 open Demonstrandum.Opening (ComOf)
-open QuodSchemes.OpenedEntry.Stage (L coins)
+open QuodSchemes.OpenedEntry (L)
+open QuodSchemes.OpenedEntry.Stage (coins)
 open QuodSchemes.OpenedEntry.Soundness (blockRatio)
 open QuodSchemes.OpenedEntry.Tree (grounds)
 open scoped Classical
@@ -385,10 +386,10 @@ attribute [local instance] coins
 the payloads of its tree, both said by the player, and the drawing of the line's slots, three coins
 a block at the ratio of three slots of one byte. -/
 theorem knows_at_table :
-    (knowledgeGame (Tree.rules L).read (ComOf L grounds) 0
+    (knowledgeGame Tree.rules.read (ComOf L grounds) 0
       (slotDrawing L 1 3)).bounded fun budget =>
         ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
-  have bound := knows_bounded (Tree.rules L).read (ComOf L grounds) 0 (slotDrawing L 1 3)
+  have bound := knows_bounded Tree.rules.read (ComOf L grounds) 0 (slotDrawing L 1 3)
   rwa [show (slotDrawing L 1 3).ratio = 4913 / 4096 from blockRatio] at bound
 
 /-- **The range of the bound of knowledge**: the bound at the scheme's table is below one exactly

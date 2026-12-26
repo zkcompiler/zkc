@@ -19,7 +19,7 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness
-open QuodSchemes.OpenedEntry.Stage (L)
+open QuodSchemes.OpenedEntry (L)
 
 /- The hearer in hand is read through its equations; the elaborator does not compute it. -/
 attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer

@@ -58,7 +58,7 @@ attribute [local irreducible] Generated.hearer decisionCode verifierCode
 
 @[expose] public section
 
-attribute [local instance] coins Tree.emptyDraws
+attribute [local instance] coins QuodLibrary.HashTree.Serves.emptyDraws
 
 /-! ## The games -/
 
@@ -107,7 +107,7 @@ noncomputable abbrev wireGame := policy.overWire drawing world ∅ classes valid
 noncomputable abbrev idealGame := names.idealGame (ComOf L grounds) policy.read drawing valid
 
 /-- The game of the commitment: one opening, at three hashes. -/
-noncomputable abbrev commitmentGame := policy.game (Tree.tariff L) 1 3 world ∅ classes
+noncomputable abbrev commitmentGame := policy.game Tree.tariff 1 3 world ∅ classes
 
 /-! ## The run of the verifier against the line -/
 
@@ -128,7 +128,7 @@ theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bo
     setups (lineRoot purpose) Generated.hearer decision setupsReader []
     [.bool, transcript, unit] .bool typed kindAt (kinds 0) hears asks carried
     (taggedLine_injective L _ 0 [] .bool written) paid projected
-    (testOf_of_shares setups (by decide +kernel) (Tree.shares L setups) ▸ decides) checked served
+    decides checked served
     submitted lineCache hashCache
 
 /-! ## The routes -/
@@ -142,9 +142,9 @@ noncomputable def entry :
 /-- **The transfer of the game over wire messages** to the ideal game and to the game of the
 commitment, at one value heard and one opening of three hashes. -/
 noncomputable def transfer : Route wireGame [idealGame, commitmentGame] :=
-  policy.transfer format names drawing world ∅ classes valid (Tree.extract L) (Tree.tariff L)
-    1 1 3 wire line reading (Tree.extracts L) (fun tagged => heardAtMost 0 tagged.2)
-    fun tagged view => Tree.asksOne L (encode L.carrier .bool tagged.2) view
+  policy.transfer format names drawing world ∅ classes valid Tree.extract Tree.tariff
+    1 1 3 wire line reading Tree.extracts (fun tagged => heardAtMost 0 tagged.2)
+    fun tagged view => Tree.asksOne (encode L.carrier .bool tagged.2) view
 
 /-- The evidence at the ideal game: the record of the scheme. -/
 noncomputable def idealEvidence : Route idealGame [] :=
@@ -167,7 +167,7 @@ theorem commitment_bounded : commitmentGame.bounded loss := by
   have counted : classes = twoClasses (Hashed.classes (Asked 1) treeCounted) [] := rfl
   unfold commitmentGame
   rw [same, counted]
-  exact Tree.bounded L treeCounted 1 3
+  exact Tree.bounded treeCounted 1 3
 
 /-! ## The error -/
 
@@ -196,7 +196,7 @@ theorem errorAt_goal (budget : Budget) :
 at the ratio of a block of slots, and the loss of the tree's hash at three hashes more than are
 asked and at two roots for each line asked and one more. -/
 theorem deployed_error (budget : Budget) :
-    (deployedFrom policy names wire line drawing world ∅ classes valid (Tree.tariff L) 1 3
+    (deployedFrom policy names wire line drawing world ∅ classes valid Tree.tariff 1 3
       entry transfer idealEvidence (Route.ofBounded commitment_bounded)).error budget [] =
       ((budget lineCharge + 4 : Nat) : ENNReal) * (4913 / 4096 * (1 / (size : ENNReal))) +
         (((budget hashCharge + 3) *
@@ -233,7 +233,7 @@ theorem deployed_error (budget : Budget) :
 /-- The goal's error is at least the error of the deployed route, at every budget. -/
 theorem stated (budget : Budget) :
     ∃ value, errorAt [] budget [] goal.error = some value ∧
-      (deployedFrom policy names wire line drawing world ∅ classes valid (Tree.tariff L) 1 3
+      (deployedFrom policy names wire line drawing world ∅ classes valid Tree.tariff 1 3
         entry transfer idealEvidence (Route.ofBounded commitment_bounded)).error budget [] ≤
           value := by
   refine ⟨_, errorAt_goal budget, ?_⟩
@@ -309,7 +309,7 @@ the guess of a uniform natural below the size at the lines asked and four more, 
 tree's loss. -/
 theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, by decide⟩ :=
   goal_of_deployed policy table.model scheme ⟨0, by decide⟩ rfl rfl rfl (programs found).verifier
-    names wire line drawing world ∅ classes valid (Tree.tariff L) 1 3 entry transfer
+    names wire line drawing world ∅ classes valid Tree.tariff 1 3 entry transfer
     idealEvidence (Route.ofBounded commitment_bounded) stated
 
 /-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly. -/
