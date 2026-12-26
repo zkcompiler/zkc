@@ -108,7 +108,7 @@ example (first second : Fin length) (drawn : Fin size) :
 -- a witness of a true claim, and a vector with one entry other than zero is not.
 example (tag : List UInt8) : Soundness.valid (tag, true) ∧ ¬ Soundness.valid (tag, false) :=
   ⟨valid_true tag, not_valid_false tag⟩
-example : ¬ relates L relationR [] [encode L.carrier .bool true, encode L.carrier witnessType
+example : ¬ relates L Zero.linked [] [encode L.carrier .bool true, encode L.carrier witnessType
     (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat))] :=
   not_relates_of_entry true _ ⟨2, by decide⟩ (by simp [entryOf])
 
@@ -164,10 +164,16 @@ example : ¬ ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
 
 /-! ## The error -/
 
+/-- The first term of the bound of the text's goal: the guess of the natural drawn. -/
+def guess : Error :=
+  match goal.error with
+  | .add guess _ => guess
+  | error => error
+
 -- The error of the guess alone at the budget zero: the four lines more than the player's, at one
 -- in the size times the ratio of a block of three slots of one byte.
-example : errorAt [] (fun _ => 0) [] guessError = some (4 * (4913 / 4096 * (1 / 256))) := by
-  simp [guessError, errorAt, ratioTerms, NatExpr.eval?, size]
+example : errorAt [] (fun _ => 0) [] guess = some (4 * (4913 / 4096 * (1 / 256))) := by
+  simp [guess, goal, Entry.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 open scoped Classical in
 /-- **The goal's error cannot leave out the loss of the tree's hash**: at the budget zero, the error

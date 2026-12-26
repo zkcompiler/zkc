@@ -430,7 +430,7 @@ label, two positions and the natural that the payload answers at their sum. -/
 def guessed (tagged : List UInt8 × El I.carrier .bool)
     (path : Path (Heard (List UInt8) OracleLabel (Salted (fun _ => Unit) Payload))
       (CoinTypeOf vocabulary) (CoinOf I)) (_ : Unit) : Prop :=
-  taggedValid I relationR [] .bool witnessType tagged ∨
+  taggedValid I Zero.linked [] .bool witnessType tagged ∨
     ∃ (held : Unit × Payload entriesLabel) (first second : Fin length) (drawn : Fin size),
       path = fullPath held first second drawn ∧
         answerNat (read entriesLabel held.2 (positionAt (first + second))) = drawn.val
@@ -439,7 +439,7 @@ def guessed (tagged : List UInt8 × El I.carrier .bool)
 the sum of the positions. -/
 theorem guessed_at {tagged : List UInt8 × El I.carrier .bool}
     {held : Unit × Payload entriesLabel} {first second : Fin length} {drawn : Fin size}
-    (invalid : ¬ taggedValid I relationR [] .bool witnessType tagged)
+    (invalid : ¬ taggedValid I Zero.linked [] .bool witnessType tagged)
     (holds : guessed read tagged (fullPath held first second drawn) ()) :
     answerNat (read entriesLabel held.2 (positionAt (first + second))) = drawn.val := by
   rcases holds with valid | ⟨held', first', second', drawn', same, answered⟩
@@ -458,7 +458,7 @@ size. -/
 noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (profile : Nat) :
     RoundByRound ((idealNames I profile).acceptance.ideal (fun _ => Unit) read)
       (fun tagged (_ : Unit) =>
-        taggedValid I relationR [] .bool witnessType tagged)
+        taggedValid I Zero.linked [] .bool witnessType tagged)
       (fun _ (_ : Unit) => True) (Backward.unit _ (CoinTypeOf vocabulary) (CoinOf I) _)
       (fun _ _ => 1 / (size : ENNReal)) where
   holds := guessed read
@@ -476,7 +476,7 @@ noncomputable def idealSound [∀ type, SampleableType (CoinOf I type)] (profile
     · exact .inr ⟨held, first, second, drawn, rfl, answered⟩⟩
   bound tagged path hearing found atCoin := by
     rw [idealAcceptance_hearing] at found
-    by_cases valid : taggedValid I relationR [] .bool witnessType tagged
+    by_cases valid : taggedValid I Zero.linked [] .bool witnessType tagged
     · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_not _ _ fun drawn event => ?_) zero_le
       obtain ⟨_, _, fresh⟩ := event
       exact fresh ⟨(), Backward.unit_along _ _ _ _, .inl valid⟩
@@ -528,7 +528,7 @@ noncomputable def evidence [∀ type, SampleableType (CoinOf I type)] {Payload :
     (profile : Nat) (Com : OracleLabel → Type)
     [∀ label, DecidableEq (Com label)] (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I)) :
     Route ((idealNames I profile).idealGame Com read drawing
-      (taggedValid I relationR [] .bool witnessType)) [] :=
+      (taggedValid I Zero.linked [] .bool witnessType)) [] :=
   RoundByRound.idealRoute (idealSound read profile) Com drawing 1
     (idealNames_blocks read Com profile) (1 / (size : ENNReal)) fun _ _ => le_rfl
 

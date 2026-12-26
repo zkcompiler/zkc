@@ -371,20 +371,17 @@ admit a witness that the ideal decision refuses
 
 The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)
-(`complete_holds`) follows from the statement that the verifier in hand accepts every proof that
-the prover in hand writes (`QuodLibrary.Transport.accepts_of_inHand`), every premise had at the
-scheme. At every table the programs of the tree are a prover of the theory whose openings its
-rules accept, and the test of an occurrence decides what the rules check. The program of the
-speaking group that projection gives, written out and decided equal to the projected one by the
-kernel, and read by the steps of the interpreter, sends the witness and awaits the three coins, so
-at a related claim it ends the hearing at a transcript that the ideal decision accepts
-(`speaker_ends`). A slot of one byte gives each coin, since the hearing draws one block of two
-positions below four and a natural below the size. The statement is proved and rests on
-no hole. The verifier in hand
-accepts the honest proof at the scheme's fixed test functions
-([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)). The conclusion fails at a speaking
-group that commits another vector than its witness. The premise of the speaking group fails at one
-whose transcript gives the second position in place of the first: the verifier refuses its proof
-of the vector five, zero, zero, zero, and at the vector of zeros, the one witness, its proof is
-that of the scheme's prover, since a proof writes no position and every leaf of that tree is the
-same ([tests](../schemes/QuodSchemesTests/OpenedEntry/Speakers.lean)).
+(`complete_holds`) follows from the statement that the verifier in hand accepts every proof that the
+prover in hand writes (`QuodLibrary.Transport.accepts_of_inHand`), every premise had at the scheme.
+At every table the programs of the tree are a prover of the theory whose openings its rules accept,
+and the test of an occurrence decides what the rules check. The program of the speaking group that
+projection gives sends the witness and awaits the three coins, so at a related claim it ends the
+hearing at a transcript that the ideal decision accepts (`speaker_ends`). A slot of one byte gives
+each coin, since the hearing draws one block of two positions below four and a natural below the
+size. The statement is proved and rests on no hole. The verifier in hand accepts the honest proof at
+the scheme's fixed test functions ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)).
+The conclusion fails at a speaking group that commits another vector than its witness. The premise
+of the speaking group fails at one whose transcript gives the second position in place of the first:
+the verifier refuses its proof of the vector five, zero, zero, zero, and at the vector of zeros, the
+one witness, its proof is that of the scheme's prover, since a proof writes no position and every
+leaf of that tree is the same ([tests](../schemes/QuodSchemesTests/OpenedEntry/Speakers.lean)).

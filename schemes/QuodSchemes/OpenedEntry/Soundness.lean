@@ -98,7 +98,7 @@ noncomputable abbrev world := table.prim.randomOracle
 noncomputable abbrev classes := HashService.classes table.hashes
 
 /-- The claims with a witness, at any tag. -/
-abbrev valid : Tagged → Prop := taggedValid L relationR [] .bool witnessType
+abbrev valid : Tagged → Prop := taggedValid L Zero.linked [] .bool witnessType
 
 /-- The game over wire messages. -/
 noncomputable abbrev wireGame := policy.overWire drawing world ∅ classes valid wire line
@@ -135,8 +135,8 @@ theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bo
 
 /-- The entry of the scheme's verifier into the game over wire messages, with no loss. -/
 noncomputable def entry :
-    Route (table.model.sound verifierCode relationR [] .bool .bytes witnessType) [wireGame] :=
-  ServiceTable.entry drawing table apart assembly_valid verifierCode relationR [] .bool .bytes
+    Route (table.model.sound verifierCode Zero.linked [] .bool .bytes witnessType) [wireGame] :=
+  ServiceTable.entry drawing table apart assembly_valid verifierCode Zero.linked [] .bool .bytes
     witnessType policy wire line valid (taggedRead L .bool) (fun _ => Iff.rfl) reads
 
 /-- **The transfer of the game over wire messages** to the ideal game and to the game of the
@@ -177,9 +177,8 @@ noncomputable def errorValue (budget : Budget) : ENNReal :=
 /-- The goal's error has its value at every budget. -/
 theorem errorAt_goal (budget : Budget) :
     errorAt [] budget [] goal.error = some (errorValue budget) := by
-  have positive : size ≠ 0 := by decide
-  simp [errorValue, goal, guessError, lossError, hashAsked, rootsNoted, errorAt, ratioTerms,
-    NatExpr.eval?, positive]
+  simp [errorValue, goal, Entry.goals, lineCharge, hashCharge, size, errorAt, ratioTerms,
+    NatExpr.eval?]
 
 /-- **The error of the deployed route**: the evidence's error at four lines more than are asked,
 at the ratio of a block of slots, and the loss of the tree's hash at three hashes more than are

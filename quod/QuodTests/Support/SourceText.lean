@@ -67,14 +67,19 @@ def markedAt : List Nat → (line column : Nat) → Option Position
     else if c = 10 then markedAt rest (line + 1) 1
     else markedAt rest line (column + 1)
 
-/-- Whether a module with these lines after its first is refused at the stage, for the reason and
-at the place that the mark `¶` shows. The mark is no part of the text that is read. -/
-def refusedIn {α : Type} (read : List Nat → Except Refusal α) (stage : Stage) (rule : Rule)
+/-- Whether a text is refused at the stage, for the reason and at the place that the mark `¶` shows.
+The mark is no part of the text that is read. -/
+def refusedText {α : Type} (read : List Nat → Except Refusal α) (stage : Stage) (rule : Rule)
     (marked : List Nat) : Bool :=
-  match read ((characters% "module m\n") ++ marked.filter (· != 182)) with
+  match read (marked.filter (· != 182)) with
   | .ok _ => false
   | .error refusal =>
-    refusal.stage = stage && refusal.rule = rule && some refusal.position = markedAt marked 2 1
+    refusal.stage = stage && refusal.rule = rule && some refusal.position = markedAt marked 1 1
+
+/-- Whether a module with these lines after its first is refused so. -/
+def refusedIn {α : Type} (read : List Nat → Except Refusal α) (stage : Stage) (rule : Rule)
+    (marked : List Nat) : Bool :=
+  refusedText read stage rule ((characters% "module m\n") ++ marked)
 
 /-- The value of a reading that is not refused, seen through a function. -/
 def valueOf {α β : Type} (read : α → β) (result : Except Refusal α) : Option β :=

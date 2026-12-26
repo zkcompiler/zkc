@@ -291,6 +291,7 @@ APPROVED = {
     }),
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
+        "QuodSchemes.OpenedEntry.Spec.Units",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
         "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",

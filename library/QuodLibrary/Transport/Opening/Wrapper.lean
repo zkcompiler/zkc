@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Deployment
 public import QuodLibrary.Transport.Opening.Datum
 public import QuodLibrary.Transport.Wrapper
 
@@ -19,6 +20,10 @@ sender in hand (`committedProver`), both from the root of the deployment's purpo
 the unit as its setup: a deployment names no part of the claim, so a use whose setup is another type
 is refused (`plainSetups`), and so is a stage with a context. Its decoder is that of the reader of
 the line.
+
+An author writes a deployment as other data, with the units, their settings and what answers their
+operations (`Quod.Datum.DeploymentChoices`): `commitmentDeployment?` gives the deployment that it
+asks for, where these units are served.
 
 **The header.** Three items of a program stand under one header, which is chosen from the scheme's
 vocabulary (`wrapperVocabulary`): the wrapper, the package of the commitments and the reader of the
@@ -156,6 +161,30 @@ def committedProver (whole : Vocabulary) (uses : List Use) (purpose : List UInt8
 def commitmentDeployment (purpose : List UInt8) (profile width capacity : Nat)
     (providers : List ProviderChoice) : Deployment :=
   { coins := .line purpose ⟨profile, width, capacity⟩, providers }
+
+/-- **The provider that a use of a commitment asks for**: under the key of the kind the unit, and of
+the names of hashes that are served the first under which the reader finds the unit (`servedBy`) at
+the arguments of the use. None where the reader finds the unit under no name at these arguments. The
+version of the unit is not compared, since a provider says none. -/
+def providerOf? (served : List ServedUnit) (use : UnitUse) : Option ProviderChoice :=
+  (served.map fun entry => ⟨use.key, use.unit.key, entry.hash⟩).find? fun choice =>
+    (servedBy served choice).any (·.arguments == use.arguments)
+
+/-- **The deployment over the line with commitments that choices ask for**, at a capacity of a block
+and at the units that are served: the line at their purpose and in their format, with slots of the
+one number that their transport takes, and the provider of each kind that they commit to. None for
+another carrier, none where they commit to nothing, and none where the reader does not find a
+commitment at the arguments of its use (`providerOf?`).
+
+What a deployment has no place for is not compared: which unit the transport is, the versions of the
+units, the functions that answer their operations, and the uses of other units. -/
+def commitmentDeployment? (served : List ServedUnit) (choices : DeploymentChoices)
+    (capacity : Nat) : Option Deployment :=
+  match choices.carrier, choices.commitments with
+  | .line purpose ⟨_, _, [width], _⟩, use :: rest =>
+    ((use :: rest).mapM (providerOf? served)).map
+      (commitmentDeployment purpose choices.format width capacity)
+  | _, _ => none
 
 /-- Whether a deployment is over the line at the sizes with a provider for some kind, and each
 provider that it names is served. -/

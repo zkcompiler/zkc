@@ -39,7 +39,7 @@ def decisionView : View := ⟨[.bool], .mk
     [.hearHandle entries.key ⟨[], []⟩, .given position, .given position, .given target,
       .check 0 [] [3, 2, 1, 0, 4], .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem opening_decided : opening.view [] = .ok decisionView := rfl
+theorem opening_decided : Opening.description.view [] = .ok decisionView := rfl
 
 variable {Plain : Type} {Salt Payload : OracleLabel → Type}
   (read : Reader I (Heard Plain OracleLabel (Name OracleLabel)))
@@ -93,7 +93,7 @@ theorem judgedBy_queryNode {α : Type} {known : Known I} (name : El I.carrier ha
 
 /-- **The check judges the message kept at its handle.** -/
 theorem check_judges (environment : Environment I)
-    (slots : environment.slots = meanings I [] [(acceptsR, [])])
+    (slots : environment.slots = meanings I [] [(accepts.linked, [])])
     (stated : Bool) (name : Nat) (payload : Payload entriesLabel) (left right : Fin length)
     (drawn : Fin size) (table : Handles OracleLabel (Salted Salt Payload))
     (holds : Handles.Holds table entriesLabel name payload) :
@@ -104,8 +104,8 @@ theorem check_judges (environment : Environment I)
         (.nat right.val) (.nat drawn.val) table) () := by
   have called : callMeaning environment [] [] [.nat drawn.val, .nat right.val, .nat left.val,
       .handle entries.key [] [] name, .bool stated] 0 [] [3, 2, 1, 0, 4] =
-      meaning I acceptsR [] [encode I.carrier handleType ⟨name⟩, .nat left.val, .nat right.val,
-        .nat drawn.val, .bool stated] := by
+      meaning I accepts.linked [] [encode I.carrier handleType ⟨name⟩, .nat left.val,
+        .nat right.val, .nat drawn.val, .bool stated] := by
     unfold callMeaning
     rw [slots]
     rfl
@@ -122,7 +122,7 @@ theorem check_judges (environment : Environment I)
 /-- The site of the opening at the payloads heard. -/
 abbrev site : Site I (Heard Plain OracleLabel (Name OracleLabel))
     (Heard Plain OracleLabel (Salted Salt Payload)) (Handles OracleLabel (Salted Salt Payload)) :=
-  siteOf I read (payloadsHeard Plain Salt payloads) openingLinked []
+  siteOf I read (payloadsHeard Plain Salt payloads) Opening.linked []
 
 /-- The frame of the start: the claim and the witness of the verifier. -/
 def start (Kept : Type) : Frame I Kept (Val I.carrier × Kept) :=

@@ -146,9 +146,9 @@ proof is carried, and the uses of units. A line holds the use of its transport. 
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
 units of the protocol are the other list, and a key names one use of the deployment. The texts of
-the repeated round and of the equal ratio over the line make these choices (`Rounds.choices`,
-`Line.choices`), the `Spec` of the opened entry names those of its scheme (`choices`), and the
-instance of a scheme is made from that value. The equal ratio over the line has instances at other
+the repeated round, of the equal ratio over the line and of the opened entry make these choices
+(`Rounds.choices`, `Line.choices`, `Entry.choices`), and the instance of a scheme is made from that
+value. The equal ratio over the line has instances at other
 numbers than those of its text, so its `Spec` has the choices as a function of the numbers
 (`choices`), and the instance that is published is proved to be deployed as the text chooses
 (`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
@@ -366,34 +366,37 @@ answer is that of the named function. On another claim it may have one: a player
 the verifier by itself on the false claim and leave a state with other answers from which the
 verifier has a run on the true claim that ends with the verdict.
 
-In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
-oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three
-coins, two positions below the length and a natural below the size, and whose decision computes
-the position asked as the sum of the two positions by the core's functions, asks the vector there
-and accepts where the answer is the natural drawn, or the claim is true and the answer is zero.
-`Spec` fixes the checked scheme deployed over the line with the hash tree as the commitment of the
-kind, its relation (the claim is true and every entry of the vector is zero), its goal of
-soundness, whose error is one in the size at the lines asked and four more, times the ratio of the
-bias of a block of three slots, and the loss of the tree's hash, and its goal of completeness with
-the error zero, the library of the transport unit with the reader of commitments, the unit of the
-tree at the key of the kind and a unit of the kind, the assembly of two services, the line's hash
+In `OpenedEntry`, the text `opened_entry.quod` says the scheme, and `Datum` is the module of its
+data. The claim of its protocol is a Boolean. Its hearer hears one oracle message, a vector of four
+naturals, and draws one block of three coins, two positions below the length and a natural below
+256. Its decision computes the position asked as the sum of the two positions by the core's
+functions, asks the vector there and accepts where the answer is the natural drawn, or the claim is
+true and the answer is zero. The relation is that the claim is true and every entry of the vector is
+zero. The error of soundness is one in 256 at the lines asked and four more, times the ratio of the
+bias of a block of three slots, and the loss of the tree's hash, and that of completeness is zero.
+The scheme is deployed over the line with the hash tree as the commitment of the vector. A text
+declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`, with
+the unit that declares it, and the text uses this unit. The records of the three units that the
+scheme is deployed with, of which the library has none, are there too. `Spec` says that the
+deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
+with the reader of commitments, the library of the transport unit with this reader, the unit of the
+tree at the key of the kind and the unit of the kind, the assembly of two services, the line's hash
 and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
 of code as one query of the vector at the sum of the positions, by the core's sum of positions and
 its equality of data. `Relation` gives the relation's meaning: a true claim with a vector exactly
-where every entry is zero, and a false claim with none. `Generated` takes the hearer, the
-decision and the speaking group's program from projection, and gives the verifier and the prover
-that the reader of commitments gives over them, and the kinds of the hearer fixed by place;
-`Speaker` writes out the speaking group's program and gives its meaning at names. `Evidence`
-gives the hearing of the ideal interaction at names in closed form, the decision's acceptance
-there exactly where the answer at the sum is the natural drawn or the claim is true and the answer
-is zero, the record of soundness at one block with the error one in the size, whatever the
-positions drawn, and the route from the ideal game at tagged claims with its error. `Installation`
-proves the installation of the assembly at a table of the two services, the admission and the
-coverage of the goals. `Tree` gives the side of every label of code, the library's tree at the labels that the
-use serves beside the labels with no commitment: the rules of the commitment at the types of the
-code, with the bound of its game, its test and its honest prover; the test and the prover's two programs
-are the code of the use. `Stage` gives the conditions that the laws of the two wrappers ask of the
-scheme.
+where every entry is zero, and a false claim with none. `Generated` takes the hearer, the decision
+and the speaking group's program from projection, and gives the verifier and the prover that the
+reader of commitments gives over them, and the kinds of the hearer fixed by place; `Speaker` gives
+the meaning of the speaking group's program, and what it is at names. `Evidence` gives the hearing
+of the ideal interaction at names in closed form, the decision's acceptance there exactly where the
+answer at the sum is the natural drawn or the claim is true and the answer is zero, the record of
+soundness at one block with the error one in the size, whatever the positions drawn, and the route
+from the ideal game at tagged claims with its error. `Installation` proves the installation of the
+assembly at a table of the two services, the admission and the coverage of the goals. `Tree` gives
+the side of every label of code, the library's tree at the labels that the use serves beside the
+labels with no commitment: the rules of the commitment at the types of the code, with the bound of
+its game, its test and its honest prover; the test and the prover's two programs are the code of the
+use. `Stage` gives the conditions that the laws of the two wrappers ask of the scheme.
 
 `Soundness` proves the goal from the four routes of a deployment, and its statement at the
 scheme's assembly, with the error of the deployed route at most the goal's at every budget.
@@ -410,10 +413,10 @@ called on the proof, which holds the root and one opening and not the leaves. `C
 what the goal of completeness reads of the ideal interaction: at a related claim, a witness that
 is the vector of zeros with a true claim, the ideal decision accepts at every two positions and
 natural drawn, where the payload committed answers each entry of the witness, and it gives the
-empty tuple; the payload of a witness is the witness itself. `Speaker` reads the speaking group's
-program that projection gives, written out, by the steps of the interpreter: at names it sends the
-witness, awaits the three coins and gives the transcript, so at a related claim it ends the
-hearing where the ideal decision accepts. `Prover` proves the goal of completeness, with the error
+empty tuple; the payload of a witness is the witness itself. `Speaker` computes the meaning of the
+speaking group's program from what projection gives: at names it sends the witness, awaits the three
+coins and gives the transcript, so at a related claim it ends the hearing where the ideal decision
+accepts. `Prover` proves the goal of completeness, with the error
 zero, and its statement at the scheme's assembly, from the statement of the library that the
 verifier in hand accepts every proof that the prover in hand writes, every premise of which the
 modules before it give; a slot of one byte gives every coin of the block.
@@ -695,7 +698,7 @@ module of them.
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
-| `just test-path` | runs `just path` on the texts of the two schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
+| `just test-path` | runs `just path` on the texts of the three schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, and asks that a test compares the two. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |

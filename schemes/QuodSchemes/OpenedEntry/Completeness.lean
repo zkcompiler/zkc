@@ -66,7 +66,7 @@ since a witness in the relation is zero at the sum of the positions and the clai
 theorem ideal_accepts_related (profile : Nat)
     (commit : El I.carrier witnessType → Payload entriesLabel) (readsBack : ReadsBack read commit)
     (tagged : List UInt8 × El I.carrier .bool) (witness : El I.carrier witnessType)
-    (related : inRelation I relationR [] .bool witnessType tagged.2 witness)
+    (related : inRelation I Zero.linked [] .bool witnessType tagged.2 witness)
     (first second : Fin length) (drawn : Fin size) :
     ((idealNames I profile).ideal (fun _ => Unit) read).accepts tagged
       (openedView first second drawn, [⟨entriesLabel, ((), commit witness)⟩]) (.tuple []) := by

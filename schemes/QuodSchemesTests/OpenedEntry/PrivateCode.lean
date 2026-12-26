@@ -29,9 +29,9 @@ theorem unmoved : Unmoved scheme vocabulary assembly.deployments
 verifier asks the same operation in the check of its commitment. -/
 def asking : CheckedScheme :=
   let leaf := QuodLibrary.HashTree.leafHash entries.key 1
-  { scheme with stages := [.mk { opening with
+  { scheme with stages := [.mk { Opening.description with
       vocabulary := vocabulary
-      signature := performing [leaf.key] opening.signature
+      signature := performing [leaf.key] Opening.description.signature
       body := .mk [
         .sendOracle 0 entries.key ⟨[], []⟩ 1,
         .coin 1 position, .coin 1 position, .coin 1 target,
@@ -39,7 +39,7 @@ def asking : CheckedScheme :=
         .perform 0 leaf.reply leaf.key ⟨[], []⟩ [0],
         .tell 0 [] [5, 4, 3, 2, 8],
         .shared (.compute unit (.tuple []))] [0, 0, 0] }
-      0 [] [] [(.mk accepts 0 [] [] [] [], [])] [] []] }
+      0 [] [] [(accepts.linked, [])] [] []] }
 
 theorem leaf : OfProver asking vocabulary assembly.deployments
     Programs.verifier Programs.prover := by
@@ -50,15 +50,15 @@ theorem leaf : OfProver asking vocabulary assembly.deployments
 /-- The opened entry whose protocol takes a natural, which the prover alone reads. -/
 def counting : CheckedScheme :=
   { scheme with
-    stages := [.mk { opening with
-      signature := { opening.signature with naturals := 1 }
+    stages := [.mk { Opening.description with
+      signature := { Opening.description.signature with naturals := 1 }
       body := .mk [
         .own 0 (.compute .nat (.natural (.parameter 0))),
         .sendOracle 0 entries.key ⟨[], []⟩ 2,
         .coin 1 position, .coin 1 position, .coin 1 target,
         .tell 0 [] [3, 2, 1, 0, 7],
         .shared (.compute unit (.tuple []))] [0, 0, 0] }
-      0 [] [] [(.mk accepts 0 [] [] [] [], [])] [] []]
+      0 [] [] [(accepts.linked, [])] [] []]
     relation := match scheme.relation with
       | .mk code naturals families interfaces slots packages =>
         .mk { code with signature := { code.signature with naturals := 1 } }
