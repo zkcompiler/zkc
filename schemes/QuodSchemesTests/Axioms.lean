@@ -51,9 +51,9 @@ import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
-import QuodSchemes.Verdict
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.EqualRatioLine.Verdict
+import QuodSchemesTests.OpenedEntry.Instance
 import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.RepeatedRound.Goal
 import QuodSchemesTests.RepeatedRound.Published
@@ -173,10 +173,10 @@ one form, and a prover that says nothing does not satisfy the other. -/
 
 /-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the runs of its game.
 A run ends with the verdict where each answer that the verifier was given is that of the functions
-that the deployment names. At the library's catalogue there is such a run from each state in which
-the hashes hold no other answer to what the verifier asks when it runs at these functions, and from
-no other state. The first state of a game is among them, and every claim and every proof has a
-verdict. An instance with a verdict has what a statement asks of it, but for the end of every run.
+that the deployment names. There is such a run from each state in which the hashes hold no other
+answer to what the verifier asks when it runs at these functions, and from no other state. The first
+state of a game is among them, and every claim and every proof has a verdict. An instance with a
+verdict has what a statement asks of it, but for the end of every run. These hold at every catalogue.
 The kernel decides a verdict of the repeated round, and one of the published equal ratio over the
 line, on the bytes of a claim and of a proof. -/
 
@@ -189,28 +189,28 @@ info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,
 #print axioms Quod.Datum.Instance.verdict_of_run
 
 /--
-info: 'QuodSchemes.exists_run_iff' depends on axioms: [propext,
+info: 'Quod.Datum.Instance.exists_run_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.exists_run_iff
+#print axioms Quod.Datum.Instance.exists_run_iff
 
 /--
-info: 'QuodSchemes.exists_run' depends on axioms: [propext,
+info: 'Quod.Datum.Instance.exists_run' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.exists_run
+#print axioms Quod.Datum.Instance.exists_run
 
 /--
-info: 'QuodSchemes.verdict_isSome_iff' depends on axioms: [propext,
+info: 'Quod.Datum.Instance.RunsAt.verdict_isSome_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.verdict_isSome_iff
+#print axioms Quod.Datum.Instance.RunsAt.verdict_isSome_iff
 
 /--
 info: 'Quod.Datum.Instance.of_verdict' depends on axioms: [propext,
@@ -257,11 +257,12 @@ over 2579 declarations
   QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
-of steps, and are the scheme's own, rests on no hole. -/
+of steps, and are the scheme's own, rests on no hole. Nor does what is published of its instance,
+which opens a commitment. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.OpenedEntry.Steps
+#rests_on_holes QuodSchemesTests.OpenedEntry.Steps QuodSchemesTests.OpenedEntry.Instance
 
 /-! The digest of a statement covers what the statement is stated over in each library of this
 package: the goal of a scheme is stated over all four. -/

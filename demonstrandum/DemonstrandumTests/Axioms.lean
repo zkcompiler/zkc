@@ -88,6 +88,7 @@ import Demonstrandum.Statement.Rule
 import Demonstrandum.Statement.Rule.Answer
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
+import Demonstrandum.Statement.Catalogue.Verifier
 import Demonstrandum.Statement.Published
 import Demonstrandum.Statement.Published.Laws
 import Demonstrandum.Statement.Published.Scheme
@@ -191,6 +192,7 @@ import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
 import Demonstrandum.Publication.Goal
+import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Services
 import Demonstrandum.Publication.Verdict
 import Demonstrandum.Semantics.Branch

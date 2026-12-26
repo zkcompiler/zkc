@@ -48,7 +48,7 @@ theorem lawful (meaning : DigestNumber) (use : UnitUse) (capacity : Nat) :
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=
-  recordOf 0xbb1e6acfd6d993a80f13f4bf89202ac37d2e58fe48db237e0299eeddf767953e
+  recordOf 0xd468b49d9cc9260ece18a68c1cd8cec2701bf585e6f34fb122b7ba2cf49fba51
 
 /-- The meaning of the unit. -/
 def meaning (_ : UnitUse) (_ : Nat) : Option PlacedUnit := some supplied
@@ -83,14 +83,14 @@ def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : Catalogu
     exact lawful ..
 
 /-- The digest of the meaning of `near`. -/
-def nearDigest : DigestNumber := 0x70816d894a3e2108350db6abf8d578dfb3d4089abca2d1a041b2e9b57dd6960c
+def nearDigest : DigestNumber := 0x94bb9eb5f7771d500a22fc220deeb4bc007b6c82d13aa3fa1d106f0cb1db2f30
 
 def near : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 5
 def far : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 18446744073709551621
 def high : CatalogueUnit := guarded (nearDigest + 2 ^ 64) fun _ capacity => capacity == 5
 
 /-- The digest of the meaning of `line`. -/
-def lineDigest : DigestNumber := 0x99da070af4b7e58174e816a7b9ecb2a79f301cbc627166ccda9c0979e634f9f9
+def lineDigest : DigestNumber := 0x826f2d7ac565fa296fef21ab6781bda79327d820d50dd374362990e7eff46f3e
 
 def line : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "line.bytes"
 def zone : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "zone.bytes"

@@ -30,8 +30,8 @@ open Lean (Expr Level Name mkApp2 mkConst mkRawNatLit mkStrLit)
 #meanings_recorded right
 
 /--
-error: changed: recorded 0xbb1e6acfd6d993a80f13f4bf89202ac37d2e58fe48db237e0299eeddf767953e,
-and its meaning has 0x8cef3b72c4e9e7acdcf4ee197f12969eebb50acf55bfd268b9d167e41cfed260
+error: changed: recorded 0xd468b49d9cc9260ece18a68c1cd8cec2701bf585e6f34fb122b7ba2cf49fba51,
+and its meaning has 0x2a900f887f44415ddb59fb5be16aff60cc8503d72fb46dbbb221202281dc7923
 -/
 #guard_msgs (whitespace := lax) in
 #meanings_recorded wrong
@@ -41,11 +41,11 @@ are told apart where nothing else differs. -/
 
 #meanings_recorded firsts
 
-/-- error: far: recorded 0x70816d894a3e2108 -/
+/-- error: far: recorded 0x94bb9eb5f7771d50 -/
 #guard_msgs (substring := true) in
 #meanings_recorded justFar
 
-/-- error: zone: recorded 0x99da070af4b7e581 -/
+/-- error: zone: recorded 0x826f2d7ac565fa29 -/
 #guard_msgs (substring := true) in
 #meanings_recorded justZone
 
