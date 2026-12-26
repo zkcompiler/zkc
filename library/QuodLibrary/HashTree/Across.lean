@@ -136,6 +136,69 @@ theorem separate (answers : QueryImpl (Family I width) Id) :
   · intro items
     exact iff_of_true rfl fun _ _ => trivial
 
+/-- An occurrence at a served label meets its condition exactly where the theory's path
+recomputes the commitment. -/
+theorem valid_iff (answers : QueryImpl (Family I width) Id) (label : Served uses use)
+    (com : ComOf I (groundsOf uses) label.val) (place : QueryPosition I label.val)
+    (answer : AnswerOf I label.val) (proof : EvidenceOf I (groundsOf uses) label.val) :
+    serves.valid alone answers ⟨label.val, com, place, answer, proof⟩ ↔
+      (simulateQ (treeAnswers answers)
+        (pathRoot ((serves.encoding uses).put label ((serves.presented uses).reply label answer))
+          ((serves.presented uses).evidence label proof)
+          ((serves.presented uses).position label place).val)).run =
+        (serves.presented uses).com label com := by
+  have side : serves.valid alone answers ⟨label.val, com, place, answer, proof⟩ ↔
+      (simulateQ (treeAnswers answers) ((serves.hash uses).test
+        ⟨label, (serves.presented uses).com label com,
+          (serves.presented uses).position label place,
+          (serves.presented uses).reply label answer,
+          (serves.presented uses).evidence label proof⟩).run).run = some ⟨⟩ := by
+    simp only [valid, across, Presentation.item, Presentation.bySide]
+    rw [Presentation.sidePoint_first (fun label => useAt? uses label = some use)
+      (serves.presented uses) _ label.property]
+    rfl
+  rw [side]
+  change (simulateQ (treeAnswers answers) (checkOpening
+    (OpeningFormat.self (List UInt8) (D I width)) (depthAt layout label.val)
+    ((serves.presented uses).com label com)
+    ⟨((serves.presented uses).position label place).val,
+      (serves.encoding uses).put label ((serves.presented uses).reply label answer),
+      (serves.presented uses).evidence label proof⟩).run).run = some ⟨⟩ ↔ _
+  have small : ((serves.presented uses).position label place).val <
+      2 ^ depthAt layout label.val :=
+    ((serves.presented uses).position label place).isLt.trans_le (serves.fits label)
+  have long : ((serves.presented uses).evidence label proof).length = depthAt layout label.val :=
+    List.length_reverse.trans List.length_ofFn
+  simp only [checkOpening, OpeningFormat.self, small, long, and_self, ↓reduceIte,
+    OptionT.run_bind, Option.elimM, OptionT.run_lift, bind_assoc, pure_bind, Option.elim_some,
+    simulateQ_bind, Id.run_bind]
+  split
+  · rename_i same
+    exact iff_of_true rfl same
+  · rename_i other
+    exact iff_of_false (by simp) other
+
+/-- **The test that the code gives decides the condition of an occurrence**, at fixed functions
+whose answers are the theory's and that give nothing at an operation of the interaction. -/
+theorem tests (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (holds : v.holds (space key width types) = true)
+    (scope : ∀ label : Served uses use, Scoped layout label.val.naturals)
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (answers : QueryImpl (Family I width) Id)
+    (same : TreeAnswers I key width (digestType width) fixed (treeAnswers answers))
+    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
+      fixed operation = none) :
+    Tests I (groundsOf uses) (testOf I setups) fixed (serves.valid alone answers) := by
+  rintro ⟨label, com, place, answer, proof⟩
+  by_cases served : useAt? uses label = some use
+  · refine (serves.test_settled (label := ⟨label, served⟩) setups apart inside holds
+      (scope ⟨label, served⟩) same quiet com place answer proof).trans (congrArg pure ?_)
+    apply Bool.eq_iff_iff.mpr
+    rw [decide_eq_true_eq, serves.valid_iff alone answers ⟨label, served⟩]
+    exact @decide_eq_true_iff _ (El.decEq I.carrier I.equal (digestType width) _ _)
+  · exact (alone.noCom ⟨label, served⟩ com).elim
+
 end Serves
 
 end QuodLibrary.HashTree
