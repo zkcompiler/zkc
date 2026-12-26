@@ -77,10 +77,15 @@ example : closable { Rounds.choices with uses := [{ lineUse with key := key% "se
 
 /-! ## The instance of the scheme -/
 
--- What the scheme's code and its choices give is the instance and the prover that the published
--- statements are about: the capacity is the one coin of a round.
-example : (scheme 2 255).deployed QuodLibrary.catalogue Rounds.choices =
+/-- What the scheme's code and its choices give is the instance and the prover that the published
+statements are about: the capacity is the one coin of a round. -/
+theorem deployed_two : (scheme 2 255).deployed QuodLibrary.catalogue Rounds.choices =
     some (deployed 2 255, proverCode) := by kernel_rfl
+
+-- So a statement can be about the instance, and it is at the choices of the text.
+example : (deployed 2 255).wellFormed QuodLibrary.catalogue = true ∧
+    (deployed 2 255).deployment.choices = Rounds.choices :=
+  CheckedScheme.deployed_formed deployed_two
 
 /-- Whether the scheme has an instance at choices of its deployment, at one round and challenges
 below four. -/
