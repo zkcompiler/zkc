@@ -145,8 +145,9 @@ example : [operations tree [], operations clear [], operations clear [ask.key]] 
 
 -- The verifier and the prover at the tree with the header that is chosen are checked code by the
 -- laws, since those with the whole vocabulary in the header are.
-example : ∀ verifier ∈ committedVerifier wider Run.uses [7] 0 1 1 signature (hearerAt 3)
-    (decisionAt 3 2), verifier.checked wider = true := fun _ given =>
+example : ∀ verifier ∈ committedVerifier wider Run.uses [7] 0 1 1
+    (.ofStage signature (hearerAt 3) (decisionAt 3 2)), verifier.checked wider = true :=
+  fun _ given =>
   committedVerifier_checked (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
 example : ∀ prover ∈ committedProver wider Run.uses [7] 0 1 1 signature (decisionAt 3 2)
     (speakerAt 3), prover.checked wider = true := fun _ given =>

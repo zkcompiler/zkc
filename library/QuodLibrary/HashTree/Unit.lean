@@ -23,7 +23,7 @@ open Quod.Datum Demonstrandum
 /-- What the tree supplies at the key of a use, for digests of a number of bytes. -/
 def placed (width : Nat) (key : Key) : PlacedUnit where
   declarations := declarations key width
-  spec carrier _ := entry carrier key width
+  functions _ _ := ()
   services {v} I :=
     if found : v.operationInScope? (leafHash key width).key = some (leafHash key width) ∧
         v.operationInScope? (nodeHash key width).key = some (nodeHash key width) then

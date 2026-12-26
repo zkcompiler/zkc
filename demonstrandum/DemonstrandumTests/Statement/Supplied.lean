@@ -122,12 +122,7 @@ def unit (name : Key) (type : SuppliedType) : PlacedUnit where
       [⟨name, ⟨0, []⟩, [.primitive type.key], .primitive type.key, false, false⟩], [], []⟩
     ⟨⟨name, 1⟩, own, own⟩
   types := [type]
-  spec _ _ := {
-    declarations :=
-      let own : Vocabulary := ⟨[type.declaration],
-        [⟨name, ⟨0, []⟩, [.primitive type.key], .primitive type.key, false, false⟩], [], []⟩
-      ⟨⟨name, 1⟩, own, own⟩
-    functions := (.total fun _ (value, ()) => value, ()) }
+  functions _ _ := (.total fun _ (value, ()) => value, ())
   services _ := some []
 
 /-- A unit with a function over a type under a key, which it does not declare and which its fragment
@@ -136,11 +131,7 @@ def reader (name key : Key) : PlacedUnit where
   declarations := ⟨⟨name, 1⟩, ⟨[⟨key, false⟩],
       [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩,
     ⟨[], [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩⟩
-  spec _ _ := {
-    declarations := ⟨⟨name, 1⟩, ⟨[⟨key, false⟩],
-        [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩,
-      ⟨[], [⟨name, ⟨0, []⟩, [.primitive key], .bool, false, false⟩], [], []⟩⟩
-    functions := (.total fun _ _ => true, ()) }
+  functions _ _ := (.total fun _ _ => true, ())
   services _ := some []
 
 /-- Whether units give a library together. -/

@@ -34,7 +34,7 @@ def nothing : UnitData := ⟨⟨key% "nothing", 1⟩, ⟨[], [], [], []⟩, ⟨[
 /-- What the unit supplies. -/
 def supplied : PlacedUnit where
   declarations := nothing
-  spec _ _ := { declarations := nothing, functions := () }
+  functions _ _ := ()
   services := fun _ => some []
 
 /-- The record of a unit that declares nothing, with a digest of its meaning. -/

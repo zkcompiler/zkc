@@ -22,7 +22,7 @@ open Quod.Datum Demonstrandum
 /-- What the flat hash supplies at the key of a use, for digests of a number of bytes. -/
 def placed (width : Nat) (key : Key) : PlacedUnit where
   declarations := declarations key width
-  spec carrier _ := entry carrier key width
+  functions _ _ := ()
   services {v} I :=
     if found : v.operationInScope? (payloadHash key width).key = some (payloadHash key width) then
       some [oracle I found key (key.counted hashClass)]

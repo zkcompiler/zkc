@@ -72,7 +72,7 @@ theorem table_of_means
       rfl
     · exact congrArg (Assembly.mk (PlacedUnit.library together) (PlacedUnit.sampling together)
         <| oracle _ found key (key.counted hashClass) :: ·) same
-    · exact .ofLibrary _ valid found List.mem_cons_self
+    · exact .ofReaders _ valid found [] List.mem_cons_self
   · cases supplied
 
 end

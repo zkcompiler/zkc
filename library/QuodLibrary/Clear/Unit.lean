@@ -21,7 +21,7 @@ open Quod.Datum Demonstrandum
 /-- What the payload in the clear supplies at the key of a use. -/
 def placed (key : Key) : PlacedUnit where
   declarations := declarations key
-  spec _ _ := { declarations := declarations key, functions := () }
+  functions _ _ := ()
   services _ := some []
   commits format := commitmentUnit.code? key format []
 

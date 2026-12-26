@@ -259,7 +259,7 @@ def doubling : CatalogueUnit where
   record := ⟨nothing.name, .protocol, [], [], [], [key% "queries"], fun _ _ _ => some nothing, 0⟩
   meaning := fun use _ => some {
     declarations := nothing
-    spec := fun _ _ => { declarations := nothing, functions := () }
+    functions := fun _ _ => ()
     services := (Transport.placed 1 1 use.key).services }
   lawful := by
     rintro _ _ _ ⟨⟩

@@ -17,8 +17,9 @@ purpose, the format, the slot and the capacity: around the two programs alone wh
 commits to nothing, and with the package that checks the commitments where it commits to something.
 So a verifier that a deployment carries starts its line from the purpose that the deployment names,
 and then from the tag, the naturals and the claim, and it checks each commitment by the code of the
-unit that the deployment names for its kind. It asks the hash of the line, and what these checks ask
-(`asks_of_wraps`).
+unit that the deployment names for its kind. Its code has the purpose, the format and these checks
+written in it, so it is made at one of each (`told_of_wraps`). It asks the hash of the line, and
+what these checks ask (`asks_of_wraps`).
 -/
 
 namespace QuodLibrary.Transport
@@ -27,16 +28,6 @@ open Quod.Datum Demonstrandum
 
 @[expose] public section
 
-/-- The signature of a scheme as the wrapper with commitments reads it: the naturals and the types
-of the programs. -/
-def signatureOf (programs : Programs) : DescriptionSignature where
-  naturals := programs.naturals
-  roles := []
-  claim := programs.claim
-  output := programs.output
-  transcript := programs.transcript
-  decisionInterface := ⟨[], []⟩
-
 /-- The verifier that the line makes of the programs of a scheme, at a slot and a capacity: the
 wrapper around the two alone where nothing is committed to, and the wrapper with the package that
 checks the commitments where something is. -/
@@ -44,8 +35,7 @@ def wrapped (width capacity : Nat) (whole : Vocabulary) (uses : List Use) (purpo
     (format : Nat) (programs : Programs) : Option Resolved :=
   if uses.isEmpty then some (lineEntry purpose format width capacity programs.hearer
     programs.decision programs.naturals [programs.claim, programs.transcript, programs.output] [])
-  else committedVerifier whole uses purpose format width capacity (signatureOf programs)
-    programs.hearer programs.decision
+  else committedVerifier whole uses purpose format width capacity programs
 
 /-- The prover that the line makes, at a slot and a capacity: the sender around the program that
 speaks alone where nothing is committed to, and the sender that commits where something is. -/
@@ -80,6 +70,49 @@ theorem unwrapped_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : L
   · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp makes
     rfl
 
+/-- What a verifier of the line has written in it: the root and the format, where it starts the line,
+and the checks of the commitments, which fill the slots of its second package. -/
+private def written : Resolved → Option (ByteArray × Size × List Resolved)
+  | .mk code _ _ _ _ packages => match code.body with
+    | .mk [_, .branch _ _ _ (_ :: .mk (.compute _ (.bytes root) ::
+        .compute _ (.function _ ⟨[format], _⟩ _) :: _) _ :: _)] _ =>
+      some (root, format, match packages with
+        | [_, (.mk _ _ _ _ checks _, _)] => checks.map (·.1)
+        | _ => [])
+    | _ => none
+
+private theorem written_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : List Use}
+    {purpose : List UInt8} {format : Nat} {programs : Programs} {made : Resolved}
+    (makes : wrapped width capacity whole uses purpose format programs = some made) :
+    written made = some (lineRoot purpose, .literal format, uses.map (·.code.check)) := by
+  unfold wrapped at makes
+  split at makes
+  · next none =>
+    cases makes
+    rw [List.isEmpty_iff.mp none]
+    rfl
+  · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp makes
+    refine congrArg (fun checks => some (lineRoot purpose, Size.literal format, checks)) ?_
+    exact (List.map_map ..).trans rfl
+
+/-- A size that is a number says which. -/
+private theorem literal?_literal (value : Nat) : (Size.literal value).literal? = some value := by
+  cases value <;> rfl
+
+/-- **A verifier of the line is made at one purpose, in one format and with one list of checks.** -/
+theorem told_of_wraps {width capacity : Nat} {whole whole' : Vocabulary} {uses uses' : List Use}
+    {purpose purpose' : List UInt8} {format format' : Nat} {programs programs' : Programs}
+    {made : Resolved}
+    (makes : wrapped width capacity whole uses purpose format programs = some made)
+    (again : wrapped width capacity whole' uses' purpose' format' programs' = some made) :
+    purpose = purpose' ∧ format = format' ∧
+      uses.map (·.code.check) = uses'.map (·.code.check) := by
+  have same := Option.some.inj ((written_of_wraps makes).symm.trans (written_of_wraps again))
+  obtain ⟨root, same⟩ := Prod.mk.inj same
+  obtain ⟨size, checks⟩ := Prod.mk.inj same
+  exact ⟨congrArg (·.data.toList) root,
+    by simpa only [literal?_literal, Option.some.injEq] using congrArg Size.literal? size, checks⟩
+
 /-- **A verifier of the line asks the hash of the line and what the checks of the commitments
 ask.** -/
 theorem asks_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : List Use}
@@ -108,7 +141,7 @@ theorem asks_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : List U
 number of slots. -/
 def placed (width capacity : Nat) (key : Key) : PlacedUnit where
   declarations := declarations width capacity
-  spec carrier _ := entry carrier width capacity
+  functions carrier _ := functions carrier width capacity
   services {v} I :=
     if found : v.operationInScope? (hash width capacity).key = some (hash width capacity) then
       some [oracle I found key (key.counted hashClass)]
@@ -182,6 +215,9 @@ theorem lawful_placed {width capacity : Nat} {use : UnitUse} (given : use.argume
   kept := by
     rintro _ ⟨⟩ _ _ _ _ _ _ makes
     exact unwrapped_of_wraps makes
+  told := by
+    rintro _ ⟨⟩ _ _ _ _ _ _ _ _ _ _ _ makes again
+    exact told_of_wraps makes again
   asks := by
     rintro _ ⟨⟩ _ _ _ _ _ _ makes key asked
     rcases asks_of_wraps makes key asked with rfl | checked

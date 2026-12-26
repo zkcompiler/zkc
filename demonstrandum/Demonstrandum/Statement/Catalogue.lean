@@ -13,17 +13,17 @@ import Demonstrandum.Semantics.Function
 A catalogue (`Catalogue`) is a list of versions of units, each with its record and its meaning
 (`CatalogueUnit`). The meaning is a function of a use and of the capacity of a block of coins: what
 the unit supplies there (`PlacedUnit`). That is its declarations, with the primitive types and the
-functions among them, and its ideal services; of a commitment, the code that it is to a kind; and of
-a transport, what it makes of the programs of a scheme (`Wraps`).
+functions among them, its problems and its ideal services; of a commitment, the code that it is to a
+kind; and of a transport, what it makes of the programs of a scheme (`Wraps`).
 
 **What is asked of a unit** (`PlacedUnit.Lawful`) is asked of what it supplies at a use, beside its
 record, and is proved once, where the unit is written. The meaning declares what the record
 declares. Its services are counted under the classes that the record names, they answer what the
 unit declares, and no two operations of one ask its function at one input. The check of a commitment
 asks what its unit declares. A verifier that a transport makes asks that and what these checks ask,
-and the programs that it is made of are found in it. So what holds of the services and of the
-verifier of a deployment is proved at every catalogue, whichever units it has
-(`Demonstrandum.Publication.Services`).
+the programs that it is made of are found in it, and no other purpose, format or list of checks
+gives the same verifier. So what holds of the services and of the verifier of a deployment is proved
+at every catalogue, whichever units it has (`Demonstrandum.Publication.Services`).
 
 **What a deployment means** is computed from its uses alone (`Catalogue.assembly`): the vocabulary
 that the uses declare together, and the assembly over it. Its library has the uses' units at the
@@ -47,17 +47,6 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- **The programs of a scheme that a transport makes a verifier of**: the number of their naturals,
-the types of the claim, of the transcript and of the output over these, the program that hears and
-draws, and the decision. -/
-structure Programs where
-  naturals : Nat
-  claim : Ty
-  transcript : Ty
-  output : Ty
-  hearer : Resolved
-  decision : Resolved
-
 /-- **What a transport makes of the programs of a scheme**, given the commitment to each kind of
 oracle message. -/
 structure Wraps where
@@ -75,19 +64,19 @@ structure Wraps where
   /-- The programs in a verifier that the transport makes. -/
   inside : Resolved → Option Programs
 
-/-- **What a unit supplies at a use.** It is given at the carriers of a whole deployment, and has of
-them that they hold its primitive types at their keys. What it makes of the type at another key is a
-part of its meaning, and nothing refuses it. -/
+/-- **What a unit supplies at a use.** Its functions have their meanings at the carriers of a whole
+deployment, of which the unit has that they hold its primitive types at their keys. What it makes of
+the type at another key is a part of its meaning, and nothing refuses it. -/
 structure PlacedUnit where
   declarations : UnitData
   /-- The primitive types that the unit declares, each supplied. -/
   types : List SuppliedType := []
   typed : types.map (·.declaration) = declarations.owned.types := by rfl
-  /-- The unit, at carriers that hold its types. -/
-  spec : (carrier : Carriers) → (∀ type ∈ types, type.carrier = carrier type.key) →
-    UnitSpec carrier
-  specified : ∀ carrier held, (spec carrier held).declarations = declarations := by
-    intros; rfl
+  /-- The meanings of the functions that the unit declares, at carriers that hold its types. -/
+  functions : (carrier : Carriers) → (∀ type ∈ types, type.carrier = carrier type.key) →
+    FunctionMeanings carrier declarations.owned.functions
+  /-- The games of the problems that a claim may be reduced to, by key. -/
+  problems : List (Key × Game) := []
   /-- The ideal services of the unit, each found in the vocabulary; none where one is not there. -/
   services : {v : Vocabulary} → (I : Interpretation v) → Option (List (Ideal.Recipe I))
   /-- The code of the commitment that the unit is to a kind, in a format, from the types and the
@@ -98,6 +87,15 @@ structure PlacedUnit where
   /-- What the unit makes, as a transport, of the programs of a scheme. A unit that is no transport
   makes nothing. -/
   wraps : Option Wraps := none
+
+/-- **The unit of a library that a unit placed is**, at carriers that hold its types. It supplies no
+reader of deployments: which verifier a deployment makes at a catalogue is what its transport makes
+(`Wraps`), and is said nowhere beside. -/
+def PlacedUnit.spec (placed : PlacedUnit) (carrier : Carriers)
+    (held : ∀ type ∈ placed.types, type.carrier = carrier type.key) : UnitSpec carrier where
+  declarations := placed.declarations
+  functions := placed.functions carrier held
+  problems := placed.problems
 
 /-- The operations that a unit declares at a use. -/
 def PlacedUnit.operations (placed : PlacedUnit) : List OperationKey :=
@@ -129,6 +127,15 @@ structure PlacedUnit.Lawful (placed : PlacedUnit) (record : UnitRecord) (use : U
   kept : ∀ wraps, placed.wraps = some wraps → ∀ whole uses purpose format programs made,
     wraps.verifier whole uses purpose format programs = some made →
       wraps.inside made = some programs := by
+    intro _ transports
+    cases transports
+  /-- It is made at one purpose, in one format and with one list of checks of commitments. -/
+  told : ∀ wraps, placed.wraps = some wraps →
+    ∀ whole uses purpose format programs whole' uses' purpose' format' programs' made,
+      wraps.verifier whole uses purpose format programs = some made →
+      wraps.verifier whole' uses' purpose' format' programs' = some made →
+        purpose = purpose' ∧ format = format' ∧
+          uses.map (·.code.check) = uses'.map (·.code.check) := by
     intro _ transports
     cases transports
   /-- It asks operations that the unit declares and what the checks of the commitments ask, and no
@@ -164,6 +171,9 @@ theorem PlacedUnit.Lawful.of_functions {placed : PlacedUnit} {record : UnitRecor
     rw [commits] at gives
     cases gives
   kept _ transports := by
+    rw [wraps] at transports
+    cases transports
+  told _ transports := by
     rw [wraps] at transports
     cases transports
   asks _ transports := by
@@ -216,7 +226,8 @@ theorem declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
     (specs carrier placed held).map UnitSpec.declarations = placed.map (·.declarations)
   | [], _ => rfl
   | unit :: rest, _ => by
-    rw [specs, List.map_cons, List.map_cons, unit.specified, declarations_specs rest]
+    rw [specs, List.map_cons, List.map_cons, declarations_specs rest]
+    rfl
 
 /-- **What is asked of units placed together**: that no two supply one type, that what they declare
 is a vocabulary, and that every function of it is supplied. This gives a library: that each kind is

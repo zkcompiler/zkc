@@ -23,7 +23,7 @@ def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
   match use.arguments with
   | [] => some {
       declarations := kindUnit.declarations
-      spec := fun _ _ => { declarations := kindUnit.declarations, functions := () }
+      functions := fun _ _ => ()
       services := fun _ => some [] }
   | _ => none
 

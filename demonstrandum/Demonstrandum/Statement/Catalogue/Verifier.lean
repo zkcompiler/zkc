@@ -18,8 +18,10 @@ of them is said beside the uses.
 **Which verifier a deployment carries** (`Catalogue.carries`) is one that it makes of some programs,
 and no other (`Catalogue.carries_iff`). The programs are read out of the verifier (`Wraps.inside`),
 so this is decided of code in hand. A verifier made at another purpose or in another format, or with
-the check of another commitment, is not carried, though it may run at the same assembly. Which
-programs they are is not asked: that is what the statement about the verifier is about.
+the check of another commitment, is not carried, though it may run at the same assembly: two
+deployments over one transport that carry one verifier have these in common
+(`Catalogue.carries_told`). Which programs they are is not asked: that is what the statement about
+the verifier is about.
 
 The statement of a goal reads a deployment through a registry (`Demonstrandum.Deployments`), and
 `Catalogue.registry` is that of a deployment at a catalogue.
@@ -92,8 +94,8 @@ def registry (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : N
   readers := [{
     reads := fun _ => true
     verifier := fun _ _ context signature hearer decision =>
-      if context.isEmpty then catalogue.verifier choices capacity ⟨signature.naturals,
-        signature.claim, signature.transcript, signature.output, hearer, decision⟩ else none
+      if context.isEmpty then
+        catalogue.verifier choices capacity (.ofStage signature hearer decision) else none
     prover := fun _ _ context signature decision speaker =>
       if context.isEmpty then catalogue.prover choices capacity signature decision speaker else none
     decodes := fun _ sizes type => catalogue.decodes choices capacity sizes type
@@ -137,6 +139,33 @@ theorem carries_iff {made : Resolved} : catalogue.carries choices capacity made 
       exact lawful.kept wraps gives _ _ _ _ _ _ makes
     · cases is
     · cases is
+
+/-- **A verifier that two deployments over one transport carry tells what they have in common**: the
+purpose, the format, and the programs that check their commitments, in order. -/
+theorem carries_told {other : DeploymentChoices} {purpose purpose' : List UInt8}
+    {transport : UnitUse} (over : choices.carrier = .line purpose transport)
+    (over' : other.carrier = .line purpose' transport) {made : Resolved}
+    (carried : catalogue.carries choices capacity made = true)
+    (carried' : catalogue.carries other capacity made = true) :
+    purpose = purpose' ∧ choices.format = other.format ∧ ∃ whole uses whole' uses',
+      catalogue.uses whole choices capacity = some uses ∧
+        catalogue.uses whole' other capacity = some uses' ∧
+          uses.map (·.code.check) = uses'.map (·.code.check) := by
+  obtain ⟨_, makes⟩ := carries_iff.mp carried
+  obtain ⟨_, again⟩ := carries_iff.mp carried'
+  simp only [verifier, over] at makes
+  simp only [verifier, over'] at again
+  obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+  obtain ⟨_, -, again⟩ := Option.bind_eq_some_iff.mp again
+  obtain ⟨uses, commits, makes⟩ := Option.bind_eq_some_iff.mp makes
+  obtain ⟨uses', commits', again⟩ := Option.bind_eq_some_iff.mp again
+  obtain ⟨wraps, transports, makes⟩ := Option.bind_eq_some_iff.mp makes
+  obtain ⟨_, same, again⟩ := Option.bind_eq_some_iff.mp again
+  cases Option.some.inj (transports.symm.trans same)
+  obtain ⟨_, places, gives⟩ := Option.bind_eq_some_iff.mp transports
+  obtain ⟨_, -, lawful⟩ := lawful_of_place places
+  obtain ⟨purposes, formats, checks⟩ := lawful.told wraps gives _ _ _ _ _ _ _ _ _ _ _ makes again
+  exact ⟨purposes, formats, _, _, _, _, commits, commits', checks⟩
 
 /-- What a deployment over a line makes of the programs of a scheme is what its transport makes of
 them, at the vocabulary and the commitments of the units placed. -/

@@ -16,9 +16,10 @@ the integers modulo any number have, and no function that a field alone has. Whe
 a prime is a fact about a number that is written in the deployment: a theorem that needs a field
 proves it of the modulus that it names, or takes it as a premise.
 
-The unit is given at any carriers that hold the integers at the key of the field (`unitAt`), so it
-stands beside units that supply other types. Alone, its type gives the carriers, the equality, the
-ranks and the formats of the unit's specification (`carriers_supplied` and the laws after it).
+The functions are given at any carriers that hold the integers at the key of the field
+(`functionsAt`), so the unit stands beside units that supply other types. Alone, its type gives the
+carriers, the equality, the ranks and the formats of the unit's specification (`carriers_supplied`
+and the laws after it).
 
 **The operators of the record are those of the type** (`operator_law`): at every two values the
 function under `+` gives their sum and the function under `*` their product, by the operations of
@@ -34,21 +35,9 @@ open Quod.Datum Demonstrandum
 @[expose] public section
 
 /-- A presented type at the key of the unit's field, as the unit supplies it. -/
-def supplied (F : Type) [Nonempty F] [DecidableEq F] (presented : Presented F) : SuppliedType where
-  key := key% "field"
-  carrier := F
-  inhabited := inferInstance
-  equal := inferInstance
-  write _ value := ⟨(presented.write value).toArray⟩
-  read _ bytes := (presented.read bytes.data.toList).map fun (value, after) =>
-    (value, ⟨after.toArray⟩)
-  readsBack _ value after := by simp [ByteArray.data_append, presented.read_write]
-  canonical _ bytes value after reads := by
-    obtain ⟨⟨found, left⟩, front, same⟩ := Option.map_eq_some_iff.mp reads
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
-    apply ByteArray.ext
-    simpa [← Array.toList_inj, ByteArray.data_append] using presented.write_of_read front
-  ranked := some presented.ranked
+def supplied (F : Type) [Nonempty F] [DecidableEq F] (presented : Presented F) : SuppliedType :=
+  .ofLists key% "field" F presented.write presented.read (by exact presented.read_write)
+    (by exact fun _ _ _ => presented.write_of_read) (some presented.ranked)
 
 /-! ## The unit alone -/
 
@@ -83,20 +72,19 @@ end Alone
 
 /-! ## The unit in a deployment -/
 
-/-- The unit at carriers that hold a type with a sum and a product at the key of the field. -/
-def unitAt {F : Type} [Add F] [Mul F] {carrier : Carriers} (held : F = carrier key% "field") :
-    UnitSpec carrier where
-  declarations := declarations
-  functions :=
-    (.total fun _ (left, right, ()) => cast held (cast held.symm left + cast held.symm right),
-      .total fun _ (left, right, ()) => cast held (cast held.symm left * cast held.symm right), ())
+/-- The meanings of the unit's functions at carriers that hold a type with a sum and a product at the
+key of the field. -/
+def functionsAt {F : Type} [Add F] [Mul F] {carrier : Carriers}
+    (held : F = carrier key% "field") : FunctionMeanings carrier declarations.owned.functions :=
+  (.total fun _ (left, right, ()) => cast held (cast held.symm left + cast held.symm right),
+    .total fun _ (left, right, ()) => cast held (cast held.symm left * cast held.symm right), ())
 
 /-- What the unit supplies over a presented type with a sum and a product. -/
 def placed (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : Presented F) :
     PlacedUnit where
   declarations := declarations
   types := [supplied F presented]
-  spec _ held := unitAt (F := F) (held _ List.mem_cons_self)
+  functions _ held := functionsAt (F := F) (held _ List.mem_cons_self)
   services _ := some []
 
 /-! ## The operators -/

@@ -86,8 +86,9 @@ wrapper. -/
 def under (chosen : Vocabulary) : Option Resolved := do
   let stage ← claiming.claimStage
   let signature := stage.source.signature
-  return committedVerifierIn chosen uses purpose 0 slot 3 signature (← claiming.hearer wider)
-    (← claiming.decision wider) (← plainSetups signature.naturals signature.claim uses)
+  return committedVerifierIn chosen uses purpose 0 slot 3
+    (.ofStage signature (← claiming.hearer wider) (← claiming.decision wider))
+    (← plainSetups signature.naturals signature.claim uses)
 
 /-- Whether the verifier with that header is checked code. -/
 def passes (chosen : Vocabulary) : Bool := (under chosen).any (·.checked wider)

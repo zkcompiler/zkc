@@ -19,6 +19,11 @@ each unit (`PlacedUnit.Lawful`) gives, at every catalogue and every deployment:
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is
   valid, so no two units declare one operation.
+- **The classes that the services charge are the names that closing keeps apart**
+  (`Catalogue.charges_of_assembly`), in the order of the uses: so no two services of a closed
+  deployment count their queries under one name.
+- **Each commitment gives one use, in order** (`Catalogue.of_uses`): the kind under its key, at the
+  code that its unit gives for it (`Catalogue.keys_of_uses`).
 -/
 
 namespace Demonstrandum
@@ -70,17 +75,23 @@ theorem PlacedUnit.services_infix {I : Interpretation v} : {placed : List Placed
         exact ⟨those, gives, within.trans (List.suffix_append _ _).isInfix⟩
     · cases supplied
 
+/-- What a function gives of each item of a list is what it gives of some item. -/
+private theorem mem_mapM_iff {α β : Type*} {f : α → Option β} {items : List α} {values : List β}
+    (found : items.mapM f = some values) {value : β} :
+    value ∈ values ↔ ∃ item ∈ items, f item = some value := by
+  have each := List.mapM_eq_some_iff_forall₂.mp found
+  clear found
+  induction each with
+  | nil => simp
+  | cons first _ others => simp [first, others, eq_comm (a := value)]
+
 namespace Catalogue
 
 /-- The units placed are what the uses supply, and no other. -/
 theorem mem_placed_iff {capacity : Nat} {uses : List UnitUse} {placed : List PlacedUnit}
     (found : uses.mapM (catalogue.place capacity) = some placed) {unit : PlacedUnit} :
-    unit ∈ placed ↔ ∃ use ∈ uses, catalogue.place capacity use = some unit := by
-  have each := List.mapM_eq_some_iff_forall₂.mp found
-  clear found
-  induction each with
-  | nil => simp
-  | cons first _ others => simp [first, others, eq_comm (a := unit)]
+    unit ∈ placed ↔ ∃ use ∈ uses, catalogue.place capacity use = some unit :=
+  mem_mapM_iff found
 
 variable {choices : DeploymentChoices} {capacity : Nat}
 
@@ -109,42 +120,43 @@ theorem provided_of_assembly (means : catalogue.assembly choices capacity = some
     List.mem_flatMap.mp (lawful.provided _ here supplies key declared)
   exact List.mem_flatMap.mpr ⟨_, List.mem_map_of_mem (within.subset own), provides⟩
 
-/-- What a use of a commitment gives is the kind under its key, at the code of its unit, which serves
-the kind. -/
+/-- What a use of a commitment gives is the kind under its key, at the code that its unit gives for
+the kind with the types and the functions that the kind mentions, and the code serves the kind. -/
 theorem of_useOf {format : Nat} {chosen : UnitUse} {use : Use}
     (gives : catalogue.useOf v format capacity chosen = some use) :
     v.kind? chosen.key = some use.kind ∧ use.code.serves v use.kind = true ∧ ∃ unit,
-      catalogue.place capacity chosen = some unit ∧ ∃ types functions,
-        unit.commits format types functions use.kind = some use.code := by
+      catalogue.place capacity chosen = some unit ∧
+        let needed := v.mentioned [.kind use.kind.key]
+        unit.commits format needed.types needed.functions use.kind = some use.code := by
   unfold Catalogue.useOf at gives
   obtain ⟨kind, named, gives⟩ := Option.bind_eq_some_iff.mp gives
   obtain ⟨unit, places, gives⟩ := Option.bind_eq_some_iff.mp gives
   obtain ⟨code, commits, serves⟩ := Option.bind_eq_some_iff.mp gives
   split at serves <;> cases serves
-  exact ⟨named, ‹_›, unit, places, _, _, commits⟩
+  exact ⟨named, ‹_›, unit, places, commits⟩
 
-/-- A commitment of a deployment is the code of the unit that its choices name for the kind, and
-serves the kind. -/
+/-- **Each commitment of a deployment gives one use, in the order of the choices**: the kind under
+its key, at the code that the unit named gives for the kind, which serves the kind. -/
 theorem of_uses {uses : List Use} (found : catalogue.uses v choices capacity = some uses) :
-    ∀ use ∈ uses, use.code.serves v use.kind = true ∧ ∃ chosen ∈ choices.commitments, ∃ unit,
-      catalogue.place capacity chosen = some unit ∧ ∃ types functions,
-        unit.commits choices.format types functions use.kind = some use.code := by
-  unfold Catalogue.uses at found
-  generalize choices.commitments = commitments at found
-  induction commitments generalizing uses with
-  | nil =>
-    cases found
-    exact fun _ inside => absurd inside List.not_mem_nil
-  | cons chosen rest later =>
-    simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq] at found
-    obtain ⟨first, gives, others, after, rfl⟩ := found
-    intro use inside
-    rcases List.mem_cons.mp inside with rfl | among
-    · obtain ⟨-, serves, places⟩ := of_useOf gives
-      exact ⟨serves, chosen, List.mem_cons_self, places⟩
-    · obtain ⟨serves, other, listed, places⟩ := later after use among
-      exact ⟨serves, other, List.mem_cons_of_mem _ listed, places⟩
+    List.Forall₂ (fun chosen use =>
+      v.kind? chosen.key = some use.kind ∧ use.code.serves v use.kind = true ∧ ∃ unit,
+        catalogue.place capacity chosen = some unit ∧
+          let needed := v.mentioned [.kind use.kind.key]
+          unit.commits choices.format needed.types needed.functions use.kind = some use.code)
+      choices.commitments uses :=
+  (List.mapM_eq_some_iff_forall₂.mp found).imp fun _ _ => of_useOf
+
+/-- The uses that commitments give stand under the keys of the commitments. -/
+theorem keys_of_uses {uses : List Use} (found : catalogue.uses v choices capacity = some uses) :
+    uses.map (·.kind.key) = choices.commitments.map (·.key) := by
+  have each := of_uses found
+  clear found
+  generalize choices.commitments = commitments at each ⊢
+  induction each with
+  | nil => rfl
+  | cons first _ others =>
+    have same := List.find?_some (show v.kinds.find? _ = _ from first.1)
+    rw [List.map_cons, List.map_cons, others, of_decide_eq_true same]
 
 /-- **A verifier that a deployment carries asks the services alone.** -/
 theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
@@ -164,7 +176,8 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
       own | ⟨use, inside, checked⟩
     · refine provided_of_assembly means ?_ places own
       simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
-    · obtain ⟨-, chosen, listed, unit, places, _, _, gives⟩ := of_uses commitments use inside
+    · obtain ⟨chosen, listed, gives⟩ := (mem_mapM_iff commitments).mp inside
+      obtain ⟨-, -, unit, places, gives⟩ := of_useOf gives
       obtain ⟨_, -, lawful⟩ := lawful_of_place places
       refine provided_of_assembly means (use := chosen) ?_ places
         (lawful.checks _ _ _ _ _ gives key checked)
@@ -173,6 +186,56 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
       exact .inl (.inr (List.mem_map.mpr ⟨chosen, listed, rfl⟩))
   · cases makes
   · cases makes
+
+/-- The classes that the services of units placed charge, each unit at the names of the classes of its
+record under the key of its use. -/
+private theorem charges_of_placed {I : Interpretation v} : (parts : List (UnitPart × UnitUse)) →
+    {found : List (UnitRecord × UnitData)} → {placed : List PlacedUnit} →
+    {services : List (Ideal.Recipe I)} →
+    parts.mapM (fun (part, use) => use.find catalogue.records capacity part) = some found →
+    (parts.map (·.2)).mapM (catalogue.place capacity) = some placed →
+    PlacedUnit.allServices I placed = some services →
+      services.map (·.install.service.charge) =
+        ((parts.map (·.2)).zip (found.map (·.1))).flatMap fun (use, record) =>
+          record.classes.map use.key.counted
+  | [], _, _, _, finds, places, served => by
+    cases finds
+    cases places
+    cases served
+    rfl
+  | (part, use) :: rest, _, _, _, finds, places, served => by
+    simp only [List.map_cons, List.mapM_cons, Option.pure_def, Option.bind_eq_bind,
+      Option.bind_eq_some_iff] at finds places
+    obtain ⟨_, finds, _, later, same⟩ := finds
+    obtain ⟨_, places, _, after, equal⟩ := places
+    cases same
+    cases equal
+    unfold PlacedUnit.allServices at served
+    split at served
+    · next here there own more =>
+      cases served
+      obtain ⟨entry, named, lawful⟩ := lawful_of_place places
+      have record : UnitRecord.find? catalogue.records use.unit = some entry.record := by
+        rw [UnitRecord.find?, records, List.find?_map]
+        exact congrArg (Option.map _) named
+      rw [UnitUse.find, record, Option.bind_some] at finds
+      split at finds
+      · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp finds
+        simp only [List.map_append, List.map_cons, List.zip_cons_cons, List.flatMap_cons]
+        rw [lawful.counted I _ own, charges_of_placed rest later after more]
+      · cases finds
+    · cases served
+
+/-- **The classes that the services of a deployment charge are the names that closing keeps apart**:
+those of the record of each unit, under the key of its use, in the order of the uses. -/
+theorem charges_of_assembly (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
+    {found : List (UnitRecord × UnitData)}
+    (finds : choices.found catalogue.records capacity = some found) :
+    a.model.ideals.map (·.service.charge) = choices.counted (found.map (·.1)) := by
+  obtain ⟨placed, places, _, rfl, services, served, rfl⟩ := exists_together means
+  have charged := charges_of_placed choices.parts finds places served
+  simpa [Assembly.model, List.map_map, Function.comp_def, DeploymentChoices.counted,
+    DeploymentChoices.all] using charged
 
 /-- **An operation of a service is declared by the unit of some use.** -/
 theorem exists_declares (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
