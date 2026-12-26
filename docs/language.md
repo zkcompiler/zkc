@@ -469,22 +469,22 @@ secret.
 
 | The code of the exit | Where |
 |---|---|
-| 0, proved | both verdicts accept the proof, and for every goal of the scheme a theorem without a premise publishes it of this instance |
+| 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem without a premise publishes it of this instance |
 | 1, incomplete | both verdicts accept the proof, and no theorem without a premise publishes some goal, as at another count of rounds or with a smaller bound, or the scheme states no goal |
-| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the relation does not hold of the two, or their types and that of the transcript are too large |
+| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, or their types and that of the transcript are too large |
 | 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, or the two verdicts differ, and then both are said |
 
-The last line of the output says the result with its reason, or the errors say it. A command that does not start at all,
-as where no `python3` is found, can give the code 1 too, so take a scheme as incomplete where the line `incomplete:`
-says so.
+The output has a line that begins with `proved:` or with `incomplete:` where the code is 0 or 1. Where it is 2 or 3 the
+errors say why. Where the command does not start, `just` ends with a code of its own, which is 1 where it finds no
+`bash`. So take a scheme as incomplete where the line `incomplete:` says so.
 
 **Which theorem is taken.** The library's theorems that state `GoalPublished`, have no premise and speak of no variable
-are read from Lean, with their proofs. One publishes a goal of the scheme where its instance, its prover, its relation
-and its goal with the bound are equal as data to those of the text (`published_of_proved`, in
-`QuodSchemesTests.Support.Path`). A text with a smaller bound, with another relation or with another prover can have the
-same instance, and its goals are others: the command names the theorem that is near, with what is another in it. The
-command runs this comparison as a program of Lean. For the texts of the repeated round and of the equal ratio over the
-line the kernel makes it, in the module `Path` of their tests.
+are read from Lean, with their proofs. One publishes a goal of the scheme where its instance, its relation and its goal
+with the bound are equal as data to those of the text, and for completeness its prover too (`published_of_proved`, in
+`QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
+relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
+is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
+repeated round and of the equal ratio over the line the kernel makes it, in the module `Path` of their tests.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
@@ -497,10 +497,18 @@ premises hold. To have them found at other naturals, state the theorem there, as
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
 one is refused before anything is made for its rounds. How long a run takes is not bounded, and grows with the rounds.
 
-**What "proved" does not say.** The theorems are about the instance, and none is about the claim that is run. In them
-the hash of the line is a random function, and a player is bounded by its queries and not by its time. The digest stands
-for the instance as far as SHA-256 has no collision. The verdict of this proof is compared with the one in Lean
-(`Quod.Datum.Instance.verdict`). That the native tool gives the same at every claim and proof is not proved.
+**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms they rest on,
+and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask whether the kernel checked them,
+and a source of Lean can add a theorem with no such check. `just check` refuses the ways to do this that a reading of
+the sources finds, and `just check-sandbox` has the kernel check every declaration again. So "proved" rests on these two
+as well, in the tree that the command runs in, and it runs neither.
+
+**What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
+no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
+theorems are about the instance, and none is about the claim that is run. In them the hash of the line is a random
+function, and a player is bounded by its queries and not by its time. The digest stands for the instance as far as
+SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
+That the native tool gives the same at every claim and proof is not proved.
 
 The command runs a scheme over a line that uses the transport of the library at slots of some bytes, with no commitment.
 It refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.

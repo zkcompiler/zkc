@@ -4,17 +4,18 @@
     python3 scripts/check_path.py
 
 Each of the four results is reached at the text of the repeated round, and the equal ratio over the
-line is proved from its own. Two texts could be taken for the released one: that with a smaller
-bound and that with another relation have the digests of its instance, and are incomplete. Three
-native tools could be taken for `erat`: one takes every proof and spoils the one that it makes, one
-rejects every proof, and one spoils its proof and then rejects it, as Lean does. The command fails
-with each. The file of the witness is gone when the native tool verifies.
+line is proved from its own. Three texts could be taken for the released one: that with a smaller
+bound, that with another relation and that with no goal have the digests of its instance, and are
+incomplete. Three native tools could be taken for `erat`: one takes every proof and spoils the one
+that it makes, one rejects every proof, and one spoils its proof and then rejects it, as Lean does.
+The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
+the native tool verifies.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
 
 Texts other than the released ones, and these tools, are written to a folder for temporary files.
-The folder that the command makes there is gone after each run, also after one that is interrupted,
+The folder that the command makes there is gone after each run, also after one that a signal ends,
 and the work tree is as it was.
 """
 
@@ -22,21 +23,26 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 from check_lean_hygiene import ROOT
-from run_path import COMMAND, RESULTS
+from run_path import COMMAND, RESULTS, native_tool
 
-ERAT = ROOT / "erat" / "target" / "debug" / "erat"
 TEXT = ROOT / "schemes" / "QuodSchemes" / "RepeatedRound" / "repeated_round.quod"
 RELEASED = ("2,255", "true", r'"\xc8\x01"')
 THEOREMS = "QuodSchemes.RepeatedRound.Published."
 NONE = "no theorem without a premise publishes"
+# What ends a run: the keyboard, `kill` and a terminal that is closed.
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n"
+         "    goal completeness <= 0\n")
 
 
 def elements(*numbers: int) -> str:
@@ -96,6 +102,11 @@ CASES = (
          (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
           f"another relation\n", f"completeness: {NONE} this goal; {THEOREMS}complete_bytes_goal"),
          ("relation Valid of Repeated: claim", "relation Valid of Repeated: true"), True),
+    Case("no goal", RELEASED, 1, ("incomplete: the scheme states no goal",), (GOALS, ""), True),
+    Case("one goal of the two", RELEASED, 0,
+         (f"soundness: {THEOREMS}sound_bytes_goal\nproved: every goal that the text states",
+          "Where the text states no goal of a property"),
+         ("    goal completeness <= 0\n", ""), True),
     Case("a claim that the relation does not hold of", ("2,255", "false", RELEASED[2]), 2,
          ("refused: the relation Valid does not hold",)),
     Case("a word that is no number among the naturals", ("2,x,255", *RELEASED[1:]), 2,
@@ -122,12 +133,18 @@ class Ended:
 
 
 def run(command: tuple[str, ...], temporary: Path, output: int = subprocess.PIPE,
-        **given: str) -> Ended:
-    """Run a command in a session of its own, with a folder for temporary files."""
-    ended = subprocess.run(
-        command, cwd=ROOT, check=False, env={**os.environ, "TMPDIR": str(temporary), **given},
-        text=True, stdout=output, stderr=subprocess.PIPE, start_new_session=True)
-    return Ended(ended.returncode, ended.stdout or "", ended.stderr)
+        ended_by: signal.Signals | None = None, **given: str) -> Ended:
+    """Run a command with a folder for temporary files, up to the end of all that writes for it.
+    Where a signal is to end it, it is sent when the witness has been written."""
+    with subprocess.Popen(
+            command, cwd=ROOT, env={**os.environ, "TMPDIR": str(temporary), **given}, text=True,
+            stdout=output, stderr=subprocess.PIPE) as running:
+        if ended_by is not None:
+            while running.poll() is None and not list(temporary.glob("*/witness")):
+                time.sleep(0.01)
+            running.send_signal(ended_by)
+        said, errors = running.communicate()
+    return Ended(running.returncode, said or "", errors)
 
 
 def path(file: Path, scheme: str, words: tuple[str, ...]) -> tuple[str, ...]:
@@ -148,9 +165,13 @@ def status() -> str:
 
 
 def main() -> int:
-    # A program that runs in the background can have this signal ignored, and then so has what it
-    # runs. One that it handles is not ignored there.
-    signal.signal(signal.SIGINT, signal.default_int_handler)
+    # A program that runs in the background can have a signal ignored, and then so has what it runs.
+    for number in SIGNALS:
+        if signal.getsignal(number) == signal.SIG_IGN:
+            signal.signal(number, signal.SIG_DFL)
+    erat = native_tool()
+    if erat is None:
+        return 1
     before = status()
     wrong: list[str] = []
     ran: list[str] = []
@@ -198,7 +219,7 @@ def main() -> int:
             number, (_, text, _, _) = numbered
             ended = run((sys.executable, "scripts/run_main.py", COMMAND,
                          str(script(f"tool-{number}", "erat", text)), *released[2:]),
-                        runs, ERAT=str(ERAT))
+                        runs, ERAT=erat)
             return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
 
         with ThreadPoolExecutor(max_workers=4) as pool:
@@ -227,14 +248,21 @@ def main() -> int:
         compare("a program that is not found", run(direct, runs, PATH=str(alone)), 3)
         with open("/dev/full", "w", encoding="utf-8") as full:
             compare("an output that is not written", run(released, runs, full.fileno()), 3)
-        # This `lake` builds nothing. In the place of the command it writes a file and interrupts
-        # every program of its session, as the keyboard does.
-        interrupts = script("interrupts", "lake", """[ "$1" = build ] && exit 0
-echo > "$TMPDIR/witness"
-kill -INT 0
+        # This `cargo` builds nothing, and names a tool that rejects every proof.
+        named = {"reason": "compiler-artifact", "target": {"name": "erat"},
+                 "executable": str(own / "tool-1" / "erat")}
+        cargo = script("names", "cargo", f"echo '{json.dumps(named)}'\n")
+        compare("the tool that Cargo names",
+                run(direct, runs, PATH=before_others(cargo), ERAT=erat), 3, (TOOLS[1][3],))
+        # This `lake` builds nothing. In the place of the command it runs a program that writes the
+        # witness for some seconds, also where the folder is gone.
+        writes = script("writes", "lake", """[ "$1" = build ] && exit 0
+(for _ in $(seq 30); do mkdir -p "$TMPDIR"; echo > "$TMPDIR/witness"; sleep 0.1; done) &
+wait
 """)
-        compare("a run that is interrupted", run(direct, runs, PATH=before_others(interrupts)),
-                -signal.SIGINT)
+        for number in SIGNALS:
+            compare(f"a run that is ended by {number.name}",
+                    run(direct, runs, ended_by=number, PATH=before_others(writes)), -number)
 
         if left := sorted(path.name for path in runs.iterdir()):
             wrong.append(f"files are left in the folder for temporary files: {left}")

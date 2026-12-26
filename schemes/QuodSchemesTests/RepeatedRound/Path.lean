@@ -69,11 +69,18 @@ example : compared released (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top +
 example : compared released (changed% "of Repeated: claim" "of Repeated: true") [2, 255] =
     [some (true, true, false)] := by kernel_rfl
 
-/-- One goal alone is proved, as each of the two is, and no goal is not. -/
+/-- A text that states one of the two goals is proved by this one, and one that states none is
+not. -/
 example : compared released (changed% "    goal completeness <= 0\n" "") [2, 255] =
     [some (true, true, true)] := by kernel_rfl
 
-example : { released with scheme.goals := [] }.proved = false := by kernel_rfl
+example : compared released (changed%
+      "    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n" "") [2, 255] =
+    [some (true, true, true)] := by kernel_rfl
+
+example : compared released (changed%
+      "    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))
+    goal completeness <= 0\n" "") [2, 255] = [some (true, true, false)] := by kernel_rfl
 
 /-- For each goal of the schemes of a text at static naturals, the theorems about its instance that
 say the property and not the goal, with what is another in each. -/
@@ -131,6 +138,16 @@ error: QuodSchemes.EqualRatioLine.Published.complete_p25519_goal rests on the ax
 -/
 #guard_msgs (whitespace := lax) in
 run_meta discard (publishedGoals `QuodSchemes (axioms := [``propext, ``Quot.sound]))
+
+-- The list takes the three axioms and no other. A theorem that rests on another one is refused.
+#guard taken = [``propext, ``Classical.choice, ``Quot.sound]
+
+/-- error: follows rests on the axiom assumed -/
+#guard_msgs in
+run_meta Lean.withoutModifyingEnv do
+  Lean.addDecl (.axiomDecl ⟨⟨`assumed, [], .const ``False []⟩, false⟩)
+  Lean.addDecl (.thmDecl ⟨⟨`follows, [], .const ``False []⟩, .const `assumed [], [`follows]⟩)
+  restsWithin `follows
 
 /-! ## The size up to which a scheme is run
 
@@ -214,7 +231,8 @@ info: runs at [1] and [200, 1]
 runs at [1] and [200, 1]
 the text has no scheme Round; its schemes are Rounds
 Rounds has the static naturals count, top
-Rounds has no instance at these static naturals
+Rounds has no instance: its line does not give every coin that its verifier draws at these static
+naturals
 the claim, the witness and the transcript of Rounds have more than 65536 parts at these static
 naturals, and this command runs none so large
 the claim: 1:1: type: this has another type than what is to be given here; nor is it an expression
@@ -224,9 +242,6 @@ of the type `bytes`
 the witness: these bytes are the canonical bytes of no value of the type
 the witness: these bytes are the canonical bytes of no value of the type
 the relation Valid does not hold of the claim and the witness
-Rounds is not over a line alone, and this command runs no other deployment
-the library does not close the deployment of Rounds, with 1 as the most coins of a block
-the text:36:16: name: no relation has this name here
 -/
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do
@@ -246,11 +261,32 @@ the text:36:16: name: no relation has this name here
   IO.println (answer "true" "\"\\x80\\x02\"")
   -- A claim that the relation does not hold of.
   IO.println (answer "false" known)
+
+/--
+info: Rounds is not over a line alone, and this command runs no other deployment
+the library does not close the deployment of Rounds, with 1 as the most coins of a block
+the text:36:16: name: no relation has this name here
+-/
+#guard_msgs (whitespace := lax) in
+#eval show IO Unit from do
   -- A text over a channel, one that names no function for the hash, and one that is refused.
   IO.println (answer "true" known (text := changed% "line(purpose = \"\\x02\", format = 0):
         line = transport 1 (slot = 1, hash = \"sha2-256.mgf1\")
     goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))" "channel(format = 0)"))
   IO.println (answer "true" known (text := changed% ", hash = \"sha2-256.mgf1\"" ""))
   IO.println (answer "true" known (text := changed% "relation = Valid" "relation = Value"))
+
+/--
+info: Rounds has no instance: the library has no function under the name sha2-257.mgf1 that answers
+for the use line
+Rounds has no instance: no unit of its deployment declares field as the text has it, and each unit
+that the text uses needs a line there
+-/
+#guard_msgs (whitespace := lax) in
+#eval show IO Unit from do
+  -- A function that the library does not have, and a unit of which the deployment has no use.
+  IO.println (answer "true" known (text := changed% "sha2-256" "sha2-257"))
+  IO.println (answer "true" known (text := changed% "module repeated_round\n"
+    "module repeated_round\nuse arithmetic 1\n"))
 
 end QuodSchemesTests.RepeatedRound.Path

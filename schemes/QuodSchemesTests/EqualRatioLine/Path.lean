@@ -10,8 +10,8 @@ import QuodTests.Support.SourceText
 What `just path` decides without the native tool, at the text of the equal ratio over the line. The
 text gives the instance and the prover of the published theorems over the integers modulo
 `2 ^ 255 - 19`, and each of its goals has a theorem. With a smaller bound, a relation of one pair or
-another prover its instance is the same, and it is not proved. With another purpose or slot it has
-another instance.
+another prover its instance is the same, and it is not proved: with another prover its soundness has
+a theorem, and its completeness has none. With another purpose or slot it has another instance.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Path
@@ -51,15 +51,18 @@ example : compared released (changed% "bool::and(u == first, v == second)" "u ==
     [some (true, true, false)] := by kernel_rfl
 
 /-- The response with the two terms of its sum exchanged: another prover, of the same instance and
-the same two goals. The command asks for the prover of the theorem at a goal of soundness too. -/
+the same two goals. -/
 example : compared released (changed% "send r + c * x to V" "send c * x + r to V") [] =
     [some (true, false, false)] := by kernel_rfl
 
+/-- **Soundness holds whatever the prover is**, so the theorem publishes it with that prover too.
+Completeness is a theorem about the other prover, and this is what is said of it. -/
 example : ((placed (changed% "send r + c * x to V" "send c * x + r to V") []).reduceOption.flatMap
-      fun made => made.scheme.goals.map fun goal =>
-        (made.near goal).map fun (entry, others) => (entry.name, others)) =
-    [[("QuodSchemes.EqualRatioLine.Published.sound_p25519_goal", ["prover"])],
-      [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", ["prover"])]] := by
+      fun made => made.goals.map fun (goal, found) => (found.map (·.name),
+        (made.near goal).map fun (entry, others) => (entry.name, others))) =
+    [(some "QuodSchemes.EqualRatioLine.Published.sound_p25519_goal",
+        [("QuodSchemes.EqualRatioLine.Published.sound_p25519_goal", [])]),
+      (none, [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", ["prover"])])] := by
   kernel_rfl
 
 /-- Another purpose. -/

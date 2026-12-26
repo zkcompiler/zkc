@@ -1,6 +1,7 @@
 module
 
 public meta import Demonstrandum.Statement.Published.Verdict
+public meta import DemonstrandumTests.Support.Published
 public meta import Quod.Codec.Instance
 public meta import QuodSchemesTests.Support.Path
 
@@ -20,7 +21,8 @@ the witness. The witness is removed before the proof is verified.
 
 namespace QuodSchemesTests.Support.RunPath
 
-open Quod.Datum Quod.Datum.Bytes
+open Quod.Datum Quod.Datum.Bytes Quod.Frontend
+open DemonstrandumTests.Support (shownDigest)
 open QuodSchemesTests.Support.Path
 
 public meta section
@@ -51,8 +53,9 @@ def Result.code : Result → UInt32
 /-- What is said of a scheme that is proved, with what its theorems do not say
 (`Demonstrandum.Statement.Published`). -/
 def provedSaid : String :=
-"proved: every goal of the scheme is a theorem about this instance
+"proved: every goal that the text states of the scheme is a theorem about this instance
 
+Where the text states no goal of a property, soundness or completeness, the property is not claimed.
 The theorems are about the instance, and none is about this claim. In them the hash of the line is
 a random function: that the function which runs serves as one is an assumption. A player is bounded
 by its queries, and nothing is said of time. The digest stands for the instance as far as SHA-256
@@ -91,13 +94,12 @@ A scheme is run where the types of its claim, its witness and its transcript hav
 takes is not bounded, and grows with the rounds.
 
 The code of the exit is 0 where the scheme is proved, 1 where it is incomplete, 2 where nothing is
-run, and 3 where the command failed. A goal is proved where a theorem of the library publishes it,
-which is that it states `GoalPublished` of it, under no premise. A theorem at every count of rounds
-has a premise, and is not looked for, nor is one that says the goal in other words."
+run, and 3 where the command failed. A scheme is proved where the goals that its text states are,
+and a goal is proved where a theorem of the library publishes it, which is that it states
+`GoalPublished` of it, under no premise. A theorem at every count of rounds has a premise, and is
+not looked for, nor is one that says the goal in other words."
 
 def characters (text : String) : List Nat := text.toList.map (·.toNat)
-
-def shownDigest (number : DigestNumber) : String := "0x" ++ hex ⟨number.write.toArray⟩
 
 /-- Run the native tool on words. It is done with the code 0, and with the code 1 it rejects. Any
 other end is a failure of this command. -/
@@ -117,10 +119,11 @@ def verify (tool : String) (made : Prepared) : ExceptT Result IO Unit := do
       (String.join (items.map fun item => hex ⟨item.toArray⟩ ++ "\n"))
     IO.FS.writeBinFile (file "claim") ⟨made.claim.toArray⟩
     IO.FS.writeBinFile (file "witness") ⟨made.witness.toArray⟩
-    let words := ["--release", folder.toString, "--instance", shownDigest made.placed.whole.digest,
-      "--claim", file "claim", "--proof", file "proof"]
-    unless ← native tool ("prove" :: words ++
-        ["--prover", shownDigest made.placed.prover.number, "--witness", file "witness"]) do
+    let whole := shownDigest made.placed.whole.digest.val
+    let prover := shownDigest made.placed.prover.number.val
+    let words := ["--release", folder.toString, "--instance", whole, "--claim", file "claim",
+      "--proof", file "proof"]
+    unless ← native tool ("prove" :: words ++ ["--prover", prover, "--witness", file "witness"]) do
       throw (.failed "`erat prove` gives no proof that its verifier accepts")
     IO.FS.removeFile (file "witness")
     let accepted ← native tool ("verify" :: words)
@@ -134,8 +137,8 @@ def verify (tool : String) (made : Prepared) : ExceptT Result IO Unit := do
 /-- What is said of a goal: the theorem that publishes it. Where none does, each theorem of the same
 property of the same instance is named, with what is another in it. -/
 def goalLine (placed : Placed) (goal : Goal Resolved) : Option Proved → String
-  | some entry => s!"{shownKey goal.property}: {entry.name}"
-  | none => s!"{shownKey goal.property}: no theorem without a premise publishes this goal" ++
+  | some entry => s!"{shown goal.property}: {entry.name}"
+  | none => s!"{shown goal.property}: no theorem without a premise publishes this goal" ++
     String.join ((placed.near goal).map fun (entry, others) =>
       s!"; {entry.name} is about this instance with another " ++ " and another ".intercalate others)
 
@@ -152,8 +155,8 @@ def run (words : List String) : ExceptT Result IO Result := do
       (characters witness) with
     | .error why => throw (.refused why)
     | .ok made => pure made
-  IO.println s!"instance {shownDigest made.placed.whole.digest}"
-  IO.println s!"prover {shownDigest made.placed.prover.number}"
+  IO.println s!"instance {shownDigest made.placed.whole.digest.val}"
+  IO.println s!"prover {shownDigest made.placed.prover.number.val}"
   verify tool made
   IO.println ("accepted: `erat verify` takes the proof of `erat prove`, " ++
     "and so does the instance in Lean")
@@ -162,7 +165,7 @@ def run (words : List String) : ExceptT Result IO Result := do
   if made.placed.proved then return .proved
   let missing := (goals.filter (·.2.isNone)).map (·.1.property)
   return .incomplete (if goals.isEmpty then "the scheme states no goal"
-    else s!"no theorem without a premise publishes {shownAll missing} of this instance as the " ++
+    else s!"no theorem without a premise publishes {listed missing} of this instance as the " ++
       "text states it")
 
 /-- Say the result: one that a proof was run for with what is said of the goals, and another with

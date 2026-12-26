@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Publication.Goal
 public import Demonstrandum.Statement.Published.Scheme
+public import Quod.Cli.Data
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
 public import QuodLibrary.Transport.Wrapper
@@ -24,11 +25,11 @@ the scheme (`CheckedScheme.deployed`).
 
 **A goal is proved where a theorem of the library publishes it** (`theoremOf`): `published` holds
 each theorem that states `GoalPublished`, has no premise and speaks of no variable, with its proof.
-A goal has one of these where the instance, the prover, the code of the relation and the goal with
-the expression of its error are equal as data to those of the theorem, so that the goal is published
-of the instance of the text (`published_of_theoremOf`). A scheme is proved where it has a goal and
-each of its goals has a theorem (`published_of_proved`). No file is asked, and no digest is
-compared.
+A goal has one of these where the instance, the code of the relation and the goal with the
+expression of its error are equal as data to those of the theorem, and the prover too for a goal of
+completeness: soundness holds with every prover (`published_with`). So the goal is published of the
+instance of the text (`published_of_theoremOf`). A scheme is proved where it has a goal and each of
+its goals has a theorem (`published_of_proved`). No file is asked, and no digest is compared.
 
 **What the list leaves out** is a theorem with a premise, as one at every count of rounds is, and
 the premise is not tried, and a theorem that says a goal in other words, as one at the digest of the
@@ -76,11 +77,18 @@ section Collect
 
 open Lean Elab
 
+/-- The axioms that a theorem of the list may rest on. -/
+public meta def taken : List Lean.Name := [``propext, ``Classical.choice, ``Quot.sound]
+
+/-- Refuse a theorem that rests on an axiom beside the given ones. -/
+public meta def restsWithin (name : Lean.Name) (axioms : List Lean.Name := taken) : MetaM Unit := do
+  for used in ← collectAxioms name do
+    unless axioms.contains used do throwError "{name} rests on the axiom {used}"
+
 /-- The theorems of the modules under a root that say `GoalPublished` at the library's catalogue
 under no premise and for no variable, in the order of their names. One that rests on an axiom beside
 the given ones is refused. -/
-public meta def publishedGoals (root : Lean.Name)
-    (axioms : List Lean.Name := [``propext, ``Classical.choice, ``Quot.sound]) :
+public meta def publishedGoals (root : Lean.Name) (axioms : List Lean.Name := taken) :
     MetaM (List (Lean.Name × Array Expr)) := do
   let environment ← getEnv
   let mut found : Array (Lean.Name × Array Expr) := #[]
@@ -94,9 +102,7 @@ public meta def publishedGoals (root : Lean.Name)
     unless given[0]!.isConstOf ``QuodLibrary.catalogue do continue
     found := found.push (name, given)
   let inOrder := (found.qsort (·.1.toString < ·.1.toString)).toList
-  for (name, _) in inOrder do
-    for used in ← collectAxioms name do
-      unless axioms.contains used do throwError "{name} rests on the axiom {used}"
+  for (name, _) in inOrder do restsWithin name axioms
   return inOrder
 
 /-- The list of the theorems of `publishedGoals`, each with what it is about and as its own proof
@@ -116,10 +122,12 @@ theorem. -/
 def published : List Proved := published_goals% QuodSchemes
 
 /-- The theorem that publishes a goal of an instance, with a prover and the code of a relation,
-where one of these does. -/
+where one of these does. A goal of soundness holds whatever the prover is, so there the prover of
+the theorem can be another. -/
 def theoremOf (proved : List Proved) (whole : Quod.Datum.Instance) (prover relation : Resolved)
     (goal : Goal Resolved) : Option Proved :=
-  proved.find? fun entry => entry.whole = whole ∧ entry.prover = prover ∧
+  proved.find? fun entry => entry.whole = whole ∧
+    (goal.property = Property.soundness ∨ entry.prover = prover) ∧
     entry.relation = relation ∧ entry.goal = goal
 
 /-- A scheme of a text at static naturals, with its instance and its prover. -/
@@ -138,18 +146,31 @@ def Placed.goals (placed : Placed) (proved : List Proved := published) :
 def Placed.proved (placed : Placed) (proved : List Proved := published) : Bool :=
   !placed.scheme.goals.isEmpty && (placed.goals proved).all (·.2.isSome)
 
-/-- The theorems about the instance of a scheme that say the property of a goal and not the goal,
-each with what is another in it: the prover, the relation or the bound. -/
+/-- The theorems about the instance of a scheme that say the property of a goal, each with what
+keeps it from publishing the goal: another prover, where this counts, another relation or another
+bound. -/
 def Placed.near (placed : Placed) (goal : Goal Resolved) (proved : List Proved := published) :
     List (Proved × List String) :=
   (proved.filter fun entry => entry.whole = placed.whole ∧ entry.goal.property = goal.property).map
-    fun entry => (entry, (if entry.prover = placed.prover then [] else ["prover"]) ++
-      (if entry.relation = placed.scheme.relation then [] else ["relation"]) ++
-      if entry.goal = goal then [] else ["bound"])
+    fun entry =>
+      (entry, (if goal.property = Property.soundness ∨ entry.prover = placed.prover then []
+          else ["prover"]) ++
+        (if entry.relation = placed.scheme.relation then [] else ["relation"]) ++
+        if entry.goal = goal then [] else ["bound"])
 
 end
 
 public section
+
+/-- **A goal of soundness is published with every prover** where it is with one. -/
+theorem published_with {catalogue : Catalogue} {whole : Quod.Datum.Instance}
+    {prover relation : Resolved} {goal : Goal Resolved} (named : goal.property = Property.soundness)
+    (holds : GoalPublished catalogue whole prover relation goal) (other : Resolved) :
+    GoalPublished catalogue whole other relation goal := by
+  obtain ⟨plain, v, a, types, claim, witness, related, bound, meant, takes, computes, valued,
+    said⟩ := holds
+  refine ⟨plain, v, a, types, claim, witness, related, bound, meant, takes, computes, valued,
+    said.imp_right fun complete => absurd (named.symm.trans complete.1) (by decide)⟩
 
 /-- **What `theoremOf` finds is so**: the goal is published of the instance. -/
 theorem published_of_theoremOf {proved : List Proved} {whole : Quod.Datum.Instance}
@@ -158,8 +179,9 @@ theorem published_of_theoremOf {proved : List Proved} {whole : Quod.Datum.Instan
     GoalPublished QuodLibrary.catalogue whole prover relation goal := by
   have same := List.find?_some found
   simp only [decide_eq_true_eq] at same
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := same
-  exact entry.holds
+  obtain ⟨rfl, sound | rfl, rfl, rfl⟩ := same
+  · exact published_with sound entry.holds prover
+  · exact entry.holds
 
 /-- **Of a scheme that is proved each goal is published of its instance**, and there is one. -/
 theorem published_of_proved {placed : Placed} {proved : List Proved}
@@ -198,12 +220,9 @@ def naturalsOf (word : List Nat) : Except String (List Nat) := do
     | throw "these are no numbers with a comma between two"
   return naturals
 
-/-- A name as it is written. -/
-def shownKey (key : Key) : String := (key.name?).getD "?"
-
 /-- Names with a comma between two. -/
-def shownAll (names : List Key) : String :=
-  if names.isEmpty then "none" else ", ".intercalate (names.map shownKey)
+def listed (names : List Key) : String :=
+  if names.isEmpty then "none" else shownAll "" "" names
 
 /-- What is left of a budget after something is taken of it at each of the first `count` positions.
 Nothing is made to be gone through, so a budget that ends early ends the work. -/
@@ -250,12 +269,35 @@ def bounded (scheme : CheckedScheme) : Bool :=
   (leftAfterAll (parametersAt scheme.relation scheme.naturals ++
     scheme.stages.map (transcriptAt · scheme.naturals)) most).isSome
 
+/-- **Why a scheme has no instance** over a deployment that the library closes, at the most coins of
+a block. It is the first of these conditions of `CheckedScheme.deployed` that fails: a function
+answers what each unit asks of a hash, the units have a meaning together, they declare what the text
+speaks of, and the line gives the coins of the verifier. The last sentence is for every other
+condition. -/
+def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat) : String :=
+  let unanswered := choices.all.filter fun use => !HashRule.answerAll
+    ((QuodLibrary.catalogue.place widest use).toList.map (use, ·.declarations.owned))
+  if !unanswered.isEmpty then
+    s!"the library has no function under the name " ++
+      listed (unanswered.flatMap (·.implementations.map fun (.named name) => name)) ++
+      s!" that answers for the use {listed (unanswered.map (·.key))}"
+  else match QuodLibrary.catalogue.assembly choices widest with
+  | none => "the units of its deployment have no meaning together"
+  | some ⟨v, a⟩ =>
+    match scheme.stages.findSome? fun stage => lacking? v stage.source.vocabulary with
+    | some key =>
+      s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
+        "the text uses needs a line there"
+    | none =>
+      if scheme.coinsPermitted a.deployments then "it is not admitted over its deployment"
+      else "its line does not give every coin that its verifier draws at these static naturals"
+
 /-- **A scheme of a text at static naturals, with its instance and its prover**, or why there is
 none. The capacity is the widest block of coins that the verifier draws at these naturals. -/
 def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed := do
-  let name := shownKey made.name
+  let name := shown made.name
   unless naturals.length = made.naturals.length do
-    throw s!"{name} has the static naturals {shownAll made.naturals}"
+    throw s!"{name} has the static naturals {listed made.naturals}"
   let scheme : CheckedScheme := ⟨made.stages, made.relation, .direct, naturals, made.goals⟩
   unless bounded scheme do
     throw (s!"the claim, the witness and the transcript of {name} have more than {most} parts " ++
@@ -269,7 +311,7 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")
   let some (whole, prover) := scheme.deployed QuodLibrary.catalogue made.deployment
-    | throw s!"{name} has no instance at these static naturals"
+    | throw s!"{name} has no instance: {whyNone scheme made.deployment widest}"
   return ⟨scheme, whole, prover⟩
 
 /-- The schemes of a text at static naturals, where each has an instance. -/
@@ -329,9 +371,9 @@ the relation of the scheme holds of, or why there is nothing to run. -/
 def prepare (text : List Nat) (name : String) (naturals : List Nat) (claim witness : List Nat) :
     Except String Prepared := do
   let environment ← (read text).mapError fun refusal => s!"the text:{refusal.shown}"
-  let some made := environment.schemes.find? (shownKey ·.name = name)
+  let some made := environment.schemes.find? (shown ·.name = name)
     | throw (s!"the text has no scheme {name}; its schemes are " ++
-        shownAll (environment.schemes.map (·.name)))
+        listed (environment.schemes.map (·.name)))
   let placed ← place made naturals
   let choices := placed.whole.deployment.choices
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly choices placed.whole.deployment.capacity
@@ -345,7 +387,7 @@ def prepare (text : List Nat) (name : String) (naturals : List Nat) (claim witne
   let (stated, claim) ← given "claim" claimed claim
   let (known, witness) ← given "witness" known witness
   unless holds I placed.scheme.relation naturals stated known do
-    throw s!"the relation {shownKey made.related} does not hold of the claim and the witness"
+    throw s!"the relation {shown made.related} does not hold of the claim and the witness"
   return ⟨placed, claim, witness⟩
 
 /-! ## The verdict on a proof -/
