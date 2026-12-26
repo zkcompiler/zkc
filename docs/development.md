@@ -73,7 +73,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
-| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal with no reduction; the schemes and the tests import it |
+| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal with no reduction; the schemes, their tests and those of `Demonstrandum` import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -82,7 +82,7 @@ takes the layer of its folder, and an import that the table does not have is ref
 `Statement/Published` is a layer of its own: it names programs by digest, so it imports the
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
 not. `Publication` is a layer above the two: it imports the bridges and what is published, and
-neither imports it.
+neither imports it. The tests of a unit reach neither of the two, not through other tests either.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an

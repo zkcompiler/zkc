@@ -12,11 +12,13 @@ proved:
   or the bridges;
 - what is published of a scheme (`Demonstrandum.Statement.Published`) names a scheme's programs by
   digest, so it imports the canonical bytes besides what a goal states, and nothing of the theory,
-  the laws or the bridges. The rest of a scheme and the tests import it; the statement of a goal,
-  a bridge and a unit do not;
+  the laws or the bridges. The rest of a scheme, its tests and those of the formal library import
+  it; the statement of a goal, a bridge and a unit do not;
 - the passage from the statement of a goal to what is published (`Demonstrandum.Publication`)
-  imports the bridges and what is published. The schemes and the tests import it; what is published,
-  a bridge and a unit do not;
+  imports the bridges and what is published. The schemes, their tests and those of the formal
+  library import it; what is published, a bridge and a unit do not;
+- the tests of a unit reach neither of the two, through the tests of the formal library either: a
+  unit is tried with no word of what is published;
 - the theory imports the games and, of the data, a key alone: it knows no code;
 - the wrapper of a unit and the reader of its deployments lie in a module of their own, named
   `Wrapper` (the layer "unit, wrapper"): the record of the unit holds the reader, so the unit's
@@ -199,7 +201,7 @@ WRAPPER = "unit, wrapper"
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
 # number of imports: the games and the theory know a key and no code; the meaning that is read,
 # the wrapper of a unit and a challenge know one writer of bytes; the laws of the meaning and the
-# bridges know it with its laws.
+# bridges know it with its laws; the tests of a unit know nothing of what is published.
 NATURAL = "Quod.Bytes.Natural"
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     (WRAPPER, "bytes"): frozenset({NATURAL}),
@@ -212,6 +214,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("challenge", "bytes"): frozenset({NATURAL}),
     ("meaning, laws", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
+    ("tests of the units", "published"): frozenset(),
+    ("tests of the units", "publication"): frozenset(),
 }
 
 # The modules that open another privately, each with what it opens. An opening shows the whole of a
@@ -377,9 +381,10 @@ def check_imports(modules: dict[str, list[Import]]) -> list[str]:
         for target in sorted(reached(modules, module) - {module}):
             only = rules.get(layer(target))
             if only is not None and target not in only:
+                known = f"{' and '.join(sorted(only))} alone" if only else "nothing"
                 findings.append(
                     f"{module} ({own}) reaches {target}; of the layer '{layer(target)}' it "
-                    f"reaches {' and '.join(sorted(only))} alone")
+                    f"reaches {known}")
     return findings
 
 
@@ -638,6 +643,14 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("an approved scheme statement imports the passage to what is published",
      {"QuodSchemes.Example.Spec": [("Demonstrandum.Publication", False)]},
      "which its layer does not"),
+    ("the tests of a unit reach what is published through those of the formal library",
+     {"QuodLibraryTests.Example.Law": [("DemonstrandumTests.Statement.Model", False)],
+      "DemonstrandumTests.Statement.Model": [("Demonstrandum.Statement.Published", False)]},
+     "of the layer 'published' it reaches nothing"),
+    ("the tests of a unit reach the passage through those of the formal library",
+     {"QuodLibraryTests.Example.Law": [("DemonstrandumTests.Statement.Model", False)],
+      "DemonstrandumTests.Statement.Model": [("Demonstrandum.Publication", False)]},
+     "of the layer 'publication' it reaches nothing"),
     ("the passage to what is published imports the theory",
      {"Demonstrandum.Publication": [("Demonstrandum.Theory.Route", False)]},
      "which its layer does not"),
