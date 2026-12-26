@@ -94,7 +94,6 @@ PREFIXES = (
     ("Quod.Datum", "datum"),
     ("Quod.Description", "description"),
     ("Quod.Codec", "codec"),
-    ("Quod.Store", "store"),
     ("Quod.Frontend", "frontend"),
     ("Quod.Printer", "printer"),
     ("Quod.Cli", "command line"),
@@ -119,9 +118,9 @@ PREFIXES = (
     ("QuodSchemesTests", "tests of the schemes"),
 )
 
-COMPILER = frozenset({"bytes", "datum", "description", "codec", "store"})
+COMPILER = frozenset({"bytes", "datum", "description", "codec"})
 BASE = frozenset({"substrate", "probability", "games"})
-FORMAL = COMPILER - {"codec", "store"} | BASE | frozenset({
+FORMAL = COMPILER - {"codec"} | BASE | frozenset({
     "meaning, read", "meaning, laws", "statements", "theory, definitions", "theory, proofs",
     "constructions", "bridges", "game laws", "requirement",
 })
@@ -133,7 +132,6 @@ ALLOWED: dict[str, frozenset[str]] = {
     "datum": frozenset({"datum"}),
     "description": frozenset({"datum", "description"}),
     "codec": frozenset({"bytes", "datum", "description", "codec"}),
-    "store": COMPILER,
     "frontend": COMPILER | {"frontend"},
     "printer": COMPILER | {"printer"},
     "command line": COMPILER | {"frontend", "printer", "command line"},
@@ -164,8 +162,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "store", "frontend", "metaprogram", "gate", "inputs of a hash",
-        "published", "sources",
+        "codec", "frontend", "metaprogram", "gate", "inputs of a hash", "published", "sources",
         "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
@@ -227,8 +224,7 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
 }
 
-# An approved typed goal reads the generic games and its own inputs. A
-# generated challenge for a stored release is a separate endpoint.
+# An approved typed goal reads the generic games and its own inputs.
 READ = frozenset({
     "datum", "description", "substrate", "probability", "games", "meaning, read", "statements",
     "unit, data", "unit, wrapper", "unit, read", "scheme, data", "scheme, read",
@@ -650,7 +646,7 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {"Demonstrandum.Theory.Line": [("Demonstrandum.Theory.Line.Route", False)]},
      "which its layer does not"),
     ("a library imports its tests",
-     {"Quod.Store.Link": [("QuodTests.Support.Expect", False)]}, "which its layer does not"),
+     {"Quod.Codec.Resolved": [("QuodTests.Support.Expect", False)]}, "which its layer does not"),
     ("the formal library imports a unit",
      {"Demonstrandum.Bridge.Goal.Route": [("QuodLibrary.Hash.Spec", False)]},
      "which its layer does not"),
@@ -759,7 +755,7 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Game": [("Quod.Datum.Key", False), ("VCVio.OracleComp.OracleComp", False)],
     "Demonstrandum.Game.Laws": [("Demonstrandum.Game", False)],
     "Demonstrandum.Semantics.Format": [("Quod.Bytes.Natural.Laws", False)],
-    "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False), ("Quod.Store.Link", False)],
+    "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False)],
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
     "Demonstrandum.Statement.Published": [
@@ -848,9 +844,9 @@ def self_test() -> list[str]:
     graph: dict[str, list[Import]] = {
         STATEMENT: [("Demonstrandum.Semantics.Spec.Format", False)],
         "Demonstrandum.Semantics.Spec.Format": [
-            ("Quod.Bytes.Natural", False), ("Quod.Store.Link", False)],
+            ("Quod.Bytes.Natural", False), ("Quod.Codec.Key", False)],
         "Quod.Bytes.Natural": [],
-        "Quod.Store.Link": [("Quod.Bytes.Digest", False)],
+        "Quod.Codec.Key": [("Quod.Bytes.Digest", False)],
         "Quod.Bytes.Digest": [],
     }
     reaches = check_statement(graph, STATEMENT)
@@ -917,10 +913,10 @@ def self_test() -> list[str]:
             failures.append("self-test: an incomplete audit is accepted")
     libraries = {"Quod": "quod", "DemonstrandumTests": "demonstrandum"}
     placed = [
-        "Quod.Datum.Key", "Quod.Store.Link", "QuodTests.Datum.Instance", "QuodTests.Store.Link",
+        "Quod.Datum.Key", "Quod.Codec.Key", "QuodTests.Datum.Instance", "QuodTests.Codec.Key",
         "QuodTests.Support.Expect", "Demonstrandum.Game", "DemonstrandumTests.Game.Laws",
         "DemonstrandumTests.Axioms"]
-    misplaced = ["QuodTests.Expect", "DemonstrandumTests.Store.Link"]
+    misplaced = ["QuodTests.Expect", "DemonstrandumTests.Codec.Key"]
     if check_tests(placed) or len(check_tests(placed + misplaced)) != 2:
         failures.append("self-test: the place of a test module is read wrongly")
     for path, refused in (

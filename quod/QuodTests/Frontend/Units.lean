@@ -129,7 +129,7 @@ type T = field
 def f(x: T) -> T = given")) = some false := by kernel_rfl
 
 /-- `checked_of_elaborateWith` read at one text: a relation in hand that the text gives passes the
-check that the store asks. -/
+check of code in hand. -/
 theorem checked_in_hand {text : List Nat} {made : Module} {relation : Relation} {code : Resolved}
     (accepted : elaborateWith units text = .ok made) (found : relation ∈ made.relations)
     (linked : relation.definition.linked = some code) : code.checked made.vocabulary = true :=

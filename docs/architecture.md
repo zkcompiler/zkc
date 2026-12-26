@@ -22,7 +22,7 @@ that is written by hand in a library.
 
 | Library | Holds | Imports |
 |---|---|---|
-| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, the store; and the frontend, which turns a text into code and descriptions | nothing of the others |
+| [`Quod`](../quod/Quod) | the data of the compiler: code, descriptions, canonical bytes, digests; and the frontend, which turns a text into code and descriptions | nothing of the others |
 | [`Demonstrandum`](../demonstrandum/Demonstrandum) | what is proved for every protocol: the meaning of code, the statements, the theory, and what joins code to the theory | `Quod` |
 | [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
 | [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |

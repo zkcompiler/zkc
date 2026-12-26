@@ -56,7 +56,6 @@ The folders of `Quod`, each importing only the ones above it:
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
-| `Store` | what is held by digest: linked items, the tag of a scheme, the manifest of a release |
 | `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 
 ### The library `Demonstrandum`

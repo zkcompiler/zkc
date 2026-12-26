@@ -34,8 +34,8 @@ nothing of a solver that may ask the problem's oracles without a bound.
 This function gives the property at one model. A published statement binds the model by a
 registry with admission (`Demonstrandum.Statement.Registry`): the scheme is admitted, and the
 goal is stated at every model of the set that the registry gives a request, each of which
-covers the goal. Binding a stored release to its manifest and checking the type of its theorem
-are separate obligations.
+covers the goal. What is published of a scheme speaks of an instance by its digest
+(`Demonstrandum.Statement.Published`).
 -/
 
 namespace Demonstrandum
