@@ -13,8 +13,9 @@ there is a prover over the payloads that are committed (`someProver`) and none o
 payloads of the kind (`no_prover`), and the payload in the clear meets what a commitment owes on
 the prover's side (`clear_shares`). A signature shows what its package holds. A use whose kind is
 not the kind declared at its key is refused: the two laws of the packages take the premise that
-rules it out, and the laws of the wrappers have it from what the use serves. Under packages that hold a kind (`outer`, `inner`), a handle of the kind made by
-another package is refused (`foreign`), the package's own handle passes (`own`), and a handle in
+rules it out, and the laws of the wrappers have it from what the use serves. Under packages that
+hold a kind (`outer`, `inner`), a handle of the kind made by another package is refused
+(`foreign`), the package's own handle passes (`own`), and a handle in
 scope, a handle as the result and a family that may be bound to a handle's type are refused
 (`crossing`). A table of services has any number of hashes, none included, and each query is
 counted under its own class (`two`). -/
