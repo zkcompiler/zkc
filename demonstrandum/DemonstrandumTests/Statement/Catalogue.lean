@@ -4,6 +4,7 @@ import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Support.Catalogue
 import DemonstrandumTests.Support.Hidden
 meta import DemonstrandumTests.Support.TermDigest
+meta import Mathlib.Tactic.IrreducibleDef
 
 /-!
 # The digest of a unit's meaning, compared with its record
@@ -59,7 +60,8 @@ digest does not cover, or is of the module of the command. -/
 
 /--
 error: overUnseen: no body is seen here of [DemonstrandumTests.Support.Catalogue.single].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #meanings_recorded unseen
@@ -87,6 +89,25 @@ and a meaning is read from another
 /-- error: overLevel: a universe level is not determined -/
 #guard_msgs in
 #meanings_recorded undetermined
+
+/-! So is a catalogue with no unit, and one of which the module of the command does not see every
+unit, how a unit is made, or the number in its record. -/
+
+/-- error: no list of units -/
+#guard_msgs in
+#meanings_recorded empty
+
+/-- error: no list of units -/
+#guard_msgs in
+#meanings_recorded partly
+
+/-- error: no unit of a catalogue: shut -/
+#guard_msgs in
+#meanings_recorded closed
+
+/-- has no numeral as the digest of its meaning -/
+#guard_msgs (substring := true) in
+#meanings_recorded unnumbered
 
 /-! ## The digest of terms -/
 
@@ -208,6 +229,16 @@ theorem zone : key% "zone.bytes" = key% "zone.bytes" := rfl
 #stated_apart near far
 #stated_apart line zone
 
+/-! The command reports nothing of a declaration that rests on no hole, or that there is not. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.condition rests on no hole -/
+#guard_msgs in
+#hole_statements DemonstrandumTests.Support.Hidden.condition
+
+/-- error: no declaration absent -/
+#guard_msgs in
+#hole_statements absent
+
 theorem nearAgain : (5 : Nat) = 5 := by decide
 
 /-- error: one digest is reported of near and nearAgain -/
@@ -222,15 +253,16 @@ theorem second.{v, u} (left : Type u) (right : Type v) : (left × right) = (left
 
 #stated_apart first second
 
-/-! A statement over a definition whose body is not seen has no digest, since what is below that body
-would not show in it: `low` is under both statements, and this module does not see that it is. The
-statement names the definition, or names one whose body does. The module that holds the body gives
-both a digest. -/
+/-! A statement over a definition whose body is not seen has no digest, since what is below that
+body would not show in it: `low` is under both statements, and this module does not see that it is.
+The statement names the definition, or names one whose body does. The module that holds the body
+gives both a digest. -/
 
 /--
 error: DemonstrandumTests.Support.Hidden.stated:
 no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #stated_apart Support.Hidden.stated near
@@ -238,10 +270,46 @@ A module sees the bodies of another that it opens with `import all`.
 /--
 error: DemonstrandumTests.Support.Hidden.above:
 no body is seen here of [DemonstrandumTests.Support.Hidden.hidden].
-A module sees the bodies of another that it opens with `import all`.
+A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
+definition.
 -/
 #guard_msgs (whitespace := lax) in
 #stated_apart near Support.Hidden.above
+
+/-! So is a statement over a proposition or an instance whose body is not seen: neither is a proof,
+which its statement alone would tell. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.holds: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.holds near
+
+/-- error: DemonstrandumTests.Support.Hidden.ofInstance: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.ofInstance near
+
+/-! And over a definition that has its body from a module of this package, whatever library its name
+is below: a digest covers by name what the modules of a library declare. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.named: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.named near
+
+/-! And over a definition that is named by theorems of another module alone, in what they state. The
+module of the command has these theorems with no proof, and reads what each states. -/
+
+/-- error: DemonstrandumTests.Support.Hidden.ofTheorems: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart Support.Hidden.ofTheorems near
+
+/-! A definition whose value Lean keeps from every module has no body here either, in the module
+that declares it. -/
+
+irreducible_def sealed : Nat := 5
+theorem ofSealed : sealed = sealed := rfl
+
+/-- error: DemonstrandumTests.Statement.Catalogue.ofSealed: no body is seen here of -/
+#guard_msgs (substring := true) in
+#stated_apart ofSealed near
 
 /-! A statement over a declaration of a library that is neither of this package nor among those that
 a digest covers by name has no digest. -/
@@ -305,6 +373,50 @@ end
 end
   inductive Box | mk (number : Int)
   theorem stated (box : Box) : box = box := rfl
+end
+
+-- A definition that one declaration under the statement names alone: a theorem in what it states, a
+-- constructor, a definition or an inductive type in its type.
+#variants_apart stated
+  def size : Nat := 3
+  theorem below : 2 < size := by decide
+  def top : Fin 3 := ⟨2, below⟩
+  theorem stated : top = top := rfl
+end
+  def size : Nat := 2 + 1
+  theorem below : 2 < size := by decide
+  def top : Fin 3 := ⟨2, below⟩
+  theorem stated : top = top := rfl
+end
+
+#variants_apart stated
+  def Count : Type := Nat
+  inductive Box | mk (number : Count)
+  theorem stated (box : Box) : box = box := rfl
+end
+  def Count : Type := Int
+  inductive Box | mk (number : Count)
+  theorem stated (box : Box) : box = box := rfl
+end
+
+#variants_apart stated
+  def Count : Type := Nat
+  def many : Count := Nat.succ 4
+  theorem stated : Nat.succ many = 6 := rfl
+end
+  def Count : Type := id Nat
+  def many : Count := Nat.succ 4
+  theorem stated : Nat.succ many = 6 := rfl
+end
+
+#variants_apart stated
+  def Index : Type := Bool
+  inductive Held : Index → Type
+  theorem stated (held : Held true) : held = held := rfl
+end
+  def Index : Type := id Bool
+  inductive Held : Index → Type
+  theorem stated (held : Held true) : held = held := rfl
 end
 
 -- An argument of a type that is an index in one variant and a parameter in the other. Lean makes a

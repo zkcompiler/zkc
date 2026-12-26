@@ -71,7 +71,7 @@ The folders of `Demonstrandum`:
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, and the run of several sides |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings, which gives a deployment its vocabulary and its model |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
-| `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit), `Provider` (the game at two random functions) and `Goal` (from a route to the statement of a goal) |
+| `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -144,16 +144,18 @@ classes of queries that would be counted under one name.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
-changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration of
-the libraries of units and of the schemes, and of their tests, that the meaning is stated over, each
-numeral, string and name in full, and each declaration with what it is and its universe parameters
-in order. What a meaning names of `Quod`, of `Demonstrandum`, of the toolchain and of the packages
-is in it by name alone. A declaration of any other module is refused, and so is a definition whose
-body the audit does not see, since its module keeps the body to itself and the audit does not open
-the module (`import all`). The number of the language (`Quod.Datum.languageVersion`) stands for the
-semantics, and no command compares that number with them. A change that gives the unit another
-meaning takes another version of the unit. A change that says the same in other words takes the new
-digest in the record, and moves the digests of the instances that use it.
+changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration that
+the meaning is stated over of `QuodLibrary` and `QuodSchemes`, of their tests and of the tests of
+`Demonstrandum`, each numeral, string and name in full, and each declaration with what it is and its
+universe parameters in order. What a meaning names of `Quod`, of `Demonstrandum` and of the
+libraries that the digest of a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers
+by name is in it by name alone. A declaration of any other library is refused, and so is a
+definition whose body the audit does not see, since its module keeps the body to itself and the
+audit does not open the module (`import all`). The number of the language
+(`Quod.Datum.languageVersion`) stands for the semantics, and no command compares that number with
+them. A change that gives the unit another meaning takes another version of the unit. A change that
+says the same in other words takes the new digest in the record, and moves the digests of the
+instances that use it.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside

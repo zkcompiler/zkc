@@ -2,9 +2,9 @@ module
 
 public import QuodTests.Description.Folding
 public import Demonstrandum.Source.Decides
-public import Demonstrandum.Bridge.Provider.VectorLayout
 public import Demonstrandum.Semantics.Function
 public import DemonstrandumTests.Support.Unwritten
+import Demonstrandum.Semantics.Kind
 
 /-!
 The test of degree by folding (`QuodTests.Description.Folding`) on the formal side: an
@@ -74,13 +74,30 @@ def sourceInteraction (root : ResolvedDescription) (sizes : List Nat) :
 
 /-! ## Queries answered from the messages sent -/
 
+/-- The answer of an admitted query has a value: the query of its kind is admitted at the
+label, so its reply type has one. -/
+theorem answer_hasValue {label : OracleLabel} (admitted : label.admitted v = true) :
+    (label.answer v).hasValue = true := by
+  unfold OracleLabel.admitted at admitted
+  unfold OracleLabel.answer typeAt
+  cases found : v.kind? label.kind with
+  | none => rw [found] at admitted; cases admitted
+  | some kind =>
+    rw [found] at admitted
+    exact (readable_of_admits admitted).has
+
+/-- Some answer at an admitted label. -/
+noncomputable def someAnswer {label : OracleLabel} (admitted : label.admitted v = true) :
+    AnswerOf I label :=
+  Classical.choice (nonempty_of_hasValue I _ (answer_hasValue admitted))
+
 /-- The queries of a decision answered from the messages sent, as the store answers them
 (`Sent.answer`): the read of the kind of the payload sent at the query's name, where that
 payload is of the query's label. A query is answered whatever it asks, so where the store has
 no answer (no message at the name, or one of another label) some answer stands in. -/
 noncomputable def answersFrom (sent : List (Sent I)) : QueryImpl (Asks I) Id :=
   ⟨fun asked =>
-    ((Sent.answer I sent asked).bind (decode I.carrier _)).getD (someAnswer asked.2.2.property)⟩
+    ((Sent.answer I sent asked).bind (decode I.carrier _)).getD (someAnswer I asked.2.2.property)⟩
 
 end Source
 

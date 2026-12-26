@@ -84,13 +84,18 @@ under a hole's statement changes the second, so each has a line of the audit in 
 A hole that is stated over a definition whose body the audit does not see has no digest: the
 command refuses it and names the definition. The audit then opens the module of the definition with
 `import all`, and `scripts/check_layers.py` lists what it opens. So a change of the body of any
-definition of this package that is under a hole's statement shows.
+definition of this package that is under a hole's statement shows. Of an opaque definition no module
+sees the body, so a hole that is stated over one is refused in every audit.
 
-What a term names of the toolchain or of another package, such as Mathlib or VCVio, is in a digest
-by name alone, so a change of what such a name stands for does not show. The toolchain file and the
-manifest fix it. A new name does show: where a declaration or a universe parameter is renamed the
-digest changes, though the statement may say what it said. The digests say that a statement changed
-and not whether it still says what is wanted: that is read at the declaration.
+What a term names of the toolchain's `Init` and `Std`, or of `Batteries`, `Mathlib`, `Cslib`,
+`PolyFun`, `ToMathlib` and `VCVio`, which are libraries of other packages, is in a digest by name
+alone, so a change of what such a name stands for does not show. The toolchain file and the manifest
+fix it. A hole that is stated over a declaration of a library that is neither among these nor of this
+package, such as `Lean`, is refused.
+
+A new name does show: where a declaration or a universe parameter is renamed the digest changes,
+though the statement may say what it said. The digests say that a statement changed and not whether
+it still says what is wanted: that is read at the declaration.
 
 ## The holes
 
@@ -130,18 +135,14 @@ deployed over the line. The transfer of the trivial provider, on which the deplo
 interaction with no oracle message and the goal of a verifier on hashed lines rest, is proved
 (`Provider.trivial_committed_le`), and so is the law of the sender of the line, the prover that
 the line's reader gives: its run is the speaking group's program under the writer of a proof of
-the theory (`senderInstance_process`). The transfer of a provider all of whose labels extract,
-on which the deployed route of the hash provider of the tests rests, is proved
-(`Provider.extracting_committed_le`): one noted play is coupled with the player built for it in
-the ideal game (`Provider.extracting_accepted_le`) and with the player built for it in the
-provider's game (`Provider.extracting_broken_le`), through cells drawn ahead
-(`aheadWorld_read`); at the provider of a commitment package a transfer of the same type is
-proved from the package's route. The bound of the game of the provider of a binary hash tree
-at one opening, on which its theorem and the deployed routes of the tree provider rest, is
-proved (`Provider.tree_bounded`): each draw of the hash breaks what the state of the hash keeps
-with at most the increase of a potential, and where the state keeps it a path verified against
-a root noted is a path of the vector extracted at the root's log, so the table of the check
-breaks no commitment.
+the theory (`senderInstance_process`). The transfer of rules all of whose labels extract, on
+which the goal of soundness of a scheme with a commitment rests, is proved
+(`Rules.committed_le`): one noted play is coupled with the player built for it in the ideal game
+and with the player built for it in the game of the commitments. The bound of that game over a
+hash is proved (`Hash.bounded`): each draw of the hash breaks what the state of the hash keeps
+with at most the increase of a potential, and where the state keeps it no claim is broken. Of a
+binary hash tree it takes that a path verified against a root noted is a path of the vector
+extracted at the root's log (`Opening.Tree.sound`).
 
 That the live program of a group of roles means what the group's local
 description means is proved (`ResolvedDescription.program_run`), an equation of processes at

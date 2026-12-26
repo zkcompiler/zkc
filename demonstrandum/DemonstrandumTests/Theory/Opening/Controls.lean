@@ -24,6 +24,12 @@ with one value do not (`Occurrences.binding_consistent`). The same rules at comm
 empty type (`Occurrences.absent`) are broken at no list and their game is bounded by zero
 (`Occurrences.absent_unbroken`, `Occurrences.absent_bounded`).
 
+A control of completeness (`speaking_ends`), whose premise asks that the speaker return the view of
+the transcript. Two speakers say the same at payloads, and the ideal interaction accepts both runs
+(`Occurrences.ideal_ends`). The compiled run of the one that returns the position drawn is accepted
+(`Occurrences.same_view`), and the compiled run of the one that returns the other position is not
+(`Occurrences.other_view`).
+
 Controls of the budget and of the opening phase: a decision that asks twice fits a count of two
 and a work of two, and fits neither a count of one nor a work of one (`Occurrences.two_fits`,
 `Occurrences.one_short`, `Occurrences.underpaid`). The run of the opening phase rejects a handle
@@ -228,6 +234,90 @@ theorem singletons_not_enough : ¬ Opens joint sender := by
     subst x
     exact ⟨(), true, (), rfl⟩)
   cases invalid
+
+/-- A vector of two bits, at the one label. -/
+abbrev Pair := fun _ : Unit => Bool → Bool
+
+/-- Rules that read a vector of two bits at a position, and check each occurrence by a test that
+always passes. -/
+def lax : Rules OneAnswer One Pair BoolValue BoolValue One where
+  read _ payload pos := payload pos
+  holding _ := .extracts fun _ _ _ => false
+  check := checkEach fun _ => pure ⟨⟩
+
+/-- Their prover: it keeps nothing and presents no evidence. -/
+def laxSender : Prover OneAnswer One Pair BoolValue One where
+  Kept _ := Unit
+  commit _ _ := pure ((), ())
+  present _ _ _ _ := pure ()
+
+/-- Every honest opening passes the check. -/
+theorem lax_opens : Opens lax laxSender := fun answers items _ =>
+  (checkEach_iff answers _ items).mpr fun _ _ => rfl
+
+/-- An interaction that hears one commitment and draws a position; its decision asks there and
+accepts where the reply is the position. -/
+def drawnAt :
+    NamedInteraction Bool Unit Unit (fun _ => Bool) BoolValue BoolValue Unit Bool Unit where
+  hearing _ := .hear fun
+    | .oracle () _ => .coin () .done
+    | .plain _ => .reject
+  decision _ position := OptionT.mk do
+    let reply ← liftM ((Queries Unit (Name Unit) BoolValue BoolValue).query ⟨(), 0, position⟩)
+    pure (if reply = position then some () else none)
+
+/-- A speaker that says the vector whose bit at each position is the position, awaits the position
+drawn, and returns what `view` makes of it. -/
+def returning (view : Bool → Bool) :
+    Speaking []ₒ (Heard Bool Unit (Provider.Unsalted Pair)) (fun _ : Unit => Bool) Bool := do
+  Speaking.say (.oracle () ((), id))
+  let position ← Speaking.await ()
+  pure (view position)
+
+/-- The run of a speaker at payloads, where the position drawn is `drawn`. -/
+abbrev ran (view : Bool → Bool) (drawn : Bool) :=
+  Speaking.said (⟨fun asked => nomatch asked⟩ : QueryImpl []ₒ Option)
+    (fun _ (_ : Unit) => some drawn) (returning view) []
+
+/-- The run of the program made of a speaker and the prover of the rules. -/
+abbrev ranCompiled (view : Bool → Bool) (drawn : Bool) :=
+  Speaking.said ((⟨fun asked => nomatch asked⟩ : QueryImpl []ₒ Option) + answering fixed)
+    (fun _ (_ : Unit) => some drawn) (speaking lax laxSender chunks drawnAt (returning view) ()) []
+
+/-- Whatever view the speaker returns, its run at payloads ends the interaction at a transcript that
+the ideal interaction accepts. -/
+theorem ideal_ends (view : Bool → Bool) (drawn : Bool) :
+    Ends ((drawnAt.over (Provider.Unsalted Pair)).hearing ())
+      (fun transcript _ => (drawnAt.ideal (fun _ => Unit) lax.read).accepts () transcript ())
+      (ran view drawn) := by
+  refine ⟨_, _, (drawn, [⟨(), ((), id)⟩]), rfl, rfl, ?_⟩
+  cases drawn <;> rfl
+
+/-- The speaker that returns the view of the transcript: its compiled run is accepted, by
+`speaking_ends`. -/
+theorem same_view (drawn : Bool) :
+    Ends ((lax.compile chunks drawnAt).hearing ())
+      (fun transcript (_ : Unit) =>
+        ((lax.compile chunks drawnAt).answered fixed).accepts () transcript ())
+      (ranCompiled id drawn) := by
+  refine speaking_ends lax laxSender chunks drawnAt lax_opens fixed (returning id) _ () ()
+    (fun _ _ => drawn) ?_
+  refine ⟨_, _, (drawn, [⟨(), ((), id)⟩]), rfl, rfl, rfl, ?_⟩
+  cases drawn <;> rfl
+
+/-- **The view that the speaker returns has to be the transcript's.** The speaker that returns the
+other position says the same at payloads, and the ideal interaction accepts it (`ideal_ends`). Its
+prover then opens the other position, and the compiled interaction rejects. -/
+theorem other_view (drawn : Bool) :
+    ¬ Ends ((lax.compile chunks drawnAt).hearing ())
+      (fun transcript (_ : Unit) =>
+        ((lax.compile chunks drawnAt).answered fixed).accepts () transcript ())
+      (ranCompiled not drawn) := by
+  have run : ranCompiled not drawn =
+      some ((), [.heard (.oracle () ()), .coin () drawn, .heard (.plain (!drawn))]) := rfl
+  rw [run, Ends.some_iff]
+  rintro ⟨transcript, reached, _⟩
+  cases drawn <;> cases reached
 
 /-- The binding rules have no extractor. -/
 theorem no_extraction : ¬ ∃ ex : Unit → Unit → QueryLog OneAnswer → Bool,

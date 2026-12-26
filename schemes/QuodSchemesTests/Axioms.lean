@@ -76,6 +76,13 @@ of steps, and are the scheme's own, rests on no hole. -/
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.OpenedEntry.Steps
 
+/-! The digest of a statement covers what the statement is stated over in each library of this
+package: the goal of a scheme is stated over all four. -/
+
+/-- info: [Demonstrandum, Quod, QuodLibrary, QuodSchemes] -/
+#guard_msgs in
+#stated_over QuodSchemes.RepeatedRound.Soundness.sound_holds
+
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
 hand and what fills them). A proof that unfolds one of them (`unfold`, `rw` or `simp` with its

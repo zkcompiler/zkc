@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Provider.Wire
-public import Demonstrandum.Theory.Provider.Extracting
 public import DemonstrandumTests.Theory.Provider
 
 /-!
@@ -13,8 +12,8 @@ labels zero and one, the digest of each vector, and the later ones as plain vect
 vector is read as is fixed by how many vectors were heard before it, not by a coin, since the
 folding shape hears a commitment of label zero, a coin, a commitment of label one, a coin, and
 nothing more (`foldingKinds`). The route of the reading carries the non-interactive game of the
-hearing of vectors onto the committed game, and the deployed route enters at it. The game over
-the compiled hearing itself is the instance at the reading of each message as itself.
+hearing of vectors onto the committed game. The game over the compiled hearing itself is the
+instance at the reading of each message as itself.
 
 What fails: a hearer that, at the same place, hears a commitment on one coin and a plain value on
 the other has no kind fixed by place (`coinChoosesKind`); a reader that reads every vector as a
@@ -177,34 +176,6 @@ noncomputable example {τ Bytes : Type} [DecidableEq Bytes]
       [(hashProvider (Fin 2)).committed (fun _ => 2) (folding Vec) drawing world start [] valid] :=
   (hashProvider (Fin 2)).wireRoute (fun _ => 2) (folding Vec) _ (PositionalReading.self _) line
     drawing world start [] valid
-
-/-- The context of the hash provider's game at the folding shape. -/
-abbrev FoldContext : Type := Unit × List (Heard Vec (Fin 2) fun _ => Digest)
-
-/-- **The deployed route over the hearing of vectors**: the route of the reading, then the route
-of the committed game of a provider all of whose labels extract, the author's evidence and the
-provider's theorem. -/
-noncomputable def vectorsDeployed {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Unit Vec Bytes) (drawing : Drawing Bool FoldCoin)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Unit → Prop)
-    (extract : (label : Fin 2) → Digest → QueryLog HashSpec → Vec)
-    (extracts : ∀ label, (hashProvider (Fin 2) (Coin := FoldCoin)).holding label =
-      .extracts (extract label))
-    (atMost : ∀ claim, (compiled.hearing claim).heardAtMost 4)
-    (hearsFirst : ∀ handles, ((hashProvider (Fin 2) (Coin := FoldCoin)).opening handles
-      fun _ => 2).HearsFirst)
-    {targets : List Game}
-    (evidence : Route ((hashProvider (Fin 2)).ideal (folding Vec) drawing valid) targets)
-    (theorem_ : ProviderTheorem (hashProvider (Fin 2)) FoldContext (fun _ => 2) 4 1 drawing world
-      start []) :
-    Route ((hashProvider (Fin 2)).nonInteractiveOver (fun _ => 2) (folding Vec) vectors line
-      drawing world start [] valid) (targets ++ theorem_.problems) :=
-  (hashProvider (Fin 2)).deployed (fun _ => 2) (folding Vec) line drawing world start [] valid
-    FoldContext 4 1
-    ((vectorsRoute line drawing world start valid).substitute
-      ((hashProvider (Fin 2)).extractingRoute extract extracts (folding Vec) (fun _ => 2) 4 atMost
-        hearsFirst drawing world start [] valid))
-    evidence theorem_
 
 end
 

@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.Core
-public import Demonstrandum.Theory.Provider.Extracting
+public import Demonstrandum.Theory.Provider.Extracting.Accepted
 
 /-!
 # Games of a decision that asks for openings
