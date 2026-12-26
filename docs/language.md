@@ -180,10 +180,10 @@ and for one alone on two values of given types (`sound_of_usingAll`).
 In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. The unit of the
 group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
 element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
-catalogue and has no record in the library. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
-which `just data` and `just path` read the texts of the schemes (`textRecords`) have one of the group, with these
-operators, beside those of the library. When the group gets a place in the catalogue, its record there takes them, and
-this list adds none.
+catalogue and has no record in the library: its functions take values of the arithmetic's field, and a unit of a
+catalogue knows only of the types that it supplies itself what they stand for. So
+[the records](../schemes/QuodSchemesTests/Support/Units.lean) beside which `just data` and `just path` read the texts of
+the schemes (`textRecords`) have one of the group, with these operators, beside those of the library.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
 record from one with other operators. The index of the native cases has a digest of the definitions of each module that

@@ -18,6 +18,8 @@ speaks of this thing is false of it:
 - `apart`: its one service asks the function at no bytes, whatever the payload is;
 - `checks`: it declares nothing, and the check of the commitment asks the hashes of a tree;
 - `kept`: a transport finds no programs in the verifiers that it makes;
+- `told`: a transport starts every line at no purpose, writes every line in the first format, or
+  checks no commitment;
 - `asks`: it declares nothing, and as a transport it makes verifiers that ask the hash of a line.
 -/
 
@@ -133,6 +135,32 @@ def blind : PlacedUnit := { Transport.placed 1 1 lineUse.key with
 
 example : ¬ blind.Lawful Transport.record lineUse 1 := fun lawful =>
   nomatch lawful.kept _ rfl .none [] [] 0 programs _ rfl
+
+/-- The transport, where it makes the verifiers of a line from what a function gives of the uses, the
+purpose and the format. -/
+def forgetful (what : List Use → List UInt8 → Nat → List Use × List UInt8 × Nat) : PlacedUnit :=
+  { Transport.placed 1 1 lineUse.key with
+    wraps := some { Transport.wraps 1 1 with
+      verifier := fun whole uses purpose format programs =>
+        let kept := what uses purpose format
+        Transport.wrapped 1 1 whole kept.1 kept.2.1 kept.2.2 programs } }
+
+/-- The payload in the clear as a commitment, at the kind of the masks. -/
+def clear : Use :=
+  ⟨maskKind, ((Clear.placed maskKind.key).commits 0 [] [] maskKind).get (by decide +kernel)⟩
+
+example : ¬ (forgetful fun uses _ format => (uses, [], format)).Lawful Transport.record lineUse 1 :=
+  fun lawful => absurd
+    (lawful.told _ rfl .none [] [1] 0 programs .none [] [2] 0 programs _ rfl rfl).1 (by decide)
+
+example : ¬ (forgetful fun uses purpose _ => (uses, purpose, 0)).Lawful Transport.record lineUse 1 :=
+  fun lawful => absurd
+    (lawful.told _ rfl .none [] [] 0 programs .none [] [] 1 programs _ rfl rfl).2.1 (by decide)
+
+example : ¬ (forgetful fun _ purpose format => ([], purpose, format)).Lawful Transport.record
+    lineUse 1 := fun lawful =>
+  List.cons_ne_nil _ _
+    (lawful.told _ rfl .none [clear] [] 0 programs .none [] [] 0 programs _ rfl rfl).2.2
 
 /-- The payload in the clear, which declares nothing, as a transport too. -/
 def silent : PlacedUnit := { Clear.placed key% "line" with

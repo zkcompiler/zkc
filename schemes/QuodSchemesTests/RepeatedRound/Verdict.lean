@@ -157,8 +157,9 @@ theorem run_iff (count top : Nat) (claim : Bool) (proof : List UInt8)
 /-- **Every claim and every proof has a verdict.** -/
 theorem exists_verdict (count top : Nat) (claim : Bool) (proof : List UInt8) :
     ((deployed count top).verdict QuodLibrary.catalogue (written claim) proof).isSome :=
-  ((runsAt count top).verdict_isSome_iff (written claim) proof).mpr
-    ⟨claim, by cases claim <;> rfl⟩
+  have runs := runsAt count top
+  (runs.verdict_isSome_iff (written claim) proof).mpr
+    ((Quod.Datum.Instance.isClaim_iff runs.meant rfl).mpr ⟨claim, by cases claim <;> rfl⟩)
 
 /-! ## Another function -/
 

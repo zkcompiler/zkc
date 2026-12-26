@@ -14,6 +14,11 @@ The versions of units that a published statement may speak of, each with its rec
 the transport of the line, the arithmetic of a field, and the three commitments, which are the tree
 of hashes, the flat hash and the payload in the clear. Its records are the list that is data
 (`QuodLibrary.records`), and no two have one name.
+
+No unit here declares a kind of oracle message. A deployment closes where its commitments are to the
+kinds that its units declare and to no other (`Quod.Datum.DeploymentChoices.serves`). So what closes
+at this catalogue commits to nothing, and a deployment with a commitment closes at a catalogue that
+has a unit with its kind beside these.
 -/
 
 namespace QuodLibrary

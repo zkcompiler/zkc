@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Statement.Published.Verdict
 public import QuodSchemes.EqualRatioLine.Published
 import Demonstrandum.Publication.Verdict
-import Demonstrandum.Semantics.Format
 import QuodSchemes.EqualRatioLine.Soundness
 
 /-!
@@ -79,12 +78,9 @@ theorem exists_verdict (stated : El (QuodLibrary.Arithmetic.carrier (ZMod p25519
     (proof : List UInt8) :
     (published.verdict QuodLibrary.catalogue
       (writeValue (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0 claim
-        stated) proof).isSome := by
-  refine (runsAt.verdict_isSome_iff _ proof).mpr ⟨stated, ?_⟩
-  have back := readValue_writeValue
-    (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0
-    (SuppliedType.formats_readsBack _ 0) claim rfl stated []
-  rwa [List.append_nil] at back
+        stated) proof).isSome :=
+  (runsAt.verdict_isSome_iff _ proof).mpr
+    ((Quod.Datum.Instance.isClaim_iff runsAt.meant rfl).mpr ⟨stated, rfl⟩)
 
 end
 

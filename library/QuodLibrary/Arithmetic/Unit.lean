@@ -17,9 +17,10 @@ a prime is a fact about a number that is written in the deployment: a theorem th
 proves it of the modulus that it names, or takes it as a premise.
 
 The functions are given at any carriers that hold the integers at the key of the field
-(`functionsAt`), so the unit stands beside units that supply other types. Alone, its type gives the
-carriers, the equality, the ranks and the formats of the unit's specification (`carriers_supplied`
-and the laws after it).
+(`functionsAt`), so the unit stands beside units that supply other types. That key is one whatever
+the key of the use, so a deployment with two uses of the unit means nothing. Alone, its type gives
+the carriers, the equality, the ranks and the formats of the unit's specification
+(`carriers_supplied` and the laws after it).
 
 **The operators of the record are those of the type** (`operator_law`): at every two values the
 function under `+` gives their sum and the function under `*` their product, by the operations of

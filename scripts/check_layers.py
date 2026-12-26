@@ -45,8 +45,9 @@ Additional rules for imports and coverage
 - a module opens another privately (`import all`), itself or through a module that it opens, only
   where the list below says so, and the list says nothing beside;
 - a module that a statement reads imports a law that only a proof in it is made with where another
-  list says so, and privately: what the module says is written without the law, and the rules on what
-  is read pass over the import. The list says nothing beside either;
+  list says so, privately, and with every body that it says in public shown: Lean then refuses a type
+  or a body that is written with the law, and the rules on what is read pass over the import. The
+  list says nothing beside either;
 - the generic statement and each approved scheme statement reach only the layers a
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
@@ -265,7 +266,8 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
 
 # The modules that a statement reads and that import a law for a proof alone, each with the laws. A
 # definition of such a module holds a proof, as a library does that its vocabulary is one with
-# readers. The import is private, so no type and no body that another module sees is written with it.
+# readers. The import is private, so no type and no body that another module sees is written with it,
+# and the module hides no body (`check_shown`).
 PROOF_IMPORTS: dict[str, frozenset[str]] = {
     "Demonstrandum.Statement.Catalogue": frozenset({"Demonstrandum.Semantics.Function"}),
     "QuodSchemes.OpenedEntry.Spec": frozenset({"Demonstrandum.Semantics.Function"}),
@@ -578,6 +580,22 @@ def check_proof_imports(
             for target in sorted(listed[module] & public.get(module, frozenset()))]
         if not listed[module]:
             findings.append(f"{module}: is listed as importing no module for a proof")
+    return findings
+
+
+def check_shown(module: str, tokens: list[Token]) -> list[str]:
+    """A module shows every body that it says in public. Lean refuses a private import in a body that
+    is shown, and takes it in one that is hidden."""
+    texts = [token.text for token in tokens]
+    findings = [
+        f"{module}:{token.line}: imports a law for a proof and hides a body"
+        for token in tokens if token.text == "no_expose"]
+    findings += [
+        f"{module}:{token.line}: imports a law for a proof and says something in public that need "
+        "not show its body"
+        for idx, token in enumerate(tokens)
+        if token.text == "public" and texts[idx + 1:idx + 2] not in (["import"], ["meta"])
+        and texts[max(idx - 4, 0):idx] != ["@", "[", "expose", "]"]]
     return findings
 
 
@@ -1018,6 +1036,14 @@ def self_test() -> list[str]:
     ):
         if not check_proof_imports(bare, {"A": frozenset(open_)}, {"A": frozenset(row)}):
             failures.append(f"self-test: a row of the imports for a proof is not refused: {label}")
+    shown = "module\n\npublic import A\nimport B\n\n/-- `@[no_expose]` hides. -/\n@[expose] public section\n"
+    if check_shown("A", tokenize(shown + "def a := 1\nprivate theorem b : 1 = 1 := rfl\nend\n")):
+        failures.append("self-test: a module that shows its bodies is refused")
+    for hiding in ("@[no_expose] def a := 1\n", "@[simp, no_expose] def a := 1\n",
+                   "end\npublic def a := 1\n", "end\npublic section\ndef a := 1\n",
+                   "end\n@[simp] public def a := 1\n"):
+        if not check_shown("A", tokenize(shown + hiding)):
+            failures.append(f"self-test: a hidden body is not refused: {hiding.strip()}")
     # What `B` imports with no opening, and what that opens, `A` does not see.
     openings = {"A": [("B", True)], "B": [("C", False)], "C": [("D", True)]}
     if check_openings(openings, {"A": frozenset({"B"}), "C": frozenset({"D"})}):
@@ -1182,6 +1208,8 @@ def main() -> int:
         public[module] = read_public(tokens)
         if module in AUDITS:
             findings += check_audit_command(module, tokens)
+        if module in PROOF_IMPORTS:
+            findings += check_shown(module, tokens)
     findings += check_modules(modules, public)
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)

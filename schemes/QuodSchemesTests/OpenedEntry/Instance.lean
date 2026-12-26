@@ -38,19 +38,21 @@ its units.
 gives the same uses in the same order, and so the same meaning, and closing refuses it
 (`misplaced_means`).
 
-**Closing does not say that a deployment carries a verifier.** With the library's flat hash or the
-payload in the clear in the place of the tree the deployment closes and means something, and the
-scheme has another verifier there. At blocks of fewer coins than the scheme draws in one it closes,
-and the scheme is not admitted.
+**Closing does not say that a deployment carries a verifier.** With the library's flat hash, the
+payload in the clear or a tree of other digests in the place of the tree the deployment closes and
+means something. The scheme has another verifier there, and this one is not carried. At blocks of
+fewer coins than the scheme draws in one it closes, and the scheme is not admitted.
 
 **The two goals are published of the instance** by the theorems that publish those of the schemes
 over the line alone (`publishes`, `sound`, `complete`), and so is the law of the verdict
 (`verdict_iff`). The verifier here opens a commitment and makes handles, the error of soundness
 counts the queries of two hashes, and the passage from a goal to an instance is the same.
 
-**What a theorem over the line is stated at is what the catalogue means**: each unit of the
-deployment is installed there (`installed`), and its services are a table of the line's hash and one
-hash more (`table_means`).
+**What the units of the deployment are to a theorem.** Each is installed in what the catalogue means
+(`installed`). The services are a table of the line's hash and the tree's (`table_means`), and the
+classes that they charge are the two names that closing keeps apart (`charged`). The scheme's
+soundness is proved at a table of its own, which counts the queries of the tree under another class
+(`QuodSchemes.OpenedEntry.table`); the model of the two is one (`model_eq`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Instance
@@ -183,18 +185,21 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
 example : [choices, { choices with carrier := .line [4] lineUse }, { choices with format := 1 }].map
     (catalogue.carries · 3 Programs.verifier) = [true, false, false] := by decide +kernel
 
-/-- The library's flat hash of 32 bytes as the commitment to the kind, and the payload in the
-clear. -/
+/-- Another commitment to the kind: the library's flat hash of 32 bytes, the payload in the clear, and
+the tree with digests of 16 bytes. -/
 def flatUse : UnitUse := { treeUse with unit := QuodLibrary.Flat.record.name }
 def clearUse : UnitUse := ⟨treeUse.key, QuodLibrary.Clear.record.name, [], []⟩
+def shortUse : UnitUse := { treeUse with arguments := [16] }
 
-/-- Whether choices close, whether the scheme has an instance there, and whether that has the
-verifier of the tree. -/
-def seen (choices : DeploymentChoices) : Bool × Option Bool :=
-  (closable choices, (scheme.deployed catalogue choices).map (·.1.verifier == Programs.verifier))
+/-- Whether the deployment with a commitment closes, whether the scheme has an instance there and
+that has the verifier of the tree, and whether the deployment carries the verifier of the tree. -/
+def seen (commitment : UnitUse) : Bool × Option Bool × Bool :=
+  let choices := beside [commitment] [kindUse]
+  (closable choices, (scheme.deployed catalogue choices).map (·.1.verifier == Programs.verifier),
+    catalogue.carries choices 3 Programs.verifier)
 
-example : [beside [treeUse] [kindUse], beside [flatUse] [kindUse], beside [clearUse] [kindUse]].map
-    seen = [(true, some true), (true, some false), (true, some false)] := by decide +kernel
+example : [treeUse, flatUse, clearUse, shortUse].map seen =
+    (true, some true, true) :: List.replicate 3 (true, some false, false) := by decide +kernel
 
 /-- Whether the scheme is admitted at what the choices of its text mean at a capacity; none where
 they mean nothing. -/
@@ -258,10 +263,16 @@ theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 treeUse.key).Installed mea
     vocabulary.holds (QuodLibrary.Flat.placed 32 treeUse.key).declarations.fragment =
       false).symm.trans stands.holds)
 
-/-- **What the deployment means is a table of the line's hash and one hash more**, which is counted
-under the class at which it is charged. -/
+/-- **The classes that the services charge are the names that closing keeps apart**: the queries of
+the line and those of the tree. -/
+theorem charged : meaning.model.ideals.map (·.service.charge) = [lineCharge, hashCharge] :=
+  (Catalogue.charges_of_assembly meant (Option.some_get (by decide +kernel :
+    (choices.found catalogue.records 3).isSome = true)).symm).trans (by decide +kernel)
+
+/-- **What the deployment means is a table of the line's hash and the tree's**, which is counted under
+the class at which it is charged. -/
 theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
-      meaning.library.interpretation), hash.counted = hash.charge ∧
+      meaning.library.interpretation), hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
       meaning.library meaning.sampling key% "line" lineCharge [QuodLibrary.Transport.port slot 3]
       (QuodLibrary.Transport.linePort _ lineFound) [hash]).assembly = meaning := by
@@ -272,6 +283,10 @@ theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
       congrArg (fun a : Assembly vocabulary => a.services.length) is
     exact (List.length_map _).symm.trans (Nat.succ.inj both)
   obtain ⟨hash, rfl⟩ := List.length_eq_one_iff.mp one
-  exact ⟨lineFound, hash, counted hash List.mem_cons_self, is⟩
+  have both : [lineCharge, hash.charge] = [lineCharge, hashCharge] :=
+    (congrArg (fun a : Assembly vocabulary => a.model.ideals.map (·.service.charge)) is).trans
+      charged
+  exact ⟨lineFound, hash, (List.cons.inj (List.cons.inj both).2).1,
+    counted hash List.mem_cons_self, is⟩
 
 end QuodSchemesTests.OpenedEntry.Instance

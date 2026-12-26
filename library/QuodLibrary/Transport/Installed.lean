@@ -11,8 +11,10 @@ A theorem about a verifier over the line is stated at a table of services
 (`Demonstrandum.Opening.ServiceTable`): the hash of the line, and beside it a hash for each other
 service. **Whatever a catalogue with the transport means by a deployment over the line is such a
 table** (`table_of_means`), whichever commitments and other units the deployment uses, and the unit
-of the line is installed there (`LineInstallation`). So such a theorem holds at what every
-deployment means, and no table is written beside the one that the catalogue gives.
+of the line is installed there (`LineInstallation`). So such a theorem can be stated at what every
+deployment means. This table counts the queries of each hash under the class at which they are
+charged. A theorem that counts them under other classes is stated at another table of the same
+services.
 -/
 
 namespace QuodLibrary.Transport

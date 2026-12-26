@@ -1,6 +1,8 @@
 module
 
 import Demonstrandum.Statement.Catalogue.Verifier
+import Demonstrandum.Statement.Scheme
+import DemonstrandumTests.Support.Sources
 import QuodLibrary.Catalogue
 import QuodLibraryTests.Transport.Programs
 import Quod.Datum.Check.Total
@@ -11,7 +13,8 @@ import Quod.Datum.Check.Total
 A deployment over a line that commits to nothing carries the wrapper of the line around two
 programs, at the purpose, the format, the slot and the capacity that it was made at and at no other.
 It carries neither the sender, nor a program alone, nor checked code around the same two programs
-that accepts at once and hashes nothing.
+that accepts at once and hashes nothing. The registry of a deployment gives a scheme with a setup no
+program.
 
 The unit takes one number, the bytes of a slot, and slots of no bytes it does not take: there it
 declares nothing and means nothing.
@@ -64,6 +67,15 @@ example (purpose : List UInt8) (format : Nat) {width : Nat} (positive : width �
       true :=
   Catalogue.carries_iff.mpr ⟨programs, makes purpose format positive capacity programs⟩
 
+/-- **What is made at one purpose and in one format is carried at no other.** -/
+example {purpose purpose' : List UInt8} {format format' width capacity : Nat} (positive : width ≠ 0)
+    (carries : catalogue.carries (over purpose' format' width) capacity
+      (made purpose format width capacity) = true) : purpose' = purpose ∧ format' = format :=
+  have both := Catalogue.carries_told (choices := over purpose' format' width)
+    (other := over purpose format width) rfl rfl carries
+    (Catalogue.carries_iff.mpr ⟨programs, makes purpose format positive capacity programs⟩)
+  ⟨both.1, both.2.1⟩
+
 example : carried (made [7] 0 1 2) = true := by decide +kernel
 -- Another purpose, format, slot and capacity.
 example : carried (made [8] 0 1 2) = false := by decide +kernel
@@ -100,6 +112,23 @@ example : carried programs.decision = false := by decide +kernel
 example : [Carrier.line [7] (use 1), .transcript, .channel].map (fun carrier =>
     catalogue.carries { over [7] 0 1 with carrier := carrier } 2 (made [7] 0 1 2)) =
       [true, false, false] := by decide +kernel
+
+/-! ## The programs of a scheme -/
+
+/-- Three rounds of a message and a coin. What it says of a deployment is not read. -/
+def three : CheckedScheme :=
+  ⟨[DemonstrandumTests.Sources.alone DemonstrandumTests.Sources.rounds],
+    .mk DemonstrandumTests.Sources.equal 0 [] [] [] [], .direct, [3], []⟩
+
+/-- Whether the registry of a deployment over a line gives a scheme a verifier and a prover. -/
+def generates (scheme : CheckedScheme) : Bool × Bool :=
+  let deployments := catalogue.registry (over [7] 0 1) 1 fun _ => none
+  ((scheme.verifier (vocabulary 1 1) deployments).isSome,
+    (scheme.prover (vocabulary 1 1) deployments).isSome)
+
+-- The rounds, and the rounds after a setup of the same rounds.
+example : [three, { three with stages := three.stages ++ three.stages }].map generates =
+    [(true, true), (false, false)] := by decide +kernel
 
 /-! ## The arguments that the unit takes -/
 

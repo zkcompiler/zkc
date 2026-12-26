@@ -5,15 +5,11 @@ public import Demonstrandum.Publication.Services
 /-!
 # Each unit that a deployment uses is installed
 
-A theorem about a unit is stated at a library in which the unit is installed
-(`PlacedUnit.Installed`): what the unit is written over is declared there, the unit is one of the
-library's, and its services stand among those of the assembly. **In whatever a catalogue means by a
-deployment, each unit that a use names is installed** (`Catalogue.installed_of_assembly`), beside
-whichever other units. So a theorem about a unit holds at every deployment that uses it, and nothing
-is written for the one at hand.
-
-The formats of such a library have their two laws, at every format
-(`Catalogue.formats_of_assembly`), since each supplied type has them.
+**In whatever a catalogue means by a deployment, each unit that a use names is installed**
+(`Catalogue.installed_of_assembly`), beside whichever other units: what the unit is written over is
+declared there, the unit is one of the library's, and its services stand among those of the assembly
+(`PlacedUnit.Installed`). So a theorem about a unit that takes this and no more holds at every
+deployment that uses the unit.
 -/
 
 namespace Demonstrandum
@@ -66,13 +62,6 @@ theorem installed_of_assembly (means : catalogue.assembly choices capacity = som
     (declares ▸ List.mem_map_of_mem inside)
   simp only [UnitData.fits, Bool.and_eq_true] at fits
   exact fits.1.1.1.1.2
-
-/-- **The formats of what a catalogue means have their two laws**, at every format. -/
-theorem formats_of_assembly (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
-    (profile : Nat) : a.library.formats.readsBack profile ∧
-      a.library.formats.canonical profile := by
-  obtain ⟨_, -, _, rfl, _, -, rfl⟩ := exists_together means
-  exact ⟨SuppliedType.formats_readsBack _ profile, SuppliedType.formats_canonical _ profile⟩
 
 end Catalogue
 

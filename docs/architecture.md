@@ -51,8 +51,8 @@ Lean's on cases that Lean writes.
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
 definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
 bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof that a
-definition holds. Such an import is private, so nothing that the module says is written with the
-law, and `scripts/check_layers.py` lists it.
+definition holds. Such an import is private and the module hides no body, so Lean refuses whatever
+the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
 
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
@@ -90,7 +90,14 @@ of the programs of a scheme at the commitments of the deployment
 ([`Catalogue/Verifier`](../demonstrandum/Demonstrandum/Statement/Catalogue/Verifier.lean)). What is
 asked of a unit beside its record is proved once, where the unit is written (`PlacedUnit.Lawful`).
 So what a theorem takes of the hashes and of the verifier of a deployment holds at every catalogue,
-whichever units the deployment uses.
+whichever units the deployment uses. Two deployments over one use of a transport that carry one
+verifier have the same purpose, the same format and the same checks of their commitments
+(`Catalogue.carries_told`), and the classes under which the queries of a player are counted are the
+names that closing keeps apart (`Catalogue.charges_of_assembly`).
+
+No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
+oracle message. A deployment commits to the kinds that its units declare and to no other, so an
+instance of that catalogue commits to nothing, and none is published of a scheme with a commitment.
 
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
@@ -146,10 +153,12 @@ game, such as the one that a player leaves.
 There is such a run from each state in which the random functions hold no other answer to what the
 verifier asks when it runs at the named functions, and from no other state. In the first state of the
 game they hold none. Every claim and every proof has a verdict, at every instance of which something
-is published (`Instance.RunsAt.verdict_isSome_iff`). These laws hold at every catalogue. They take of
-its units that no two operations of a hash ask its function at one input, that the hashes answer each
-operation that a unit declares, and that a verifier asks no operation beside these. They are laws of
-what may happen, and none says how likely it is.
+is published (`Instance.RunsAt.verdict_isSome_iff`), and a claim is one sequence of bytes
+(`Instance.isClaim_iff`). These laws hold at every catalogue. They take of its units that no two
+operations of a hash ask its function at one input, that the hashes answer each operation that a unit
+declares, that a verifier asks no operation beside these, and that the format of each supplied type
+reads back what it writes and accepts nothing else. They are laws of what may happen, and none says
+how likely it is.
 
 The kernel decides a verdict on given bytes, so a theorem can say that the verifier of a digest
 accepts them.
