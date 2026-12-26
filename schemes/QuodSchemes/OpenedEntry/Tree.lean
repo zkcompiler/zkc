@@ -32,8 +32,8 @@ namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Scoped Serves Served Alone
-  alone_single space answersAlong digestIs)
+open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves Alone alone_single
+  space answersAlong digestIs)
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open scoped Classical
 
@@ -137,11 +137,6 @@ theorem holds : vocabulary.holds (space entries.key 1 []) = true := by decide +k
 theorem installed : TreeInstallation L entries.key 1 :=
   QuodLibrary.HashTree.installed (types := []) holds
 
-/-- The sizes of the layout are in scope at the naturals of a label that the use serves. -/
-theorem sizesScoped (label : Served uses use) : Scoped layout label.val.naturals := by
-  have count := label.facts.2.2
-  constructor <;> rw [count] <;> decide +kernel
-
 /-- The primitive of the rules: the tree's two hashes at a digest of one byte, beside the empty
 one. -/
 abbrev Family := Serves.Family 1
@@ -168,17 +163,15 @@ theorem separate (answers : QueryImpl Family Id) :
   served.separate alone answers
 
 /-- **The test that the code gives decides the condition of an occurrence**, at fixed functions
-whose answers are the theory's and that give nothing at an operation of the interaction. -/
+whose answers are the theory's. -/
 theorem tests (setups : SetupsOf L uses)
     {fixed : (operation : Operation L) → Option (El L.carrier operation.reply)}
     (answers : QueryImpl Family Id)
     (same : TreeAnswers L entries.key 1 (digestType 1) fixed
-      (answersAlong (digestIs L 1) (treeAnswers answers)))
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none) :
+      (answersAlong (digestIs L 1) (treeAnswers answers))) :
     Tests L grounds (testOf L setups) fixed (valid answers) :=
-  served.tests alone setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) holds sizesScoped
-    answers same quiet
+  served.tests alone setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) holds
+    answers same
 
 /-! ## The bound of the commitment's game -/
 
@@ -222,7 +215,7 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
       fixed operation = none) :
     Commits L grounds (programsOf L setups) prover keptAs fixed answers :=
   served.commits alone holds setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl)
-    sizesScoped answers same quiet
+    answers same quiet
 
 /-! ## What the decision asks -/
 

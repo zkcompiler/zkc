@@ -146,7 +146,7 @@ theorem verifier_process :
         (groundsOf Run.uses) test (meaning J (hearerAt 3) [] [encode J.carrier claim ()])
         (fun view => meaning J (decisionAt 3 2) [] [encode J.carrier claim (), view])
         proofBytes :=
-  verifierInHand_process J install (jointAt 3) holds Run.uses test serves declared setups shares
+  verifierInHand_process J install (jointAt 3) holds Run.uses test serves setups shares
     Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierTypes claim typedInHand hears
     decision_only (toVerify proofBytes) reader (carried ())
 
@@ -160,7 +160,7 @@ theorem sender_process :
           (meaning J (speakerAt 3) [] [encode J.carrier claim (), encode J.carrier witness known]
             >>= fun result => meaning J (decisionAt 3 2) []
               [encode J.carrier claim (), givenView J result])).run []) :=
-  senderInHand_process J install (jointAt 3) holds Run.uses programs serves declared setups
+  senderInHand_process J install (jointAt 3) holds Run.uses programs serves setups
     commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] [] senderTypes claim witness
     typedSenderInHand rfl [] local_ speaks triple decision_only toProve reader (carried ())
 

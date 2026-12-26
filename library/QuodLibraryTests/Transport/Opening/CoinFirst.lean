@@ -193,8 +193,8 @@ theorem reads (given : Submitted) (lc : LC) (cache : services.prim.QueryCache) :
       (read given) lc cache)}[accepted = true] := by
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) holds Run.uses _ provider 0 Tree.exact canonical
-    Tree.said serves declared setups Run.root hearer (decisionAt 3 2) Tree.reader []
+    serviceInstalled ?apart install (jointAt 3) Run.uses _ provider 0 Tree.exact canonical
+    Tree.said serves setups Run.root hearer (decisionAt 3 2) Tree.reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
     ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
@@ -311,8 +311,8 @@ theorem accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens
-    Tree.reads 0 Tree.exact canonical Tree.said serves declared ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.uses provider prover keptAs opens
+    Tree.reads 0 Tree.exact canonical Tree.said serves ?unsampled setups
     Run.root hearer (decisionAt 3 2) speaker Tree.reader [] [] verifierTypes
     senderTypes claim witness typedInHand typedSenderInHand rfl [] rfl ?hears ?asks speaks triple
     ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes

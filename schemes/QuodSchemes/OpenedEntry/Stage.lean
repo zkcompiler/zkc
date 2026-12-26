@@ -125,10 +125,6 @@ theorem lineInstalled : LineInstallation L 1 3 :=
 
 theorem vocabulary_holds : vocabulary.holds vocabulary = true := by decide +kernel
 
-/-- The kind of the use is the kind declared at its key. -/
-theorem declared : ∀ use ∈ uses, vocabulary.kind? use.kind.key = some use.kind :=
-  fun use member => CommitmentCode.serves_declared (serves use member) vocabulary_holds
-
 theorem hearer_checked : Generated.hearer.checked vocabulary true = true := by decide +kernel
 
 /-- **The hearer performs the coin and the receipts and nothing else.** -/
@@ -166,7 +162,7 @@ theorem checkShares : ∀ entry ∈ withSetups L setups,
     CheckShare L grounds (testOf L setups) entry.1 entry.2 := by
   have checked := verifier_checked
   unfold Generated.verifierCode at checked
-  exact checkShares_inHand L vocabulary serves declared setups
+  exact checkShares_inHand L vocabulary serves setups
     (checking_checked vocabulary _ 0 1 3 _ _ _ 0 _ checked)
 
 /-- **The scheme's verifier is the stage under the handler that hears the root and tests the
@@ -182,7 +178,7 @@ theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
         given.2.2.1.data.toList := by
   unfold Generated.verifierCode
   exact verifierInHand_process L lineInstalled vocabulary vocabulary_holds uses (testOf L setups)
-    serves declared setups checkShares (lineRoot purpose) 0 Generated.hearer decision []
+    serves setups checkShares (lineRoot purpose) 0 Generated.hearer decision []
     _ .bool typed hears asks given setupsReader (carried given.2.1)
 
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
@@ -246,7 +242,7 @@ theorem decides (answers : Answers) :
       Tests L grounds (testOf L setups) (table.fixedAt answers) valid ∧
         Opening.Separate policy (side answers) valid :=
   ⟨Tree.valid (side answers), Classical.decPred _,
-    Tree.tests setups (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers),
+    Tree.tests setups (side answers) (agrees answers),
     Tree.separate (side answers)⟩
 
 end

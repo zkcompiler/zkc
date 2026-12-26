@@ -22,7 +22,9 @@ repository (`occurrenceFormat`).
 The verifier's side is a handler on the theory's table of commitments (`checking`): the
 `receive` of a kind hears a commitment and makes the next handle, and the `query` of a kind
 hears an occurrence at a handle and checks it with a test; the line's own operations are
-performed, and the others are answered by fixed functions (`settling`). A commitment owes, at a
+performed, and the others are answered by fixed functions (`settling`): a process to which the
+fixed functions give a value settles to it (`settling_of_fixed`), and settling reads no fixed
+function at an operation of the interaction (`quieted`, `settling_quieted`). A commitment owes, at a
 use, that its check is the test (`CheckShare`). The prover's side is a handler on a table of
 what is held (`committing`): the `send` of a kind commits the payload and says the commitment,
 and the `query` says the answer and the evidence; a commitment owes that its programs are those
@@ -377,6 +379,75 @@ def Apart (key : OperationKey) : Bool :=
 def fixedAll (fixed : (operation : Operation I) → Option (El I.carrier operation.reply)) :
     QueryImpl (signature I) Option :=
   ⟨fun | .inl operation => fixed operation | .inr _ => none⟩
+
+section Settled
+
+variable {I}
+  {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+
+/-- A process to which fixed functions give a value settles to the value, where they give nothing
+at an operation of the interaction. -/
+theorem settling_of_fixed {α : Type}
+    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
+      fixed operation = none)
+    (process : Process I α) (value : α)
+    (given : simulateQ (fixedAll I fixed) process = some value) :
+    simulateQ (settling I fixed) process = pure value := by
+  induction process using OracleComp.inductionOn with
+  | pure result =>
+    rw [simulateQ_pure] at given ⊢
+    exact congrArg pure (Option.some.inj given)
+  | query_bind node next ih =>
+    rw [simulateQ_query_bind] at given ⊢
+    cases node with
+    | inr which =>
+      change Option.none.bind _ = some value at given
+      cases given
+    | inl operation =>
+      change (fixed operation).bind (fun reply => simulateQ (fixedAll I fixed) (next reply)) =
+        some value at given
+      change (settling I fixed (.inl operation) >>= fun reply =>
+        simulateQ (settling I fixed) (next reply)) = pure value
+      cases answered : fixed operation with
+      | none =>
+        rw [answered] at given
+        cases given
+      | some reply =>
+        rw [answered] at given
+        have plain : Core.isInteraction operation.declaration.key = false := by
+          by_contra interacts
+          rw [quiet operation (Bool.eq_true_of_not_eq_false interacts)] at answered
+          cases answered
+        have here : settling I fixed (.inl operation) = pure reply := by
+          simp only [settling, plain, answered]
+          rfl
+        rw [here]
+        exact (pure_bind (m := Process I) reply fun reply =>
+          simulateQ (settling I fixed) (next reply)).trans (ih reply given)
+
+/-- Fixed functions with nothing at an operation of the interaction. -/
+def quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
+    (operation : Operation I) : Option (El I.carrier operation.reply) :=
+  if Core.isInteraction operation.declaration.key then none else fixed operation
+
+/-- The handler that settles reads no fixed function at an operation of the interaction. -/
+theorem settling_quieted
+    (fixed : (operation : Operation I) → Option (El I.carrier operation.reply)) :
+    settling I (quieted fixed) = settling I fixed := by
+  apply QueryImpl.ext
+  rintro (operation | which)
+  · change (if Core.isInteraction operation.declaration.key then perform operation else _) =
+      (if Core.isInteraction operation.declaration.key then perform operation else _)
+    cases plain : Core.isInteraction operation.declaration.key with
+    | true => rfl
+    | false =>
+      have unchanged : quieted fixed operation = fixed operation := by
+        unfold quieted
+        exact ite_eq_right (by rw [plain]; simp)
+      rw [unchanged]
+  · rfl
+
+end Settled
 
 /-- **The code's two programs are the theory's prover**: the laws of a commitment's COMMIT and
 PRESENT, with what is kept in the code's own type. -/

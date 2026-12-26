@@ -519,7 +519,7 @@ its setup says (`shares`). -/
 theorem checkingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier × HeldTable I)}
     (installed : evalPackage I
@@ -532,6 +532,8 @@ theorem checkingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
       Prod.map id (fun next => (Val.tuple [], tableOf I next)) <$>
           (checking I (groundsOf uses) test (.inl operation)).run table =
         (handler operation).run (.tuple [], tableOf I table) := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) (evalPackage_holds installed)
   subst served
   intro op table permitted
   cases key : op.declaration.key with

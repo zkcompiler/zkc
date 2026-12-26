@@ -124,7 +124,7 @@ theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bo
   have served := verifier_interface
   unfold Generated.verifierCode at checked served ⊢
   exact @reads_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
-    vocabulary_holds uses _ policy 0 Stage.exact Stage.canonical said serves declared
+    uses _ policy 0 Stage.exact Stage.canonical said serves
     setups (lineRoot purpose) Generated.hearer decision setupsReader []
     [.bool, transcript, unit] .bool typed kindAt (kinds 0) hears asks carried
     (taggedLine_injective L _ 0 [] .bool written) paid projected

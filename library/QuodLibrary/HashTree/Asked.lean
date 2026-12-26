@@ -9,9 +9,9 @@ public import Demonstrandum.Bridge.World.Worlds
 The laws of the tree's code are stated at fixed functions whose answers at the two hashes are the
 answers of the theory's hash (`TreeAnswers`). This module gives that premise at every width of a
 digest. The tree's port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`,
-`treePort_node`; the second where the keys of the two hashes are apart). So fixed functions that
-answer an operation of the two hashes by the port, as `portAnswers` does, are the theory's answers
-moved along the equation of the digests' types (`ofPort`).
+`treePort_node`). So fixed functions that answer an operation of the two hashes by the port, as
+`portAnswers` does, are the theory's answers moved along the equation of the digests' types
+(`ofPort`).
 
 SKELETON: real.
 -/
@@ -75,16 +75,15 @@ theorem treePort_leaf (leafAdmitted : admits v (leafHash use width) [] [] = true
   rw [dite_eq_left_of_eq_true (eq_true own)]
   rfl
 
-/-- The tree's port asks the hash of a node at its two digests, where the keys of the two hashes
-are apart. -/
+/-- The tree's port asks the hash of a node at its two digests. -/
 theorem treePort_node (nodeAdmitted : admits v (nodeHash use width) [] [] = true)
-    (apart : (leafHash use width).key ≠ (nodeHash use width).key) (left right : D I width) :
+    (left right : D I width) :
     ((treePort I leafFound nodeFound).project
       ⟨nodeAt I nodeAdmitted left right, node_within I nodeAdmitted left right⟩).val =
         .inr (cast (digestIs I width) left, cast (digestIs I width) right) := by
   have other : ¬ within [(leafHash use width).key] (nodeAt I nodeAdmitted left right) = true := by
     simp only [within, List.contains_cons, List.contains_nil, Bool.or_false, beq_iff_eq]
-    exact fun same => apart same.symm
+    exact fun same => keys_apart use width same.symm
   unfold treePort Ideal.Port.join
   dsimp only
   rw [dite_eq_right_of_eq_false (eq_false other)]
@@ -101,19 +100,21 @@ def portAnswers (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
 
 /-- Those fixed functions give nothing at an operation of the interaction. -/
 theorem portAnswers_quiet (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
-    (operation : Operation I) (is : Core.isInteraction operation.declaration.key = true)
-    (outside : ∀ key ∈ hashKeys use width, Core.isInteraction key = false) :
+    (operation : Operation I) (is : Core.isInteraction operation.declaration.key = true) :
     portAnswers I leafFound nodeFound answers operation = none := by
   unfold portAnswers
   refine dite_eq_right_of_eq_false (eq_false fun inside => ?_)
   rw [within, List.contains_iff_mem] at inside
-  rw [outside _ inside] at is
-  cases is
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at inside
+  rcases inside with leaf | node
+  · rw [leaf, leaf_plain] at is
+    cases is
+  · rw [node, node_plain] at is
+    cases is
 
 /-- **Fixed functions that answer the two hashes by the port are the theory's answers**, at an
-installation of the tree and keys of the two hashes that are apart. -/
+installation of the tree. -/
 theorem TreeAnswers.ofPort (install : TreeInstallation I use width)
-    (apart : (leafHash use width).key ≠ (nodeHash use width).key)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
     (ported : ∀ (operation : Operation I) (inside : within (hashKeys use width) operation = true),
@@ -139,7 +140,7 @@ theorem TreeAnswers.ofPort (install : TreeInstallation I use width)
     rw [given, answersAlong_leaf]
     rfl
   node left right := by
-    have asked := treePort_node I leafFound nodeFound install.nodeAdmitted apart left right
+    have asked := treePort_node I leafFound nodeFound install.nodeAdmitted left right
     have given := ported _ (node_within I install.nodeAdmitted left right)
     generalize (treePort I leafFound nodeFound).project
       ⟨nodeAt I install.nodeAdmitted left right, node_within I install.nodeAdmitted left right⟩ =
@@ -157,11 +158,10 @@ theorem TreeAnswers.ofPort (install : TreeInstallation I use width)
 
 /-- The fixed functions of answers of the tree's hash are the theory's answers. -/
 theorem portAnswers_same (install : TreeInstallation I use width)
-    (apart : (leafHash use width).key ≠ (nodeHash use width).key)
     (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id) :
     TreeAnswers I use width (digestType width) (portAnswers I leafFound nodeFound answers)
       (answersAlong (digestIs I width) answers) :=
-  TreeAnswers.ofPort I leafFound nodeFound install apart answers fun _ inside =>
+  TreeAnswers.ofPort I leafFound nodeFound install answers fun _ inside =>
     dite_eq_left_of_eq_true (eq_true inside)
 
 end QuodLibrary.HashTree

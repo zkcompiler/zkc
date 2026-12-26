@@ -395,7 +395,7 @@ Each use's two programs commit and present as its setup says (`shares`). -/
 theorem committingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier × HeldTable I)}
@@ -409,6 +409,8 @@ theorem committingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
       Prod.map id (fun next => (Val.tuple [], heldTable I next)) <$>
           (committing I (groundsOf uses) programs (.inl operation)).run table =
         (handler operation).run (.tuple [], heldTable I table) := by
+  have declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind := fun use member =>
+    CommitmentCode.serves_declared (serves use member) (evalPackage_holds installed)
   subst served
   intro op table permitted
   cases key : op.declaration.key with

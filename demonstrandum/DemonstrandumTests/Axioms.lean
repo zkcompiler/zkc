@@ -248,6 +248,8 @@ import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
+import Demonstrandum.Semantics.Types.SizeScope
+import Demonstrandum.Semantics.UseKey
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Semantics.Spec.Function
@@ -291,6 +293,7 @@ import Quod.Codec.Deployment
 import Quod.Codec.Digest
 import Quod.Codec.Instance
 import Quod.Codec.Key
+import Quod.Datum.KeyBytes
 import Quod.Codec.NatExpr
 import Quod.Codec.Packed
 import Quod.Codec.Resolved

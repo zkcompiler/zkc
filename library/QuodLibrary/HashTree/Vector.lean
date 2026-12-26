@@ -3,6 +3,7 @@ module
 public import QuodLibrary.HashTree.Check
 public import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Types.Instantiate
+import Demonstrandum.Semantics.Types.SizeScope
 
 /-!
 # The vector at a label that the tree serves
@@ -12,7 +13,9 @@ The tree serves a kind whose payload is a sequence of its answers, at a length w
 the kind are those of a vector: the payload is a sequence of the length of one ground type, the
 index a position below the length, the answer the item (`payload_type`, `index_type`,
 `answer_type`). The interpretation's read of the label is the item of the payload at the position
-(`read_item`), each value moved along the equation of its type.
+(`read_item`), each value moved along the equation of its type. The layout of a kind's shape is
+the layout of its length (`layout_of_shape`), and the sizes of a layout are in scope where its
+length is (`Scoped.of_length`).
 
 SKELETON: real.
 -/
@@ -50,6 +53,41 @@ theorem parts {kind : KindDecl} {layout : Layout} (shaped : shape? kind = some l
       exact ⟨by rw [payload, item], index, read, args, types⟩
     · cases shaped
   · cases shaped
+
+/-- The layout of a kind with the tree's shape is the layout of its length. -/
+theorem layout_of_shape {kind : KindDecl} {layout : Layout} (shaped : shape? kind = some layout) :
+    layout? layout.length = some layout := by
+  have payload := (parts shaped).1
+  unfold shape? at shaped
+  split at shaped
+  · rename_i item length written
+    split at shaped
+    · rw [written] at payload
+      rw [← (Ty.sequence.inj payload).2]
+      exact shaped
+    · cases shaped
+  · cases shaped
+
+/-- **The sizes of a layout are in scope where its length is**: the depth and the leaves past the
+length are sums, products and powers of two of the length's exponent and of literals. -/
+theorem Scoped.of_length {length : Size} {layout : Layout} (found : layout? length = some layout)
+    {naturals : List Nat} (inScope : length.wellScoped naturals.length 0 = true) :
+    Scoped layout naturals := by
+  unfold layout? at found
+  split at found
+  · rename_i coefficient exponent
+    split at found
+    · cases found
+    · cases found
+      have exponentScoped : exponent.wellScoped naturals.length 0 = true := by
+        rw [Size.wellScoped, Term.wellScopedAll, Term.wellScoped] at inScope
+        simp only [Bool.and_eq_true] at inScope
+        exact inScope.1.2
+      exact ⟨inScope,
+        Size.wellScoped_add _ _ (Size.wellScoped_literal _ _ _) exponentScoped,
+        Size.wellScoped_mul _ _ (Size.wellScoped_literal _ _ _)
+          (Size.wellScoped_two _ exponentScoped)⟩
+  · cases found
 
 variable {label : OracleLabel} {kind : KindDecl} {layout : Layout}
 

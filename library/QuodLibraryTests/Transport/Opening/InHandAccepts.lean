@@ -236,8 +236,8 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens reads
-    0 exact canonical said serves declared ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.uses provider prover keptAs opens reads
+    0 exact canonical said serves ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes
     claim witness typedInHand typedSenderInHand rfl [] local_ ?hears ?asks speaks triple ?carried
     ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes
@@ -299,8 +299,8 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear provider prover keptAs opens
-    reads 0 exact canonical said serves declared ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.clear provider prover keptAs opens
+    reads 0 exact canonical said serves ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes
     senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_ ?hears ?asks
     speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided
@@ -438,15 +438,14 @@ theorem zeros_accepts_of_commits
     decides, passes, same⟩ := zeros_rest
   refine @accepts_of_inHand _ 1 1 Clear.services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    Clear.serviceInstalled ?apart install (jointAt 3) Tree.holds [zeros] P A keptAs opens reads
-    0 exact_ canonical said ?serves ?declared ?unsampled ((), ())
+    Clear.serviceInstalled ?apart install (jointAt 3) [zeros] P A keptAs opens reads
+    0 exact_ canonical said ?serves ?unsampled ((), ())
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
     verifierTypes senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_
     ?hears ?asks speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered
     ?proved ?provided given ?passes ?permits lc cache
   case apart => decide +kernel
   case serves => decide +kernel
-  case declared => decide +kernel
   case unsampled => decide +kernel
   case decides =>
     have shares : ∀ entry ∈ withSetups J (uses := [zeros]) ((), ()),

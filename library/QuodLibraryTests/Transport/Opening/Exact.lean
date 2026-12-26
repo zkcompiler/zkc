@@ -106,7 +106,7 @@ theorem lineForm (given : Finite.Submitted) :
         given.2.2.1.data.toList := by
   exact QuodLibrary.Transport.verifierDef_at_calls J install (jointAt 3) Premises.Tree.holds
     Run.uses
-    test serves declared setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies
+    test serves setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies
     claim typed
     hears decision_only given (meaning J (hearerAt 3)) (meaning J (decisionAt 3 2))
     Run.naturalsMeaning (({} : Run.Stated).setups Run.uses) rfl rfl rfl (carried given.2.1)
@@ -131,7 +131,7 @@ theorem lineForm (given : Finite.Submitted) :
         given.2.2.1.data.toList := by
   exact QuodLibrary.Transport.verifierDef_at_calls J install (jointAt 3) Premises.Tree.holds
     Run.clear
-    test serves declared setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies
+    test serves setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies
     claim typed
     hears decision_only given (meaning J (hearerAt 3)) (meaning J (decisionAt 3 2))
     Run.naturalsMeaning (({} : Run.Stated).setups Run.clear) rfl rfl rfl (carried given.2.1)

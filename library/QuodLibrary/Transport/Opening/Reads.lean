@@ -352,7 +352,7 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (assembled : a.assembly.valid = true)
     (apart : ∀ key ∈ a.served, Core.isInteraction key = false)
     (install : LineInstallation a.model.interpretation width capacity)
-    (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
+    (vocabulary : Vocabulary) (uses : List Use)
     {Payload : OracleLabel → Type}
     (P : Opening.Rules a.prim (ComOf a.model.interpretation (groundsOf uses)) Payload
       (QueryPosition a.model.interpretation) (AnswerOf a.model.interpretation)
@@ -365,7 +365,6 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
     (setups : SetupsOf a.model.interpretation uses)
     (root : ByteArray) (hearer decision reader : Resolved) (naturals : List Nat)
     (families : List Ty) (claim : GroundTy)
@@ -419,9 +418,11 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
     (fun stated => by simpa [List.map_map, Function.comp_def] using hears _)
     (fun stated view => by simpa [List.map_map, Function.comp_def] using asks _ view)
     injective paid projected decides _ naturals checked covered
-    (fun given => verifierInHand_process a.model.interpretation install vocabulary holds uses
-      (testOf a.model.interpretation setups) serves declared setups
-      (checkShares_inHand a.model.interpretation vocabulary serves declared setups
+    (fun given => verifierInHand_process a.model.interpretation install vocabulary
+      (holds_of_checking vocabulary (checking_checked vocabulary root profile width capacity
+        hearer decision reader naturals.length families checked)) uses
+      (testOf a.model.interpretation setups) serves setups
+      (checkShares_inHand a.model.interpretation vocabulary serves setups
         (checking_checked vocabulary root profile width capacity hearer decision reader
           naturals.length families checked))
       root profile hearer decision naturals families claim typed hears asks given reader

@@ -165,7 +165,7 @@ the decision under the handler that checks. -/
 theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (env : Environment I) (found : env.packages[1]? =
       some (evalPackage I (checkEnv I uses) (checkingPackage vocabulary uses)))
@@ -175,8 +175,8 @@ theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true)
     (asks : ∀ view, Effects.Only (uses.map (.ofKind ·.kind.key .query)) (decide view)) :
     (underAt I env [] [] 1 [] [setupsValue I setups] (.tuple []) (hearing >>= decide) >>=
       fun r => orEnd (projectAt r 0)) =
-        Prod.fst <$> (simulateQ (checking I (groundsOf uses) test) (hearing >>= decide)).run [] :=
-          by
+        Prod.fst <$>
+          (simulateQ (checking I (groundsOf uses) test) (hearing >>= decide)).run [] := by
   have installed : ∃ h, evalPackage I (checkEnv I uses) (checkingPackage vocabulary uses)
       [] [setupsValue I setups] = .ok h := by
     exact evalPackage_installed _ holds rfl rfl
@@ -186,7 +186,7 @@ theorem check_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true)
   refine enclosed env _ _ h found law _ (fun t => (.tuple [], tableOf I t))
     ks ?_ (fun _ => rfl) _ ?_ [] rfl
   · intro op t mem
-    apply checkingPackage_simulates I vocabulary uses test serves declared setups shares law _ rfl
+    apply checkingPackage_simulates I vocabulary uses test serves setups shares law _ rfl
       op t
     intro k a eq
     simp only [ks, eq, List.mem_append, List.mem_cons, List.not_mem_nil, List.mem_map] at mem
@@ -220,7 +220,7 @@ theorem verifierDef_at_calls {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (claim : GroundTy)
@@ -289,7 +289,7 @@ theorem verifierDef_at_calls {width capacity : Nat}
     rw [prefixLine]
     simp only [closedState, Code.run_compute, Expression.value, orEnd,
       pure_bind, Code.run_call, carry, Code.run_under, hear, decide, Code.run_ret, bind_pure]
-    have inside := check_both vocabulary holds uses test serves declared setups shares env
+    have inside := check_both vocabulary holds uses test serves setups shares env
       rfl _ _ (hears stated) (asks stated)
     erw [inside]
     obtain ⟨handler, installed⟩ := install.installed profile
@@ -339,7 +339,7 @@ theorem verifierDef_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (test : Occurrence I (groundsOf uses) → Process I Bool)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (claim : GroundTy)
@@ -370,7 +370,7 @@ theorem verifierDef_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  exact verifierDef_at_calls I install vocabulary holds uses test serves declared setups
+  exact verifierDef_at_calls I install vocabulary holds uses test serves setups
     shares root profile hearer decision naturals families claim typed hears asks given
     (fun _ => meaning I hearer naturals) (fun _ => meaning I decision naturals)
     (numbers I profile width capacity naturals) (fun _ => meaning I reader naturals)

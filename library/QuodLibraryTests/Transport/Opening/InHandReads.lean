@@ -77,8 +77,8 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
       (read given) lc cache)}[accepted = true] := by
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) holds Run.uses _ provider 0 exact canonical said
-    serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    serviceInstalled ?apart install (jointAt 3) Run.uses _ provider 0 exact canonical said
+    serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
     ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
@@ -131,8 +131,8 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
       (read given) lc cache)}[accepted = true] := by
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear _ provider 0 exact canonical
-    said serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    serviceInstalled ?apart install (jointAt 3) Run.clear _ provider 0 exact canonical
+    said serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim Tree.typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid
     ?projected ?decides ?checked ?covered given lc cache
   case apart => decide +kernel

@@ -60,7 +60,7 @@ theorem checking_simulated :
       Prod.map id (fun next => (Val.tuple [], tableOf J next)) <$>
           (checking J (groundsOf Run.uses) test (.inl operation)).run table =
         (Classical.choose installed operation).run (.tuple [], tableOf J table) :=
-  checkingPackage_simulates J (jointAt 3) Run.uses test serves declared setups shares
+  checkingPackage_simulates J (jointAt 3) Run.uses test serves setups shares
     (Classical.choose_spec installed) [Tag] all
 
 /-- **The package of commitments at the tree simulates the committing handler**: at an operation
@@ -73,7 +73,7 @@ theorem committing_simulated :
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.uses) programs (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.uses programs serves declared setups commitShares
+  committingPackage_simulates J (jointAt 3) Run.uses programs serves setups commitShares
     (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the tree's stage off the wire**: the
@@ -250,7 +250,7 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
   (hears _) (decision_only _) wire stated
 
 #guard_msgs (drop info) in
-#check verifierDef_process J install (jointAt 3) holds Run.uses test serves declared
+#check verifierDef_process J install (jointAt 3) holds Run.uses test serves
   setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
   hears decision_only (toVerify proofBytes) reader (carried ())
 
@@ -270,7 +270,7 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.uses programs
-  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 
@@ -362,7 +362,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
   (hears _) (decision_only _) wire stated
 
 #guard_msgs (drop info) in
-#check verifierDef_process J install (jointAt 3) holds Run.clear test serves declared
+#check verifierDef_process J install (jointAt 3) holds Run.clear test serves
   setups shares Run.root 0 (hearerAt 3) (decisionAt 3 2) [] verifierFamilies claim typed
   hears decision_only (toVerify proofBytes) reader (carried ())
 
@@ -382,7 +382,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.clear clearPrograms
-  serves declared setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
+  serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 
@@ -407,7 +407,7 @@ theorem checking_simulated :
       Prod.map id (fun next => (Val.tuple [], tableOf J next)) <$>
           (checking J (groundsOf Run.clear) test (.inl operation)).run table =
         (Classical.choose installed operation).run (.tuple [], tableOf J table) :=
-  checkingPackage_simulates J (jointAt 3) Run.clear test serves declared setups shares
+  checkingPackage_simulates J (jointAt 3) Run.clear test serves setups shares
     (Classical.choose_spec installed) [Tag] all
 
 /-- **The package of commitments of the payload in the clear simulates the committing handler**: at
@@ -420,7 +420,7 @@ theorem committing_simulated :
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.clear) clearPrograms (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.clear clearPrograms serves declared setups
+  committingPackage_simulates J (jointAt 3) Run.clear clearPrograms serves setups
     commitShares (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the clear stage off the wire**: the hearing

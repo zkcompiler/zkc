@@ -69,7 +69,7 @@ and the decision under the handler that commits. -/
 theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     (env : Environment I) (found : env.packages[1]? =
@@ -104,7 +104,7 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
       | cases h; exact ⟨List.mem_map_of_mem mem,by decide⟩
       | have off := List.all_eq_true.mp local_ _ localKey
         simp [Apart] at off
-  have step := committingPackage_simulates I vocabulary uses programs serves declared setups
+  have step := committingPackage_simulates I vocabulary uses programs serves setups
     shares law _ rfl
   rw [enclosed env _ _ h found law (committing I (groundsOf uses) programs)
     (fun t => (.tuple [],heldTable I t)) ks (fun op t m => step op t (allowed op m))
@@ -137,7 +137,7 @@ theorem senderDef_process {width capacity : Nat}
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
     (programs : Programs I (groundsOf uses))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind) (setups : SetupsOf I uses)
+    (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
       CommitShare I (groundsOf uses) programs entry.1 entry.2)
     (root : ByteArray) (profile : Nat) (speaker decision : Resolved) (naturals roles : List Nat)
@@ -214,7 +214,7 @@ theorem senderDef_process {width capacity : Nat}
   simp only [closedState, Code.run_compute, Expression.value, orEnd, pure_bind, Code.run_call,
     carry, Code.run_under, speak, decide, Code.run_ret, bind_pure]
   have get := first_view _ (fun view => meaning I decision naturals [stated,view]) (triple x y)
-  have inside := commit_both vocabulary holds uses programs serves declared setups shares
+  have inside := commit_both vocabulary holds uses programs serves setups shares
     env
     rfl _ _ own local_ (speaks stated known) (asks stated)
   erw [get,inside]

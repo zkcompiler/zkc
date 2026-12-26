@@ -314,7 +314,7 @@ variable (answers : QueryImpl prim Id)
 /-- The fixed functions give nothing at an operation of the interaction. -/
 theorem quiet (op : Operation J) (is : Core.isInteraction op.declaration.key = true) :
     fixedAt answers op = none :=
-  QuodLibrary.HashTree.portAnswers_quiet J rfl rfl answers op is (by decide +kernel)
+  QuodLibrary.HashTree.portAnswers_quiet J rfl rfl answers op is
 
 /-- At the hash of a leaf, the fixed functions give the answer at the bytes as a list. -/
 theorem onLeaf (bytes : ByteArray) :
@@ -327,7 +327,7 @@ theorem onNode (a b : Word) :
 /-- **The fixed functions are the theory's answers**: the two hashes, asked as operations at values,
 give the answers, written. -/
 theorem agrees : TreeAnswers J vectorUse 1 (HashTree.digestType 1) (fixedAt answers) answers :=
-  QuodLibrary.HashTree.portAnswers_same J rfl rfl tree_installed (by decide +kernel) answers
+  QuodLibrary.HashTree.portAnswers_same J rfl rfl tree_installed answers
 
 /-- The test functions of the tree's primitive: of a leaf, one more than the sum of its bytes; of a
 node, three times the left byte, the right byte and seven; each modulo 256. -/
