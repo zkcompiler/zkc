@@ -5,7 +5,7 @@ public import Demonstrandum.Theory.Provider.Hashed
 /-!
 # What a step of a hash keeps
 
-The bound of the game of a provider over a hash is a potential argument over the state of the
+The bound of the game of a commitment over a hash is a potential argument over the state of the
 hash (`Hashed.State`): the invariant `Hashed.Kept` holds at the start, and a step keeps it
 unless a digest drawn afresh is one of few. This module proves the steps, for any queries and
 any digests that a query takes.
@@ -20,11 +20,6 @@ and declares, make steps of the potential `Hashed.potential`: a step breaks the 
 at most the increase of the potential (`Hashed.logged_potentialStep`,
 `Hashed.world_potentialStep`).
 
-The player also reads the cells of a table beside the hash. A table beside a world keeps the
-world's steps (`tableWorld_potentialStep`), and a count of the world's state grows only at the
-world's counted queries (`Hashed.world_cost_le`), so the log and the roots noted are within the
-player's budget (`Hashed.world_log_le`, `Hashed.world_seen_le`).
-
 SKELETON: real.
 -/
 
@@ -33,43 +28,6 @@ namespace Demonstrandum
 open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
-
-section Table
-
-variable {ι σ K Seed : Type} {spec : OracleSpec.{0, 0} ι} [DecidableEq K] [SampleableType Seed]
-
-/-- **A table beside a world keeps the world's steps of a potential.** A query of the world is
-the world's step with the table as it was, and a cell of the table leaves the world's state as
-it was, so it breaks nothing and costs nothing. -/
-theorem tableWorld_potentialStep {world : QueryImpl spec (StateT σ ProbComp)} {bad : σ → Prop}
-    {cost : σ → ENNReal} (steps : IsPotentialStep world bad cost) :
-    IsPotentialStep (tableWorld (K := K) (Seed := Seed) world (fun _ state => state))
-      (fun state => bad state.1) (fun state => cost state.1) where
-  mono := by
-    rintro (asked | key) ⟨state, table⟩ after member
-    · rw [tableWorld_run_inl, support_map] at member
-      obtain ⟨reply, inWorld, rfl⟩ := member
-      exact steps.mono _ _ reply inWorld
-    · rw [tableWorld_run_inr, support_map] at member
-      obtain ⟨drawn, _, rfl⟩ := member
-      exact le_rfl
-  step := by
-    rintro (asked | key) ⟨state, table⟩ unbroken
-    · rw [tableWorld_run_inl]
-      rcases steps.step asked state unbroken with
-        ⟨reply, after, run, still⟩ | ⟨sample, update, charge, run, rare, paid⟩
-      · exact Or.inl ⟨reply, (after, table), by rw [run, map_pure], still⟩
-      · exact Or.inr ⟨sample, fun reply => (update reply, table), charge,
-          by rw [run, Functor.map_map]; rfl, rare, paid⟩
-    · rw [tableWorld_run_inr]
-      rcases found : table key with _ | seed
-      · rw [QueryImpl.withCaching_run_none _ found, Functor.map_map]
-        exact Or.inr ⟨_, fun seed => (state, table.cacheQuery key seed), 0, rfl,
-          by simp [show ¬ bad state from unbroken], fun _ => by simp⟩
-      · rw [QueryImpl.withCaching_run_some _ found, map_pure]
-        exact Or.inl ⟨seed, (state, table), rfl, unbroken⟩
-
-end Table
 
 namespace Hashed
 
@@ -264,7 +222,7 @@ theorem logged_potentialStep [Fintype Digest] {children : Query → List Digest}
 
 variable [DecidableEq Label]
 
-/-- The world of the player of the provider's game: its own draws, the logged hash, and
+/-- The world of the player of the game of a commitment: its own draws, the logged hash, and
 declarations, which note a commitment at the log. -/
 abbrev world (Query Digest Label : Type) [DecidableEq Query] [DecidableEq Digest]
     [SampleableType Digest] [DecidableEq Label] :=
@@ -295,99 +253,6 @@ theorem world_potentialStep [Fintype Digest] {children : Query → List Digest} 
         not_not.mpr (Kept.note (not_not.mp unbroken) [entry])⟩
 
 end Steps
-
-/-! ## The budget of the player -/
-
-section Budget
-
-variable {Query Digest Label K Seed : Type} [DecidableEq Query] [DecidableEq Digest]
-  [SampleableType Digest] [DecidableEq Label] [DecidableEq K] [SampleableType Seed]
-
-/-- The oracles of the player of the provider's game beside a table: its own draws, the hash,
-declarations, and the cells of the table. -/
-abbrev Asks (Query Digest Label K Seed : Type) :=
-  (unifSpec + ((Query →ₒ Digest) + CommitmentPackage.Declares Label fun _ => Digest)) +
-    Table K Seed
-
-/-- The world of the player of the provider's game beside a table of cells, which the state of
-the hash takes no note of. -/
-abbrev tabled (Query Digest Label K Seed : Type) [DecidableEq Query] [DecidableEq Digest]
-    [SampleableType Digest] [DecidableEq Label] [DecidableEq K] [SampleableType Seed] :=
-  tableWorld (K := K) (Seed := Seed) (world Query Digest Label) (fun _ state => state)
-
-/-- **A count of the state of the hash grows only at counted queries.** Where each step of the
-player's world adds at most one to a count of the state, and nothing at a query that is not
-counted, a player within a bound of counted queries adds at most the bound, whatever cells of
-the table it reads between. -/
-theorem world_cost_le {α : Type} (cost : State Query Digest Label → Nat)
-    {counted : (Asks Query Digest Label K Seed).Domain → Prop} [DecidablePred counted]
-    (grows : ∀ asked state after,
-      after ∈ support ((world Query Digest Label asked).run state) →
-      cost after.2 ≤ cost state + 1 ∧ (¬ counted (.inl asked) → cost after.2 ≤ cost state))
-    {player : OracleComp (Asks Query Digest Label K Seed) α} {count : Nat}
-    (bounded : player.IsQueryBoundP counted count)
-    (start : State Query Digest Label × (Table K Seed).QueryCache) :
-    ∀ after ∈ support ((simulateQ (tabled Query Digest Label K Seed) player).run start),
-      cost after.2.1 ≤ cost start.1 + count := by
-  refine bounded.cost_le_of_mem_support_run_simulateQ (fun state => cost state.1) ?_ ?_ start
-  · rintro (asked | key) _ ⟨state, table⟩ after member
-    · rw [tabled, tableWorld_run_inl, support_map] at member
-      obtain ⟨reply, inWorld, rfl⟩ := member
-      exact (grows _ _ reply inWorld).1
-    · rw [tabled, tableWorld_run_inr, support_map] at member
-      obtain ⟨drawn, _, rfl⟩ := member
-      exact Nat.le_succ _
-  · rintro (asked | key) uncounted ⟨state, table⟩ after member
-    · rw [tabled, tableWorld_run_inl, support_map] at member
-      obtain ⟨reply, inWorld, rfl⟩ := member
-      exact (grows _ _ reply inWorld).2 uncounted
-    · rw [tabled, tableWorld_run_inr, support_map] at member
-      obtain ⟨drawn, _, rfl⟩ := member
-      exact le_rfl
-
-/-- A player that asks the hash at most `count` times, in a class that counts every query of
-the hash, adds at most `count` entries to the log. -/
-theorem world_log_le {α : Type}
-    {counted : (Asks Query Digest Label K Seed).Domain → Prop} [DecidablePred counted]
-    (hashes : ∀ asked, counted (.inl (.inr (.inl asked))))
-    {player : OracleComp (Asks Query Digest Label K Seed) α} {count : Nat}
-    (bounded : player.IsQueryBoundP counted count)
-    (start : State Query Digest Label × (Table K Seed).QueryCache) :
-    ∀ after ∈ support ((simulateQ (tabled Query Digest Label K Seed) player).run start),
-      after.2.1.2.1.length ≤ start.1.2.1.length + count := by
-  refine world_cost_le (fun state => state.2.1.length) ?_ bounded start
-  intro asked state after member
-  have grows := (CommitmentPackage.extractionWorld_grows (Query →ₒ Digest).randomOracle
-    asked state after member).1
-  rcases asked with _ | asked | _
-  · simp at grows
-    exact ⟨grows.trans (Nat.le_succ _), fun _ => grows⟩
-  · exact ⟨grows, fun uncounted => (uncounted (hashes asked)).elim⟩
-  · simp at grows
-    exact ⟨grows.trans (Nat.le_succ _), fun _ => grows⟩
-
-/-- A player that declares at most `count` commitments, in a class that counts every
-declaration, adds at most `count` roots to those noted. -/
-theorem world_seen_le {α : Type}
-    {counted : (Asks Query Digest Label K Seed).Domain → Prop} [DecidablePred counted]
-    (declares : ∀ entry, counted (.inl (.inr (.inr entry))))
-    {player : OracleComp (Asks Query Digest Label K Seed) α} {count : Nat}
-    (bounded : player.IsQueryBoundP counted count)
-    (start : State Query Digest Label × (Table K Seed).QueryCache) :
-    ∀ after ∈ support ((simulateQ (tabled Query Digest Label K Seed) player).run start),
-      after.2.1.2.2.length ≤ start.1.2.2.length + count := by
-  refine world_cost_le (fun state => state.2.2.length) ?_ bounded start
-  intro asked state after member
-  have grows := (CommitmentPackage.extractionWorld_grows (Query →ₒ Digest).randomOracle
-    asked state after member).2
-  rcases asked with _ | _ | entry
-  · simp at grows
-    exact ⟨grows.trans (Nat.le_succ _), fun _ => grows⟩
-  · simp at grows
-    exact ⟨grows.trans (Nat.le_succ _), fun _ => grows⟩
-  · exact ⟨grows, fun uncounted => (uncounted (declares entry)).elim⟩
-
-end Budget
 
 end Hashed
 

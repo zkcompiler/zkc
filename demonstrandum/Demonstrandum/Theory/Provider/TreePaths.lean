@@ -136,14 +136,6 @@ def OpeningLogged (format : OpeningFormat Plain Leaf Digest) (depth : Nat) (root
     opening.siblings.length = depth ∧
     PathLogged log opening.leaf opening.siblings opening.position root
 
-/-- An opening with its path in a log has its path in a log that holds it. -/
-theorem OpeningLogged.mono {format : OpeningFormat Plain Leaf Digest} {depth : Nat}
-    {root : Digest} {plain : Plain} {log wider : QueryLog (TreeHash Leaf Digest)}
-    (logged : OpeningLogged format depth root plain log) (within : log ⊆ wider) :
-    OpeningLogged format depth root plain wider := by
-  obtain ⟨opening, read, below, length, path⟩ := logged
-  exact ⟨opening, read, below, length, path.mono within⟩
-
 /-! ## The check under the hash that logs its queries -/
 
 section Runs

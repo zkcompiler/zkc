@@ -11,9 +11,8 @@ The wire messages are vectors, with no tag: the first two are read as the commit
 labels zero and one, the digest of each vector, and the later ones as plain vectors. What a
 vector is read as is fixed by how many vectors were heard before it, not by a coin, since the
 folding shape hears a commitment of label zero, a coin, a commitment of label one, a coin, and
-nothing more (`foldingKinds`). The route of the reading carries the non-interactive game of the
-hearing of vectors onto the committed game. The game over the compiled hearing itself is the
-instance at the reading of each message as itself.
+nothing more (`foldingKinds`). So the hearing of vectors reads the compiled hearing by position
+(`foldingReading`).
 
 What fails: a hearer that, at the same place, hears a commitment on one coin and a plain value on
 the other has no kind fixed by place (`coinChoosesKind`); a reader that reads every vector as a
@@ -147,35 +146,6 @@ theorem coinChoosesKind (kindAt : Unit → List (Heard Vec (Fin 2) (Name (Fin 2)
   | some label =>
     have := (rejects' (.plain sample)).1 (by simp [Heard.kind])
     simp at this
-
-/-- The coins of the folding shape, drawn uniformly. -/
-@[instance_reducible] def foldCoins : ∀ type, SampleableType (FoldCoin type)
-  | false => inferInstanceAs (SampleableType Bool)
-  | true => inferInstanceAs (SampleableType (Fin 2))
-
-attribute [local instance] foldCoins
-
-/-- **The route of the hearing of vectors**: from its non-interactive game over a line of
-vectors to the committed game of the folding shape, with no loss. -/
-noncomputable def vectorsRoute {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Unit Vec Bytes) (drawing : Drawing Bool FoldCoin)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Unit → Prop) :
-    Route ((hashProvider (Fin 2)).nonInteractiveOver (fun _ => 2) (folding Vec) vectors line
-        drawing world start [] valid)
-      [(hashProvider (Fin 2)).committed (fun _ => 2) (folding Vec) drawing world start [] valid] :=
-  (hashProvider (Fin 2)).wireRoute (fun _ => 2) (folding Vec) vectors foldingReading line drawing
-    world start [] valid
-
--- The game over the compiled hearing itself is the instance at the reading of each message as
--- itself, and routes to the committed game alike.
-noncomputable example {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Unit (Heard Vec (Fin 2) fun _ => Digest) Bytes) (drawing : Drawing Bool FoldCoin)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Unit → Prop) :
-    Route ((hashProvider (Fin 2)).nonInteractive (fun _ => 2) (folding Vec) line drawing world
-        start [] valid)
-      [(hashProvider (Fin 2)).committed (fun _ => 2) (folding Vec) drawing world start [] valid] :=
-  (hashProvider (Fin 2)).wireRoute (fun _ => 2) (folding Vec) _ (PositionalReading.self _) line
-    drawing world start [] valid
 
 end
 

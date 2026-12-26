@@ -21,10 +21,8 @@ with the tree extracted at the declaration of the root unless two entries of the
 draw of the hash gives a digest noted before: a root declared, or a child of a node hashed before
 (`treeChildren`, `Hashed.Kept`).
 
-How a position of a label is a position of the vector, and how a leaf is a reply there, is a layout
-(`TreeLayout`); the check and the extraction at a layout are one side of a commitment over a hash
-(`treeChecking`). The rules of the tree over which an interaction is compiled are
-`Demonstrandum.Opening.Tree.hash`.
+How a position of a label is a position of the vector, and the rules of the tree over which an
+interaction is compiled, are at `Demonstrandum.Opening.Tree` (`Layout`, `hash`).
 
 SKELETON: real.
 -/
@@ -158,7 +156,7 @@ def extractLeaves [Inhabited Leaf] (log : QueryLog (TreeHash Leaf Digest)) :
 
 end Trees
 
-/-! ## Openings, their format and the layout of labels -/
+/-! ## Openings and their format -/
 
 /-- An opening of a position of a tree: the position, its leaf, and the digests of the
 siblings along its path, from the root down. -/
@@ -181,27 +179,11 @@ def OpeningFormat.self (Leaf Digest : Type) :
   read := some
   read_write := fun _ => rfl
 
-/-- The layout of labels over trees: the depth of each label, the position of the vector that
-a position of a label reads, and the reply of a leaf there. -/
-structure TreeLayout (Label : Type) (Position Reply : Label → Type) (Leaf : Type) where
-  depth : Label → Nat
-  index : (label : Label) → Position label → Fin (2 ^ depth label)
-  reply : (label : Label) → Position label → Leaf → Reply label
-
-/-- Labels whose positions are the positions of their vectors and whose replies are leaves. -/
-def TreeLayout.whole {Label : Type} (Leaf : Type) (depth : Label → Nat) :
-    TreeLayout Label (fun label => Fin (2 ^ depth label)) (fun _ => Leaf) Leaf where
-  depth := depth
-  index := fun _ position => position
-  reply := fun _ _ leaf => leaf
-
 /-! ## The check of an opening -/
 
 section Check
 
-variable {Leaf Digest Plain Label : Type} {Position Reply : Label → Type}
-  [DecidableEq Digest] [DecidableEq Label]
-  (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
+variable {Leaf Digest Plain : Type} [DecidableEq Digest] (format : OpeningFormat Plain Leaf Digest)
 
 /-- The check of an opened plain value against a root at a depth: it reads as an opening of a
 position below `2 ^ depth`, with `depth` siblings, whose path recomputes the root. -/
@@ -219,23 +201,6 @@ def checkOpening (depth : Nat) (root : Digest) (plain : Plain) :
 def leafAt [Inhabited Leaf] {depth : Nat} (leaves : Fin (2 ^ depth) → Leaf) (position : Nat) :
     Leaf :=
   if inside : position < 2 ^ depth then leaves ⟨position, inside⟩ else default
-
-/-- **The verifier's side of the binary hash tree.** A position of a label reads the position of
-the vector that the layout gives; a plain value is checked as an opening against a root at the
-depth of the label, and opens a position where it reads as an opening there; a payload answers
-by the layout; the vector under a root is extracted from the log of the hash. -/
-abbrev treeChecking [Inhabited Leaf] :
-    Hashed.Checking (Leaf ⊕ Digest × Digest) Digest Plain Label Position Reply
-      (fun label => Fin (2 ^ layout.depth label) → Leaf) where
-  Leaf := Leaf
-  index := fun label position => (layout.index label position).val
-  reply := layout.reply
-  verify := fun label root plain => checkOpening format (layout.depth label) root plain
-  claimed := fun plain position => (format.read plain).bind fun opening =>
-    if opening.position = position then some opening.leaf else none
-  read := fun label leaves position =>
-    layout.reply label position (leaves (layout.index label position))
-  extract := fun label root log => extractLeaves log (layout.depth label) root
 
 end Check
 
