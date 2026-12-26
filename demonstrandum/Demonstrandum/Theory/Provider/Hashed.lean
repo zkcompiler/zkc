@@ -14,9 +14,7 @@ verifier's side (`Hashed.Checking`) gives the leaves, the position of the vector
 of a label reads and the reply of a leaf there, the check of one opened plain value against a
 digest, the leaf that a plain value opens at a position, the reading of a payload, and the
 payload extracted from the log of the hash. Its prover's side (`Hashed.Prover`) gives what the
-prover keeps of a payload, the commitment and what it says in the opening phase; a commitment
-gives it one commitment at a time (`Hashed.Opener`, in
-`Demonstrandum.Theory.Provider.Opener`). The provider
+prover keeps of a payload, the commitment and what it says in the opening phase. The provider
 is built from the two (`Hashed.Checking.provider`): the opening phase hears, for each
 commitment, as many plain values as the bound of its label and draws no coin; the check
 verifies each against its digest and gives the table that answers the positions opened.

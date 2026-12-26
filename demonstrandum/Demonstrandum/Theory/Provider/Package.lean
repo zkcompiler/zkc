@@ -8,12 +8,9 @@ public import Demonstrandum.Theory.Commitment.Players
 /-!
 # The game of the provider of a commitment package
 
-The provider of a commitment package (`Provider.ofPackage`) has no hole of its own. Every
-label of it extracts and its opening phase hears one value, so its route and its transfer are
-those of a provider all of whose labels extract, at it (`Provider.packageRoute`,
-`Provider.packageTransfer`, in `Demonstrandum.Theory.Provider.Extracting`). What is the
-package's own is here: its theorem (`Provider.packageTheorem`) carries its game at one opening
-to the package's game of extraction.
+Every label of the provider of a commitment package (`Provider.ofPackage`) extracts, and its
+opening phase hears one value. Its theorem (`Provider.packageTheorem`) carries its game at one
+opening to the package's game of extraction.
 
 Its game at one opening is the package's game of extraction, with the player's own table for
 the cells of the openings (`Provider.ofPackage_game_advantage_translated`): its tables are

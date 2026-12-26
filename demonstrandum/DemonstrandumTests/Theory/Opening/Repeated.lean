@@ -11,12 +11,15 @@ with a single digest (`Repeated.functions`), and an interaction that hears one c
 asks its one position twice (`Repeated.names`). The compiled hearing, at the commitment and two
 plain replies, ends at a transcript with two occurrences (`Repeated.read_twice`), and the
 compiled decision accepts it with the two replies as its output, the second different from the
-first or not (`Repeated.pass_twice`). The table of the tree provider (`Provider.tree`) answers
-both queries with the first reply (`Repeated.tree_table_first`). Where the two replies differ, the
-check passes and the occurrences break the rules at any table of what was seen
-(`Repeated.game_event`), which is a win in the provider's game. A check of an opening whose
-path has one sibling too many, beside a good opening, fails and keeps the good one
-(`Repeated.mixed`).
+first or not (`Repeated.pass_twice`). Where the two replies differ, the check passes and the
+occurrences break the rules at any table of what was seen (`Repeated.game_event`), which is a win
+in the provider's game. A check of an opening whose path has one sibling too many, beside a good
+opening, fails and keeps the good one (`Repeated.mixed`).
+
+The verdict of the games at a transcript is the compiled decision's (`Rules.verdict_eq`): it says
+yes at the two replies where no claim is valid (`Repeated.verdict_twice`), and no at a claim that is
+valid (`Repeated.verdict_valid`) and where one path has a sibling too many
+(`Repeated.verdict_mixed`).
 
 Provers over two primitives: `Prover.separate` lifts each prover into the sum of the
 primitives, the first at the left and the second at the right, and sums them, as
@@ -99,15 +102,6 @@ not they differ. -/
 theorem pass_twice (x y : Bool) :
     ((policy.compile words names).answered functions).accepts () (transcript x y) (x, y) := rfl
 
-/-- The table of the tree provider (`Provider.tree`) answers both queries with the first
-reply. -/
-theorem tree_table_first (x y : Bool) :
-    let old := Provider.tree (Coin := fun _ : Unit => Unit) (OpeningFormat.self Bool Unit)
-      (TreeLayout.whole (Label := Unit) Bool (fun _ => 0))
-    let table := (simulateQ functions (old.check [⟨(), ()⟩]
-      [[⟨0, x, []⟩, ⟨0, y, []⟩]]).run).run
-    table.map (fun f => (f () 0 0, f () 0 0)) = some (some x, some x) := rfl
-
 /-- Where the two replies differ, the check passes and the occurrences break the rules at any
 table of what was seen. -/
 theorem game_event (seen : Seen (TreeHash Bool Unit) Unit (fun _ => Unit))
@@ -126,6 +120,42 @@ theorem game_event (seen : Seen (TreeHash Bool Unit) Unit (fun _ => Unit))
 theorem mixed (x y : Bool) :
     (simulateQ functions (policy.check [⟨(), (), 0, x, [()]⟩, assertion y])).run =
       .fail [assertion y] := rfl
+
+/-- A world of that hash function, with no state and no draw. -/
+def world : QueryImpl (TreeHash Bool Unit) (StateT Unit ProbComp) := ⟨fun _ => pure ()⟩
+
+/-- The verdict of the games of the rules (`Rules.verdict`) at the claims that are valid and a
+transcript. It reads no path. -/
+noncomputable abbrev verdict (valid : Unit → Prop)
+    (tr : Transcript (fun _ => Unit) At Bit Siblings Unit (Bool × Bool)) :
+    StateT Unit ProbComp Bool :=
+  policy.verdict (Message := Unit) (CoinType := Unit) (Coin := fun _ => Unit) world valid () () []
+    tr ()
+
+/-- **The verdict of the games is the compiled decision's** (`Rules.verdict_eq`): where no claim is
+valid, it says yes at the two replies, at which the decision gives an output. -/
+theorem verdict_twice (x y : Bool) : verdict (fun _ => False) (transcript x y) = pure true := by
+  have gives : simulateQ world ((policy.compile words names).decision () (transcript x y)).run =
+      pure (some (x, y)) := rfl
+  rw [verdict, policy.verdict_eq words names, gives]
+  simp
+
+/-- It says no at a claim that is valid. -/
+theorem verdict_valid (x y : Bool) : verdict (fun _ => True) (transcript x y) = pure false := by
+  have gives : simulateQ world ((policy.compile words names).decision () (transcript x y)).run =
+      pure (some (x, y)) := rfl
+  rw [verdict, policy.verdict_eq words names, gives]
+  simp
+
+/-- It says no where one path has a sibling too many, at which the decision gives no output, though
+the check keeps the opening beside it (`mixed`). -/
+theorem verdict_mixed (x y : Bool) :
+    verdict (fun _ => False) (((), [⟨(), ()⟩]), (x, y), [⟨(), (), 0, x, [()]⟩, assertion y]) =
+      pure false := by
+  have gives : simulateQ world ((policy.compile words names).decision ()
+      (((), [⟨(), ()⟩]), (x, y), [⟨(), (), 0, x, [()]⟩, assertion y])).run = pure none := rfl
+  rw [verdict, policy.verdict_eq words names, gives]
+  simp
 
 end Repeated
 

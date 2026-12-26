@@ -1,8 +1,13 @@
 module
 
 import Demonstrandum.Bridge.Line.Transport
+import Demonstrandum.Semantics.Binders.Rules
+import Demonstrandum.Semantics.Kind
 import Demonstrandum.Statement.Scheme
 import Demonstrandum.Source.Ties
+import Demonstrandum.Theory.Opening.Acceptance
+import Demonstrandum.Theory.Opening.Completeness
+import Demonstrandum.Theory.Opening.HashOpenings
 import DemonstrandumTests.Support.Folding
 import DemonstrandumTests.Support.KernelRfl
 
@@ -15,6 +20,10 @@ queries answered from the messages sent it accepts the honest fold and rejects a
 wrong at the drawn position. The hearer and the decision that the compiler gives hear and
 decide alike. The interaction at names that the hearing and the decision fold give is an
 interaction at names of the theory, with the types of its labels.
+
+Compiled at rules of openings whose commitments are the roots of a hash tree, it accepts the honest
+payloads and refuses an item that is not the committed one, and a label that the rules do not serve
+has no commitment.
 -/
 
 namespace DemonstrandumTests.Source.Folding
@@ -312,115 +321,156 @@ example : ¬ (named.ideal (fun _ => Unit) I.read).accepts ()
 example : idealOutcome (.tuple [handleOf 4 1, .bool true, handleOf 2 0, .bool false, .nat 0])
     (payloads (foldedWith true none)) = none := by kernel_rfl
 
-/-! ## The join with the tree provider
+/-! ## The join with a hash tree
 
-The interaction at names of the description is compiled at the provider of a binary hash tree
-at the labels that the kind `codeword` serves (`vectorServing`): its admitted labels, whose
-payload is a vector of items of the label's answer type. A leaf is a universal value, which
-holds an item of every type, so each label is served at its own type of item; the tree of a
-label is as deep as its length needs, with no cap; a query reads the leaf at the natural of its
-position, read back at the label's answer type. A label that is not served is not committed
-to: the interaction at the served labels refuses a query there. The kind serves every label that
-the vocabulary admits (`admitted_served`). An opening is heard as the tuple of its position, its
-leaf and its siblings. -/
+The interaction at names of the description is compiled at rules of openings that serve the
+codewords of Booleans (`serves`), with the theory's hash of a tree over Booleans (`tree`). The
+rules (`treeRules`) are at the labels of the description itself. A commitment is a digest with the
+proof that its label is served (`Root`), so a label that is not served has none; a position and an
+answer are the description's, and an answer is read as its kind reads it. An occurrence is checked
+as the tree's occurrence at its label (`carried`).
+
+The prover of the rules (`treeProver`) commits a vector and presents an item as the tree's does, so
+its openings pass (`treeOpens`), and the honest payloads are accepted at every hash and every
+sequence of coins (`honest_accepted`). An item that is not the committed one is refused, though the
+decision of the description says yes at it (`flipped_refused`). -/
+
+open Demonstrandum.Opening (Assertion HashAssertion Rules Prover Opens Encoding Format checkEach
+  checkEach_iff honestAssertion speaking speaking_ends)
 
 /-- The digests of the join. -/
 abbrev JoinDigest : Type := Fin 16
 
-/-- The leaves of the join: universal values, which hold an item of every type. -/
-abbrev JoinLeaf : Type := Val I.carrier
+/-- Whether the join serves a label: the codewords of Booleans, at every length. -/
+def serves (label : OracleLabel) : Bool :=
+  label.kind == key% "codeword" && label.naturals.length == 1 && label.types == [.bool]
 
-/-- A leaf of the join, the empty tuple, where a tree has none. -/
-local instance : Inhabited JoinLeaf := ⟨.tuple []⟩
+/-- The length of the vector of a label, as the type of its positions says it. -/
+def lengthOf (label : OracleLabel) : Nat :=
+  match label.index vocabulary with
+  | .bounded length => length
+  | _ => 0
 
-/-- The serving of the kind `codeword` over universal leaves. -/
-noncomputable abbrev joinServing :
-    TreeServing OracleLabel (QueryPosition I) (AnswerOf I) (PayloadOf I) I.read JoinLeaf :=
-  vectorServing I (LeafFormat.universal I) key% "codeword"
+/-- A served label is the label of a codeword of Booleans of some length. -/
+theorem served_label {label : OracleLabel} (served : serves label = true) :
+    ∃ length, label = labelOf length := by
+  obtain ⟨kind, naturals, types⟩ := label
+  simp only [serves, Bool.and_eq_true, beq_iff_eq] at served
+  obtain ⟨⟨rfl, one⟩, rfl⟩ := served
+  obtain ⟨length, rfl⟩ := List.length_eq_one_iff.mp one
+  exact ⟨length, rfl⟩
 
-/-- The labels that the join serves. -/
-abbrev JoinLabel : Type := joinServing.Labels
+/-- At a served label a position is one of the vector, an answer is a Boolean, and a payload is a
+vector of Booleans. -/
+theorem served_types {label : OracleLabel} (served : serves label = true) :
+    PositionOf I label = Fin (lengthOf label) ∧ AnswerOf I label = Bool ∧
+      PayloadOf I label = (Fin (lengthOf label) → Bool) := by
+  obtain ⟨length, rfl⟩ := served_label served
+  exact ⟨rfl, rfl, rfl⟩
 
--- The served labels are the admitted labels of the kind, at every type of item: the vectors of
--- four and of two of the description, and a vector of three naturals.
-example : joinServing.serves (labelOf 4) = true := rfl
-example : joinServing.serves (labelOf 2) = true := rfl
-example : joinServing.serves ⟨key% "codeword", [3], [.nat]⟩ = true := rfl
--- A label of the kind at static values that are not its own is not served, nor is a label of a
--- kind that the vocabulary does not have, whose payloads are none.
-example : joinServing.serves ⟨key% "codeword", [], [.bool]⟩ = false := rfl
-example : joinServing.serves ⟨key% "codeword", [4], []⟩ = false := rfl
-example : joinServing.serves ⟨key% "word", [4], [.bool]⟩ = false := rfl
+/-- The read of the kind is the item at the position, at every length. -/
+theorem read_item (length : Nat) (payload : Fin (lengthOf (labelOf length)) → Bool)
+    (position : QueryPosition I (labelOf length)) :
+    I.read (labelOf length) payload position = payload position.val :=
+  Val.bool.inj (Except.ok.inj
+    ((I.apply_label (labelOf length) QuodTests.Description.Thread.codeword rfl payload
+      position).symm.trans
+      (apply_sequenceItem_typed I .bool (lengthOf (labelOf length)) payload position.val)))
 
-/-- The served label of a codeword of Booleans of a length. -/
-abbrev servedOf (length : Nat) (served : joinServing.serves (labelOf length) = true := by rfl) :
-    JoinLabel :=
-  ⟨labelOf length, served⟩
+/-- A commitment of a label: a digest, where the label is served. -/
+abbrev Root (label : OracleLabel) : Type := { _digest : JoinDigest // serves label = true }
 
--- The tree of a label is as deep as its length needs: two levels for the vector of four, one
--- for the vector of two, three for a codeword of five, and ten for one of a thousand.
-example : joinServing.layout.depth (servedOf 4) = 2 := rfl
-example : joinServing.layout.depth (servedOf 2) = 1 := rfl
-example : vectorDepth vocabulary (labelOf 5) = 3 := rfl
-example : vectorDepth vocabulary (labelOf 1000) = 10 := rfl
+/-- A payload that is committed: one of a served label. -/
+abbrev Held (label : OracleLabel) : Type :=
+  { _payload : PayloadOf I label // serves label = true }
 
--- The vector of a payload holds the item that the kind reads at each position, and a query of
--- the tree reads the leaf at its position as the kind reads the item there.
-example : joinServing.leaves (servedOf 4) first ⟨3, by decide⟩ = .bool true := by kernel_rfl
-example (payload : Fin 4 → Bool) (index : Fin 4) :
-    joinServing.layout.reply (servedOf 4) ⟨index, rfl⟩
-        (joinServing.leaves (servedOf 4) payload
-          (joinServing.layout.index (servedOf 4) ⟨index, rfl⟩)) =
-      I.read (labelOf 4) payload ⟨index, rfl⟩ :=
-  joinServing.answers (servedOf 4) payload ⟨index, rfl⟩
+-- Both labels of the description are served. A label at which the vocabulary admits a query and
+-- whose items are naturals is not, nor is one with no length, with no type of item or of a kind
+-- that the vocabulary does not have: it has no commitment, and no payload is committed there.
+example : serves (labelOf 4) = true ∧ serves (labelOf 2) = true := by decide
+example (label : OracleLabel) (member : label ∈ ([⟨key% "codeword", [3], [.nat]⟩,
+    ⟨key% "codeword", [], [.bool]⟩, ⟨key% "codeword", [4], []⟩,
+    ⟨key% "word", [4], [.bool]⟩] : List OracleLabel)) :
+    IsEmpty (Root label) ∧ IsEmpty (Held label) := by
+  have refused : serves label = false := by revert label; decide
+  exact ⟨⟨fun root => nomatch refused.symm.trans root.property⟩,
+    ⟨fun held => nomatch refused.symm.trans held.property⟩⟩
 
-/-! ### Two types of item under one tree
+/-- The siblings of an opening. -/
+abbrev Siblings (_ : OracleLabel) : Type := List JoinDigest
 
-The labels of the kind at two types of item are served by the one tree provider, each at its
-own type: a vector of three naturals is committed to as leaves that hold naturals, and read
-back as naturals. A serving whose leaves hold Booleans only does not serve that label at all:
-no vector of Booleans is read as every vector of three naturals is, so no such provider is
-deployed there (`booleanLeaves_refused`). -/
+/-- A Boolean as a leaf, as itself. -/
+def leaf : Encoding (fun _ : OracleLabel => Bool) Bool := ⟨fun _ => id, fun _ => id, fun _ _ => rfl⟩
 
-/-- The served label of a vector of three naturals. -/
-abbrev servedNaturals : JoinLabel := ⟨⟨key% "codeword", [3], [.nat]⟩, rfl⟩
+/-- The layout of the trees: each label at its length, at the least depth that holds it. -/
+abbrev shape : Opening.Tree.Layout OracleLabel := Opening.Tree.layout lengthOf
 
--- The read of the kind at that label is the item at the position.
-example (payload : Fin 3 → Nat) (index : Fin 3) :
-    I.read ⟨key% "codeword", [3], [.nat]⟩ payload ⟨index, rfl⟩ = payload index := by kernel_rfl
+-- Two levels for the vector of four, one for the vector of two, and ten for one of a thousand.
+example : shape.depth (labelOf 4) = 2 := by decide
+example : shape.depth (labelOf 2) = 1 := by decide
+example : shape.depth (labelOf 1000) = 10 := by decide
 
-/-- A vector of three naturals. -/
-abbrev naturals : Fin 3 → Nat := fun index => [5, 7, 9].getD index.val 0
+/-- The theory's hash of a tree over Booleans, at the length of each label. -/
+abbrev tree := Opening.Tree.hash JoinDigest leaf shape
 
--- Its vector of leaves holds its naturals, and a query reads the natural back.
-example : joinServing.leaves servedNaturals naturals ⟨1, by decide⟩ = .nat 7 := by kernel_rfl
--- The tree has four leaves: the one past the vector holds the item at the last position, which
--- code computes from the payload.
-example : joinServing.leaves servedNaturals naturals ⟨3, by decide⟩ = .nat 9 := by kernel_rfl
-example : joinServing.layout.reply servedNaturals ⟨(1 : Fin 3), rfl⟩
-    (joinServing.leaves servedNaturals naturals
-      (joinServing.layout.index servedNaturals ⟨(1 : Fin 3), rfl⟩)) = (7 : Nat) :=
-  (joinServing.answers servedNaturals naturals ⟨(1 : Fin 3), rfl⟩).trans (by kernel_rfl)
+/-- The vector of a payload that is committed. -/
+def vectorOf {label : OracleLabel} (payload : Held label) : Fin (lengthOf label) → Bool :=
+  cast (served_types payload.property).2.2 payload.val
 
-/-- **A serving over Boolean leaves serves no vector of naturals.** The vector of a payload is
-read as the kind reads the payload; at one position the reply of a Boolean leaf takes two
-values, and the read of a vector of three naturals takes every natural. -/
-theorem booleanLeaves_refused
-    (serving : TreeServing OracleLabel (QueryPosition I) (AnswerOf I) (PayloadOf I) I.read Bool) :
-    serving.serves ⟨key% "codeword", [3], [.nat]⟩ = false := by
-  cases served : serving.serves ⟨key% "codeword", [3], [.nat]⟩ with
-  | false => rfl
-  | true =>
-    exfalso
-    let label : serving.Labels := ⟨_, served⟩
-    let position : QueryPosition I label.1 := ⟨(0 : Fin 3), rfl⟩
-    have read : ∀ value : Nat, I.read label.1 (fun _ => value) position = value := fun value => by
-      kernel_rfl
-    let reply : Bool → Nat := serving.layout.reply label position
-    have takes : ∀ value : Nat, ∃ leaf, reply leaf = value := fun value =>
-      ⟨_, (serving.answers label (fun _ => value) position).trans (read value)⟩
-    obtain ⟨leaf, hit⟩ := takes (reply true + reply false + 1)
-    cases leaf <;> omega
+/-- An occurrence at a label of the description, as one of the tree at that label. -/
+def carried (item : Assertion Root (QueryPosition I) (AnswerOf I) Siblings) :
+    HashAssertion JoinDigest shape.Index (fun _ => Bool) Siblings :=
+  have types := served_types item.2.1.property
+  ⟨item.1, item.2.1.val, cast types.1 item.2.2.1.val, cast types.2.1 item.2.2.2.1, item.2.2.2.2⟩
+
+/-- **The rules of the tree over the description's labels**: a payload is read as the description
+reads it, and an occurrence is checked as the tree's at its label. -/
+def treeRules :
+    Rules (TreeHash Bool JoinDigest) Root Held (QueryPosition I) (AnswerOf I) Siblings where
+  read label payload := I.read label payload.val
+  holding label := .extracts fun root log =>
+    ⟨cast (served_types root.property).2.2.symm (tree.extract label root.val log), root.property⟩
+  check := checkEach fun item => tree.test (carried item)
+
+/-- The prover of the rules: the tree's, at the vector of a payload. -/
+def treeProver : Prover (TreeHash Bool JoinDigest) Root Held (QueryPosition I) Siblings where
+  Kept := (Opening.Tree.prover JoinDigest leaf shape).Kept
+  commit label payload := (fun made => (⟨made.1, payload.property⟩, made.2)) <$>
+    (Opening.Tree.prover JoinDigest leaf shape).commit label (vectorOf payload)
+  present label payload kept position :=
+    (Opening.Tree.prover JoinDigest leaf shape).present label (vectorOf payload) kept
+      (cast (served_types payload.property).1 position.val)
+
+/-- What the prover keeps of a payload is what the tree's keeps of its vector. -/
+theorem saved (answers : QueryImpl (TreeHash Bool JoinDigest) Id) (label : OracleLabel)
+    (payload : Held label) :
+    treeProver.save answers label ((), payload) =
+      let held := (Opening.Tree.prover JoinDigest leaf shape).save answers label
+        ((), vectorOf payload)
+      (⟨held.1, payload.property⟩, payload, held.2.2) := by
+  simp only [Prover.save, treeProver, simulateQ_map, Id.run_map]
+
+/-- An honest occurrence at a label of the description is an honest one of the tree. -/
+theorem carried_honest (answers : QueryImpl (TreeHash Bool JoinDigest) Id) (label : OracleLabel)
+    (payload : Held label) (position : QueryPosition I label) :
+    carried (honestAssertion treeRules treeProver answers label payload position) =
+      honestAssertion tree.rules (Opening.Tree.prover JoinDigest leaf shape) answers label
+        (vectorOf payload) (cast (served_types payload.property).1 position.val) := by
+  obtain ⟨payload, served⟩ := payload
+  obtain ⟨length, rfl⟩ := served_label served
+  have read : treeRules.read (labelOf length) ⟨payload, served⟩ position =
+      payload position.val := read_item length payload position
+  simp only [carried, honestAssertion, read, saved]
+  rfl
+
+/-- **The openings of the prover pass the check of the rules**, whatever the hash answers. -/
+theorem treeOpens : Opens treeRules treeProver := by
+  intro answers items issued
+  refine (checkEach_iff answers _ items).mpr fun item member => ?_
+  obtain ⟨label, payload, position, rfl⟩ := issued item member
+  rw [carried_honest]
+  exact (checkEach_iff answers _ _).mp (Opening.Tree.opens JoinDigest leaf shape answers [_]
+    fun _ inside => ⟨_, _, _, (List.mem_singleton.mp inside).symm⟩) _ (List.mem_singleton_self _)
 
 /-- A digest read from a universal value. -/
 def digestOf : Val I.carrier → Option JoinDigest
@@ -434,156 +484,145 @@ theorem digestOf_mapM (digests : List JoinDigest) :
   | nil => rfl
   | cons digest rest later => simp [List.mapM_cons, digestOf, digest.isLt, later]
 
-/-- An opening as a universal value: the tuple of its position, its leaf and its siblings. -/
-def joinFormat : OpeningFormat (Val I.carrier) JoinLeaf JoinDigest where
-  write := fun opening => .tuple [.nat opening.position, opening.leaf,
-    .tuple (opening.siblings.map fun digest => .nat digest.val)]
-  read
-    | .tuple [.nat position, leaf, .tuple siblings] =>
-      (siblings.mapM digestOf).map fun siblings => ⟨position, leaf, siblings⟩
+/-- An answer with its siblings as a universal value: the pair of the two. -/
+def treeFormat : Format (Val I.carrier) (AnswerOf I) Siblings where
+  write label pair := .tuple [encode I.carrier (label.answer vocabulary) pair.1,
+    .tuple (pair.2.map fun digest => .nat digest.val)]
+  read label
+    | .tuple [answer, .tuple siblings] =>
+      (decode I.carrier (label.answer vocabulary) answer).bind fun reply =>
+        (siblings.mapM digestOf).map fun siblings => (reply, siblings)
     | _ => none
-  read_write := fun opening => by
-    change ((opening.siblings.map fun digest => (Val.nat digest.val : Val I.carrier)).mapM
-      digestOf).map (fun siblings => (⟨opening.position, opening.leaf, siblings⟩ :
-        TreeOpening JoinLeaf JoinDigest)) = some opening
-    rw [digestOf_mapM]
-    rfl
+  roundtrip label pair := by simp only [decode_encode, digestOf_mapM]; rfl
 
-/-- The tree provider of the join, at the served labels. -/
-noncomputable abbrev joinProvider :
-    Provider (TreeHash JoinLeaf JoinDigest) (Val I.carrier) JoinLabel
-      (CoinTypeOf vocabulary) (CoinOf I) (fun label => QueryPosition I label.1)
-      (fun label => AnswerOf I label.1) (fun _ => JoinDigest)
-      (fun label => Fin (2 ^ joinServing.layout.depth label) → JoinLeaf) :=
-  Provider.tree joinFormat joinServing.layout
+/-- The interaction at names of the description, compiled at the rules of the tree. -/
+abbrev compiled := treeRules.compile treeFormat named
 
--- The honest prover's vector of a payload is read by the tree provider as the description
--- reads the payload.
-example (held : PayloadOf I (labelOf 4)) (position : QueryPosition I (labelOf 4)) :
-    joinProvider.read (servedOf 4) (joinServing.leaves (servedOf 4) held) position =
-      I.read (labelOf 4) held position :=
-  joinServing.tree_read_leaves joinFormat (servedOf 4) held position
+/-- A payload that is committed, with no salt. -/
+abbrev HeldUnsalted := Provider.Unsalted Held
 
-/-- The interaction at names of the description at the labels that the join serves. -/
-noncomputable abbrev joinNamed :=
-  named.served fun label => joinServing.serves label = true
+/-- The honest prover of the description: it says the vector of four, its fold at the challenge and
+the plain value, and returns the transcript at the coins that it hears. -/
+def speaker {κ : Type} {own : OracleSpec.{0, 0} κ} :
+    Speaking own (Heard (Val I.carrier) OracleLabel HeldUnsalted) (CoinOf I) (Val I.carrier) := do
+  Speaking.say (.oracle (labelOf 4) ((), ⟨first, rfl⟩))
+  let bit : Bool ← Speaking.await (⟨.bool, rfl⟩ : CoinTypeOf vocabulary)
+  Speaking.say (.oracle (labelOf 2) ((), ⟨foldedWith bit none, rfl⟩))
+  Speaking.say (.plain (.bool false))
+  let position : Fin 2 ← Speaking.await (⟨.bounded 2, rfl⟩ : CoinTypeOf vocabulary)
+  pure (transcriptOf bit false position)
 
-/-- The join serves every label that the vocabulary admits: its one kind, `codeword`, is a
-vector of items of its answer type, read by `sequence.item`, at every length and every type of
-item. -/
-theorem admitted_served (label : OracleLabel) (admitted : label.admitted vocabulary = true) :
-    joinServing.serves label = true := by
-  obtain ⟨kind, naturals, types⟩ := label
-  by_cases same : kind = key% "codeword"
-  · subst same
-    have declared : vocabulary.kind? key% "codeword" = some QuodTests.Description.Thread.codeword :=
-      rfl
-    have query := admitted
-    simp only [OracleLabel.admitted, declared, Option.any_some, admits, Bool.and_eq_true] at query
-    obtain ⟨⟨⟨_, length⟩, typed⟩, _⟩ := query
-    obtain ⟨size, rfl⟩ := List.length_eq_one_iff.mp (beq_iff_eq.mp length)
-    change admitsTypes vocabulary.coinType [.data] types = true at typed
-    obtain _ | ⟨item, _ | _⟩ := types
-    · simp [admitsTypes] at typed
-    · simp only [joinServing, vectorServing, servesItems, OracleLabel.readsItems, admitted,
-        declared, beq_self_eq_true, Bool.true_and, Option.any_some]
-      have reads : (QuodTests.Description.Thread.codeword.read == Core.sequenceItem.key) = true :=
-        rfl
-      obtain ⟨length, payload⟩ : ∃ length, OracleLabel.payload vocabulary
-          ⟨key% "codeword", [size], [item]⟩ = .sequence length fun _ => item := ⟨_, rfl⟩
-      have answer : OracleLabel.answer vocabulary ⟨key% "codeword", [size], [item]⟩ = item := rfl
-      rw [reads, payload, answer, Bool.true_and, everyPosition_eq_true]
-      exact fun _ => beq_self_eq_true item
-    · simp [admitsTypes] at typed
-  · have undeclared : vocabulary.kind? kind = none := by
-      change List.find? _ [QuodTests.Description.Thread.codeword] = none
-      rw [List.find?_eq_none]
-      intro declaration member
-      rw [List.mem_singleton] at member
-      subst member
-      exact fun found => same (of_decide_eq_true found).symm
-    simp [OracleLabel.admitted, undeclared] at admitted
+/-- The payloads heard of the honest prover at a challenge. -/
+abbrev heldAt (bit : Bool) : Handles OracleLabel HeldUnsalted :=
+  [⟨labelOf 4, ((), ⟨first, rfl⟩)⟩, ⟨labelOf 2, ((), ⟨foldedWith bit none, rfl⟩)⟩]
 
-/-- Two queries of the vector of four, one of the vector of two, and none of another label. -/
-def joinMost (label : JoinLabel) : Nat :=
-  if label.1 = labelOf 4 then 2 else if label.1 = labelOf 2 then 1 else 0
+/-- Along the path of the honest payloads, the interaction at payloads ends at the transcript at the
+challenge and the position, with the payloads heard. -/
+theorem honest_heard (bit : Bool) (position : Fin 2) :
+    ((named.over HeldUnsalted).hearing ()).advance
+      [.heard (.oracle (labelOf 4) ((), ⟨first, rfl⟩)), challenge bit,
+        .heard (.oracle (labelOf 2) ((), ⟨foldedWith bit none, rfl⟩)),
+        .heard (.plain (.bool false)), drawn position] =
+      some (.done (transcriptOf bit false position, heldAt bit)) := by kernel_rfl
 
--- The provider and the interaction at names at the served labels meet with no translation.
-noncomputable example :
-    AskingInteraction (Heard (Val I.carrier) JoinLabel fun _ => JoinDigest)
-      (CoinTypeOf vocabulary) (CoinOf I) (TreeHash JoinLeaf JoinDigest)
-      (El I.carrier (claimType linked []))
-      ((Val I.carrier × Handles JoinLabel fun _ => JoinDigest) × joinProvider.Opened)
-      (Val I.carrier) :=
-  joinProvider.compile joinMost joinNamed
+/-- The ideal interaction accepts the honest payloads, at every challenge and position. -/
+theorem ideal_accepts (bit : Bool) (position : Fin 2) :
+    (named.ideal (fun _ => Unit) treeRules.read).accepts ()
+      (transcriptOf bit false position, heldAt bit) (.tuple []) := by
+  show (simulateQ (reads treeRules.read) (((named.over HeldUnsalted).decision ()
+    (transcriptOf bit false position, heldAt bit)).run)).run = _
+  rcases position with ⟨_ | _ | _, below⟩ <;> cases bit <;> first | omega | kernel_rfl
+
+/-- **The honest payloads are accepted**: whatever the hash answers and whatever the coins are, the
+run of the honest prover, compiled with the prover of the tree, ends the compiled interaction at a
+transcript that the compiled decision accepts. -/
+theorem honest_accepted (answers : QueryImpl (TreeHash Bool JoinDigest) Id)
+    (draw : Path (Heard (Val I.carrier) OracleLabel Root) (CoinTypeOf vocabulary) (CoinOf I) →
+      (type : CoinTypeOf vocabulary) → CoinOf I type) :
+    Ends (compiled.hearing ())
+      (fun transcript (_ : Unit) => (compiled.answered answers).accepts () transcript (.tuple []))
+      (Speaking.said ((⟨fun asked => nomatch asked⟩ : QueryImpl []ₒ Option) + answering answers)
+        (fun path type => some (draw path type))
+        (speaking treeRules treeProver treeFormat named speaker ()) []) := by
+  refine speaking_ends _ _ _ _ treeOpens answers speaker _ () (Val.tuple []) draw ?_
+  exact ⟨_, _, _, rfl, honest_heard _ _, rfl, ideal_accepts _ _⟩
 
 /-- A hash of leaves and of two digests, with no collision on the trees of the tests. -/
-def joinHash : QueryImpl (TreeHash JoinLeaf JoinDigest) Id := ⟨fun
-  | .inl (.bool true) => (1 : JoinDigest)
-  | .inl (.bool false) => 2
-  | .inl _ => 0
-  | .inr (left, right) => (3 * left + 5 * right + 7 : JoinDigest)⟩
+def joinHash : QueryImpl (TreeHash Bool JoinDigest) Id := ⟨fun
+  | .inl true => (1 : JoinDigest)
+  | .inl false => 2
+  | .inr (left, right) => (3 * left + 5 * right + 8 : JoinDigest)⟩
 
-/-- The leaves of the vector of four: the vector of its payload. -/
-def firstLeaves : Fin (2 ^ joinServing.layout.depth (servedOf 4)) → JoinLeaf :=
-  fun index => .bool (first ⟨index.val, index.isLt⟩)
+/-- The commitment of a payload under that hash. -/
+def rootOf (length : Nat) (payload : Held (labelOf length)) : Root (labelOf length) :=
+  treeProver.root joinHash (labelOf length) ((), payload)
 
-/-- The leaves of the honest fold: the vector of its payload. -/
-def secondLeaves : Fin (2 ^ joinServing.layout.depth (servedOf 2)) → JoinLeaf :=
-  fun index => .bool (foldedWith true none ⟨index.val, index.isLt⟩)
+/-- The commitments of the honest payloads at the challenge one. -/
+def roots : Handles OracleLabel Root :=
+  [⟨labelOf 4, rootOf 4 ⟨first, rfl⟩⟩, ⟨labelOf 2, rootOf 2 ⟨foldedWith true none, rfl⟩⟩]
 
--- They are the vectors that the serving gives the payloads.
-example : joinServing.leaves (servedOf 4) first = firstLeaves := by
-  funext index
-  fin_cases index <;> kernel_rfl
-example : joinServing.leaves (servedOf 2) (foldedWith true none) = secondLeaves := by
-  funext index
-  fin_cases index <;> kernel_rfl
+/-- The occurrence of an item and siblings at a position of the vector of four, under its
+commitment. -/
+def openedFour (position : Fin 4) (item : Bool) (siblings : List JoinDigest) :
+    Assertion Root (QueryPosition I) (AnswerOf I) Siblings :=
+  ⟨labelOf 4, rootOf 4 ⟨first, rfl⟩, ⟨position, rfl⟩, item, siblings⟩
 
-/-- The tree of the vector of four. -/
-def firstTree : DigestTree JoinDigest 2 := (simulateQ joinHash (buildTree 2 firstLeaves)).run
+/-- The occurrence of the fold at the position one, under its commitment. -/
+def openedTwo : Assertion Root (QueryPosition I) (AnswerOf I) Siblings :=
+  honestAssertion treeRules treeProver joinHash (labelOf 2) ⟨foldedWith true none, rfl⟩
+    ⟨(1 : Fin 2), rfl⟩
 
-/-- The tree of the fold. -/
-def secondTree : DigestTree JoinDigest 1 := (simulateQ joinHash (buildTree 1 secondLeaves)).run
+/-- A path of the compiled hearing at the challenge one and the position one, with what is said of
+each occurrence. -/
+def saidOf (items : List (Assertion Root (QueryPosition I) (AnswerOf I) Siblings)) :
+    Path (Heard (Val I.carrier) OracleLabel Root) (CoinTypeOf vocabulary) (CoinOf I) :=
+  [.heard (.oracle (labelOf 4) (rootOf 4 ⟨first, rfl⟩)), challenge true,
+    .heard (.oracle (labelOf 2) (rootOf 2 ⟨foldedWith true none, rfl⟩)),
+    .heard (.plain (.bool false)), drawn 1] ++
+  items.map fun item => .heard (.plain (treeFormat.write item.1 item.2.2.2))
 
-/-- The commitments heard: the roots of the two trees. -/
-def joinHandles : Handles JoinLabel fun _ => JoinDigest :=
-  [⟨servedOf 4, firstTree.digest⟩, ⟨servedOf 2, secondTree.digest⟩]
+/-- The transcript of those occurrences. -/
+abbrev transcriptAt (items : List (Assertion Root (QueryPosition I) (AnswerOf I) Siblings)) :
+    Opening.Transcript Root (QueryPosition I) (AnswerOf I) Siblings (Val I.carrier)
+      (Val I.carrier) :=
+  ((transcriptOf true false 1, roots), (.tuple [], items))
 
-/-- The honest opening at the position zero: the positions zero and two of the vector of four,
-and zero of the fold. -/
-def joinOpened : List (List (Val I.carrier)) :=
-  [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩,
-      joinFormat.write ⟨2, firstLeaves ⟨2, by decide⟩, firstTree.siblings 2⟩],
-    [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]]
+/-- The honest occurrences: the items one and three of the vector of four, and the item one of the
+fold. -/
+def honest : List (Assertion Root (QueryPosition I) (AnswerOf I) Siblings) :=
+  [openedFour 1 false [3, 1], openedFour 3 true [5, 2], openedTwo]
 
--- The compiled interaction accepts the honest fold, its queries answered from the table that
--- the tree provider's check verified.
-example : ((joinProvider.compile joinMost joinNamed).answered joinHash).accepts ()
-    ((transcriptOf true false 0, joinHandles), joinOpened) (.tuple []) := by
-  show (simulateQ joinHash ((joinProvider.compile joinMost joinNamed).decision ()
-    ((transcriptOf true false 0, joinHandles), joinOpened)).run).run = some (.tuple [])
+/-- The same with both items of the vector of four flipped. Their fold at the challenge one is the
+honest one. -/
+def flipped : List (Assertion Root (QueryPosition I) (AnswerOf I) Siblings) :=
+  [openedFour 1 true [3, 1], openedFour 3 false [5, 2], openedTwo]
+
+/-- What the compiled decision gives at the occurrences, under the hash of the tests. -/
+abbrev outcomeAt (items : List (Assertion Root (QueryPosition I) (AnswerOf I) Siblings)) :
+    Option (Val I.carrier) :=
+  (simulateQ joinHash (compiled.decision () (transcriptAt items)).run).run
+
+-- The honest occurrences are the prover's; they are heard to the end and accepted.
+example : openedFour 1 false [3, 1] = honestAssertion treeRules treeProver joinHash (labelOf 4)
+    ⟨first, rfl⟩ ⟨(1 : Fin 4), rfl⟩ := by kernel_rfl
+example : (compiled.hearing ()).advance (saidOf honest) = some (.done (transcriptAt honest)) := by
+  kernel_rfl
+example : (compiled.answered joinHash).accepts () (transcriptAt honest) (.tuple []) := by
+  show outcomeAt honest = _
   kernel_rfl
 
--- The opening of the position two of the vector of four is missing: the decision's query there
--- is a refusal.
-example : ¬ ((joinProvider.compile joinMost joinNamed).answered joinHash).accepts ()
-    ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
-      firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
-      [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]]) (.tuple []) := by
-  intro accepted
-  have refused : (simulateQ joinHash ((joinProvider.compile joinMost joinNamed).decision ()
-      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
-        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
-        [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]])).run).run = none := by
-    kernel_rfl
-  have verdict : (simulateQ joinHash ((joinProvider.compile joinMost joinNamed).decision ()
-      ((transcriptOf true false 0, joinHandles), [[joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩,
-        firstTree.siblings 0⟩, joinFormat.write ⟨0, firstLeaves ⟨0, Nat.two_pow_pos _⟩, firstTree.siblings 0⟩],
-        [joinFormat.write ⟨0, secondLeaves ⟨0, Nat.two_pow_pos _⟩, secondTree.siblings 0⟩]])).run).run =
-      some (.tuple []) := accepted
-  rw [refused] at verdict
-  cases verdict
+/-- **A wrong item is refused.** The flipped items are heard to the end too, since the decision of
+the description says yes at them; the check of the rules refuses. -/
+theorem flipped_refused :
+    (compiled.hearing ()).advance (saidOf flipped) = some (.done (transcriptAt flipped)) ∧
+      ¬ (compiled.answered joinHash).accepts () (transcriptAt flipped) (.tuple []) := by
+  refine ⟨by kernel_rfl, fun accepted => ?_⟩
+  have refused : outcomeAt flipped = none := by kernel_rfl
+  exact nomatch refused.symm.trans accepted
+
+-- A plain value in the place of an occurrence is rejected.
+example : (compiled.hearing ()).advance (saidOf [] ++ [.heard (.plain (.bool false))]) =
+    some .reject := by kernel_rfl
 
 /-! ## The description as a scheme with a provider -/
 
@@ -600,7 +639,7 @@ def anyRelation : Resolved :=
 /-- The scheme of the description deployed with the tree provider for its kind of vectors
 over the hash, with no coin source of its own. -/
 def foldingScheme : CheckedScheme :=
-  ⟨[linked], anyRelation, ⟨.transcript, [⟨key% "codeword", key% "tree", treeHashed⟩]⟩, [], []⟩
+  ⟨[linked], anyRelation, ⟨.transcript, [⟨key% "codeword", key% "tree", key% "hash"⟩]⟩, [], []⟩
 
 -- The data gives the description's one kind a provider, and without it the kind has none.
 example : foldingScheme.kindsProvided = true := by decide +kernel

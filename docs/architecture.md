@@ -59,7 +59,6 @@ definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports
 | `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
 | `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
 | `Bridge/Opening` | the game at a table of services, the line's hash and the hashes of the commitments, and the two handlers of the commitments, the one that checks and the one that commits |
-| `Bridge/Provider` | the game at two random functions, the line's and a commitment's, and the serving of vectors |
 | `Bridge/Goal` | the last steps: from a route of the theory to the statement of a goal |
 
 ## The components of a scheme

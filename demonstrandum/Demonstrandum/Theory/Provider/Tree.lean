@@ -1,47 +1,30 @@
 module
 
-public import Demonstrandum.Theory.Provider.Opener
+public import Demonstrandum.Theory.Provider.Hashed
 
 /-!
-# The provider of a binary hash tree
+# The binary hash tree
 
-A provider over a hash of a leaf and a hash of two digests (`TreeHash`), generic in the type
-of a leaf and in the depth of each label (`Provider.tree`). A payload of a label is a vector of
-`2 ^ depth` leaves, and its commitment is the root of its binary hash tree (`buildTree`): a
-leaf's digest is the hash of the leaf, a node's the hash of its children's.
+A hash of a leaf and a hash of two digests, as one function (`TreeHash`), generic in the type of
+a leaf. The binary hash tree of a vector of `2 ^ depth` leaves (`buildTree`): a leaf's digest is
+the hash of the leaf, a node's the hash of its children's. An opening (`TreeOpening`) is a
+position, a leaf and the digests of the siblings along the path from the root, written as a plain
+value by a format (`OpeningFormat`); its check recomputes the root from the leaf and the siblings
+(`pathRoot`, `checkOpening`). Where the hash answers as one function, an opening of a leaf of a
+vector with the siblings of its position in the tree passes the check against the root
+(`checkOpening_passes`).
 
-The opening phase hears, for each commitment, as many plain values as the bound of its label,
-in the order of the commitments, and draws no coin. A plain value is read as an opening
-(`TreeOpening`): a position, a leaf and the digests of the siblings along the path from the
-root, by a format of the provider (`OpeningFormat`). The check verifies each opening against
-its commitment, recomputing the root from the leaf and the siblings (`pathRoot`), and gives
-the table that answers exactly the positions it verified (`Hashed.Checking.table`). How a
-position of a label is a position of the vector, and how a leaf is a reply there, is a layout
-(`TreeLayout`).
+The vector under a root is read from the log of the hash, walking down from the root through the
+first node hashed to each digest to the first leaf hashed to the digest at the bottom, with a
+fixed leaf where the log has no preimage (`extractLeaves`). A path verified against a root agrees
+with the tree extracted at the declaration of the root unless two entries of the log collide, or a
+draw of the hash gives a digest noted before: a root declared, or a child of a node hashed before
+(`treeChildren`, `Hashed.Kept`).
 
-A label extracts: the vector under a root is read from the log of the hash, walking down from
-the root through the first node hashed to each digest to the first leaf hashed to the digest
-at the bottom, with a fixed leaf where the log has no preimage (`extractLeaves`). The prover
-keeps the tree of digests, and its side at one commitment (`treeOpener`) says an opening of
-each position asked there, then of the position zero, as many as the bound
-(`paddedPositions`). The opener keeps its law (`treeOpener_opens`): each opening is of a
-position of the vector and recomputes the root, and the first opening at a position asked has
-the leaf of the payload. The prover's side of the provider is the one that the opener gives,
-and its law (`Provider.tree_opens`) is the opener's, by the theorem proved once in
-`Demonstrandum.Theory.Provider.Opener`.
-
-The provider's theorem (`Provider.treeTheorem`, in `Demonstrandum.Theory.Provider.TreeBound`) is
-a route from its game at one opening to no problem, with a loss in the player's budget
-(`treeLoss`) under the hash drawn as it is asked. Its depth is bounded only at the labels that
-are opened at all: a label with no opening is not checked, so a layout may give a label as deep
-a tree as its length needs.
-A path verified against a root agrees with the tree extracted at the declaration of the root
-unless two entries of the log collide, or a draw of the hash gives a digest already noted: a
-root declared, or a child of a node hashed before (`Hashed.Kept`).
-
-The opening phase hears at most the bound of each label at each commitment, so an interaction
-compiled at the provider hears at most its own values and that many openings of each handle
-that it heard (`Provider.tree_compile_heardAtMost`).
+How a position of a label is a position of the vector, and how a leaf is a reply there, is a layout
+(`TreeLayout`); the check and the extraction at a layout are one side of a commitment over a hash
+(`treeChecking`). The rules of the tree over which an interaction is compiled are
+`Demonstrandum.Opening.Tree.hash`.
 
 SKELETON: real.
 -/
@@ -212,9 +195,9 @@ def TreeLayout.whole {Label : Type} (Leaf : Type) (depth : Label → Nat) :
   index := fun _ position => position
   reply := fun _ _ leaf => leaf
 
-/-! ## The provider -/
+/-! ## The check of an opening -/
 
-section Provider
+section Check
 
 variable {Leaf Digest Plain Label : Type} {Position Reply : Label → Type}
   [DecidableEq Digest] [DecidableEq Label]
@@ -254,44 +237,9 @@ abbrev treeChecking [Inhabited Leaf] :
     layout.reply label position (leaves (layout.index label position))
   extract := fun label root log => extractLeaves log (layout.depth label) root
 
-/-- The positions that the tree's prover opens at a commitment: those asked there, and then the
-position zero, as many as the bound. -/
-def paddedPositions (most : Nat) (positions : List Nat) : List Nat :=
-  (positions ++ List.replicate most 0).take most
+end Check
 
-/-- **The prover's side of the binary hash tree, at one commitment.** The prover keeps the tree
-of digests of a vector and commits to its root; at a commitment it says, for each position that
-it opens there (`paddedPositions`), the leaf and the siblings of the position. -/
-abbrev treeOpener [Inhabited Leaf] :
-    Hashed.Opener (Leaf ⊕ Digest × Digest) Digest Plain Label
-      (fun label => Fin (2 ^ layout.depth label) → Leaf) where
-  Kept := fun label => DigestTree Digest (layout.depth label)
-  commit := fun label leaves =>
-    (fun tree => (tree.digest, tree)) <$> buildTree (layout.depth label) leaves
-  said := fun _ leaves tree most positions =>
-    (paddedPositions most positions).map fun position =>
-      format.write ⟨position, leafAt leaves position, tree.siblings position⟩
-
-/-- **The prover's side of the binary hash tree**: the prover's side that the tree's opener
-gives at the tree's verifier's side. -/
-abbrev treeProver [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
-    Hashed.Prover (Leaf ⊕ Digest × Digest) Digest Plain Label Position
-      (fun label => Fin (2 ^ layout.depth label) → Leaf) Coin :=
-  (treeOpener format layout).prover (treeChecking format layout)
-
-/-- **The provider of a binary hash tree**: the provider of a commitment over a hash, at the
-tree's two sides. A commitment is the root of the tree of a vector of leaves; the opening phase
-hears, for each commitment, as many openings as the bound of its label; the check verifies each
-against its root and answers the positions verified. Each label extracts its vector from the
-log of the hash. The prover keeps the tree of digests. -/
-abbrev Provider.tree [Inhabited Leaf] {CoinType : Type} {Coin : CoinType → Type} :
-    Provider (TreeHash Leaf Digest) Plain Label CoinType Coin Position Reply (fun _ => Digest)
-      (fun label => Fin (2 ^ layout.depth label) → Leaf) :=
-  (treeChecking format layout).provider (treeProver format layout)
-
-end Provider
-
-/-! ## The law of the prover -/
+/-! ## The openings of a tree pass -/
 
 section Law
 
@@ -351,9 +299,7 @@ theorem pathRoot_buildTree :
       rw [root]
       rfl
 
-variable [DecidableEq Digest] {Plain Label : Type} {Position Reply : Label → Type}
-  [DecidableEq Label] (format : OpeningFormat Plain Leaf Digest)
-  (layout : TreeLayout Label Position Reply Leaf)
+variable [DecidableEq Digest] {Plain : Type} (format : OpeningFormat Plain Leaf Digest)
 
 /-- An opening of a leaf of a vector with the siblings of its position in the tree, where the
 hash answers as one function, passes the check against the root. -/
@@ -371,127 +317,7 @@ theorem checkOpening_passes [Inhabited Leaf] (depth : Nat) (leaves : Fin (2 ^ de
   simp only [inside, length, and_self, ite_true, leaf]
   simp [root]
 
-omit [DecidableEq Label] in
-/-- **The law of the tree's opener.** It says as many openings as the bound; each is of a
-position of the vector, the positions asked being positions of the label and the position zero
-one of every tree, so it recomputes the root; and the first opening at a position asked, within
-the bound, has the leaf of the payload there. -/
-theorem treeOpener_opens [Inhabited Leaf] :
-    (treeOpener format layout).Opens (treeChecking format layout) where
-  length := fun _ _ _ _ _ => by simp [paddedPositions]
-  passes := fun answers label leaves most positions valid plain member => by
-    obtain ⟨position, opened, rfl⟩ := List.mem_map.mp member
-    have inside : position < 2 ^ layout.depth label := by
-      rcases List.mem_append.mp (List.mem_of_mem_take opened) with recorded | padding
-      · obtain ⟨asked, rfl⟩ := valid position recorded
-        exact (layout.index label asked).isLt
-      · rw [List.eq_of_mem_replicate padding]
-        exact Nat.two_pow_pos _
-    have commits : (simulateQ answers ((treeOpener format layout).commit label leaves)).run =
-        ((simulateQ answers (buildTree (layout.depth label) leaves)).run.digest,
-          (simulateQ answers (buildTree (layout.depth label) leaves)).run) := by
-      simp [treeOpener]
-    rw [commits]
-    exact checkOpening_passes answers format _ leaves position inside
-  answers := fun answers label leaves most positions position asked within => by
-    have opened : (layout.index label position).val ∈ paddedPositions most positions := by
-      unfold paddedPositions
-      rw [List.take_append, List.take_of_length_le within]
-      exact List.mem_append_left _ asked
-    have leaf : leafAt leaves (layout.index label position).val =
-        leaves (layout.index label position) := by simp [leafAt]
-    have found : (treeChecking format layout).leafOpened (layout.index label position).val
-        ((treeOpener format layout).said label leaves
-          (simulateQ answers ((treeOpener format layout).commit label leaves)).run.2 most
-          positions) = some (leaves (layout.index label position)) := by
-      unfold Hashed.Checking.leafOpened treeChecking
-      rw [List.findSome?_map]
-      refine findSome?_of_agree _ _ _ _ opened ?_ fun other _ => ?_
-      · simp [format.read_write, leaf]
-      · by_cases same : other = (layout.index label position).val
-        · subst same
-          right
-          simp [format.read_write, leaf]
-        · left
-          simp [format.read_write, same]
-    change Option.map _ ((treeChecking format layout).leafOpened
-      (layout.index label position).val _) = _
-    rw [found]
-    rfl
-
-variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- **The tree provider's prover passes its check**: the law of the prover's side, from the law
-of the tree's opener (`Hashed.Checking.provider_opens`). -/
-theorem Provider.tree_opens [Inhabited Leaf] [DecidableEq CoinType] :
-    (Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).Opens :=
-  (treeChecking format layout).provider_opens _ (treeOpener_opens format layout)
-
 end Law
-
-/-- Lists of values heard in turn hear before any coin: they draw none. -/
-theorem hearEach_hearsFirst {Message CoinType : Type} {Coin : CoinType → Type} :
-    (counts : List Nat) → (hearEach counts : Hearing Message CoinType Coin _).HearsFirst
-  | [] => trivial
-  | 0 :: rest => by
-    have first := hearEach_hearsFirst (Message := Message) (Coin := Coin) rest
-    change ((hearEach rest).map ([] :: ·) : Hearing Message CoinType Coin _).HearsFirst
-    revert first
-    cases hearEach rest <;> simp [Hearing.map, Hearing.HearsFirst]
-  | (_ + 1) :: _ => trivial
-
-/-- The opening phase of the tree provider hears before it draws a coin: it draws none. -/
-theorem Provider.tree_hearsFirst {Leaf Digest Plain Label : Type} {Position Reply : Label → Type}
-    [DecidableEq Digest] [DecidableEq Label] [Inhabited Leaf]
-    (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
-    {CoinType : Type} {Coin : CoinType → Type} (handles : Handles Label fun _ => Digest)
-    (most : Label → Nat) :
-    ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).opening handles
-      most).HearsFirst :=
-  hearEach_hearsFirst _
-
-/-- The opening phase of the tree provider at the commitments of at most `count` handles, at a
-bound of at most `width` openings of each label, hears at most `count * width` values. -/
-theorem Provider.tree_opening_heardAtMost {Leaf Digest Plain Label : Type}
-    {Position Reply : Label → Type} [DecidableEq Digest] [DecidableEq Label] [Inhabited Leaf]
-    (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
-    {CoinType : Type} {Coin : CoinType → Type} (handles : Handles Label fun _ => Digest)
-    (most : Label → Nat) (count width : Nat) (narrow : ∀ label, most label ≤ width)
-    (few : handles.length ≤ count) :
-    ((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).opening handles
-      most).heardAtMost (count * width) := by
-  refine Hearing.heardAtMost_mono _ _ _ (hearEach_heardAtMost _) ?_
-  have summed := List.sum_le_length_nsmul (handles.map fun handle => most handle.1) width
-    (by simpa using fun _ label _ _ same => same ▸ narrow label)
-  rw [List.length_map, smul_eq_mul] at summed
-  exact summed.trans (Nat.mul_le_mul_right width few)
-
-/-- **The values heard by an interaction compiled at the tree provider.** An interaction at
-names that hears at most `count` values, compiled at a bound of at most `width` openings of
-each label, hears at most `count + count * width` values: at most `count` handles are heard. -/
-theorem Provider.tree_compile_heardAtMost {Leaf Digest Plain Label : Type}
-    {Position Reply : Label → Type} [DecidableEq Digest] [DecidableEq Label] [Inhabited Leaf]
-    (format : OpeningFormat Plain Leaf Digest) (layout : TreeLayout Label Position Reply Leaf)
-    {CoinType : Type} {Coin : CoinType → Type} {Claim View Output : Type} (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (count width : Nat) (heard : ∀ claim, (names.hearing claim).heardAtMost count)
-    (narrow : ∀ label, most label ≤ width) (claim : Claim) :
-    (((Provider.tree format layout (CoinType := CoinType) (Coin := Coin)).compile most
-      names).hearing claim).heardAtMost (count + count * width) :=
-  Provider.compile_heardAtMost _ most names count (count * width) heard
-    (fun handles few => Provider.tree_opening_heardAtMost format layout handles most count width
-      narrow few) claim
-
-/-! ## The provider's theorem -/
-
-section Theorem
-
-/-- The class of the queries of the hash of the trees. -/
-def treeHashed : Key := key% "hash"
-
-/-- Every query of the hash of the trees is counted. -/
-def treeClasses (Leaf Digest : Type) : List (Key × (Leaf ⊕ Digest × Digest → Bool)) :=
-  Hashed.classes (Leaf ⊕ Digest × Digest) treeHashed
 
 /-- The digests that a query of the hash of the trees takes: none for a leaf, and the two
 children for a node. -/
@@ -499,19 +325,6 @@ def treeChildren {Leaf Digest : Type} (asked : Leaf ⊕ Digest × Digest) : List
   match asked with
   | .inl _ => []
   | .inr (left, right) => [left, right]
-
-/-- The loss of the tree provider's game at one opening: the loss of a provider over a hash
-(`Hashed.loss`) at the weight three, an answer and two children, and at `height + 1` queries of
-one check, the leaf and a node at each level. At most `asked` queries of the hash are logged:
-the player's, and the check's for each of at most `width` openings of each of at most `messages`
-commitments. At most `noted` roots are noted: those declared, and the commitments given. Each
-query drawn afresh gives, with at most `3 * asked + noted` over the size of the range, a digest
-of the log, a child of a node hashed before, or a root noted. -/
-noncomputable def treeLoss (Digest : Type) [Fintype Digest] (messages width height : Nat)
-    (budget : Budget) : ENNReal :=
-  Hashed.loss Digest treeHashed 3 messages width (height + 1) budget
-
-end Theorem
 
 end
 

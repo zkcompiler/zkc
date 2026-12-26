@@ -5,7 +5,7 @@ public import Demonstrandum.Theory.Provider.Tree
 /-!
 # Paths of the log of the tree's hash
 
-What the binary hash tree shows of the log of its hash, for the soundness of its provider.
+What the binary hash tree shows of the log of its hash, for the soundness of its openings.
 
 A path in the log (`PathLogged`): the log holds the query of the leaf and the query of every
 node above it, up to a root. Where the answers of a log are apart (`Hashed.Apart`), the
