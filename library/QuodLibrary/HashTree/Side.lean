@@ -17,7 +17,8 @@ functions whose answers are the theory's.
 
 The side asks nothing of the other uses, and the test's law asks of them that the keys of the
 kinds of all the uses are apart. A deployment puts the side before the sides of the labels that
-the use leaves (`QuodLibrary.Commitment.Side.cons`).
+the use leaves (`QuodLibrary.Commitment.Side.cons`), or among them along the map of its labels
+(`QuodLibrary.Commitment.Side.along`).
 
 SKELETON: real.
 -/

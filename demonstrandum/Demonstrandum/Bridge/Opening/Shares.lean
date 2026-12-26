@@ -23,6 +23,10 @@ programs that have them are those that the code gives (`testOf_of_shares`,
 The use of a label is found by the key of its kind. Where two uses have one key the first answers
 for both, so the laws ask that the keys of the kinds are apart.
 
+Under fixed functions the two programs at a label give what the commit and the present of the use
+of its kind give (`programsOf_commit_fixed`, `programsOf_present_fixed`). The setup of a use
+whose code has the empty tuple for its setup is the empty tuple (`setup_unit`).
+
 SKELETON: real.
 -/
 
@@ -156,6 +160,19 @@ theorem setup_reads : {uses : List Use} → (setups : SetupsOf I uses) →
     rcases List.mem_cons.mp member with rfl | later
     · exact reads_encode I _ one
     · exact setup_reads others later
+
+/-- The setup of a use whose code has the empty tuple for its setup is the empty tuple. -/
+theorem setup_unit {uses : List Use} (setups : SetupsOf I uses) {use : Use} {setup : Val I.carrier}
+    (inside : (use, setup) ∈ withSetups I setups) (unit : use.code.setup = Core.unit) :
+    setup = .tuple [] := by
+  have reads := setup_reads setups inside
+  rw [unit] at reads
+  obtain ⟨items, rfl, all⟩ := (reads_tuple I).mp reads
+  cases items with
+  | nil => rfl
+  | cons first rest => exact absurd all (by
+      change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
+      simp [decodeAll])
 
 /-- What serving a kind gives of the three programs and the types. -/
 theorem signatures_of_serves {vocabulary : Vocabulary} {use : Use}
@@ -367,6 +384,54 @@ theorem programsOf_present {uses : List Use} (setups : SetupsOf I uses)
   rw [share, map_eq_bind_pure_comp, bind_assoc]
   refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
   change orEnd (inScope (decode I.carrier _ (encode I.carrier _ made))) = _
+  rw [decode_encode]
+  rfl
+
+/-- **Under fixed functions, the commit that the code gives at a label gives what the COMMIT of
+the use of its kind gives**, read at the types of the grounds. -/
+theorem programsOf_commit_fixed {uses : List Use} (setups : SetupsOf I uses)
+    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
+    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kind : label.kind = entry.1.kind.key)
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (made : ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label)
+    (share : simulateQ (fixedAll I fixed) (meaning I entry.1.code.commit label.naturals
+        [entry.2, encode I.carrier (label.payload v) payload.val]) =
+      some (Val.tuple [encode I.carrier _ made.1, encode I.carrier _ made.2])) :
+    simulateQ (fixedAll I fixed) ((programsOf I setups).commit label payload) = some made := by
+  unfold programsOf
+  dsimp only
+  rw [entryAt?_eq setups apart inside kind]
+  dsimp only
+  rw [simulateQ_bind, share]
+  have read := decode_encode I.carrier
+    (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) (made.1, made.2, ())
+  change simulateQ _ (orEnd (inScope ((decode I.carrier (.tuple [_, _])
+    (encode I.carrier (.tuple [_, _]) (made.1, made.2, ()))).map _))) = _
+  rw [read]
+  rfl
+
+/-- **Under fixed functions, the present that the code gives at a label gives what the PRESENT of
+the use of its kind gives**, read at the type of the evidence. -/
+theorem programsOf_present_fixed {uses : List Use} (setups : SetupsOf I uses)
+    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
+    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (groundsOf uses) label)
+    (index : QueryPosition I label) (kind : label.kind = entry.1.kind.key)
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (evidence : EvidenceOf I (groundsOf uses) label)
+    (share : simulateQ (fixedAll I fixed) (meaning I entry.1.code.present label.naturals
+        [entry.2, encode I.carrier (label.payload v) payload.val,
+          encode I.carrier _ kept, encode I.carrier _ index.val]) =
+      some (encode I.carrier _ evidence)) :
+    simulateQ (fixedAll I fixed) ((programsOf I setups).present label payload kept index) =
+      some evidence := by
+  unfold programsOf
+  dsimp only
+  rw [entryAt?_eq setups apart inside kind]
+  dsimp only
+  rw [simulateQ_bind, share]
+  change simulateQ _ (orEnd (inScope (decode I.carrier _ (encode I.carrier _ evidence)))) = _
   rw [decode_encode]
   rfl
 

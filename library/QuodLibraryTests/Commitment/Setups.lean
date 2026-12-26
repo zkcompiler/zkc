@@ -161,6 +161,10 @@ example : [verifierAgrees keyedUses (at_ 7) ((8 : Nat), ()) keyedProofs,
     proverAgrees keyedUses (at_ 7) ((8 : Nat), ())] =
     [false, false] := by decide +kernel
 
+-- Control: the law that the setup of a use is the empty tuple (`Opening.setup_unit`) asks a code
+-- with the empty tuple for its setup. The keyed code has a natural, and its setup is the key.
+example : (keyed .nat kind).setup ≠ Core.unit := by decide +kernel
+
 end
 
 end QuodLibraryTests.Commitment.Setups

@@ -11,7 +11,8 @@ evidence of an occurrence is the payload itself: the check asks the hash of the 
 evidence, compares it with the commitment, and compares the answer with the kind's own read of
 the payload at the index (`checkCode`). `code` is the flat hash as the code of a commitment, and
 `commitmentUnit` the flat hash as a unit that a deployment chooses, its argument the bytes of a
-digest. The hash is declared under the key of the use (`Key.within`), as `mask/flat.hash`.
+digest. The hash is declared under the key of the use (`Key.within`), as `mask/flat.hash`, and it
+is what the unit owns at the use (`declarations`).
 
 SKELETON: real.
 -/
@@ -31,6 +32,10 @@ def payloadHash (use : Key) (width : Nat) : OperationDecl :=
 def vocabulary (use : Key) (width : Nat) (types : List TypeDecl) (functions : List FunctionDecl) :
     Vocabulary :=
   ⟨types, functions, [payloadHash use width], []⟩
+
+/-- The declarations that the unit owns at the key of a use: the hash. -/
+def declarations (use : Key) (width : Nat) : UnitData :=
+  ⟨⟨Key.within use key% "flat", 1⟩, vocabulary use width [] [], vocabulary use width [] []⟩
 
 /-- The hash of a payload's bytes in the format of its type at a profile, given to the rest. -/
 def hashCode (use : Key) (profile width : Nat) (payloadType : Ty) {V : Type} (payload : V)

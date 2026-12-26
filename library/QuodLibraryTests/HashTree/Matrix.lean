@@ -69,7 +69,7 @@ theorem install : TreeInstallation J matrix.key 1 := installed (types := []) hol
 /-- The fixed functions of answers of the hashes. -/
 noncomputable def fixed (answers : QueryImpl Hashes Id) (operation : Operation J) :
     Option (El J.carrier operation.reply) :=
-  portAnswers J install.leafFound install.nodeFound answers operation
+  portAnswers J (treePort J install.leafFound install.nodeFound) answers operation
 
 theorem same (answers : QueryImpl Hashes Id) :
     TreeAnswers J matrix.key 1 (digestType 1) (fixed answers)
@@ -78,7 +78,8 @@ theorem same (answers : QueryImpl Hashes Id) :
 
 theorem quiet (answers : QueryImpl Hashes Id) (operation : Operation J)
     (is : Core.isInteraction operation.declaration.key = true) : fixed answers operation = none :=
-  portAnswers_quiet J install.leafFound install.nodeFound _ operation is
+  portAnswers_quiet J (treePort J install.leafFound install.nodeFound)
+    (hashKeys_plain matrix.key 1) _ operation is
 
 example (counted : Key) (answers : QueryImpl Hashes Id) :
     TestsAt (lab := fun label : Served [use] use => label.val) (testOf J setups) (fixed answers)
@@ -411,7 +412,7 @@ example (answers : QueryImpl Hashes Id) :
         (answersAlong (digestIs J 1) answers) ∧
       loud answers sent sentReply sent = some sentReply ∧
       quieted (loud answers sent sentReply) sent = none :=
-  ⟨quieted_same install (loud_same answers sent sentReply sent_spoken), by simp [loud],
+  ⟨quieted_same (loud_same answers sent sentReply sent_spoken), by simp [loud],
     by simp [quieted, sent_spoken]⟩
 
 -- The handler that settles is the same at both.
@@ -425,7 +426,7 @@ example (answers : QueryImpl Hashes Id) (bytes : ByteArray) :
         (askAt J (leafHash matrix.key 1).key [.bytes bytes]) =
       simulateQ (fixedAll J (loud answers sent sentReply))
         (askAt J (leafHash matrix.key 1).key [.bytes bytes]) :=
-  ask_quieted _ _ _ _ (ofValues_leaf install bytes) (leaf_plain matrix.key 1)
+  ask_quieted _ _ _ (leaf_plain matrix.key 1)
 
 -- At the matrix's functions, which are nothing at the interaction, the handler that settles
 -- gives the hash of a leaf its answer.

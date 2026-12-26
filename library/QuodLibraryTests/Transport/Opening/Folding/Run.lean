@@ -7,6 +7,7 @@ public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
 public import Demonstrandum.Statement.Supplied
 public import QuodLibraryTests.Support.Line
+public import QuodLibrary.Flat.Spec
 
 /-! Runs of the folding description in the two wrappers in hand, at functions in the place of the
 four hashes.
@@ -32,19 +33,14 @@ def kindUnit (kind : KindDecl) : UnitSpec (fun _ => Unit) where
   declarations := ⟨⟨kind.key, 1⟩, ⟨[], [], [], [kind]⟩, ⟨[], [], [], [kind]⟩⟩
   functions := ()
 
-/-- The unit of the flat hash of a layer. -/
-def flatUnit : UnitSpec (fun _ => Unit) where
-  declarations := ⟨⟨key% "layer.flat", 1⟩, ⟨[], [], [Flat.payloadHash layer.key 1], []⟩,
-    ⟨[], [], [Flat.payloadHash layer.key 1], []⟩⟩
-  functions := ()
-
 /-- The library of the deployment's vocabulary: the line, the flat hash, the tree and the two
 kinds. -/
 def library : Library vocabulary where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [Transport.entry _ 1 4, flatUnit, HashTree.entry _ matrix.key 1, kindUnit layer,
+  units := [Transport.entry _ 1 4, Flat.entry _ layer.key 1, HashTree.entry _ matrix.key 1,
+    kindUnit layer,
     kindUnit matrix]
   formats := SuppliedType.formats []
   readers := ReadersAligned.of_check (by decide +kernel)

@@ -23,6 +23,10 @@ profile (`write`). An operation performed at an environment is the operation ask
 (`sends`). The payload and answer types of a declared kind, evaluated at the naturals, are those of
 its label (`typesOf`).
 
+**The meaning of the code's commit under fixed functions is the hash of the payload, with nothing
+kept** (`flatCommit_law`), and **the meaning of its present is the payload** (`flatPresent`), which
+asks nothing.
+
 SKELETON: real.
 -/
 
@@ -157,6 +161,63 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
   simp
   apply Bool.eq_iff_iff.mpr
   simp [means]
+
+/-- The code of the commit is related to itself at the payload and the setup. -/
+private theorem commit_related {A : Type} (use : Key) (profile width : Nat) (kind : KindDecl)
+    (setup payload : A) :
+    Code.Related [payload, setup] (commitCode use profile width kind 1)
+      (commitCode use profile width kind payload) := by
+  unfold commitCode hashCode
+  repeat (first | intro _ | exact rfl | constructor)
+
+/-- **The meaning of the flat code's commit under fixed functions is the hash of the payload,
+with nothing kept.** At a declared kind and as many naturals as it takes, where the hash asked at
+bytes gives `answers` at the bytes (`hashes`), the commit at the setup and a payload gives the
+answer at the payload written in the profile's format, and the empty tuple. -/
+theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) (kind : KindDecl) (declared : v.kind? kind.key = some kind)
+    (fixed) (digest : GroundTy) (answers : List UInt8 → El I.carrier digest)
+    (hashes : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
+      (askAt I (Flat.payloadHash use width).key [.bytes bytes]) =
+        some (encode I.carrier digest (answers bytes.data.toList)))
+    (holds : v.holds (Flat.code use profile width types functions kind).vocabulary = true)
+    (naturals : List Nat) (counted : naturals.length = kind.statics.naturals)
+    (payload : PayloadOf I ⟨kind.key, naturals, []⟩) :
+    simulateQ (fixedAll I fixed)
+        (meaning I (Flat.code use profile width types functions kind).commit naturals
+          [.tuple [], encode I.carrier _ payload]) =
+      some (.tuple [encode I.carrier digest
+        (answers (writeValue I.formats profile _ payload)), .tuple []]) := by
+  have ty := Flat.typesOf (ns := naturals) declared
+  have pre := Flat.write I profile kind.payload naturals ty.1 payload
+  dsimp only [Flat.code] at holds ⊢
+  rw [HashTree.interpret holds counted _ rfl]
+  have related := Flat.commit_related use profile width kind (Val.tuple [] : Val I.carrier)
+    (encode I.carrier _ payload)
+  erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
+  simp only [Flat.commitCode, Flat.hashCode, Code.run_compute, Expression.value, List.mapM_cons,
+    List.mapM_nil, except_pure_ok, sized_literal, except_bind_ok, Except.bind, List.map,
+    show (HashTree.emptyEnv I).families = [] from rfl, pre, orEnd, pure_bind, Code.run_op,
+    Flat.sends]
+  erw [simulateQ_bind, hashes]
+  simp only [Option.bind_eq_bind, Option.bind_some, Code.run_ret, simulateQ_pure]
+  rfl
+
+/-- **The meaning of the flat code's present is the payload**, at as many naturals as the kind
+takes: the evidence of the flat hash is the payload itself, and nothing is asked. -/
+theorem flatPresent (use : Key) (profile width : Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) (kind : KindDecl)
+    (holds : v.holds (Flat.code use profile width types functions kind).vocabulary = true)
+    (naturals : List Nat) (counted : naturals.length = kind.statics.naturals)
+    (setup payload kept index : Val I.carrier) :
+    meaning I (Flat.code use profile width types functions kind).present naturals
+        [setup, payload, kept, index] = pure payload := by
+  dsimp only [Flat.code] at holds ⊢
+  rw [HashTree.interpret holds counted _ rfl]
+  have related : Code.Related [index, kept, payload, setup] (Code.ret 1) (Code.ret payload) := by
+    repeat (first | exact rfl | constructor)
+  erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
+  rfl
 
 end QuodLibrary.Flat
 

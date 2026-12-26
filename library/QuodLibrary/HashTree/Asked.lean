@@ -10,8 +10,8 @@ The laws of the tree's code are stated at fixed functions whose answers at the t
 answers of the theory's hash (`TreeAnswers`). This module gives that premise at every width of a
 digest. The tree's port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`,
 `treePort_node`). So fixed functions that answer an operation of the two hashes by the port, as
-`portAnswers` does, are the theory's answers moved along the equation of the digests' types
-(`ofPort`).
+`QuodLibrary.Commitment.portAnswers` does, are the theory's answers moved along the equation of
+the digests' types (`ofPort`).
 
 SKELETON: real.
 -/
@@ -89,28 +89,14 @@ theorem treePort_node (nodeAdmitted : admits v (nodeHash use width) [] [] = true
   rw [dite_eq_right_of_eq_false (eq_false other)]
   rfl
 
-/-- The fixed functions of answers of the tree's hash: an operation of the two hashes has the
-answer at what the port asks, and no other operation has one. -/
-def portAnswers (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
-    (operation : Operation I) : Option (El I.carrier operation.reply) :=
-  if inside : within (hashKeys use width) operation = true then
-    let asked := (treePort I leafFound nodeFound).project ⟨operation, inside⟩
-    some (cast asked.property (answers asked.val))
-  else none
-
-/-- Those fixed functions give nothing at an operation of the interaction. -/
-theorem portAnswers_quiet (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
-    (operation : Operation I) (is : Core.isInteraction operation.declaration.key = true) :
-    portAnswers I leafFound nodeFound answers operation = none := by
-  unfold portAnswers
-  refine dite_eq_right_of_eq_false (eq_false fun inside => ?_)
-  rw [within, List.contains_iff_mem] at inside
+/-- No key of the two hashes is of the interaction. -/
+theorem hashKeys_plain (use : Key) (width : Nat) :
+    ∀ key ∈ hashKeys use width, Core.isInteraction key = false := by
+  intro key inside
   simp only [List.mem_cons, List.not_mem_nil, or_false] at inside
-  rcases inside with leaf | node
-  · rw [leaf, leaf_plain] at is
-    cases is
-  · rw [node, node_plain] at is
-    cases is
+  rcases inside with rfl | rfl
+  · exact leaf_plain use width
+  · exact node_plain use width
 
 /-- **Fixed functions that answer the two hashes by the port are the theory's answers**, at an
 installation of the tree. -/
@@ -159,7 +145,8 @@ theorem TreeAnswers.ofPort (install : TreeInstallation I use width)
 /-- The fixed functions of answers of the tree's hash are the theory's answers. -/
 theorem portAnswers_same (install : TreeInstallation I use width)
     (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id) :
-    TreeAnswers I use width (digestType width) (portAnswers I leafFound nodeFound answers)
+    TreeAnswers I use width (digestType width)
+      (portAnswers I (treePort I leafFound nodeFound) answers)
       (answersAlong (digestIs I width) answers) :=
   TreeAnswers.ofPort I leafFound nodeFound install answers fun _ inside =>
     dite_eq_left_of_eq_true (eq_true inside)
