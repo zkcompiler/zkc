@@ -75,10 +75,19 @@ assumed. -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.RepeatedRound
 
-/-! What is published of the repeated round rests on the three axioms and on no hole. So do the
-same statements at other counts of rounds and top values, that a verifier that accepts everything
+/-! What is published of the repeated round rests on the three axioms and on no hole: that the
+instance publishes the scheme at the scheme's assembly, and the two statements. So do the same
+statements at other counts of rounds and top values, that a verifier that accepts everything
 does not satisfy the one, and that the scheme's verifier with a prover that says nothing does not
 satisfy the other. -/
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.publishes
 
 /--
 info: 'QuodSchemes.RepeatedRound.Published.sound_bytes' depends on axioms: [propext,
@@ -101,12 +110,20 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
 /-! Nor does what is published of equal ratio over the line, at every prime modulus and at
-`2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. The four statements at a
-digest rest on the three axioms too. -/
+`2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. That the instance publishes
+the scheme and the four statements at a digest rest on the three axioms too. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.publishes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.publishes
 
 /--
 info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519' depends on axioms: [propext,

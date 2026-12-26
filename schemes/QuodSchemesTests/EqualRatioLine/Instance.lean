@@ -61,8 +61,8 @@ example : closable { choices 8 small 4 with
 /-- The unit takes the prime of 31 bits in four bytes. -/
 theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 
-example : (deployed 8 small 4).RunsAt QuodLibrary.catalogue claimG
-    (deployedAssembly takes narrow) := runsAt takes narrow (by decide)
+example : (deployed 8 small 4).wellFormed QuodLibrary.catalogue = true :=
+  formed narrow (by decide) takes
 
 /-! ## A modulus that is no prime -/
 

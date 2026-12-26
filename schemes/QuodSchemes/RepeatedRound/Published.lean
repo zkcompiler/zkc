@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Bridge.Published
+public import Demonstrandum.Publication
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
 public import QuodSchemes.RepeatedRound.Instance
@@ -59,11 +59,9 @@ theorem publishes (count top : Nat) : Publishes assembly (scheme count top) Quod
     (witness := .bounded (challengeSize top)) (fun claim _ => claim = true) where
   formed := formed count top
   meant := ⟨assembly, meant, rfl⟩
-  verifier := Generated.generated count top read
-  naturals := rfl
+  verifier := (programs count top).verifier
   rightly := (by decide +kernel : Execution.readsRightly verifierCode = true)
-  bare := rfl
-  inputs := Generated.inputs count top read
+  naturals := rfl
   computes := computes count top
 
 /-- **Soundness of the instance** at a count of rounds and a top value of a challenge: a guess of a
@@ -87,8 +85,8 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
       (.bounded (top + 1)) (fun claim _ => claim = true) fun _ => 0 := by
   have some : 0 < challengeSize top := by rw [challengeSize_eq]; exact top.succ_pos
   rw [← challengeSize_eq top] at fits ⊢
-  exact (publishes count top).complete (Completeness.complete_holds count fits) rfl rfl nofun
-    (Generated.proved count top read) (Completeness.errorAt_complete count top)
+  exact (publishes count top).complete (Completeness.complete_holds count fits) rfl rfl
+    (programs count top) (Completeness.errorAt_complete count top)
     ⟨true, (⟨0, some⟩ : Fin (challengeSize top)), rfl⟩ zero_lt_one
 
 /-! ## At two rounds and challenges of a whole byte -/

@@ -1,11 +1,11 @@
 module
 
+public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Statement.Published
 public import Mathlib.Algebra.Field.ZMod
 public import QuodLibrary.Catalogue
 public import QuodSchemes.EqualRatioLine.Code
 public import QuodSchemes.EqualRatioLine.Installation
-import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Units
 
 /-!
@@ -21,10 +21,11 @@ The catalogue places the transport and the arithmetic of the integers modulo the
 field of the integers modulo the prime, where a coin of the field is the element at a uniform
 residue (`model_eq`).
 
-What a published statement asks of an instance, of a prover and of a relation holds here at every
-slot of some bytes whose premises are decided, every prime and every number of bytes that holds its
-residues (`runsAt`, `proves`, `computes`). This module names no digest, so it builds where a program
-is another than the one whose digest is published.
+At every slot of some bytes whose premises are decided, every prime and every number of bytes that
+holds its residues, the instance is well formed (`formed`), its verifier is the one that is generated
+from the scheme, beside the generated prover (`programs`), and the scheme's relation computes the
+proposition that is published (`computes`). This module names no digest, so it builds where a
+program is another than the one whose digest is published.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -228,40 +229,28 @@ theorem model_eq :
       (sampling width decided.checked (ZMod modulus) (presented modulus bytes takes)).primitive
   rw [QuodLibrary.Arithmetic.formats_supplied, QuodLibrary.Arithmetic.ranks_supplied, draws]
 
-/-- **What is asked of the instance** holds at every slot of some bytes whose premises are decided,
-every prime and every number of bytes that holds its residues. -/
-theorem runsAt (wide : 0 < width) : (deployed width modulus bytes).RunsAt QuodLibrary.catalogue
-    claimG (deployedAssembly takes decided) where
-  formed := formed decided wide takes
-  meant := meant takes decided wide
-  verifies := by
-    let := uniform modulus
-    rw [model_eq takes decided]
-    exact ⟨verifier_runs decided _ _, rfl, rfl⟩
-  total := by
-    let := uniform modulus
-    rw [model_eq takes decided]
-    have runs := verifier_runs decided (ZMod modulus) (presented modulus bytes takes)
-    simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
-    exact Model.total_of_stopFree _ (verifierCode width) [] claimG .bytes decided.verifier
-      rfl rfl rfl rfl rfl runs.2
-
-/-- The generated prover is a program of the model. -/
-theorem proves : (deployedAssembly takes decided).model.IsProgram (proverCode width) []
-    [.bytes, claimG, fieldG] .bytes := by
-  let := uniform modulus
-  rw [model_eq takes decided]
-  exact ⟨prover_runs decided _ _, rfl, rfl⟩
+/-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, over
+the field. -/
+theorem programs :
+    letI := uniform modulus
+    (scheme width modulus).GeneratedProver (vocabulary width)
+      (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes)).deployments
+      (verifierCode width) (proverCode width) ⟨claimG, .bytes, fieldG⟩ :=
+  let _ := uniform modulus
+  ⟨rfl, verifier_generated modulus (read decided (ZMod modulus) _),
+    prover_generated modulus (read decided (ZMod modulus) _), nofun,
+    proverInputs modulus (read decided (ZMod modulus) _)⟩
 
 /-- **The scheme's relation computes** that the third element of the claim is the witness times the
 first, and the fourth the witness times the second. -/
-theorem computes : Computes (deployedAssembly takes decided).model.interpretation linkedRelation []
-    (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
-    fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
-      (x : ZMod modulus) => u = x * g ∧ v = x * h := by
-  let := uniform modulus
-  rw [model_eq takes decided]
-  exact ⟨rfl, fun (g, h, u, v, ()) x =>
+theorem computes :
+    letI := uniform modulus
+    Computes (model width decided.checked (ZMod modulus) (presented modulus bytes takes)).interpretation
+      linkedRelation [] (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
+      fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
+        (x : ZMod modulus) => u = x * g ∧ v = x * h :=
+  let _ := uniform modulus
+  ⟨rfl, fun (g, h, u, v, ()) x =>
     relates_iff decided.checked (ZMod modulus) (presented modulus bytes takes) g h u v x⟩
 
 end Prime

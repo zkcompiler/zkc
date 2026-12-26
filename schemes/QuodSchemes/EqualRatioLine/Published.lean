@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Bridge.Published
+public import Demonstrandum.Publication
 public import QuodLibrary.Arithmetic.Primes
 public import QuodSchemes.EqualRatioLine.Instance
 import QuodSchemes.EqualRatioLine.Completeness
@@ -82,19 +82,14 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
     Publishes (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes))
       (scheme width modulus) QuodLibrary.catalogue (deployed width modulus bytes)
       (types := carrier (ZMod modulus)) (claim := claim) (witness := element)
-      (Ratio (ZMod modulus)) := by
-  let := uniform modulus
-  exact {
-    formed := formed decided wide takes
+      (Ratio (ZMod modulus)) :=
+  let _ := uniform modulus
+  { formed := formed decided wide takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
-    verifier := verifier_generated modulus (read decided (ZMod modulus) _)
-    naturals := rfl
+    verifier := (programs takes decided).verifier
     rightly := rfl
-    bare := rfl
-    inputs := inputs modulus (read decided (ZMod modulus) _)
-    computes := by
-      have same := computes takes decided
-      rwa [model_eq takes decided] at same }
+    naturals := rfl
+    computes := computes takes decided }
 
 /-- **Soundness of the instance**: a guess of the coin at each line hashed and at the verifier's
 own, one in the number of field elements times the bias of a slot. -/
@@ -121,8 +116,8 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt)).complete
-    (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl rfl nofun
-    (prover_generated modulus (read decided (ZMod modulus) _)) errorAt_complete
+    (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl rfl
+    (programs takes decided) errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
 /-! ## At the integers modulo `2 ^ 255 - 19` -/

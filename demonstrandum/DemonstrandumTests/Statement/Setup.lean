@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Publication
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.KernelRfl
@@ -19,6 +20,9 @@ takes an argument of an instance is no stage of an admitted scheme, and keys tha
 what the games give them are no setup: a setup of a family linked at the naturals has neither.
 A setup that takes no argument and calls the setup of a family is a stage, and its scheme is
 admitted.
+
+No instance publishes the scheme (`Publishes`), though its goal of soundness holds: the verifier of
+an instance takes a claim and a proof, and nothing of a setup.
 -/
 
 namespace DemonstrandumTests.Statement.Setup
@@ -186,6 +190,12 @@ theorem reads_sound : GoalStatement (setupBy readsOutput) install.model afterSet
     (fun _ _ => rfl) (fun _ => .nil)
     fun _ _ _ => ⟨0, by simp [afterSetup, soundGoal, first, errorAt, ratioTerms, NatExpr.eval?],
       le_rfl⟩
+
+-- An instance has no place for what a setup gives, so none publishes the scheme, at any assembly,
+-- catalogue and relation.
+example (a : Assembly vocabulary) (catalogue : Catalogue) (deployed : Quod.Datum.Instance)
+    {types : Carriers} {claim witness : GroundTy} (relation : Relates types claim witness) :
+    ¬ Publishes a afterSetup catalogue deployed relation := fun tied => nomatch tied.verifier.bare
 
 /-- The player that states true with the empty tag and the proof true, and asks nothing. -/
 noncomputable def statesTrue : (install.model.soundAfter setup readsTrue sameAsOutput [] .bool

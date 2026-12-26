@@ -14,6 +14,9 @@ proved:
   digest, so it imports the canonical bytes besides what a goal states, and nothing of the theory,
   the laws or the bridges. The rest of a scheme and the tests import it; the statement of a goal,
   a bridge and a unit do not;
+- the passage from the statement of a goal to what is published (`Demonstrandum.Publication`)
+  imports the bridges and what is published. The schemes and the tests import it; what is published,
+  a bridge and a unit do not;
 - the theory imports the games and, of the data, a key alone: it knows no code;
 - the wrapper of a unit and the reader of its deployments lie in a module of their own, named
   `Wrapper` (the layer "unit, wrapper"): the record of the unit holds the reader, so the unit's
@@ -105,6 +108,7 @@ PREFIXES = (
     ("Demonstrandum.Theory", "theory"),
     ("Demonstrandum.Construction", "constructions"),
     ("Demonstrandum.Bridge", "bridges"),
+    ("Demonstrandum.Publication", "publication"),
     ("Demonstrandum.Source", "sources"),
     ("Demonstrandum.Derive", "metaprogram"),
     ("Demonstrandum.Gate", "gate"),
@@ -149,13 +153,14 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "theory, definitions", "constructions",
         "requirement"}) | BASE,
     "bridges": FORMAL,
+    "publication": frozenset({"bridges", "published", "publication"}),
     "sources": frozenset({
         "description", "theory, definitions", "theory, proofs", "bridges", "sources"}),
     "metaprogram": COMPILER | frozenset({
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "store", "frontend", "metaprogram", "gate", "published", "sources",
+        "codec", "store", "frontend", "metaprogram", "gate", "published", "publication", "sources",
         "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
@@ -173,14 +178,14 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme": FORMAL | {
-        "metaprogram", "published", "sources", "unit, data", "unit, wrapper", "unit, read",
-        "unit", "scheme, data", "scheme, read", "scheme"},
+        "metaprogram", "published", "publication", "sources", "unit, data", "unit, wrapper",
+        "unit, read", "unit", "scheme, data", "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "codec", "metaprogram", "published", "sources", "unit, data", "unit, wrapper",
-        "unit, read", "unit", "scheme, data", "scheme, read", "challenge", "scheme",
+        "codec", "metaprogram", "published", "publication", "sources", "unit, data",
+        "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read", "challenge", "scheme",
         "tests of the compiler", "tests of the formal library", "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
@@ -621,6 +626,21 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("an approved scheme statement imports what is published",
      {"QuodSchemes.Example.Spec": [("Demonstrandum.Statement.Published", False)]},
      "which its layer does not"),
+    ("what is published imports the passage to it",
+     {"Demonstrandum.Statement.Published.Laws": [("Demonstrandum.Publication", False)]},
+     "which its layer does not"),
+    ("a bridge imports the passage to what is published",
+     {"Demonstrandum.Bridge.Goal.Route": [("Demonstrandum.Publication", False)]},
+     "which its layer does not"),
+    ("a unit imports the passage to what is published",
+     {"QuodLibrary.Example.Law": [("Demonstrandum.Publication", False)]},
+     "which its layer does not"),
+    ("an approved scheme statement imports the passage to what is published",
+     {"QuodSchemes.Example.Spec": [("Demonstrandum.Publication", False)]},
+     "which its layer does not"),
+    ("the passage to what is published imports the theory",
+     {"Demonstrandum.Publication": [("Demonstrandum.Theory.Route", False)]},
+     "which its layer does not"),
     ("a statement imports a law of the meaning",
      {"Demonstrandum.Statement.Model": [("Demonstrandum.Semantics.Exits", False)]},
      "which its layer does not"),
@@ -748,8 +768,12 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Statement.Published": [
         ("Quod.Codec.Instance", False), ("Demonstrandum.Statement.Registry", False)],
     "Demonstrandum.Statement.Published.Laws": [("Demonstrandum.Statement.Published", False)],
+    "Demonstrandum.Publication": [
+        ("Demonstrandum.Statement.Published", False),
+        ("Demonstrandum.Bridge.World.Coverage", False)],
     "QuodSchemes.Example.Published": [
-        ("Demonstrandum.Statement.Published", False), ("QuodSchemes.Example.Sound", False)],
+        ("Demonstrandum.Publication", False), ("Demonstrandum.Statement.Published", False),
+        ("QuodSchemes.Example.Sound", False)],
     "Demonstrandum.Theory.Line.Route": [
         ("Demonstrandum.Theory.Line", False), ("Demonstrandum.Game", False)],
     "Demonstrandum.Construction.Fork": [

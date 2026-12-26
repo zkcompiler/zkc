@@ -12,7 +12,7 @@ public import Demonstrandum.Statement.Published
 - What is said of an instance is said at the one assembly that the catalogue gives its deployment
   (`Instance.Sound.at_meant`, `Instance.Complete.at_meant`). Nothing is said of an instance that is
   not well formed (`Instance.not_sound_of_refused`, `Instance.not_complete_of_refused`).
-- The pins of an instance are of the units of that assembly (`Instance.RunsAt.pinned`): the digest
+- The pins of an instance are of the units of that assembly (`Instance.pinned`): the digest
   of declarations in each is that of what the unit at its place declares there. So whoever knows
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
   (`UnitData.eq_or_collide`).
@@ -176,10 +176,11 @@ theorem Catalogue.found_placed {capacity : Nat} : (parts : List (UnitPart × Uni
 
 /-- **The pins of an instance are of the units of its model.** The digest of declarations in the pin
 of each use is that of what the unit at the same place declares in the model. -/
-theorem _root_.Quod.Datum.Instance.RunsAt.pinned (runs : deployed.RunsAt catalogue claim a) :
+theorem _root_.Quod.Datum.Instance.pinned (formed : deployed.wellFormed catalogue = true)
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩) :
     deployed.deployment.pins.map (·.declarations) = a.library.declarations.map (·.digest) := by
-  obtain ⟨placed, places, declared⟩ := Catalogue.placed_of_assembly runs.meant
-  have formed := runs.formed
+  obtain ⟨placed, places, declared⟩ := Catalogue.placed_of_assembly meant
   simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, Bool.and_eq_true,
     beq_iff_eq] at formed
   obtain ⟨found, finds, same⟩ := DeploymentChoices.found_of_close formed.1.2

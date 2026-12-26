@@ -428,6 +428,31 @@ theorem accepting_published {types : Carriers} {witness : GroundTy}
     ∃ other : Quod.Datum.Instance, CollisionIn other.inputs (running accepting).inputs :=
   holds.holds_or_collides.resolve_left (accepting_refuted _ _ _ _)
 
+/-! ## What the scheme's goals are carried to
+
+The scheme's goals say something of an instance that publishes the scheme (`publishes`): of the
+generated verifier, at the scheme's naturals, and of the relation that the scheme's code computes. -/
+
+/-- The scheme at two rounds and challenges of a whole byte is not published by an instance, at a
+relation. -/
+def Apart (whole : Quod.Datum.Instance) (relation : Relates plainCarriers .bool (.bounded 256)) :
+    Prop :=
+  ¬ Publishes assembly (scheme 2 255) QuodLibrary.catalogue whole relation
+
+-- The verifier that accepts everything, of which everything holds that is asked of an instance.
+example (relation : Relates plainCarriers .bool (.bounded 256)) :
+    Apart (running accepting) relation := fun tied =>
+  absurd (Option.some.inj ((programs 2 255).generated.symm.trans tied.verifier.generated))
+    (by decide +kernel : verifierCode ≠ accepting)
+-- The generated verifier at another count of rounds.
+example (relation : Relates plainCarriers .bool (.bounded 256)) :
+    Apart (deployed 1 255) relation := fun tied => absurd tied.naturals (by decide)
+-- The relation in which every claim has a witness.
+example : Apart (deployed 2 255) fun _ _ => True := fun tied =>
+  have same := (tied.computes.2 false (0 : Fin 256)).symm.trans
+    ((computes 2 255).2 false (0 : Fin 256))
+  Bool.false_ne_true (same.mp trivial)
+
 /-! ## A prover that says nothing -/
 
 /-- A prover whose proof has no bytes. -/

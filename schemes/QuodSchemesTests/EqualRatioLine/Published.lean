@@ -112,7 +112,7 @@ example : ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod sma
 -- and what the arithmetic of a field declares.
 example : (deployed 8 small 4).deployment.pins.map (·.declarations) =
     [(QuodLibrary.Transport.declarations 8 1).digest, QuodLibrary.Arithmetic.declarations.digest] :=
-  (runsAt takes narrow (by decide)).pinned
+  Quod.Datum.Instance.pinned (formed narrow (by decide) takes) (meant takes narrow (by decide))
 
 -- So what bears a digest of these is what the unit declares, or what was hashed for the two
 -- collides.

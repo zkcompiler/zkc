@@ -1,9 +1,9 @@
 module
 
+public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
 public import QuodSchemes.RepeatedRound.Installation
-import Demonstrandum.Bridge.World.Total
 
 /-!
 # The repeated round as an instance
@@ -13,10 +13,11 @@ blocks of one coin, is `deployment`, and with a count of rounds, a top value of 
 generated verifier it is the instance `deployed`. The catalogue gives the deployment the scheme's
 vocabulary and assembly, by computation in the kernel (`meant`).
 
-What a published statement asks of an instance, of a prover and of a relation holds here at every
-count of rounds and every top value (`runsAt`, `proves`, `computes`), each decided by the kernel at
-no natural. This module names no digest, so it builds where a program is another than the one whose
-digest is published (`QuodSchemes.RepeatedRound.Published`).
+At every count of rounds and every top value the instance is well formed (`formed`), its verifier is
+the one that is generated from the scheme, beside the generated prover (`programs`), and the
+scheme's relation computes that the claim is true (`computes`). This module names no digest, so it
+builds where a program is another than the one whose digest is published
+(`QuodSchemes.RepeatedRound.Published`).
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -66,28 +67,13 @@ theorem formed (count top : Nat) :
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
     DeploymentChoices.closed_of_close closes, deployment_choices, carried]
 
-/-- Every run of the generated verifier ends with a verdict, at every count and every top value: it
-is checked code that makes no handle, nothing in its reach stops a run, and the model answers every
-operation that it may ask. -/
-theorem verifier_total (count top : Nat) :
-    model.total verifierCode [count, top] .bool .bytes := by
-  have runs := verifier_runs count top
-  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
-  exact model.total_of_stopFree verifierCode [count, top] .bool .bytes runs.1.1
-    (by decide +kernel) (by decide +kernel) runs.1.2 rfl rfl runs.2
-
-/-- What is asked of the instance holds at every count of rounds and every top value. -/
-theorem runsAt (count top : Nat) :
-    (deployed count top).RunsAt QuodLibrary.catalogue .bool assembly where
-  formed := formed count top
-  meant := meant
-  verifies := ⟨verifier_runs count top, rfl, rfl⟩
-  total := verifier_total count top
-
-/-- The generated prover is a program of the model at every count and every top value. -/
-theorem proves (count top : Nat) : assembly.model.IsProgram proverCode [count, top]
-    [.bytes, .bool, .bounded (challengeSize top)] .bytes :=
-  ⟨prover_runs count top, rfl, rfl⟩
+/-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, at
+every count of rounds and every top value. -/
+theorem programs (count top : Nat) :
+    (scheme count top).GeneratedProver vocabulary assembly.deployments verifierCode proverCode
+      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  ⟨rfl, Generated.generated count top read, Generated.proved count top read, nofun,
+    Generated.proverInputs count top read⟩
 
 /-- The scheme's relation computes that the claim is true. -/
 theorem computes (count top : Nat) : Computes assembly.model.interpretation relationR [count, top]

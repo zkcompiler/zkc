@@ -46,6 +46,7 @@ writes.
 | `Theory` | what is an interaction, and what bounds its games? No code. |
 | `Source` | does the code generated from a description do what the description says? |
 | `Bridge` | does a program in a world behave as an interaction of the theory does? |
+| `Publication` | what does the statement of a goal say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
 definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory, a law
@@ -77,6 +78,13 @@ has the same two statements at every slot where the checks that compare sizes ar
 every field of prime order that the slot reduces to, and at one digest over the integers modulo
 `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that the primitive type is
 the integers modulo it.
+
+Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
+[`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean). The
+scheme gives what they ask: that the deployment is closed and the catalogue means the scheme's model
+by it, that the instance has the generated verifier, what the scheme's relation computes as a
+proposition, the value of the goal's error, and that this is below one where nothing is asked. They
+are for a scheme with no setup and a goal with no reduction.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

@@ -73,6 +73,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
+| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal with no reduction; the schemes and the tests import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -80,7 +81,8 @@ imports is in `scripts/check_layers.py`, which `just check-layers` runs: a modul
 takes the layer of its folder, and an import that the table does not have is refused.
 `Statement/Published` is a layer of its own: it names programs by digest, so it imports the
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
-not.
+not. `Publication` is a layer above the two: it imports the bridges and what is published, and
+neither imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -254,9 +256,9 @@ witness and a commitment at most one coin has a response that is accepted.
 `Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot of
 some bytes, and at every modulus and number of bytes of an element that the unit takes, and shows
 that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
-states the soundness and the completeness of the instance there, each from the goal, and both at the
-digest of the instance over the integers modulo `2 ^ 255 - 19` at a slot of 64 bytes, with no
-premise (`sound_p25519`, `complete_p25519`).
+states the soundness and the completeness of the instance there, each from the goal
+(`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
+`2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
@@ -305,9 +307,10 @@ rounds each at one in the size times the ratio of the bias of a slot, seventeen 
 most one half where seventeen times their number is at most eight times the size; the error of
 completeness is zero.
 `Instance` holds the scheme's choices of a deployment closed at the library's catalogue, and the
-instance at every count and every top value, with what a published statement asks of it.
-`Published` states the soundness and the completeness of the instance at two rounds and challenges
-of a whole byte at its digest, each from the goal at the scheme's assembly. The tests show the same
+instance at every count and every top value, with its generated programs and what the scheme's
+relation computes. `Published` states the soundness and the completeness of the instance at two
+rounds and challenges of a whole byte at its digest, each from the goal at the scheme's assembly
+(`Demonstrandum.Publication`). The tests show the same
 at other naturals, the instances of which nothing is published, and that a verifier that accepts
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness.
