@@ -136,6 +136,10 @@ verdict on given bytes, so a theorem can say that the verifier of a digest accep
 That the named functions are as good as random ones is an assumption. That `erat` gives the verdict
 of an instance is compared on cases and not proved.
 
+What a user needs to run a published scheme is a [release](development.md#releases): the bytes
+behind the digests that its theorems name. It is written from the scheme and is no part of what is
+trusted, since each item is taken by its digest.
+
 ## The components of a scheme
 
 A scheme is made of three kinds of code, and each has its own theorem that the code behaves as
@@ -164,8 +168,9 @@ payload in the clear, the laws of its rules, whose game no player wins.
 
 ## What has no code yet
 
-The gate of a release has a layer in the table and no module, and of the command line there is
-the part that writes the data of a text. The frontend reads a text of [the
+The gate of a release has a layer in the table and no module: tests and scripts check what is
+[released](development.md#releases). Of the command line there is the part that writes the data of a
+text. The frontend reads a text of [the
 language](language.md) at the units that the text uses and gives its types, its definitions, the
 descriptions of its protocols, its relations, and its schemes with their deployments and goals.
 This data is printed as a module beside the text, but for the names of the types, and the kernel

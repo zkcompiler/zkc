@@ -90,6 +90,7 @@ import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
 import Demonstrandum.Statement.Published
 import Demonstrandum.Statement.Published.Laws
+import Demonstrandum.Statement.Published.Scheme
 import Demonstrandum.Statement.Published.Verdict
 import Demonstrandum.Statement.Supplied
 import Demonstrandum.Statement.Scheme

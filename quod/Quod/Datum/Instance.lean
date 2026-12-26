@@ -23,8 +23,8 @@ namespace Quod.Datum
 
 /-- The number of the language: which meaning code has, at which bytes an operation asks a hash and
 which function the name of a hash stands for, and what a published statement says of code. A change
-of one of them takes the next number, from the first release on. No theorem ties the number to them:
-an audit reports it with a digest of the declarations that say them. -/
+of one of them takes the next number, from the first release that is given out. No theorem ties the
+number to them: an audit reports it with a digest of the declarations that say them. -/
 def languageVersion : Nat := 0
 
 /-- **All that a verdict on a claim and a proof depends on**, where each unit means what its pin in

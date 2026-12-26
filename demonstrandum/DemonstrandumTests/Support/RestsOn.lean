@@ -54,13 +54,15 @@ elab "#rests_on_holes " roots:ident+ : command => do
 /-- The libraries of the toolchain and of other packages that a digest covers by name alone, which
 the toolchain file and the manifest fix. A declaration of a library that is neither here nor of this
 package, such as `Lean`, is refused. -/
-private meta def packages : Array Name :=
+public meta def DemonstrandumTests.Support.packages : Array Name :=
   #[`Init, `Std, `Batteries, `Mathlib, `Cslib, `PolyFun, `ToMathlib, `VCVio]
 
 /-- The libraries of this package, whose declarations a statement is stated over. -/
 private meta def libraries : Array Name :=
   #[`Quod, `Demonstrandum, `QuodLibrary, `QuodSchemes,
     `QuodTests, `DemonstrandumTests, `QuodLibraryTests, `QuodSchemesTests]
+
+open DemonstrandumTests.Support (packages)
 
 /-- What a declaration says, as the environment of the command holds it. A theorem of another
 module, and a definition whose body that module does not publish, are in it as an axiom is, with
@@ -263,9 +265,9 @@ elab "#meanings_recorded " catalogue:ident : command => do
 stands for: every declaration of `Quod` and of `Demonstrandum` that is under the given ones, through
 the libraries of units too. Where the digest changes, a program or a statement about one may mean
 something else, or a hash may have another answer, and then the number takes the next value. Where
-the change says the same in other words, the digest alone moves. So it does before the first release
-where every published statement says of its instance at least what it said. No command tells the
-cases apart. A declaration under the given ones whose body is not seen here is refused. -/
+the change says the same in other words, the digest alone moves. So it does before a release is
+given out where every published statement says of its instance at least what it said. No command
+tells the cases apart. A declaration under the given ones whose body is not seen here is refused. -/
 elab "#language_recorded " declarations:ident+ : command => do
   let environment ← getEnv
   let roots ← declarations.mapM fun declaration =>

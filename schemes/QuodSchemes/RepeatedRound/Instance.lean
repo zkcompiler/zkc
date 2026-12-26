@@ -35,6 +35,9 @@ def deployment : ClosedDeployment :=
 def deployed (count top : Nat) : Quod.Datum.Instance :=
   ⟨languageVersion, deployment, [count, top], verifierCode⟩
 
+/-- What the deployment places: the transport alone. -/
+def units : List PlacedUnit := [QuodLibrary.Transport.placed 1 1 lineUse.key]
+
 end
 
 public section
@@ -53,9 +56,6 @@ theorem answered : HashRule.answerAll (QuodLibrary.catalogue.owned deployment) =
 /-- **The instance is made from the choices of the text**, at blocks of one coin. -/
 theorem deployment_choices : deployment.choices = Rounds.choices ∧ deployment.capacity = 1 := by
   decide +kernel
-
-/-- What the deployment places: the transport alone. -/
-def units : List PlacedUnit := [QuodLibrary.Transport.placed 1 1 lineUse.key]
 
 theorem together : PlacedUnit.Together units := .of_found rfl
 
