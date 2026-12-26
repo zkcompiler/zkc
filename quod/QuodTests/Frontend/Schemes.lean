@@ -483,7 +483,7 @@ theorem tree_said {units : List TextUnit} {text : List Nat} {made : Module}
   obtain ⟨file, tree, said, -⟩ := said_of_elaborateWith accepted
   obtain ⟨item, there, says⟩ := said scheme found
   obtain ⟨line, inside, says⟩ := says.uses _ used
-  obtain ⟨record, known, settings⟩ := says.settings
+  obtain ⟨record, known, -, -, settings⟩ := says.settings
   cases (show UnitRecord.find? records ⟨key% "tree", 2⟩ = some records[1] from rfl).symm.trans known
   exact ⟨file, item, line, tree, there, inside, says.key, settings⟩
 
@@ -567,15 +567,30 @@ def line : DeploymentUse where
   settings := [⟨⟨⟨1, 1⟩, key% "digest", false⟩, .number 32⟩,
     ⟨⟨⟨1, 1⟩, key% "slot", false⟩, .number 8⟩]
 
-example : line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], []⟩ :=
-  ⟨rfl, rfl, records[1], rfl, rfl⟩
+theorem line_says : line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], []⟩ :=
+  ⟨rfl, rfl, records[1], rfl, rfl, .inl rfl, rfl⟩
 
 /-- The two numbers exchanged are another use, and this line does not say it. As a use alone it fits
 the record as well as the first. -/
-example : ¬ line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ := fun says => by
-  obtain ⟨record, known, settings⟩ := says.settings
-  cases (show UnitRecord.find? records ⟨key% "tree", 2⟩ = some records[1] from rfl).symm.trans known
-  exact absurd (congrArg (·.map (·.2)) settings) (by decide)
+example : ¬ line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ :=
+  fun says => absurd (says.eq line_says) (by decide)
+
+/-- Nor does it say a number more than its own. -/
+example : ¬ line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8, 99], []⟩ :=
+  fun says => absurd (says.eq line_says) (by decide)
+
+/-- The line `openings = tree 2 (digest = 32, slot = 8, hash = "a")`. -/
+def named : DeploymentUse :=
+  { line with settings := line.settings ++ [⟨⟨⟨1, 1⟩, key% "hash", false⟩, .string [97]⟩] }
+
+theorem named_says :
+    named.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "a"]⟩ :=
+  ⟨rfl, rfl, records[1], rfl, rfl, .inr rfl, rfl⟩
+
+/-- It does not say a second name: the unit leaves one function open. -/
+example : ¬ named.Says records
+    ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "a", .named key% "b"]⟩ :=
+  fun says => absurd (says.eq named_says) (by decide)
 
 example : Fitting [key% "openings"] records .commitment
     ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ records[1] :=

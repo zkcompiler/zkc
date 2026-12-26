@@ -435,8 +435,9 @@ theorem said_of_declareAll : ∀ {items : List Item} {environment made : Environ
 /-- **The schemes of an accepted text are those that it says** (`SchemeItem.Says`): each is of a
 declaration of the text, and each declaration of a scheme gives one. So a use stands in a deployment
 where a line of the text says it, with each number and each implementation under the name that the
-record of the unit has for it, and no line is left out. It says nothing of the bound of a goal but
-the property that the bound is of. -/
+record of the unit has for it, and no line is left out. Of the goals it says which properties they
+are of, and in which order, and nothing of their errors. The errors are compared in the tests of the
+schemes' texts. -/
 theorem said_of_elaborateWith {units : List TextUnit} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborateWith units text records = .ok made) :

@@ -320,7 +320,9 @@ uses need not stand in a line with `use`, which gives a text the names of a unit
 deployment alone, and may be the name of something else in the text.
 
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
-admission of a scheme whether its coins can be drawn from a slot of the line.
+admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what
+computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
+function which it does not have.
 
 A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
 digests that fix the version of a unit or an instance, which are computed.

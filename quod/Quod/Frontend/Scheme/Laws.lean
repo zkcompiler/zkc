@@ -12,7 +12,8 @@ A scheme that is accepted (`of_assemble`)
 - has a deployment that fits the records of the units, and goals over the static naturals of the
   protocol and the classes of queries that the deployment counts (`SchemeDefinition.Checked`);
 - is what its declaration says: each line of the deployment is a use, and each setting of a use
-  stands in the line under the name that the record of the unit has for it (`SchemeItem.Says`).
+  stands in the line under the name that the record of the unit has for it (`SchemeItem.Says`). A
+  line says one use (`DeploymentUse.Says.eq`).
 
 A use holds numbers without their names, so that a number stands under the right name is a fact
 about the text and the scheme together, and none about the scheme alone.
@@ -116,12 +117,16 @@ def settingsOf (record : UnitRecord) (use : UnitUse) : List (Key × (Nat ⊕ Key
       (use.implementations.map fun | .named function => .inr function)
 
 /-- **A line of a deployment says a use**: its key, its unit at its version, and its settings, each
-under the name that the record of the unit has for it. -/
+under the name that the record of the unit has for it. The use has as many numbers as the record has
+names, and answers each thing that the unit leaves open or none, so it holds nothing that the line
+does not say. -/
 structure DeploymentUse.Says (records : List UnitRecord) (line : DeploymentUse) (use : UnitUse) :
     Prop where
   key : line.key.key = use.key
   unit : (⟨line.unit.name.key, line.unit.version⟩ : UnitName) = use.unit
   settings : ∃ record, UnitRecord.find? records use.unit = some record ∧
+    use.arguments.length = record.settings.length ∧
+    (use.implementations = [] ∨ use.implementations.length = record.opens.length) ∧
     line.settings.map Setting.held = settingsOf record use
 
 /-- The name of a carrier in a text. -/
@@ -151,6 +156,38 @@ structure SchemeItem.Says (records : List UnitRecord) (item : SchemeItem)
   uses : ∀ use ∈ scheme.deployment.all, ∃ line ∈ item.deployment.uses, line.Says records use
   lines : ∀ line ∈ item.deployment.uses, ∃ use ∈ scheme.deployment.all, line.Says records use
   goals : item.goals.map (·.property.key) = scheme.goals.map (·.property)
+
+/-- **A line says one use.** -/
+theorem DeploymentUse.Says.eq {records : List UnitRecord} {line : DeploymentUse}
+    {use other : UnitUse} (says : line.Says records use) (also : line.Says records other) :
+    use = other := by
+  obtain ⟨key, unit, record, found, many, all, settings⟩ := says
+  obtain ⟨key', unit', record', found', many', all', settings'⟩ := also
+  rw [← unit] at found
+  rw [← unit'] at found'
+  cases found.symm.trans found'
+  have few {said : List Implementation} (all : said = [] ∨ said.length = record.opens.length) :
+      said.length ≤ record.opens.length := by
+    rcases all with rfl | all
+    · exact Nat.zero_le _
+    · exact Nat.le_of_eq all
+  have same := settings.symm.trans settings'
+  unfold settingsOf at same
+  obtain ⟨numbers, answers⟩ := List.append_inj same (by simp [many, many'])
+  have arguments := congrArg (List.map Prod.snd) numbers
+  have implementations := congrArg (List.map Prod.snd) answers
+  rw [List.map_snd_zip (by simp [many]), List.map_snd_zip (by simp [many']),
+    List.map_inj_right (fun _ _ => Sum.inl.inj)] at arguments
+  rw [List.map_snd_zip (by simp [few all]), List.map_snd_zip (by simp [few all']),
+    List.map_inj_right (fun | .named _, .named _, same => congrArg _ (Sum.inr.inj same))]
+    at implementations
+  cases use
+  cases other
+  cases key.symm.trans key'
+  cases unit.symm.trans unit'
+  cases arguments
+  cases implementations
+  rfl
 
 /-! ## The settings that are read -/
 
@@ -262,7 +299,7 @@ theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {line 
   case isFalse => nomatch accepted
   next serves =>
     cases accepted
-    exact ⟨⟨found, rfl, serves, many, all⟩, rfl, named.symm, record, found, by
+    exact ⟨⟨found, rfl, serves, many, all⟩, rfl, named.symm, record, found, many, all, by
       rw [numbers, said]; rfl⟩
 
 /-- Each use that is read is said by a line, and each line is read as a use. -/
