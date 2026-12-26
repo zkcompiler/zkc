@@ -22,10 +22,10 @@ field of the integers modulo the prime, where a coin of the field is the element
 residue (`model_eq`).
 
 At every slot of some bytes whose premises are decided, every prime and every number of bytes that
-holds its residues, the instance is well formed (`formed`), its verifier is the one that is generated
-from the scheme, beside the generated prover (`programs`), and the scheme's relation computes the
-proposition that is published (`computes`). This module names no digest, so it builds where a
-program is another than the one whose digest is published.
+holds its residues, the instance is well formed (`formed`), its verifier is the one that is
+generated from the scheme, beside the generated prover (`programs`), and the scheme's relation
+computes the proposition that is published (`computes`). This module names no digest, so it builds
+where a program is another than the one whose digest is published.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -245,7 +245,8 @@ theorem programs :
 first, and the fourth the witness times the second. -/
 theorem computes :
     letI := uniform modulus
-    Computes (model width decided.checked (ZMod modulus) (presented modulus bytes takes)).interpretation
+    Computes
+      (model width decided.checked (ZMod modulus) (presented modulus bytes takes)).interpretation
       linkedRelation [] (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
       fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
         (x : ZMod modulus) => u = x * g ∧ v = x * h :=

@@ -185,8 +185,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "published", "publication", "sources", "unit, data",
-        "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read", "challenge", "scheme",
-        "tests of the compiler", "tests of the formal library", "tests of the units",
+        "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read", "challenge",
+        "scheme", "tests of the compiler", "tests of the formal library", "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
         "datum", "description", "frontend", "unit, data", "scheme, data", "scheme, read",

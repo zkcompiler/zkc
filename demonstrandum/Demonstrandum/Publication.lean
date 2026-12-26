@@ -198,8 +198,8 @@ theorem runs (tied : Publishes a scheme catalogue deployed relation)
   simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at free
   have parts := runs
   simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at parts
-  refine ⟨⟨runs, tied.alone, parameters, result⟩, a.model.total_of_stopFree _ _ claim .bytes parts.1.1
-    tied.rightly free.2 parts.1.2 parameters ?_ parts.2⟩
+  refine ⟨⟨runs, tied.alone, parameters, result⟩, a.model.total_of_stopFree _ _ claim .bytes
+    parts.1.1 tied.rightly free.2 parts.1.2 parameters ?_ parts.2⟩
   simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data ⊢
   exact ⟨rfl, data.1, data.2⟩
 
@@ -247,9 +247,9 @@ theorem sound (tied : Publishes a scheme catalogue deployed relation)
       rw [← none] at taken
       exact holds.bounds template taken (valued budget) player within
 
-/-- **Completeness is published of the instance and the generated prover** where the scheme's goal of
-completeness is stated at the assembly, the prover asks nothing of an interaction, the bound is the
-value of the goal's error at every budget, with no advantage of a solver, and is below one for a
+/-- **Completeness is published of the instance and the generated prover** where the scheme's goal
+of completeness is stated at the assembly, the prover asks nothing of an interaction, the bound is
+the value of the goal's error at every budget, with no advantage of a solver, and is below one for a
 player that asks nothing, and some claim has a witness. -/
 theorem complete (tied : Publishes a scheme catalogue deployed relation)
     (stated : a.statement request scheme position)

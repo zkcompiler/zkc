@@ -53,8 +53,8 @@ def over (line : UnitUse) : DeploymentChoices := { choices with carrier := .line
 /-- The use of a unit that the library has no record of. -/
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
 
-/-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the bytes
-of an element. -/
+/-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the
+bytes of an element. -/
 def overField (modulus bytes : Nat) : DeploymentChoices :=
   { choices with uses := [fieldUse modulus bytes] }
 

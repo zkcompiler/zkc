@@ -472,7 +472,8 @@ theorem accepting_published {types : Carriers} {witness : GroundTy}
 /-! ## What the scheme's goals are carried to
 
 The scheme's goals say something of an instance that publishes the scheme (`publishes`): of the
-generated verifier, at the scheme's naturals, and of the relation that the scheme's code computes. -/
+generated verifier, at the scheme's naturals, and of the relation that the scheme's code
+computes. -/
 
 /-- The scheme at two rounds and challenges of a whole byte is not published by an instance, at a
 relation. -/

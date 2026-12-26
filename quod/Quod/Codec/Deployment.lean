@@ -33,9 +33,10 @@ A closed deployment is checked by closing its choices again (`ClosedDeployment.c
 
 **What closing does not look at.** It takes the capacity as it is given: where a block of the
 verifier has more coins the verifier rejects, and a scheme is not admitted there
-(`Demonstrandum.CheckedScheme.admitted`). It takes the name of a function as it is written, since no name
-is known here: whoever runs the verifier refuses one that they do not know. Whether the uses make a
-model together is a question to the meanings of their units (`Demonstrandum.Catalogue.assembly`).
+(`Demonstrandum.CheckedScheme.admitted`). It takes the name of a function as it is written, since no
+name is known here: whoever runs the verifier refuses one that they do not know. Whether the uses
+make a model together is a question to the meanings of their units
+(`Demonstrandum.Catalogue.assembly`).
 -/
 
 namespace Quod.Datum
