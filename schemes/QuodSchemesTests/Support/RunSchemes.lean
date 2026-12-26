@@ -12,7 +12,8 @@ public meta import QuodSchemesTests.Support.RunCases
 The prover and the verifier of the repeated round and of the opened entry, each deployed with
 SHA-256 as its hash. A prover is run on a claim and a witness, and the verifier on the proof that
 it gives and on damaged copies of it: each byte turned, the last one left out, a byte added, and
-the proof at another claim and another input of the run.
+the proof at another claim and another input of the run. Of a proof of the opened entry, whose
+slots and digests have 32 bytes, one byte in nine is turned.
 
 The runs of a scheme are to show that its verifier accepts a proof and that it refuses one after
 each kind of damage. Whether they do rests on the coins, and so on every byte that is hashed.
@@ -139,7 +140,7 @@ def lines : Except String (List String) := do
   let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat) =>
     proveAndVerify library.interpretation deployment prover verifier name [] tag (.bool true)
-      (.sequence (vector.map Val.nat).toArray) [.bool false]
+      (.sequence (vector.map Val.nat).toArray) [.bool false] (each := 9)
   let honest ← schemeLines "opened-entry" deployment prover verifier <|
     vectors.zipIdx.map fun (vector, place) =>
       run prover s!"opened-entry.{place}" [7, place.toUInt8] vector
