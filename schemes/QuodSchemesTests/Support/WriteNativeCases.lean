@@ -11,11 +11,8 @@ public meta import QuodSchemesTests.Support.RunScopes
 /-!
 # The command that writes the cases of the native side
 
-`just cases` runs `main`, which Lean looks for outside every namespace. So it stands alone here,
-and no module imports this one: a file with a `main` of its own can import the cases.
-
-Beside the files of the reader (`QuodSchemesTests.Support.ReaderCases`) it writes the runs, whose
-lines are described in `QuodSchemesTests.Support.RunCases`:
+`just cases` runs `main`. Beside the files of the reader (`QuodSchemesTests.Support.ReaderCases`) it
+writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases`:
 
 * `runs.txt`: the functions of the core, the forms of the language, the forms in one another, and
   handles with static values;
@@ -27,7 +24,7 @@ lines are described in `QuodSchemesTests.Support.RunCases`:
 its instances and deployments.
 -/
 
-open QuodSchemesTests.Support
+namespace QuodSchemesTests.Support.WriteNativeCases
 
 /-- The runs of the programs that use the tests' own unit. -/
 public meta def formLines : Except String (List String) := do
@@ -48,3 +45,5 @@ public meta def main (arguments : List String) : IO UInt32 := do
   for (name, lines) in runs do
     ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
   return 0
+
+end QuodSchemesTests.Support.WriteNativeCases

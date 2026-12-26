@@ -54,8 +54,7 @@ cases:
 
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
-    lake build --iofail QuodTests.Cli.WriteData
-    lake env lean --run quod/QuodTests/Cli/WriteData.lean quod/QuodTests
+    python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
     python3 scripts/check_texts.py
 
 # Check the public tree, documents, Lean sources, holes, layers, digests, native cases and the data of texts without a build.
