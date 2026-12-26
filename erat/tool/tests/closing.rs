@@ -98,7 +98,21 @@ static LOCKED: Unit = Unit {
     function: |_| None,
 };
 
-static UNITS: [&Unit; 5] = [&TRANSPORT, &TREE, &KINDS, &LOOSE, &LOCKED];
+/// A transport that declares a kind.
+static CARRYING: Unit = Unit {
+    name: "carrying",
+    version: 1,
+    part: Part::Transport,
+    opens: 0,
+    meaning: MEANING,
+    declares: |_, arguments, _| match arguments {
+        [] => declared(vec![kind("left")]),
+        _ => None,
+    },
+    function: |_| None,
+};
+
+static UNITS: [&Unit; 6] = [&TRANSPORT, &TREE, &KINDS, &LOOSE, &LOCKED, &CARRYING];
 
 fn locked(name: &str) -> UnitUse {
     used(name, "locked", &[], &[HASH])
@@ -269,7 +283,9 @@ fn a_use_fits_its_unit() {
 fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
     let kinds = || vec![used("both", "kinds", &[], &[])];
     let twice = [kinds(), vec![used("more", "kinds", &[], &[])]].concat();
-    let wrong: [(&str, ClosedDeployment); 5] = [
+    let carrying = || used("line", "carrying", &[], &[]);
+    let wrong: [(&str, ClosedDeployment); 6] = [
+        ("left", beside(carrying(), vec![], vec![])),
         (
             "left",
             beside(line(), vec![locked("left"), locked("right")], twice),
@@ -289,6 +305,8 @@ fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
     for (name, record) in wrong {
         assert_eq!(refusal(&record), Refusal::Kind(key(name)));
     }
+    let carried = beside(carrying(), vec![locked("left")], vec![]);
+    Deployment::closed(&UNITS, &carried).expect("a kind of the transport with its commitment");
 }
 
 /// What a unit declares that has nothing but operations, one for each argument. The reply to one

@@ -259,7 +259,7 @@ the two published forms, the verdict of an instance and the units of the catalog
 the rule by which a hash is asked and answers among them. Where a change gives a program or a
 statement another meaning, or an instance another verdict, `Quod.Datum.languageVersion` takes the
 next value. Where it says the same in other words, the digest alone moves here. So it does before
-the first release where every published statement says of its instance what it said. -/
+the first release where every published statement says of its instance at least what it said. -/
 
 /--
 info: language 0: 0xe91b750df744254d6787f0353a76b4798d42931965c00f06fa07dedca442760b,

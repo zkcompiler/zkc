@@ -21,7 +21,9 @@ library's law at this instance.
 
 **What has no verdict**: an instance that is not well formed, one whose deployment means nothing and
 one whose verifier is no program of its model; bytes that are no claim; and those at which a
-verifier stops or draws.
+verifier stops or draws. The laws of the library say nothing of a verifier that does either. So the
+tests of `stopping` and `halting` alone hold that a stop is no acceptance, and the test of `drawn`
+alone that a run is none where no function answers an operation.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Verdict
@@ -141,6 +143,16 @@ example (claim proof : List UInt8) : ({ deployed 2 255 with language := language
   Instance.verdict_of_not_wellFormed (by decide +kernel) claim proof
 example (claim proof : List UInt8) :
     (under (naming key% "sha2-256")).verdict QuodLibrary.catalogue claim proof = none :=
+  Instance.verdict_of_not_wellFormed (by decide +kernel) claim proof
+
+-- A deployment that does not carry the verifier: the line has another purpose than the one that the
+-- verifier hashes, or the verifier hashes nothing and accepts.
+example (claim proof : List UInt8) :
+    (under elsewhere).verdict QuodLibrary.catalogue claim proof = none :=
+  Instance.verdict_of_not_wellFormed (by decide +kernel) claim proof
+example (claim proof : List UInt8) :
+    (running (plain [.bytes, .bool, .bytes] Core.unit [] accept)).verdict QuodLibrary.catalogue
+      claim proof = none :=
   Instance.verdict_of_not_wellFormed (by decide +kernel) claim proof
 
 -- A deployment that means nothing, since two services answer one operation, at the catalogue at

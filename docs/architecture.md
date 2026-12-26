@@ -81,10 +81,10 @@ digest. The deployment names each unit that it uses with a pin: the digest of wh
 declares, and the digest of its meaning.
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
-has the same two statements at every slot where the checks that compare sizes are decided, over
-every field of prime order that the slot reduces to, and at one digest over the integers modulo
-`2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that the primitive type is
-the integers modulo it.
+has the same two statements at every slot of at most `2 ^ 37` bytes where the checks that compare
+sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
+the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
+the primitive type is the integers modulo it.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a

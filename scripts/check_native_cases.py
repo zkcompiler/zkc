@@ -20,7 +20,9 @@ program of a scheme and what its author chooses of a deployment are among the ca
 are read and run: what Lean says of them does not rest on how they are made, so no module that
 writes them is here. The digest of a program says whether it is the scheme's: the check asks that
 the verifier and the prover of each scheme are among the cases with the digests that the tests of
-the scheme pin.
+the scheme pin. It asks the same of each digest that stands in a source of a scheme, where its
+theorems name the instance that they speak of and its programs. So no digest is published whose
+verdicts no test compares.
 
 The verdict of an instance goes through many modules that say much else, and no list here has them.
 The audit of the schemes pins the digest of the language, which is of every declaration that a
@@ -42,6 +44,7 @@ left out or added by hand is refused, and `--write` brings back Lean's.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -104,6 +107,10 @@ BEFORE = re.compile(
     r"\s*(?:@\[[^\]]*\]|(?:public|private|protected|meta|noncomputable|local|scoped)\b)")
 # Commands that define nothing that an answer is computed with.
 NOT_DEFINING = re.compile(r"\s*(?:theorem|lemma|example|import|module)\b|\s*#guard\b")
+# A digest in a source of Lean, as the statement of a theorem has it.
+DIGEST = re.compile(r"\b0x([0-9a-f]{64})\b")
+# A digest that is told of a program and of an instance in the files of cases.
+TOLD = re.compile(r"^(?:digest |instance 0x)([0-9a-f]{64})$", re.M)
 # A line in the first column that goes on with the command before it.
 GOES_ON = re.compile(r"termination_by\b|decreasing_by\b|where\b|[|·)\]}]")
 
@@ -236,6 +243,26 @@ def not_as_pinned(trees: str, digests_pinned: dict[str, str]) -> list[str]:
     return [name for name, pin in digests_pinned.items() if told.get(name) != pin]
 
 
+def published() -> dict[str, str]:
+    """The digests that the sources of the schemes have, each with the first source that has it."""
+    found: dict[str, str] = {}
+    for path in sorted(SCHEMES.rglob("*.lean")):
+        for digest in digests_of(path.read_text(encoding="utf-8")):
+            found.setdefault(digest, path.relative_to(ROOT).as_posix())
+    return found
+
+
+def digests_of(source: str) -> list[str]:
+    """The digests that a source has outside its comments."""
+    return DIGEST.findall(without_comments(source))
+
+
+def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
+    """The digests that are told of no program and of no instance in the text of some cases."""
+    told = set(TOLD.findall(cases))
+    return [digest for digest in asked if digest not in told]
+
+
 # Two sources, and whether the index tells them apart.
 SAME, OTHER = False, True
 OWN_CASES: tuple[tuple[str, str, bool], ...] = (
@@ -267,6 +294,16 @@ OWN_TREES: tuple[tuple[str, list[str]], ...] = (
 )
 
 
+# A source of a scheme, the text of some cases, and the digests of the source that no case has.
+OWN_DIGESTS: tuple[tuple[str, str, list[str]], ...] = (
+    (f"theorem a : Sound b\n    0x{'5a' * 32} c\n", f"instance 0x{'5a' * 32}\nclaim 00\n", []),
+    (f"theorem a : b.number =\n    ⟨0x{'5a' * 32}, c⟩\n", f"bytes 00\ndigest {'5a' * 32}\n", []),
+    (f"theorem a : Sound b 0x{'5a' * 32} c\n", f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n",
+     ["5a" * 32]),
+    (f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
+)
+
+
 # A catalogue, the modules of an index, and those that the index leaves out.
 OWN_UNITS: tuple[tuple[str, set[str], list[str]], ...] = (
     ("module\n\npublic import A.Unit\npublic import B.Unit\n", {"A.Unit", "B.Unit"}, []),
@@ -294,6 +331,10 @@ def self_test() -> list[str]:
     failures += [
         f"self-test of the language: in {audit!r} it finds {found}"
         for audit, right in OWN_AUDITS if (found := languages(audit)) != right]
+    failures += [
+        f"self-test of what is published: of {source!r} it finds {found} in no case"
+        for source, cases, right in OWN_DIGESTS
+        if (found := in_no_case(digests_of(source), cases)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES
@@ -332,16 +373,22 @@ def main() -> int:
         for path in sorted(written.keys() | computed.keys())
         if written.get(path) != computed.get(path)]
     programs = pinned()
+    trees = (CASES / "tree.txt").read_text(encoding="utf-8")
     errors += [
         f"{name}: not in the native cases with the digest that the tests of the scheme pin"
-        for name in not_as_pinned((CASES / "tree.txt").read_text(encoding="utf-8"), programs)]
+        for name in not_as_pinned(trees, programs)]
+    stated, verdicts = published(), (CASES / "verdicts.txt").read_text(encoding="utf-8")
+    errors += [
+        f"{stated[digest]}: 0x{digest} is in no native case; QuodSchemesTests.Support.ReleaseCases "
+        "names the instances of the cases"
+        for digest in in_no_case(stated, trees + verdicts)]
     if errors:
         print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
         print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
         return 1
     print(f"native cases: written by the definitions of this tree, {len(computed) - 1} files and "
           f"the digest of the language; {len(programs)} programs of the schemes have the digests "
-          "that their tests pin")
+          f"that their tests pin, and {len(stated)} digests that the schemes publish are there")
     return 0
 
 

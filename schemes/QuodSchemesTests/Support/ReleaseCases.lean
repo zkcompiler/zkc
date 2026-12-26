@@ -21,12 +21,13 @@ public meta import QuodSchemesTests.Support.RunFields
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the library, whether the functions that it names answer all that its units declare,
   and its words;
-* `release/items.txt` and `release/theorems.txt`: a release of the repeated round at two choices of
-  its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, the instance
-  that is published of it (`QuodSchemes.EqualRatioLine.Published.digest_p25519`). The items are the
-  sequences of bytes that are hashed for the digests of the three instances and of their provers,
-  each once. The command shows the names of theorems and looks for none of them, so the two at each
-  instance are names that no theorem has;
+* `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
+  of its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`. The
+  instances that the library publishes are among them (`QuodSchemes.RepeatedRound.Published`,
+  `QuodSchemes.EqualRatioLine.Published`), and `just check` refuses a digest that a scheme publishes
+  and that no case has. The items are the sequences of bytes that are hashed for the digests of the
+  instances and of their provers, each once. The command shows the names of theorems and looks for
+  none of them, so the two at each instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
@@ -165,10 +166,12 @@ def byArguments : List (String × OperationDecl) :=
     taking "bytes" [] [.bytes], taking "field" [] [.primitive key% "field"],
     taking "handle" [] [handle], taking "second-handle" [] [.bytes, handle],
     taking "third-handle" [] [.bytes, .bool, handle],
+    taking "fourth-handle" [] [.bytes, .bool, .nat, handle],
     taking "handle-at" [] [.handle key% "kind" [.literal 3] [.bool]],
     taking "sequence" [] [byteString 3], taking "handles" [] [.sequence handle (.literal 3)],
     taking "unit" [] [.tuple []],
     taking "tuple" [] [.tuple [.bool, .nat]], taking "tuple-handle" [] [.tuple [.bool, handle]],
+    taking "handle-first" [] [.tuple [handle, .bool]],
     taking "variant" [] [.variant [.bool, .nat]],
     taking "variant-handle" [] [.variant [.bool, .tuple [.nat, handle]]],
     taking "third-case-handle" [] [.variant [.bool, .nat, handle]],
@@ -372,10 +375,10 @@ def equalRatio : Except String Tested := do
 
 /-! ### The files -/
 
-/-- The instances of the release: of the repeated round the longest proof with the widest challenge
-and a short one, and the published equal ratio. -/
+/-- The instances of the release: of the repeated round the longest proof with the widest challenge,
+a short one and the published one, and the published equal ratio. -/
 def instances : Except String (List Tested) :=
-  [repeatedRound 24 255, repeatedRound 4 15, equalRatio].mapM id
+  [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio].mapM id
 
 /-- The verdicts at an instance. An error where one of the three is missing. -/
 def verdictLines (tested : Tested) : Except String (List String) := do

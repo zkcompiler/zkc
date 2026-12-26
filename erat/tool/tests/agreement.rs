@@ -97,6 +97,26 @@ fn the_hashes_are_those_that_lean_knows() {
     assert_eq!(ours, leans.lines().collect::<Vec<_>>());
 }
 
+/// What each hash gives of a long input, and a long output of it, where the number of a part takes
+/// more than one byte.
+#[test]
+fn a_hash_gives_what_it_gives_in_lean() {
+    for line in file("outputs.txt").lines() {
+        let parts: Vec<&str> = line.split(' ').collect();
+        let [name, length, count, output] = parts[..] else {
+            panic!("{line}");
+        };
+        let number = |text: &str| text.parse().expect("a number of bytes");
+        let input: Vec<u8> = (0..251).cycle().take(number(length)).collect();
+        let hash = hash_named(&key(name)).expect("a hash that is known");
+        assert_eq!(
+            brief(&(hash.expand)(&input, number(count))),
+            output,
+            "{line}"
+        );
+    }
+}
+
 /// Which operations the hash that is known answers wherever they are asked is decided here as in
 /// Lean, on what their declarations say.
 #[test]
