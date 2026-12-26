@@ -18,9 +18,9 @@ table's side of the primitive does, by computation at an open table.
 every premise had from the stage's own facts. Its right side is that of `tree_reads` and
 `clear_reads`, which are proved at the wrapper run by `eval`.
 
-**Control** (`Tree.unchecked`): with a test that passes every occurrence, the premise of the kind
-is false at the table of the test functions, at an occurrence whose root is not the root
-recomputed. -/
+**Control** (`Tree.unchecked`): a test that passes every occurrence decides no condition that the
+rules check, at the table of the test functions: an occurrence whose root is not the root
+recomputed passes it, and the rules refuse that one. -/
 
 @[expose] public section
 
@@ -172,8 +172,8 @@ theorem wrong_refused : ¬ valid worldAt wrong := by
   rw [decide_eq_true holds] at decided
   cases decided
 
-/-- **Control**: with a test that passes every occurrence, no condition is both what the test
-decides and what the rules check. -/
+/-- **Control**: no condition is both what a test that passes every occurrence decides and what
+the rules check. -/
 theorem unchecked : ¬ ∃ (valid' : Item → Prop) (_ : DecidablePred valid'),
     Tests J g (fun _ => pure true) (services.fixedAt tableAt) valid' ∧
       Opening.Separate provider ⟨fun q => tableAt (.inr q)⟩ valid' := by

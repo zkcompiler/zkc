@@ -13,8 +13,9 @@ public import Demonstrandum.Theory.Opening.Completeness
 The sender in hand writes a proof and the verifier in hand reads it, both at one table of
 services: the line's cells and the hashes of the kinds. `accepts_of_inHand` says that the verifier
 accepts every proof that the sender writes of a claim and a witness, from every two caches, under
-the premises of the two laws of the wrappers (`verifierInHand_process`, `senderInHand_process`) and
-these.
+the premises of the two laws of the wrappers (`verifierInHand_process`, `senderInHand_process`),
+but for the test, the two programs and their equations with the code, which the code of the uses
+gives where the wrappers are checked (`checkShares_inHand`, `commitShares_inHand`), and these.
 
 - **The table** (`assembled`, `apart`, `paid`, `projected`): a valid assembly, none of whose served
   operations is one of the interaction, and whose line's port answers the line's hash.
