@@ -1,0 +1,256 @@
+module
+
+import DemonstrandumTests.Support.KernelRfl
+import QuodSchemesTests.Support.Path
+import QuodTests.Support.SourceText
+meta import DemonstrandumTests.Support.Published
+meta import QuodSchemes.EqualRatioLine.Published
+meta import QuodSchemes.RepeatedRound.Published
+meta import QuodSchemesTests.Support.Path
+
+/-!
+# The repeated round from its text to its theorems
+
+What `just path` decides without the native tool, at the text of the repeated round and at texts in
+which one passage is changed. At two rounds and challenges of a whole byte the text gives the
+instance and the prover of the published theorems, and each of its goals has a theorem. The scheme
+is not proved with a smaller bound, with another relation and with no goal, where its instance is
+the released one all the same. At another count of rounds no theorem without a premise publishes its
+goals.
+
+Each thing that the command refuses is refused here, with the sentence that it says. The list that a
+goal is looked up in is compared with the published theorems of the schemes, and a theorem that
+rests on an axiom beside the given ones is refused there.
+-/
+
+namespace QuodSchemesTests.RepeatedRound.Path
+
+open Demonstrandum Quod.Datum Quod.Frontend QuodSchemesTests.Support.Path
+open QuodSchemes.RepeatedRound (scheme deployed proverCode)
+
+/-- The text of the scheme. -/
+local macro "text%" : term =>
+  `(file_characters% "../../QuodSchemes/RepeatedRound/repeated_round.quod")
+
+/-- The text with one passage changed. -/
+local macro "changed% " old:str new:str : term =>
+  `(changed_characters% "../../QuodSchemes/RepeatedRound/repeated_round.quod" $old $new)
+
+/-! ## The scheme of the text -/
+
+/-- The scheme, the instance and the prover that the published theorems are about. -/
+def released : Placed := ⟨scheme 2 255, deployed 2 255, proverCode⟩
+
+/-- **The text gives the released scheme, instance and prover**, at two rounds and challenges of a
+whole byte. -/
+theorem placed_text : placed text% [2, 255] = [some released] := by kernel_rfl
+
+theorem released_proved : released.proved = true := by kernel_rfl
+
+/-- So **each goal that the text states is published of the instance that the text gives**. -/
+example (goal : Goal Resolved) (stated : goal ∈ released.scheme.goals) :
+    GoalPublished QuodLibrary.catalogue released.whole released.prover released.scheme.relation
+      goal :=
+  (published_of_proved released_proved).2 goal stated
+
+/-! ## Schemes that are not proved -/
+
+example : compared released text% [2, 255] = [some (true, true, true)] := by kernel_rfl
+
+/-- Another count of rounds: the prover is the same code, and the instance is another. The library's
+theorems at every count of rounds have a premise. -/
+example : compared released text% [3, 255] = [some (false, true, false)] := by kernel_rfl
+
+/-- A smaller bound. -/
+example : compared released (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") [2, 255] =
+    [some (true, true, false)] := by kernel_rfl
+
+/-- Another relation: of every claim there is a witness. -/
+example : compared released (changed% "of Repeated: claim" "of Repeated: true") [2, 255] =
+    [some (true, true, false)] := by kernel_rfl
+
+/-- One goal alone is proved, as each of the two is, and no goal is not. -/
+example : compared released (changed% "    goal completeness <= 0\n" "") [2, 255] =
+    [some (true, true, true)] := by kernel_rfl
+
+example : { released with scheme.goals := [] }.proved = false := by kernel_rfl
+
+/-- For each goal of the schemes of a text at static naturals, the theorems about its instance that
+say the property and not the goal, with what is another in each. -/
+def nearly (text naturals : List Nat) : List (List (String × List String)) :=
+  (placed text naturals).reduceOption.flatMap fun made =>
+    (made.goals.filter (·.2.isNone)).map fun (goal, _) =>
+      (made.near goal).map fun (entry, others) => (entry.name, others)
+
+/-- What is another in the theorem that is near to a goal is said: the bound, or the relation. -/
+example : nearly (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") [2, 255] =
+    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", ["bound"])]] := by kernel_rfl
+
+example : nearly (changed% "of Repeated: claim" "of Repeated: true") [2, 255] =
+    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", ["relation"])],
+      [("QuodSchemes.RepeatedRound.Published.complete_bytes_goal", ["relation"])]] := by kernel_rfl
+
+/-- No theorem is about the instance at three rounds, and each goal of the released one has its
+own. -/
+example : (nearly text% [3, 255], nearly text% [2, 255]) = ([[], []], []) := by kernel_rfl
+
+/-! ## The goals that are looked up are those of the published theorems -/
+
+/-- Whether a published theorem says the property of an entry's goal at the digests of its instance
+and its prover. -/
+meta def saidBy (entry : Proved) (stated : DemonstrandumTests.Support.Published) : Bool :=
+  stated.whole == entry.whole.digest.val && match stated.prover with
+    | none => entry.goal.property == Property.soundness
+    | some prover => entry.goal.property == Property.completeness &&
+      prover == entry.prover.number.val
+
+/-- The published theorems that say no goal of a list, and the goals that no theorem says. -/
+meta def unmatched (proved : List Proved) (theorems : List DemonstrandumTests.Support.Published) :
+    List String :=
+  (theorems.filter fun stated => !proved.any (saidBy · stated)).map (·.name) ++
+    (proved.filter fun entry => !theorems.any (saidBy entry)).map (·.name)
+
+-- With a goal less the theorem is named that has none, and with a theorem less the goal.
+/--
+info: []
+[QuodSchemes.RepeatedRound.Published.sound_bytes]
+[QuodSchemes.RepeatedRound.Published.sound_bytes_goal]
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let theorems := published_theorems% QuodSchemes at QuodLibrary.catalogue
+  IO.println (unmatched published theorems)
+  IO.println (unmatched
+    (published.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes_goal")) theorems)
+  IO.println (unmatched published
+    (theorems.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes")))
+
+-- With one of the three axioms fewer, the first theorem of the list is refused.
+/--
+error: QuodSchemes.EqualRatioLine.Published.complete_p25519_goal rests on the axiom Classical.choice
+-/
+#guard_msgs (whitespace := lax) in
+run_meta discard (publishedGoals `QuodSchemes (axioms := [``propext, ``Quot.sound]))
+
+/-! ## The size up to which a scheme is run
+
+The transcript of the repeated round has four parts for each round and three of its own, and the
+claim and the witness have one each. -/
+
+example : [16383, 16384, 10 ^ 29].map (fun count => bounded (scheme count 255)) =
+    [true, false, false] := by kernel_rfl
+
+/-! ## The static naturals of a word -/
+
+/-- What the command reads as static naturals, or why it reads none. -/
+meta def naturalsIn (word : String) : String :=
+  match naturalsOf (word.toList.map (·.toNat)) with
+  | .error why => why
+  | .ok naturals => toString naturals
+
+#guard ["-", "3", "2,255", "2, 255"].map naturalsIn = ["[]", "[3]", "[2, 255]", "[2, 255]"]
+-- A number is one of a text. Elsewhere `02` and `2_5` are numbers of Lean.
+#guard naturalsIn "2,02" = "1:3: text: a number is written without a zero in front"
+#guard ["2_5", "2,,3", "2,", "", "x", "2 3"].all fun word =>
+  naturalsIn word = "these are no numbers with a comma between two"
+
+/-! ## A value beside the text -/
+
+/-- The canonical bytes of an expression beside the text at a type, or why it has none. -/
+meta def written (type : Ty) (text : String) : Except String (List UInt8) := do
+  let environment ← (read text%).mapError (·.shown)
+  let I := QuodSchemes.RepeatedRound.assembly.library.interpretation
+  (valueOf I 0 environment type (text.toList.map (·.toNat))).map (·.2)
+
+-- What an expression has at its type, it has from its canonical bytes as well.
+#guard (written .nat "3").toOption = some [3]
+#guard (written .bytes "\"\\x02ab\"").toOption = some [3, 2, 97, 98]
+#guard (written (.tuple [.nat, .bool]) "(3, true)").toOption = some [3, 1]
+#guard (written (.tuple [.nat, .bool]) "\"\\x03\\x01\"").toOption = some [3, 1]
+#guard (written (.sequence .nat (.literal 2)) "[1, 2]").toOption = some [1, 2]
+
+-- A number below a bound has its canonical bytes alone, and so has a pair that holds one.
+#guard (written (.bounded (.literal 256)) "7").toOption = none
+#guard (written (.bounded (.literal 256)) "\"\\x07\"").toOption = some [7]
+#guard (written (.bounded (.literal 256)) "\"\\xc8\\x01\"").toOption = some [200, 1]
+#guard (written (.tuple [.bounded (.literal 256), .bool]) "\"\\xc8\\x01\\x01\"").toOption =
+  some [200, 1, 1]
+
+/-! ## The two verdicts on a proof -/
+
+#guard (oneVerdict true (some true)).toOption = some true
+#guard (oneVerdict false (some false)).toOption = some false
+
+/--
+info: the verdicts on the proof differ: `erat verify` gives accepted, and the instance in Lean gives
+rejected
+the verdicts on the proof differ: `erat verify` gives accepted, and the instance in Lean gives none
+the verdicts on the proof differ: `erat verify` gives rejected, and the instance in Lean gives
+accepted
+the verdicts on the proof differ: `erat verify` gives rejected, and the instance in Lean gives none
+-/
+#guard_msgs (whitespace := lax) in
+#eval show IO Unit from do
+  for (native, inLean) in [(true, some false), (true, none), (false, some true), (false, none)] do
+    match oneVerdict native inLean with
+    | .error why => IO.println why
+    | .ok _ => throw (.userError "one verdict")
+
+/-! ## What is refused -/
+
+/-- What the command says of a text, where it is to run `Rounds` at two naturals. -/
+meta def answer (claim witness : String) (naturals : List Nat := [2, 255])
+    (name : String := "Rounds") (text : List Nat := text%) : String :=
+  let characters := fun (text : String) => text.toList.map (·.toNat)
+  match prepare text name naturals (characters claim) (characters witness) with
+  | .error why => why
+  | .ok made => s!"runs at {made.claim} and {made.witness}"
+
+/-- The witness 200, below 256, by its canonical bytes. -/
+meta def known : String := "\"\\xc8\\x01\""
+
+/--
+info: runs at [1] and [200, 1]
+runs at [1] and [200, 1]
+the text has no scheme Round; its schemes are Rounds
+Rounds has the static naturals count, top
+Rounds has no instance at these static naturals
+the claim, the witness and the transcript of Rounds have more than 65536 parts at these static
+naturals, and this command runs none so large
+the claim: 1:1: type: this has another type than what is to be given here; nor is it an expression
+of the type `bytes`
+the witness: 1:1: type: this has another type than what is to be given here; nor is it an expression
+of the type `bytes`
+the witness: these bytes are the canonical bytes of no value of the type
+the witness: these bytes are the canonical bytes of no value of the type
+the relation Valid does not hold of the claim and the witness
+Rounds is not over a line alone, and this command runs no other deployment
+the library does not close the deployment of Rounds, with 1 as the most coins of a block
+the text:36:16: name: no relation has this name here
+-/
+#guard_msgs (whitespace := lax) in
+#eval show IO Unit from do
+  IO.println (answer "true" known)
+  -- An expression that calls a definition of the text.
+  IO.println (answer "holds(not false)" known)
+  -- A scheme that is not there, a natural too few, a challenge that a byte does not give, and more
+  -- rounds than the command runs.
+  IO.println (answer "true" known (name := "Round"))
+  IO.println (answer "true" known [2])
+  IO.println (answer "true" known [2, 300])
+  IO.println (answer "true" known [20000, 255])
+  -- A claim and a witness of another type, bytes with one too many, and the bytes of 256.
+  IO.println (answer "3" known)
+  IO.println (answer "true" "200")
+  IO.println (answer "true" "\"\\xc8\\x01\\x00\"")
+  IO.println (answer "true" "\"\\x80\\x02\"")
+  -- A claim that the relation does not hold of.
+  IO.println (answer "false" known)
+  -- A text over a channel, one that names no function for the hash, and one that is refused.
+  IO.println (answer "true" known (text := changed% "line(purpose = \"\\x02\", format = 0):
+        line = transport 1 (slot = 1, hash = \"sha2-256.mgf1\")
+    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))" "channel(format = 0)"))
+  IO.println (answer "true" known (text := changed% ", hash = \"sha2-256.mgf1\"" ""))
+  IO.println (answer "true" known (text := changed% "relation = Valid" "relation = Value"))
+
+end QuodSchemesTests.RepeatedRound.Path
