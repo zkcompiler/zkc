@@ -18,11 +18,12 @@ table's side of the primitive does, by computation at an open table.
 every premise had from the stage's own facts. Its right side is that of `tree_reads` and
 `clear_reads`, which are proved at the wrapper run by `eval`.
 
-**Control** (`Tree.unchecked`): a test that passes every occurrence decides no condition that the
-rules check, at the table of the test functions: an occurrence whose root is not the root
-recomputed passes it, and the rules refuse that one. It is a control of the two notions that the
-premise joins (`Tests`, `Opening.Separate`), at a test that is written here and is the check of no
-use: the comparison takes the test that the code gives. -/
+**Control** (`Tree.unchecked`): a code whose check passes every occurrence serves the kind of the
+stage, at the grounds of the stage (`Tree.passing_grounds`). The test that it gives decides no
+condition that the rules check, at the table of the test functions: an occurrence whose root is not
+the root recomputed passes it (`Tree.wrong_passes`), and the rules refuse that one
+(`Tree.wrong_refused`). So the premise of the comparison that joins the two (`Tests`,
+`Opening.Separate`) is of the check of the code, and refuses this one. -/
 
 @[expose] public section
 
@@ -174,22 +175,96 @@ theorem wrong_refused : ¬ valid worldAt wrong := by
   rw [decide_eq_true holds] at decided
   cases decided
 
-/-- **Control**: no condition is both what a test that passes every occurrence decides and what
-the rules check. The test is written here, and is the check of no use. -/
-theorem unchecked : ¬ ∃ (valid' : Item → Prop) (_ : DecidablePred valid'),
-    Tests J g (fun _ => pure true) (services.fixedAt tableAt) valid' ∧
-      Opening.Separate provider ⟨fun q => tableAt (.inr q)⟩ valid' := by
+/-! ### Control: a code whose check passes every occurrence -/
+
+/-- A use with the check of its code exchanged for one that returns `true` at every occurrence. The
+kind and the types of the code are those of the use. -/
+def lenient (use : Use) : Use :=
+  ⟨use.kind, { use.code with
+    check := Resolved.closed ⟨[], [], [], []⟩ 0 use.code.check.signature.parameters .bool ⟨[], []⟩
+      ((Binders.Code.compute (V := Nat) .bool (.boolean true) .ret).body 5) }⟩
+
+/-- The uses of the stage with the lenient check. -/
+def passing : List Use := Run.uses.map lenient
+
+/-- The lenient code serves the kind of the stage. -/
+example : passing.all (fun use => use.code.serves (jointAt 3) use.kind) = true := by decide +kernel
+
+/-- The grounds of the lenient uses are those of the stage: the grounds read the kind and the types
+of a code, and not its check. -/
+theorem passing_grounds : groundsOf passing = g := by
+  have found (label : OracleLabel) :
+      useAt? passing label = (useAt? Run.uses label).map lenient := by
+    unfold useAt? passing
+    rw [List.find?_map]
+    rfl
+  unfold g groundsOf
+  simp only [found]
+  congr 1 <;> funext label <;> cases useAt? Run.uses label <;> rfl
+
+/-- The setup values of the lenient uses. -/
+def setupsPassing : SetupsOf J passing := ((), ())
+
+/-- The occurrence `wrong`, written at the grounds of the lenient uses. -/
+def wrongPassing : Occurrence J (groundsOf passing) :=
+  ⟨served, digestOf 0, address 0, (show Nat from 5), (show Siblings from fun _ => digestOf 0)⟩
+
+/-- The test that the lenient code gives passes the occurrence. -/
+theorem wrong_passes :
+    simulateQ (settling J (services.fixedAt tableAt)) (testOf J setupsPassing wrongPassing) =
+      pure true := by
+  kernel_rfl
+
+/-- The rules of the stage, at grounds equal to the stage's. -/
+noncomputable def rulesAt {g' : Grounds} (same : g' = g) :
+    Rules family (ComOf J g') (SentOf J g') (QueryPosition J) (AnswerOf J) (EvidenceOf J g') :=
+  cast (congrArg (fun x => Rules family (ComOf J x) (SentOf J x) (QueryPosition J) (AnswerOf J)
+    (EvidenceOf J x)) same.symm) provider
+
+/-- An occurrence at grounds equal to the stage's, at the stage's. -/
+def itemAt {g' : Grounds} (same : g' = g) (item : Occurrence J g') : Item :=
+  cast (congrArg (Occurrence J) same) item
+
+/-- The occurrence written at the grounds of the lenient uses is `wrong`. -/
+theorem wrongPassing_wrong : itemAt passing_grounds wrongPassing = wrong := by
+  have general {g' : Grounds} (same : g' = g) (c : ComOf J g' served) (p) (a)
+      (e : EvidenceOf J g' served) :
+      itemAt same (⟨served, c, p, a, e⟩ : Occurrence J g') =
+        ⟨served, cast (by rw [same]) c, p, a, cast (by rw [same]) e⟩ := by
+    subst same
+    rfl
+  exact (general passing_grounds _ _ _ _).trans (by kernel_rfl)
+
+/-- Where a test passes an occurrence that the rules of the stage refuse, no condition is both what
+the test decides and what the rules check. -/
+theorem undecided {g' : Grounds} (same : g' = g) (test' : Occurrence J g' → Process J Bool)
+    {given : (operation : Operation J) → Option (El J.carrier operation.reply)}
+    (item : Occurrence J g') (passes : simulateQ (settling J given) (test' item) = pure true)
+    (refused : ¬ valid worldAt (itemAt same item)) :
+    ¬ ∃ (valid' : Occurrence J g' → Prop) (_ : DecidablePred valid'),
+      Tests J g' test' given valid' ∧ Opening.Separate (rulesAt same) worldAt valid' := by
+  subst same
   rintro ⟨valid', decidable, tests', separate'⟩
-  have all : ∀ a, valid' a := fun a => by
-    have decided := tests' a
-    simp only [simulateQ_pure] at decided
+  have holds : valid' item := by
+    have decided := tests' item
+    rw [passes] at decided
     by_contra fails
     rw [decide_eq_false fails] at decided
     cases decided
-  have same : (⟨fun q => tableAt (.inr q)⟩ : QueryImpl family Id) = worldAt := rfl
-  rw [same] at separate'
-  have passes := (separate' [wrong]).mpr fun a _ => all a
-  exact wrong_refused (((separate worldAt) [wrong]).mp passes wrong (List.mem_singleton.mpr rfl))
+  have checked := (separate' [item]).mpr fun a member => by
+    obtain rfl := List.mem_singleton.mp member
+    exact holds
+  exact refused (((separate worldAt) [item]).mp checked item (List.mem_singleton.mpr rfl))
+
+/-- **Control**: at the code whose check passes every occurrence, no condition is both what the
+test that the code gives decides and what the rules of the stage check. The code serves the kind,
+and its grounds are the stage's; the comparison of a scheme asks for the condition, and so refuses
+the code. -/
+theorem unchecked : ¬ ∃ (valid' : Occurrence J (groundsOf passing) → Prop)
+    (_ : DecidablePred valid'),
+    Tests J (groundsOf passing) (testOf J setupsPassing) (services.fixedAt tableAt) valid' ∧
+      Opening.Separate (rulesAt passing_grounds) ⟨fun q => tableAt (.inr q)⟩ valid' :=
+  undecided passing_grounds _ wrongPassing wrong_passes (wrongPassing_wrong ▸ wrong_refused)
 
 end QuodLibraryTests.Commitment.Premises.Tree
 

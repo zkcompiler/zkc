@@ -229,23 +229,26 @@ theorem apply_sequenceGet (type : GroundTy) {length : Nat} (position : Fin lengt
   exact apply_sequenceGet_split I type position rest value
 
 /-- **The core's item of a typed sequence of one type at a position below its length**, the
-position written as a natural. The type of the item is a static argument (a family of arity
-zero), so the read is stated at the family that gives the ground type. -/
-theorem apply_sequenceItem_typed (type : GroundTy)
-    (count : Nat) (value : El I.carrier (.sequence count fun _ => type)) (position : Fin count) :
-    I.apply Core.sequenceItem.key ⟨[count], [fun _ => type]⟩
-        [encode I.carrier (.sequence count fun _ => type) value, .nat position.val] =
-      .ok (encode I.carrier type (itemAt value position)) := by
+position written as a natural. The type of the item is a static argument, a family of arity zero:
+the read is at any family, and the item has the type that the family gives at no argument. -/
+theorem apply_sequenceItem_family (family : List Nat → GroundTy)
+    (count : Nat) (value : El I.carrier (.sequence count fun _ => family []))
+    (position : Fin count) :
+    I.apply Core.sequenceItem.key ⟨[count], [family]⟩
+        [encode I.carrier (.sequence count fun _ => family []) value, .nat position.val] =
+      .ok (encode I.carrier (family []) (itemAt value position)) := by
   have length : (Size.parameter 0).eval [count] [] = count := by
     rw [Size.eval_parameter]; rfl
   have typed : I.typed? Core.sequenceItem.key =
       some ⟨Core.sequenceItem, sequenceItem I.carrier⟩ := rfl
   have below : position.val < (Size.parameter 0).eval [count] [] := by
     rw [length]; exact position.isLt
-  let recast : El I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) :=
+  let recast : El I.carrier
+      (.sequence ((Size.parameter 0).eval [count] []) fun _ => family []) :=
     fun place => value (Fin.cast length place)
-  have written : encode I.carrier (.sequence count fun _ => type) value =
-      encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) recast := by
+  have written : encode I.carrier (.sequence count fun _ => family []) value =
+      encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => family [])
+        recast := by
     show Val.sequence _ = Val.sequence _
     congr 1
     apply Array.ext
@@ -259,16 +262,25 @@ theorem apply_sequenceItem_typed (type : GroundTy)
   unfold FunctionMeaning.call
   split
   · have decoded : decodeAll I.carrier
-        (Ty.evalAll [count] [fun _ => type] [] Core.sequenceItem.parameters)
-        [encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => type) recast,
-          .nat position.val] = some (recast, ⟨position.val, below⟩, ()) :=
-      decodeAll_encodeAll I.carrier [.sequence ((Size.parameter 0).eval [count] []) fun _ => type,
-        .bounded ((Size.parameter 0).eval [count] [])] (recast, ⟨position.val, below⟩, ())
+        (Ty.evalAll [count] [family] [] Core.sequenceItem.parameters)
+        [encode I.carrier (.sequence ((Size.parameter 0).eval [count] []) fun _ => family [])
+          recast, .nat position.val] = some (recast, ⟨position.val, below⟩, ()) :=
+      decodeAll_encodeAll I.carrier
+        [.sequence ((Size.parameter 0).eval [count] []) fun _ => family [],
+          .bounded ((Size.parameter 0).eval [count] [])] (recast, ⟨position.val, below⟩, ())
     dsimp only
     erw [decoded]
     rfl
   · rename_i apart
     exact absurd rfl apart
+
+/-- The core's item of a typed sequence, at the family that gives one ground type. -/
+theorem apply_sequenceItem_typed (type : GroundTy)
+    (count : Nat) (value : El I.carrier (.sequence count fun _ => type)) (position : Fin count) :
+    I.apply Core.sequenceItem.key ⟨[count], [fun _ => type]⟩
+        [encode I.carrier (.sequence count fun _ => type) value, .nat position.val] =
+      .ok (encode I.carrier type (itemAt value position)) :=
+  apply_sequenceItem_family I (fun _ => type) count value position
 
 end Get
 

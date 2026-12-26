@@ -43,7 +43,8 @@ open QuodSchemes.OpenedEntry
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree (grounds)
-open QuodSchemes.OpenedEntry.Stage (L Answers side)
+open QuodSchemes.OpenedEntry (L)
+open QuodSchemes.OpenedEntry.Stage (Answers side)
 open QuodSchemes.OpenedEntry.Speaker (Named spokenType)
 open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn)
 
@@ -226,10 +227,10 @@ theorem swapped_fails (answers : Answers) (tape : Tape L) :
         (Provider.Unsalted (SentOf L grounds))).hearing true)
       (fun transcript view => view = transcript.1 ∧
         ((namesOf L 0 Generated.hearer decision [] .bool).ideal
-          (fun _ => Unit) (Tree.sent L).read).accepts true transcript output)
+          (fun _ => Unit) Tree.sent.read).accepts true transcript output)
       (Speaking.said (fixedAll L (table.fixedAt answers))
         (fun path type => some (choose (Path.mapHeard
-          (Heard.mapHandle ((Tree.prover L).root (side answers))) path) type))
+          (Heard.mapHandle (Tree.prover.root (side answers))) path) type))
         ((·.1) <$> (simulateQ (speakingNames L grounds 0)
           (givenView L <$> resolved L tape (meaning L speakerSwapped [0, 1]
             [encode L.carrier .bool true,
@@ -237,7 +238,7 @@ theorem swapped_fails (answers : Answers) (tape : Tape L) :
   intro passes
   obtain ⟨output, result, path, transcript, said, reached, given, -⟩ := passes chooseByLength
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((swapped_said _ _ _).symm.trans said))
-  have closed := idealNames_hearing (I := L) (Tree.sent L).read (fun _ => Unit) 0 ([], true)
+  have closed := idealNames_hearing (I := L) Tree.sent.read (fun _ => Unit) 0 ([], true)
   obtain ⟨held, first, second, drawn, along, rfl⟩ := idealHearing_done
     ((congrArg (fun hearing => Hearing.advance hearing _) closed).symm.trans reached)
   simp only [fullPath, List.cons.injEq] at along

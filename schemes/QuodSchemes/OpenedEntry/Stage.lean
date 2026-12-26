@@ -5,6 +5,7 @@ public import QuodSchemes.OpenedEntry.Tree
 public import QuodLibrary.HashTree.Present
 public import QuodLibrary.Transport.Line
 public import QuodLibrary.Transport.Opening.InHand
+public import QuodLibrary.Transport.Opening.Shares
 public import Demonstrandum.Bridge.Opening.Cells
 public import Demonstrandum.Bridge.World.Coins
 public import Demonstrandum.Semantics.Checked.EffectBound
@@ -34,7 +35,7 @@ namespace QuodSchemes.OpenedEntry.Stage
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment QuodLibrary.Transport
-open QuodLibrary.HashTree (Digest digestType)
+open QuodLibrary.HashTree (Digest digestType answersAlong digestIs)
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open QuodSchemes.OpenedEntry.Tree
 
@@ -43,9 +44,6 @@ elaborator does not compute it. -/
 attribute [local irreducible] Generated.hearer decisionCode Generated.verifierCode
 
 @[expose] public section
-
-/-- The interpretation of the scheme's library, as the table holds it. -/
-noncomputable abbrev L := table.library.interpretation
 
 /-! ## The formats -/
 
@@ -159,6 +157,18 @@ theorem typed : ([.bool, transcript, unit].map (Ty.family [] [] [])).head? =
 
 /-! ## The verifier in hand -/
 
+theorem verifier_checked : Generated.verifierCode.checked vocabulary false = true := by
+  decide +kernel
+
+/-- **The code of the use runs the test that it gives**: the verifier's share of the use, from the
+package that checks the commitment, a part of the verifier in hand. -/
+theorem checkShares : ∀ entry ∈ withSetups L setups,
+    CheckShare L grounds (testOf L setups) entry.1 entry.2 := by
+  have checked := verifier_checked
+  unfold Generated.verifierCode at checked
+  exact checkShares_inHand L vocabulary serves declared setups
+    (checking_checked vocabulary _ 0 1 3 _ _ _ 0 _ checked)
+
 /-- **The scheme's verifier is the stage under the handler that hears the root and tests the
 occurrence**, read by the line's reader from the bytes of the proof. -/
 theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
@@ -166,17 +176,14 @@ theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
       verifierProcess L 0 (lineDraw L 1 3)
         (lineCell L lineInstalled.admitted (lineRoot purpose).data.toList
           (lineInput L 0 [] .bool given.1 given.2.1))
-        grounds (Tree.test L)
+        grounds (testOf L setups)
         (meaning L Generated.hearer [] [encode L.carrier .bool given.2.1])
         (fun view => meaning L decision [] [encode L.carrier .bool given.2.1, view])
         given.2.2.1.data.toList := by
   unfold Generated.verifierCode
-  exact verifierInHand_process L lineInstalled vocabulary vocabulary_holds uses (Tree.test L)
-    serves declared setups (Tree.shares L setups) (lineRoot purpose) 0 Generated.hearer decision []
+  exact verifierInHand_process L lineInstalled vocabulary vocabulary_holds uses (testOf L setups)
+    serves declared setups checkShares (lineRoot purpose) 0 Generated.hearer decision []
     _ .bool typed hears asks given setupsReader (carried given.2.1)
-
-theorem verifier_checked : Generated.verifierCode.checked vocabulary false = true := by
-  decide +kernel
 
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
 else. -/
@@ -209,7 +216,7 @@ noncomputable def coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf 
 /-- The rules of the scheme's commitment, over the primitive of the table's hashes. -/
 noncomputable abbrev policy : Opening.Rules table.prim (ComOf L grounds) (PayloadOf L)
     (QueryPosition L) (AnswerOf L) (EvidenceOf L grounds) :=
-  Tree.rules L
+  Tree.rules
 
 /-- A table of the assembly's two services: a value at every cell of the line and at every query of
 the tree's hash. -/
@@ -222,25 +229,25 @@ noncomputable def side (answers : Answers) : QueryImpl Tree.Family Id :=
 /-- The fixed functions of a table answer the tree's hashes as the theory's primitive. -/
 theorem agrees (answers : Answers) :
     TreeAnswers L entries.key 1 (digestType 1) (table.fixedAt answers)
-      (Tree.treeAnswers (side answers)) where
+      (answersAlong (digestIs L 1) (Tree.treeAnswers (side answers))) where
   type := rfl
   leaf bytes := by
     unfold askAt
-    rw [QuodLibrary.HashTree.ofValues_leaf (Tree.installed L)]
+    rw [QuodLibrary.HashTree.ofValues_leaf Tree.installed]
     rfl
   node left right := by
     unfold askAt
-    rw [QuodLibrary.HashTree.ofValues_node (Tree.installed L)]
+    rw [QuodLibrary.HashTree.ofValues_node Tree.installed]
     rfl
 
 /-- **At every table, the test of an occurrence decides what the rules check there.** -/
 theorem decides (answers : Answers) :
     ∃ (valid : Occurrence L grounds → Prop) (_ : DecidablePred valid),
-      Tests L grounds (Tree.test L) (table.fixedAt answers) valid ∧
+      Tests L grounds (testOf L setups) (table.fixedAt answers) valid ∧
         Opening.Separate policy (side answers) valid :=
-  ⟨Tree.valid L (side answers), Classical.decPred _,
-    Tree.tests L (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers),
-    Tree.separate L (side answers)⟩
+  ⟨Tree.valid (side answers), Classical.decPred _,
+    Tree.tests setups (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers),
+    Tree.separate (side answers)⟩
 
 end
 
