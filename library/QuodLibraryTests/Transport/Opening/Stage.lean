@@ -139,7 +139,7 @@ open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorU
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibraryTests.Transport.Opening.Refused (clearPrograms)
-open QuodLibraryTests.VectorStage (digestOf)
+open QuodLibraryTests.FixedRun (digestOf)
 
 /-- A path of chunks and coins of the stage. -/
 abbrev Wire := Path (List UInt8) (CoinTypeOf (jointAt 3)) (CoinOf J)
@@ -224,22 +224,20 @@ open QuodLibrary QuodLibrary.Commitment
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open QuodLibrary.Transport (Seed lineDraw linePort lineCell lineInput)
+open QuodLibrary.Transport (Seed lineDraw lineCell lineInput)
 open scoped Classical
 
 /-- A seed at the width 1 and the capacity 1. -/
 abbrev Cell := Seed 1 1
 /-- Fixed functions of the stage. -/
 abbrev World := (op : Operation J) → Option (El J.carrier op.reply)
-/-- The key of the line's hash at the width 1 and the capacity 1. -/
-abbrev lineKeys := [(QuodLibrary.Transport.hash 1 1).key]
 /-- The input of a run at the profile 0, no naturals, the claim and the empty tag. -/
 abbrev line := lineInput J 0 [] claim ⟨#[]⟩ ()
 /-- The cell of a block, for the reader, at the root of `Run` and the input `line`. -/
 abbrev cell := lineCell J install.admitted Run.root.data.toList line
-/-- The seed whose every byte is `cellByte` at the offset 2 of some bytes. -/
+/-- The seed that the fixed function of the tests gives some bytes at the offset 2. -/
 def seed (bytes : ByteArray) : Cell :=
-  fun _ _ => ⟨QuodLibraryTests.cellByte 2 bytes.data.toList, Nat.mod_lt _ (by decide)⟩
+  QuodLibraryTests.FixedRun.lineSeed 2 bytes.data.toList
 
 /-- The seed of the cell of the root of `Run`, the input `line` and the chunks heard. -/
 def seeds (before : Chunks) : Cell :=
@@ -248,10 +246,8 @@ def seeds (before : Chunks) : Cell :=
 /-- The fixed functions with the line's hash: at the line's hash, the seed of the bytes that it is
 asked at; `other` at any other operation. -/
 def withLine (other : World) : World := fun op =>
-  if h : within lineKeys op = true then
-    let x := (linePort J (width := 1) (capacity := 1) rfl).project ⟨op,h⟩
-    some (cast x.property (seed x.val))
-  else other op
+  (QuodLibraryTests.FixedRun.lineHash J 1 1 (QuodLibraryTests.FixedRun.lineSeed 2)).functions op <|>
+    other op
 
 /-- Under settling at `withLine`, the cell of a block after some chunks is the seed `seeds` of the
 chunks. -/

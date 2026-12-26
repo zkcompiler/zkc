@@ -32,7 +32,8 @@ namespace QuodLibraryTests.Transport.Opening.Stops
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt transcriptAt vectorHandle
-  vectorUse runCached)
+  vectorUse runNoted)
+open QuodLibraryTests.FixedRun (linesOf namesOf)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.OwnHandles (program position)
 open QuodLibraryTests.Transport.Opening.Refused (served)
@@ -89,11 +90,11 @@ example : [verifierOf (hearerAt 3) (decisionAt 3 1), senderOf (decisionAt 3 1)].
 /-- How the run of a verifier in hand on a proof ends at the offset 2, no end where it accepts, with
 the number of cells of the line and of hashes of the tree that it asked. -/
 def outcome (verifier : Resolved) (proof : List UInt8) : Option Ending × Nat × Nat :=
-  let ran := runCached J 2
-    (meaning J verifier [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨proof.toArray⟩]) ([], [])
-  (match ran.1 with
+  let (outcome, asked) := (runNoted J 2
+    (meaning J verifier [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨proof.toArray⟩])).run []
+  (match outcome with
     | .ok _ => none
-    | .error which => some which, ran.2.1.length, ran.2.2.length)
+    | .error which => some which, (linesOf asked).length, (namesOf asked).length)
 
 /-- Proofs at the root of the vector 5, 9, 4, where the position drawn is 2: its opening; the
 opening with the item 9 for 4; the opening of the position 0; and no opening. -/

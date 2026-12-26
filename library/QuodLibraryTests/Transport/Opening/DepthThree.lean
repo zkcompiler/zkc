@@ -22,7 +22,8 @@ namespace QuodLibraryTests.Transport.Opening.DepthThree
 open Quod.Datum Demonstrandum
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (vectorOf vectorUse jointAt hearerAt decisionAt speakerAt
-  transcriptAt vectorAt runCached runFixed)
+  transcriptAt vectorAt runNoted runFixed)
+open QuodLibraryTests.FixedRun (namesOf)
 
 @[expose] public section
 
@@ -92,11 +93,11 @@ def proof (offset : Nat) (vector : List Nat) : Option (List UInt8) := do
 /-- The verdict of the verifier in hand on a proof, at an offset, with the hashes of the tree that
 it asked: true where it accepts, false where it rejects, and none where it stops. -/
 def verdict (offset : Nat) (proof : List UInt8) : Option (Bool × List String) := do
-  let ran := runCached library.interpretation offset (meaning library.interpretation
-    (← verifier length) [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨proof.toArray⟩]) ([], [])
-  match ran.1 with
-  | .ok _ => some (true, ran.2.2)
-  | .error .reject => some (false, ran.2.2)
+  let (outcome, asked) := (runNoted library.interpretation offset (meaning library.interpretation
+    (← verifier length) [] [.bytes ⟨#[]⟩, .tuple [], .bytes ⟨proof.toArray⟩])).run []
+  match outcome with
+  | .ok _ => some (true, namesOf asked)
+  | .error .reject => some (false, namesOf asked)
   | _ => none
 
 /-- An acceptance after the hashes of one path: a leaf and three nodes. -/
