@@ -145,7 +145,8 @@ What the units of an accepted text declare together passes the check of a vocabu
 values of given types (`sound_of_usingAll`).
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
-units that declare one function alike. The assembly of a goal asks that, and has one owner for each declaration
+units that declare one function alike. Closing a deployment asks that of the units in it
+([`UnitData.together`](../quod/Quod/Datum/Joined.lean)), and the assembly of a goal has one owner for each declaration
 ([`Ownership.valid`](../demonstrandum/Demonstrandum/Statement/Ownership.lean)).
 
 The units of the library say no operator. The tests of the schemes say those that their texts are read with

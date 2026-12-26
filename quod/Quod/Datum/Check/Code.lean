@@ -650,11 +650,6 @@ def Package.makesNoHandle (package : Package) : Bool :=
 
 /-! ## Code in hand -/
 
-/-- Whether a check passed. -/
-def passed : Except CheckError Unit → Bool
-  | .ok _ => true
-  | .error _ => false
-
 mutual
 
 /-- Whether a definition in hand is checked code in a vocabulary, that of the unit that uses
