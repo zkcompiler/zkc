@@ -63,7 +63,7 @@ inductive Bound (naturals : Nat) (counted : Key → Prop) : Error → Prop
 /-- What holds of the schemes of a file, in a vocabulary and at the records of units. -/
 structure SchemeDefinition.Checked (vocabulary : Vocabulary) (records : List UnitRecord)
     (scheme : SchemeDefinition) : Prop where
-  /-- A stage passes the check that the store asks of a description that it links. -/
+  /-- A stage passes the check of a description in hand. -/
   stages : ∀ stage ∈ scheme.stages, stage.checked vocabulary = true
   relation : InHand vocabulary scheme.relation
   /-- The uses stand in the order of their keys, and no two have one key. -/

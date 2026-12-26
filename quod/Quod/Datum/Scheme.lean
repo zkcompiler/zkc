@@ -4,11 +4,11 @@ public import Quod.Datum.NatExpr
 public import Quod.Datum.Ty
 
 /-!
-# Goals, and the entries of a release
+# Goals, and the entries of a scheme
 
-A goal is data; one function of the formal side gives its statement. It holds code by digest
-where it has bytes, and in hand where a statement speaks of it: one shape, with the way code is
-held as its parameter. A goal claims a property of a checked scheme
+A goal is data; one function of the formal side gives its statement. How a goal holds code is a
+parameter: a statement speaks of code in hand, and canonical bytes of a goal would hold it by
+digest. A goal claims a property of a checked scheme
 (`Demonstrandum.CheckedScheme`): the scheme has one relation, and its verifier, its prover and
 its keys are generated from its stages, so a goal names no entry of its own.
 
@@ -25,11 +25,11 @@ calls of the code part it makes, and for a reduction how many queries of each cl
 problem its solver makes, over the scheme's naturals and the adversary's budget. An advantage
 against a problem is a claim only beside what the solver spends.
 
-The entries of a release (`Scheme`) are what the store tags: the generated verifier and prover
-and the generated keys, by digest, with the naturals and the goals. No statement reads them.
+The entries of a scheme (`Scheme`) are its generated verifier and prover and its generated keys,
+with the naturals and the goals. No statement reads them. What is published names an instance and a
+prover by digest (`Quod.Datum.Instance`).
 
-SKELETON: the data is real; the tag of a release is in `Quod.Store.Tag` and the manifest of a
-release in `Quod.Store.Manifest`. Owed: canonical bytes; the cost of the code part beside its
+SKELETON: the data is real. Owed: canonical bytes of a goal; the cost of the code part beside its
 calls.
 -/
 
@@ -102,8 +102,8 @@ structure Reduction (Code : Type) where
   problem : Key
   counts : List (Key × Count) := []
 
-/-- A goal. `Code` is how the goal holds code: by digest, in a manifest and in bytes; in hand
-(`Resolved`), in the statement that the formal side gives of it. -/
+/-- A goal. `Code` is how the goal holds code; the statement that the formal side gives of a goal
+holds it in hand (`Resolved`). -/
 structure Goal (Code : Type) where
   /-- The property: the key of a game of the theory. -/
   property : Key
@@ -114,9 +114,9 @@ structure Goal (Code : Type) where
   /-- What the claim bounds the adversary's advantage by. -/
   error : Error
 
-/-- The entries of a release, as the store tags them: the verifier and the prover that the
-generation gives a checked scheme, the keys where a stage generates them, the scheme's
-naturals and its goals. A statement reads the checked scheme and not this record. -/
+/-- The entries of a scheme: the verifier and the prover that the generation gives a checked
+scheme, the keys where a stage generates them, the scheme's naturals and its goals. A statement
+reads the checked scheme and not this record. -/
 structure Scheme (Code : Type) where
   verify : Code
   prove : Code

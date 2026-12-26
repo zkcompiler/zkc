@@ -168,7 +168,8 @@ def effects (group : List Nat) := terminalSignature.interface (RoleSet.of termin
 
 def closed (d : Def) : Resolved := .mk d 0 [] [] [] []
 
-/-- Specialize using ordinary code linking, independently of stored protocol selection. -/
+/-- Specialize with code in hand alone, independently of the program that
+`ResolvedDescription.program?` gives. -/
 def assemble (bound : InterfaceBound) (sample : Bool) (bindings : List (List OperationKey))
     (group : Option (List Nat)) : Except ProjectError Resolved := do
   let child ← view (terminal sample) group

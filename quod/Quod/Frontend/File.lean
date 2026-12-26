@@ -26,9 +26,9 @@ not by itself.
 **What an accepted text gives is checked** (`checked_of_elaborateWith`): the code of a definition
 or of a relation has passed `Def.check` and the description of a protocol `Description.check`, and
 where one is linked with everything that it calls, the whole passes `Resolved.checked` or
-`ResolvedDescription.checked`, which is what the store asks of what it links. A scheme holds the
-protocol and the relation of the text that it names. The schemes are those that the text says, with
-each setting of a deployment under its name (`said_of_elaborateWith`).
+`ResolvedDescription.checked`. A scheme holds the protocol and the relation of the text that it
+names. The schemes are those that the text says, with each setting of a deployment under its name
+(`said_of_elaborateWith`).
 -/
 
 namespace Quod.Frontend

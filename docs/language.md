@@ -20,7 +20,7 @@ a public value, is checked and leaves no trace.
 
 The code of each definition and relation and the description of each protocol that an accepted text gives have
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
-that the store asks (`checked_of_elaborateWith`). A scheme holds the description and the code of the protocol and the
+of code in hand (`checked_of_elaborateWith`). A scheme holds the description and the code of the protocol and the
 relation that it names. Its deployment has a use for each line that the text gives it and no other, with each number
 and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code, the
 description and a bound say what the text says is compared in tests and not proved.

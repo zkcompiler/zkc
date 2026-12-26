@@ -14,8 +14,7 @@ and with what fills theirs.
 
 The code in hand is made of that of the declarations before, which has passed the check of code in
 hand. So what is asked of it here is that the parts fit (`joins`), and it passes the check whole
-(`Environment.inHand_of_link`): `Resolved.checked`, in the vocabulary of the text, which is what
-the store asks of a definition that it links.
+(`Environment.inHand_of_link`): `Resolved.checked`, in the vocabulary of the text.
 
 A description speaks in the same way of the definitions and of the protocols that it calls
 (`ProtocolDefinition.slots`, `ProtocolDefinition.calls`), and in hand it passes
@@ -169,7 +168,7 @@ structure ProtocolDefinition.Checked (vocabulary : Vocabulary) (protocol : Proto
   made : ∀ code calls, Called.made code calls ∈ protocol.slots → code.check = .ok ()
   /-- The description in hand is that description, with what it calls. -/
   source : ∀ whole, protocol.linked = some whole → whole.source = protocol.code
-  /-- It passes the check that the store asks of a description that it links. -/
+  /-- It passes the check of a description in hand. -/
   linked : ∀ whole, protocol.linked = some whole → whole.checked vocabulary = true
 
 theorem check_of_passes {slots : List Called} (passes : slots.all Called.passes = true) :

@@ -3,7 +3,6 @@ module
 meta import Demonstrandum.Semantics.Spec.Eval
 meta import DemonstrandumTests.Support.Unwritten
 meta import QuodTests.Support.Deployment
-meta import QuodTests.Support.ProtocolStore
 
 /-!
 # Execution through one pair of byte wrappers
@@ -15,7 +14,7 @@ the actual preimages. This tests execution and gives no law about hashing.
 
 namespace DemonstrandumTests.Semantics.Packing
 
-open Quod.Datum QuodTests.Deployment QuodTests.ProtocolStore Demonstrandum
+open Quod.Datum QuodTests.Deployment Demonstrandum
 open QuodTests.Description.Calls (words quiet)
 
 meta section
@@ -50,8 +49,8 @@ def play (two : Bool) (extra : Ty := unit) : Description :=
 
 -- The protocol accepts a non-unit designated input. The initializer cannot supply it.
 #guard (play true .bool).publicCoin &&
-  ((small (play true .bool) equal).programsFor byteVocabulary entry Description.sides).isSome &&
-  (deploy byteVocabulary (small (play true .bool) equal) entry).isNone
+  (sides byteVocabulary (small (play true .bool) equal)).isSome &&
+  (deploy byteVocabulary (small (play true .bool) equal)).isNone
 
 def carrier : Carriers := fun _ => Unit
 def model : Interpretation byteVocabulary where
@@ -122,7 +121,7 @@ def roundTrip (pair : Pair) (proposal : Bool) (coins : List Bool) : Bool := Id.r
     lines == seen && lines == expected first && otherLines == expected another
 
 def attempts (two : Bool) (test : Def := equal) :=
-  deploy byteVocabulary (small (play two) test) entry
+  deploy byteVocabulary (small (play two) test)
 
 #guard [false, true].all fun two => Id.run do
   let some pair := attempts two | return false
@@ -158,7 +157,7 @@ def alone : Description := {
     body := .mk [.coin 0 .bool] [2, 1] }
 
 #guard Id.run do
-  let some pair := deploy byteVocabulary (small alone) entry | return false
+  let some pair := deploy byteVocabulary (small alone) | return false
   let answers := [data true]
   let (.ok (.bytes proof), [input]) := prove pair answers [] | return false
   let (.ok (.tuple []), [other]) := verify pair answers proof | return false
@@ -166,7 +165,7 @@ def alone : Description := {
 
 -- Two static calls of the same child in a round share code on both sides.
 -- Each occurrence must still send, draw, and check its own bit.
-def repeated : Store :=
+def repeated : ResolvedDescription :=
   let child := play false
   let base := play true
   let wire := child.signature.transcript
@@ -180,8 +179,7 @@ def repeated : Store :=
       .loop rounds [] [] (.mk [
         .invoke 0 [] [0, 1] 3 [2, 1] unit [unit, unit] wire,
         .invoke 0 [] [0, 2] 7 [6, 4] unit [unit, unit] wire] [])] [4, 4, 4, 4] }
-  ⟨[instanceOf "main" [] [edge "draw"], (raw "main", .description parent),
-    instanceOf "draw" [edge "match"], (raw "draw", .description child)] ++ item "match" equal⟩
+  .mk parent 0 [] [] [] [] [(small child equal, [])]
 
 def repeatedRound (pair : Pair) (rounds : Nat) : Bool := Id.run do
   let count := 2 * rounds
@@ -199,7 +197,7 @@ def repeatedRound (pair : Pair) (rounds : Nat) : Bool := Id.run do
     unless changed.length == count do return false
   return true
 
-#guard match deploy byteVocabulary repeated entry with
+#guard match deploy byteVocabulary repeated with
   | some pair => [0, 1, 3].all (repeatedRound pair)
   | none => false
 
@@ -232,7 +230,7 @@ def frames : List (ByteArray × ByteArray) :=
     ("ab".toUTF8, ⟨#[2, 97, 98]⟩), (short, ⟨#[127]⟩ ++ short), (long, ⟨#[128, 1]⟩ ++ long)]
 
 #guard Id.run do
-  let some pair := deploy byteVocabulary (small echo equalBytes) entry | return false
+  let some pair := deploy byteVocabulary (small echo equalBytes) | return false
   for (label, first) in frames do
     for (claim, second) in frames do
       let read := fun proof => execute [data false]

@@ -223,46 +223,34 @@ Equality of processes preserves the operation nodes and exits. Local work needs 
 argument. The [cost bound](../demonstrandum/Demonstrandum/Semantics/Spends.lean)
 on operations does not reconstruct attempts to evaluate pure primitives.
 
-## Linking a stored entry
+## Filling what code leaves open
 
-Call `store.link vocabulary entry` in program mode. Its checked result gives both
-`result.code` and `result.tag naturals`. Use `store.resolve vocabulary entry` for an optional
-definition alone, or `scheme.tag store vocabulary` for an optional verifier tag. Pass
-`statement := true` only to link code for a statement. A statement itself uses code in hand
-and imports no store.
+A definition or a package names what it leaves open: naturals, families, interfaces, slots and
+packages. [Code in hand](../quod/Quod/Datum/Resolved.lean) is the definition with all of them bound,
+each filler code in hand too, at leading naturals written over those of the code that holds it. It
+is a tree with no name to look up, and a statement speaks of code in that form.
 
-- A reachable name must have exactly one occurrence. Unrelated components and storage
-  order have no effect on success, code or diagnostics.
-- Every edge keeps its position and leading arguments. A shared child is checked once
-  during linking. Each occurrence still has its own call. A cycle, a protocol edge on a
-  definition or package, a wrong kind or a binding that does not fit prevents linking.
-- [`Store.resolve_eq_some_iff`](../quod/Quod/Store/Link.lean) characterizes success by a
-  checked vocabulary, [finite bindings](../quod/Quod/Store/Binding.lean) to the actual open
-  items and recursive code checks. A [raw walk](../quod/Quod/Store/Graph.lean) alone
-  can traverse a cycle. It succeeds exactly when each reached name occurs once.
-  `Store.walk_error` locates a reachable missing or duplicate name on failure.
-- Given `h : store.walk entry = .ok walk`, `(Store.coverage h).agrees` justifies using
-  `Store.mk walk.finished` in place of the original store. Its `below` lemma gives the
-  same agreement at every reachable child. See
-  [linking from the completed items](../quod/QuodTests/Store/Order.lean).
+- `Resolved.fits` asks that each family is of its class, that each parameter of an interface is
+  bound within its bound, and that each filler has the type of its slot at its leading naturals. The
+  order of the fillers is that of the slots.
+- [`Resolved.checked`](../quod/Quod/Datum/Check/Code.lean) asks it of the code and of every filler
+  below, in one vocabulary, and checks the code of each.
+- A filler of two slots stands in the tree twice, and each call of it is a call of its own. An
+  implementation with the right types can still behave differently: the check does not compare what
+  two fillers do.
 
-For a [protocol root](descriptions.md#link-a-protocol-root), use `store.linkDescription`
-or select a batch with `store.programs`. A protocol edge must designate a linked
-description. A verifier tag still requires a linked ordinary definition.
+For a description whose protocol slots are filled see
+[the next guide](descriptions.md#fill-a-protocol-slot).
 
-The [verifier tag](../quod/Quod/Store/Tag.lean) hashes the ordered first visits and the
-supplied naturals with the same framing as before. It does not check the number of entry
-arguments, the calling convention, the prover, keys or goals.
-
-Each [digest](../quod/Quod/Bytes/Digest.lean) occupies exactly 32 bytes. The tag input
-determines both lists uniquely. For two successful links in one vocabulary,
-`Resolution.eq_or_conflict_of_tag_eq` says that an equal tag gives the same entry,
-naturals and resolution unless different tag inputs have equal digests or a shared
-name denotes different items across stores. The [same-store
-proof](../quod/QuodTests/Store/Order.lean) excludes the latter case within a single store.
-Two [raw stores](../quod/QuodTests/Store/Resolution.lean) can disagree that way.
-Trust in those names requires canonical bytes and recomputing each digest at ingestion.
-The comparison makes no assumption about collision resistance.
+The [digest of code in hand](../quod/Quod/Codec/Digest.lean) is SHA-256 over its parts. A definition
+or a package is hashed alone, and a node has the digest of its part, what the part is bound at, and
+the digests of its fillers with their leading naturals. So a part that is used twice has one digest,
+and a change of a part touches the digests on the way to the root and no other.
+`Resolved.eq_or_collide` says what an equal digest tells: the two pieces of code are one, or two of
+the sequences of bytes that were hashed for them (`Resolved.inputs`) are different and have one
+SHA-256. The digest says nothing of whether the code is checked. An
+[instance](../quod/Quod/Codec/Instance.lean) names a verifier by it, and
+[the command `erat`](development.md#the-native-side) reads the sequences of bytes behind it.
 
 ## Reading a decision
 
@@ -288,7 +276,7 @@ preserves both the table and the service state. With the matching live verifier 
 checked description and a successful positioned hearing, `selectedDecision_issued` derives
 `ReadsFrom` for the returned view. Every handle used in a query was issued after the initial prefix,
 even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/Program/PublicDecision.lean)
-uses programs retrieved from a checked store.
+uses the programs of a checked description.
 
 More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
 rules out a fault in the support of any checked entry that reads the world's table rightly
