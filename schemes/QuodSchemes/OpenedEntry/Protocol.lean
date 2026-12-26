@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Source.Compose
 public import Demonstrandum.Bridge.Line.Transport
-public import QuodSchemes.OpenedEntry.Datum
+public import QuodSchemes.OpenedEntry.Spec
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Bounded
@@ -15,6 +15,10 @@ import Quod.Bytes.Frame
 
 /-!
 # An entry opened: the hearing and the decision
+
+First the types of the opening by name: the handle, a position, the natural drawn, the vector that
+the prover commits to and the transcript. They are the types of the description, and what is said of
+the opening and of its programs names them.
 
 The opening, as what the scheme exports, is computed from its description. Its hearing is the
 run of its public verifier (`opening_hearing`): a handle of the kind is heard, and then one
@@ -30,6 +34,39 @@ the handle's name at the sum of the positions, and accepts exactly where the ans
 natural drawn or the claim is true and the answer is zero (`opening_deciding`).
 -/
 
+namespace QuodSchemes.OpenedEntry
+
+open Quod.Datum
+
+@[expose] public section
+
+/-! ## The types of the opening -/
+
+/-- The size of the natural drawn. -/
+def size : Nat := 256
+
+/-- The empty tuple. -/
+abbrev unit : Ty := Core.unit
+
+/-- A handle of the kind. -/
+def handle : Ty := .handle entries.key [] []
+
+/-- A position in the vector. -/
+def position : Ty := .bounded (.literal length)
+
+/-- A natural below the size. -/
+def target : Ty := .bounded (.literal size)
+
+/-- The vector that the prover commits to. -/
+def vector : Ty := .sequence .nat (.literal length)
+
+/-- The transcript: the handle, the two positions and the natural drawn. -/
+def transcript : Ty := .tuple [handle, position, position, target]
+
+end
+
+end QuodSchemes.OpenedEntry
+
 namespace QuodSchemes.OpenedEntry.Protocol
 
 open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
@@ -37,7 +74,7 @@ open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 @[expose] public section
 
 /-- The opening, as the scheme exports it. -/
-def openingExport : Exported vocabulary := ⟨openingLinked, by decide +kernel⟩
+def openingExport : Exported vocabulary := ⟨Opening.linked, by decide +kernel⟩
 
 variable {I : Interpretation vocabulary}
 
@@ -139,7 +176,7 @@ theorem hearingAtBy_handleNode {Message α : Type} (read : Reader I Message)
 
 /-- The view of the opening's public verifier: it hears the handle and draws the three coins;
 the told check is the decision's, and the output is the empty tuple. -/
-theorem opening_view : opening.view [1] = .ok ⟨[unit, .bool], .mk
+theorem opening_view : Opening.description.view [1] = .ok ⟨[unit, .bool], .mk
     [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw position, .draw target,
       .check 0 [] [3, 2, 1, 0, 5], .shared (.compute unit (.tuple []))] [0, 0]⟩ :=
   rfl
@@ -147,11 +184,11 @@ theorem opening_view : opening.view [1] = .ok ⟨[unit, .bool], .mk
 /-- **The hearing of the opening** is the closed form, at any reader and any claim: its public
 verifier computes nothing of the claim as it hears. -/
 theorem opening_hearing {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
-    publicHearing I read openingLinked [] claim = openingHearing read := by
+    publicHearing I read Opening.linked [] claim = openingHearing read := by
   rw [publicHearing_eq]
-  rw [show openingLinked.source.signature.verifiers = [1] from rfl,
-    show openingLinked.source.signature.roles.length = 2 from rfl]
-  simp only [openingLinked, ResolvedDescription.run, opening_view]
+  rw [show Opening.linked.source.signature.verifiers = [1] from rfl,
+    show Opening.linked.source.signature.roles.length = 2 from rfl]
+  simp only [Opening.linked, ResolvedDescription.run, opening_view]
   rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
   simp only [View.run, LocalBlock.steps, LocalBlock.results, Local.runs, Local.run,
     LocalPlace.operation, LocalPlace.action, map_eq_bind_pure_comp, bind_assoc, pure_bind,
@@ -163,18 +200,16 @@ theorem opening_hearing {Message : Type} (read : Reader I Message) (claim : Val 
 
 /-! ## The decision -/
 
-/-- The check in hand. -/
-def acceptsR : Resolved := .mk accepts 0 [] [] [] []
-
 /-- **The decision of the opening** is its told check on the four values of its transcript and
 the claim: it goes on where the check gives true and rejects where it gives false, and then gives
 the empty tuple. -/
 theorem opening_decision (claim handleValue first second drawn : Val I.carrier) :
-    linkedDecision I openingLinked [] claim (.tuple [handleValue, first, second, drawn]) =
-      meaning I acceptsR [] [handleValue, first, second, drawn, claim] >>= fun outcome =>
+    linkedDecision I Opening.linked [] claim (.tuple [handleValue, first, second, drawn]) =
+      meaning I accepts.linked [] [handleValue, first, second, drawn, claim] >>= fun outcome =>
         checked outcome >>= fun _ => pure (.tuple []) := by
-  let bench : Bench I := ⟨[], ⟨[], meanings I [] [(acceptsR, [])], packageMeanings I [] []⟩, []⟩
-  have unfolded : linkedDecision I openingLinked [] claim
+  let bench : Bench I :=
+    ⟨[], ⟨[], meanings I [] [(accepts.linked, [])], packageMeanings I [] []⟩, []⟩
+  have unfolded : linkedDecision I Opening.linked [] claim
       (.tuple [handleValue, first, second, drawn]) =
       Local.decidesAll bench [.hearHandle entries.key ⟨[], []⟩, .given position, .given position,
         .given target, .check 0 [] [3, 2, 1, 0, 4], .shared (.compute unit (.tuple []))] []
@@ -238,29 +273,33 @@ def passes (answer : Nat) (drawn : Fin size) (claim : Bool) : Bool :=
 asks the vector at the sum of the positions, and gives whether the answer passes. -/
 theorem accepts_meaning (claim : Bool) (name : El I.carrier handleType)
     (first second : Fin length) (drawn : Fin size) :
-    meaning I acceptsR [] [encode I.carrier handleType name, .nat first.val, .nat second.val,
+    meaning I accepts.linked [] [encode I.carrier handleType name, .nat first.val, .nat second.val,
         .nat drawn.val, .bool claim] =
       perform (queryNode name (first + second)) >>= fun answer =>
         pure (.bool (passes (replyNat answer) drawn claim)) := by
-  unfold acceptsR
+  unfold accepts.linked
   rw [meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
     packageMeanings_nil, List.map_nil]
   unfold eval
-  have holds : vocabulary.holds accepts.vocabulary = true := by decide +kernel
+  have holds : vocabulary.holds accepts.code.vocabulary = true := by decide +kernel
   rw [ite_eq_left_iff.mpr (fun no => absurd (by rw [holds]; rfl) no)]
-  have lengths : List.mapM (sized [] []) [Size.literal length, Size.literal length] =
+  have lengths : List.mapM (sized [] []) [Size.literal 4, Size.literal 4] =
       (Except.ok [length, length] : Except Ending (List Nat)) := by
     simp only [List.mapM_cons, List.mapM_nil, sized_literal]
     rfl
-  have halves : List.mapM (sized [] []) [Size.literal 2, Size.literal length] =
+  have halves : List.mapM (sized [] []) [Size.literal 2, Size.literal 4] =
       (Except.ok [2, length] : Except Ending (List Nat)) := by
     simp only [List.mapM_cons, List.mapM_nil, sized_literal]
     rfl
-  have sizes : List.mapM (sized [] []) [Size.literal size] =
+  have sizes : List.mapM (sized [] []) [Size.literal 256] =
       (Except.ok [size] : Except Ending (List Nat)) := by
-    simp [sized_literal]
-  simp only [accepts, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
+    simp [sized_literal, size]
+  simp only [accepts.code, show key% "bounded.add" = Core.boundedAdd.key from rfl,
+    show key% "bounded.split" = Core.boundedSplit.key from rfl,
+    show key% "bounded.is" = Core.boundedIs.key from rfl,
+    show key% "data.eq" = Core.dataEq.key from rfl, show key% "entries" = entries.key from rfl,
+    evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
     lengths, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, valuesAt,
     List.getElem?_cons_succ, List.getElem?_cons_zero, inScope, List.map_nil,
     Quod.Datum.Bytes.ok_bind]
@@ -308,7 +347,7 @@ handle, two positions and a natural below the size: it asks the vector at the su
 positions and accepts exactly where the answer passes. -/
 theorem opening_deciding (claim : Bool) (name : El I.carrier handleType)
     (first second : Fin length) (drawn : Fin size) :
-    decidingOf I (linkedDecision I openingLinked [] (.bool claim)
+    decidingOf I (linkedDecision I Opening.linked [] (.bool claim)
         (.tuple [encode I.carrier handleType name, .nat first.val, .nat second.val,
           .nat drawn.val])) =
       decidingAt I (queryNode name (first + second)) fun answer =>

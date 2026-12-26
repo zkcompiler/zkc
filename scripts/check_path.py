@@ -4,12 +4,13 @@
     python3 scripts/check_path.py
 
 Each of the four results is reached at the text of the repeated round, and the equal ratio over the
-line is proved from its own. Three texts could be taken for the released one: that with a smaller
-bound, that with another relation and that with no goal have the digests of its instance, and are
-incomplete. Three native tools could be taken for `erat`: one takes every proof and spoils the one
-that it makes, one rejects every proof, and one spoils its proof and then rejects it, as Lean does.
-The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
-the native tool verifies.
+line is proved from its own. The opened entry is refused, whose deployment has a commitment beside
+the line. Three texts could be taken for the released one: that with a smaller bound, that with
+another relation and that with no goal have the digests of its instance, and are incomplete. Three
+native tools could be taken for `erat`: one takes every proof and spoils the one that it makes, one
+rejects every proof, and one spoils its proof and then rejects it, as Lean does. The command fails
+with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
+verifies.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -56,6 +57,9 @@ def elements(*numbers: int) -> str:
 RATIO = ROOT / "schemes" / "QuodSchemes" / "EqualRatioLine" / "equal_ratio_line.quod"
 RELATED = ("-", elements(3, 5, 7 * 3, 7 * 5), elements(7))
 RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
+
+# Its deployment has a tree of hashes as a commitment beside the line.
+OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
 
 # Native tools that are not `erat`, each with the code that the command ends with and what it says.
 # The claim of the released scheme is true, so any coin accepts it, and a proof with a byte more is
@@ -224,6 +228,7 @@ def main() -> int:
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
+            opened = pool.submit(run, path(OPENED, "Entry", ("-", "true", "[0, 0, 0, 0]")), runs)
             tools = pool.map(with_tool, enumerate(TOOLS))
             for case, result in zip(CASES, pool.map(ended, enumerate(CASES)), strict=True):
                 compare(case.name, result, case.code, case.said)
@@ -234,6 +239,8 @@ def main() -> int:
             compare("the equal ratio over the line", ratio.result(), 0, (
                 f"soundness: {RATIO_THEOREMS}sound_p25519_goal",
                 f"completeness: {RATIO_THEOREMS}complete_p25519_goal", "proved:"))
+            compare("a scheme with a commitment", opened.result(), 2,
+                    ("refused: Entry is not over a line alone",))
 
         # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a
         # program of Python does.

@@ -74,8 +74,8 @@ def deployment : ClosedDeployment where
     ⟨0xd5c927a57fb36b822df646634cd3dff0c722b4fecadbf9396d661dfce11bebba,
       kindEntry.record.meaning⟩]
 
-/-- **The deployment is made from the choices that the scheme names.** -/
-theorem chosen : deployment.choices = QuodSchemes.OpenedEntry.choices := rfl
+/-- **The deployment is made from the choices of the text.** -/
+theorem deployment_choices : deployment.choices = choices := rfl
 
 /-- The digests of the declarations and of the meanings are those of the catalogue. -/
 theorem closes : choices.close catalogue.records 3 = some deployment := by decide +kernel
@@ -159,7 +159,7 @@ example : closable unread = true ∧ admits unread = some false := by decide +ke
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 -- Its digest, by compiled code.
-/-- info: 0xe24bfa49cbc1ae7c0523e0026950ef43b669e87b08f5d22533a0dc3ddbf226a1 -/
+/-- info: 0x994c04d564752c74b04776ce6fcbb7bef232fbc73a698d9ab012d69949d84661 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 

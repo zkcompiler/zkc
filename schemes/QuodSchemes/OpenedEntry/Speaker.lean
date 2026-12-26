@@ -3,17 +3,15 @@ module
 public import QuodSchemes.OpenedEntry.Completeness
 public import QuodSchemes.OpenedEntry.Tree
 public import Demonstrandum.Semantics.Steps
-public import Quod.Datum.Equality
 import Quod.Bytes.Frame
 import Quod.Bytes.Natural.Laws
 
 /-!
 # An entry opened: the speaking group's program at names
 
-The program that projection gives of the scheme's speaking group is written out and named by an
-equation that the kernel decides (`speaker_written`), and its meaning is computed by the steps of
-the interpreter (`speaker_meaning`): it sends the witness as the kind's oracle message, hears the
-three coins, and gives the transcript of the handle and the coins.
+The program of the scheme's speaking group is what projection gives of the opening, and its meaning
+is computed from that (`speaker_meaning`): it sends the witness as the kind's oracle message, hears
+the three coins, and gives the transcript of the handle and the coins.
 
 At names, where an oracle message is its payload, the program says the witness as the payload that
 the use commits, awaits the three coins and gives the view of the opening (`speaker_names`,
@@ -38,33 +36,6 @@ attribute [local irreducible] Generated.hearer decisionCode speakerCode
 @[expose] public section
 
 /-! ## The speaking group's program -/
-
-/-- What the speaking group gives: the transcript, the output and the results of the roles. -/
-def spokenType : Ty := .tuple [transcript, unit, .tuple [unit]]
-
-/-- **The program of the speaking group, written out**: it sends the witness as the kind's oracle
-message, hears two positions and a natural below the size, and gives the transcript of the handle
-and the three coins, the empty output and the empty result of the prover. -/
-def speakerWritten : Resolved :=
-  .mk { vocabulary := header
-        families := []
-        interfaces := []
-        slots := []
-        packages := []
-        signature := ⟨2, [.bool, vector], spokenType,
-          ⟨[.ofKind entries.key .send, Core.getCoin.key], []⟩⟩
-        body := .mk [
-          .op handle (.ofKind entries.key .send) ⟨[], []⟩ [0],
-          .op position Core.getCoin.key ⟨[], [position]⟩ [],
-          .op position Core.getCoin.key ⟨[], [position]⟩ [],
-          .op target Core.getCoin.key ⟨[], [target]⟩ [],
-          .compute unit (.tuple []),
-          .compute transcript (.tuple [4, 3, 2, 1]),
-          .compute (.tuple [unit]) (.tuple [1]),
-          .compute spokenType (.tuple [1, 2, 0])] 0 } 0 [] [] [] []
-
-/-- The program that projection gives of the speaking group is the one written out. -/
-theorem speaker_written : speaker = speakerWritten := by decide +kernel
 
 theorem send_admitted : admits vocabulary (entries.operation .send) [] [] = true := by
   decide +kernel
@@ -134,25 +105,27 @@ theorem target_op (environment : Environment I) (naturals : List Nat)
 /-- **The meaning of the speaking group's program**, at a Boolean claim and a witness: it sends
 the witness, hears the three coins, and gives the transcript of the handle and the coins. -/
 theorem speaker_meaning (claim : Bool) (known : El I.carrier witnessType) :
-    meaning I speakerWritten [0, 1] [.bool claim, encode I.carrier witnessType known] =
+    meaning I speaker [0, 1] [.bool claim, encode I.carrier witnessType known] =
       (encode I.carrier _ <$> perform (sendNode known)) >>= fun name =>
       (encode I.carrier _ <$> perform positionDraw) >>= fun first =>
       (encode I.carrier _ <$> perform positionDraw) >>= fun second =>
       (encode I.carrier _ <$> perform targetDraw) >>= fun drawn =>
       pure (.tuple [.tuple [name, first, second, drawn], .tuple [], .tuple [.tuple []]]) := by
-  have holds : vocabulary.holds header = true := by decide +kernel
-  unfold speakerWritten
-  rw [meaning_mk]
-  simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
-    packageMeanings_nil, List.map_nil]
-  unfold eval
-  rw [ite_eq_left_iff.mpr (fun no => absurd (by rw [holds]; rfl) no)]
-  simp only [evalBody_mk, evalStatements_cons, evalStatement_op, evalStatement_compute,
-    List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, send_op, position_op,
-    target_op, map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
-  simp only [evalExpression, valuesAt, List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
-    orEnd, evalStatements_nil]
-  rfl
+  have computed : meaning I speaker [0, 1] [.bool claim, encode I.carrier witnessType known] =
+      evalOperation I ⟨[], [], []⟩ [0, 1] [] [encode I.carrier witnessType known, .bool claim]
+        (.ofKind entries.key .send) ⟨[], []⟩ [0] >>= fun name =>
+      evalOperation I ⟨[], [], []⟩ [0, 1] [] [name, encode I.carrier witnessType known,
+        .bool claim] Core.getCoin.key ⟨[], [position]⟩ [] >>= fun first =>
+      evalOperation I ⟨[], [], []⟩ [0, 1] [] [first, name, encode I.carrier witnessType known,
+        .bool claim] Core.getCoin.key ⟨[], [position]⟩ [] >>= fun second =>
+      evalOperation I ⟨[], [], []⟩ [0, 1] [] [second, first, name,
+        encode I.carrier witnessType known, .bool claim]
+        Core.getCoin.key ⟨[], [target]⟩ [] >>= fun drawn =>
+      pure (.tuple [.tuple [name, first, second, drawn], .tuple [], .tuple [.tuple []]]) := by
+    rw [show speaker = _ by cbv]
+    rfl
+  rw [computed]
+  simp only [send_op, position_op, target_op]
 
 /-! ## The program at names -/
 
@@ -243,7 +216,7 @@ theorem speaker_names (profile : Nat) (claim : Bool) (known : El I.carrier witne
     (·.1) <$> (simulateQ (speakingNames I grounds profile)
       (givenView I <$> meaning I speaker [0, 1]
         [.bool claim, encode I.carrier witnessType known])).run 0 = spoken known := by
-  rw [speaker_written, speaker_meaning]
+  rw [speaker_meaning]
   simp only [map_bind, map_pure, names_send, names_position, names_target, simulateQ_pure,
     StateT.run_pure]
   rfl
@@ -272,7 +245,7 @@ theorem speaker_ends (profile : Nat)
     (choose : Path (Named I) (CoinTypeOf vocabulary) (CoinOf I) →
       (type : CoinTypeOf vocabulary) → CoinOf I type)
     (claim : El I.carrier .bool) (known : El I.carrier witnessType)
-    (related : inRelation I relationR [] .bool witnessType claim known) :
+    (related : inRelation I Zero.linked [] .bool witnessType claim known) :
     Ends (((namesOf I profile Generated.hearer decision [] .bool).over
         (Provider.Unsalted (SentOf I grounds))).hearing claim)
       (fun transcript view => view = transcript.1 ∧

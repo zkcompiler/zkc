@@ -110,26 +110,22 @@ def operating (minus plus times : Key) : List UnitRecord :=
 example : operating key% "field.sub" key% "group.add" key% "group.scale" = textRecords := by
   kernel_rfl
 
-/-- Whether the text of the signature is refused beside these records at the mark `¶`. -/
-def refusedBeside (records : List UnitRecord) (stage : Stage) (rule : Rule)
-    (marked : List Nat) : Bool :=
-  (markedAt marked 1 1).any fun place =>
-    refusedAt stage place.line place.column rule
-      (elaborateWith textUnits (marked.filter (· != 182)) records)
-
 /-- **Where two functions of the group are exchanged, the text is refused.** The difference of two
 scalars under `+` or `*` is a second meaning beside the sum or the product of the arithmetic, and
 the use of the group is refused. -/
-example : refusedBeside (operating key% "group.add" key% "field.sub" key% "group.scale")
+example : refusedText
+    (elaborateWith textUnits · (operating key% "group.add" key% "field.sub" key% "group.scale"))
     .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
   kernel_rfl
 
-example : refusedBeside (operating key% "group.scale" key% "group.add" key% "field.sub")
+example : refusedText
+    (elaborateWith textUnits · (operating key% "group.scale" key% "group.add" key% "field.sub"))
     .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
   kernel_rfl
 
 /-- With the sum and the multiple exchanged, the first multiple that the text writes is refused. -/
-example : refusedBeside (operating key% "field.sub" key% "group.scale" key% "group.add")
+example : refusedText
+    (elaborateWith textUnits · (operating key% "field.sub" key% "group.scale" key% "group.add"))
     .type .operator (changed% "z * group::generator() ==" "z ¶* group::generator() ==") = true := by
   kernel_rfl
 

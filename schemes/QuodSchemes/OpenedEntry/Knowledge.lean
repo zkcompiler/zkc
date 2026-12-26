@@ -98,7 +98,7 @@ theorem reading_along (tagged : List UInt8 × El I.carrier .bool) :
 /-- The relation of the claim and a vector, at a tagged claim. -/
 def related (tagged : List UInt8 × El I.carrier .bool) (witness : El I.carrier witnessType) :
     Prop :=
-  inRelation I relationR [] .bool witnessType tagged.2 witness
+  inRelation I Zero.linked [] .bool witnessType tagged.2 witness
 
 /-! ## The error of a block -/
 

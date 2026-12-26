@@ -86,7 +86,7 @@ LIBRARIES = (
     "Demonstrandum.Statement.Catalogue", "Demonstrandum.Statement.Ownership",
     "Demonstrandum.Statement.Supplied", "QuodSchemes.EqualRatioLine.Instance",
     "QuodSchemes.EqualRatioLine.Spec", "QuodSchemes.OpenedEntry.Spec",
-    "QuodSchemes.RepeatedRound.Spec")
+    "QuodSchemes.OpenedEntry.Spec.Units", "QuodSchemes.RepeatedRound.Spec")
 # The programs that the cases take from other tests, the fields of the tests, and the words of a
 # tree, alone.
 PROGRAMS = (

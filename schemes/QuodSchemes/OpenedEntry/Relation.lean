@@ -1,7 +1,6 @@
 module
 
 public import QuodSchemes.OpenedEntry.Protocol
-public import QuodSchemes.OpenedEntry.Spec
 public import QuodLibrary.Commitment.Tagged
 import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Steps
@@ -53,35 +52,37 @@ def allZero (witness : El I.carrier witnessType) : Bool :=
 /-- **The meaning of the relation**: the claim, and whether every entry of the witness is
 zero. -/
 theorem relation_meaning (claim : Bool) (witness : El I.carrier witnessType) :
-    meaning I relationR [] [.bool claim, encode I.carrier witnessType witness] =
+    meaning I Zero.linked [] [.bool claim, encode I.carrier witnessType witness] =
       pure (.bool (claim && allZero witness)) := by
-  unfold relationR
+  unfold Zero.linked
   rw [meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,
     packageMeanings_nil, List.map_nil]
   unfold eval
-  have holds : vocabulary.holds relation.vocabulary = true := by decide +kernel
+  have holds : vocabulary.holds Zero.code.vocabulary = true := by decide +kernel
   rw [ite_eq_left_iff.mpr (fun no => absurd (by rw [holds]; rfl) no)]
   have zeroValue : (Val.nat <$> strict [] [] (NatExpr.literal 0) :
       Except Ending (Val I.carrier)) = .ok (.nat 0) := rfl
-  have sizedAt : ∀ position : Nat, List.mapM (sized [] [])
-      [Size.literal position, Size.literal (length - 1 - position)] =
-        (.ok [position, length - 1 - position] : Except Ending (List Nat)) := fun position => by
+  have sizedAt : ∀ position rest : Nat, List.mapM (sized [] [])
+      [Size.literal position, Size.literal rest] =
+        (.ok [position, rest] : Except Ending (List Nat)) := fun position rest => by
     simp only [List.mapM_cons, List.mapM_nil, sized_literal]
     rfl
   have sizedNone : List.mapM (sized [] []) ([] : List Size) =
       (.ok [] : Except Ending (List Nat)) := rfl
-  have getAt : ∀ (position : Nat) (below : position < length),
-      I.apply Core.sequenceGet.key ⟨[position, length - 1 - position],
+  have getAt : ∀ (position rest : Nat) (whole : position + rest + 1 = length),
+      I.apply Core.sequenceGet.key ⟨[position, rest],
         List.map (Ty.family [] [] []) [Ty.nat]⟩ [encode I.carrier witnessType witness] =
-        .ok (.nat (entryOf witness ⟨position, below⟩)) := by
-    intro position below
-    rcases position with _ | _ | _ | _ | _ <;> first | rfl | exact absurd below (by simp [length])
-  simp only [relation, evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
+        .ok (.nat (entryOf witness ⟨position, by omega⟩)) := by
+    intro position rest whole
+    obtain rfl : rest = 3 - position := by simp only [length] at whole; omega
+    rcases position with _ | _ | _ | _ | _ <;> first | rfl | (simp only [length] at whole; omega)
+  simp only [Zero.code, show key% "sequence.get" = Core.sequenceGet.key from rfl,
+    show key% "data.eq" = Core.dataEq.key from rfl,
+    evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
     zeroValue, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, valuesAt,
     List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
-    Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, entryAt, isZero, sizedAt, sizedNone,
-    getAt 0 (by decide), zero_law I]
+    Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, sizedAt, sizedNone, getAt 0 3 rfl, zero_law I]
   by_cases z0 : entryOf witness ⟨0, by decide⟩ = 0 <;>
   by_cases z1 : entryOf witness ⟨1, by decide⟩ = 0 <;>
   by_cases z2 : entryOf witness ⟨2, by decide⟩ = 0 <;>
@@ -94,7 +95,7 @@ theorem relation_meaning (claim : Bool) (witness : El I.carrier witnessType) :
           evalStatements_nil, evalStatement_compute, evalExpression, valuesAt,
           List.getElem?_cons_succ, List.getElem?_cons_zero, inScope,
           Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, sizedAt, sizedNone, zero_law I,
-          getAt 1 (by decide), getAt 2 (by decide), getAt 3 (by decide)])
+          getAt 1 2 rfl, getAt 2 1 rfl, getAt 3 0 rfl])
     simp [allZero, z0, z1, z2, z3]
 
 theorem allZero_iff (witness : El I.carrier witnessType) :
@@ -116,7 +117,7 @@ theorem allZero_iff (witness : El I.carrier witnessType) :
 /-- **A claim is in the relation with a witness exactly where it is true and every entry of the
 witness is zero.** -/
 theorem relates_iff (claim : Bool) (witness : El I.carrier witnessType) :
-    inRelation I relationR [] .bool witnessType claim witness ↔
+    inRelation I Zero.linked [] .bool witnessType claim witness ↔
       claim = true ∧ ∀ place : Fin length, entryOf witness place = 0 := by
   unfold inRelation relates
   rw [show encode I.carrier .bool claim = .bool claim from rfl, relation_meaning,
@@ -133,29 +134,29 @@ def zeroVector : El I.carrier witnessType := fun _ => (0 : Nat)
 
 /-- A true claim is in the relation with the vector of zeros. -/
 theorem relates_zeros :
-    inRelation I relationR [] .bool witnessType true (zeroVector (I := I)) :=
+    inRelation I Zero.linked [] .bool witnessType true (zeroVector (I := I)) :=
   (relates_iff true _).mpr ⟨rfl, fun _ => rfl⟩
 
 /-- A claim is in the relation with no witness that has an entry other than zero. -/
 theorem not_relates_of_entry (claim : Bool) (witness : El I.carrier witnessType)
     (place : Fin length) (other : entryOf witness place ≠ 0) :
-    ¬ inRelation I relationR [] .bool witnessType claim witness :=
+    ¬ inRelation I Zero.linked [] .bool witnessType claim witness :=
   fun related => other (((relates_iff claim witness).mp related).2 place)
 
 /-- A false claim is in the relation with no witness. -/
 theorem not_relates_false (witness : El I.carrier witnessType) :
-    ¬ inRelation I relationR [] .bool witnessType false witness :=
+    ¬ inRelation I Zero.linked [] .bool witnessType false witness :=
   fun related => absurd ((relates_iff false witness).mp related).1 (by decide)
 
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
 theorem valid_true (tag : List UInt8) :
-    QuodLibrary.Commitment.taggedValid I relationR [] .bool witnessType
+    QuodLibrary.Commitment.taggedValid I Zero.linked [] .bool witnessType
       ((tag, true) : List UInt8 × El I.carrier .bool) :=
   ⟨zeroVector, relates_zeros⟩
 
 /-- A false claim is not valid, at any tag. -/
 theorem not_valid_false (tag : List UInt8) :
-    ¬ QuodLibrary.Commitment.taggedValid I relationR [] .bool witnessType
+    ¬ QuodLibrary.Commitment.taggedValid I Zero.linked [] .bool witnessType
       ((tag, false) : List UInt8 × El I.carrier .bool) :=
   fun ⟨witness, related⟩ => not_relates_false witness related
 

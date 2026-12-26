@@ -30,7 +30,7 @@ noncomputable def held (witness : El L.carrier witnessType) : PayloadOf L entrie
 -- A related claim is accepted at its witness, at every two positions and natural drawn: the
 -- interpretation reads each entry back.
 example (tagged : List UInt8 × El L.carrier .bool) (witness : El L.carrier witnessType)
-    (related : inRelation L relationR [] .bool witnessType tagged.2 witness)
+    (related : inRelation L Zero.linked [] .bool witnessType tagged.2 witness)
     (first second : Fin length) (drawn : Fin size) :
     ((idealNames L 0).ideal (fun _ => Unit) L.read).accepts tagged
       (openedView first second drawn, [⟨entriesLabel, ((), held witness)⟩])
