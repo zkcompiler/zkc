@@ -80,7 +80,7 @@ def lineReader (width capacity : Nat) : DeploymentReader where
     match deployment with
     | ⟨.line _ ⟨_, width', capacity'⟩, []⟩ => width' == width && capacity' == capacity
     | _ => false
-  verifier := fun deployment context signature hearing decision =>
+  verifier := fun _ deployment context signature hearing decision =>
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, []⟩ =>
       if context.isEmpty then
@@ -88,7 +88,7 @@ def lineReader (width capacity : Nat) : DeploymentReader where
           [signature.claim, signature.transcript, signature.output] [])
       else none
     | _ => none
-  prover := fun deployment context signature _ speaker =>
+  prover := fun _ deployment context signature _ speaker =>
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, []⟩ =>
       if context.isEmpty then

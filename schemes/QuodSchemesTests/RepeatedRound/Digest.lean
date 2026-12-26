@@ -18,12 +18,12 @@ open QuodLibrary.Transport QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.G
 
 /-- The digest of the verifier. -/
 theorem verifier_digest : verifier.digestNumber =
-    0xc245418de9b4520d0c2b0be05f766323ff9c00ce2e8aaec816f3823461003001 := by
+    0xacf5f9c375057e1cbfd7ea7a9c1b160ff4fd2d1d4a062e3e6fbaaf26eb3b2e99 := by
   decide +kernel
 
 /-- The digest of the prover. -/
 theorem prover_digest : prover.digestNumber =
-    0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859 := by
+    0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434 := by
   decide +kernel
 
 /-- The verifier at another purpose, whose one byte is the only byte of the code that differs. -/

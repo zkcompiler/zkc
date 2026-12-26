@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Setups
 public import QuodLibraryTests.Transport.Opening.InHand
+public import QuodLibrary.Transport.Opening.Header
 public import QuodLibrary.Transport.Opening.Wrapper
 
 /-! The reader of deployments over the line with commitments (`commitmentReader`), at the stage of
@@ -13,11 +14,18 @@ else of the stage changes: the prover that the reader gives at the tree writes t
 wrappers write at the tree in `Run`, the one at the payload in the clear those at the payload in the
 clear, and the verifier at each accepts its own bytes and refuses the other's.
 
+**The headers.** What the vocabulary of a scheme declares and nothing of its deployment, its kinds
+or its verifier mentions leaves the two programs as they are: a function, an operation, a kind. At
+the tree a wrapper declares the hash of the line and the two of the tree, and at the payload in the
+clear the hash of the line alone; the operations that the sender leaves to its caller are declared
+with these.
+
 **Refused.** The reader reads no deployment at other sizes of the line, none that names no
 provider, and none that names a unit or a hash that it does not serve. It gives no program where the
-stage has a context, where the kind has no provider, and at the unit that takes a key, since a
-deployment names no part of the claim (`plainSetups`). It serves the kind that a deployment names at
-the unit named, and no other kind. -/
+stage has a context, where a provider is of a kind that the vocabulary does not declare, and at the
+unit that takes a key, since a deployment names no part of the claim (`plainSetups`). Where a kind
+of the stage has no provider and another has one, what it gives is no checked code. It serves the
+kind that a deployment names at the unit named, and no other kind. -/
 
 namespace QuodLibraryTests.Transport.Opening.Reader
 
@@ -65,11 +73,11 @@ def signature : DescriptionSignature where
 
 /-- The verifier that the reader gives of the stage at a deployment. -/
 def verifier (deployment : Deployment) (context : List Ty := []) : Option Resolved :=
-  reader.verifier deployment context signature (hearerAt 3) (decisionAt 3 2)
+  reader.verifier (jointAt 3) deployment context signature (hearerAt 3) (decisionAt 3 2)
 
 /-- The prover that the reader gives of the stage at a deployment. -/
 def prover (deployment : Deployment) (context : List Ty := []) : Option Resolved :=
-  reader.prover deployment context signature (decisionAt 3 2) (speakerAt 3)
+  reader.prover (jointAt 3) deployment context signature (decisionAt 3 2) (speakerAt 3)
 
 /-! ## The deployment names the commitment -/
 
@@ -89,6 +97,55 @@ example : [tree, clear].map (fun deployment => [treeBytes, clearBytes].map fun b
 example : [verifier tree, prover tree, verifier clear, prover clear].map
     (·.any (·.checked (jointAt 3))) = List.replicate 4 true := by decide +kernel
 
+/-! ## The headers of the wrappers -/
+
+/-- A function that nothing of the stage mentions. -/
+def other : FunctionDecl := ⟨key% "note", ⟨0, []⟩, [], .bool, false, false⟩
+/-- An operation that nothing of the stage mentions. Its key is the longest and so the last. -/
+def ask : OperationDecl := ⟨.declared key% "a.question.to.the.caller", ⟨0, []⟩, [], .bool⟩
+/-- A kind that nothing of the stage mentions. -/
+def otherKind : KindDecl := { Run.kind with key := key% "another.vector" }
+
+/-- The vocabulary of the stage with the three. -/
+def wider : Vocabulary :=
+  { jointAt 3 with
+    functions := other :: (jointAt 3).functions
+    operations := (jointAt 3).operations ++ [ask]
+    kinds := (jointAt 3).kinds ++ [otherKind] }
+
+-- The programs in that vocabulary are those in the vocabulary of the stage.
+example : wider.check = .ok () := by decide +kernel
+example : [tree, clear].map (fun deployment =>
+      (reader.verifier wider deployment [] signature (hearerAt 3) (decisionAt 3 2),
+        reader.prover wider deployment [] signature (decisionAt 3 2) (speakerAt 3))) =
+    [tree, clear].map fun deployment => (verifier deployment, prover deployment) := by
+  decide +kernel
+
+/-- The keys of the operations in the header of a sender around the uses of a deployment, where it
+leaves some operations to its caller. -/
+def operations (deployment : Deployment) (left : List OperationKey) :
+    Option (List OperationKey) := do
+  let uses ← usesOf served wider 0 deployment.providers
+  let reader ← plainSetups 0 Core.unit uses
+  return (wrapperVocabulary wider 1 1 uses (senderMentions uses left (lineRoot [7]) 0 1 1 reader))
+    |>.operations.map (·.key)
+
+-- The deployment and the operations that are left say which are declared, and the order is that of
+-- the vocabulary.
+example : [operations tree [], operations clear [], operations clear [ask.key]] =
+    [some ((jointAt 3).operations.map (·.key)), some [(hash 1 1).key],
+      some [(hash 1 1).key, ask.key]] := by decide +kernel
+
+-- The verifier and the prover at the tree with the header that is chosen are checked code by the
+-- laws, since those with the whole vocabulary in the header are.
+example : ∀ verifier ∈ committedVerifier wider Run.uses [7] 0 1 1 signature (hearerAt 3)
+    (decisionAt 3 2), verifier.checked wider = true := fun _ given =>
+  committedVerifier_checked (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
+example : ∀ prover ∈ committedProver wider Run.uses [7] 0 1 1 signature (decisionAt 3 2)
+    (speakerAt 3), prover.checked wider = true := fun _ given =>
+  committedProver_checked (Option.some_get (by decide +kernel)).symm
+    (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
+
 /-! ## Refused -/
 
 -- Read: the three deployments. Not read: other sizes of the line; no provider; a unit that is not
@@ -100,11 +157,20 @@ example : [commitmentDeployment [7] 0 2 1 [⟨key% "vector", key% "tree", key% "
     over (key% "tree") (key% "none")].map reader.reads = List.replicate 5 false := by
   decide +kernel
 
--- No program: a stage with a context; a kind of the stage with no provider; a use whose setup is
--- a key.
-example : [verifier tree [.nat], prover tree [.nat],
-    verifier (commitmentDeployment [7] 0 1 1 [⟨key% "other", key% "tree", key% "nodes"⟩]),
-    verifier keyed, prover keyed].map Option.isSome = List.replicate 5 false := by decide +kernel
+/-- A deployment with one provider, which is for the other kind. -/
+def elsewhere : Deployment :=
+  commitmentDeployment [7] 0 1 1 [⟨otherKind.key, key% "clear", key% "none"⟩]
+
+-- No program: a stage with a context; a provider of a kind that the vocabulary does not declare; a
+-- use whose setup is a key.
+example : [verifier tree [.nat], prover tree [.nat], verifier elsewhere, prover elsewhere,
+    verifier keyed, prover keyed].map Option.isSome = List.replicate 6 false := by decide +kernel
+-- Where the vocabulary declares that kind too, the kind of the stage has no provider: the wrappers
+-- open the other kind alone, and are no checked code.
+example : [reader.verifier wider elsewhere [] signature (hearerAt 3) (decisionAt 3 2),
+    reader.prover wider elsewhere [] signature (decisionAt 3 2) (speakerAt 3)].map
+      (fun program => (program.isSome, program.any (·.checked wider))) =
+    List.replicate 2 (true, false) := by decide +kernel
 -- The unit that takes a key is refused for its setup: the deployment has its use.
 example : (usesOf served (jointAt 3) 0 keyed.providers).isSome = true := by decide +kernel
 

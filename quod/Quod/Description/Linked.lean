@@ -125,8 +125,8 @@ def Description.materialize (d : Description) (n : Nat) (families : List Ty)
 
 mutual
 
-/-- Reference semantics of projection over a finite expansion. It checks neither the source nor the
-emitted code. -/
+/-- Reference semantics of projection over a finite expansion. It types the source, for its layout,
+and checks neither the rest of the source nor the emitted code. -/
 def ResolvedDescription.emit : ResolvedDescription → ProtocolView
   | .mk d n families bindings slots packages protocols =>
     d.materialize n families bindings slots packages (protocolViews protocols)

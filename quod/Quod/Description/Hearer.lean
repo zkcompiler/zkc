@@ -128,13 +128,14 @@ def hearerCode (vocabulary : Vocabulary) (roles : Nat) (called : Signature) (cou
 /-- **The hearer** over the live program of the public verifiers of a description of `roles`
 roles: of the claim, the transcript that the program gives at the claim and no witness, at the
 program's naturals but the addresses of the roles, which it gives the program as their
-positions. Its operations are the program's. None where the program is not of a claim and
-witnesses to a transcript, an output and results. -/
+positions. Its operations are the program's, and of the program's declarations it has those that it
+mentions. None where the program is not of a claim and witnesses to a transcript, an output and
+results. -/
 def hearerOver (roles : Nat) (live : Resolved) : Option Resolved :=
   match live.signature.parameters, live.signature.result with
   | claim :: witnesses, .tuple [transcript, _, _] =>
     some (.mk (hearerCode live.source.vocabulary roles live.signature witnesses.length claim
-      transcript) 0 [] [] [(live, [])] [])
+      transcript).least 0 [] [] [(live, [])] [])
   | _, _ => none
 
 /-- The hearer of a linked description: the hearer over the program of the group of its public
@@ -191,7 +192,7 @@ theorem hearerOver_makesNoHandle {roles : Nat} {live hearer : Resolved}
   unfold hearerOver at built
   split at built
   · cases built
-    simp only [Resolved.makesNoHandle, hearerCode, Body.makesNoHandle,
+    simp only [Resolved.makesNoHandle, Def.least, hearerCode, Body.makesNoHandle,
       Statement.makesNoHandleAll_units,
       fillersMakeNoHandle, packagesMakeNoHandle, plain, Bool.and_true]
     rfl

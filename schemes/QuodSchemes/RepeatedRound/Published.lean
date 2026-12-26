@@ -95,17 +95,17 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
 
 /-- The digest of the generated verifier. -/
 theorem verifier_number : verifierCode.number =
-    ⟨0xc245418de9b4520d0c2b0be05f766323ff9c00ce2e8aaec816f3823461003001, by decide⟩ :=
+    ⟨0xacf5f9c375057e1cbfd7ea7a9c1b160ff4fd2d1d4a062e3e6fbaaf26eb3b2e99, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover. -/
 theorem prover_number : proverCode.number =
-    ⟨0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859, by decide⟩ :=
+    ⟨0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the instance at two rounds and challenges of a whole byte. -/
 theorem digest_bytes : (deployed 2 255).digest =
-    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5 := by
+    0x92a1416e6af2980ec9cff866d5bb53c5b53c8ea7db03b6d77ffc08f64bca7a51 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -113,7 +113,7 @@ theorem digest_bytes : (deployed 2 255).digest =
 byte: a player that hashes `q` lines makes the verifier accept the false claim with a chance of at
 most `(q + 2) * (17 / 16) / 256`. -/
 theorem sound_bytes : Sound QuodLibrary.catalogue
-    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5
+    0x92a1416e6af2980ec9cff866d5bb53c5b53c8ea7db03b6d77ffc08f64bca7a51
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 256)) :=
   ⟨deployed 2 255, digest_bytes, sound 2 (top := 255) (by decide) (by decide)⟩
@@ -121,8 +121,8 @@ theorem sound_bytes : Sound QuodLibrary.catalogue
 /-- **Completeness of the repeated round, as it is published**, at two rounds and challenges of a
 whole byte: the verifier always accepts what the prover gives of the true claim. -/
 theorem complete_bytes : Complete QuodLibrary.catalogue
-    0xf746a7ea0eb3582e4657dad275bb1f4d00549ffe831a3be483cbce426a9afea5
-    0x653a2226472c8abc6a0e34c17f4e200f5b0bba1d24bcb2ec8b1c6b7b4f02a859
+    0x92a1416e6af2980ec9cff866d5bb53c5b53c8ea7db03b6d77ffc08f64bca7a51
+    0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 255, proverCode, digest_bytes, prover_number, complete 2 (top := 255) (by decide)⟩
 

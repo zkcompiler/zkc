@@ -12,9 +12,11 @@ import QuodTests.Description.Role
 
 The programs of the three-move protocol with the response in a slot, and a definition with a
 package, restricted: their meanings are computed at an interpretation and are the meanings of
-the code before the restriction. Then the law, at the same code. The law needs the check:
-code whose definition declares no slot, with a filler, calls the filler, and its restriction,
-which keeps no filler, ends with a fault there.
+the code before the restriction. Then the law, at the same code. The law needs the check, in both
+of its parts. Code whose definition declares no slot, with a filler, calls the filler, and its
+restriction, which keeps no filler, ends with a fault there. Linked code whose header declares what
+the vocabulary of the interpretation does not ends with a fault, and its restriction, which drops
+the declaration, runs.
 -/
 
 namespace DemonstrandumTests.Bridge.Program.Restrict
@@ -134,11 +136,9 @@ def outcome : Val (fun _ => Unit) := .tuple [.tuple [.bool true, .bool true], .b
 example : meaning asked outerInHand [] [] = pure outcome := by kernel_rfl
 example : meaning asked outerInHand.restrict [] [] = pure outcome := by kernel_rfl
 example : meaning asked outerInHand.restrict = meaning asked outerInHand :=
-  meaning_restrict asked (v := asking) (statement := false) (by decide +kernel)
+  meaning_restrict asked (statement := false) (by decide +kernel)
 example : packageMeaning asked answeringInHand.restrict = packageMeaning asked answeringInHand :=
-  packageMeaning_restrict_of_linked answeringInHand
-    (answeringInHand.linked_of_checked
-      (show answeringInHand.checked asking false = true by decide +kernel))
+  packageMeaning_restrict asked (statement := false) (by decide +kernel)
 
 /-! ## The positions kept and picked -/
 
@@ -215,14 +215,18 @@ theorem renamedCaller : Environment.Renamed (caller.keptSlots.idxOf ·)
     obtain rfl : position = 1 := List.mem_singleton.mp mem
     rfl, fun _ mem => absurd mem List.not_mem_nil⟩
 
-example : eval asked kept caller.restrict = eval asked both caller := eval_restrict renamedCaller
+/-- The vocabulary of the interpretation holds the header of the definition. -/
+theorem callerHeld : asking.holds caller.vocabulary = true := by decide +kernel
+
+example : eval asked kept caller.restrict = eval asked both caller :=
+  eval_restrict callerHeld renamedCaller
 example : eval asked both caller [] [] = pure (.bool true) := by kernel_rfl
 example : eval asked swapped caller.restrict [] [] = pure (.bool false) := by kernel_rfl
 
 /-- The false constant where the true one was is no renaming: the runs differ. -/
 example : ¬ Environment.Renamed (caller.keptSlots.idxOf ·) (caller.keptPackages.idxOf ·)
     caller.body.reached both swapped := fun renamed => by
-  have runs := congrFun (congrFun (eval_restrict renamed) []) []
+  have runs := congrFun (congrFun (eval_restrict callerHeld renamed) []) []
   rw [show eval asked swapped caller.restrict [] [] = pure (.bool false) by kernel_rfl,
     show eval asked both caller [] [] = pure (.bool true) by kernel_rfl] at runs
   cases (OracleComp.pure_inj _ _).mp runs
@@ -284,7 +288,7 @@ theorem renamedAnswering : Environment.Renamed (answering.keptSlots.idxOf ·)
     rfl, fun _ mem => absurd mem List.not_mem_nil⟩
 
 example : evalPackage asked kept answering.restrict = evalPackage asked both answering :=
-  evalPackage_restrict renamedAnswering
+  evalPackage_restrict (by decide +kernel) renamedAnswering
 
 /-! ## The meanings of what fills the code -/
 
@@ -309,20 +313,33 @@ example : packageMeanings asked [] (pickPositions [0] [(answeringInHand, [])]) =
     pickPositions [0] (packageMeanings asked [] [(answeringInHand, [])]) :=
   packageMeanings_pickPositions [] [0] _
 
-/-! ## The law at linked code -/
+/-! ## The law at what fills the code -/
 
-example : outerInHand.linked asking = true := by decide +kernel
-example : meaning asked outerInHand.restrict = meaning asked outerInHand :=
-  meaning_restrict_of_linked (v := asking) outerInHand (by decide +kernel)
-example : packageMeaning asked answeringInHand.restrict = packageMeaning asked answeringInHand :=
-  packageMeaning_restrict_of_linked (v := asking) answeringInHand (by decide +kernel)
 example : meanings asked [] (restrictAll outerSlots) = meanings asked [] outerSlots :=
-  meanings_restrictAll_of_linked (v := asking) outerSlots (by decide +kernel) []
+  meanings_restrictAll asked (statement := false) outerSlots (by decide +kernel) []
 example : packageMeanings asked [] (restrictPackages [(answeringInHand, [])]) =
     packageMeanings asked [] [(answeringInHand, [])] :=
-  packageMeanings_restrictPackages_of_linked (v := asking) _ (by decide +kernel) []
+  packageMeanings_restrictPackages asked (statement := false) _ (by decide +kernel) []
 
-/-! ## The check is needed -/
+/-! ## The check is needed: a header that the vocabulary does not hold -/
+
+/-- A constant whose header declares a type that the vocabulary of the interpretation does not. -/
+def foreign : Resolved :=
+  .mk { constant true with vocabulary := ⟨[⟨key% "word", true⟩], [], [], []⟩ } 0 [] [] [] []
+
+-- It is linked, and it is not checked code.
+example : (foreign.linked asking, foreign.checked asking) = (true, false) := by decide +kernel
+-- It ends with a fault, and its restriction, which mentions no type, runs.
+example : meaning asked foreign [] [] = exit .fault := by kernel_rfl
+example : meaning asked foreign.restrict [] [] = pure (.bool true) := by kernel_rfl
+example : meaning asked foreign.restrict ≠ meaning asked foreign := by
+  intro same
+  have values := congrFun (congrFun same []) []
+  rw [show meaning asked foreign.restrict [] [] = pure (.bool true) by kernel_rfl,
+    show meaning asked foreign [] [] = exit .fault by kernel_rfl] at values
+  exact nomatch values
+
+/-! ## The check is needed: as many fillers as slots -/
 
 /-- A definition that declares no slot and calls the slot 0. -/
 def undeclared : Def := { constant true with
@@ -346,13 +363,5 @@ example : meaning asked overfilled.restrict ≠ meaning asked overfilled := by
     show meaning asked overfilled.restrict [] [] = exit .fault from eq_exit_of_exitAt rfl]
     at values
   exact nomatch values
-
-/-! ## What the law rests on -/
-
-/--
-info: 'Demonstrandum.meaning_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms meaning_restrict
 
 end DemonstrandumTests.Bridge.Program.Restrict

@@ -435,6 +435,23 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Source.hearing_code
 
+/-! That checked code means the same with its least headers, and that the program of a role means
+what projection gives, rest on no hole. -/
+
+/--
+info: 'Demonstrandum.meaning_least' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.meaning_least
+
+/--
+info: 'Demonstrandum.meaning_restrict' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.meaning_restrict
+
 /-! An interaction compiled at rules of openings: the route from its game over the wire to the ideal
 game and the game of the rules, with the bound and the route that it stands on; what the bound rests
 on at the verdict and at the player of the ideal game; the verdict of its games, which is that of

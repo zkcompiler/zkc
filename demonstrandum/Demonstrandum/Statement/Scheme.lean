@@ -122,14 +122,14 @@ def speaker : Option Resolved :=
 the hearer and the decision of the claim's stage. -/
 def verifier (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
-  deployments.verifier scheme.deployment scheme.context stage.source.signature
+  deployments.verifier scheme.deployment v scheme.context stage.source.signature
     (← scheme.hearer v) (← scheme.decision v)
 
 /-- **The generated prover**: the claim's speaking group under the sender that the registry
 reads the deployment into, given the decision of the claim's stage. -/
 def prover (deployments : Deployments) : Option Resolved := do
   let stage ← scheme.claimStage
-  deployments.prover scheme.deployment scheme.context stage.source.signature
+  deployments.prover scheme.deployment v scheme.context stage.source.signature
     (← scheme.decision v) (← scheme.speaker v)
 
 /-- **The generated keys**: the program of the setup stage's roles together. Its naturals are
@@ -160,12 +160,11 @@ def declaredKinds : List Key :=
   (scheme.stages.flatMap fun stage => stage.source.vocabulary.kinds.map (·.key)).eraseDups
 
 /-- **The kinds given a provider are served** at a registry: its reader of the deployment serves
-each kind that the deployment gives a provider, as the vocabulary of the claim's decision
-declares it, so every label of the kind that the vocabulary admits is one that the provider
-serves. A kind that the decision's vocabulary does not declare is not served. -/
+each kind that the deployment gives a provider, as the vocabulary declares it, so every label of
+the kind that the vocabulary admits is one that the provider serves. A kind that the vocabulary
+does not declare is not served. -/
 def kindsServed (deployments : Deployments) : Bool :=
-  (scheme.decision v).any fun decision =>
-    deployments.serves scheme.deployment (Deployment.codeVocabulary decision)
+  deployments.serves scheme.deployment v
 
 /-- A generated verifier says that the kinds given a provider are served: the registry reads the
 deployment into a verifier only where its reader serves each of them. -/
@@ -174,12 +173,12 @@ theorem kindsServed_of_verifier {deployments : Deployments} {verify : Resolved}
     scheme.kindsServed v deployments = true := by
   unfold CheckedScheme.verifier at generated
   simp only [bind, Option.bind_eq_some_iff] at generated
-  obtain ⟨stage, -, hearer, -, decision, decided, verified⟩ := generated
+  obtain ⟨stage, -, hearer, -, decision, -, verified⟩ := generated
   unfold Deployments.verifier at verified
   obtain ⟨reader, read, chosen⟩ := Option.bind_eq_some_iff.mp verified
   split at chosen
   · rename_i served
-    simp only [kindsServed, decided, Option.any_some, Deployments.serves, read]
+    simp only [kindsServed, Deployments.serves, read, Option.any_some]
     exact served
   · cases chosen
 

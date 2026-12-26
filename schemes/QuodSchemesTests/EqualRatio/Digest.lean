@@ -17,7 +17,7 @@ open Quod.Datum QuodSchemesTests.EqualRatio.Programs
 
 /-- The digest of the verifier. -/
 theorem verifier_digest : verifier.digestNumber =
-    0x2a29c0c65b52060102c9a5105b40401e588451909bac274c5448e3064bd65b15 := by
+    0xd6152ce050cd51364a8d637394918357323da9e1f3a6eb4a8ab0e01fb5138248 := by
   decide +kernel
 
 /-- The digest of the prover. -/
