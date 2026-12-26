@@ -23,12 +23,13 @@ Controls: an occurrence whose payload does not read as the answer does not meet 
 (`unread`), and there is one, a layer of one pair with another answer (`misread`); where the hash
 gives one digest everywhere, a closed occurrence with a commitment to another does not meet it
 (`refused`); at one evidence the condition holds of one commitment at most; the test refuses an
-occurrence that does not meet the condition (`refuses`), and so it refuses those two; programs that exit run no prover's side; the use serves no label of
-the matrix, and a label of the matrix is not of its kind; the flat hash serves the use of the
-matrix's tree at no key, profile, width, types or functions; it serves no use at an interpretation
-whose formats read nothing; fixed functions that answer nothing are not the theory's answers; the
-functions of the port give nothing at the hash of a leaf of the matrix's tree; labels of a
-deployment that are not apart give labels of the use that are not apart. -/
+occurrence that does not meet the condition (`refuses`), and so it refuses those two; programs
+that exit run no prover's side; the use serves no label of the matrix, and a label of the matrix
+is not of its kind; the flat hash serves the use of the matrix's tree at no key, profile, width,
+types or functions; it serves no use at an interpretation whose formats read nothing; fixed
+functions that answer nothing are not the theory's answers; the functions of the port give nothing
+at the hash of a leaf of the matrix's tree; labels of a deployment that are not apart give labels
+of the use that are not apart. -/
 
 namespace QuodLibraryTests.Flat.Layer
 
@@ -221,7 +222,8 @@ example (counted : Key) (answers : QueryImpl Hashes Id)
     simulateQ (settling J (fixed answers))
       (testOf J two ⟨(layerAt 0).val, com, only, nines,
         flatServes.evidenceOf (layerAt 0) onePair⟩) = pure false :=
-  refuses counted answers (layerAt 0) _ (unread counted answers (layerAt 0) com only nines _ misread)
+  refuses counted answers (layerAt 0) _
+    (unread counted answers (layerAt 0) com only nines _ misread)
 
 /-! ## The prover and the programs -/
 
