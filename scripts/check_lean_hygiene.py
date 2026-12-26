@@ -29,9 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_LINES = 1000
 
 # Commands that log when they are elaborated. Each is refused unless `#guard_msgs` consumes
-# what it logs.
+# what it logs. After `#exit` nothing of a source is compiled.
 LOGGING_CMDS = frozenset({
     "#print", "#check", "#check_failure", "#reduce", "#eval", "#eval!", "#synth", "#where",
+    "#exit",
 })
 
 # The prefixes of an interpolated string, and the macros of the toolchain whose string

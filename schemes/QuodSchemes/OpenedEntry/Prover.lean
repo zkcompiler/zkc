@@ -136,11 +136,14 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   unfold Generated.proverCode at proved provided ⊢
   exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
     vocabulary_holds uses (Tree.sent L) (Tree.prover L) (Tree.keptAs L) (Tree.opens L)
-    (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said (Tree.test L) (Tree.programs L) serves
-    declared unsampled setups (Tree.shares L setups) (Tree.commitShares L setups) (lineRoot purpose)
+    (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
+    declared unsampled setups (lineRoot purpose)
     Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
-    hears asks speaks triple carried paid projected decides commits checked covered proved provided
+    hears asks speaks triple carried paid projected
+    (testOf_of_shares setups (by decide +kernel) (Tree.shares L setups) ▸ decides)
+    (programsOf_of_shares setups (by decide +kernel) (Tree.commitShares L setups) ▸ commits)
+    checked covered proved provided
     given (fun answers choose tape => ⟨.tuple [], (speaker_resolved _ _ tape).symm ▸
       speaker_ends 0 (table.fixedAt answers) (fun path type => choose (Path.mapHeard
         (Heard.mapHandle ((Tree.prover L).root (side answers))) path) type)

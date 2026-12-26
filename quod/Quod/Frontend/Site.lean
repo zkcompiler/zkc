@@ -179,7 +179,8 @@ def State.reads (state : State) : Exp → List (Name × Binding)
   | .tuple _ parts | .list _ parts => state.readsOf parts
   | .binary _ _ left right => state.reads left ++ state.reads right
   | .choose _ condition yes no => state.reads condition ++ state.reads yes ++ state.reads no
-  | .number _ _ | .truth _ _ | .use _ _ none | .sequence _ _ _ | .family _ _ _ _ => []
+  | .number _ _ | .truth _ _ | .string _ _ | .use _ _ none | .sequence _ _ _
+  | .family _ _ _ _ => []
 
 /-- The same for expressions in order. -/
 def State.readsOf (state : State) : List Exp → List (Name × Binding)

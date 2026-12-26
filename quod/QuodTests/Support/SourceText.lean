@@ -82,6 +82,13 @@ def valueOf {α β : Type} (read : α → β) (result : Except Refusal α) : Opt
   | .ok value => some (read value)
   | .error _ => none
 
+/-- What a reading gives where the kernel finds its value. -/
+theorem exists_of_valueOf {α β : Type} {read : α → β} {result : Except Refusal α} {value : β}
+    (found : valueOf read result = some value) : ∃ made, result = .ok made ∧ read made = value := by
+  cases result with
+  | error => nomatch found
+  | ok made => exact ⟨made, rfl, Option.some.inj found⟩
+
 end QuodTests.Frontend
 
 end

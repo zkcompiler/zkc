@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Transport.Opening.Run
 public import QuodLibrary.Transport.Opening.Sender
+public import Demonstrandum.Bridge.Opening.Shares
 
 /-! A setup that arrives in the claim, and both sides of the laws of the wrappers, run.
 
@@ -93,34 +94,9 @@ example : (setupsDef? (jointAt 3) 0 keyClaim keyedUses [some [1]]).any (passed �
 /-! ## Both sides of the laws of the wrappers
 
 `verifierDef_process` and `senderDef_process` are statements. Here each side is run at fixed
-functions: the outcome, the cells asked with their bytes, and the hashes asked, in order. -/
-
-/-- The test of a use at a setup, read from its code as `CheckShare` has it. -/
-def testOf (uses : List Use) (setup : Val J.carrier) :
-    Occurrence J (groundsOf uses) → Process J Bool :=
-  fun a => match uses with
-    | [use] => meaning J use.code.check a.1.naturals
-        [setup, encode J.carrier _ a.2.1, encode J.carrier _ a.2.2.1.val,
-          encode J.carrier _ a.2.2.2.1, encode J.carrier _ a.2.2.2.2] >>= fun
-      | .bool holds => pure holds
-      | _ => exit .fault
-    | _ => exit .fault
-
-/-- The programs of a use at a setup, read from its code as `CommitShare` has them. -/
-def programsOf (uses : List Use) (setup : Val J.carrier) : Programs J (groundsOf uses) where
-  commit label payload := match uses with
-    | [use] => meaning J use.code.commit label.naturals
-        [setup, encode J.carrier (label.payload (jointAt 3)) payload.val] >>= fun
-      | .tuple [com, kept] => do
-        pure (← orEnd (inScope (decode J.carrier _ com)),
-          ← orEnd (inScope (decode J.carrier _ kept)))
-      | _ => exit .fault
-    | _ => exit .fault
-  present label payload kept index := match uses with
-    | [use] => meaning J use.code.present label.naturals
-        [setup, encode J.carrier (label.payload (jointAt 3)) payload.val, encode J.carrier _ kept,
-          encode J.carrier _ index.val] >>= fun value => orEnd (inScope (decode J.carrier _ value))
-    | _ => exit .fault
+functions: the outcome, the cells asked with their bytes, and the hashes asked, in order. The
+theory's side takes the test and the programs that the code of the uses gives (`testOf`,
+`programsOf`), at the setups. -/
 
 /-- What a run shows: an outcome as numbers, the cells, the hashes. -/
 def shown (ran : Except Ending (Val J.carrier) × Caches) :
@@ -144,23 +120,23 @@ def lineOf (stated : Stated) : List UInt8 :=
   | none => []
 
 /-- The two sides agree on the proofs at three offsets of the line's hash. -/
-def verifierAgrees (uses : List Use) (stated : Stated) (setup : Val J.carrier)
+def verifierAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses)
     (proofs : List (List UInt8)) : Bool :=
   [0, 1, 2].all fun offset => proofs.all fun proof =>
     let code := verifier uses stated [] [.bytes ⟨#[]⟩, stated.value, .bytes ⟨proof.toArray⟩]
     let theory := verifierProcess J 0 (QuodLibrary.Transport.lineDraw J 1 1)
       (QuodLibrary.Transport.lineCell J admitted root.data.toList (lineOf stated)) (groundsOf uses)
-      (testOf uses setup) (meaning J (hearerAt 3) [] [stated.value])
+      (Opening.testOf J setups) (meaning J (hearerAt 3) [] [stated.value])
       (fun view => meaning J (decisionAt 3 2) [] [stated.value, view]) proof
     shown (runCached J offset code ([], [])) == shown (runCached J offset theory ([], []))
 
 /-- The two sides of the prover's wrapper agree at three offsets of the line's hash. -/
-def proverAgrees (uses : List Use) (stated : Stated) (setup : Val J.carrier) : Bool :=
+def proverAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses) : Bool :=
   let witness := Val.sequence #[.nat 5, .nat 9, .nat 4]
   [0, 1, 2].all fun offset =>
     let code := prover uses stated [] [.bytes ⟨#[]⟩, stated.value, witness]
     let theory := QuodLibrary.Transport.senderProcess J 0 admitted root.data.toList (lineOf stated)
-      ((·.1) <$> (simulateQ (committing J (groundsOf uses) (programsOf uses setup))
+      ((·.1) <$> (simulateQ (committing J (groundsOf uses) (Opening.programsOf J setups))
         (meaning J (speakerAt 3) [] [stated.value, witness] >>= fun result =>
           meaning J (decisionAt 3 2) [] [stated.value, givenView J result])).run [])
     shown (runCached J offset code ([], [])) == shown (runCached J offset theory ([], []))
@@ -174,15 +150,15 @@ def treeProofs : List (List UInt8) := [[2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35],
 def keyedProofs : List (List UInt8) := [[4, 7, 5, 9, 4, 1, 4, 1, 4], [4, 8, 5, 9, 4, 1, 5, 1, 5],
   [4, 7, 5, 9, 4, 1, 5, 1, 5], [4, 7, 5, 9, 4, 1, 4], [4, 7, 5, 9, 4]]
 
-example : verifierAgrees uses {} (.tuple []) treeProofs = true := by decide +kernel
-example : verifierAgrees keyedUses (at_ 7) (.nat 7) keyedProofs = true := by decide +kernel
-example : proverAgrees uses {} (.tuple []) = true := by decide +kernel
-example : proverAgrees clear {} (.tuple []) = true := by decide +kernel
-example : proverAgrees keyedUses (at_ 7) (.nat 7) = true := by decide +kernel
+example : verifierAgrees uses {} ((), ()) treeProofs = true := by decide +kernel
+example : verifierAgrees keyedUses (at_ 7) ((7 : Nat), ()) keyedProofs = true := by decide +kernel
+example : proverAgrees uses {} ((), ()) = true := by decide +kernel
+example : proverAgrees clear {} ((), ()) = true := by decide +kernel
+example : proverAgrees keyedUses (at_ 7) ((7 : Nat), ()) = true := by decide +kernel
 -- Control: at a setup that is not the one of the claim, the sides differ. This is the premise
 -- `carried`.
-example : [verifierAgrees keyedUses (at_ 7) (.nat 8) keyedProofs,
-    proverAgrees keyedUses (at_ 7) (.nat 8)] =
+example : [verifierAgrees keyedUses (at_ 7) ((8 : Nat), ()) keyedProofs,
+    proverAgrees keyedUses (at_ 7) ((8 : Nat), ())] =
     [false, false] := by decide +kernel
 
 end

@@ -18,7 +18,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `linear.quod`. -/
-def fileDigest : Nat := 0x681afc3920c47758b6218bd923daeca0504ab91e5d0ba4f63ab90699aa9d7903
+def fileDigest : Nat := 0x5cc556b9afbb4ebf7dd1d56891590f5c9ade5285a8c907c9161b63423b30308e
 
 /-- What the units in use declare. -/
 def linear.vocabulary : Vocabulary where
@@ -50,6 +50,21 @@ def check.code : Def where
 
 /-- `check` with everything that it calls. -/
 def check.linked : Resolved := .mk check.code 0 [] [] [] []
+
+/-- The definition `tagged(message)`. -/
+def tagged.code : Def where
+  vocabulary := linear.vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bytes], .bytes, ⟨[], []⟩⟩
+  body := .mk [
+    .compute .bytes (.bytes ⟨#[108, 105, 110, 101, 97, 114, 0]⟩),
+    .compute .bytes (.function key% "bytes.concat" ⟨[], []⟩ [0, 1])] 0
+
+/-- `tagged` with everything that it calls. -/
+def tagged.linked : Resolved := .mk tagged.code 0 [] [] [] []
 
 /-- The protocol `Linear(claim, x)` of the roles `P`, `V`. -/
 def Linear.description : Description where
