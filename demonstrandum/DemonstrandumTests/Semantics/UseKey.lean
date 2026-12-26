@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Semantics.Spec.UseKey
+import Demonstrandum.Semantics.UseKey
 
 /-!
 The key of a declaration of a use.

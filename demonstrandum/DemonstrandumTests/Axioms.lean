@@ -249,7 +249,7 @@ import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Types.SizeScope
-import Demonstrandum.Semantics.Spec.UseKey
+import Demonstrandum.Semantics.UseKey
 import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Spec.Exits
 import Demonstrandum.Semantics.Spec.Function

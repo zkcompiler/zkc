@@ -19,7 +19,8 @@ At such functions the unit's hashes of a leaf and of a node give the theory's an
 levels of the row under the answers of nodes (`fixed_levels`), and those at the answers of the
 leaves are the root and the rows of the tree built (`collapsed`). Under the handler that settles the
 operations of the unit, the check of a path gives whether the theory's path recomputes the root
-(`checkPath_settled`).
+(`checkPath_settled`), whatever the fixed functions give at an operation of the interaction
+(`quieted_same`).
 
 SKELETON: real.
 -/
@@ -112,85 +113,6 @@ open QuodLibrary QuodLibrary.Commitment
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
   {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
 
-/-- A process to which fixed functions give a value settles to the value, where they give nothing
-at an operation of the interaction. -/
-theorem settled {α : Type}
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none)
-    (process : Process I α) (value : α)
-    (given : simulateQ (fixedAll I fixed) process = some value) :
-    simulateQ (settling I fixed) process = pure value := by
-  induction process using OracleComp.inductionOn with
-  | pure result =>
-    rw [simulateQ_pure] at given ⊢
-    exact congrArg pure (Option.some.inj given)
-  | query_bind node next ih =>
-    rw [simulateQ_query_bind] at given ⊢
-    cases node with
-    | inr which =>
-      change Option.none.bind _ = some value at given
-      cases given
-    | inl operation =>
-      change (fixed operation).bind (fun reply => simulateQ (fixedAll I fixed) (next reply)) =
-        some value at given
-      change (settling I fixed (.inl operation) >>= fun reply =>
-        simulateQ (settling I fixed) (next reply)) = pure value
-      cases answered : fixed operation with
-      | none =>
-        rw [answered] at given
-        cases given
-      | some reply =>
-        rw [answered] at given
-        have plain : Core.isInteraction operation.declaration.key = false := by
-          by_contra interacts
-          rw [quiet operation (Bool.eq_true_of_not_eq_false interacts)] at answered
-          cases answered
-        have here : settling I fixed (.inl operation) = pure reply := by
-          simp only [settling, plain, answered]
-          rfl
-        rw [here]
-        exact (pure_bind (m := Process I) reply fun reply =>
-          simulateQ (settling I fixed) (next reply)).trans (ih reply given)
-
-/-- Fixed functions with nothing at an operation of the interaction. -/
-def quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
-    (operation : Operation I) : Option (El I.carrier operation.reply) :=
-  if Core.isInteraction operation.declaration.key then none else fixed operation
-
-/-- The handler that settles reads no fixed function at an operation of the interaction. -/
-theorem settling_quieted
-    (fixed : (operation : Operation I) → Option (El I.carrier operation.reply)) :
-    settling I (quieted fixed) = settling I fixed := by
-  apply QueryImpl.ext
-  rintro (operation | which)
-  · change (if Core.isInteraction operation.declaration.key then perform operation else _) =
-      (if Core.isInteraction operation.declaration.key then perform operation else _)
-    cases plain : Core.isInteraction operation.declaration.key with
-    | true => rfl
-    | false =>
-      have unchanged : quieted fixed operation = fixed operation := by
-        unfold quieted
-        exact ite_eq_right (by rw [plain]; simp)
-      rw [unchanged]
-  · rfl
-
-/-- An operation that is not of the interaction, asked at values, has the answer of the fixed
-functions with nothing at the interaction. -/
-theorem ask_quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
-    (key : OperationKey) (values : List (Val I.carrier)) (operation : Operation I)
-    (given : Operation.ofValues I key [] [] values = .ok operation)
-    (plain : Core.isInteraction operation.declaration.key = false) :
-    simulateQ (fixedAll I (quieted fixed)) (askAt I key values) =
-      simulateQ (fixedAll I fixed) (askAt I key values) := by
-  have unchanged : quieted fixed operation = fixed operation := by
-    unfold quieted
-    exact ite_eq_right (by rw [plain]; simp)
-  unfold askAt
-  rw [given]
-  dsimp only
-  rw [simulateQ_map, simulateQ_map, simulateQ_perform, simulateQ_perform]
-  exact congrArg (encode I.carrier operation.reply <$> ·) unchanged
-
 /-- Fixed functions whose answers are the theory's are so with nothing at the interaction: the
 two hashes are no operations of the interaction. -/
 theorem quieted_same {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
@@ -214,7 +136,7 @@ theorem checkPath_settled {answers : QueryImpl (TreeHash (List UInt8) (D I width
         (pathRoot (writeValue I.formats profile item answer) siblings.reverse
           index)).run root) := by
   rw [← settling_quieted]
-  refine settled (fixed := quieted fixed)
+  refine settling_of_fixed (fixed := quieted fixed)
     (fun operation is => by unfold quieted; exact ite_eq_left is) _ _ ?_
   rw [checkPath, simulateQ_map, response_path (quieted_same install same) install]
   rfl

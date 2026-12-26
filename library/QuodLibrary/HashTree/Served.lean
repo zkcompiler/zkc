@@ -17,7 +17,8 @@ turned round, and a vector the payload, each moved along the equation of its typ
 
 What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
 tree's, and the formats read back. That the answer has a value and is data at every list of
-naturals is the check of the vocabulary (`valued`, `data`).
+naturals is the check of the vocabulary (`valued`, `data`), and so is that the sizes of the layout
+are in scope at the naturals of a served label (`Serves.scope`).
 
 SKELETON: real.
 -/

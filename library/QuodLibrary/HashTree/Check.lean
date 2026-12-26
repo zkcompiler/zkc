@@ -6,7 +6,7 @@ public import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Function
 public import Demonstrandum.Semantics.Positions
 public import Demonstrandum.Semantics.Plain
-import Demonstrandum.Semantics.Spec.UseKey
+import Demonstrandum.Semantics.UseKey
 
 /-!
 # The tree's check is the theory's check of a path
@@ -19,7 +19,9 @@ bytes of the answer in the format of the profile and the siblings turned round, 
 the unit's two operations (`treeAnswer`), compared with the root.
 
 The unit is installed where its two operations are admitted (`TreeInstallation`), as they are
-wherever the vocabulary of the tree's code holds (`installed`). The theory's path from the root
+wherever the vocabulary of the tree's code holds (`installed`); the two are then the vocabulary's
+operations (`leafFound`, `nodeFound`). The keys of the two are apart (`keys_apart`), and neither is
+an operation of the interaction (`leaf_plain`, `node_plain`). The theory's path from the root
 down is a climb from the leaf up
 (`climb`, `pathRoot_reverse`). A round of the check's loop is one level of the climb
 (`climbCode_run`), and the rounds over the siblings are the climb (`roundsOver_climb`). The run of

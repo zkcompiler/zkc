@@ -50,6 +50,24 @@ def askAt (key : OperationKey) (values : List (Val I.carrier)) : Process I (Val 
   | .ok operation => encode I.carrier _ <$> perform operation
   | .error which => exit which
 
+variable {I} in
+/-- An operation that is not of the interaction, asked at values, has the answer of the fixed
+functions with nothing at the interaction. -/
+theorem ask_quieted (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
+    (key : OperationKey) (values : List (Val I.carrier)) (operation : Operation I)
+    (given : Operation.ofValues I key [] [] values = .ok operation)
+    (plain : Core.isInteraction operation.declaration.key = false) :
+    simulateQ (fixedAll I (quieted fixed)) (askAt I key values) =
+      simulateQ (fixedAll I fixed) (askAt I key values) := by
+  have unchanged : quieted fixed operation = fixed operation := by
+    unfold quieted
+    exact ite_eq_right (by rw [plain]; simp)
+  unfold askAt
+  rw [given]
+  dsimp only
+  rw [simulateQ_map, simulateQ_map, simulateQ_perform, simulateQ_perform]
+  exact congrArg (encode I.carrier operation.reply <$> ·) unchanged
+
 /-- The fixed functions of the tree's two operations, as one function of the theory. -/
 structure TreeAnswers (use : Key) (width : Nat) (digest : GroundTy)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))

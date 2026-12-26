@@ -13,7 +13,9 @@ The tree serves a kind whose payload is a sequence of its answers, at a length w
 the kind are those of a vector: the payload is a sequence of the length of one ground type, the
 index a position below the length, the answer the item (`payload_type`, `index_type`,
 `answer_type`). The interpretation's read of the label is the item of the payload at the position
-(`read_item`), each value moved along the equation of its type.
+(`read_item`), each value moved along the equation of its type. The layout of a kind's shape is
+the layout of its length (`layout_of_shape`), and the sizes of a layout are in scope where its
+length is (`Scoped.of_length`).
 
 SKELETON: real.
 -/
