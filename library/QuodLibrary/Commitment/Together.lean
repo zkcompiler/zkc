@@ -31,12 +31,13 @@ of a side at its labels, at fixed functions. Two sides that the test decides are
 (`TestsAt.tests`, `Demonstrandum.Opening.Tests`). The verdict is said as a Boolean that the test
 gives, so no statement holds an instance that decides the condition.
 
-**The prover's side** (`Side.Honest`): a prover of the payloads that are sent, whose honest
-occurrence (`honestAt`) meets the condition of the side. What the two programs of the code owe it
-is said by label (`CommitsAt`). Both go beside each other, along a map of labels, over the head of
-a list of hashes and to labels that no commitment serves, as the sides do. At every label of code
-the honest prover opens the side's rules (`Side.Honest.opens`) and the programs are those of a
-deployment (`CommitsAt.commits`, `Demonstrandum.Opening.Commits`).
+**The prover's side** (`Side.Honest`): a prover of the payloads that are sent, what it keeps in
+the type of the code, and that its honest occurrence (`honestAt`) meets the condition of the side.
+That the two programs of the code run it is said by label (`Side.Honest.Runs`). Both go beside
+each other, along a map of labels, over the head of a list of hashes and to labels that no
+commitment serves, as the sides do. At every label of code the honest prover opens the side's
+rules (`Side.Honest.opens`) and the programs are those of a deployment
+(`Side.Honest.Runs.commits`, `Demonstrandum.Opening.Commits`).
 
 SKELETON: real.
 -/
@@ -221,25 +222,175 @@ noncomputable def Side.cons (p : L → Prop) [DecidablePred p] (hash : HashServi
       rw [world_cons]
       exact both.bounded count work }
 
-/-- Labels with no commitment and no evidence, over the primitive of no hash. -/
-noncomputable def Side.none (noCom : ∀ l, ComOf I g (lab l) → False)
-    (noEvidence : ∀ l, EvidenceOf I g (lab l) → False) :
+/-- A label that no commitment serves has no commitment. -/
+theorem noCom_of_unserved (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false) (l : L)
+    (com : ComOf I g (lab l)) : False := by
+  have served := only (lab l) com
+  rw [unserved l] at served
+  cases served
+
+/-- **Labels that no commitment serves**, over the primitive of no hash: the code's read, a check
+that passes, and no loss, for there is no commitment to break. -/
+noncomputable def Side.none (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false) :
     Side I g lab (HashService.spec (I := I) []) (HashService.spec (I := I) []).randomOracle
       (HashService.classes []) where
-  rules := (unservedPresentation []ₒ (fun l => I.read (lab l)) noCom noEvidence).rules
+  rules :=
+    { read := fun l => I.read (lab l)
+      holding := fun l => .extracts fun root => (noCom_of_unserved only unserved l root).elim
+      check := fun _ => pure .pass }
   reads := rfl
   valid _ _ := True
-  separate answers :=
-    (unservedPresentation []ₒ (fun l => I.read (lab l)) noCom noEvidence).separate answers
-      (fun _ => True) fun _ => iff_of_true rfl fun _ _ => trivial
+  separate _ := fun _ => iff_of_true rfl fun _ _ => trivial
   tariff _ := 0
   loss _ _ _ := 0
-  bounded := fun count work =>
-    (unservedPresentation []ₒ (fun l => I.read (lab l)) noCom noEvidence).game (fun _ => 0)
-      count work _ ∅ _ _
-      ((unserved []ₒ fun l => I.read (lab l)).game_bounded_of_isEmpty _ _ _ _ _ _)
+  bounded := fun count work => by
+    have : ∀ l, IsEmpty (ComOf I g (lab l)) := fun l => ⟨noCom_of_unserved only unserved l⟩
+    exact Rules.game_bounded_of_isEmpty _ _ _ _ _ _ _
 
 end Table
+
+/-! ## Extraction, and the parts of two sides at a label -/
+
+section Extracts
+
+variable {I g lab}
+
+/-- The rules of a side extract a payload at every label. -/
+def Side.Extracts {ι : Type} {prim : OracleSpec.{0, 0} ι}
+    {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
+    (side : Side I g lab prim world classes) : Prop :=
+  ∀ l, ∃ extract, side.rules.holding l = .extracts extract
+
+/-- The rules of a presentation extract at every label where the rules presented do. -/
+theorem Presentation.rules_extracts {ι L M : Type} {prim : OracleSpec.{0, 0} ι}
+    {C Y N R E : L → Type} {C' Y' N' R' E' : M → Type} {P : Opening.Rules prim C' Y' N' R' E'}
+    {read : ∀ l, Y l → N l → R l} (across : Presentation (C := C) (E := E) P read)
+    (every : ∀ m, ∃ extract, P.holding m = .extracts extract) (l : L) :
+    ∃ extract, across.rules.holding l = .extracts extract := by
+  obtain ⟨extract, equal⟩ := every (across.label l)
+  dsimp only [Presentation.rules]
+  rw [equal]
+  exact ⟨_, rfl⟩
+
+variable {ι κ : Type} {prim₁ : OracleSpec.{0, 0} ι} {prim₂ : OracleSpec.{0, 0} κ}
+  [DecidableEq ι] [∀ i, SampleableType (prim₁.Range i)]
+  [DecidableEq κ] [∀ i, SampleableType (prim₂.Range i)]
+  {classes₁ : List (Key × (ι → Bool))} {classes₂ : List (Key × (κ → Bool))}
+  (p : L → Prop) [DecidablePred p]
+  {one : Side I g (fun l : { l // p l } => lab l.val) prim₁ prim₁.randomOracle classes₁}
+  {two : Side I g (fun l : { l // ¬ p l } => lab l.val) prim₂ prim₂.randomOracle classes₂}
+
+/-- Two sides that extract, extract together. -/
+theorem Side.Extracts.beside (first : one.Extracts) (second : two.Extracts) :
+    (Side.beside p one two).Extracts := by
+  refine Presentation.rules_extracts (Side.presented p one two) fun other => ?_
+  rcases other with l | l
+  · obtain ⟨extract, equal⟩ := first l
+    dsimp only [Rules.separate, Rules.sum, Rules.extend]
+    rw [equal]
+    exact ⟨_, rfl⟩
+  · obtain ⟨extract, equal⟩ := second l
+    dsimp only [Rules.separate, Rules.sum, Rules.extend]
+    rw [equal]
+    exact ⟨_, rfl⟩
+
+/-- The occurrence of two sides at a label of the first side is the first side's. -/
+theorem Side.presented_first {l : L} (side : p l)
+    (said : ComOf I g (lab l) × QueryPosition I (lab l) × AnswerOf I (lab l) ×
+      EvidenceOf I g (lab l)) :
+    (Side.presented p one two).item ⟨l, said⟩ = inLeft ⟨⟨l, side⟩, said⟩ := by
+  have point := Presentation.sidePoint_first (C := fun l => ComOf I g (lab l))
+    (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
+    (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
+  simp only [Presentation.item, Side.presented, Presentation.bySide]
+  rw [point]
+  rfl
+
+/-- The occurrence of two sides at a label of the second side is the second side's. -/
+theorem Side.presented_second {l : L} (side : ¬ p l)
+    (said : ComOf I g (lab l) × QueryPosition I (lab l) × AnswerOf I (lab l) ×
+      EvidenceOf I g (lab l)) :
+    (Side.presented p one two).item ⟨l, said⟩ = inRight ⟨⟨l, side⟩, said⟩ := by
+  have point := Presentation.sidePoint_second (C := fun l => ComOf I g (lab l))
+    (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
+    (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
+  simp only [Presentation.item, Side.presented, Presentation.bySide]
+  rw [point]
+  rfl
+
+/-- **The condition of two sides at a label of the first side is the first side's**, at its part
+of the answers. -/
+theorem Side.beside_valid_first (answers : QueryImpl (prim₁ + prim₂) Id) {l : L} (side : p l)
+    (said : ComOf I g (lab l) × QueryPosition I (lab l) × AnswerOf I (lab l) ×
+      EvidenceOf I g (lab l)) :
+    (Side.beside p one two).valid answers ⟨l, said⟩ ↔
+      one.valid ⟨fun asked => answers (.inl asked)⟩ ⟨⟨l, side⟩, said⟩ := by
+  show sideTest _ _ _ ↔ _
+  rw [Side.presented_first p side said]
+  rfl
+
+/-- **The condition of two sides at a label of the second side is the second side's**, at its part
+of the answers. -/
+theorem Side.beside_valid_second (answers : QueryImpl (prim₁ + prim₂) Id) {l : L} (side : ¬ p l)
+    (said : ComOf I g (lab l) × QueryPosition I (lab l) × AnswerOf I (lab l) ×
+      EvidenceOf I g (lab l)) :
+    (Side.beside p one two).valid answers ⟨l, said⟩ ↔
+      two.valid ⟨fun asked => answers (.inr asked)⟩ ⟨⟨l, side⟩, said⟩ := by
+  show sideTest _ _ _ ↔ _
+  rw [Side.presented_second p side said]
+  rfl
+
+/-- The tariff of two sides at a label of the first side is the first side's. -/
+theorem Side.beside_tariff_first {l : L} (side : p l) :
+    (Side.beside p one two).tariff l = one.tariff ⟨l, side⟩ := by
+  have point := Presentation.sidePoint_first (C := fun l => ComOf I g (lab l))
+    (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
+    (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
+  simp only [Side.beside, Side.presented, Presentation.bySide]
+  rw [point]
+  rfl
+
+/-- The tariff of two sides at a label of the second side is the second side's. -/
+theorem Side.beside_tariff_second {l : L} (side : ¬ p l) :
+    (Side.beside p one two).tariff l = two.tariff ⟨l, side⟩ := by
+  have point := Presentation.sidePoint_second (C := fun l => ComOf I g (lab l))
+    (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
+    (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
+  simp only [Side.beside, Side.presented, Presentation.bySide]
+  rw [point]
+  rfl
+
+end Extracts
+
+section ExtractsAlong
+
+variable {I g lab}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
+  {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
+
+/-- A side that extracts, extracts along a map of labels. -/
+theorem Side.Extracts.pull {K : Type} (into : K → L) (apart : Function.Injective into)
+    {side : Side I g lab prim world classes} (extracts : side.Extracts) :
+    (side.pull into apart).Extracts :=
+  Presentation.rules_extracts _ extracts
+
+/-- The rules at labels that no commitment serves extract. -/
+theorem Side.none_extracts (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false) :
+    (Side.none (lab := lab) only unserved).Extracts :=
+  fun _ => ⟨_, rfl⟩
+
+/-- A side with one hash before the sides of a list of hashes extracts where both do. -/
+theorem Side.Extracts.cons (p : L → Prop) [DecidablePred p] (hash : HashService I)
+    (hashes : List (HashService I))
+    {side : Side I g (fun l : { l // p l } => lab l.val) (hash.Input →ₒ hash.Digest)
+      (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted)}
+    {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
+      (HashService.spec hashes).randomOracle (HashService.classes hashes)}
+    (first : side.Extracts) (second : rest.Extracts) :
+    (Side.cons p hash hashes side rest).Extracts :=
+  Side.Extracts.beside p first second
+
+end ExtractsAlong
 
 section TestsBySide
 
@@ -259,8 +410,8 @@ variable {ι κ : Type} {prim₁ : OracleSpec.{0, 0} ι} {prim₂ : OracleSpec.{
   [DecidableEq κ] [∀ i, SampleableType (prim₂.Range i)]
   {classes₁ : List (Key × (ι → Bool))} {classes₂ : List (Key × (κ → Bool))}
   (p : L → Prop) [DecidablePred p]
-  (one : Side I g (fun l : { l // p l } => lab l.val) prim₁ prim₁.randomOracle classes₁)
-  (two : Side I g (fun l : { l // ¬ p l } => lab l.val) prim₂ prim₂.randomOracle classes₂)
+  {one : Side I g (fun l : { l // p l } => lab l.val) prim₁ prim₁.randomOracle classes₁}
+  {two : Side I g (fun l : { l // ¬ p l } => lab l.val) prim₂ prim₂.randomOracle classes₂}
 
 /-- The test decides the condition of two sides together where it decides that of each. -/
 theorem TestsAt.beside {test : Occurrence I g → Process I Bool}
@@ -274,29 +425,9 @@ theorem TestsAt.beside {test : Occurrence I g → Process I Bool}
   intro l said
   by_cases side : p l
   · obtain ⟨verdict, ran, decided⟩ := first ⟨l, side⟩ said
-    refine ⟨verdict, ran, decided.trans ?_⟩
-    have image : (Side.presented p one two).item ⟨l, said⟩ = inLeft ⟨⟨l, side⟩, said⟩ := by
-      have point := Presentation.sidePoint_first (C := fun l => ComOf I g (lab l))
-        (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
-        (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
-      simp only [Presentation.item, Side.presented, Presentation.bySide]
-      rw [point]
-      rfl
-    show _ ↔ sideTest _ _ _
-    rw [image]
-    rfl
+    exact ⟨verdict, ran, decided.trans (Side.beside_valid_first p answers side said).symm⟩
   · obtain ⟨verdict, ran, decided⟩ := second ⟨l, side⟩ said
-    refine ⟨verdict, ran, decided.trans ?_⟩
-    have image : (Side.presented p one two).item ⟨l, said⟩ = inRight ⟨⟨l, side⟩, said⟩ := by
-      have point := Presentation.sidePoint_second (C := fun l => ComOf I g (lab l))
-        (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
-        (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
-      simp only [Presentation.item, Side.presented, Presentation.bySide]
-      rw [point]
-      rfl
-    show _ ↔ sideTest _ _ _
-    rw [image]
-    rfl
+    exact ⟨verdict, ran, decided.trans (Side.beside_valid_second p answers side said).symm⟩
 
 /-- At every label of code, the test by side is the test of the deployment. -/
 theorem TestsAt.tests {test : Occurrence I g → Process I Bool}
@@ -319,12 +450,13 @@ theorem TestsAt.pull {ι : Type} {prim : OracleSpec.{0, 0} ι}
     TestsAt (lab := fun k => lab (into k)) test fixed ((side.pull into apart).valid answers) :=
   fun k said => decided (into k) said
 
-/-- At labels with no commitment the test decides every condition: there is no occurrence. -/
+/-- At labels that no commitment serves the test decides every condition: there is no
+occurrence. -/
 theorem TestsAt.none {test : Occurrence I g → Process I Bool}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (noCom : ∀ l, ComOf I g (lab l) → False) (valid : AssertionAt I g lab → Prop) :
-    TestsAt (lab := lab) test fixed valid :=
-  fun l said => (noCom l said.1).elim
+    (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false)
+    (valid : AssertionAt I g lab → Prop) : TestsAt (lab := lab) test fixed valid :=
+  fun l said => (noCom_of_unserved only unserved l said.1).elim
 
 end TestsBySide
 
@@ -349,29 +481,33 @@ def honestAt (A : ProverAt I g lab prim) (answers : QueryImpl prim Id) (l : L)
   ⟨l, made.1, place, I.read (lab l) payload.val place,
     (simulateQ answers (A.present l payload made.2 place)).run⟩
 
-/-- **The prover's side of some labels**: a prover whose honest occurrence meets the side's
-condition, at every function that answers the primitive, label, payload and position. -/
+/-- **The prover's side of some labels**: a prover, what it keeps in the type of the code, and
+that its honest occurrence meets the side's condition at every function that answers the
+primitive, label, payload and position. -/
 structure Side.Honest (side : Side I g lab prim world classes) where
   /-- The prover. -/
   prover : ProverAt I g lab prim
+  /-- What the prover keeps of a payload at a served label, in the type of the code. -/
+  keptAs : ∀ l, g.serves (lab l) = true → prover.Kept l → KeptOf I g (lab l)
   /-- Its honest occurrence meets the condition of the side. -/
   honest : ∀ answers l payload place, side.valid answers (honestAt prover answers l payload place)
 
-/-- **What the two programs of the code owe a prover, by label**: under fixed functions, COMMIT is
-the prover's commitment with what it keeps in the code's type, and PRESENT is its evidence. -/
-structure CommitsAt (programs : Programs I g) (A : ProverAt I g lab prim)
-    (keptAs : ∀ l, g.serves (lab l) = true → A.Kept l → KeptOf I g (lab l))
+/-- **The two programs of the code run the prover of a side**, at its labels: under fixed
+functions, COMMIT is the prover's commitment with what it keeps in the code's type, and PRESENT is
+its evidence. -/
+structure Side.Honest.Runs {side : Side I g lab prim world classes} (A : side.Honest)
+    (programs : Programs I g)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
     (answers : QueryImpl prim Id) : Prop where
   /-- COMMIT under the fixed answers is the prover's commitment. -/
   commit : ∀ l payload, simulateQ (fixedAll I fixed) (programs.commit (lab l) payload) =
-    let made := (simulateQ answers (A.commit l payload)).run
-    some (made.1, keptAs l payload.property made.2)
+    let made := (simulateQ answers (A.prover.commit l payload)).run
+    some (made.1, A.keptAs l payload.property made.2)
   /-- PRESENT under the fixed answers is the prover's evidence. -/
   present : ∀ l payload kept index,
     simulateQ (fixedAll I fixed)
-        (programs.present (lab l) payload (keptAs l payload.property kept) index) =
-      some (simulateQ answers (A.present l payload kept index)).run
+        (programs.present (lab l) payload (A.keptAs l payload.property kept) index) =
+      some (simulateQ answers (A.prover.present l payload kept index)).run
 
 end Honest
 
@@ -415,74 +551,71 @@ def keptBeside {A : ProverAt I g (fun l : { l // p l } => lab l.val) prim₁}
 variable {one : Side I g (fun l : { l // p l } => lab l.val) prim₁ prim₁.randomOracle classes₁}
   {two : Side I g (fun l : { l // ¬ p l } => lab l.val) prim₂ prim₂.randomOracle classes₂}
 
+omit [DecidableEq ι] [∀ i, SampleableType (prim₁.Range i)] [DecidableEq κ]
+  [∀ i, SampleableType (prim₂.Range i)] in
+/-- The honest occurrence of the prover of two sides at a label of the first side is the first
+prover's, at its part of the answers. -/
+theorem honestAt_first (A : ProverAt I g (fun l : { l // p l } => lab l.val) prim₁)
+    (B : ProverAt I g (fun l : { l // ¬ p l } => lab l.val) prim₂)
+    (answers : QueryImpl (prim₁ + prim₂) Id) {l : L} (side : p l) (payload : SentOf I g (lab l))
+    (place : QueryPosition I (lab l)) :
+    honestAt (proverBeside p A B) answers l payload place =
+      ⟨l, (honestAt A ⟨fun asked => answers (.inl asked)⟩ ⟨l, side⟩ payload place).2⟩ := by
+  simp only [honestAt, proverBeside, side, ↓reduceDIte, simulateQ_map,
+    simulateQ_liftComp_restrict, Id.run_map]
+  rfl
+
+omit [DecidableEq ι] [∀ i, SampleableType (prim₁.Range i)] [DecidableEq κ]
+  [∀ i, SampleableType (prim₂.Range i)] in
+/-- The honest occurrence of the prover of two sides at a label of the second side is the second
+prover's, at its part of the answers. -/
+theorem honestAt_second (A : ProverAt I g (fun l : { l // p l } => lab l.val) prim₁)
+    (B : ProverAt I g (fun l : { l // ¬ p l } => lab l.val) prim₂)
+    (answers : QueryImpl (prim₁ + prim₂) Id) {l : L} (side : ¬ p l) (payload : SentOf I g (lab l))
+    (place : QueryPosition I (lab l)) :
+    honestAt (proverBeside p A B) answers l payload place =
+      ⟨l, (honestAt B ⟨fun asked => answers (.inr asked)⟩ ⟨l, side⟩ payload place).2⟩ := by
+  simp only [honestAt, proverBeside, side, ↓reduceDIte, simulateQ_map,
+    simulateQ_liftComp_restrict, Id.run_map]
+  rfl
+
 /-- **The honest provers of two sides are the honest prover of the two together.** -/
 noncomputable def Side.Honest.beside (A : one.Honest) (B : two.Honest) :
     (Side.beside p one two).Honest where
   prover := proverBeside p A.prover B.prover
+  keptAs := keptBeside p A.keptAs B.keptAs
   honest answers l payload place := by
     by_cases side : p l
-    · have image : (Side.presented p one two).item
-          (honestAt (proverBeside p A.prover B.prover) answers l payload place) =
-          inLeft (honestAt A.prover ⟨fun asked => answers (.inl asked)⟩ ⟨l, side⟩ payload
-            place) := by
-        have point := Presentation.sidePoint_first (C := fun l => ComOf I g (lab l))
-          (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
-          (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
-        simp only [honestAt, Presentation.item, Side.presented, Presentation.bySide]
-        rw [point]
-        simp only [Presentation.Point.first, Presentation.point, Presentation.same, proverBeside,
-          side, ↓reduceDIte, simulateQ_map, simulateQ_liftComp_restrict, inLeft, id, Id.run_map]
-        rfl
-      show sideTest _ _ _
-      rw [image]
-      exact A.honest _ ⟨l, side⟩ payload place
-    · have image : (Side.presented p one two).item
-          (honestAt (proverBeside p A.prover B.prover) answers l payload place) =
-          inRight (honestAt B.prover ⟨fun asked => answers (.inr asked)⟩ ⟨l, side⟩ payload
-            place) := by
-        have point := Presentation.sidePoint_second (C := fun l => ComOf I g (lab l))
-          (E := fun l => EvidenceOf I g (lab l)) (read := fun l => I.read (lab l)) p
-          (Presentation.same one.rules _ one.reads) (Presentation.same two.rules _ two.reads) side
-        simp only [honestAt, Presentation.item, Side.presented, Presentation.bySide]
-        rw [point]
-        simp only [Presentation.Point.second, Presentation.point, Presentation.same, proverBeside,
-          side, ↓reduceDIte, simulateQ_map, simulateQ_liftComp_restrict, inRight, id, Id.run_map]
-        rfl
-      show sideTest _ _ _
-      rw [image]
-      exact B.honest _ ⟨l, side⟩ payload place
+    · rw [honestAt_first p A.prover B.prover answers side payload place]
+      exact (Side.beside_valid_first p answers side _).mpr (A.honest _ ⟨l, side⟩ payload place)
+    · rw [honestAt_second p A.prover B.prover answers side payload place]
+      exact (Side.beside_valid_second p answers side _).mpr (B.honest _ ⟨l, side⟩ payload place)
 
-omit [DecidableEq ι] [∀ i, SampleableType (prim₁.Range i)] [DecidableEq κ]
-  [∀ i, SampleableType (prim₂.Range i)] in
-/-- **The programs are the prover of two sides where they are the prover of each.** -/
-theorem CommitsAt.beside {programs : Programs I g}
-    {A : ProverAt I g (fun l : { l // p l } => lab l.val) prim₁}
-    {B : ProverAt I g (fun l : { l // ¬ p l } => lab l.val) prim₂}
-    {keptFirst : ∀ l, g.serves (lab l.val) = true → A.Kept l → KeptOf I g (lab l.val)}
-    {keptSecond : ∀ l, g.serves (lab l.val) = true → B.Kept l → KeptOf I g (lab l.val)}
+/-- **The programs run the prover of two sides where they run the prover of each**, at its part of
+the answers. -/
+theorem Side.Honest.Runs.beside {A : one.Honest} {B : two.Honest} {programs : Programs I g}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (prim₁ + prim₂) Id)
-    (first : CommitsAt programs A keptFirst fixed ⟨fun asked => answers (.inl asked)⟩)
-    (second : CommitsAt programs B keptSecond fixed ⟨fun asked => answers (.inr asked)⟩) :
-    CommitsAt (lab := lab) programs (proverBeside p A B) (keptBeside p keptFirst keptSecond)
-      fixed answers where
+    (first : A.Runs programs fixed ⟨fun asked => answers (.inl asked)⟩)
+    (second : B.Runs programs fixed ⟨fun asked => answers (.inr asked)⟩) :
+    (A.beside p B).Runs programs fixed answers where
   commit l payload := by
     by_cases side : p l
     · refine (first.commit ⟨l, side⟩ payload).trans ?_
-      simp only [proverBeside, side, ↓reduceDIte, simulateQ_map, simulateQ_liftComp_restrict,
-        Id.run_map]
+      simp only [Side.Honest.beside, proverBeside, side, ↓reduceDIte, simulateQ_map,
+        simulateQ_liftComp_restrict, Id.run_map]
       rfl
     · refine (second.commit ⟨l, side⟩ payload).trans ?_
-      simp only [proverBeside, side, ↓reduceDIte, simulateQ_map, simulateQ_liftComp_restrict,
-        Id.run_map]
+      simp only [Side.Honest.beside, proverBeside, side, ↓reduceDIte, simulateQ_map,
+        simulateQ_liftComp_restrict, Id.run_map]
       rfl
   present l payload kept index := by
     rcases kept with ⟨side, kept⟩ | ⟨side, kept⟩
     · refine (first.present ⟨l, side⟩ payload kept index).trans ?_
-      simp only [proverBeside, simulateQ_liftComp_restrict]
+      simp only [Side.Honest.beside, proverBeside, simulateQ_liftComp_restrict]
       rfl
     · refine (second.present ⟨l, side⟩ payload kept index).trans ?_
-      simp only [proverBeside, simulateQ_liftComp_restrict]
+      simp only [Side.Honest.beside, proverBeside, simulateQ_liftComp_restrict]
       rfl
 
 end HonestBeside
@@ -494,25 +627,22 @@ variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
   {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
   {K : Type} (into : K → L) (apart : Function.Injective into)
 
-/-- A prover at some labels, at labels that go to them. -/
-def proverAlong (A : ProverAt I g lab prim) : ProverAt I g (fun k => lab (into k)) prim where
-  Kept k := A.Kept (into k)
-  commit k payload := A.commit (into k) payload
-  present k payload kept place := A.present (into k) payload kept place
-
 /-- The honest prover of a side is that of the side along a map of labels. -/
 def Side.Honest.pull {side : Side I g lab prim world classes} (A : side.Honest) :
     (side.pull into apart).Honest where
-  prover := proverAlong into A.prover
+  prover :=
+    { Kept := fun k => A.prover.Kept (into k)
+      commit := fun k payload => A.prover.commit (into k) payload
+      present := fun k payload kept place => A.prover.present (into k) payload kept place }
+  keptAs k := A.keptAs (into k)
   honest answers k payload place := A.honest answers (into k) payload place
 
-/-- The programs are the prover along a map of labels where they are the prover. -/
-theorem CommitsAt.pull {programs : Programs I g} {A : ProverAt I g lab prim}
-    {keptAs : ∀ l, g.serves (lab l) = true → A.Kept l → KeptOf I g (lab l)}
+/-- The programs run the prover of a side along a map of labels where they run the side's. -/
+theorem Side.Honest.Runs.pull {side : Side I g lab prim world classes} {A : side.Honest}
+    {programs : Programs I g}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    {answers : QueryImpl prim Id} (given : CommitsAt programs A keptAs fixed answers) :
-    CommitsAt (lab := fun k => lab (into k)) programs (proverAlong into A)
-      (fun k => keptAs (into k)) fixed answers where
+    {answers : QueryImpl prim Id} (given : A.Runs programs fixed answers) :
+    (A.pull into apart).Runs programs fixed answers where
   commit k payload := given.commit (into k) payload
   present k payload kept index := given.present (into k) payload kept index
 
@@ -530,8 +660,26 @@ noncomputable def Side.Honest.cons (p : L → Prop) [DecidablePred p] (hash : Ha
     {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
       (HashService.spec hashes).randomOracle (HashService.classes hashes)}
     (A : side.Honest) (B : rest.Honest) : (Side.cons p hash hashes side rest).Honest where
-  prover := proverBeside p A.prover B.prover
-  honest := (Side.Honest.beside p A B).honest
+  prover := (A.beside p B).prover
+  keptAs := (A.beside p B).keptAs
+  honest := (A.beside p B).honest
+
+/-- **The programs run the prover of a side with one hash before the sides of a list** where they
+run the prover of each, at its part of the answers. -/
+theorem Side.Honest.Runs.cons (p : L → Prop) [DecidablePred p] (hash : HashService I)
+    (hashes : List (HashService I))
+    {side : Side I g (fun l : { l // p l } => lab l.val) (hash.Input →ₒ hash.Digest)
+      (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted)}
+    {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
+      (HashService.spec hashes).randomOracle (HashService.classes hashes)}
+    {A : side.Honest} {B : rest.Honest} {programs : Programs I g}
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (answers : QueryImpl (HashService.spec (hash :: hashes)) Id)
+    (first : A.Runs programs fixed ⟨fun asked => answers (.inl asked)⟩)
+    (second : B.Runs programs fixed ⟨fun asked => answers (.inr asked)⟩) :
+    (Side.Honest.cons p hash hashes A B).Runs programs fixed answers where
+  commit := (Side.Honest.Runs.beside p answers first second).commit
+  present := (Side.Honest.Runs.beside p answers first second).present
 
 /-- No payload is sent at labels that no commitment serves. -/
 theorem noSent_of_unserved (unserved : ∀ l, g.serves (lab l) = false) (l : L)
@@ -540,29 +688,65 @@ theorem noSent_of_unserved (unserved : ∀ l, g.serves (lab l) = false) (l : L)
   rw [unserved l] at served
   cases served
 
-/-- A prover at labels that no commitment serves: it has nothing to do. -/
-def proverOfNone {ι : Type} (prim : OracleSpec.{0, 0} ι)
-    (unserved : ∀ l, g.serves (lab l) = false) : ProverAt I g lab prim where
-  Kept _ := PUnit
-  commit l payload := (noSent_of_unserved unserved l payload).elim
-  present l payload _ _ := (noSent_of_unserved unserved l payload).elim
-
-/-- At labels that no commitment serves, the prover with nothing to do is honest. -/
-noncomputable def Side.Honest.none (noCom : ∀ l, ComOf I g (lab l) → False)
-    (noEvidence : ∀ l, EvidenceOf I g (lab l) → False)
-    (unserved : ∀ l, g.serves (lab l) = false) : (Side.none noCom noEvidence).Honest where
-  prover := proverOfNone _ unserved
+/-- **At labels that no commitment serves, the prover with nothing to do is honest.** -/
+noncomputable def Side.Honest.none (only : g.Only I)
+    (unserved : ∀ l, g.serves (lab l) = false) : (Side.none only unserved).Honest where
+  prover :=
+    { Kept := fun _ => PUnit
+      commit := fun l payload => (noSent_of_unserved unserved l payload).elim
+      present := fun l payload _ _ => (noSent_of_unserved unserved l payload).elim }
+  keptAs l served _ := absurd served (by rw [unserved l]; decide)
   honest _ l payload _ := (noSent_of_unserved unserved l payload).elim
 
-/-- At labels that no commitment serves the programs are that prover. -/
-theorem CommitsAt.none {ι : Type} {prim : OracleSpec.{0, 0} ι} (programs : Programs I g)
-    (unserved : ∀ l, g.serves (lab l) = false)
+/-- At labels that no commitment serves every programs run that prover: no payload is sent. -/
+theorem Side.Honest.none_runs (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false)
+    (programs : Programs I g)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
-    (answers : QueryImpl prim Id) :
-    CommitsAt (lab := lab) programs (proverOfNone prim unserved)
-      (fun l served _ => absurd served (by rw [unserved l]; decide)) fixed answers where
+    (answers : QueryImpl (HashService.spec (I := I) []) Id) :
+    (Side.Honest.none (lab := lab) only unserved).Runs programs fixed answers where
   commit l payload := (noSent_of_unserved unserved l payload).elim
   present l payload _ _ := (noSent_of_unserved unserved l payload).elim
+
+/-- **The test decides the condition of a side with one hash before the sides of a list** where it
+decides each. -/
+theorem TestsAt.cons (p : L → Prop) [DecidablePred p] (hash : HashService I)
+    (hashes : List (HashService I))
+    {side : Side I g (fun l : { l // p l } => lab l.val) (hash.Input →ₒ hash.Digest)
+      (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted)}
+    {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
+      (HashService.spec hashes).randomOracle (HashService.classes hashes)}
+    {test : Occurrence I g → Process I Bool}
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (answers : QueryImpl (HashService.spec (hash :: hashes)) Id)
+    (first : TestsAt (lab := fun l : { l // p l } => lab l.val) test fixed
+      (side.valid ⟨fun asked => answers (.inl asked)⟩))
+    (second : TestsAt (lab := fun l : { l // ¬ p l } => lab l.val) test fixed
+      (rest.valid ⟨fun asked => answers (.inr asked)⟩)) :
+    TestsAt (lab := lab) test fixed ((Side.cons p hash hashes side rest).valid answers) :=
+  TestsAt.beside p answers first second
+
+/-- The tariff of a side with one hash before the sides of a list, at a label of the hash's
+side. -/
+theorem Side.cons_tariff_first (p : L → Prop) [DecidablePred p] (hash : HashService I)
+    (hashes : List (HashService I))
+    (side : Side I g (fun l : { l // p l } => lab l.val) (hash.Input →ₒ hash.Digest)
+      (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted))
+    (rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
+      (HashService.spec hashes).randomOracle (HashService.classes hashes))
+    {l : L} (mine : p l) : (Side.cons p hash hashes side rest).tariff l = side.tariff ⟨l, mine⟩ :=
+  Side.beside_tariff_first p mine
+
+/-- The tariff of a side with one hash before the sides of a list, at a label of the list's
+sides. -/
+theorem Side.cons_tariff_second (p : L → Prop) [DecidablePred p] (hash : HashService I)
+    (hashes : List (HashService I))
+    (side : Side I g (fun l : { l // p l } => lab l.val) (hash.Input →ₒ hash.Digest)
+      (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted))
+    (rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
+      (HashService.spec hashes).randomOracle (HashService.classes hashes))
+    {l : L} (other : ¬ p l) :
+    (Side.cons p hash hashes side rest).tariff l = rest.tariff ⟨l, other⟩ :=
+  Side.beside_tariff_second p other
 
 end HonestTable
 
@@ -570,11 +754,12 @@ section Deployment
 
 variable {I g} {ι : Type} {prim : OracleSpec.{0, 0} ι}
   {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
+  {side : Side I g (fun l : OracleLabel => l) prim world classes}
 
 /-- **The honest prover of a side at every label of code opens the side's rules**, at the payloads
 that are sent. -/
-theorem Side.Honest.opens {side : Side I g (fun l : OracleLabel => l) prim world classes}
-    (A : side.Honest) (only : g.Only I) : Opens (sentRules I only side.rules) A.prover := by
+theorem Side.Honest.opens (A : side.Honest) (only : g.Only I) :
+    Opens (sentRules I only side.rules) A.prover := by
   intro answers items issued
   refine (side.separate answers items).mpr fun a member => ?_
   obtain ⟨l, payload, place, rfl⟩ := issued a member
@@ -585,17 +770,16 @@ theorem Side.Honest.opens {side : Side I g (fun l : OracleLabel => l) prim world
   rw [same]
   exact A.honest answers l payload place
 
-/-- **At every label of code, the programs by label are the programs of a deployment**, at fixed
-functions with nothing at the interaction (`Demonstrandum.Opening.Commits`). -/
-theorem CommitsAt.commits {programs : Programs I g}
-    {A : ProverAt I g (fun l : OracleLabel => l) prim}
-    {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
+/-- **At every label of code, programs that run the prover of a side are the programs of a
+deployment**, at fixed functions with nothing at the interaction
+(`Demonstrandum.Opening.Commits`). -/
+theorem Side.Honest.Runs.commits {A : side.Honest} {programs : Programs I g}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     {answers : QueryImpl prim Id}
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = Option.none)
-    (given : CommitsAt programs A keptAs fixed answers) :
-    Commits I g programs A keptAs fixed answers where
+    (given : A.Runs programs fixed answers) :
+    Commits I g programs A.prover A.keptAs fixed answers where
   quiet := quiet
   commit := given.commit
   present := given.present

@@ -58,7 +58,7 @@ attribute [local irreducible] Generated.hearer decisionCode verifierCode
 
 @[expose] public section
 
-attribute [local instance] coins QuodLibrary.HashTree.Serves.emptyDraws
+attribute [local instance] coins
 
 /-! ## The games -/
 
@@ -155,19 +155,8 @@ opening of three hashes. -/
 noncomputable abbrev loss := Hash.loss (Digest 1) treeCounted 3 1 3
 
 /-- **The game of the commitment is bounded by the loss of the tree's hash.** -/
-theorem commitment_bounded : commitmentGame.bounded loss := by
-  have same : world = Tree.Family.randomOracle := by
-    unfold world
-    congr 1
-    all_goals first
-      | exact Subsingleton.elim _ _
-      | (funext asked; cases asked with
-        | inl _ => rfl
-        | inr none => exact nomatch none)
-  have counted : classes = twoClasses (Hashed.classes (Asked 1) treeCounted) [] := rfl
-  unfold commitmentGame
-  rw [same, counted]
-  exact Tree.bounded treeCounted 1 3
+theorem commitment_bounded : commitmentGame.bounded loss :=
+  Tree.bounded 1 3
 
 /-! ## The error -/
 

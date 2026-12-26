@@ -32,8 +32,8 @@ namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves Alone alone_single
-  space answersAlong digestIs)
+open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves space answersAlong
+  digestIs)
 open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
 open scoped Classical
 
@@ -127,9 +127,6 @@ theorem served : Serves L use entries.key 0 1 [] layout where
   coded := rfl
   readsBack := SuppliedType.formats_readsBack [] 0
 
-/-- The use is the only one of the deployment. -/
-theorem alone : Alone uses use := alone_single use
-
 /-- The scheme's vocabulary holds the vocabulary of the tree's code. -/
 theorem holds : vocabulary.holds (space entries.key 1 []) = true := by decide +kernel
 
@@ -137,30 +134,59 @@ theorem holds : vocabulary.holds (space entries.key 1 []) = true := by decide +k
 theorem installed : TreeInstallation L entries.key 1 :=
   QuodLibrary.HashTree.installed (types := []) holds
 
-/-- The primitive of the rules: the tree's two hashes at a digest of one byte, beside the empty
-one. -/
-abbrev Family := Serves.Family 1
+/-- The labels that the scheme's use serves. -/
+abbrev Mine (label : OracleLabel) : Prop := useAt? uses label = some use
+
+/-- A label that the use does not serve is served by no commitment. -/
+theorem unserved (label : { label : OracleLabel // ¬ Mine label }) :
+    grounds.serves label.val = false := by
+  cases found : useAt? uses label.val with
+  | none => exact congrArg Option.isSome found
+  | some other =>
+    obtain rfl : other = use := List.mem_singleton.mp (List.mem_of_find?_eq_some found)
+    exact (label.property found).elim
+
+/-- The primitive of the rules: the hashes of the table, the tree's two hashes at a digest of one
+byte. -/
+abbrev Family := HashService.spec [treeHash]
+
+/-- **The side of the deployment's commitments**: the tree's at the labels that the use serves,
+and no commitment at the others, over the hashes of the table. -/
+noncomputable def whole : Side L grounds (fun label : OracleLabel => label) Family
+    Family.randomOracle (HashService.classes [treeHash]) :=
+  Side.cons Mine treeHash [] (served.side uses treeCounted)
+    (Side.none (groundsOf_only L uses) unserved)
 
 /-- The rules of the scheme's commitment. -/
-noncomputable abbrev rules := served.rules alone
+noncomputable abbrev rules : Opening.Rules Family (ComOf L grounds) (PayloadOf L)
+    (QueryPosition L) (AnswerOf L) (EvidenceOf L grounds) :=
+  whole.rules
+
+/-- The rules extract a payload at every label. -/
+theorem extracting : whole.Extracts :=
+  Side.Extracts.cons Mine treeHash [] (served.side_extracts uses treeCounted)
+    (Side.none_extracts (groundsOf_only L uses) unserved)
 
 /-- The extraction of a payload from a commitment and a log. -/
-noncomputable def extract (label : OracleLabel) := served.extract alone label
+noncomputable def extract (label : OracleLabel) := (extracting label).choose
 
 theorem extracts (label : OracleLabel) : rules.holding label = .extracts (extract label) :=
-  served.extracts alone label
+  (extracting label).choose_spec
 
 /-- The answers of the tree's primitive in answers of the rules' primitive. -/
-abbrev treeAnswers (answers : QueryImpl Family Id) := Serves.treeAnswers answers
+abbrev treeAnswers (answers : QueryImpl Family Id) :
+    QueryImpl (TreeHash (List UInt8) (Digest 1)) Id :=
+  ⟨fun asked => answers (.inl asked)⟩
 
 /-- The condition of an occurrence at answers of the hashes: its opening passes the theory's
 check. -/
-noncomputable abbrev valid (answers : QueryImpl Family Id) := served.valid alone answers
+noncomputable abbrev valid (answers : QueryImpl Family Id) : Occurrence L grounds → Prop :=
+  whole.valid answers
 
 /-- **The check of the rules passes exactly where every occurrence meets its condition.** -/
 theorem separate (answers : QueryImpl Family Id) :
     Opening.Separate rules answers (valid answers) :=
-  served.separate alone answers
+  whole.separate answers
 
 /-- **The test that the code gives decides the condition of an occurrence**, at fixed functions
 whose answers are the theory's. -/
@@ -170,40 +196,50 @@ theorem tests (setups : SetupsOf L uses)
     (same : TreeAnswers L entries.key 1 (digestType 1) fixed
       (answersAlong (digestIs L 1) (treeAnswers answers))) :
     Tests L grounds (testOf L setups) fixed (valid answers) :=
-  served.tests alone setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) holds
-    answers same
+  TestsAt.tests (TestsAt.cons Mine treeHash [] answers
+    (served.tests treeCounted setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) holds
+      (treeAnswers answers) same)
+    (TestsAt.none (groundsOf_only L uses) unserved _))
 
 /-! ## The bound of the commitment's game -/
 
 /-- The tariff of a label: the hashes of one opening, a leaf and two nodes, at the kind's. -/
-noncomputable abbrev tariff (label : OracleLabel) : Nat := served.tariff alone label
+noncomputable abbrev tariff (label : OracleLabel) : Nat := whole.tariff label
 
 theorem tariff_entries : tariff entriesLabel = 3 :=
-  served.tariff_served alone ⟨entriesLabel, rfl⟩
-
-attribute [local instance] Serves.emptyDraws
+  Side.cons_tariff_first Mine treeHash [] _ _ (l := entriesLabel) rfl
 
 /-- **The game of the scheme's commitment is bounded by the loss of the tree's hash**, at the
-classes that count every query of the hash by one key. -/
-theorem bounded (counted : Key) (count work : Nat) :
-    (rules.game tariff count work Family.randomOracle ∅
-      (twoClasses (Hashed.classes (Asked 1) counted) [])).bounded
-      (Hash.loss (Digest 1) counted 3 count work) :=
-  served.bounded alone counted count work
+classes of the table's hashes. -/
+theorem bounded (count work : Nat) :
+    (rules.game tariff count work Family.randomOracle ∅ (HashService.classes [treeHash])).bounded
+      (Hash.loss (Digest 1) treeCounted 3 count work) := by
+  intro budget player held
+  exact (whole.bounded count work budget player held).trans_eq (add_zero _)
 
 /-! ## The prover -/
 
 /-- The rules read at the payloads that the use commits. -/
 noncomputable abbrev sent := sentRules L (groundsOf_only L uses) rules
 
+/-- The honest prover of the deployment's commitments: the tree's at the labels that the use
+serves. -/
+noncomputable def honest : whole.Honest :=
+  Side.Honest.cons Mine treeHash [] (served.honest uses treeCounted)
+    (Side.Honest.none (groundsOf_only L uses) unserved)
+
 /-- The theory's prover of the tree, at the types of the code. -/
-noncomputable abbrev prover := served.prover alone
+noncomputable abbrev prover : Opening.Prover Family (ComOf L grounds) (SentOf L grounds)
+    (QueryPosition L) (EvidenceOf L grounds) :=
+  honest.prover
 
 /-- What the prover keeps, in the type of the code. -/
-noncomputable abbrev keptAs := served.keptAs alone
+noncomputable abbrev keptAs (label : OracleLabel) (served : grounds.serves label = true) :
+    prover.Kept label → KeptOf L grounds label :=
+  honest.keptAs label served
 
 /-- **The prover opens the rules of the scheme's commitment.** -/
-theorem opens : Opening.Opens sent prover := served.opens alone
+theorem opens : Opening.Opens sent prover := honest.opens (groundsOf_only L uses)
 
 /-- **The two programs that the code gives are the theory's prover**, at fixed functions whose
 answers are the theory's and that give nothing at an operation of the interaction. -/
@@ -214,8 +250,10 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
     Commits L grounds (programsOf L setups) prover keptAs fixed answers :=
-  served.commits alone holds setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl)
-    answers same quiet
+  Side.Honest.Runs.commits quiet (Side.Honest.Runs.cons Mine treeHash [] answers
+    (Tree.served.runs holds treeCounted setups (List.nodup_singleton _)
+      (List.mem_singleton.mpr rfl) (treeAnswers answers) same)
+    (Side.Honest.none_runs (groundsOf_only L uses) unserved _ _ _))
 
 /-! ## What the decision asks -/
 

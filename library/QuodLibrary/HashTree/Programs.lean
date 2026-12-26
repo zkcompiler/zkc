@@ -6,14 +6,15 @@ public import QuodLibrary.HashTree.Law
 /-!
 # The two programs of the tree are the theory's prover, at every label
 
-One use of the tree among the uses, and no other use. A tree moved along an equation of the types
+One use of the tree among the uses of a deployment. A tree moved along an equation of the types
 of its digests has its root, its rows and its siblings moved (`treeAlong`), and the tree built under
 answers moved is the tree moved (`buildTree_along`).
 
-The use has two programs (`programs`): the commit under the tree's hashes, which keeps its rows, and
-the siblings of a position read off the rows. The code of the use runs them (`shares`), so they are
-the programs that the code gives. At fixed functions whose answers are the theory's, the two
-programs are the theory's prover of the tree, with the tree kept as its rows (`keptAs`, `commits`).
+The use has two programs at a label that it serves (`committing`, `presenting`): the commit under
+the tree's hashes, which keeps its rows, and the siblings of a position read off the rows. They are
+the programs that the code gives there (`programs_commit`, `programs_present`). At fixed functions
+whose answers are the theory's, the programs that the code gives are the theory's prover of the
+tree at those labels, with the tree kept as its rows (`keptAs`, `honest`, `runs`).
 
 SKELETON: real.
 -/
@@ -76,7 +77,7 @@ variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {
 
 namespace Serves
 
-variable (serves : Serves I use key profile width types layout) (alone : Alone uses use)
+variable (serves : Serves I use key profile width types layout)
   (holds : v.holds (space key width types) = true)
 
 /-! ## The values of the code at a served label -/
@@ -138,154 +139,145 @@ def evidenceAt (label : Served uses use) (siblings : List (D I width)) :
 
 /-! ## The two programs of the use -/
 
-include alone in
-/-- **The two programs of the use**: the commit under the tree's hashes, with its rows kept, and the
-siblings of a position read off the rows. -/
-noncomputable def programs : Programs I (groundsOf uses) where
-  commit label payload :=
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    (fun made => (serves.comAt served made.1, serves.keptAt served (keptRows made.2))) <$>
-      commitPath (installed holds) profile layout label.naturals
-        (serves.items served payload.val)
-  present label payload kept place :=
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    pure (serves.evidenceAt served (select (fallback I width)
-      (listed (serves.rowsAt served kept)) ((serves.presented uses).position served place).val))
+/-- **The commit of the use at a served label**: under the tree's hashes, with its rows kept. -/
+noncomputable def committing (label : Served uses use) (payload : PayloadOf I label.val) :
+    Process I (ComOf I (groundsOf uses) label.val × KeptOf I (groundsOf uses) label.val) :=
+  (fun made => (serves.comAt label made.1, serves.keptAt label (keptRows made.2))) <$>
+    commitPath (installed holds) profile layout label.val.naturals (serves.items label payload)
 
-/-- **The code of the use runs the two programs**, at any values of the setups, where the keys of
-the kinds are apart. -/
-theorem shares (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
-    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups) :
-    ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) (serves.programs alone holds) entry.1 entry.2 := by
-  intro entry member
-  have own : ∀ {label : OracleLabel}, (groundsOf uses).serves label = true →
-      label.kind = entry.1.kind.key → entry = (use, .tuple []) := by
-    intro label served kind
-    have mine : label.kind = use.kind.key :=
-      (Served.facts ⟨label, alone.served served⟩).1.symm
-    have unit := serves.setup_unit setups inside
-    subst unit
-    exact Option.some.inj ((entryAt?_eq setups apart member kind).symm.trans
-      (entryAt?_eq setups apart inside mine))
-  constructor
-  · intro label payload kind
-    obtain rfl := own payload.property kind
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    change meaning I use.code.commit label.naturals
-      [.tuple [], encode I.carrier (label.payload v) payload.val] = _
-    rw [serves.coded, serves.written_items served payload.val]
-    refine (commitMeaning (serves.scope served) serves.shaped holds served.facts.2.2 profile
-      (serves.items served payload.val) List.length_ofFn).trans ?_
-    refine Eq.trans ?_ (Functor.map_map _ _ _).symm
-    rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
-    refine after_commit (installed holds) profile serves.shaped label.naturals
-      (serves.items served payload.val) List.length_ofFn fun made complete => congrArg pure ?_
-    have comIs : encode I.carrier ((groundsOf uses).com label) (serves.comAt served made.1) =
-        encode I.carrier (digestType width) made.1 :=
-      encode_cast (serves.com_type served).symm made.1
-    have keptIs : encode I.carrier ((groundsOf uses).kept label)
-        (serves.keptAt served (keptRows made.2)) = writtenRows I made.2 :=
-      (encode_cast (serves.kept_type served).symm (keptRows made.2)).trans
-        ((written_listed _).symm.trans (congrArg (writtenRows I) (listed_rows complete)))
-    change Val.tuple [encode I.carrier (digestType width) made.1, writtenRows I made.2] =
-      Val.tuple [encode I.carrier ((groundsOf uses).com label) (serves.comAt served made.1),
-        encode I.carrier ((groundsOf uses).kept label) (serves.keptAt served (keptRows made.2))]
-    rw [comIs, keptIs]
-  · intro label payload kept index kind
-    obtain rfl := own payload.property kind
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    let place := (serves.presented uses).position served index
-    have keptIs : encode I.carrier ((groundsOf uses).kept label) kept =
-        writtenRows I (listed (serves.rowsAt served kept)) :=
-      (encode_cast (serves.kept_type served) kept).symm.trans (written_listed _).symm
-    have indexIs : encode I.carrier (label.index v) index.val = .nat place.val :=
-      (encode_cast (carrier := I.carrier)
-        (index_type (serves.found served) serves.shaped served.facts.2.1) index.val).symm
-    have long : (select (fallback I width) (listed (serves.rowsAt served kept)) place.val).length =
-        depthAt layout label :=
-      (select_length _ _ _).trans (listed_complete _).length
-    change meaning I use.code.present label.naturals
-      [.tuple [], encode I.carrier (label.payload v) payload.val,
-        encode I.carrier ((groundsOf uses).kept label) kept,
-        encode I.carrier (label.index v) index.val] =
-      encode I.carrier ((groundsOf uses).evidence label) <$> pure (serves.evidenceAt served
-        (select (fallback I width) (listed (serves.rowsAt served kept)) place.val))
-    rw [serves.coded, keptIs, indexIs, map_pure]
-    refine (presentAt (serves.scope served) serves.shaped holds served.facts.2.2 profile _ _
-      (listed_complete _) place.val place.isLt).trans (congrArg pure ?_)
-    exact (written_siblings long).trans (encode_cast (serves.evidence_type served).symm _).symm
+/-- **The present of the use at a served label**: the siblings of a position, read off the rows
+that are kept. -/
+noncomputable def presenting (label : Served uses use) (kept : KeptOf I (groundsOf uses) label.val)
+    (place : QueryPosition I label.val) : Process I (EvidenceOf I (groundsOf uses) label.val) :=
+  pure (serves.evidenceAt label (select (fallback I width)
+    (listed (serves.rowsAt label kept)) ((serves.presented uses).position label place).val))
+
+/-- **The commit that the code gives at a served label is the use's**, at any values of the
+setups, where the keys of the kinds are apart. -/
+theorem programs_commit (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (label : Served uses use) (payload : SentOf I (groundsOf uses) label.val) :
+    (programsOf I setups).commit label.val payload = serves.committing holds label payload.val := by
+  have unit := serves.setup_unit setups inside
+  subst unit
+  refine programsOf_commit setups apart inside payload label.facts.1.symm ?_
+  change meaning I use.code.commit label.val.naturals
+    [.tuple [], encode I.carrier (label.val.payload v) payload.val] = _
+  rw [serves.coded, serves.written_items label payload.val]
+  refine (commitMeaning (serves.scope label) serves.shaped holds label.facts.2.2 profile
+    (serves.items label payload.val) List.length_ofFn).trans ?_
+  refine Eq.trans ?_ (Functor.map_map _ _ _).symm
+  rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
+  refine after_commit (installed holds) profile serves.shaped label.val.naturals
+    (serves.items label payload.val) List.length_ofFn fun made complete => congrArg pure ?_
+  have comIs : encode I.carrier ((groundsOf uses).com label.val) (serves.comAt label made.1) =
+      encode I.carrier (digestType width) made.1 :=
+    encode_cast (serves.com_type label).symm made.1
+  have keptIs : encode I.carrier ((groundsOf uses).kept label.val)
+      (serves.keptAt label (keptRows made.2)) = writtenRows I made.2 :=
+    (encode_cast (serves.kept_type label).symm (keptRows made.2)).trans
+      ((written_listed _).symm.trans (congrArg (writtenRows I) (listed_rows complete)))
+  change Val.tuple [encode I.carrier (digestType width) made.1, writtenRows I made.2] =
+    Val.tuple [encode I.carrier ((groundsOf uses).com label.val) (serves.comAt label made.1),
+      encode I.carrier ((groundsOf uses).kept label.val)
+        (serves.keptAt label (keptRows made.2))]
+  rw [comIs, keptIs]
+
+include holds in
+/-- **The present that the code gives at a served label is the use's**, at any values of the
+setups, where the keys of the kinds are apart. -/
+theorem programs_present (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (label : Served uses use) (payload : SentOf I (groundsOf uses) label.val)
+    (kept : KeptOf I (groundsOf uses) label.val) (index : QueryPosition I label.val) :
+    (programsOf I setups).present label.val payload kept index =
+      serves.presenting label kept index := by
+  have unit := serves.setup_unit setups inside
+  subst unit
+  refine programsOf_present setups apart inside payload kept index label.facts.1.symm ?_
+  let place := (serves.presented uses).position label index
+  have keptIs : encode I.carrier ((groundsOf uses).kept label.val) kept =
+      writtenRows I (listed (serves.rowsAt label kept)) :=
+    (encode_cast (serves.kept_type label) kept).symm.trans (written_listed _).symm
+  have indexIs : encode I.carrier (label.val.index v) index.val = .nat place.val :=
+    (encode_cast (carrier := I.carrier)
+      (index_type (serves.found label) serves.shaped label.facts.2.1) index.val).symm
+  have long : (select (fallback I width) (listed (serves.rowsAt label kept)) place.val).length =
+      depthAt layout label.val :=
+    (select_length _ _ _).trans (listed_complete _).length
+  change meaning I use.code.present label.val.naturals
+    [.tuple [], encode I.carrier (label.val.payload v) payload.val,
+      encode I.carrier ((groundsOf uses).kept label.val) kept,
+      encode I.carrier (label.val.index v) index.val] =
+    encode I.carrier ((groundsOf uses).evidence label.val) <$> pure (serves.evidenceAt label
+      (select (fallback I width) (listed (serves.rowsAt label kept)) place.val))
+  rw [serves.coded, keptIs, indexIs, map_pure]
+  refine (presentAt (serves.scope label) serves.shaped holds label.facts.2.2 profile _ _
+    (listed_complete _) place.val place.isLt).trans (congrArg pure ?_)
+  exact (written_siblings long).trans (encode_cast (serves.evidence_type label).symm _).symm
 
 /-! ## The programs are the prover -/
 
-include alone in
 /-- The tree that the prover keeps, in the type of the code: its rows, at the digests of the
 carrier. -/
-def keptAs (label : OracleLabel) (served : (groundsOf uses).serves label = true)
-    (tree : (serves.prover alone).Kept label) : KeptOf I (groundsOf uses) label :=
-  serves.keptAt ⟨label, alone.served served⟩ (keptRows (rowsOf (treeAlong (digestIs I width).symm
-    (show DigestTree (Digest width) (depthAt layout label) from tree))))
+def keptAs (label : Served uses use) (_served : (groundsOf uses).serves label.val = true)
+    (tree : (serves.prover uses).Kept label) : KeptOf I (groundsOf uses) label.val :=
+  serves.keptAt label (keptRows (rowsOf (treeAlong (digestIs I width).symm
+    (show DigestTree (Digest width) (depthAt layout label.val) from tree))))
 
-/-- **The two programs of the use are the prover**, with the tree kept as its rows, at fixed
-functions whose answers are the theory's and that give nothing at an operation of the
-interaction. -/
-theorem commits_programs (answers : QueryImpl (Family width) Id)
+variable (uses) in
+/-- **The honest prover of the use's side**: the theory's prover of the tree, with the tree kept
+as its rows. -/
+noncomputable def honest (counted : Key) : (serves.side uses counted).Honest where
+  prover := serves.prover uses
+  keptAs := serves.keptAs
+  honest := serves.prover_honest counted
+
+include holds in
+/-- **The programs that the code gives run the prover at the labels that the use serves**, with
+the tree kept as its rows: at any values of the setups, keys of the kinds apart, and fixed
+functions whose answers are the theory's. -/
+theorem runs (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (same : TreeAnswers I key width (digestType width) fixed
-      (answersAlong (digestIs I width) (treeAnswers answers)))
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none) :
-    Commits I (groundsOf uses) (serves.programs alone holds) (serves.prover alone)
-      (serves.keptAs alone) fixed answers where
-  quiet := quiet
+      (answersAlong (digestIs I width) answers)) :
+    (serves.honest uses counted).Runs (programsOf I setups) fixed answers where
   commit label payload := by
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    have tree : (simulateQ (answersAlong (digestIs I width) (treeAnswers answers))
-        (buildTree (depthAt layout label) (leavesOf I profile (serves.items served payload.val)
-          (depthAt layout label)))).run =
-        treeAlong (digestIs I width).symm
-          (serves.built (treeAnswers answers) served payload.val) := by
-      rw [serves.leaves_same served payload.val]
+    rw [serves.programs_commit holds setups apart inside label payload]
+    have tree : (simulateQ (answersAlong (digestIs I width) answers)
+        (buildTree (depthAt layout label.val) (leavesOf I profile (serves.items label payload.val)
+          (depthAt layout label.val)))).run =
+        treeAlong (digestIs I width).symm (serves.built answers label payload.val) := by
+      rw [serves.leaves_same label payload.val]
       exact buildTree_along _ _ _ _
-    have run := fixed_commit same (installed holds) profile serves.shaped label.naturals
-      (serves.items served payload.val) List.length_ofFn
+    have run := fixed_commit same (installed holds) profile serves.shaped label.val.naturals
+      (serves.items label payload.val) List.length_ofFn
     rw [tree] at run
-    rw [serves.committed_built alone answers label payload]
+    change _ = some ((simulateQ answers ((serves.prover uses).commit label payload)).run.1,
+      serves.keptAs label payload.property
+        (simulateQ answers ((serves.prover uses).commit label payload)).run.2)
+    rw [serves.committed_built answers label payload]
     refine (simulateQ_map _ _ _).trans ((congrArg (_ <$> ·) run).trans (congrArg some ?_))
-    exact congrArg (fun digest => (serves.comAt served digest, _)) (digest_along _ _)
+    exact congrArg (fun digest => (serves.comAt label digest, _)) (digest_along _ _)
   present label payload kept index := by
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    let place := (serves.presented uses).position served index
-    have inside : place.val < 2 ^ depthAt layout label := place.isLt.trans_le (serves.fits served)
-    let tree : DigestTree (Digest width) (depthAt layout label) := kept
+    rw [serves.programs_present holds setups apart inside label payload]
+    let place := (serves.presented uses).position label index
+    have inside : place.val < 2 ^ depthAt layout label.val :=
+      place.isLt.trans_le (serves.fits label)
+    let tree : DigestTree (Digest width) (depthAt layout label.val) := kept
     refine congrArg some ?_
-    change serves.evidenceAt served (select (fallback I width)
-      (listed (serves.rowsAt served (serves.keptAt served (keptRows (rowsOf
+    change serves.evidenceAt label (select (fallback I width)
+      (listed (serves.rowsAt label (serves.keptAt label (keptRows (rowsOf
         (treeAlong (digestIs I width).symm tree)))))) place.val) =
-      serves.evidenceAt served ((tree.siblings place.val).reverse.map
+      serves.evidenceAt label ((tree.siblings place.val).reverse.map
         (cast (digestIs I width).symm))
-    rw [show serves.rowsAt served (serves.keptAt served (keptRows (rowsOf
+    rw [show serves.rowsAt label (serves.keptAt label (keptRows (rowsOf
         (treeAlong (digestIs I width).symm tree)))) = keptRows (rowsOf
         (treeAlong (digestIs I width).symm tree)) from cast_back _ _ _,
       listed_rows (complete _), selects (fallback I width) _ place.val inside, siblings_along,
       List.map_reverse]
-
-include holds in
-/-- **The programs that the code gives are the prover**, with the tree kept as its rows: at any
-values of the setups, keys of the kinds apart, and fixed functions whose answers are the theory's
-and that give nothing at an operation of the interaction. -/
-theorem commits (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
-    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
-    (answers : QueryImpl (Family width) Id)
-    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (same : TreeAnswers I key width (digestType width) fixed
-      (answersAlong (digestIs I width) (treeAnswers answers)))
-    (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
-      fixed operation = none) :
-    Commits I (groundsOf uses) (programsOf I setups) (serves.prover alone) (serves.keptAs alone)
-      fixed answers := by
-  rw [programsOf_of_shares setups apart (serves.shares alone holds setups apart inside)]
-  exact serves.commits_programs alone holds answers same quiet
 
 end Serves
 
