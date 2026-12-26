@@ -411,7 +411,7 @@ example (answers : QueryImpl Hashes Id) :
         (answersAlong (digestIs J 1) answers) ∧
       loud answers sent sentReply sent = some sentReply ∧
       quieted (loud answers sent sentReply) sent = none :=
-  ⟨quieted_same install (loud_same answers sent sentReply sent_spoken), by simp [loud],
+  ⟨quieted_same (loud_same answers sent sentReply sent_spoken), by simp [loud],
     by simp [quieted, sent_spoken]⟩
 
 -- The handler that settles is the same at both.
@@ -425,7 +425,7 @@ example (answers : QueryImpl Hashes Id) (bytes : ByteArray) :
         (askAt J (leafHash matrix.key 1).key [.bytes bytes]) =
       simulateQ (fixedAll J (loud answers sent sentReply))
         (askAt J (leafHash matrix.key 1).key [.bytes bytes]) :=
-  ask_quieted _ _ _ _ (ofValues_leaf install bytes) (leaf_plain matrix.key 1)
+  ask_quieted _ _ _ (leaf_plain matrix.key 1)
 
 -- At the matrix's functions, which are nothing at the interaction, the handler that settles
 -- gives the hash of a leaf its answer.

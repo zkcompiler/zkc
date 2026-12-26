@@ -116,14 +116,11 @@ variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
 /-- Fixed functions whose answers are the theory's are so with nothing at the interaction: the
 two hashes are no operations of the interaction. -/
 theorem quieted_same {answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id}
-    (install : TreeInstallation I use width)
     (same : TreeAnswers I use width (digestType width) fixed answers) :
     TreeAnswers I use width (digestType width) (quieted fixed) answers where
   type := same.type
-  leaf bytes := (ask_quieted fixed _ _ _ (ofValues_leaf install bytes)
-    (leaf_plain use width)).trans (same.leaf bytes)
-  node left right := (ask_quieted fixed _ _ _ (ofValues_node install left right)
-    (node_plain use width)).trans (same.node left right)
+  leaf bytes := (ask_quieted fixed _ _ (leaf_plain use width)).trans (same.leaf bytes)
+  node left right := (ask_quieted fixed _ _ (node_plain use width)).trans (same.node left right)
 
 /-- **The check of a path settles to whether the theory's path recomputes the root**, at fixed
 functions whose answers are the theory's. -/
@@ -138,7 +135,7 @@ theorem checkPath_settled {answers : QueryImpl (TreeHash (List UInt8) (D I width
   rw [← settling_quieted]
   refine settling_of_fixed (fixed := quieted fixed)
     (fun operation is => by unfold quieted; exact ite_eq_left is) _ _ ?_
-  rw [checkPath, simulateQ_map, response_path (quieted_same install same) install]
+  rw [checkPath, simulateQ_map, response_path (quieted_same same) install]
   rfl
 
 end QuodLibrary.HashTree

@@ -247,15 +247,8 @@ noncomputable def presented :
 omit label in
 /-- The setup of the tree's code is the empty tuple. -/
 theorem setup_unit (setups : SetupsOf I uses) {setup : Val I.carrier}
-    (inside : (use, setup) ∈ withSetups I setups) : setup = .tuple [] := by
-  have reads := setup_reads setups inside
-  rw [serves.coded] at reads
-  obtain ⟨items, rfl, all⟩ := (reads_tuple I).mp reads
-  cases items with
-  | nil => rfl
-  | cons first rest => exact absurd all (by
-      change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
-      simp [decodeAll])
+    (inside : (use, setup) ∈ withSetups I setups) : setup = .tuple [] :=
+  Demonstrandum.Opening.setup_unit setups inside (by rw [serves.coded]; rfl)
 
 /-- **The test that the code gives settles to whether the theory's path recomputes the root**, at
 a served label: at the commitment, the position, the answer and the evidence as the presentation

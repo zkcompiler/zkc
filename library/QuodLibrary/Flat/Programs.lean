@@ -1,0 +1,143 @@
+module
+
+public import QuodLibrary.Flat.Side
+
+/-!
+# The two programs of the flat hash are the theory's prover, at the labels that a use serves
+
+SKELETON: real.
+-/
+
+@[expose] public section
+
+namespace QuodLibrary.Flat
+
+open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
+open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.HashTree (Served Digest digestType D digestIs cast_back)
+
+variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
+  {profile width : Nat} {types : List TypeDecl} {functions : List FunctionDecl}
+
+namespace Serves
+
+variable (serves : Serves I use key profile width types functions)
+
+/-- A digest of the unit as a commitment at a served label. -/
+def comOf (label : Served uses use) (digest : Digest width) : ComOf I (groundsOf uses) label.val :=
+  cast (congrArg (El I.carrier) (serves.com_type label)).symm (cast (digestIs I width).symm digest)
+
+/-- A payload as the evidence of the code at a served label. -/
+def evidenceOf (label : Served uses use) (payload : PayloadOf I label.val) :
+    EvidenceOf I (groundsOf uses) label.val :=
+  cast (congrArg (El I.carrier) (serves.evidence_type label)).symm payload
+
+/-- The commitment of a digest as a commitment is the digest. -/
+theorem root_comOf (label : Served uses use) (digest : Digest width) :
+    serves.root label (serves.comOf label digest) = digest := by
+  change cast (digestIs I width) (cast _ (cast _ (cast _ digest))) = digest
+  rw [cast_back, cast_back]
+
+/-- The presentation's evidence of a payload as evidence is the payload. -/
+theorem evidence_evidenceOf (label : Served uses use) (payload : PayloadOf I label.val) :
+    (serves.presented uses).evidence label (serves.evidenceOf label payload) = payload :=
+  cast_back _ _ _
+
+variable (uses) in
+/-- **The theory's prover of the flat hash at the types of the code**: it commits a payload by the
+hash of its bytes, keeps nothing, and presents the payload. -/
+noncomputable def prover : ProverAt I (groundsOf uses) (fun label : Served uses use => label.val)
+    (List UInt8 →ₒ Digest width) where
+  Kept _ := Unit
+  commit label payload :=
+    (fun made => (serves.comOf label made.1, ())) <$>
+      (Opening.Flat.prover (Position := fun label : Served uses use => QueryPosition I label.val)
+        (Digest width) (serves.encoding uses)).commit label payload.val
+  present label payload _ _ := pure (serves.evidenceOf label payload.val)
+
+/-- At answers of the hash, the prover commits a payload by the answer at its bytes. -/
+theorem committed (answers : QueryImpl (List UInt8 →ₒ Digest width) Id)
+    (label : Served uses use) (payload : SentOf I (groundsOf uses) label.val) :
+    (simulateQ answers ((serves.prover uses).commit label payload)).run =
+      (serves.comOf label (answers ((serves.encoding uses).put label payload.val)), ()) := by
+  change (simulateQ answers ((fun made : Digest width × Unit => (serves.comOf label made.1, ())) <$>
+    (liftM ((List UInt8 →ₒ Digest width).query ((serves.encoding uses).put label payload.val)) >>=
+      fun digest => pure (digest, ())))).run = _
+  simp only [simulateQ_map, simulateQ_bind, simulateQ_query, OracleQuery.cont_query, id_map,
+    simulateQ_pure]
+  rfl
+
+/-- **The prover's occurrence meets the condition of the use's side**: at every answers of the
+hash, the hash of its payload is its commitment, and the payload reads as the answer. -/
+theorem prover_honest (counted : Key)
+    (answers : QueryImpl (List UInt8 →ₒ Digest width) Id) (label : Served uses use)
+    (payload : SentOf I (groundsOf uses) label.val) (place : QueryPosition I label.val) :
+    (serves.side uses counted).valid answers
+      (honestAt (serves.prover uses) answers label payload place) := by
+  refine (serves.valid_iff counted answers label _ place _ _).mpr ?_
+  change answers ((serves.encoding uses).put label ((serves.presented uses).evidence label
+      (serves.evidenceOf label payload.val))) =
+        serves.root label (simulateQ answers ((serves.prover uses).commit label payload)).run.1 ∧
+      I.read label.val ((serves.presented uses).evidence label
+        (serves.evidenceOf label payload.val)) place = I.read label.val payload.val place
+  rw [serves.committed answers label payload, serves.evidence_evidenceOf, serves.root_comOf]
+  exact ⟨rfl, rfl⟩
+
+/-! ## The programs are the prover -/
+
+/-- What the prover keeps, in the type of the code: nothing. -/
+def keptAs (label : Served uses use) (_served : (groundsOf uses).serves label.val = true)
+    (_kept : (serves.prover uses).Kept label) : KeptOf I (groundsOf uses) label.val :=
+  cast (congrArg (El I.carrier) (serves.kept_type label)).symm ()
+
+variable (uses) in
+/-- **The honest prover of the use's side**: the theory's prover of the flat hash, with nothing
+kept. -/
+noncomputable def honest (counted : Key) : (serves.side uses counted).Honest where
+  prover := serves.prover uses
+  keptAs := serves.keptAs
+  honest := serves.prover_honest counted
+
+/-- **The programs that the code gives run the prover at the labels that the use serves**: at any
+values of the setups, keys of the kinds apart, and fixed functions at which the hash of bytes is
+the theory's answer at them. -/
+theorem runs (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup)
+    {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (holds : v.holds (code key profile width types functions use.kind).vocabulary = true)
+    (answers : QueryImpl (List UInt8 →ₒ Digest width) Id)
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    (same : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
+      (askAt I (payloadHash key width).key [.bytes bytes]) =
+        some (encode I.carrier (digestType width)
+          (cast (digestIs I width).symm (answers bytes.data.toList)))) :
+    (serves.honest uses counted).Runs (programsOf I setups) fixed answers where
+  commit label payload := by
+    have unit := serves.setup_unit setups inside
+    subst unit
+    change _ = some ((simulateQ answers ((serves.prover uses).commit label payload)).run.1,
+      serves.keptAs label payload.property
+        (simulateQ answers ((serves.prover uses).commit label payload)).run.2)
+    rw [serves.committed answers label payload]
+    refine programsOf_commit_fixed setups apart inside payload label.facts.1.symm _ ?_
+    have comIs := encode_cast (carrier := I.carrier) (serves.com_type label).symm
+      (cast (digestIs I width).symm (answers ((serves.encoding uses).put label payload.val)))
+    have keptIs := encode_cast (carrier := I.carrier) (serves.kept_type label).symm ()
+    obtain ⟨⟨kind, naturals, typesAt⟩, served⟩ := label
+    obtain ⟨rfl, rfl, count⟩ := Served.facts ⟨_, served⟩
+    rw [serves.coded]
+    refine (flatCommit_law I key profile width types functions use.kind serves.declared fixed
+      (digestType width) (fun bytes => cast (digestIs I width).symm (answers bytes)) same holds
+      naturals count payload.val).trans (congrArg some ?_)
+    exact (congrArg₂ (fun com kept => Val.tuple [com, kept]) comIs keptIs).symm
+  present label payload kept index := by
+    have unit := serves.setup_unit setups inside
+    subst unit
+    refine programsOf_present_fixed setups apart inside payload _ index label.facts.1.symm
+      (serves.evidenceOf label payload.val) ?_
+    rw [serves.coded, flatPresent I key profile width types functions use.kind holds
+      label.val.naturals label.facts.2.2, simulateQ_pure]
+    exact congrArg some (encode_cast (serves.evidence_type label).symm payload.val).symm
+
+end Serves
+
+end QuodLibrary.Flat
