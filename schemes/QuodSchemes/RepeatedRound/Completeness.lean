@@ -57,7 +57,7 @@ variable {I : Interpretation vocabulary}
 /-- The claim of a claim and a witness that the relation relates is true. -/
 theorem holds_of_relates {count top : Nat} {stated : El I.carrier .bool}
     {known : El I.carrier (.bounded (challengeSize top))}
-    (related : relates I relationR [count, top]
+    (related : relates I Valid.linked [count, top]
       [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) :
     holdsWith top (encode I.carrier .bool stated) known := by
   obtain ⟨_, held⟩ := (Generated.related count top stated).mpr ⟨known, related⟩
@@ -85,13 +85,13 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top
 budget. -/
 theorem errorAt_complete (count top : Nat) (budget : Budget) :
     errorAt [count, top] budget [] complete.error = some 0 := by
-  simp [complete, errorAt, ratioTerms, NatExpr.eval?]
+  simp [complete, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The speaking group's program against the hearer -/
 
 /-- The program of the scheme's speaking group means the run of the protocol's prover. -/
 theorem speaker_meaning (given : List Nat) (values : List (Val I.carrier)) :
-    meaning I speaker given values = repeatedLinked.run I [0] given values :=
+    meaning I speaker given values = Repeated.linked.run I [0] given values :=
   (congrFun (congrFun (meaning_restrict I
     (ResolvedDescription.program_spec.mp speakerCode_projected).2) given) values).trans
       (ResolvedDescription.program_run (I := I) speakerCode_projected given values)
@@ -101,7 +101,7 @@ no error, at every count and top value, at a claim and a witness that the relati
 theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
     (answer : QueryImpl (signature I) (OptionT ProbComp)) (count top : Nat)
     (stated : El I.carrier .bool) (known : El I.carrier (.bounded (challengeSize top)))
-    (related : relates I relationR [count, top]
+    (related : relates I Valid.linked [count, top]
       [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) :
     FailsAtMost answer uniformly
       ((valueInteraction I hearer decision [count, top] .bool).hearing stated)
@@ -113,8 +113,8 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
   have held : encode I.carrier .bool stated = .bool true := holds_of_relates related
   rw [hearing_same, speaker_meaning]
   change FailsAtMost answer uniformly
-    (publicHearing I (decode I.carrier) repeatedLinked [count, top] (encode I.carrier .bool stated))
-    _ _ _
+    (publicHearing I (decode I.carrier) Repeated.linked [count, top]
+      (encode I.carrier .bool stated)) _ _ _
   rw [publicHearing_eq, held]
   refine ((repeated_speaks_detailed answer noAnswers count top known).map wireOf).mono ?_ le_rfl
   rintro - transcript mine - ⟨packet, rfl, rfl, result, accepted⟩
@@ -131,7 +131,7 @@ calling convention of the prover is the games'. -/
 theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1)) (count top : Nat) :
-    LineProved a (scheme count top) purpose 0 repeatedLinked hearer decision speaker .bool
+    LineProved a (scheme count top) purpose 0 Repeated.linked hearer decision speaker .bool
       (challenge 1) .bool (.bounded (challengeSize top)) :=
   ⟨lineDeployed a installed read count top, spoke count top, speaker_shape.2.1,
     proverInputs count top read, by rw [speaker_shape.2.2]; decide⟩

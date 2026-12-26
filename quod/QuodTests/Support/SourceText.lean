@@ -7,9 +7,9 @@ public import Quod.Frontend.Refusal
 
 /-!
 What the tests of the frontend share: a text as the list of the numbers of its characters, which
-the kernel reads as it reads any list, from a literal and from a file, and the question whether a
-text is refused at one place and for one reason. A text that is to be refused shows the place with
-the mark `¶`.
+the kernel reads as it reads any list, from a literal, from a file and from a file in which one
+passage is changed, and the question whether a text is refused at one place and for one reason. A
+text that is to be refused shows the place with the mark `¶`.
 -/
 
 open Lean in
@@ -25,12 +25,25 @@ elab "characters% " text:str : term =>
   return QuodTests.Frontend.numerals text.getString
 
 open Lean Elab Term in
-/-- The characters of a file, each as the numeral of its code point. The file is named from the
-folder of the module, and it is read when the module is built. -/
-elab "file_characters% " file:str : term => do
+/-- What a file holds, which is named from the folder of the module that is built. -/
+meta def QuodTests.Frontend.fileText (file : String) : TermElabM String := do
   let some folder := (System.FilePath.mk (← getFileName)).parent
     | throwError "this module is no file of a folder"
-  return QuodTests.Frontend.numerals (← IO.FS.readFile (folder / file.getString))
+  IO.FS.readFile (folder / file)
+
+open Lean Elab Term in
+/-- The characters of a file, each as the numeral of its code point. The file is named from the
+folder of the module, and it is read when the module is built. -/
+elab "file_characters% " file:str : term =>
+  return QuodTests.Frontend.numerals (← QuodTests.Frontend.fileText file.getString)
+
+open Lean Elab Term in
+/-- The characters of a file in which the second passage stands in the place of the first. The first
+is to stand in the file once. -/
+elab "changed_characters% " file:str old:str new:str : term => do
+  match (← QuodTests.Frontend.fileText file.getString).splitOn old.getString with
+  | [before, after] => return QuodTests.Frontend.numerals (before ++ new.getString ++ after)
+  | parts => throwErrorAt old "this passage stands {parts.length - 1} times in the file"
 
 @[expose] public section
 

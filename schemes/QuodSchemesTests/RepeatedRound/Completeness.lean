@@ -106,7 +106,7 @@ example (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L ty
 -- The bound at one round and the size four: against every chooser of coins, the path that the
 -- kernel computes ends the hearer at a transcript that the decision accepts.
 example (known : Fin (challengeSize 3))
-    (related : relates L relationR [1, 3]
+    (related : relates L Valid.linked [1, 3]
       [encode L.carrier .bool true, encode L.carrier (.bounded (challengeSize 3)) known])
     (choose : ValuePath L → (type : CoinTypeOf vocabulary) → CoinOf L type) :
     ∃ transcript, ((valueInteraction L hearer decision [1, 3] .bool).hearing true).advance
@@ -205,7 +205,8 @@ theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrie
       exit .reject := by
   have install : LineInstallation L 1 1 := table_installed.installation
   have process := lineInstance_process install Generated.root 0 hearer decision [count + 1, top]
-    repeated.signature.claim repeated.signature.transcript repeated.signature.output [] .bool rfl
+    Repeated.description.signature.claim Repeated.description.signature.transcript
+    Repeated.description.signature.output [] .bool rfl
     (tag, stated, ⟨#[]⟩, ())
   erw [process]
   unfold lineProcess
@@ -273,7 +274,7 @@ example : model.covers assembly.deployments (scheme 2 256) ⟨1, Nat.one_lt_two�
 
 -- The control: the relation of the empty tuple as the witness, which the prover cannot be given,
 -- leaves the prover with no calling convention, and the goal of completeness uncovered.
-example : ({ scheme 2 3 with relation := .mk { relation with
+example : ({ scheme 2 3 with relation := .mk { Valid.code with
       signature := ⟨2, [.bool, .tuple []], .bool, ⟨[], []⟩⟩ } 0 [] [] [] [] } :
         CheckedScheme).proverInputs vocabulary assembly.deployments = none := by decide +kernel
 

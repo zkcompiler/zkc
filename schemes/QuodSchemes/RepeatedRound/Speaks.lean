@@ -58,7 +58,7 @@ def givenNode (top : Nat) : Operation I :=
   ⟨Core.getCoin, [], [.bounded (challengeSize top)], given_admitted top, ()⟩
 
 /-- The view of a round's prover: it says its value, hears the coin, and computes the check. -/
-theorem round_speaker_view : round.view [0] = .ok ⟨[challenge 0, .bool], .mk
+theorem round_speaker_view : Round.description.view [0] = .ok ⟨[challenge 0, .bool], .mk
     [.say (challenge 0) 0, .given (challenge 0), .shared (.call .bool 0 [.parameter 0] [3, 1, 0]),
       .shared (.compute unit (.tuple []))] [1, 0]⟩ :=
   rfl
@@ -99,17 +99,17 @@ theorem given_op (environment : Environment I) (top : Nat) (values : List (Val I
 of the claim and the two. -/
 theorem roundSpeaker_run (top : Nat) (claim : Val I.carrier)
     (known : El I.carrier (.bounded (challengeSize top))) :
-    roundLinked.run I [0] [top, 0, 1]
+    Round.linked.run I [0] [top, 0, 1]
         [claim, encode I.carrier (.bounded (challengeSize top)) known] =
       (encode I.carrier _ <$> perform (sentNode top known)) >>= fun _ =>
       (encode I.carrier _ <$> perform (givenNode (I := I) top)) >>= fun drawn =>
-      meaning I (.mk passes 0 [] [] [] []) [top]
+      meaning I passes.linked [top]
           [claim, encode I.carrier (.bounded (challengeSize top)) known, drawn] >>= fun output =>
         pure (.tuple [.tuple [encode I.carrier (.bounded (challengeSize top)) known, drawn],
           output, .tuple [.tuple []]]) := by
-  simp only [roundLinked, ResolvedDescription.run, round_speaker_view]
+  simp only [Round.linked, ResolvedDescription.run, round_speaker_view]
   rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
-  have naturals : List.take round.signature.naturals [top, 0, 1] = [top] := rfl
+  have naturals : List.take Round.description.signature.naturals [top, 0, 1] = [top] := rfl
   have sizes : List.mapM (sized [top] []) [Size.parameter 0] =
       (Except.ok [top] : Except Ending (List Nat)) := by
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
@@ -135,17 +135,17 @@ def speakerView : View := ⟨[challenge 1, .bool], .mk
     .shared (.compute unit (.tuple []))] [0, 0]⟩
 
 /-- The view of the protocol's prover is that view. -/
-theorem repeated_speaker_view : repeated.view [0] = .ok speakerView :=
+theorem repeated_speaker_view : Repeated.description.view [0] = .ok speakerView :=
   rfl
 
 /-- The place of the protocol's prover. -/
 abbrev speakerPlace (count top : Nat) : LocalPlace I :=
-  placeOf I repeatedLinked [0] [count, top, 0, 1]
+  placeOf I Repeated.linked [0] [count, top, 0, 1]
 
 /-- The run of the protocol's prover: its loop, and then the packet of the loop's wire, the
 empty output and the empty result. -/
 theorem speaker_run (count top : Nat) (claim witness : Val I.carrier) :
-    repeatedLinked.run I [0] [count, top, 0, 1] [claim, witness] =
+    Repeated.linked.run I [0] [count, top, 0, 1] [claim, witness] =
       Local.runs (speakerPlace count top)
           [.loop (.parameter 0) [(.bool, 1)] [] (.mk [saidCall] [1])] [] [witness, claim] >>=
         fun first => pure (.tuple [.tuple first.2, .tuple [], .tuple [.tuple []]]) := by
@@ -153,7 +153,7 @@ theorem speaker_run (count top : Nat) (claim witness : Val I.carrier) :
       [.check 0 [] [1], .shared (.compute unit (.tuple []))] [] held =
         pure (.tuple [] :: held, []) := fun held => by
     simp [Local.runs, Local.run, LocalPlace.action, evalExpression, orEnd, valuesAt, inScope]
-  rw [run_of_view repeatedLinked [0] [count, top, 0, 1] _ repeated_speaker_view rfl]
+  rw [run_of_view Repeated.linked [0] [count, top, 0, 1] _ repeated_speaker_view rfl]
   simp only [View.run, speakerView, LocalBlock.steps, LocalBlock.results]
   rw [show ([.loop (.parameter 0) [(.bool, 1)] [] (.mk [saidCall] [1]), .check 0 [] [1],
       .shared (.compute unit (.tuple []))] : List Local) =
@@ -183,7 +183,7 @@ theorem round_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     (known : El I.carrier (.bounded (challengeSize top))) :
     FailsAtMost answer uniformly
       ((roundExport.detailed I (decode I.carrier) answers [top]).hearing (.bool true))
-      (simulateQ (classify I) (roundLinked.run I [0] [top, 0, 1]
+      (simulateQ (classify I) (Round.linked.run I [0] [top, 0, 1]
         [.bool true, encode I.carrier (.bounded (challengeSize top)) known]))
       (fun packet mine => mine = packet ∧ outputOf packet = .bool true ∧
         (roundExport.detailed I (decode I.carrier) answers [top]).accepts (.bool true) packet
@@ -213,7 +213,7 @@ theorem round_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
   simp only [show passed (I := I) top (.bool true) (.nat (known : Fin (challengeSize top)).val)
     (.nat (drawn : Fin (challengeSize top)).val) = some (.bool true) from passed_true top _ _]
   refine FailsAtMost.pure ⟨rfl, rfl, ?_⟩
-  show answeredBy I answers (linkedDecision I roundLinked [top] (.bool true) _) = _
+  show answeredBy I answers (linkedDecision I Round.linked [top] (.bool true) _) = _
   erw [round_decides_true, answeredBy_pure]
 
 /-- **The loop of the protocol's prover passes the rounds** at a true claim, with no error, at a
@@ -253,7 +253,7 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     subst same
     refine (speaks_call (speakerPlace count top) _ _ 0 [.parameter 1] [0, 1] 0 [1]
       [true, false] .bool (.tuple [challenge 1, challenge 1]) [unit]
-      (fun given values => roundLinked.run I [0] given values) [top] [0, 1]
+      (fun given values => Round.linked.run I [0] given values) [top] [0, 1]
       [.bool true, encode I.carrier (.bounded (challengeSize top)) known]
       ((roundAt (decode I.carrier) answers top).hearing (.bool true, ()))
       (fun packet fields given kept => packet = (.tuple [fields, given, .tuple kept], ()) ∧
@@ -282,7 +282,7 @@ theorem repeated_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     (known : El I.carrier (.bounded (challengeSize top))) :
     FailsAtMost answer uniformly
       ((repeatedPart (decode I.carrier) answers count top).hearing (.bool true, ()))
-      (simulateQ (classify I) (repeatedLinked.run I [0] [count, top, 0, 1]
+      (simulateQ (classify I) (Repeated.linked.run I [0] [count, top, 0, 1]
         [.bool true, encode I.carrier (.bounded (challengeSize top)) known]))
       (fun transcript mine =>
         mine = .tuple [.tuple (([loopWire callWires callFrame callKeep id count (.bool true, ())
@@ -309,7 +309,7 @@ theorem repeated_speaks_detailed (answer : QueryImpl (signature I) (OptionT Prob
     (known : El I.carrier (.bounded (challengeSize top))) :
     FailsAtMost answer uniformly
       ((repeatedExport.detailed I (decode I.carrier) answers [count, top]).hearing (.bool true))
-      (simulateQ (classify I) (repeatedLinked.run I [0] [count, top, 0, 1]
+      (simulateQ (classify I) (Repeated.linked.run I [0] [count, top, 0, 1]
         [.bool true, encode I.carrier (.bounded (challengeSize top)) known]))
       (fun packet mine => mine = packet ∧
         ∃ result, (repeatedExport.detailed I (decode I.carrier) answers [count, top]).accepts

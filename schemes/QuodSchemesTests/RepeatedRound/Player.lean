@@ -249,12 +249,13 @@ theorem chance : Pr{let seed ← $ᵗ (Seed 1 1)}[(cut (seed 0 0)).val = 0] = 1 
 /-- The verifier that the line's reader gives around a hearer and a decision. -/
 abbrev verifierWith (hears decides : Resolved) : Resolved :=
   lineEntry purpose 0 1 1 hears decides 2
-    [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
+    [Repeated.description.signature.claim, Repeated.description.signature.transcript,
+      Repeated.description.signature.output] []
 
 /-- The game of soundness at a count of rounds and the size four, at that verifier and the
 scheme's relation, in the model of the assembly's table. -/
 noncomputable abbrev gameWith (count : Nat) (hears decides : Resolved) : Game :=
-  table.model.sound (verifierWith hears decides) relationR [count, 3] .bool .bytes
+  table.model.sound (verifierWith hears decides) Valid.linked [count, 3] .bool .bytes
     (.bounded (challengeSize 3))
 
 /-- The proof of one chunk, the value `0`, written by hand in the frames that the reader parses:
@@ -283,7 +284,7 @@ theorem fixed_free (count : Nat) (hears decides : Resolved) (bytes : ByteArray) 
 
 /-- No witness is in the relation with the false claim. -/
 theorem unrelated (count : Nat) : ¬ ∃ witnessed : El L.carrier (.bounded (challengeSize 3)),
-    relates L relationR [count, 3] [encode L.carrier .bool false,
+    relates L Valid.linked [count, 3] [encode L.carrier .bool false,
       encode L.carrier (.bounded (challengeSize 3)) witnessed] := by
   rintro ⟨witnessed, held⟩
   have both := (Generated.relation_meaning count 3 false _).symm.trans held
@@ -335,8 +336,9 @@ theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolv
       lineWith count hears decides bytes := lineEntry_reads table
     table_installed ⊤
     (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hears decides
-    [count, 3] repeated.signature.claim repeated.signature.transcript repeated.signature.output
-    .bool rfl heard (decides_of_checked count checked quiet) (givenWith bytes) ∅
+    [count, 3] Repeated.description.signature.claim Repeated.description.signature.transcript
+    Repeated.description.signature.output .bool rfl heard
+    (decides_of_checked count checked quiet) (givenWith bytes) ∅
   refine (Game.search_advantage _ _ _ _ _ (fixedWith count hears decides bytes)).trans ?_
   unfold fixedWith
   erw [simulateQ_pure, StateT.run_pure, pure_bind]
@@ -414,16 +416,20 @@ theorem attained : game.within (fun _ => 0) fixed ∧
     errorAt [1, 3] (fun _ => 0) [] goal.error = some (17 / 16 * game.advantage fixed) := by
   refine ⟨fixed_free 1 hearer decision proof, ?_⟩
   rw [fixed_advantage]
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 end
 
 /-! ## A round at fault -/
 
+/-- The bytes of a challenge in the core format at profile zero, of the value at a position. -/
+def written (position : Nat) : Expression :=
+  .function Core.formatWrite.key ⟨[.literal 0], [challenge 0]⟩ [position]
+
 /-- The check of a round at fault: where the claim is false, it compares the bytes of the value
 said with themselves, where the scheme's compares them with those of the coin. -/
 def faultyPasses : Def :=
-  { passes with
+  { passes.code with
     body := .mk [.branch .bool .boolean 2 [
       .mk [.compute .bytes (written 1), .compute .bytes (written 2),
         .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [1, 0])] 0,
@@ -431,16 +437,16 @@ def faultyPasses : Def :=
 
 /-- The round linked with the check at fault. -/
 def faultyRound : ResolvedDescription :=
-  .mk round 0 [] [] [(.mk faultyPasses 0 [] [] [] [], [])] [] []
+  .mk Round.description 0 [] [] [(.mk faultyPasses 0 [] [] [] [], [])] [] []
 
 /-- The loop of the rounds at fault. -/
 def faultyLoop : ResolvedDescription :=
-  .mk repeated 0 [] [] [(.mk holds 0 [] [] [] [], [])] [] [(faultyRound, [])]
+  .mk Repeated.description 0 [] [] [(holds.linked, [])] [] [(faultyRound, [])]
 
 /-- The variant of the scheme: the loop of the rounds at fault, with the scheme's relation,
 deployment, naturals and goals. -/
 def faulty (count top : Nat) : CheckedScheme :=
-  ⟨[faultyLoop], relationR, lineDeployment purpose 0 1 1, [count, top], [goal, complete]⟩
+  ⟨[faultyLoop], Valid.linked, lineDeployment purpose 0 1 1, [count, top], [goal, complete]⟩
 
 -- The check at fault is checked, and the variant is admitted at one and two rounds and the size
 -- four.
@@ -478,7 +484,7 @@ attribute [local irreducible] faultyHearer
 
 -- The control: the variant's hearer is not the scheme's. The hearer runs the round's check live,
 -- and the variant's check is another.
-example : faultyLoop.hearer? vocabulary ≠ repeatedLinked.hearer? vocabulary := by decide +kernel
+example : faultyLoop.hearer? vocabulary ≠ Repeated.linked.hearer? vocabulary := by decide +kernel
 
 theorem faultyHearer_checked : faultyHearer.checked vocabulary false = true := by decide +kernel
 
@@ -579,9 +585,8 @@ theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
     ¬ GoalStatement table.assembly.deployments table.model (faulty count 3)
       ⟨0, Nat.zero_lt_two⟩ := by
   rintro ⟨template, found, all⟩
-  have distinct : Property.soundness ≠ Property.completeness := by decide
   have templated : template = soundness := by
-    simp [faulty, goal, property, distinct] at found
+    simp [faulty, goal, Rounds.goals, property, Property.completeness, Property.soundness] at found
     exact found.symm
   subst templated
   obtain ⟨played, plays', -, players⟩ := all (fun _ => 0)
@@ -604,7 +609,7 @@ the variant, at one round and the size four. -/
 theorem faulty_refuted :
     ¬ GoalStatement table.assembly.deployments table.model (faulty 1 3) ⟨0, Nat.zero_lt_two⟩ :=
   refuted_of_wins 1 proof faulty_advantage (bound := 17 / 16 * 4⁻¹)
-    (by simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?])
+    (by simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?])
     ((ENNReal.toReal_lt_toReal (ENNReal.mul_ne_top (ENNReal.div_ne_top (by simp) (by simp))
       (by simp)) ENNReal.one_ne_top).mp
       (by norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]))
@@ -803,7 +808,7 @@ theorem fixed_advantage_two : gameTwo.advantage fixedTwo = 7 / 16 := by
 four times the ratio of a slot. -/
 theorem error_two :
     errorAt [2, 3] (fun _ => 0) [] goal.error = some (2 * (17 / 16 * (1 / 4))) := by
-  simp [goal, sizeExpression, errorAt, ratioTerms, NatExpr.eval?]
+  simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 /-- That error is a number. -/
 theorem error_two_finite : (2 * (17 / 16 * (1 / 4)) : ENNReal) ≠ ⊤ :=
