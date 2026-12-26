@@ -18,8 +18,8 @@ namespace QuodLibrary.Arithmetic.Primes
 
 @[expose] public section
 
-/-- The size of the field over which the curve of Curve25519 is defined. -/
-def curve : Nat := 2 ^ 255 - 19
+/-- The prime of 255 bits by which Curve25519 is named: the curve is over the field of this size. -/
+def p25519 : Nat := 2 ^ 255 - 19
 
 /-- A prime of 31 bits, the eighth of Mersenne. -/
 def mersenne : Nat := 2 ^ 31 - 1
@@ -28,8 +28,8 @@ end
 
 public section
 
-theorem curve_prime : Nat.Prime curve := by
-  rw [curve]
+theorem p25519_prime : Nat.Prime p25519 := by
+  rw [p25519]
   primality (cert := .witnesses [
     .lucas ⟨2, [2, 3, 65147,
       74058212732561358302231226437062788676166966415465897661863160754340907]⟩,
@@ -49,7 +49,7 @@ theorem curve_prime : Nat.Prime curve := by
 theorem mersenne_prime : Nat.Prime mersenne :=
   lucas_lehmer_sufficiency 31 (by norm_num) (by norm_num)
 
-instance : Fact (Nat.Prime curve) := ⟨curve_prime⟩
+instance : Fact (Nat.Prime p25519) := ⟨p25519_prime⟩
 instance : Fact (Nat.Prime mersenne) := ⟨mersenne_prime⟩
 
 end

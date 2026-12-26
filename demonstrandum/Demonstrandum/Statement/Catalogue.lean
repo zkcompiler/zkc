@@ -38,8 +38,9 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- **What a unit supplies at a use.** It is given at any carriers that hold its primitive types at
-their keys, so a unit does not see which other types a deployment has. -/
+/-- **What a unit supplies at a use.** It is given at the carriers of a whole deployment, and has of
+them that they hold its primitive types at their keys. What it makes of the type at another key is a
+part of its meaning, and nothing refuses it. -/
 structure PlacedUnit where
   declarations : UnitData
   /-- The primitive types that the unit declares, each supplied. -/

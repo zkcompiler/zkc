@@ -54,8 +54,8 @@ ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
 # What a use of a unit is, and what the units of the cases declare and compute, alone. The last is
 # the tests' own unit.
 UNITS = (
-    "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
-    "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+    "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Datum.Joined",
+    "Quod.Codec.Deployment", "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
     "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
     "QuodLibrary.Catalogue", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
     "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Opening.Spec",
@@ -65,8 +65,8 @@ UNITS = (
 # schemes of the cases are run in, alone.
 LIBRARIES = (
     "Demonstrandum.Statement.Catalogue", "Demonstrandum.Statement.Ownership",
-    "QuodSchemes.EqualRatioLine.Spec", "QuodSchemes.OpenedEntry.Spec",
-    "QuodSchemes.RepeatedRound.Spec")
+    "Demonstrandum.Statement.Supplied", "QuodSchemes.EqualRatioLine.Spec",
+    "QuodSchemes.OpenedEntry.Spec", "QuodSchemes.RepeatedRound.Spec")
 # The programs that the cases take from other tests, the fields of the tests, and the words of a
 # tree, alone.
 PROGRAMS = (

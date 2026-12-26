@@ -53,9 +53,12 @@ have no published form here.
 **How a statement is read.** A verifier that accepts nothing is sound, so soundness is read beside
 completeness at the same digest. The digest binds more than a statement shows: the naturals of a
 run, the purpose, and the names of the functions that run. Whoever holds the instance reads them
-there. The catalogue is a part of the statement, and no theorem says that the digest of a meaning in
-a unit's record is that of the meaning that the catalogue gives. So a statement is read at the
-library's catalogue, of which an audit says it (`#meanings_recorded`).
+there. The catalogue is a part of the statement. Of a primitive type the statement shows the type of
+Lean alone: which bytes are which value, and which value a uniform rank gives a coin, the catalogue
+says (`Demonstrandum.SuppliedType`), and the laws of a supplied type hold at any such reading. No
+theorem says that the digest of a meaning in a unit's record is that of the meaning that the
+catalogue gives. So a statement is read at the library's catalogue, of which an audit says it
+(`#meanings_recorded`).
 -/
 
 namespace Demonstrandum

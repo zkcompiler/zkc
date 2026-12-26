@@ -196,6 +196,23 @@ scheme Rounds of Repeated:
     relation = Never
 ") ++ deployment ++ goals) = some [false] := by kernel_rfl
 
+/-- What the uses beside the transport give their units, where the deployment of the text has these
+lines too and the field is among the units in use. -/
+def arguments (lines : List Nat) : Except Refusal (List (List (List Nat))) :=
+  (elaborateWith (units ++ [arithmetic])
+      (before ++ after ++ head ++ deployment ++ lines ++ goals) QuodLibrary.records).map
+    (·.schemes.map (·.deployment.uses.map (·.arguments)))
+
+/-- **A text names the numbers of a unit as its record does**, in the record's order: of a field the
+modulus and the bytes of an element. -/
+example : valueOf id (arguments (characters% "        field = arithmetic 1 (modulus = 257, bytes = 2)
+")) = some [[[257, 2]]] := by kernel_rfl
+
+example : (match arguments (characters% "        field = arithmetic 1 (bytes = 2, modulus = 257)
+") with
+    | .error refusal => refusal.rule = .setting key% "modulus" false
+    | .ok _ => false) = true := by kernel_rfl
+
 example : gives units [round, QuodSchemes.RepeatedRound.repeated] (before ++ after) =
     some true := by
   kernel_rfl

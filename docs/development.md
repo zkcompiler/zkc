@@ -138,10 +138,10 @@ proof is carried, and the uses of units. A line holds the use of its transport. 
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
 units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of
-the repeated round and that of the opened entry name the choices of the scheme, and its instance is
-made from that value. Closing the choices
-at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
-there and the digest of its unit's meaning. What closing refuses is in the text of its module
+the repeated round, that of the opened entry and that of the equal ratio over the line name the
+choices of the scheme, and its instance is made from that value. Closing the choices at a list of
+records and a capacity writes a pin for each use: the digest of what its unit declares there and the
+digest of its unit's meaning. What closing refuses is in the text of its module
 ([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
 refused later:
 
@@ -149,7 +149,8 @@ refused later:
 | --- | --- |
 | the name of a function that nobody knows, the empty name too | who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
-| units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
+| a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
+| units that make no model together, such as two that answer one operation, or one that says of another's declaration what that one does not | the meaning of a deployment, which is none, so no statement is published of it |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
 
 A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
@@ -255,7 +256,7 @@ some bytes, and at every modulus and number of bytes of an element that the unit
 that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
 states the soundness and the completeness of the instance there, each from the goal, and both at the
 digest of the instance over the integers modulo `2 ^ 255 - 19` at a slot of 64 bytes, with no
-premise (`sound_curve`, `complete_curve`).
+premise (`sound_p25519`, `complete_p25519`).
 The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published

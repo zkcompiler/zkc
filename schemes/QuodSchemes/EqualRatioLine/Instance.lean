@@ -23,9 +23,8 @@ residue (`model_eq`).
 
 What a published statement asks of an instance, of a prover and of a relation holds here at every
 slot of some bytes whose premises are decided, every prime and every number of bytes that holds its
-residues
-(`runsAt`, `proves`, `computes`). This module names no digest, so it builds where a program is
-another than the one whose digest is published.
+residues (`runsAt`, `proves`, `computes`). This module names no digest, so it builds where a program
+is another than the one whose digest is published.
 -/
 
 namespace QuodSchemes.EqualRatioLine

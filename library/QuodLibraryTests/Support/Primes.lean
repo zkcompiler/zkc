@@ -14,7 +14,7 @@ open QuodLibrary.Arithmetic
 @[expose] public section
 
 /-- The prime of 255 bits. -/
-abbrev large : Nat := Primes.curve
+abbrev large : Nat := Primes.p25519
 
 /-- The prime of 31 bits. -/
 abbrev small : Nat := Primes.mersenne

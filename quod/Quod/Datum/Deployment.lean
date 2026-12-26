@@ -6,9 +6,10 @@ public import Quod.Datum.Unit
 # A deployment as data
 
 What an author chooses of a deployment (`DeploymentChoices`): the profile of the formats, how the
-proof is carried, and the uses of units. A use has a key, so one unit can be used twice, where it
-declares under the key of the use, as a tree declares its hashes. Of what a unit leaves open a use
-names the implementation. A use stands where its unit has its part (`UnitPart`):
+proof is carried, and the uses of units. A use has a key, so one unit can be used twice, where what
+it declares and the name that it declares it as (`UnitData.name`) are under the key of the use, as
+those of a tree are. Of what a unit leaves open a use names the implementation. A use stands where
+its unit has its part (`UnitPart`):
 
 - a line holds the use of its transport, so there is no line without a transport and no transport
   without a line;

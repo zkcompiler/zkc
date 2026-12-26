@@ -109,20 +109,20 @@ digest rest on the three axioms too. -/
 #rests_on_holes QuodSchemes.EqualRatioLine QuodSchemesTests.EqualRatioLine.Published
 
 /--
-info: 'QuodSchemes.EqualRatioLine.Published.sound_curve' depends on axioms: [propext,
+info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.sound_curve
+#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519
 
 /--
-info: 'QuodSchemes.EqualRatioLine.Published.complete_curve' depends on axioms: [propext,
+info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.complete_curve
+#print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519
 
 /--
 info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,
