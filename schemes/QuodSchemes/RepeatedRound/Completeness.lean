@@ -1,8 +1,7 @@
 module
 
-public import QuodSchemes.RepeatedRound.Generated
+public import QuodSchemes.RepeatedRound.Code
 public import QuodSchemes.RepeatedRound.Installation
-public import QuodLibrary.Transport.Complete
 public import QuodSchemes.RepeatedRound.Speaks
 import Demonstrandum.Bridge.World.Coins
 
@@ -16,12 +15,10 @@ reader, from a bound on the program of its speaking group: read at the wire, the
 hearer and the decision with no chance at a related claim and witness (`speaker_passes`). The
 program means the run of the protocol's prover (`speaker_meaning`), which passes the protocol's
 detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`);
-the hearer is the run of the protocol's public verifier
-(`QuodSchemes.RepeatedRound.Generated.hearing_same`); and where the decision fold of the protocol
-gives a value, the decision gives it too (`QuodSchemes.RepeatedRound.Generated.decision_answered`),
-and a decision that performs nothing returns the value that it gives. A claim related to a value
-below the size is true (`holds_of_relates`). At a true claim the check of a round gives true
-before it compares.
+the hearer is the run of the protocol's public verifier (`hearing_same`); and where the decision
+fold of the protocol gives a value, the decision gives it too (`decision_answered`), and a decision
+that performs nothing returns the value that it gives. A claim related to a value below the size is
+true (`holds_of_relates`). At a true claim the check of a round gives true before it compares.
 
 The other conditions of the line: every value that the hearer hears on the way to an end is a
 natural below the size, which reads back from its chunk (`readable`, from the protocol's tally of
@@ -41,12 +38,7 @@ its run, through which the program and the hearing are read, are proved.
 namespace QuodSchemes.RepeatedRound.Completeness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
-open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
-open QuodSchemes.RepeatedRound.Speaks
-
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode speakerCode
+open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Speaks
 
 @[expose] public section
 
@@ -60,7 +52,7 @@ theorem holds_of_relates {count top : Nat} {stated : El I.carrier .bool}
     (related : relates I Valid.linked [count, top]
       [encode I.carrier .bool stated, encode I.carrier (.bounded (challengeSize top)) known]) :
     holdsWith top (encode I.carrier .bool stated) known := by
-  obtain ⟨_, held⟩ := (Generated.related count top stated).mpr ⟨known, related⟩
+  obtain ⟨_, held⟩ := (RepeatedRound.related count top stated).mpr ⟨known, related⟩
   exact held
 
 /-! ## The conditions of the line -/
@@ -88,13 +80,6 @@ theorem errorAt_complete (count top : Nat) (budget : Budget) :
   simp [complete, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The speaking group's program against the hearer -/
-
-/-- The program of the scheme's speaking group means the run of the protocol's prover. -/
-theorem speaker_meaning (given : List Nat) (values : List (Val I.carrier)) :
-    meaning I speaker given values = Repeated.linked.run I [0] given values :=
-  (congrFun (congrFun (meaning_restrict I
-    (ResolvedDescription.program_spec.mp speakerCode_projected).2) given) values).trans
-      (ResolvedDescription.program_run (I := I) speakerCode_projected given values)
 
 /-- **The program of the scheme's speaking group passes the scheme's hearer and decision**, with
 no error, at every count and top value, at a claim and a witness that the relation relates. -/
@@ -125,17 +110,6 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
 
 /-! ## The goal -/
 
-/-- **The repeated round deployed over the line with its prover**: its speaking group's program,
-of the claim and the prover's value below the size, says values and hears coins, and the
-calling convention of the prover is the games'. -/
-theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
-    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
-      some (lineReader 1 1)) (count top : Nat) :
-    LineProved a (scheme count top) purpose 0 Repeated.linked hearer decision speaker .bool
-      (challenge 1) .bool (.bounded (challengeSize top)) :=
-  ⟨lineDeployed a installed read count top, spoke count top, speaker_shape.2.1,
-    proverInputs count top read, by rw [speaker_shape.2.2]; decide⟩
-
 /-- **The goal of completeness of the repeated round**, at every table of one slot of one byte
 in which the line's unit is installed, at the registry of deployments of its assembly, at every
 count of rounds and at
@@ -152,7 +126,7 @@ theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (lineProved a installed read count top)
     (fun stated known related tape => by
       rw [(lineProved a installed read count top).unsampled
-        (by rw [speaker_shape.2.2]; decide)]
+        (by rw [speaker_signature]; decide)]
       exact (speaker_passes _ count top stated known related).mono
         (fun _ _ _ _ both => both.2) le_rfl)
     (readable count top) (permitted count fits)

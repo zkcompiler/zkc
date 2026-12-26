@@ -29,6 +29,7 @@ import QuodSchemes.RepeatedRound.Protocol
 import QuodSchemes.RepeatedRound.Loop
 import QuodSchemes.RepeatedRound.Speaks
 import QuodSchemes.RepeatedRound.Generated
+import QuodSchemes.RepeatedRound.Code
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
@@ -39,6 +40,7 @@ import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
 import QuodSchemes.OpenedEntry.Generated
+import QuodSchemes.OpenedEntry.Code
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Installation

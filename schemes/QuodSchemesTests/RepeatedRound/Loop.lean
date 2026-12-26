@@ -1,6 +1,6 @@
 module
 
-import QuodSchemes.RepeatedRound.Generated
+import QuodSchemes.RepeatedRound.Code
 import QuodSchemes.RepeatedRound.Loop
 import QuodSchemes.RepeatedRound.Installation
 import Demonstrandum.Bridge.World.Coins
@@ -39,7 +39,7 @@ is shown in `QuodSchemesTests.RepeatedRound.Player`. The control of the relation
 completeness: the false claim is related to no value.
 
 The protocol's tally of blocks is as many as rounds (`blocks_tally`), so the scheme's hearer has at
-most as many blocks (`Generated.atMost`), and it hears a value first at a round or more
+most as many blocks (`atMost`), and it hears a value first at a round or more
 (`repeated_hears`). At the true claim a bound of fewer blocks of the scheme's hearer than rounds is
 false, at one round and at two. The hearer is given a Boolean; the protocol is also read at a claim
 that is no Boolean, where it rejects after its first block, so one block bounds it at two rounds.
@@ -303,16 +303,13 @@ theorem false_unrelated (value : Fin (challengeSize 3)) :
 
 /-! ## The shape of the hearing -/
 
-/- The hearer is read through its laws; the elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer Generated.decisionCode
-
--- `Generated.atMost` at no round, one and two.
-example (stated : El L.carrier .bool) : ((valueInteraction L Generated.hearer Generated.decision
-    [0, 3] .bool).hearing stated).blocksAtMost 0 := Generated.atMost 0 3 stated
-example (stated : El L.carrier .bool) : ((valueInteraction L Generated.hearer Generated.decision
-    [1, 3] .bool).hearing stated).blocksAtMost 1 := Generated.atMost 1 3 stated
-example (stated : El L.carrier .bool) : ((valueInteraction L Generated.hearer Generated.decision
-    [2, 3] .bool).hearing stated).blocksAtMost 2 := Generated.atMost 2 3 stated
+-- `atMost` at no round, one and two.
+example (stated : El L.carrier .bool) : ((valueInteraction L hearer decision
+    [0, 3] .bool).hearing stated).blocksAtMost 0 := atMost 0 3 stated
+example (stated : El L.carrier .bool) : ((valueInteraction L hearer decision
+    [1, 3] .bool).hearing stated).blocksAtMost 1 := atMost 1 3 stated
+example (stated : El L.carrier .bool) : ((valueInteraction L hearer decision
+    [2, 3] .bool).hearing stated).blocksAtMost 2 := atMost 2 3 stated
 
 -- `repeated_hears` at one round and at two.
 example : ∀ claim : Val L.carrier, ∃ next, (repeatedExport.interaction L (decode L.carrier)
@@ -329,14 +326,14 @@ example : ∀ claim : Val L.carrier, ∃ next, (repeatedExport.interaction L (de
 theorem hearer_blocks {count bound : Nat} (stated : El L.carrier .bool)
     (more : ¬ ((repeatedExport.interaction L (decode L.carrier) noAnswers [count, 3]).hearing
       (encode L.carrier .bool stated)).blocksAtMost bound) :
-    ¬ ((valueInteraction L Generated.hearer Generated.decision [count, 3] .bool).hearing
-      stated).blocksAtMost bound := by
-  rw [Generated.hearing_same]
+    ¬ ((valueInteraction L hearer decision [count, 3] .bool).hearing stated).blocksAtMost
+      bound := by
+  rw [hearing_same]
   exact more
 
-/-- **Control of `Generated.atMost`**: at one round and the true claim the scheme's hearer has a
-block; a bound of no block is false. -/
-theorem one_round_blocks : ¬ ((valueInteraction L Generated.hearer Generated.decision
+/-- **Control of `atMost`**: at one round and the true claim the scheme's hearer has a block; a
+bound of no block is false. -/
+theorem one_round_blocks : ¬ ((valueInteraction L hearer decision
     [1, 3] .bool).hearing true).blocksAtMost 0 := by
   refine hearer_blocks (count := 1) true fun bounded => ?_
   have part := ((repeated_agree (decode L.carrier) noAnswers 1 3).2 (.bool true)).blocksAtMost
@@ -346,9 +343,9 @@ theorem one_round_blocks : ¬ ((valueInteraction L Generated.hearer Generated.de
   rw [one_heard] at part
   exact part (.nat 0)
 
-/-- **Control of `Generated.atMost`**: at two rounds and the true claim the scheme's hearer has two
-blocks; a bound of one block is false. -/
-theorem two_round_blocks : ¬ ((valueInteraction L Generated.hearer Generated.decision
+/-- **Control of `atMost`**: at two rounds and the true claim the scheme's hearer has two blocks; a
+bound of one block is false. -/
+theorem two_round_blocks : ¬ ((valueInteraction L hearer decision
     [2, 3] .bool).hearing true).blocksAtMost 1 := by
   refine hearer_blocks (count := 2) true fun bounded => ?_
   have part := ((repeated_agree (decode L.carrier) noAnswers 2 3).2 (.bool true)).blocksAtMost

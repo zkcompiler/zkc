@@ -1,10 +1,11 @@
 module
 
 public import QuodSchemes.RepeatedRound.Generated
-public import QuodLibrary.Transport.Line
+public import QuodLibrary.Transport.Complete
 public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Bridge.Goal.Route
+import QuodSchemes.RepeatedRound.Loop
 
 /-!
 # A round repeated: the registry at every count and top value
@@ -28,13 +29,15 @@ The table of the assembly is the line's table at the library (`table`), whose as
 scheme's: the proofs of the goals are stated at it. The line's unit is installed in it
 (`table_installed`), and at every table where it is installed and whose registry reads the
 scheme's deployment with the line's reader, the scheme is deployed over the line at every count
-and top value (`lineDeployed`): the one record of data that the proofs of both goals start from.
+and top value, with its prover (`lineDeployed`, `lineProved`): the records of data that a proof of
+each goal starts from. They give the generated verifier and prover with the types that the games
+write by (`programs`), which admission and coverage read.
 -/
 
 namespace QuodSchemes.RepeatedRound
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport
-open QuodSchemes.RepeatedRound.Generated
+open QuodSchemes.RepeatedRound.Protocol (challenge challengeSize challengeSize_pos)
 
 public section
 
@@ -73,31 +76,65 @@ theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installe
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1)) (count top : Nat) :
     LineDeployed a (scheme count top) purpose 0 Repeated.linked hearer decision .bool
-      (.bounded (Protocol.challengeSize top)) :=
-  ⟨installed, rfl, read, rfl, rfl, rfl, heard count top, decided count top, rfl,
-    inputs count top read, hearer_keys, decision_keys⟩
+      (.bounded (challengeSize top)) where
+  table := installed
+  deployed := rfl
+  read := read
+  bare := rfl
+  last := rfl
+  counted := rfl
+  heard := stagePrograms.scheme_hearer rfl
+  decided := stagePrograms.scheme_decision rfl
+  typed := rfl
+  gives := rfl
+  relation := ⟨rfl, rfl, rfl, rfl⟩
+  hears := hearer_keys
+  quiet := decision_keys
+
+/-- **The repeated round deployed over the line with its prover**: its speaking group's program, of
+the claim and the prover's value below the size, says values and hears coins. -/
+theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
+    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
+      some (lineReader 1 1)) (count top : Nat) :
+    LineProved a (scheme count top) purpose 0 Repeated.linked hearer decision speaker .bool
+      (challenge 1) .bool (.bounded (challengeSize top)) where
+  toLineDeployed := lineDeployed a installed read count top
+  spoke := stagePrograms.scheme_speaker rfl
+  shaped := by rw [speaker_signature]
+  known := rfl
+  valued := by simp [GroundTy.hasValue, challengeSize_pos]
+  sends := by rw [speaker_signature]; decide
+
+/-- **The generated verifier and prover** of the scheme, at every count of rounds and every top
+value: a Boolean claim, the bytes of a proof, and a natural below the size as the witness. -/
+theorem programs (count top : Nat) :
+    (scheme count top).GeneratedProver vocabulary assembly.deployments verifierCode proverCode
+      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ := by
+  have programs := (lineProved table table_installed read count top).prover
+  rw [speaker_signature] at programs
+  exact programs
 
 /-! ## Admission at every count and top value -/
 
 /-- The demand of coins of the protocol at every count and top value: a run a round, each of one
 coin below the size. -/
 theorem repeated_demand (count top : Nat) : Repeated.linked.demand [count, top] =
-    some { each := if count = 0 then [] else [(.bounded (Protocol.challengeSize top), 1)],
+    some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
            widest := if count = 0 then 0 else 1, runs := count } := by
   rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
 
 /-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
 divides 256 or is at most 16. -/
-theorem supports {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
-    coinReduces (fun _ => none) 1 (.bounded (Protocol.challengeSize top)) = true := fits
+theorem supports {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
+    coinReduces (fun _ => none) 1 (.bounded (challengeSize top)) = true := fits
 
 /-- The line permits the coins of the scheme's hearer at every count and every top value that a
 slot holds: its widest block fits the capacity of one coin, and its one coin type, below the
 size, fits a slot of one byte. -/
-theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
+theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     (scheme count top).coinsPermitted assembly.deployments = true := by
   have needs : (scheme count top).needs = some (if count = 0 then 0 else 1,
-      if count = 0 then [] else [.bounded (Protocol.challengeSize top)]) := by
+      if count = 0 then [] else [.bounded (challengeSize top)]) := by
     simp only [CheckedScheme.needs,
       show (scheme count top).claimStage = some Repeated.linked from rfl,
       show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, repeated_demand,
@@ -105,7 +142,7 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challeng
     split <;> rfl
   have capacity : (scheme count top).deployment.coins.capacity = some 1 := rfl
   have decodes : assembly.deployments.decodes (scheme count top).deployment
-      (.bounded (Protocol.challengeSize top)) = true := supports fits
+      (.bounded (challengeSize top)) = true := supports fits
   rw [CheckedScheme.coinsPermitted, needs]
   dsimp only
   rw [capacity]
@@ -114,7 +151,7 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challeng
 /-- The scheme is admitted at the registry of the assembly's deployments at every count and
 every top value that a slot holds. Each part but the coins reads the naturals only through their
 number, and is decided at no natural. -/
-theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challengeSize top) = true) :
+theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     (scheme count top).admitted vocabulary assembly.deployments = true := by
   have staged : ((scheme count top).stages.length == 1 ||
       (scheme count top).stages.length == 2) = true := rfl
@@ -130,23 +167,17 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (Protocol.challenge
   have checked :
       ((scheme count top).verifier vocabulary assembly.deployments).any
         (CheckedScheme.programAdmitted vocabulary) = true := by
-    rw [generated count top read]
+    rw [(programs count top).generated]
     decide +kernel
   have proving :
       ((scheme count top).prover vocabulary assembly.deployments).all
         (CheckedScheme.programAdmitted vocabulary) = true := by
-    rw [proved count top read]
+    rw [(programs count top).proving]
     decide +kernel
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted count fits, claimed, setup,
     related, proving, checked, Bool.and_self]
 
 /-! ## Coverage at every count and top value -/
-
-/-- The generated verifier, which is the same at every count and top value. -/
-@[expose] def verifierCode : Resolved :=
-  lineEntry purpose 0 1 1 hearer decision 2
-    [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-      Repeated.description.signature.output] []
 
 /-- The model runs the generated verifier at every count and top value. -/
 theorem verifier_runs (count top : Nat) : model.runsCode false [count, top] verifierCode = true :=
@@ -172,24 +203,16 @@ theorem covered_sound (count top : Nat) :
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨0, Nat.zero_lt_two⟩)
     (template := soundness)
     (by simp [scheme, Rounds.goals, property, Property.completeness, Property.soundness])
-    (soundness_prepared (scheme count top) (generated count top read) rfl
-      (inputs count top read))]
+    (soundness_prepared (scheme count top) (programs count top).generated rfl
+      (programs count top).verifier.convention)]
   simp only [soundness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
     List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
-    show (scheme count top).relation = Valid.linked from rfl,
-    show lineEntry purpose 0 1 1 hearer decision 2 [Repeated.description.signature.claim,
-      Repeated.description.signature.transcript, Repeated.description.signature.output] [] =
-        verifierCode from rfl,
-    verifier_runs, relation_runs,
+    show (scheme count top).relation = Valid.linked from rfl, verifier_runs, relation_runs,
     show (scheme count top).goals[(⟨0, Nat.zero_lt_two⟩ :
       Fin (scheme count top).goals.length)] = goal from rfl]
   simp only [show goal.reductions = [] from rfl, List.all_nil, List.length_nil, Bool.true_and]
   exact error_covered count top
-
-/-- The generated prover, which is the same at every count and top value. -/
-@[expose] def proverCode : Resolved :=
-  senderInstance root 0 1 1 speaker 2 2 [.bool, Protocol.challenge 1, speaker.signature.result] []
 
 /-- The model runs the generated prover at every count and top value. -/
 theorem prover_runs (count top : Nat) : model.runsCode false [count, top] proverCode = true :=
@@ -210,18 +233,13 @@ theorem covered_complete (count top : Nat) :
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨1, Nat.one_lt_two⟩)
     (template := completeness)
     (by simp [scheme, Rounds.goals, property, Property.completeness])
-    (completeness_prepared (scheme count top) (generated count top read) (proved count top read)
-      rfl offline (proverInputs count top read))]
+    (completeness_prepared (scheme count top) (programs count top).generated
+      (programs count top).proving rfl offline (programs count top).convention)]
   simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.cons_append,
     List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
-    show (scheme count top).relation = Valid.linked from rfl,
-    show lineEntry purpose 0 1 1 hearer decision 2 [Repeated.description.signature.claim,
-      Repeated.description.signature.transcript, Repeated.description.signature.output] [] =
-        verifierCode from rfl,
-    show senderInstance root 0 1 1 speaker 2 2
-      [.bool, Protocol.challenge 1, speaker.signature.result] [] = proverCode from rfl,
-    verifier_runs, relation_runs, prover_runs,
+    show (scheme count top).relation = Valid.linked from rfl, verifier_runs, relation_runs,
+    prover_runs,
     show (scheme count top).goals[(⟨1, Nat.one_lt_two⟩ :
       Fin (scheme count top).goals.length)] = complete from rfl]
   simp only [show complete.reductions = [] from rfl, List.all_nil, List.length_nil, Bool.true_and]
@@ -230,7 +248,7 @@ theorem covered_complete (count top : Nat) :
 /-! ## The statement -/
 
 theorem statement_iff (candidate : ModelRequest) (count : Nat) {top : Nat}
-    (fits : reduces 1 (Protocol.challengeSize top) = true)
+    (fits : reduces 1 (challengeSize top) = true)
     (position : Fin (scheme count top).goals.length) :
     statement candidate count top position ↔
       candidate = request ∧

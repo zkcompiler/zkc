@@ -14,7 +14,7 @@ Lean, from the sequences of bytes in `digest-items.txt`.
 namespace QuodSchemesTests.RepeatedRound.Digest
 
 open Quod.Datum QuodSchemesTests.RepeatedRound.Programs
-open QuodLibrary.Transport QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Generated
+open QuodLibrary.Transport QuodSchemes.RepeatedRound
 
 /-- The digest of the verifier. -/
 theorem verifier_digest : verifier.digestNumber =

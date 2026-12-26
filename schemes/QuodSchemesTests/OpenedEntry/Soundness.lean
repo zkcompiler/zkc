@@ -36,10 +36,6 @@ open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry (L)
 
-/- What projection gives is read through its equations and decided by the kernel, as in the
-scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer Generated.decisionCode Generated.verifierCode
-
 attribute [local instance] Stage.coins
 
 -- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
@@ -48,8 +44,8 @@ example : scheme.admitted vocabulary assembly.deployments = true ∧
     model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
   decide +kernel
 -- The scheme's verifier at the registry of the assembly is the verifier in hand.
-example : scheme.verifier vocabulary assembly.deployments = some Generated.verifierCode :=
-  Generated.generated found
+example : scheme.verifier vocabulary assembly.deployments = some verifierCode :=
+  programs.generated
 
 /-- **The scheme is admitted only through the reader that its deployment names**: not at the reader
 of the line alone, not where no unit is served, and not where the tree is served under another name

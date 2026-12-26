@@ -1,6 +1,5 @@
 module
 
-public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Statement.Published
 public import Mathlib.Algebra.Field.ZMod
 public import QuodLibrary.Catalogue
@@ -23,10 +22,10 @@ residue (`model_eq`).
 
 At every slot of some bytes whose premises are decided, every prime and every number of bytes that
 holds its residues, the instance is well formed (`formed`) where the function that hashes the line
-has the bytes of a slot, its verifier is the one that is generated from the scheme, beside the
-generated prover (`programs`), and the scheme's relation computes the proposition that is published
-(`computes`). This module names no digest, so it builds
-where a program is another than the one whose digest is published.
+has the bytes of a slot, its verifier is the one that is generated from the scheme (`programs`, of
+`Installation`), and the scheme's relation computes the proposition that is published (`computes`).
+This module names no digest, so it builds where a program is another than the one whose digest is
+published.
 -/
 
 namespace QuodSchemes.EqualRatioLine
@@ -263,18 +262,6 @@ theorem model_eq :
       (QuodLibrary.Arithmetic.ranks (ZMod modulus) (presented modulus bytes takes))
       (sampling width decided.checked (ZMod modulus) (presented modulus bytes takes)).primitive
   rw [QuodLibrary.Arithmetic.formats_supplied, QuodLibrary.Arithmetic.ranks_supplied, draws]
-
-/-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, over
-the field. -/
-theorem programs :
-    letI := uniform modulus
-    (scheme width modulus).GeneratedProver (vocabulary width)
-      (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes)).deployments
-      (verifierCode width) (proverCode width) ⟨claimG, .bytes, fieldG⟩ :=
-  let _ := uniform modulus
-  ⟨rfl, verifier_generated modulus (read decided (ZMod modulus) _),
-    prover_generated modulus (read decided (ZMod modulus) _), nofun,
-    proverInputs modulus (read decided (ZMod modulus) _)⟩
 
 /-- **The scheme's relation computes** that the third element of the claim is the witness times the
 first, and the fourth the witness times the second. -/

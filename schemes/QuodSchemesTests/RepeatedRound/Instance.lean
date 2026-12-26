@@ -108,7 +108,7 @@ example : closable (over { lineUse with implementations := [.named key% "sha3"] 
 example : made { Rounds.choices with format := 1 } = false := by decide +kernel
 
 /-- The scheme with the decision of its verifier in the place of its relation. -/
-def unrelated : CheckedScheme := { scheme 1 3 with relation := Generated.decision }
+def unrelated : CheckedScheme := { scheme 1 3 with relation := decision }
 
 -- Both programs are generated from it, and it is not admitted: its relation gives no Boolean.
 example : unrelated.verifier vocabulary assembly.deployments = some verifierCode ∧

@@ -2,7 +2,6 @@ module
 
 public import QuodSchemes.EqualRatioLine.Hearing
 public import QuodSchemes.EqualRatioLine.Installation
-public import QuodLibrary.Transport.Complete
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Theory.Speaking.Bound
 import Mathlib.Tactic.Ring
@@ -19,10 +18,10 @@ hearing of a claim `(g, h, x * g, x * h)` it fails with no chance, whatever the 
 (`speaker_passes`): the response passes both checks, `(r + c * x) * g = r * g + c * (x * g)` and
 the same at `h`.
 
-The scheme is deployed over the line with its prover (`lineProved`), whose interface has the
-sample beside the saying of a value and the hearing of a coin. So the goal of completeness holds
-with no error at every width of the slot whose bytes reduce to the number of elements of a
-presented field (`completeHolds`, `complete_holds`).
+The interface of the program has the sample beside the saying of a value and the hearing of a coin
+(`speaker_signature`), and the scheme is deployed over the line with it (`lineProved`). So the goal
+of completeness holds with no error at every width of the slot whose bytes reduce to the number of
+elements of a presented field (`completeHolds`, `complete_holds`).
 
 SKELETON: real.
 -/
@@ -123,18 +122,6 @@ section
 
 variable {width : Nat} (decided : Decided width) (F : Type) [Field F] [DecidableEq F]
   (presented : Presented F) [SampleableType F]
-
-/-- **Equal ratio deployed over the line with its prover**: its speaking group's program, of the
-claim and the witness, says values, hears a coin and samples, and the calling convention of the
-prover is the games'. -/
-theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
-    (installed : LineTable a)
-    (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
-    (size : Nat) :
-    LineProved a (scheme width size) purpose 0 Exchange.linked hearer decision
-      speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) :=
-  ⟨lineDeployed a installed read size, scheme_speaker width size, by rw [speaker_signature],
-    proverInputs size read, by decide +kernel⟩
 
 /-- **The goal of completeness of equal ratio over the line**, with no error, at every width of
 the slot whose bytes reduce to the number of elements of the presented field: the honest run of

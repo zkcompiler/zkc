@@ -44,12 +44,6 @@ namespace QuodSchemesTests.RepeatedRound.Soundness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
-open QuodSchemes.RepeatedRound.Generated (hearer hearer_checked hearer_stopFree hearer_shape)
-
-/- What projection gives is read through its equations and decided by the kernel, as in the
-scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
-  QuodSchemes.RepeatedRound.Generated.decisionCode
 
 /-- The interpretation of the scheme's assembly. -/
 abbrev L := model.interpretation
@@ -81,7 +75,7 @@ example : assembly.deployments =
 -- the hearer and the decision, and the convention of a Boolean claim, a proof of bytes and a
 -- witness below the size.
 example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary assembly.deployments
-    (lineEntry purpose 0 1 1 hearer Generated.decision 2
+    (lineEntry purpose 0 1 1 hearer decision 2
       [Repeated.description.signature.claim, Repeated.description.signature.transcript,
         Repeated.description.signature.output] [])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
@@ -201,7 +195,7 @@ example : answeredBy L noAnswers (linkedDecision L Repeated.linked [0, 3] (.bool
 /-- The law of code that cannot stop, at the scheme's hearer at every count and top value. -/
 example (count top : Nat) (stated : Bool) :
     NeverStops (meaning L hearer [count, top] [encode L.carrier .bool stated]) :=
-  meaning_neverStops L hearer hearer_stopFree [count, top] _
+  meaning_neverStops L hearer (by decide +kernel) [count, top] _
 
 /-- The predecessor of a natural: a subtraction, which has no strict value at zero. -/
 def predecessor : Def where

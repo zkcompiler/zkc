@@ -140,7 +140,7 @@ def closing (choices : DeploymentChoices) : ClosedDeployment :=
 /-- The scheme's two programs in the line at a purpose, a format and the bytes of a slot. -/
 def lined (purpose : List UInt8) (format width : Nat) : Resolved :=
   let signature := Repeated.description.signature
-  lineEntry purpose format width 1 Generated.hearer Generated.decision 2
+  lineEntry purpose format width 1 hearer decision 2
     [signature.claim, signature.transcript, signature.output] []
 
 -- The published instance is the scheme's two programs in the line at purpose 2, format 0 and slots
@@ -224,7 +224,7 @@ def spreading (capacity : Nat) : Quod.Datum.Instance :=
   let signature := Repeated.description.signature
   { deployed 2 255 with
     deployment := spread capacity
-    verifier := lineEntry purpose 0 32 capacity Generated.hearer Generated.decision 2
+    verifier := lineEntry purpose 0 32 capacity hearer decision 2
       [signature.claim, signature.transcript, signature.output] [] }
 
 -- The function that the deployment names has 2 ^ 37 bytes at an input. An instance whose hash of a
@@ -247,7 +247,7 @@ example : Unpublished (under (closing { Rounds.choices with carrier := .channel 
 -- Another language, and a verifier that is no line.
 example : Unpublished { deployed 2 255 with language := languageVersion + 1 } :=
   unpublished (by decide +kernel)
-example : Unpublished (running Generated.decision) := unpublished (by decide +kernel)
+example : Unpublished (running decision) := unpublished (by decide +kernel)
 
 /-! ## A deployment that means nothing -/
 

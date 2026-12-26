@@ -23,7 +23,6 @@ namespace QuodSchemesTests.OpenedEntry.Types
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open QuodLibrary.Transport (committedVerifierIn plainSetups wrapperVocabulary)
-open QuodSchemes.OpenedEntry.Generated (uses)
 
 /-- The vocabulary of the opened entry with the type. -/
 def wider : Vocabulary := noted vocabulary

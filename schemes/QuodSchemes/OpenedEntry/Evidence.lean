@@ -1,6 +1,6 @@
 module
 
-public import QuodSchemes.OpenedEntry.Generated
+public import QuodSchemes.OpenedEntry.Code
 public import QuodSchemes.OpenedEntry.Relation
 public import Demonstrandum.Theory.Oracle.Ideal
 import VCVio.EvalDist.ProbabilityBounds
@@ -26,11 +26,8 @@ position is and however it is distributed. The route from the ideal game (`evide
 namespace QuodSchemes.OpenedEntry.Evidence
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Commitment OracleSpec OracleComp
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Relation
-
-/- The hearer in hand is read through its equations; the elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer
 
 @[expose] public section
 

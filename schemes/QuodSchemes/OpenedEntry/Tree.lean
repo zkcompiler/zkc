@@ -36,7 +36,7 @@ open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves space answersAlong
   digestIs)
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open scoped Classical
 
 @[expose] public section

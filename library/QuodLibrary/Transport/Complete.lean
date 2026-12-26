@@ -23,8 +23,8 @@ hearing alone: every value that it hears on the way to an end reads back from it
 it supports at every seed, so the goal has no error where the line's slots permit the hearing
 (`complete_of_line`). What the statement layer computes of the scheme and its prover is one
 structure of facts of data (`LineProved`, over `LineDeployed`), which gives the generated prover
-(`LineProved.prover`) and that the speaking group's program only says values, hears coins and
-samples (`LineProved.speaks`).
+(`LineProved.prover`), its calling convention (`LineProved.convention`) and that the speaking
+group's program only says values, hears coins and samples (`LineProved.speaks`).
 
 The two sides of the line at a table of answers of the hash (`sidesAt`) are the speaking group's
 program under the writer and the wrapper's theory side on the proof that it writes, each asking
@@ -711,8 +711,8 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
 
 /-- **A scheme deployed over the line at a table, with its prover**: a scheme deployed over the
 line (`LineDeployed`) whose claim's stage has a speaking group. Projection gives the group's
-program, of the claim and one witness; the calling convention of the prover has the types of the
-games; and the program's interface has the saying of a value, the hearing of a coin and the
+program, of the claim and one witness, which at the scheme's naturals has the type of the relation's
+and a value; and the program's interface has the saying of a value, the hearing of a coin and the
 sample, and nothing else. Each field is a fact of data. -/
 structure LineProved (a : OracleTable v ByteArray (Seed width capacity)) (scheme : CheckedScheme)
     (purpose : List UInt8) (profile : Nat) (stage : ResolvedDescription)
@@ -723,8 +723,10 @@ structure LineProved (a : OracleTable v ByteArray (Seed width capacity)) (scheme
   spoke : scheme.speaker v = some speaker
   /-- The program takes the claim and one witness. -/
   shaped : speaker.signature.parameters = [claimSlot, witnessSlot]
-  /-- The calling convention of the prover. -/
-  convention : scheme.proverInputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩
+  /-- The type of the witness is the program's at the scheme's naturals. -/
+  known : witness = witnessSlot.eval scheme.naturals [] []
+  /-- The type of the witness has a value. -/
+  valued : witness.hasValue = true
   /-- The program's interface has the saying of a value, the hearing of a coin and the sample,
   and nothing else. -/
   sends : speaker.signature.interface.keys ⊆ [Core.send.key, Core.getCoin.key, Core.sample.key]
@@ -762,8 +764,18 @@ theorem prover (line : LineProved a scheme purpose profile stage hearing decisio
         [stage.source.signature.claim, witnessSlot, speaker.signature.result]
         (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
       ⟨claim, .bytes, witness⟩ :=
-  ⟨line.bare, line.generated, line.proving, by rw [line.deployed]; simp [lineDeployment],
-    line.convention⟩
+  have types := senderInstance_types (lineRoot purpose) profile width capacity speaker
+    scheme.naturals stage.source.signature.roles.length stage.source.signature.claim witnessSlot
+    speaker.signature.result (speaker.signature.interface.keys.filter (!Core.isInteraction ·))
+  line.verifier.prover line.proving (by rw [line.deployed]; simp [lineDeployment])
+    (line.typed ▸ line.known ▸ types.1) types.2 line.valued
+
+/-- **The calling convention of the prover** of a scheme deployed over the line: the types of the
+games. -/
+theorem convention (line : LineProved a scheme purpose profile stage hearing decision speaker
+    claimSlot witnessSlot claim witness) :
+    scheme.proverInputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩ :=
+  line.prover.convention
 
 /-- The speaking group's program of a scheme deployed over the line only says values, hears
 coins and samples, at every interpretation, naturals and arguments. -/

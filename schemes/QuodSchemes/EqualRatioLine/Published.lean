@@ -93,7 +93,7 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
   let _ := uniform modulus
   { formed := formed decided wide room takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
-    verifier := (programs takes decided).verifier
+    verifier := (programs decided (ZMod modulus) (presented modulus bytes takes) modulus).verifier
     alone := rfl
     rightly := show Execution.readsRightly (verifierCode width) = true by cbv
     naturals := rfl
@@ -125,7 +125,7 @@ theorem complete (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fa
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt) room).complete
     (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl
-    (programs takes decided) rfl errorAt_complete
+    (programs decided (ZMod modulus) (presented modulus bytes takes) modulus) rfl errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
 /-- **The goal of soundness is published of the instance**, whatever the prover is. -/

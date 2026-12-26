@@ -27,8 +27,8 @@ The line's reader gives the scheme a prover at every count and top value: the se
 of its verifier, around the speaking group's program, checked code that takes a tag, the claim
 and the prover's witness, a value below the size, which is the relation's witness. The calling
 convention of the prover holds and the goal of completeness is covered at every count and top
-value (the installation's `proverInputs` and `covered_complete`); here the
-kernel decides them at naturals that are numbers. The reader of the transcript, which needs no
+value (the installation's `programs` and `covered_complete`); here the kernel decides them at
+naturals that are numbers. The reader of the transcript, which needs no
 coin source, admits no hearer that draws a coin.
 
 The verifier rejects a proof with no bytes at once, at every count of rounds but none and every
@@ -46,12 +46,6 @@ namespace QuodSchemesTests.RepeatedRound.Completeness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
-open QuodSchemes.RepeatedRound.Generated (hearer decision speaker)
-
-/- What projection gives is read through its equations and decided by the kernel, as in the
-scheme's modules; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
-  QuodSchemes.RepeatedRound.Generated.decisionCode
 
 /-- The interpretation of the scheme's assembly. -/
 abbrev L := model.interpretation
@@ -167,7 +161,7 @@ first round's value (`QuodSchemes.RepeatedRound.Loop.repeated_hears`). -/
 theorem hearer_hears (count top : Nat) (stated : El L.carrier .bool) :
     ∃ next, (valueInteraction L hearer decision [count + 1, top] .bool).hearing stated =
       .hear next := by
-  rw [Generated.hearing_same]
+  rw [hearing_same]
   exact Loop.repeated_hears _ noAnswers count top _
 
 /-- A process that asks only `receive` and `coin`, whose hearing hears a value first, performs a
@@ -204,8 +198,8 @@ theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrie
     meaning L verifierCode [count + 1, top] [.bytes tag, .bool stated, .bytes ⟨#[]⟩] =
       exit .reject := by
   have install : LineInstallation L 1 1 := table_installed.installation
-  have process := lineInstance_process install Generated.root 0 hearer decision [count + 1, top]
-    Repeated.description.signature.claim Repeated.description.signature.transcript
+  have process := lineInstance_process install (lineRoot purpose) 0 hearer decision
+    [count + 1, top] Repeated.description.signature.claim Repeated.description.signature.transcript
     Repeated.description.signature.output [] .bool rfl
     (tag, stated, ⟨#[]⟩, ())
   erw [process]

@@ -266,6 +266,22 @@ checked scheme and the assembly. The template of unforgeability prepares the goa
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
+The three schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
+programs in one form. `Generated` defines the hearer, the decision and the program of the roles that
+speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
+and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
+says what the programs mean. `Installation` proves that the line's reader gives this verifier and
+this prover of the scheme's deployment, at the types that the games write by (`programs`). Where the
+scheme has no commitment, it has this from the data that the library's theorems about the line start
+from (`lineDeployed`, `lineProved`).
+
+None of the three writes a program out. What a program means is proved in one of two ways. A law of
+descriptions says it of every description, at every number of rounds: the program of a group of
+roles is the run of the group (`ResolvedDescription.roleProgram_run`), the hearer is the hearing of
+the description (`hearing_code`) and the decision is its decision fold (`roleDecision_code`). Or
+`cbv` computes the program that projection gives, and its meaning at a claim is computed from there.
+That needs a fixed number of steps, and it gives the values that a proof goes on with.
+
 In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is the module of
 its data. The text holds a protocol whose
 verifier draws the coin, a field element, with the check and the relation of `EqualRatio`. It chooses
@@ -275,13 +291,12 @@ line's one slot, and the checked scheme with its two goals at every width and nu
 It says that the deployment of the scheme is the one that the choices ask for (`chosen`), and that
 at the numbers of the text the choices and the goals are those of the text (`said`). It holds the
 library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
-assembly, and the statement over the assembly's registry. `Generated` takes from projection the
-programs of the roles, which are the same at every width, and gives the verifier and the prover of
-the line's reader over them. `Installation` proves, at every width and every presented field, the
-installation of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce
-to the number of elements, the coverage of both goals, and what the statement says. The checks that
-compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
-decides at each width. `Code` gives the meaning of each program on a claim. `Hearing` reads the
+assembly, and the statement over the assembly's registry. The programs of the roles are the same at
+every width. `Installation` proves, at every width and every presented field, the installation of
+the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the number of
+elements, the coverage of both goals, and what the statement says. The checks that compare sizes do
+not compute at an open width: they are premises (`Decided`), which the kernel decides at each width.
+`Code` computes the meaning of each program on a claim. `Hearing` reads the
 programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
 one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
 block of coins, a slot that gives them, and bytes that read back. `Completeness` proves the goal
@@ -326,11 +341,10 @@ coin a block, and naturals below the size alone heard. It shows that a value is 
 error at a true claim, at every count and top value, from the description alone: a round's
 prover is a value said and a coin awaited at the wire, and the loop of calls passes the rounds
 by the rules of a loop and of a call of a speaking group.
-`Generated` takes from projection the hearer, the decision and the speaking group's program, and
-gives the verifier and the prover of the line's reader over them; `Installation`
-proves the installation of the assembly, the admission of the scheme at every count and every
-top value whose size the line's slot of one byte reduces to, and the coverage of its two goals at every
-count and every top value.
+`Code` has what the programs mean from the laws of descriptions, since the count of rounds is open.
+`Installation` proves the installation of the assembly, the admission of the scheme at every count
+and every top value whose size the line's slot of one byte reduces to, and the coverage of its two
+goals at every count and every top value.
 `Soundness` and `Completeness` prove the two goals separately, at every table of the line, at
 every count and every top value whose size the slot reduces to, through the line's theorems, and their
 statements at the scheme's assembly; neither imports the other. `Soundness` reads the record of
@@ -384,10 +398,10 @@ tree at the key of the kind and the unit of the kind, the assembly of two servic
 and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
 of code as one query of the vector at the sum of the positions, by the core's sum of positions and
 its equality of data. `Relation` gives the relation's meaning: a true claim with a vector exactly
-where every entry is zero, and a false claim with none. `Generated` takes the hearer, the decision
-and the speaking group's program from projection, and gives the verifier and the prover that the
-reader of commitments gives over them, and the kinds of the hearer fixed by place; `Speaker` gives
-the meaning of the speaking group's program, and what it is at names. `Evidence` gives the hearing
+where every entry is zero, and a false claim with none. In `Generated` the verifier and the prover
+are those that the reader of commitments gives. `Code` has the hearer and the decision from the laws
+of descriptions, and the kinds of the hearer fixed by place; `Speaker` computes the meaning of the
+speaking group's program, and gives what it is at names. `Evidence` gives the hearing
 of the ideal interaction at names in closed form, the decision's acceptance there exactly where the
 answer at the sum is the natural drawn or the claim is true and the answer is zero, the record of
 soundness at one block with the error one in the size, whatever the positions drawn, and the route

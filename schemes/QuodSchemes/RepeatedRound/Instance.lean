@@ -1,8 +1,8 @@
 module
 
-public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Statement.Published
 public import QuodLibrary.Catalogue
+public import QuodSchemes.RepeatedRound.Code
 public import QuodSchemes.RepeatedRound.Installation
 
 /-!
@@ -14,10 +14,9 @@ generated verifier it is the instance `deployed`. The catalogue gives the deploy
 vocabulary and assembly, by computation in the kernel (`meant`).
 
 At every count of rounds and every top value the instance is well formed (`formed`), its verifier is
-the one that is generated from the scheme, beside the generated prover (`programs`), and the
-scheme's relation computes that the claim is true (`computes`). This module names no digest, so it
-builds where a program is another than the one whose digest is published
-(`QuodSchemes.RepeatedRound.Published`).
+the one that is generated from the scheme (`programs`, of `Installation`), and the scheme's relation
+computes that the claim is true (`computes`). This module names no digest, so it builds where a
+program is another than the one whose digest is published (`QuodSchemes.RepeatedRound.Published`).
 -/
 
 namespace QuodSchemes.RepeatedRound
@@ -71,21 +70,13 @@ theorem formed (count top : Nat) :
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
     DeploymentChoices.closed_of_close closes, deployment_choices, carried, answered]
 
-/-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, at
-every count of rounds and every top value. -/
-theorem programs (count top : Nat) :
-    (scheme count top).GeneratedProver vocabulary assembly.deployments verifierCode proverCode
-      ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
-  ⟨rfl, Generated.generated count top read, Generated.proved count top read, nofun,
-    Generated.proverInputs count top read⟩
-
 /-- The scheme's relation computes that the claim is true. -/
 theorem computes (count top : Nat) :
     Computes assembly.model.interpretation Rounds.relation [count, top] (types := plainCarriers)
       (claim := .bool) (witness := .bounded (challengeSize top)) fun claim _ => claim = true := by
   have carriers : plainCarriers = assembly.model.interpretation.carrier := rfl
   refine ⟨carriers, fun (stated : Bool) known => ?_⟩
-  have value := Generated.relation_meaning (I := assembly.model.interpretation) count top stated
+  have value := relation_meaning (I := assembly.model.interpretation) count top stated
     (encode _ (.bounded (challengeSize top)) (carriers ▸ known))
   constructor
   · intro same

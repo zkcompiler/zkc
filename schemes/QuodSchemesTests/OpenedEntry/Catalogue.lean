@@ -35,7 +35,7 @@ def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
       some [Transport.oracle I found key (key.counted Transport.hashClass)]
     else none
   carries start format verifier :=
-    decide (start = purpose ∧ format = 0 ∧ verifier = Generated.verifierCode)
+    decide (start = purpose ∧ format = 0 ∧ verifier = verifierCode)
 
 /-- The meaning of the line at a use. -/
 def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
@@ -46,7 +46,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 /-- The unit of the line with commitments. It declares what the library's transport declares. -/
 def lineUnit : CatalogueUnit where
   record := { lineRecord with
-    meaning := 0x2da08c1285d4dafa44036ab72fed503dad8bb91a1dad8ede479ffbd3eec0fb82 }
+    meaning := 0xbad3b6931af4ef9abe63f913f7b56c05bc38637fbb3af13071bf1a3e5064fb74 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means

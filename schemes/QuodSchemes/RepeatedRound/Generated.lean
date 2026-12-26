@@ -1,250 +1,87 @@
 module
 
-public import QuodSchemes.RepeatedRound.Loop
-public import QuodSchemes.RepeatedRound.Spec
-public import QuodLibrary.Transport.Wrapper
-public import Demonstrandum.Source.Decision.Tree
-public import Demonstrandum.Semantics.Checked.Law
-public import Demonstrandum.Semantics.Checked.Reads
-public import Quod.Datum.Check.Total
-public import Demonstrandum.Bridge.Program.Restrict
+public import QuodSchemes.RepeatedRound.Protocol
+public import Demonstrandum.Bridge.Goal.Generated
 
 /-!
-# A round repeated: the programs that projection gives
+# The generated programs of the repeated round
 
-The scheme's hearer and decision are the programs that projection gives of the loop, with what
-they link that they do not reach taken away. The registry of a table of the line reads the
-scheme's deployment with the line's reader, into the wrapper of the line around them
-(`generated`), so the games of the scheme take a Boolean claim, bytes of a proof and the
-prover's value below the size as the witness (`inputs`).
+Projection of the loop gives three programs: the verifier's live program, which at each round
+receives a natural and draws one, and which the hearer calls at the claim; the decision, which takes
+the rounds out of the transcript and runs the check on each; and the prover's program, which at each
+round says its natural and hears the verifier's. The hearer, the decision and the prover's program
+are defined as what projection gives (`stagePrograms`). No program is written out: `Code` proves
+what each of them means.
 
-Read over universal values, the hearer is the hearing of the protocol's exported interaction
-(`hearing_same`), since it is the run of the protocol's public verifier (`hearing_code`); its
-interface has only `receive` and `coin` (`hearer_keys`), and it has at most as many blocks as
-rounds (`atMost`, from the protocol's tally of blocks). The decision
-performs nothing (`decision_only`), and read as deciding it gives what the decision fold of the
-protocol gives (`decision_answered`, from `decision_code`), which is what the protocol's
-exported interaction accepts. A claim is valid exactly where the relation holds of it and some
-value below the size (`related`). These facts serve the proofs of both goals.
+The scheme's verifier and prover are what the line's reader reads the deployment into
+(`QuodSchemes.RepeatedRound.programs`): the wrapper of the line around the hearer and the decision
+(`verifierCode`), and the line's sender around the prover's program (`proverCode`). The two take the
+count of rounds and the top value as naturals, so they are the same at every count and every top
+value.
 -/
 
-namespace QuodSchemes.RepeatedRound.Generated
+namespace QuodSchemes.RepeatedRound
 
-open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
-open QuodSchemes.RepeatedRound.Protocol
+open Demonstrandum Quod.Datum QuodLibrary.Transport
+open QuodSchemes.RepeatedRound.Protocol (unit challenge)
 
 @[expose] public section
 
-/-! ## The programs that projection gives -/
+/-! ## The types that the programs name -/
 
-/-- The hearer of the scheme: the live program of the loop's public verifier, called at the
-claim. -/
-def hearer : Resolved :=
+/-- The transcript, as the protocol gives it: at each round the two naturals. -/
+abbrev transcriptTy : Ty := Repeated.description.signature.transcript
+
+/-- What a role's program gives: the transcript, its output and the result of its role. -/
+def endTy : Ty := .tuple [transcriptTy, unit, .tuple [unit]]
+
+/-! ## The programs that projection gives
+
+The three definitions are irreducible, since the elaborator would run projection wherever it opens
+one. A proof decides a fact of the program with the kernel. -/
+
+/-- The hearer of the scheme: the live program of the loop's verifier, called at the claim. -/
+@[irreducible] def hearer : Resolved :=
   (Repeated.linked.hearer? vocabulary).get (by decide +kernel)
 
-/-- The decision of the loop, as projection gives it. -/
-def decisionCode : Resolved :=
-  (Repeated.linked.program? vocabulary .decide).get (by decide +kernel)
+/-- The decision of the scheme. -/
+@[irreducible] def decision : Resolved :=
+  (Repeated.linked.roleProgram? vocabulary .decide).get (by decide +kernel)
 
-/-- The program of the loop's speaking group, the prover, as projection gives it. -/
-def speakerCode : Resolved :=
-  (Repeated.linked.program? vocabulary (.live [0])).get (by decide +kernel)
+/-- The program of the scheme's speaking group, the prover. -/
+@[irreducible] def speaker : Resolved :=
+  (Repeated.linked.roleProgram? vocabulary (.live [0])).get (by decide +kernel)
 
-/-- The loop has this hearer. -/
-theorem hearer_found : Repeated.linked.hearer? vocabulary = some hearer :=
-  (Option.some_get _).symm
-
-/-- Projection gives the decision of the loop. -/
-theorem decisionCode_projected : Repeated.linked.program? vocabulary .decide = some decisionCode :=
-  (Option.some_get _).symm
-
-/-- Projection gives the program of the loop's speaking group. -/
-theorem speakerCode_projected :
-    Repeated.linked.program? vocabulary (.live [0]) = some speakerCode :=
-  (Option.some_get _).symm
-
-/- What projection gives is read through the equations above and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] hearer decisionCode speakerCode
-
-/-- The decision of the scheme: the projected decision, with what it links that it does not
-reach and what its headers declare that nothing in it mentions taken away. -/
-def decision : Resolved := decisionCode.restrict
-
-/-- The program of the scheme's speaking group, restricted alike. -/
-def speaker : Resolved := speakerCode.restrict
-
-theorem hearer_checked : hearer.checked vocabulary false = true := by decide +kernel
-
-theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
-
-theorem hearer_stopFree : hearer.stopFree = true := by decide +kernel
-
-/-- The hearer hears and draws, and performs nothing else. -/
-theorem hearer_keys :
-    hearer.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key] := by
+/-- The hearer receives and draws, and performs nothing else. -/
+theorem hearer_keys : hearer.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key] := by
   decide +kernel
 
-/-- The decision performs nothing: the vocabulary has no kind of oracle message to ask. -/
-theorem decision_keys : decision.signature.interface.keys = [] := by decide +kernel
-
-/-- The hearer takes the claim at the two naturals. -/
-theorem hearer_shape : hearer.signature.naturals = 2 ∧ hearer.signature.parameters = [.bool] := by
+/-- The decision performs nothing: the verifier asks no kind of oracle message. -/
+theorem decision_keys : decision.signature.interface.keys = [] := by
   decide +kernel
 
-/-- The speaker takes the claim and the prover's value below the size, at the two naturals and
-the addresses of the two roles, and says values and hears coins. -/
-theorem speaker_shape : speaker.signature.naturals = 4 ∧
-    speaker.signature.parameters = [.bool, challenge 1] ∧
-    speaker.signature.interface.keys = [Core.send.key, Core.getCoin.key] := by
+/-- What the prover's program takes, gives and performs: the claim and a natural below the size, at
+the two naturals of the scheme and the addresses of the two roles; the transcript with its output
+and the result of its role; the saying of a value and the hearing of a coin. -/
+theorem speaker_signature : speaker.signature = ⟨4, [.bool, challenge 1], endTy,
+    ⟨[Core.send.key, Core.getCoin.key], []⟩⟩ := by
   decide +kernel
+
+/-- **Projection gives these programs** of the loop. -/
+theorem stagePrograms : StagePrograms vocabulary Repeated.linked hearer decision speaker :=
+  ⟨by cbv, by cbv, by cbv⟩
 
 /-! ## The scheme's programs -/
 
-theorem relation_checked : Valid.code.check = .ok () := by decide +kernel
+/-- The verifier: the wrapper of the line, at the scheme's purpose and one slot of one byte, around
+the hearer and the decision. -/
+def verifierCode : Resolved :=
+  lineEntry purpose 0 1 1 hearer decision 2 [.bool, transcriptTy, unit] []
 
-/-- The scheme's hearer is the hearer of the loop, at every count and top value. -/
-theorem heard (count top : Nat) : (scheme count top).hearer vocabulary = some hearer := by
-  simp only [CheckedScheme.hearer, CheckedScheme.claimStage, scheme, Rounds.stages,
-    List.getLast?_singleton, Option.bind_some, hearer_found]
-
-/-- The scheme's decision is the projected decision, restricted, at every count and top value. -/
-theorem decided (count top : Nat) : (scheme count top).decision vocabulary = some decision := by
-  simp only [CheckedScheme.decision, CheckedScheme.claimStage, scheme, Rounds.stages,
-    List.getLast?_singleton, Option.bind_some, ResolvedDescription.roleProgram?,
-    decisionCode_projected, Option.map_some, decision]
-
-/-- The scheme's speaking group is the prover alone, and its program is the projected one,
-restricted, at every count and top value. -/
-theorem spoke (count top : Nat) : (scheme count top).speaker vocabulary = some speaker := by
-  simp only [CheckedScheme.speaker, CheckedScheme.claimStage, scheme, Rounds.stages,
-    List.getLast?_singleton, Option.bind_some,
-    show CheckedScheme.speakers Repeated.linked.source.signature = [0] from rfl,
-    ResolvedDescription.roleProgram?, speakerCode_projected, Option.map_some, speaker]
-
-/-- The scheme's verifier, at a registry that reads its deployment with the line's reader, is
-the wrapper of the line around the hearer and the decision. -/
-theorem generated (count top : Nat) {deployments : Deployments}
-    (read : deployments.reader? (lineDeployment purpose 0 1 1) = some (lineReader 1 1)) :
-    (scheme count top).verifier vocabulary deployments = some (lineEntry purpose 0 1 1 hearer
-      decision 2 [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-        Repeated.description.signature.output] []) := by
-  unfold CheckedScheme.verifier Deployments.verifier
-  rw [heard, decided]
-  simp only [show (scheme count top).deployment = lineDeployment purpose 0 1 1 from rfl, read]
-  rfl
-
-/-- The games of the scheme take a Boolean claim, bytes of a proof and a value below the size as
-the witness, at a registry that reads its deployment with the line's reader. -/
-theorem inputs (count top : Nat) {deployments : Deployments}
-    (read : deployments.reader? (lineDeployment purpose 0 1 1) = some (lineReader 1 1)) :
-    (scheme count top).inputs vocabulary deployments =
-      some ⟨.bool, .bytes, .bounded (challengeSize top)⟩ := by
-  unfold CheckedScheme.inputs
-  rw [generated count top read]
-  rfl
-
-/-- The root of the scheme's line: that of its verifier, at which its sender starts the line. -/
-def root : ByteArray := lineRoot purpose
-
-/-- The scheme's prover, at a registry that reads its deployment with the line's reader, is the
-sender of the line at the root of its verifier, around the program of its speaking group. -/
-theorem proved (count top : Nat) {deployments : Deployments}
-    (read : deployments.reader? (lineDeployment purpose 0 1 1) = some (lineReader 1 1)) :
-    (scheme count top).prover vocabulary deployments = some (senderInstance root 0 1 1 speaker 2 2
-      [.bool, challenge 1, speaker.signature.result] []) := by
-  unfold CheckedScheme.prover Deployments.prover
-  rw [decided, spoke]
-  simp only [show (scheme count top).deployment = lineDeployment purpose 0 1 1 from rfl, read]
-  show lineProver purpose 0 1 1 Repeated.description.signature speaker = _
-  unfold lineProver
-  rw [speaker_shape.2.1, speaker_shape.2.2]
-  rfl
-
-/-- The calling convention of the prover holds at every count and top value: the sender takes
-a tag, the Boolean claim and the prover's value below the size, which is the relation's witness,
-and gives bytes. -/
-theorem proverInputs (count top : Nat) {deployments : Deployments}
-    (read : deployments.reader? (lineDeployment purpose 0 1 1) = some (lineReader 1 1)) :
-    (scheme count top).proverInputs vocabulary deployments =
-      some ⟨.bool, .bytes, .bounded (challengeSize top)⟩ := by
-  unfold CheckedScheme.proverInputs
-  rw [inputs count top read, proved count top read]
-  have given : parametersAt (senderInstance root 0 1 1 speaker 2 2
-      [.bool, challenge 1, speaker.signature.result] []) (scheme count top).naturals =
-      [.bytes, .bool, .bounded (challengeSize top)] := rfl
-  have result : (senderInstance root 0 1 1 speaker 2 2 [.bool, challenge 1,
-      speaker.signature.result] []).signature.result.eval (scheme count top).naturals [] [] =
-      .bytes := rfl
-  have context : (scheme count top).contextAt = [] := rfl
-  have positive : (GroundTy.bounded (challengeSize top)).hasValue = true :=
-    decide_eq_true (challengeSize_pos top)
-  simp only [Option.bind_eq_bind, Option.bind_some, given, context, result, List.length_nil,
-    List.drop_zero, List.take_zero, GroundTy.sameAll, GroundTy.same_self, positive, Bool.and_self,
-    ↓reduceIte]
-
-variable {I : Interpretation vocabulary}
-
-/-- That a claim is valid: it is true, of some witness. -/
-def valid (stated : El I.carrier .bool) : Prop :=
-  ∃ witness, holdsTrue (encode I.carrier .bool stated) witness
-
-/-- The hearer of the scheme, read over universal values, is the hearing of the protocol's
-exported interaction. -/
-theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
-    (valueInteraction I hearer decision [count, top] .bool).hearing stated =
-      (repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).hearing
-        (encode I.carrier .bool stated) := by
-  exact hearing_code (decode I.carrier) hearer_found (sizes := [count, top]) rfl _
-
-/-- The protocol is a checked stage with the scheme's hearer, at every count and top value, so the
-bounds of the hearer are those of the protocol's tallies. -/
-theorem stageHears (count top : Nat) :
-    StageHears vocabulary Repeated.linked hearer [count, top] :=
-  ⟨by decide +kernel, hearer_found, rfl⟩
-
-/-- The hearer has at most as many blocks as rounds. -/
-theorem atMost (count top : Nat) (stated : El I.carrier .bool) :
-    ((valueInteraction I hearer decision [count, top] .bool).hearing stated).blocksAtMost
-      count := by
-  obtain ⟨last, same, folded⟩ := Loop.blocks_tally count top
-  exact same ▸ (stageHears count top).blocks _ folded _
-
-/-- Read as deciding, the decision gives what the decision fold of the loop gives, at every
-claim and transcript (`decision_code`). -/
-theorem decision_answered (count top : Nat) (claim transcript : Val I.carrier) :
-    answeredBy I noAnswers (meaning I decision [count, top] [claim, transcript]) =
-      answeredBy I noAnswers (linkedDecision I Repeated.linked [count, top] claim transcript) := by
-  unfold decision
-  rw [meaning_restrict I (ResolvedDescription.program_spec.mp decisionCode_projected).2]
-  unfold answeredBy
-  rw [decision_code decisionCode_projected (sizes := [count, top])]
-
-/-- The decision performs nothing: its interface has no key. -/
-theorem decision_only (count top : Nat) (claim transcript : Val I.carrier) :
-    Effects.Only [] (meaning I decision [count, top] [claim, transcript]) := by
-  have bound := Effects.of_checked I false decision decision_checked [count, top]
-    [claim, transcript]
-  rwa [decision_keys] at bound
-
-/-- The relation's meaning is the claim. -/
-theorem relation_meaning (count top : Nat) (stated : El I.carrier .bool)
-    (witness : Val I.carrier) :
-    meaning I Valid.linked [count, top] [.bool stated, witness] = pure (.bool stated) := rfl
-
-/-- A claim is valid exactly where the relation holds of it and some value below the size. -/
-theorem related (count top : Nat) (stated : El I.carrier .bool) :
-    valid stated ↔ ∃ witnessed : El I.carrier (.bounded (challengeSize top)),
-      relates I Valid.linked [count, top] [encode I.carrier .bool stated,
-        encode I.carrier (.bounded (challengeSize top)) witnessed] := by
-  refine ⟨fun ⟨_, held⟩ => ⟨⟨0, challengeSize_pos top⟩, ?_⟩, fun ⟨_, held⟩ => ⟨(), ?_⟩⟩
-  · show meaning I Valid.linked [count, top] [.bool stated, _] = pure (.bool true)
-    rw [relation_meaning]
-    exact congrArg pure held
-  · have same : meaning I Valid.linked [count, top] [.bool stated, _] = pure (.bool true) := held
-    rw [relation_meaning, OracleComp.pure_inj] at same
-    exact same
+/-- The prover: the sender of the line at the root of the verifier, around the prover's program. -/
+def proverCode : Resolved :=
+  senderInstance (lineRoot purpose) 0 1 1 speaker 2 2 [.bool, challenge 1, endTy] []
 
 end
 
-end QuodSchemes.RepeatedRound.Generated
+end QuodSchemes.RepeatedRound

@@ -340,6 +340,18 @@ theorem ResolvedDescription.program_run {root : ResolvedDescription}
   obtain ⟨emitted, checked⟩ := ResolvedDescription.program_spec.mp projected
   rw [emitted_run root group program emitted checked]
 
+/-- **The program of a group's roles means what the group's local description means.** The program
+that a scheme runs is what projection gives restricted to what it reaches, and has its meaning
+(`Demonstrandum.meaning_restrict`). -/
+theorem ResolvedDescription.roleProgram_run {root : ResolvedDescription}
+    {group : List Nat} {program : Resolved}
+    (projected : root.roleProgram? vocabulary (.live group) = some program)
+    (given : List Nat) (values : List (Val I.carrier)) :
+    meaning I program given values = root.run I group given values := by
+  obtain ⟨full, found, rfl⟩ := ResolvedDescription.roleProgram_spec.mp projected
+  rw [meaning_restrict I (ResolvedDescription.program_spec.mp found).2]
+  exact ResolvedDescription.program_run found given values
+
 end
 
 end Quod.Datum
