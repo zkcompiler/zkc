@@ -10,14 +10,15 @@ For equal ratio the two final theorems refer to the same scheme and request.
 | 1 | [`Completeness.complete_holds`](../schemes/QuodSchemes/EqualRatio/Completeness.lean) | zero probability of failure on a related claim and witness |
 
 Here `F` is a finite field with decidable equality and a uniform sampler.
-The [data](../schemes/QuodSchemes/EqualRatio/Datum.lean) include the
-description of the protocol, the linked check of a proof, the relation and both
-goals. The [statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) makes them
-a checked scheme, deployed directly, and instantiates the denominator with the
+The [text](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) says the protocol, the
+checks that it calls and the relation, and the
+[data](../schemes/QuodSchemes/EqualRatio/Datum.lean) is
+[written from it](language.md#the-data-of-a-text). The
+[statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) has both goals, makes
+a checked scheme of all this, deployed directly, and instantiates the denominator with the
 cardinality of that field. Its verifier and prover are not entries: they are
-generated from the description, and the
-[generated programs](../schemes/QuodSchemes/EqualRatio/Generated.lean) are
-written out and decided equal to what projection gives. It fixes the assembly of
+[generated](../schemes/QuodSchemes/EqualRatio/Generated.lean) from the
+description by projection. It fixes the assembly of
 units, sampling and services. Neither theorem takes an interpretation or
 an oracle handler as a parameter.
 

@@ -25,7 +25,7 @@ open QuodSchemes.RepeatedRound.Protocol (unit)
 
 /-- What equal ratio's library exports: its claim stage. -/
 def equalRatio : Exported QuodSchemes.EqualRatio.vocabulary :=
-  ⟨QuodSchemes.EqualRatio.stage, by decide +kernel⟩
+  ⟨QuodSchemes.EqualRatio.Proving.linked, by decide +kernel⟩
 
 /-- What the repeated round exports of one round. -/
 def round : Exported QuodSchemes.RepeatedRound.vocabulary :=

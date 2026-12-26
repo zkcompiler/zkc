@@ -2,8 +2,7 @@ module
 
 public import QuodSchemes.EqualRatio.Generated
 public import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
+import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # Code equations at typed inputs
@@ -30,6 +29,18 @@ def claimG : GroundTy := .tuple [fieldG, fieldG, fieldG, fieldG]
 def commitG : GroundTy := .tuple [fieldG, fieldG]
 def proofG : GroundTy := .tuple [commitG, fieldG]
 def transcriptG : GroundTy := .tuple [proofG]
+
+/-- The verifier takes a tag, a claim and a transcript. -/
+theorem verify_takes : parametersAt linkedVerify [] = [.bytes, claimG, transcriptG] := by
+  decide +kernel
+
+/-- The prover takes a tag, a claim and the witness, a field element. -/
+theorem prove_takes : parametersAt linkedProve [] = [.bytes, claimG, fieldG] := by
+  decide +kernel
+
+/-- The prover gives a transcript. -/
+theorem prove_gives : linkedProve.signature.result.eval [] [] [] = transcriptG := by
+  decide +kernel
 
 /-- A field element as a value. -/
 def ofField (value : F) : Val (carrier F) := .primitive key% "field" value
@@ -64,13 +75,13 @@ def asks (g h u v a b : F) : Operation (view F formats) :=
   ⟨challenge, [], [], rfl, ((g, h, u, v, ()), (a, b, ()), ())⟩
 
 theorem meaning_check (g h u v a b c z : F) :
-    meaning (view F formats) linkedCheck []
+    meaning (view F formats) check.linked []
         [ofClaim F g h u v, .tuple [ofField F a, ofField F b], ofField F c, ofField F z] =
       pure (.bool (passes F g h u v a b c z)) := rfl
 
 /-- The relation computes: it is a value with no operation. -/
 theorem meaning_relation (g h u v x : F) :
-    meaning (view F formats) linkedRelation [] [ofClaim F g h u v, ofField F x] =
+    meaning (view F formats) SameRatio.linked [] [ofClaim F g h u v, ofField F x] =
       pure (.bool (relatedBy F g h u v x)) := rfl
 
 /-- The verifier, written by hand: it asks the coin and accepts where the check passes. -/
@@ -78,53 +89,46 @@ def verifier (g h u v a b z : F) : Process (view F formats) (Val (carrier F)) :=
   let coin : F ← perform (asks F formats g h u v a b)
   if passes F g h u v a b coin z then pure (.tuple []) else exit .reject
 
-/-- What the decision has in hand: the check of a proof in its slot. -/
-def environment : Environment (view F formats) :=
-  ⟨[], meanings (view F formats) [] [(heldCheckProof, [])],
-    packageMeanings (view F formats) [] []⟩
+/-- The check of a proof with the header that the decision has it with: it asks the challenge at the
+claim and the commitment, and gives whether the check passes. -/
+theorem meaning_check_proof (g h u v a b z : F) :
+    meaning (view F formats) check_proof.linked.restrict []
+        [ofClaim F g h u v, ofProof F a b z] =
+      perform (asks F formats g h u v a b) >>= fun coin : F =>
+        pure (.bool (passes F g h u v a b coin z)) := by
+  rw [meaning_restrict (view F formats) (statement := false) (by decide +kernel)]
+  rfl
 
-/-- The decision from its branch on, at the values that it has computed by then. -/
-def decides (g h u v a b z coin : F) : Process (view F formats) (Val (carrier F)) :=
-  evalStatements (view F formats) (environment F formats) [] [
-    .branch unit .boolean 0 [
-      .mk [.exit .reject, .branch unit .variant 0 []] 0,
-      .mk [.compute unit (.tuple [])] 0],
-    .compute unit (.tuple [])] 0 []
-    [.bool (passes F g h u v a b coin z), ofProof F a b z, ofTranscript F a b z,
-      ofClaim F g h u v]
+/-- The generated decision takes the proof out of the transcript, calls the check of a proof on the
+claim and the proof, and goes on as after a check, whatever program it has for the check. -/
+theorem decision_calls : ∃ code : Def,
+    decision = .mk code 0 [] [] [(check_proof.linked.restrict, [])] [] ∧
+      ∀ (check : Resolved) (g h u v a b z : F), ∃ inHand,
+        meaning (view F formats) (.mk code 0 [] [] [(check, [])] []) []
+            [ofClaim F g h u v, ofTranscript F a b z] =
+          meaning (view F formats) check [] [ofClaim F g h u v, ofProof F a b z] >>= fun outcome =>
+            afterCheck (view F formats) inHand [] [] outcome
+              [ofProof F a b z, ofTranscript F a b z, ofClaim F g h u v] := by
+  rw [show decision = _ by cbv, show check_proof.linked.restrict = _ by cbv]
+  exact ⟨_, rfl, fun _ _ _ _ _ _ _ _ => ⟨_, rfl⟩⟩
 
 /-- The generated verifier calls the decision on the claim and the transcript. -/
 theorem meaning_verify_decision (tag : ByteArray) (claim transcript : Val (carrier F)) :
     meaning (view F formats) linkedVerify [] [.bytes tag, claim, transcript] =
-      meaning (view F formats) linkedDecision [] [claim, transcript] :=
-  Eq.trans rfl (bind_pure (meaning (view F formats) linkedDecision [] [claim, transcript]))
-
-/-- The decision up to its branch, computed. -/
-theorem meaning_decision_branch (g h u v a b z : F) :
-    meaning (view F formats) linkedDecision [] [ofClaim F g h u v, ofTranscript F a b z] =
-      perform (asks F formats g h u v a b) >>= fun coin =>
-        decides F formats g h u v a b z coin := by
-  rfl
-
-/-- The branch, by the law of a branch on a value that is not known. -/
-theorem decides_eq (g h u v a b z coin : F) :
-    decides F formats g h u v a b z coin =
-      if passes F g h u v a b coin z then pure (.tuple []) else exit .reject := by
-  unfold decides
-  rw [evalStatements_cons, evalStatement_branch_boolean (view F formats) _ _ _ _ _ _ _
-    (passes F g h u v a b coin z) rfl]
-  cases passes F g h u v a b coin z
-  · show ((exit .reject : Process (view F formats) _) >>= _) >>= _ = _
-    simp
-    rfl
-  · rfl
+      meaning (view F formats) decision [] [claim, transcript] := by
+  rw [show linkedVerify = _ by cbv, show decision = _ by cbv]
+  exact Eq.trans rfl (bind_pure _)
 
 /-- The generated verifier is the verifier. -/
 theorem meaning_verify (tag : ByteArray) (g h u v a b z : F) :
     meaning (view F formats) linkedVerify [] [.bytes tag, ofClaim F g h u v, ofTranscript F a b z] =
       verifier F formats g h u v a b z := by
-  rw [meaning_verify_decision, meaning_decision_branch]
-  exact bind_congr fun coin => decides_eq F formats g h u v a b z coin
+  obtain ⟨code, same, calls⟩ := decision_calls F formats
+  obtain ⟨inHand, called⟩ := calls check_proof.linked.restrict g h u v a b z
+  rw [meaning_verify_decision, same, called, meaning_check_proof]
+  exact (bind_assoc _ _ _).trans
+    (bind_congr fun coin : F =>
+      afterCheck_boolean _ inHand [] [] (passes F g h u v a b coin z) _)
 
 end WithFormats
 
@@ -135,7 +139,7 @@ abbrev verifier (g h u v a b z : F) : Process (interpretation F) (Val (carrier F
   WithFormats.verifier F (typedOnly F) g h u v a b z
 
 theorem meaning_relation (g h u v x : F) :
-    meaning (interpretation F) linkedRelation [] [ofClaim F g h u v, ofField F x] =
+    meaning (interpretation F) SameRatio.linked [] [ofClaim F g h u v, ofField F x] =
       pure (.bool (relatedBy F g h u v x)) :=
   WithFormats.meaning_relation F (typedOnly F) g h u v x
 

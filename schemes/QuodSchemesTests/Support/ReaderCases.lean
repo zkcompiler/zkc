@@ -52,8 +52,8 @@ def programs : List (String × Resolved) := Forms.programs ++ [
   ("RepeatedRound.prover", RepeatedRound.Programs.prover),
   ("Schnorr.verifier", Schnorr.Programs.verifier),
   ("Schnorr.prover", Schnorr.Programs.prover),
-  ("Schnorr.check", QuodSchemes.Schnorr.linkedCheckSignature),
-  ("Schnorr.extractor", QuodSchemes.Schnorr.linkedExtract)]
+  ("Schnorr.check", QuodSchemes.Schnorr.check_signature.linked),
+  ("Schnorr.extractor", QuodSchemes.Schnorr.extract.linked)]
 
 def stored (code : Resolved) : List UInt8 := Bytes.encode Resolved.write code
 

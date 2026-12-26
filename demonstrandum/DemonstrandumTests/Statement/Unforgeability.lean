@@ -138,6 +138,18 @@ def keyed : KeysAt := (signing.keysAt vocabulary .bool).get (by decide +kernel)
 theorem keysFound : signing.keysAt vocabulary .bool = some keyed :=
   (Option.some_get _).symm
 
+-- Whatever goals the scheme has, its keys and its key generation are those that it has with its
+-- own.
+example (goals : List (Goal Resolved)) :
+    { signing with goals }.keys vocabulary = some keyed.keys ∧
+      { signing with goals }.keysAt vocabulary .bool = some keyed :=
+  have unread := signing.goals_unread_keys vocabulary goals .bool
+  ⟨unread.1.trans (by decide +kernel), unread.2.trans keysFound⟩
+-- The control: the stages are read. With the claim's stage alone the scheme has no keys.
+example : { signing with stages := [silentStage vocabulary 0 signedClaim] }.keys vocabulary = none ∧
+    { signing with stages := [silentStage vocabulary 0 signedClaim] }.keysAt vocabulary .bool =
+      none := ⟨rfl, rfl⟩
+
 /-- The honest run of the keys: the public key false, and the signer's secret true. -/
 theorem setup_run : install.model.setup keyed.setup [] = pure (some (false, true, (), ())) := by
   kernel_rfl

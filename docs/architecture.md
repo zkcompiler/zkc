@@ -180,9 +180,9 @@ text. The frontend reads a text of [the
 language](language.md) at the units that the text uses and gives its types, its definitions, the
 descriptions of its protocols, its relations, and its schemes with their deployments and goals.
 This data is printed as a module beside the text, but for the names of the types, and the kernel
-ties the two. The data of the repeated round and of equal ratio over the line is printed so, and
-what is published of the two is about the programs that are generated from this data. That of the
-other schemes is written by hand. Of the properties, the two of zero knowledge and strong
+ties the two. The data of four schemes is printed so, and that of the opened entry is written by
+hand. What is published of the repeated round and of equal ratio over the line is about the programs
+that are generated from this data. Of the properties, the two of zero knowledge and strong
 unforgeability have no template. Of the protocols, the library holds no sumcheck and no proximity
 test: the schemes are small ones that exercise the parts. The [list of holes](holes.md) names the
 parts that have no declaration.

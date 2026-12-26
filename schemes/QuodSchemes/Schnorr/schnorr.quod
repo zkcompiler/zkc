@@ -1,0 +1,46 @@
+// The signature of Schnorr over a group whose order is the number of elements of the field. The
+// secret is an element x of the field, and the public key is x times the generator. A signature of a
+// message is a commitment to a nonce and a response, at the challenge that a hash gives of the
+// commitment and the message.
+module schnorr
+
+use arithmetic 1
+use group 1
+use message::hash 1
+
+type Claim = (group, bytes)
+type Signature = (group, field)
+
+// The check of a response z at a challenge c: z * G = commitment + c * key.
+def check(claim: Claim, commitment: group, c: field, z: field) -> bool:
+    key = claim.0
+    return z * group::generator() == commitment + c * key
+
+def check_signature(claim: Claim, signature: Signature) -> bool:
+    commitment = signature.0
+    message = claim.1
+    c <- ask message::challenge(commitment, message)
+    return check(claim, commitment, c, signature.1)
+
+// The secret, from two signatures with one commitment and two challenges c and d that differ: the
+// responses z and w.
+def extract(c: field, d: field, z: field, w: field) -> field:
+    return (z - w) * field::inv(c - d)
+
+pub protocol KeyGeneration roles(Signer, public V)() -> (
+        key: group @(Signer, V), secret: field @Signer):
+    x @Signer <- sample field
+    said <- send x * group::generator() to V
+    return (said, x)
+
+pub protocol Signing roles(Signer, public V)(claim: Claim @(Signer, V), x: field @Signer):
+    Signer:
+        r <- sample field
+        commitment = r * group::generator()
+        c <- ask message::challenge(commitment, claim.1)
+    signature <- send (commitment, r + c * x) to V
+    guard @V check_signature(claim, signature)
+
+relation KeyPair of Signing:
+    key = claim.0
+    return key == x * group::generator()
