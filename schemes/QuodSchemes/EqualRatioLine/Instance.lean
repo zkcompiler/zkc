@@ -253,8 +253,8 @@ theorem proves : (deployedAssembly takes decided).model.IsProgram (proverCode wi
   rw [model_eq takes decided]
   exact ⟨prover_runs decided _ _, rfl, rfl⟩
 
-/-- **The scheme's relation computes** that the witness is the discrete logarithm of the third
-element of the claim to the first, and of the fourth to the second. -/
+/-- **The scheme's relation computes** that the third element of the claim is the witness times the
+first, and the fourth the witness times the second. -/
 theorem computes : Computes (deployedAssembly takes decided).model.interpretation linkedRelation []
     (types := carrier (ZMod modulus)) (claim := claimG) (witness := fieldG)
     fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
