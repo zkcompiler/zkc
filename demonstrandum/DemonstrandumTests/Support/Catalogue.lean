@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Statement.Catalogue
+public import Quod.Datum.Instance
 public import QuodTests.Support.Deployment
 
 /-!
@@ -17,6 +18,8 @@ with the digest of its meaning (`DemonstrandumTests.Statement.Catalogue`).
   that a catalogue does not determine.
 - `empty` has no unit. No other module sees the units of `partly` after the first, the unit of
   `closed`, or the number in the record of `unnumbered`.
+
+`ofLanguage` names the number of the language, for the test of the command that reports it.
 -/
 
 namespace DemonstrandumTests.Support.Catalogue
@@ -40,7 +43,7 @@ def recordOf (meaning : DigestNumber) : UnitRecord :=
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=
-  recordOf 0x8a935edd954d7f0cf8412f634ade189c03ad2d163d13b5ed8f30b28975928a23
+  recordOf 0x51ae86c05c6880456c4f2c0d2020bdca6677f81b17cffb9de092df12a71e5fab
 
 /-- The meaning of the unit. -/
 def meaning (_ : UnitUse) (_ : Nat) : Option PlacedUnit := some supplied
@@ -50,34 +53,51 @@ def other (_ : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   if capacity = 0 then none else some supplied
 
 /-- The unit with the meaning that its record has the digest of. -/
-def recorded : CatalogueUnit := ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl⟩
+def recorded : CatalogueUnit :=
+  ⟨record, meaning, by rintro _ _ _ ⟨⟩; rfl, by rintro _ _ _ ⟨⟩ _ _ _ ⟨⟩; rfl⟩
 
 /-- The unit with the other meaning beside the same record. -/
-def changed : CatalogueUnit := ⟨record, other, by
-  intro _ capacity _ means
-  unfold other at means
-  split at means <;> cases means
-  rfl⟩
+def changed : CatalogueUnit where
+  record := record
+  meaning := other
+  declared := by
+    intro _ capacity _ means
+    unfold other at means
+    split at means <;> cases means
+    rfl
+  counted := by
+    intro _ capacity _ means _ _ _ served
+    unfold other at means
+    split at means <;> cases means
+    cases served
+    rfl
 
 def right : Demonstrandum.Catalogue := [recorded]
 def wrong : Demonstrandum.Catalogue := [recorded, changed]
 
 /-- A unit whose meaning supplies nothing at some uses and capacities. -/
-def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : CatalogueUnit :=
-  ⟨recordOf meaning, fun use capacity => if out use capacity then none else some supplied, by
+def guarded (meaning : DigestNumber) (out : UnitUse → Nat → Bool) : CatalogueUnit where
+  record := recordOf meaning
+  meaning := fun use capacity => if out use capacity then none else some supplied
+  declared := by
     intro use capacity _ means
     split at means <;> cases means
-    rfl⟩
+    rfl
+  counted := by
+    intro use capacity _ means _ _ _ served
+    split at means <;> cases means
+    cases served
+    rfl
 
 /-- The digest of the meaning of `near`. -/
-def nearDigest : DigestNumber := 0xa6ecb88230689f2c89c0f640c26084a97ed966fa18b06d948e84302d1497dd3e
+def nearDigest : DigestNumber := 0x69e1f04320fbf45632dc3a7cd3fb0baba8f79bd3416cb886768418671e79ff15
 
 def near : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 5
 def far : CatalogueUnit := guarded nearDigest fun _ capacity => capacity == 18446744073709551621
 def high : CatalogueUnit := guarded (nearDigest + 2 ^ 64) fun _ capacity => capacity == 5
 
 /-- The digest of the meaning of `line`. -/
-def lineDigest : DigestNumber := 0xc53e9ba77ddd7893f523a37787be49a226ad73858935d9ba7027ff8753d63efd
+def lineDigest : DigestNumber := 0x83c48e8d9c721b658736754d678465ff75687525e2c769eeb19f8dbc810ad627
 
 def line : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "line.bytes"
 def zone : CatalogueUnit := guarded lineDigest fun use _ => use.key == key% "zone.bytes"
@@ -111,6 +131,9 @@ def unnumbered : Demonstrandum.Catalogue := [guarded number fun _ capacity => ca
 def unseen : Demonstrandum.Catalogue := [overUnseen]
 def uncovered : Demonstrandum.Catalogue := [overTests]
 def undetermined.{level} : Demonstrandum.Catalogue := [overLevel.{level}]
+
+/-- The number of the language, by a name of the tests. -/
+def ofLanguage : Nat := languageVersion
 
 end
 

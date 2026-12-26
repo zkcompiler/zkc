@@ -93,6 +93,9 @@ import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
+import Demonstrandum.Statement.Published
+import Demonstrandum.Statement.Published.Bounds
+import Demonstrandum.Statement.Published.Laws
 import Demonstrandum.Statement.Scheme
 import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic

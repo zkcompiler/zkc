@@ -20,8 +20,9 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- The number of the language: which meaning code has. A change of the meaning takes another
-number. -/
+/-- The number of the language: which meaning code has, and what a published statement says of it. A
+change of either takes the next number. No theorem ties the number to them: an audit reports it with
+a digest of the declarations that say them. -/
 def languageVersion : Nat := 0
 
 /-- **All that a verdict depends on.** -/

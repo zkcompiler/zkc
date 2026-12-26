@@ -85,7 +85,8 @@ impl fmt::Display for Refusal {
             Self::Kind(key) => {
                 write!(
                     f,
-                    "{key} is a kind with no commitment, or a commitment to no kind"
+                    "{key} is a kind with no commitment or with two declarations, \
+                     or a commitment to no kind"
                 )
             }
             Self::Pins => f.write_str("the deployment has another number of pins than uses"),

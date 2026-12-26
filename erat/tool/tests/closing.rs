@@ -136,7 +136,7 @@ fn a_deployment_is_served_where_lean_closes_it() {
         *count += 1;
     }
     println!("{served} are served, {unknown} are not known and {refused} are not closed");
-    assert!(served > 5 && unknown > 3 && refused > 10);
+    assert!(served > 5 && unknown > 2 && refused > 10);
 }
 
 #[test]
@@ -158,13 +158,18 @@ fn the_format_and_the_carrier_are_known() {
     }
 }
 
-/// The keys of each list are in increasing order, a shorter one before a longer one, and no key is
-/// used twice in a deployment.
+/// The keys of each list are in increasing order, a shorter one before a longer one, no key is used
+/// twice in a deployment, and no use has the empty key.
 #[test]
 fn a_key_names_one_use_and_the_keys_are_in_order() {
     let kinds = || used("both", "kinds", &[], &[]);
     let pair = || vec![locked("left"), locked("right")];
-    let wrong: [(&str, ClosedDeployment); 7] = [
+    let wrong: [(&str, ClosedDeployment); 9] = [
+        ("", beside(line(), vec![], vec![loose("")])),
+        (
+            "",
+            beside(used("", "transport", &[1], &[HASH]), vec![], vec![]),
+        ),
         (
             "left",
             beside(line(), vec![locked("right"), locked("left")], vec![kinds()]),
@@ -223,7 +228,7 @@ fn a_use_fits_its_unit() {
         name: key(name),
         version: version.into(),
     };
-    for arguments in [&[][..], &[1, 1]] {
+    for arguments in [&[][..], &[0], &[1, 1]] {
         let record = beside(
             used("line", "transport", arguments, &[HASH]),
             vec![],
@@ -246,7 +251,12 @@ fn a_use_fits_its_unit() {
 #[test]
 fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
     let kinds = || vec![used("both", "kinds", &[], &[])];
-    let wrong: [(&str, ClosedDeployment); 4] = [
+    let twice = [kinds(), vec![used("more", "kinds", &[], &[])]].concat();
+    let wrong: [(&str, ClosedDeployment); 5] = [
+        (
+            "left",
+            beside(line(), vec![locked("left"), locked("right")], twice),
+        ),
         ("right", beside(line(), vec![locked("left")], kinds())),
         ("left", beside(line(), vec![locked("right")], kinds())),
         ("left", beside(line(), vec![locked("left")], vec![])),

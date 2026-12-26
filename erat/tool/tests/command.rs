@@ -514,7 +514,6 @@ fn a_key_and_a_purpose_are_told() {
         (&b"\x1b[2J\xc2\x9b\nx"[..], r"\x1b[2J\xc2\x9b\nx"),
         (b"line\": \"other\" 7 at ()", r#"line\": \"other\" 7 at ()"#),
         (b"line\\", r"line\\"),
-        (b"", ""),
     ] {
         let said = shown(&files, Ty::Bool, |record| {
             let Carrier::Line { transport, purpose } = &mut record.deployment.choices.carrier

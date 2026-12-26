@@ -359,6 +359,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a primitive type is known by its name alone", "unit.types.contains(ty)",
          "unit.types.iter().any(|own| own.key == ty.key)"),
         ("the arithmetic is a commitment", "part: Part::Protocol,", "part: Part::Commitment,"),
+        ("the line takes slots of no bytes", "if width.bits() == 0 {",
+         "if width.bits() == 0 && false {"),
         ("a slot does not count on", "position.next(call.limit)?", "position.clone()"),
         ("a position past the last slot is the last slot", "at_place(seed, position) else",
          "at_place(seed, position).or(seed.last()) else"),

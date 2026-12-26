@@ -32,15 +32,15 @@ pub struct Deployment {
 /// The parts of a deployment in their order, each with its uses.
 type Parts<'a> = [(Part, &'a [UnitUse]); 3];
 
-/// Whether the keys of each part are in increasing order, a shorter one before a longer one, and no
-/// two uses have one key.
+/// Whether the keys of each part are in increasing order, a shorter one before a longer one, no
+/// two uses have one key, and none has the empty key.
 fn ordered(parts: &Parts<'_>) -> Result<(), Refusal> {
     let mut seen = BTreeSet::new();
     for (_, uses) in parts {
         let mut before = None;
         for UnitUse { key, .. } in *uses {
             let here = Some((key.0.0.len(), key));
-            if here < before || !seen.insert(key) {
+            if key.0.0.is_empty() || here < before || !seen.insert(key) {
                 return Err(Refusal::Order(key.clone()));
             }
             before = here;
@@ -49,13 +49,18 @@ fn ordered(parts: &Parts<'_>) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// Whether each kind of messages that a use declares has a commitment under its key, and each
-/// commitment such a kind.
+/// Whether each kind of messages that a use declares is declared once and has a commitment under
+/// its key, and each commitment such a kind.
 fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
-    let kinds = uses
+    let mut kinds = BTreeSet::new();
+    let declared = uses
         .iter()
         .flat_map(|one| &one.unit.declared.vocabulary.kinds);
-    let kinds: BTreeSet<_> = kinds.map(|kind| &kind.key).collect();
+    for kind in declared {
+        if !kinds.insert(&kind.key) {
+            return Err(Refusal::Kind(kind.key.clone()));
+        }
+    }
     let served = commitments.iter().map(|one| &one.key).collect();
     match kinds.symmetric_difference(&served).next() {
         Some(key) => Err(Refusal::Kind((*key).clone())),

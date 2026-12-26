@@ -15,13 +15,17 @@ the kind of the entries, and the unit that declares the kind. The catalogue with
 computation in the kernel (`meant`), and closing it writes out a pin for each use (`closes`).
 
 A deployment is refused where the tree has the key of no kind, where the kind has no commitment or
-another commitment stands beside its own, where the tree or the unit of the kind stands in another
-part, where the tree's hash has no name, and at a catalogue that has not its units.
+another commitment stands beside its own, where two uses declare the kind, where the tree or the
+unit of the kind stands in another part, where the tree's hash has no name, where a digest or a slot
+has no bytes, and at a catalogue that has not its units.
 
-Closing does not say that a deployment is that of the scheme. Over the library's transport, whose
-readers serve no commitment, it closes and has a meaning, and the scheme is not admitted there
-(`unread`). Nor does closing refuse a kind that two uses declare. The deployment then has no
-meaning, since a vocabulary declares a name once (`twice`).
+**A meaning does not say that a deployment is closed.** The tree among the units of the protocol
+gives the same uses in the same order, and so the same meaning, and closing refuses it
+(`misplaced_means`).
+
+**Closing does not say that a deployment is that of the scheme.** Over the library's transport,
+whose readers serve no commitment, it closes and has a meaning, and the scheme is not admitted there
+(`unread`). So it is at blocks of fewer coins than the scheme's verifier draws in one.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Instance
@@ -74,6 +78,14 @@ example : closable (beside [] [kindUse]) = false := by decide +kernel
 example : closable (beside [treeUse, { treeUse with key := key% "entries_second" }] [kindUse]) =
     false := by decide +kernel
 example : closable (beside [treeUse] []) = false := by decide +kernel
+-- The kind declared by two uses.
+example : closable (beside [treeUse] [kindUse, { kindUse with key := key% "entry_kind_second" }]) =
+    false := by decide +kernel
+-- Digests of no bytes, and slots of no bytes. Neither has a meaning.
+example : [beside [{ treeUse with arguments := [0] }] [kindUse],
+    { choices with carrier := .line purpose { lineUse with arguments := [0] } }].map (fun choices =>
+      (closable choices, (catalogue.assembly choices 3).isSome)) =
+        [(false, false), (false, false)] := by decide +kernel
 -- The two in each other's part, and the tree as the transport of a line.
 example : closable (beside [kindUse] [treeUse]) = false := by decide +kernel
 example : closable { choices with carrier := .line purpose { treeUse with key := lineUse.key } } =
@@ -91,13 +103,28 @@ example : [[treeUnit, kindEntry], [lineUnit, kindEntry], [lineUnit, treeUnit],
 example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeployment).closed
     catalogue.records = false := by decide +kernel
 
+/-- The deployment with the tree among the units of the protocol. -/
+def misplaced : DeploymentChoices := beside [] [treeUse, kindUse]
+
+theorem misplaced_means (capacity : Nat) :
+    catalogue.assembly misplaced capacity = catalogue.assembly choices capacity :=
+  Catalogue.assembly_of_all rfl capacity
+
+example : closable misplaced = false := by decide +kernel
+
 /-! ## Deployments that close and are not the scheme's -/
 
-/-- Whether the scheme is admitted at what choices mean; none where they mean nothing. -/
-def admits (choices : DeploymentChoices) : Option Bool :=
-  (catalogue.assembly choices 3).map fun meant => scheme.admitted meant.1 meant.2.deployments
+/-- Whether the scheme is admitted at what choices mean at a capacity; none where they mean
+nothing. -/
+def admits (choices : DeploymentChoices) (capacity : Nat := 3) : Option Bool :=
+  (catalogue.assembly choices capacity).map fun meant =>
+    scheme.admitted meant.1 meant.2.deployments
 
 example : admits choices = some true := by decide +kernel
+-- A capacity below the widest block.
+example : [0, 1, 2].map (fun capacity =>
+    ((choices.close catalogue.records capacity).isSome, admits choices capacity)) =
+      [(true, some false), (true, some false), (true, some false)] := by decide +kernel
 
 /-- The deployment over the library's transport. -/
 def unread : DeploymentChoices :=
@@ -105,12 +132,6 @@ def unread : DeploymentChoices :=
     carrier := .line purpose { lineUse with unit := QuodLibrary.Transport.record.name } }
 
 example : closable unread = true ∧ admits unread = some false := by decide +kernel
-
-/-- The deployment with the unit of the kind used twice. -/
-def twice : DeploymentChoices :=
-  beside [treeUse] [kindUse, { kindUse with key := key% "entry_kind_second" }]
-
-example : closable twice = true ∧ (catalogue.assembly twice 3).isSome = false := by decide +kernel
 
 /-! ## The instance -/
 
