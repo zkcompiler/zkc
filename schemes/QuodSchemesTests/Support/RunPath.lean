@@ -15,8 +15,8 @@ is accepted. The command ends with one of four results (`Result`). What it says 
 before it ends, and where that fails, so does the command.
 
 What the native tool reads is written to a new folder for temporary files, which is removed when the
-command ends: the sequences of bytes that are hashed for the instance and its prover, the claim and
-the witness. The witness is removed before the proof is verified.
+command ends: the items of the instance (`Quod.Datum.Instance.items`) and what is hashed for its
+prover, the claim and the witness. The witness is removed before the proof is verified.
 -/
 
 namespace QuodSchemesTests.Support.RunPath
@@ -114,7 +114,9 @@ same bytes. The files lie in a folder that is removed afterwards. -/
 def verify (tool : String) (made : Prepared) : ExceptT Result IO Unit := do
   IO.FS.withTempDir fun folder => do
     let file := fun (name : String) => (folder / name).toString
-    let items := (made.placed.whole.inputs ++ made.placed.prover.inputs).eraseDups
+    let some own := made.placed.whole.items QuodLibrary.records
+      | throw (.failed "the library does not have a unit of the instance")
+    let items := (own ++ made.placed.prover.inputs).eraseDups
     IO.FS.writeFile (file "items.txt")
       (String.join (items.map fun item => hex ⟨item.toArray⟩ ++ "\n"))
     IO.FS.writeBinFile (file "claim") ⟨made.claim.toArray⟩

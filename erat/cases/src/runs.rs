@@ -1,10 +1,10 @@
 //! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
 use crate::{file, unhex};
-use erat_code::{Bytes, Key, OperationKey, Vocabulary, decode};
+use erat_code::{Bytes, Key, OperationKey, UnitName, Vocabulary, decode};
 use erat_run::{
-    Declared, End, Function, LIBRARY, Limit, Operation, Part, Run, Unit, Use, Value, read_value,
-    unit_named,
+    ARITHMETIC, Declared, End, Function, Limit, Operation, Part, Refused, Run, TRANSPORT, Unit,
+    Use, Value, read_value,
 };
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
@@ -41,15 +41,13 @@ pub struct UseLine {
     /// The key of the use.
     pub key: Key,
     /// The name of the unit.
-    pub unit: String,
+    pub unit: Key,
     /// The version of the unit.
     pub version: BigUint,
     /// The arguments of the use.
     pub arguments: Vec<BigUint>,
     /// The name of the hash that computes the operations of the unit, if one does.
     pub hash: Option<Key>,
-    /// The name that the unit declares under there, as Lean says.
-    pub under: Key,
     /// What the unit declares there, as Lean says.
     pub declared: Vocabulary,
 }
@@ -58,8 +56,6 @@ pub struct UseLine {
 pub struct Deployment {
     /// Its name in the file.
     pub name: String,
-    /// The capacity of a block of coins.
-    pub capacity: BigUint,
     /// Its units.
     pub uses: Vec<UseLine>,
     /// The programs that are run with them.
@@ -122,22 +118,20 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
     for line in text.lines() {
         let words: Vec<&str> = line.split(' ').collect();
         match words.as_slice() {
-            ["deployment", name, capacity] => found.push(Deployment {
+            ["deployment", name] => found.push(Deployment {
                 name: (*name).into(),
-                capacity: capacity.parse().expect("a capacity"),
                 uses: vec![],
                 programs: vec![],
             }),
-            ["use", name, unit, version, arguments, hash, under, declared] => {
+            ["use", name, unit, version, arguments, hash, declared] => {
                 let mut stored = vec![0];
                 stored.extend(unhex(declared));
                 last(&mut found).uses.push(UseLine {
                     key: key(name),
-                    unit: (*unit).into(),
+                    unit: key(unit),
                     version: version.parse().expect("a version"),
                     arguments: commas(arguments),
                     hash: (*hash != "-").then(|| key(hash)),
-                    under: key(under),
                     declared: decode(&stored).expect("a vocabulary"),
                 });
             }
@@ -206,14 +200,13 @@ fn read_run(run: &mut RunCase, words: &[&str], line: &str) {
     }
 }
 
-/// The unit of the tests' own functions, whose declarations are those that the case holds.
+/// What computes the tests' own functions.
 pub static TESTS: Unit = Unit {
     name: "tests",
     version: 1,
     part: Part::Protocol,
-    opens: 0,
     meaning: None,
-    declares: |_, _, _| None,
+    types: |_| Some(vec![]),
     function: |name| {
         let found: Function = match name {
             b"flag.read" => |call| match call.arguments.as_slice() {
@@ -224,47 +217,34 @@ pub static TESTS: Unit = Unit {
                 [Value::Nat(count)] => Value::natural(&**count + 1_u8, call.limit),
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
+            b"cell.read" => |call| match call.arguments.as_slice() {
+                [payload, Value::Tuple(_)] => Ok(payload.clone()),
+                _ => Err(End::Fault("the arguments of a function of the tests")),
+            },
             _ => return None,
         };
         Some(found)
     },
 };
 
-/// A unit of hashes alone.
-pub static HASHES: Unit = Unit {
-    name: "hashes",
-    version: 3,
-    part: Part::Protocol,
-    opens: 1,
-    meaning: None,
-    declares: |_, _, _| None,
-    function: |_| None,
-};
-
 impl UseLine {
-    /// The use, in a deployment of a capacity: a unit of the library as it is here, and one of the
-    /// tests as the case says.
-    pub fn supplied(&self, capacity: &BigUint) -> Use {
-        let unit = match self.unit.as_str() {
-            "tests" => &TESTS,
-            "hashes" => &HASHES,
-            name => {
-                let unit = unit_named(&LIBRARY, &key(name), &self.version);
-                let used = |unit: &'static Unit| {
-                    unit.used(self.key.clone(), self.arguments.clone(), capacity)
-                };
-                return unit
-                    .and_then(used)
-                    .unwrap_or_else(|why| panic!("{name}: {why}"));
-            }
+    /// The first use of a unit in a file.
+    pub fn first(file: &str, unit: &str) -> Self {
+        let mut uses = deployments(file).into_iter().flat_map(|one| one.uses);
+        let found = uses.find(|one| one.unit == key(unit));
+        found.unwrap_or_else(|| panic!("{file}: no use of {unit}"))
+    }
+
+    /// The use, of a unit of the library or of the tests.
+    pub fn supplied(&self) -> Result<Use, Refused> {
+        let units = [&ARITHMETIC, &TRANSPORT, &TESTS];
+        let unit = UnitName {
+            key: self.unit.clone(),
+            version: self.version.clone(),
         };
-        assert_eq!(self.version, unit.version.into());
-        Use {
-            key: self.key.clone(),
-            unit,
-            arguments: self.arguments.clone(),
-            declared: Declared::alone(self.under.clone(), self.declared.clone(), vec![]),
-        }
+        let (key, arguments) = (self.key.clone(), self.arguments.clone());
+        let declared = Declared::alone(self.declared.clone());
+        Use::new(&units, key, unit, arguments, declared)
     }
 }
 

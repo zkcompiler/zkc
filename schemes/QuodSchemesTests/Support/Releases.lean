@@ -12,8 +12,9 @@ import QuodSchemesTests.RepeatedRound.Unreleased
 # What is released of the schemes
 
 A release of a scheme is what someone needs to run it: the published theorems, and the sequences of
-bytes that are hashed for the digests that the theorems name. Whoever has a digest from a theorem
-finds the record of the instance in it, in the record the verifier by its digest, and in the
+bytes that are hashed for the digests that the theorems name and for those that these lead to
+(`Quod.Datum.Instance.items`). Whoever has a digest from a theorem finds the record of the instance
+in it, in the record the verifier by its digest and what each unit declares by its pin, and in the
 programs every part that they use.
 
 `releases` says which schemes are released, each at which naturals and at which choices of the
@@ -52,8 +53,8 @@ def releases : List Release :=
 /-- The published theorems of the schemes. -/
 def published : List Published := published_theorems% QuodSchemes at QuodLibrary.catalogue
 
-/-- The theorems about a scheme, each with every sequence of bytes that is hashed for the digests
-that it names. -/
+/-- The theorems about a scheme, each with the items of its instance and what is hashed for the
+prover that it names. -/
 def about (theorems : List Published) (scheme : CheckedScheme) (choices : DeploymentChoices) :
     Except String (List (Published × List (List UInt8))) := do
   let some (whole, prover) := scheme.deployed QuodLibrary.catalogue choices
@@ -64,8 +65,10 @@ def about (theorems : List Published) (scheme : CheckedScheme) (choices : Deploy
   for stated in own do
     if stated.prover.any (· != prover.number.val) then
       throw s!"{stated.name} names another prover than the one generated from the scheme"
+  let some items := whole.items QuodLibrary.records
+    | throw "the library does not have a unit of the instance"
   return own.map fun stated =>
-    (stated, whole.inputs ++ if stated.prover.isSome then prover.inputs else [])
+    (stated, items ++ if stated.prover.isSome then prover.inputs else [])
 
 /-- The lines of the two files of a release: the theorems in the order of their names, and the
 sequences of bytes that they lead to in that order, each once, in hexadecimal. -/

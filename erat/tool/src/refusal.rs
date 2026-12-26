@@ -21,7 +21,7 @@ pub enum Refusal {
     NoItem(Digest),
     /// The item with a digest is not the canonical bytes of what the digest is named as.
     Item(Digest, ReadError),
-    /// The program with a digest is too large when it is written whole.
+    /// What stands at a digest is too large, a program as it is written whole.
     Large(Digest),
     /// An item that no theorem of the release leads to.
     Unused(Digest),
@@ -35,17 +35,13 @@ pub enum Refusal {
     Carrier,
     /// Uses of units that are not in the order of their keys, or two under one key.
     Order(Key),
-    /// A use that does not answer what its unit leaves open, or of a unit for something else.
+    /// A use of a unit that is for something else, one that names two hashes, and one that names a
+    /// hash which its unit asks nothing.
     Use(Key),
     /// A kind of messages without a commitment, or a commitment to no kind.
     Kind(Key),
     /// Another number of pins than there are uses.
     Pins,
-    /// A use of a unit whose meaning in Lean has no digest here, so that nothing can be compared
-    /// with what the pin says.
-    Unserved(Key),
-    /// The unit of a use declares something else here than the pin says.
-    Declarations(Key),
     /// The unit of a use means something else here than the pin says.
     Meaning(Key),
     /// A use of a unit whose declarations do not show that the hash that is named answers each of
@@ -77,7 +73,7 @@ impl fmt::Display for Refusal {
             Self::Lines(file) => write!(f, "{file} has too many lines"),
             Self::NoItem(digest) => write!(f, "the release has nothing with the digest {digest}"),
             Self::Item(digest, why) => write!(f, "the item {digest}: {why}"),
-            Self::Large(digest) => write!(f, "the program at {digest} is too large"),
+            Self::Large(digest) => write!(f, "what stands at {digest} is too large"),
             Self::Unused(digest) => write!(f, "no theorem of the release leads to {digest}"),
             Self::NoTheorem => f.write_str("the release names no theorem"),
             Self::Language(_) => f.write_str("another language than the one that is run here"),
@@ -93,13 +89,6 @@ impl fmt::Display for Refusal {
                 )
             }
             Self::Pins => f.write_str("the deployment has another number of pins than uses"),
-            Self::Unserved(key) => write!(f, "the unit of {key} is not served here"),
-            Self::Declarations(key) => {
-                write!(
-                    f,
-                    "the unit of {key} declares something else than its pin says"
-                )
-            }
             Self::Meaning(key) => {
                 write!(
                     f,

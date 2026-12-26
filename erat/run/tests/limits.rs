@@ -1,17 +1,15 @@
 //! What a run is refused for and what this machine bounds, on programs that the cases do not hold.
 
 use erat_cases::build::{
-    called, compute, constant, doing, empty, literal, looped, natural, no_statics, package,
-    parameter, positions, program, rows, run, searched, send, sending, size, tuple,
+    byte_string, called, compute, constant, doing, empty, literal, looped, natural, no_statics,
+    package, parameter, positions, program, rows, run, searched, send, sending, size, tuple,
 };
-use erat_cases::runs::{LIMIT, deployments, key};
+use erat_cases::runs::{LIMIT, UseLine, deployments, key};
 use erat_code::{
     Atom, Bytes, Expression, NatExpr, Resolved, ResolvedPackage, Size, Statement, StaticArgs, Ty,
     TypeDecl, decode,
 };
-use erat_run::{
-    ARITHMETIC, End, Limit, Operation, Program, Refused, Run, TRANSPORT, Units, Value, World,
-};
+use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World};
 use num_bigint::BigUint;
 
 /// Two to a power, as a size.
@@ -340,9 +338,15 @@ fn a_declaration_that_no_unit_has_is_refused() {
         .find(|program| program.name == "line-2-3.frames")
         .expect("the program of the frames");
     let mut code: Resolved = decode(&framed.bytes).expect("a program of the cases");
-    let line = |width: u8, capacity: u8| {
-        let line = TRANSPORT.used(key("line"), vec![width.into()], &capacity.into());
-        Units::new(vec![line.expect("a use of the line's unit")]).expect("one unit")
+    let alone = |one: UseLine| {
+        let one = one.supplied().expect("a use of a unit of the library");
+        Units::new(vec![one]).expect("one unit")
+    };
+    let line = |width, capacity| {
+        let mut line = UseLine::first("hashes.txt", "transport");
+        let slots = rows(byte_string(literal(width)), capacity);
+        line.declared.operations[0].reply = slots;
+        alone(line)
     };
     assert!(Program::new(&code, &line(2, 3)).is_ok());
     let refused = |code: &Resolved, units: Units, name| {
@@ -378,8 +382,7 @@ fn a_declaration_that_no_unit_has_is_refused() {
     refused(&typed, line(2, 3), "point");
     // A unit declares the type `field`, of which there are coins. A program says so as well.
     for (coin, same) in [(true, true), (false, false)] {
-        let field = ARITHMETIC.used(key("field"), vec![5_u8.into(), 1_u8.into()], &1_u8.into());
-        let units = Units::new(vec![field.expect("a use of the unit")]).expect("one unit");
+        let units = alone(UseLine::first("fields.txt", "arithmetic"));
         let mut typed = program(Ty::Bool, 0, vec![]);
         let types = &mut typed.code.header.vocabulary.types;
         types.push(TypeDecl {
