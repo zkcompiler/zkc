@@ -50,7 +50,7 @@ the commitment `(r * g, r * h)`, hears a coin `c`, says the response `r + c * x`
 transcript. It draws nothing. -/
 theorem meaning_at (g h u v x : F) (tape : Tape (interpretation width checked F presented)) :
     resolved (interpretation width checked F presented) tape
-        (meaning (interpretation width checked F presented) linkedSpeaker [0, 1]
+        (meaning (interpretation width checked F presented) speaker [0, 1]
           [ofClaim g h u v, ofField x]) =
       perform (saidCommit checked F presented (nonceAt checked F presented tape * g)
         (nonceAt checked F presented tape * h)) >>= fun _ =>
@@ -77,7 +77,7 @@ awaited, and the response said. It has no own operation. -/
 theorem speaking_at (g h u v x : F) (tape : Tape (interpretation width checked F presented)) :
     simulateQ (classify (interpretation width checked F presented))
         (resolved (interpretation width checked F presented) tape
-          (meaning (interpretation width checked F presented) linkedSpeaker [0, 1]
+          (meaning (interpretation width checked F presented) speaker [0, 1]
             [ofClaim g h u v, ofField x])) =
       Speaking.say (ofCommit (nonceAt checked F presented tape * g)
         (nonceAt checked F presented tape * h)) >>= fun _ =>
@@ -101,7 +101,7 @@ theorem speaker_passes
       ((interaction checked F presented).hearing (claimAt g h (x * g) (x * h)))
       (simulateQ (classify (interpretation width checked F presented))
         (resolved (interpretation width checked F presented) tape
-          (meaning (interpretation width checked F presented) linkedSpeaker [0, 1]
+          (meaning (interpretation width checked F presented) speaker [0, 1]
             [ofClaim g h (x * g) (x * h), ofField x])))
       (fun transcript _ => (interaction checked F presented).accepts
         (claimAt g h (x * g) (x * h)) transcript ()) 0 := by
@@ -131,10 +131,10 @@ theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineProved a (scheme width size) purpose 0 Exchange.linked linkedHearer linkedDecision
-      linkedSpeaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) :=
-  ⟨lineDeployed a installed read size, scheme_speaker width size, rfl, proverInputs size read,
-    by decide +kernel⟩
+    LineProved a (scheme width size) purpose 0 Exchange.linked hearer decision
+      speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) :=
+  ⟨lineDeployed a installed read size, scheme_speaker width size, by rw [speaker_signature],
+    proverInputs size read, by decide +kernel⟩
 
 /-- **The goal of completeness of equal ratio over the line**, with no error, at every width of
 the slot whose bytes reduce to the number of elements of the presented field: the honest run of
