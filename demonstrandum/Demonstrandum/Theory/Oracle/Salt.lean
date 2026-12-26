@@ -101,19 +101,6 @@ theorem Heard.handles_mapHandle {Handle Other : Label → Type}
       Handles.mapHandle change (Heard.handles [message]) := by
   cases message <;> rfl
 
-/-- A map of handles that is one-to-one at each label is one-to-one on heard values. -/
-theorem Heard.mapHandle_injective {Handle Other : Label → Type}
-    {change : ∀ label, Handle label → Other label}
-    (injective : ∀ label, Function.Injective (change label)) :
-    Function.Injective (Heard.mapHandle (Plain := Plain) change) := by
-  rintro (first | ⟨label, first⟩) (second | ⟨other, second⟩) same
-  · cases same; rfl
-  · cases same
-  · cases same
-  · simp only [Heard.mapHandle, Heard.oracle.injEq] at same
-    obtain ⟨rfl, same⟩ := same
-    rw [injective label (eq_of_heq same)]
-
 /-- Leaving the salts out of handles in sequence leaves them out of each part. -/
 theorem Handles.unsalted_append (table more : Handles Label (Salted Salt Payload)) :
     Handles.unsalted (table ++ more) = Handles.unsalted table ++ Handles.unsalted more :=

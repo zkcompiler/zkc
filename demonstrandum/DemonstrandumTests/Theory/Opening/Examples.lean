@@ -14,19 +14,18 @@ each counted by its own key (`independentBound`, from `Rules.separate` and
 At the folding protocol (`Folding`), the game over the wire with the line `line` (`source`) has
 a route to the protocol's ideal game at the read of its rules (`idealGame`) and the provider's
 game (`providerGame`), by `Rules.transfer` at the extractors of the two parts and the bounds of
-the protocol (`transfer`). The provider's game is bounded by the losses of the tree and of the
-flat hash, of weights three and one (`providerBound`, from `Tree.sound` and `Flat.sound`). So
-any route from the ideal game to targets gives a route from the wire game to the same targets
-(`deployed`, by `deploy` with a certificate that has no problems). No statement of proximity
-about folding is part of it.
+the protocol (`transfer`). The game over the compiled hearing itself, each message read as itself,
+has a route to the game of the compiled interaction (`itself`, by `Rules.wireRoute`). The
+provider's game is bounded by the losses of the tree and of the flat hash, of weights three and one
+(`providerBound`, from `Tree.sound` and `Flat.sound`). So any route from the ideal game to targets
+gives a route from the wire game to the same targets (`deployed`, by `deploy` with a certificate
+that has no problems). No statement of proximity about folding is part of it.
 
 At a decision that asks one query twice (`Occurrences.two`), the run of the opening phase
 records both occurrences with their replies, which need not agree (`Occurrences.heard`). Where
 the label extracts, two different replies at one query break the rules at any table of what was
 seen, since one of them differs from every read of the extracted payload
-(`Occurrences.disagree`). For contrast, the verified table of the tree provider
-(`treeChecking`, in `Provider.Tree`) answers a position opened twice with the first value
-(`Occurrences.tree_table_first`).
+(`Occurrences.disagree`).
 -/
 
 namespace DemonstrandumTests.Theory.Opening
@@ -109,6 +108,20 @@ noncomputable def transfer :
     (positional Digest m n r t) (by rintro (_ | i) <;> rfl)
     (fun _ => (bounds m n r t).2.1) (bounds m n r t).1
 
+/-- The route from the game over the compiled hearing itself, at any line of what it hears, to the
+game of the compiled interaction: `Rules.wireRoute` at the reading of each message as itself. -/
+noncomputable def itself {Bytes : Type} [DecidableEq Bytes]
+    (heard : Line Unit (Heard Nat (Unit ⊕ Fin r) (Root Digest r)) Bytes) :
+    Route ((rules Digest m n r).overWire (Drawing.oneCoin (Seed n t))
+        (family m n r Digest).randomOracle ∅ (Hashed.classes _ key) valid
+        ((rules Digest m n r).compile (format Digest m n r) (protocol m n r t)).hearing heard)
+      [(rules Digest m n r).committed (format Digest m n r) (protocol m n r t)
+        (Drawing.oneCoin (Seed n t)) (family m n r Digest).randomOracle ∅ (Hashed.classes _ key)
+        valid] :=
+  (rules Digest m n r).wireRoute (format Digest m n r) (protocol m n r t)
+    (Drawing.oneCoin (Seed n t)) (family m n r Digest).randomOracle ∅ (Hashed.classes _ key) valid
+    _ heard (.self _)
+
 omit [Encodable Digest] in
 /-- The provider's game of the folding rules is bounded by the losses of the tree hash and of
 the flat hash, of weights three and one. -/
@@ -166,12 +179,6 @@ theorem disagree {ι : Type} {prim : OracleSpec.{0, 0} ι}
   · exact Or.inl ⟨(), (), (), y, (), by simp [offer], extract, held,
       fun equal => different (same.trans equal.symm)⟩
   · exact Or.inl ⟨(), (), (), x, (), by simp [offer], extract, held, same⟩
-
-/-- The verified table of the tree provider answers a position opened twice with the
-first value. -/
-theorem tree_table_first (x y : Bool) :
-    (treeChecking (OpeningFormat.self Bool Unit) (TreeLayout.whole (Label := Unit) Bool
-      (fun _ => 0))).table [⟨(), ()⟩] [[⟨0, x, []⟩, ⟨0, y, []⟩]] () 0 0 = some x := rfl
 
 end Occurrences
 

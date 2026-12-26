@@ -286,13 +286,6 @@ theorem Hearing.map_id {Message CoinType : Type} {Coin : CoinType → Type} {α 
   rw [Hearing.map_eq_bind]
   exact Hearing.bind_done hearing
 
-/-- A hearing process that draws no coin before it hears its first value: it ends, rejects or
-hears. -/
-def Hearing.HearsFirst {Message CoinType : Type} {Coin : CoinType → Type} {α : Type} :
-    Hearing Message CoinType Coin α → Prop
-  | .coin _ _ => False
-  | _ => True
-
 /-! ## Values heard in turn -/
 
 section HeardInTurn
@@ -345,23 +338,6 @@ theorem Hearing.heardAtMost_map (change : Transcript → Later) :
   | .hear next, _ + 1, bounded => fun message =>
     heardAtMost_map change (next message) _ (bounded message)
   | .coin _ next, _, bounded => fun value => heardAtMost_map change (next value) _ (bounded value)
-
-/-- Hearing other values, each read as a value or rejected, keeps a bound on the values
-heard. -/
-theorem Hearing.heardAtMost_reading {Other : Type} (read : Other → Option Message) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (count : Nat) →
-      hearing.heardAtMost count → (hearing.reading read).heardAtMost count
-  | .done _, _, _ => trivial
-  | .reject, _, _ => trivial
-  | .hear _, 0, bounded => bounded.elim
-  | .hear next, count + 1, bounded => by
-    simp only [Hearing.reading, Hearing.heardAtMost]
-    intro other
-    split
-    · exact heardAtMost_reading read (next _) _ (bounded _)
-    · trivial
-  | .coin _ next, _, bounded => fun value =>
-    heardAtMost_reading read (next value) _ (bounded value)
 
 /-- A process and then another hear at most the sum of their bounds. -/
 theorem Hearing.heardAtMost_bind (after : Transcript → Hearing Message CoinType Coin Later) (later : Nat)
