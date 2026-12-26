@@ -6,7 +6,7 @@ public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function
 public import Demonstrandum.Statement.Supplied
-public import QuodLibraryTests.Support.Line
+public import QuodLibraryTests.Support.FixedRun
 public import QuodLibrary.Flat.Spec
 
 /-! Runs of the folding description in the two wrappers in hand, at functions in the place of the
@@ -23,8 +23,8 @@ samples. -/
 
 namespace QuodLibraryTests.Transport.Opening.Folding
 
-open Quod.Datum QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport Demonstrandum OracleSpec
-  OracleComp
+open Quod.Datum QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport Demonstrandum
+open QuodLibraryTests.FixedRun (Handler lineHash bytesHash treeHashes digestOf)
 
 @[expose] public section
 
@@ -51,49 +51,22 @@ abbrev J := library.interpretation
 
 example : Ownership.valid vocabulary library.declarations = true := by decide +kernel
 
-/-- A digest of one byte. -/
-def oneByte (byte : Nat) : Val J.carrier := .sequence #[.nat byte]
-
 /-- A byte of some bytes, from a start. -/
 def mixed (start : Nat) (bytes : List UInt8) : Nat :=
   bytes.foldl (fun sum byte => (sum * 3 + byte.toNat + 1) % 256) start
 
 /-- The functions in the place of the hashes, at an offset of the line's: the line's hash gives
-four slots, the flat hash and the hash of a leaf a byte of their bytes each, and the hash of a node
-a byte of its two digests. -/
-def answer (offset : Nat) (operation : Operation J) : Option (El J.carrier operation.reply) :=
-  let key := operation.declaration.key
-  match encodeAll J.carrier _ operation.arguments with
-  | [.bytes bytes] =>
-    if key = (Transport.hash 1 4).key then
-      decode J.carrier operation.reply
-        (.sequence (Array.ofFn (n := 4) fun place =>
-          .sequence #[.nat (cellByte (offset + 7 * place.val) bytes.data.toList)]))
-    else if key = (Flat.payloadHash layer.key 1).key then
-      decode J.carrier operation.reply (oneByte (mixed 11 bytes.data.toList))
-    else if key = (HashTree.leafHash matrix.key 1).key then
-      decode J.carrier operation.reply (oneByte (mixed 5 bytes.data.toList))
-    else none
-  | [.sequence left, .sequence right] =>
-    match left.toList, right.toList with
-    | [.nat left], [.nat right] =>
-      if key = (HashTree.nodeHash matrix.key 1).key then
-        decode J.carrier operation.reply (oneByte ((3 * left + right + 7) % 256))
-      else none
-    | _, _ => none
-  | _ => none
+four slots, and the flat hash and the hash of a leaf a byte of their bytes each, from a start of its
+own. -/
+def hashes (offset : Nat) : Handler J :=
+  ((lineHash J 1 4 fun line place _ =>
+      ⟨cellByte (offset + 7 * place.val) line % 256, Nat.mod_lt _ (by decide)⟩).or
+    (bytesHash J 1 (Flat.payloadHash layer.key 1).key "flat" (digestOf <| mixed 11 ·))).or
+    (treeHashes J matrix.key 1 (digestOf <| mixed 5 ·))
 
 /-- The run of a process at those functions. -/
 def run (offset : Nat) {α : Type} (p : Process J α) : Except Ending α :=
-  OracleComp.construct (C := fun _ => Except Ending α)
-    (fun value => .ok value)
-    (fun node _ after =>
-      match node, after with
-      | .inl operation, after =>
-        match answer offset operation with
-        | some reply => after reply
-        | none => .error .fault
-      | .inr which, _ => .error which) p
+  (FixedRun.run (hashes offset) p).run' []
 
 /-- A matrix, of its columns. -/
 def matrixOf (columns : List (List Nat)) : Val J.carrier :=
