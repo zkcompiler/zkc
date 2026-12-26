@@ -40,7 +40,7 @@ def supplied : PlacedUnit where
 
 /-- The record of a unit that declares nothing, with a digest of its meaning. -/
 def recordOf (meaning : DigestNumber) : UnitRecord :=
-  ⟨nothing.name, .protocol, [], [], [], fun _ _ _ => some nothing, meaning⟩
+  ⟨nothing.name, .protocol, [], [], [], [], fun _ _ _ => some nothing, meaning⟩
 
 /-- The record with the digest of `meaning`. -/
 def record : UnitRecord :=

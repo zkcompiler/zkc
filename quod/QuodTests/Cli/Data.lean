@@ -19,9 +19,12 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 
 public meta section
 
+/-- The records beside a text: those of the tests of units and those of the tests of schemes. -/
+def records : List UnitRecord := Units.records ++ Schemes.records
+
 /-- What a text gives, seen through a function. -/
 def given {α : Type} (read : Module → α) (text : List Nat) : Option α :=
-  valueOf read (elaborateWith Units.units text Schemes.records)
+  valueOf read (elaborateWith Units.units text records)
 
 /-- The names and what stands above them. -/
 def heads (made : Module) : List (Lean.Name × String) :=
@@ -88,7 +91,7 @@ def whole(x: field) -> field: x * x
 
 /-- What is said of the bytes of a file, where they give no module. -/
 def refused (bytes : ByteArray) : Option String :=
-  match Quod.Cli.printed Units.units Schemes.records `Data "a.quod" bytes with
+  match Quod.Cli.printed Units.units records `Data "a.quod" bytes with
   | .ok _ => none
   | .error problem => some problem
 

@@ -15,6 +15,6 @@ namespace QuodSchemesTests.EqualRatio
 
 open Quod.Frontend
 
-printed_text (elaborateWith Text.units Text.text)
+printed_text (elaborateWith Text.units Text.text QuodLibrary.records)
 
 end QuodSchemesTests.EqualRatio

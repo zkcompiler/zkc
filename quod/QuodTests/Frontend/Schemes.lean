@@ -11,7 +11,7 @@ What a scheme gives is compared with data that is written by hand: the choices o
 and its goals with their bounds. Then each rule on schemes has a text that breaks it, with the place
 at which it is refused. The records of units are written here, and so is the vocabulary, which has
 two kinds of oracle messages. What a text reads of a record is its name, its part, what it leaves
-open, its settings and its classes.
+open, its settings, its operators and its classes. No record here has an operator.
 -/
 
 namespace QuodTests.Frontend.Schemes
@@ -406,8 +406,8 @@ A unit that the text uses stands in its deployment at the version of the line wi
 is given here at two versions, and so are its records. -/
 
 /-- The unit `entries` at a version. It declares the two kinds. -/
-def entriesAt (version : Nat) : TextUnit :=
-  ⟨⟨⟨key% "entries", version⟩, vocabulary, vocabulary⟩, []⟩
+def entriesAt (version : Nat) : UnitData :=
+  ⟨⟨key% "entries", version⟩, vocabulary, vocabulary⟩
 
 /-- The reading of a text that can use the unit at both versions. -/
 def beside (text : List Nat) : Except Refusal Module :=
@@ -492,7 +492,7 @@ example : refused .type .operator (characters% "def f(x: nat, y: nat) -> nat: x 
 
 /-- `checked_of_elaborateWith` read at one use: the transport of a line has a record of that part,
 and a number for each of its settings. -/
-theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
+theorem transport_fits {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {purpose : List UInt8} {use : UnitUse}
     (line : scheme.deployment.carrier = .line purpose use) :
@@ -504,7 +504,7 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
 
 /-- `checked_of_elaborateWith` and `uses_of_elaborateWith` read at one version: a commitment of the
 deployment under the tree is at the version of each line of the text that uses the tree. -/
-theorem tree_version {units : List TextUnit} {text : List Nat} {made : Module}
+theorem tree_version {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {use : UnitUse}
     (used : use ∈ scheme.deployment.commitments) (named : use.unit.key = key% "tree") :
@@ -532,7 +532,7 @@ theorem line_of_tree {item : SchemeItem} {scheme : SchemeDefinition}
   exact ⟨line, inside, says.key, settings⟩
 
 /-- `said_of_elaborateWith` read at one use, that of a tree. -/
-theorem tree_said {units : List TextUnit} {text : List Nat} {made : Module}
+theorem tree_said {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {key hash : Key} {digest slot : Nat}
     (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :

@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
+public import QuodTests.Frontend.Units
 public import QuodTests.Support.SourceText
 import QuodTests.Support.KernelRfl
 
@@ -22,13 +23,14 @@ open Quod.Datum Quod.Frontend
 
 /-- A unit with one operation, which takes a natural and gives one, and with a sum of naturals, for
 which `+` stands. -/
-def line : TextUnit where
-  declarations :=
-    let declared : Vocabulary :=
-      ⟨[], [⟨key% "line.sum", ⟨0, []⟩, [.nat, .nat], .nat, false, false⟩],
-        [⟨.declared key% "line.hash", ⟨0, []⟩, [.nat], .nat⟩], []⟩
-    ⟨⟨key% "line", 1⟩, declared, declared⟩
-  operators := [(.plus, key% "line.sum")]
+def line : UnitData :=
+  let declared : Vocabulary :=
+    ⟨[], [⟨key% "line.sum", ⟨0, []⟩, [.nat, .nat], .nat, false, false⟩],
+      [⟨.declared key% "line.hash", ⟨0, []⟩, [.nat], .nat⟩], []⟩
+  ⟨⟨key% "line", 1⟩, declared, declared⟩
+
+/-- The records beside the text: that of the unit, with its operator. -/
+def records : List UnitRecord := [Units.record line [(.plus, key% "line.sum")]]
 
 /-- Definitions with a body that asks nothing, one that asks, one that is given, and one that calls
 it. -/
@@ -47,7 +49,7 @@ def calls(x: nat) -> nat: left(x)
 
 /-- The declarations of the text, with these lines after them. -/
 def declared (last : List Nat := []) : Except Refusal Environment := do
-  Environment.ofFile ⟨[], [], [], []⟩ [line] [] (← parse (text ++ last))
+  Environment.ofFile ⟨[], [], [], []⟩ [line] records (← parse (text ++ last))
 
 /-- The code of an expression beside the text. -/
 def beside (type : Ty) (value : List Nat) : Option Resolved :=
@@ -101,10 +103,10 @@ example : isBody .nat (characters% "nat::add(\n1,\n  2)")
 /-- `value_eq_last` read at the type `nat`, which a text writes `nat`: where the text goes on with
 `def value() -> nat: e`, the code of `e` beside it is that of its last definition. -/
 example {file : File} {environment after : Environment} {text : List Nat} {value : Exp}
-    (said : Environment.ofFile ⟨[], [], [], []⟩ [line] [] file = .ok environment)
+    (said : Environment.ofFile ⟨[], [], [], []⟩ [line] records file = .ok environment)
     (free : environment.names.contains key% "value" = false)
     (tree : parseExpression text = .ok value)
-    (goesOn : Environment.ofFile ⟨[], [], [], []⟩ [line] [] { file with
+    (goesOn : Environment.ofFile ⟨[], [], [], []⟩ [line] records { file with
       items := file.items ++ [.definition (value.definition
         (.use ⟨⟨1, 1⟩, key% "nat", false⟩ [] none))] } = .ok after) :
     ∃ last, after = { environment with definitions := environment.definitions ++ [last] } ∧
@@ -135,7 +137,7 @@ example : ∃ (environment : Environment) (whole : Resolved),
   obtain ⟨file, tree, -⟩ := exists_of_valueOf (result := parse text) (read := (·.name.key))
     (value := key% "m") (by kernel_rfl)
   obtain ⟨environment, said, value⟩ := exists_of_valueOf
-    (result := (parse text).bind (Environment.ofFile ⟨[], [], [], []⟩ [line] []))
+    (result := (parse text).bind (Environment.ofFile ⟨[], [], [], []⟩ [line] records))
     (read := fun made => (valueOf (fun _ => ()) (made.value .nat (characters% "twice(3)"))))
     (value := some ()) (by kernel_rfl)
   obtain ⟨whole, accepted, -⟩ := exists_of_valueOf value

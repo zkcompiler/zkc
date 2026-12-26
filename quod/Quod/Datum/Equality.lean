@@ -1,13 +1,15 @@
 module
 
-public import Quod.Datum.Resolved
+public import Quod.Datum.Instance
+public import Quod.Datum.Scheme
 
 /-!
-# Decidable equality of code
+# Decidable equality of code, of goals and of instances
 
 Whether two pieces of code in hand are equal is decided by evaluation, also in the kernel: a
 statement about generated code names the code that generation gives by an equation that the
-kernel decides.
+kernel decides. Two goals and two instances are compared in the same way, with the code that they
+hold.
 -/
 
 namespace Quod.Datum
@@ -197,6 +199,13 @@ end
 
 instance : DecidableEq Resolved := Resolved.decEq
 instance : DecidableEq ResolvedPackage := ResolvedPackage.decEq
+
+deriving instance DecidableEq for Error
+deriving instance DecidableEq for Count
+deriving instance DecidableEq for Constructed
+deriving instance DecidableEq for Reduction
+deriving instance DecidableEq for Goal
+deriving instance DecidableEq for Quod.Datum.Instance
 
 end
 

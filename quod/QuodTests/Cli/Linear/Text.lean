@@ -19,6 +19,6 @@ namespace QuodTests.Cli.Linear.Text
 
 open QuodTests.Frontend
 
-file_gives_data "linear.quod" Units.units Schemes.records QuodTests.Cli.Linear
+file_gives_data "linear.quod" Units.units (Units.records ++ Schemes.records) QuodTests.Cli.Linear
 
 end QuodTests.Cli.Linear.Text
