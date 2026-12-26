@@ -71,6 +71,15 @@ theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : β)
   subst there
   rfl
 
+/-- Two types of sequences are one where their lengths are equal and their items are, place by
+place. -/
+theorem sequence_congr {first second : Nat} (same : first = second) {left : Fin first → GroundTy}
+    {right : Fin second → GroundTy}
+    (each : ∀ position : Fin first, left position = right (Fin.cast same position)) :
+    GroundTy.sequence first left = GroundTy.sequence second right := by
+  subst same
+  exact congrArg _ (funext each)
+
 /-- A digest at the interpretation's carrier is a digest of the unit: a byte at each place. -/
 theorem digestIs (I : Interpretation v) (width : Nat) : D I width = Digest width :=
   (digest_values I.carrier width [] []).symm
@@ -114,6 +123,19 @@ theorem evidence_type : (groundsOf uses).evidence label.val =
   congr 1
   funext position
   exact digest_eval width _ _ _
+
+/-- What is kept at a served label: the digests of each level but the root, the leaves' first, a
+level at `after` levels below the last kept one with two to `after + 1` digests. -/
+theorem kept_type : (groundsOf uses).kept label.val =
+    .sequence (depthAt layout label.val) fun level =>
+      .sequence (2 ^ (depthAt layout label.val - level.val - 1 + 1)) fun _ => digestType width := by
+  simp only [groundsOf, label.property, serves.coded]
+  change (GroundTy.sequence _ _) = _
+  congr 1
+  funext level
+  refine sequence_congr ?_ fun position => digest_eval width _ _ _
+  rw [Size.eval_two, Size.eval_add, Size.eval_index, Size.eval_literal]
+  rfl
 
 /-- The length at a served label is within two to the depth. -/
 theorem fits : lengthAt layout label.val ≤ 2 ^ depthAt layout label.val :=
