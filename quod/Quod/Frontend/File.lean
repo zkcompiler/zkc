@@ -313,7 +313,7 @@ theorem undeclared_of_using {units : List TextUnit} {records : List UnitRecord}
   split at accepted
   · nomatch accepted
   split at accepted
-  case isFalse => nomatch accepted
+  · nomatch accepted
   split at accepted
   · nomatch accepted
   obtain ⟨meanings, -, accepted⟩ := of_bind accepted
@@ -388,7 +388,7 @@ theorem vocabulary_of_elaborateWith {units : List TextUnit} {text : List Nat}
   obtain ⟨around, used, accepted⟩ := of_bind accepted
   obtain ⟨environment, -, accepted⟩ := of_bind accepted
   cases accepted
-  exact (sound_of_usingAll ⟨rfl, fun _ none => (List.not_mem_nil none).elim⟩ used).vocabulary
+  exact (sound_of_usingAll (sound_of_none rfl rfl) used).vocabulary
 
 /-- The vocabulary of a text that is read at a given one is the given one. -/
 theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat}

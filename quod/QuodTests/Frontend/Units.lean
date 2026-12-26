@@ -182,17 +182,19 @@ def g(x: field, y: field) -> field: field::less(x, y)")) =
     some (List.replicate 2 (some (.mk [
       .compute field (.function key% "field.less" ⟨[], []⟩ [1, 0])] 0))) := by kernel_rfl
 
-/-- What an operator stands for is declared, on two values of the types that the operator takes
-(`sound_of_usingAll`). -/
+/-- What an operator stands for is declared, on two values of the types that the operator takes, and
+no other function is meant by the operator at these types (`sound_of_usingAll`). -/
 example {uses : List UseItem} {made : Environment} {meaning : Meaning}
     (accepted : Environment.usingAll units { vocabulary := .none } uses = .ok made)
     (there : meaning ∈ made.meanings) :
-    ∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
-      declaration.parameters = [meaning.left, meaning.right] :=
-  have ⟨declaration, found, _, parameters, _⟩ :=
-    (sound_of_usingAll ⟨rfl, fun _ none => (List.not_mem_nil none).elim⟩ accepted).meanings
-      meaning there
-  ⟨declaration, found, parameters⟩
+    (∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
+      declaration.parameters = [meaning.left, meaning.right]) ∧
+    ∀ other ∈ made.meanings, other.operator = meaning.operator → other.left = meaning.left →
+      other.right = meaning.right → other.function = meaning.function :=
+  have sound := sound_of_usingAll (sound_of_none rfl rfl) accepted
+  have ⟨declaration, found, _, parameters, _⟩ := sound.meanings meaning there
+  ⟨⟨declaration, found, parameters⟩, fun other member operator left right =>
+    congrArg Meaning.function (sound.each other member meaning there operator left right)⟩
 
 -- `^` of two values is the function that a unit gives, and of two sizes a size.
 example : valueOf (·.definitions.map fun made => made.code.map fun code =>
@@ -224,7 +226,8 @@ example : refusedIn (elaborateWith [arithmetic, newer]) .tree .twice
     (characters% "use arithmetic 1
 use ¶arithmetic 2") := by kernel_rfl
 
-example : refusedIn (elaborateWith [arithmetic, newer]) .name (.otherVersion [1, 2])
+-- The versions that are given are said in order and each once, however the units are given.
+example : refusedIn (elaborateWith [newer, arithmetic, newer]) .name (.otherVersion [1, 2])
     (characters% "use ¶arithmetic 3") := by kernel_rfl
 
 example : refused .tree .version (characters% "use arithmetic¶
@@ -329,9 +332,9 @@ example : refused .code (.check (.scope "function")) (characters% "use ¶open 1"
 example : refused .code (.check (.scope "function")) (characters% "use group 2
 use ¶open 1") := by kernel_rfl
 
-/-- Whether a unit that declares and owns these is refused, for what it owns. -/
-def strays (declared owned : Vocabulary) : Bool :=
-  refusedIn (elaborateWith [⟨⟨⟨key% "one", 1⟩, declared, owned⟩, []⟩]) .name .owned
+/-- Whether a unit that declares and owns these is refused, for what it owns under a key. -/
+def strays (declared owned : Vocabulary) (key : Key := key% "a") : Bool :=
+  refusedIn (elaborateWith [⟨⟨⟨key% "one", 1⟩, declared, owned⟩, []⟩]) .name (.owned key)
     (characters% "use ¶one 1")
 
 -- What a unit owns it declares, and alike: a type, a function, an operation and a kind.
@@ -347,6 +350,11 @@ example : (strays ⟨[], [], [draw .nat], []⟩ ⟨[], [], [draw .bool], []⟩ &
 
 example : (strays ⟨[], [], [], [bits (.literal 2)]⟩ ⟨[], [], [], [bits (.literal 3)]⟩ &&
     strays .none ⟨[], [], [], [bits (.literal 2)]⟩) = true := by kernel_rfl
+
+-- The refusal names the first that the unit lacks, and not one that it declares alike.
+example : strays ⟨[⟨key% "a", true⟩, ⟨key% "b", true⟩], [], [], []⟩
+    ⟨[⟨key% "a", true⟩, ⟨key% "b", false⟩, ⟨key% "c", false⟩], [], [], []⟩ key% "b" = true := by
+  kernel_rfl
 
 -- Two units are given under one name and version, one unit twice or two that differ, and under one
 -- name and two versions.

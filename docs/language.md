@@ -128,7 +128,8 @@ and the place in the text says which is meant. `elaborate` reads a text at a voc
 refuses a line with `use`.
 
 What the units of an accepted text declare together passes the check of a vocabulary, whatever the text declares
-(`vocabulary_of_elaborateWith`), and an operator stands for a function that is declared there (`sound_of_usingAll`).
+(`vocabulary_of_elaborateWith`). An operator stands for a function that is declared there, and for one alone on two
+values of given types (`sound_of_usingAll`).
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. The assembly of a goal asks that, and has one owner for each declaration

@@ -108,7 +108,7 @@ inductive Rule where
   /-- A new name is the name of nothing else that is in scope, or that the file or a unit
   declares. -/
   | used
-  /-- The unit is given at these versions, and the text asks for another. -/
+  /-- The unit is given at these versions, in increasing order, and the text asks for another. -/
   | otherVersion (versions : List Nat)
   /-- Two units are given under one name and version, and nothing says which is meant. -/
   | twoUnits
@@ -116,8 +116,8 @@ inductive Rule where
   | twoDeclarations (key : Key)
   /-- The units in use give one operator two meanings on values of the same types. -/
   | twoMeanings (function : Key)
-  /-- What a unit owns is among what it declares. -/
-  | owned
+  /-- What a unit owns is among what it declares, alike. -/
+  | owned (key : Key)
   /-- An operator that a unit gives is one of `+`, `-`, `*` and `^`, and it stands for a function of
   the unit on two values, with no static argument. -/
   | operatorOf (function : Key)
@@ -256,7 +256,7 @@ def Rule.stage : Rule → Stage
   | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld | .unread
   | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .otherVersion _ | .twoUnits | .twoDeclarations _ | .twoMeanings _
-  | .owned | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
+  | .owned _ | .operatorOf _ | .twoOperations | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -394,7 +394,7 @@ def Rule.message : Rule → String
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
   | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
       "another meaning on the same types, from this unit or from one in use before it"
-  | .owned => "this unit owns what it does not declare, or declares otherwise"
+  | .owned key => s!"this unit owns {written key} and does not declare it, or declares it otherwise"
   | .operatorOf function => s!"this unit gives an operator for {written function}, and " ++
       "only `+`, `-`, `*` and `^` stand for functions, of the unit itself and on two values"
   | .twoOperations => "an operation and the query of a kind have this name"

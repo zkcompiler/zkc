@@ -19,7 +19,8 @@ of keys. Two units may declare one type, function, operation or kind if they dec
 name may stand for one of each: the place in a text says which of the four it names.
 
 What the units of a text declare together passes the check of a vocabulary too, and each operator
-that they give stands for a function that is declared there (`sound_of_usingAll`).
+that they give stands for a function that is declared there, and for one alone on two values of
+given types (`sound_of_usingAll`).
 
 A unit declares what it owns, so its operators stand for functions of the text. Whether another unit
 owns the same is not asked of a text. The assembly of a goal asks it
@@ -67,6 +68,15 @@ def joinedVocabulary (first second : Vocabulary) : Except Key Vocabulary := do
     operations := ← together (·.listedKey) first.operations second.operations
     kinds := ← together (·.key) first.kinds second.kinds }
 
+/-- The key of the first type, function, operation or kind of a part that a vocabulary lacks: it
+declares none under this key, or another one. -/
+def lacking? (whole part : Vocabulary) : Option Key :=
+  (part.types.find? fun item => whole.type? item.key != some item).map (·.key) <|>
+    (part.functions.find? fun item => whole.function? item.key != some item).map (·.key) <|>
+    (part.operations.find? fun item =>
+      whole.operations.find? (·.key = item.key) != some item).map (·.listedKey) <|>
+    (part.kinds.find? fun item => whole.kind? item.key != some item).map (·.key)
+
 /-! ## The operators -/
 
 /-- What an operator of a unit stands for: a function of the unit on two values, with no static
@@ -100,6 +110,11 @@ def meaningsWith (position : Position) (unit : TextUnit) (all : List Meaning) :
 
 /-! ## The uses of a text -/
 
+/-- Numbers in increasing order, each once. -/
+def ascending (numbers : List Nat) : List Nat :=
+  numbers.foldr (init := []) fun number rest =>
+    rest.filter (· < number) ++ number :: rest.filter (number < ·)
+
 /-- The one entry that is given under the name and the version of a unit. -/
 def givenUnder {α : Type} (name : α → UnitName) (entries : List α) (item : UseItem) :
     Except Refusal α :=
@@ -109,8 +124,8 @@ def givenUnder {α : Type} (name : α → UnitName) (entries : List α) (item : 
   | [] =>
     match entries.filter fun entry => (name entry).key = item.name.key with
     | [] => refuse item.name.position (.unknown .unit)
-    | others => refuse item.name.position (.otherVersion (others.map fun entry =>
-        (name entry).version))
+    | others => refuse item.name.position (.otherVersion (ascending (others.map fun entry =>
+        (name entry).version)))
 
 /-- The declarations around a text with those of one more unit. By themselves the declarations of
 the unit pass the check of a vocabulary, and what the unit owns is among them. -/
@@ -122,14 +137,15 @@ def Environment.using (environment : Environment) (units : List TextUnit) (item 
   match declared.check with
   | .error why => refuse position (.check why)
   | .ok _ =>
-    if declared.holds unit.declarations.owned then
+    match lacking? declared unit.declarations.owned with
+    | some key => refuse position (.owned key)
+    | none =>
       match joinedVocabulary environment.vocabulary declared with
       | .error key => refuse position (.twoDeclarations key)
       | .ok vocabulary =>
         return { environment with
           vocabulary
           meanings := ← meaningsWith position unit environment.meanings unit.operators }
-    else refuse position .owned
 
 /-- The declarations around a text with those of the units that it uses. -/
 def Environment.usingAll (units : List TextUnit) :
@@ -138,6 +154,14 @@ def Environment.usingAll (units : List TextUnit) :
   | environment, first :: rest => do usingAll units (← environment.using units first) rest
 
 /-! ## What the units declare together -/
+
+/-- A vocabulary that lacks nothing of a part holds it. -/
+theorem holds_of_lacking? {whole part : Vocabulary} (none : lacking? whole part = none) :
+    whole.holds part = true := by
+  simp only [lacking?, Option.orElse_eq_orElse, Option.orElse_eq_or, Option.or_eq_none_iff,
+    Option.map_eq_none_iff, List.find?_eq_none, bne_iff_ne, ne_eq, Decidable.not_not] at none
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq]
+  exact ⟨⟨⟨none.1, none.2.1⟩, none.2.2.1⟩, none.2.2.2⟩
 
 /-- What is inserted into a list in increasing order of keys gives such a list, which has the entry
 and what the list had. -/
@@ -325,7 +349,7 @@ theorem Meaning.DeclaredIn.of_holds {whole part : Vocabulary} (held : whole.hold
 
 theorem declared_of_meaning {unit : TextUnit} {operator : Operator} {function : Key}
     {meaning : Meaning} (made : unit.meaning? operator function = some meaning) :
-    meaning.DeclaredIn unit.declarations.owned := by
+    meaning.operator = operator ∧ meaning.DeclaredIn unit.declarations.owned := by
   unfold TextUnit.meaning? at made
   split at made
   case h_5 => nomatch made
@@ -338,30 +362,53 @@ theorem declared_of_meaning {unit : TextUnit} {operator : Operator} {function : 
         case isFalse => nomatch made
         next statics =>
           cases made
-          exact ⟨declaration, found, statics, parameters, rfl⟩
+          exact ⟨rfl, declaration, found, statics, parameters, rfl⟩
 
-theorem declared_of_meaningsWith {position : Position} {unit : TextUnit} {vocabulary : Vocabulary}
+/-- An operator has one meaning on two values of given types. -/
+def OneEach (meanings : List Meaning) : Prop :=
+  ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator → one.left = other.left →
+    one.right = other.right → one = other
+
+/-- A meaning beside others of which none is of the same operator at the same types. -/
+theorem OneEach.append {all : List Meaning} {made : Meaning} (each : OneEach all)
+    (fresh : ∀ other ∈ all, other.operator = made.operator → other.left = made.left →
+      other.right ≠ made.right) : OneEach (all ++ [made]) := by
+  intro one member other member' operator left right
+  rcases List.mem_append.mp member with old | new <;>
+    rcases List.mem_append.mp member' with old' | new'
+  · exact each one old other old' operator left right
+  · cases List.mem_singleton.mp new'
+    exact (fresh one old operator left right).elim
+  · cases List.mem_singleton.mp new
+    exact (fresh other old' operator.symm left.symm right.symm).elim
+  · exact (List.mem_singleton.mp new).trans (List.mem_singleton.mp new').symm
+
+theorem sound_of_meaningsWith {position : Position} {unit : TextUnit} {vocabulary : Vocabulary}
     (owned : ∀ {meaning : Meaning}, meaning.DeclaredIn unit.declarations.owned →
       meaning.DeclaredIn vocabulary) :
     ∀ {operators : List (Operator × Key)} {all made : List Meaning},
       meaningsWith position unit all operators = .ok made →
-        (∀ meaning ∈ all, meaning.DeclaredIn vocabulary) →
-          ∀ meaning ∈ made, meaning.DeclaredIn vocabulary
-  | [], _, _, accepted, before => by cases accepted; exact before
-  | (operator, function) :: rest, _, _, accepted, before => by
+        (∀ meaning ∈ all, meaning.DeclaredIn vocabulary) → OneEach all →
+          (∀ meaning ∈ made, meaning.DeclaredIn vocabulary) ∧ OneEach made
+  | [], _, _, accepted, before, each => by cases accepted; exact ⟨before, each⟩
+  | (operator, function) :: rest, all, _, accepted, before, each => by
     unfold meaningsWith at accepted
     split at accepted
     · nomatch accepted
     next meaning found =>
+      obtain ⟨same, declared⟩ := declared_of_meaning found
       split at accepted
       · split at accepted
-        · exact declared_of_meaningsWith owned accepted before
+        · exact sound_of_meaningsWith owned accepted before each
         · nomatch accepted
-      · refine declared_of_meaningsWith owned accepted fun other member => ?_
+      next none =>
+        refine sound_of_meaningsWith owned accepted (fun other member => ?_)
+          (each.append fun other member operator left right =>
+            List.find?_eq_none.mp none other member (by simp [operator, same, left, right]))
         rcases List.mem_append.mp member with old | new
         · exact before other old
         · cases List.mem_singleton.mp new
-          exact owned (declared_of_meaning found)
+          exact owned declared
 
 /-- What the units in use declare and what their operators stand for, together. -/
 structure Environment.Sound (environment : Environment) : Prop where
@@ -369,6 +416,14 @@ structure Environment.Sound (environment : Environment) : Prop where
   vocabulary : environment.vocabulary.check = .ok ()
   /-- An operator stands for a function that the vocabulary declares. -/
   meanings : ∀ meaning ∈ environment.meanings, meaning.DeclaredIn environment.vocabulary
+  /-- An operator has one meaning on two values of given types: the first that is found in the list
+  is the only one. -/
+  each : OneEach environment.meanings
+
+/-- Nothing is declared before the first line with `use`, and no operator has a meaning. -/
+theorem sound_of_none {environment : Environment} (declared : environment.vocabulary = .none)
+    (meanings : environment.meanings = []) : environment.Sound :=
+  ⟨by rw [declared]; rfl, by simp [meanings], by simp [OneEach, meanings]⟩
 
 theorem sound_of_using {environment made : Environment} {units : List TextUnit} {item : UseItem}
     (before : environment.Sound) (accepted : environment.using units item = .ok made) :
@@ -379,7 +434,7 @@ theorem sound_of_using {environment made : Environment} {units : List TextUnit} 
   · nomatch accepted
   next passes =>
     split at accepted
-    case isFalse => nomatch accepted
+    · nomatch accepted
     next owned =>
       split at accepted
       · nomatch accepted
@@ -387,13 +442,15 @@ theorem sound_of_using {environment made : Environment} {units : List TextUnit} 
         obtain ⟨meanings, given, accepted⟩ := of_bind accepted
         cases accepted
         have both := together_of_joined before.vocabulary joins
-        exact ⟨check_of_joined before.vocabulary passes joins,
-          declared_of_meaningsWith
-            (fun there => (there.of_holds owned).of_holds both.holds_second) given
-            fun meaning member => (before.meanings meaning member).of_holds both.holds_first⟩
+        obtain ⟨declared, each⟩ := sound_of_meaningsWith
+          (fun there => (there.of_holds (holds_of_lacking? owned)).of_holds both.holds_second) given
+          (fun meaning member => (before.meanings meaning member).of_holds both.holds_first)
+          before.each
+        exact ⟨check_of_joined before.vocabulary passes joins, declared, each⟩
 
 /-- **What the units of a text declare together passes the check of a vocabulary**, though each unit
-is checked alone, and each operator stands for a function that is declared there. -/
+is checked alone, and each operator stands for a function that is declared there, and for one alone
+on two values of given types. -/
 theorem sound_of_usingAll {units : List TextUnit} : ∀ {uses : List UseItem}
     {environment made : Environment}, environment.Sound →
       Environment.usingAll units environment uses = .ok made → made.Sound
