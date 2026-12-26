@@ -1,0 +1,185 @@
+module
+
+public import QuodLibrary.HashTree.Vector
+public import QuodLibrary.HashTree.Law
+public import QuodLibrary.Commitment.Separate
+public import Demonstrandum.Bridge.Opening.Shares
+
+/-!
+# The tree at the labels that a use serves
+
+A use of the tree serves every label of its kind, at each list of naturals of the kind's count
+(`Served`). The theory's tree over these labels (`hash`) has the length and the depth of the layout
+at the label's naturals, the items of the kind's answer type for replies, and their bytes in the
+format of the profile for leaves. Its rules are presented at the types of code (`presented`): a
+commitment is the digest, a position the index, a reply the answer, the evidence the siblings
+turned round, and a vector the payload, each moved along the equation of its type.
+
+What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
+tree's, the answer has a value at every list of naturals, and its format reads back.
+
+SKELETON: real.
+-/
+
+@[expose] public section
+
+namespace QuodLibrary.HashTree
+
+open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
+open QuodLibrary QuodLibrary.Commitment
+
+variable {v : Vocabulary} (I : Interpretation v)
+
+/-- The labels that a use serves among the uses. -/
+abbrev Served (uses : List Use) (use : Use) : Type :=
+  { label : OracleLabel // useAt? uses label = some use }
+
+/-- A label that a use serves is of its kind, at no type and at the count of its naturals. -/
+theorem Served.facts {uses : List Use} {use : Use} (label : Served uses use) :
+    use.kind.key = label.val.kind ∧ label.val.types = [] ∧
+      label.val.naturals.length = use.kind.statics.naturals := by
+  have holds := List.find?_some label.property
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff, beq_iff_eq] at holds
+  exact ⟨holds.1.1, holds.1.2, holds.2⟩
+
+/-- **What the tree at the code's types asks of a use**, at the key of its hashes, a profile, the
+bytes of a digest, the primitive types of its item and a layout. -/
+structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
+    (layout : Layout) : Prop where
+  /-- The kind is declared. -/
+  declared : v.kind? use.kind.key = some use.kind
+  /-- The kind has the shape of a vector, at the layout. -/
+  shaped : shape? use.kind = some layout
+  /-- The code is the tree's. -/
+  coded : use.code = code key profile width types use.kind layout
+  /-- The answer has a value at every list of naturals of the kind's count. -/
+  valued : ∀ naturals : List Nat, naturals.length = use.kind.statics.naturals →
+    (use.kind.answer.eval naturals [] []).hasValue = true
+  /-- The answer is data at every list of naturals of the kind's count. -/
+  data : ∀ naturals : List Nat, naturals.length = use.kind.statics.naturals →
+    (use.kind.answer.eval naturals [] []).isData = true
+  /-- The formats of the primitive types read back what they write at the profile. -/
+  readsBack : I.formats.readsBack profile
+
+variable {I} {uses : List Use} {use : Use} {key : Key} {profile width : Nat}
+  {types : List TypeDecl} {layout : Layout}
+
+/-- Two values moved along one equation of types are equal only where they are. -/
+theorem cast_apart {α β : Type} (same : α = β) {first second : α}
+    (equal : cast same first = cast same second) : first = second := by
+  subst same
+  exact equal
+
+/-- A value moved along an equation of types and back is itself. -/
+theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : β) :
+    cast there (cast back value) = value := by
+  subst there
+  rfl
+
+/-- Equality of digests, decided by the interpretation's equality of values. -/
+@[instance_reducible]
+def decideDigest (I : Interpretation v) (width : Nat) : DecidableEq (D I width) :=
+  El.decEq I.carrier I.equal (digestType width)
+
+attribute [local instance] decideDigest
+
+namespace Serves
+
+variable (serves : Serves I use key profile width types layout) (label : Served uses use)
+include serves
+
+/-- The kind of a served label is the use's. -/
+theorem found : v.kind? label.val.kind = some use.kind := by
+  rw [← label.facts.1]
+  exact serves.declared
+
+/-- A commitment at a served label is a digest. -/
+theorem com_type : (groundsOf uses).com label.val = digestType width := by
+  simp only [groundsOf, label.property, serves.coded]
+  exact digest_eval width _ _ _
+
+/-- The evidence at a served label is a digest for each level of the tree. -/
+theorem evidence_type : (groundsOf uses).evidence label.val =
+    .sequence (depthAt layout label.val) fun _ => digestType width := by
+  simp only [groundsOf, label.property, serves.coded]
+  change (GroundTy.sequence _ _) = _
+  congr 1
+  funext position
+  exact digest_eval width _ _ _
+
+/-- The length at a served label is within two to the depth. -/
+theorem fits : lengthAt layout label.val ≤ 2 ^ depthAt layout label.val :=
+  (Nat.le_add_right _ _).trans_eq (sum serves.shaped label.val.naturals)
+
+omit serves in
+/-- A served label has no type. -/
+theorem untyped : label.val.types = [] := label.facts.2.1
+
+/-- The answer at a served label has a value. -/
+theorem item_valued : (itemType use.kind label.val).hasValue = true :=
+  serves.valued _ label.facts.2.2
+
+variable (I uses) in
+/-- The layout of the theory's tree over the served labels. -/
+def shape : Opening.Tree.Layout (Served uses use) :=
+  ⟨fun label => lengthAt layout label.val, fun label => depthAt layout label.val, serves.fits⟩
+
+/-- The reply of the theory's tree at a served label: an item of the vector. -/
+abbrev Reply (use : Use) (label : Served uses use) : Type :=
+  El I.carrier (itemType use.kind label.val)
+
+open Classical in
+variable (uses) in
+/-- An item as the bytes of a leaf, written in its format at the profile; bytes that read as no
+item are read as some item. -/
+noncomputable def encoding : Opening.Encoding (Reply (I := I) (uses := uses) use) (List UInt8) where
+  put label value := writeValue I.formats profile (itemType use.kind label.val) value
+  get label bytes :=
+    ((readValue I.formats profile (itemType use.kind label.val) bytes).map Prod.fst).getD
+      (Classical.choice (nonempty_of_hasValue I _ (serves.item_valued label)))
+  roundtrip label value := by
+    have read := readValue_writeValue I.formats profile serves.readsBack
+      (itemType use.kind label.val) (serves.data _ label.facts.2.2) value []
+    rw [List.append_nil] at read
+    rw [read]
+    rfl
+
+variable (uses) in
+/-- The theory's tree over the served labels. -/
+noncomputable abbrev hash :=
+  Opening.Tree.hash (D I width) (serves.encoding uses) (serves.shape I uses)
+
+omit label in
+variable (uses) in
+/-- **The rules of the theory's tree at the types of code**, over the served labels: a commitment
+is the digest, a position the index, a reply the answer, the evidence the siblings turned round,
+and a vector the payload. -/
+noncomputable def presented :
+    Presentation (L := Served uses use) (C := fun label => ComOf I (groundsOf uses) label.val)
+      (E := fun label => EvidenceOf I (groundsOf uses) label.val)
+      (serves.hash uses).rules (fun label => I.read label.val) where
+  label := id
+  com label com := cast (congrArg (El I.carrier) (serves.com_type label)) com
+  position label place := cast (congrArg (El I.carrier)
+    (index_type (serves.found label) serves.shaped label.facts.2.1)) place.val
+  reply label answer := cast (congrArg (El I.carrier)
+    (answer_type (serves.found label) label.facts.2.1)) answer
+  evidence label proof :=
+    (List.ofFn (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof :
+      Fin (depthAt layout label.val) → D I width)).reverse
+  back label vector := cast (congrArg (El I.carrier)
+    (payload_type (serves.found label) serves.shaped label.facts.2.1).symm) vector
+  apart := by
+    rintro ⟨first, left⟩ ⟨second, right⟩ same
+    obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
+    obtain rfl : first = second := labels
+    exact congrArg _ (cast_apart _ (eq_of_heq values))
+  replies label := fun _ _ same => cast_apart _ same
+  reads label vector place := by
+    rw [read_item I (serves.found label) serves.shaped label.facts.2.1, cast_back]
+    exact congrFun (cast_back _ _ (show El I.carrier (.sequence (lengthAt layout label.val)
+      fun _ => itemType use.kind label.val) from vector)) _
+
+end Serves
+
+end QuodLibrary.HashTree
