@@ -195,6 +195,7 @@ import Demonstrandum.Publication.Services
 import Demonstrandum.Publication.Verdict
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
+import Demonstrandum.Semantics.Logged
 import Demonstrandum.Semantics.Spec.Answered
 import Demonstrandum.Semantics.Spec.Cost
 import Demonstrandum.Semantics.Checked.Safe

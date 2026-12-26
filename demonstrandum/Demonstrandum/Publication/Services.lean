@@ -1,8 +1,8 @@
 module
 
-public import Demonstrandum.Bridge.World.Answers
+public import Demonstrandum.Bridge.World.Held
 public import Demonstrandum.Statement.Published.Laws
-import Demonstrandum.Bridge.World.Ownership
+import Demonstrandum.Bridge.World.Assembly
 
 /-!
 # The units of a deployment and its services
@@ -11,9 +11,9 @@ What a deployment means is the assembly of the units that a catalogue places at 
 (`Catalogue.placed_of_assembly`), and its services are those that these units supply
 (`Catalogue.services_of_assembly`).
 
-- **Every service of every deployment can follow any function**
-  (`Catalogue.followsAny_of_assembly`), where each service that a unit of the catalogue supplies can
-  (`Catalogue.FollowsAny`). A library proves that once for each of its units.
+- **Every service of every deployment remembers what it answered, and is free where it answered
+  nothing** (`Catalogue.remembers_of_assembly`), where each service that a unit of the catalogue
+  supplies does and is (`Catalogue.Remembers`). A library proves that once for each of its units.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is
   valid, so no two units declare one operation.
@@ -27,12 +27,13 @@ public section
 
 variable {catalogue : Catalogue} {v : Vocabulary} {a : Assembly v}
 
-/-- **The services of a catalogue can follow any function**: each service that a unit supplies at a
-use, in whatever vocabulary. -/
-@[expose] def Catalogue.FollowsAny (catalogue : Catalogue) : Prop :=
+/-- **The services of a catalogue remember what they answered, and are free where they answered
+nothing** (`World.Remembers`): each service that a unit supplies at a use, in whatever
+vocabulary. -/
+@[expose] def Catalogue.Remembers (catalogue : Catalogue) : Prop :=
   ∀ unit ∈ catalogue, ∀ use capacity placed, unit.meaning use capacity = some placed →
     ∀ (v : Vocabulary) (I : Interpretation v) (services : List (Ideal.Recipe I)),
-      placed.services I = some services → ∀ service ∈ services, service.install.world.FollowsAny
+      placed.services I = some services → ∀ service ∈ services, service.install.world.Remembers
 
 namespace Catalogue
 
@@ -103,20 +104,19 @@ theorem services_of_assembly (means : catalogue.assembly choices capacity = some
         cases made
         exact ⟨rfl, supplied⟩
 
-/-- The services of what a deployment means can follow any function, where those of the catalogue
-can. -/
-theorem followsAny_of_assembly (follows : catalogue.FollowsAny)
+/-- The services of what a deployment means remember, where those of the catalogue do. -/
+theorem remembers_of_assembly (remembers : catalogue.Remembers)
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
-    ∀ service ∈ a.model.ideals, service.world.FollowsAny := by
+    ∀ service ∈ a.model.ideals, service.world.Remembers := by
   obtain ⟨placed, found, -⟩ := placed_of_assembly means
   have supplied := (services_of_assembly means found).2
   intro service inside
   obtain ⟨recipe, among, rfl⟩ := List.mem_map.mp inside
-  obtain ⟨unit, there, here, gives, one⟩ := mem_allServices supplied recipe among
+  obtain ⟨unit, there, here, supplies, one⟩ := mem_allServices supplied recipe among
   obtain ⟨use, -, means⟩ := mem_placed found unit there
   obtain ⟨entry, listed, meaning⟩ := Option.bind_eq_some_iff.mp means
-  exact follows entry (List.mem_of_find?_eq_some listed) use capacity unit meaning _ _ here gives
-    recipe one
+  exact remembers entry (List.mem_of_find?_eq_some listed) use capacity unit meaning _ _ here
+    supplies recipe one
 
 /-- **An operation of a service is declared by the unit of some use.** -/
 theorem exists_declares (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
