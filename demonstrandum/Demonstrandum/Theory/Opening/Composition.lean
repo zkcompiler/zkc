@@ -22,14 +22,66 @@ their sum (`Split.bounded`).
 Rules over a primitive extend to a larger primitive that contains it (`Rules.extend`): the check
 is lifted, and an extracting holding reads the part of the log that a trim map keeps.
 `Prover.extend` lifts a prover, and the extension keeps the law of opening (`extend_opens`), at
-the answers restricted to the smaller primitive (`restrictAnswers`, in `Provider.Opens`). Two
+the answers restricted to the smaller primitive (`restrictAnswers`). Two
 sets of rules over two primitives are one set over the sum of the primitives (`Rules.separate`):
-each is extended with its side of the log (`leftLog` and `rightLog`, in `Theory.Provider`), and
+each is extended with its side of the log (`leftLog` and `rightLog`), and
 the two are summed. `twoClasses` joins counted classes of queries of each primitive into classes
 of queries of the sum.
 
 SKELETON: real.
 -/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+/-! ## The log of two primitives, one at a time -/
+
+/-- The queries of a log of two primitives that are of the left one, in order. -/
+def leftLog {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ} :
+    QueryLog (prim + other) → QueryLog prim
+  | [] => []
+  | ⟨.inl asked, reply⟩ :: rest => ⟨asked, reply⟩ :: leftLog rest
+  | ⟨.inr _, _⟩ :: rest => leftLog rest
+
+/-- The queries of a log of two primitives that are of the right one, in order. -/
+def rightLog {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ} :
+    QueryLog (prim + other) → QueryLog other
+  | [] => []
+  | ⟨.inl _, _⟩ :: rest => rightLog rest
+  | ⟨.inr asked, reply⟩ :: rest => ⟨asked, reply⟩ :: rightLog rest
+
+end
+
+/-! ## The answers of a primitive held in a larger one -/
+
+public section
+
+section Lift
+
+variable {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {larger : OracleSpec.{0, 0} κ}
+  [prim ⊂ₒ larger]
+
+/-- The answers of a primitive held in a larger one, where the larger one answers as one
+function: the answer to each query lifted into it. -/
+@[expose] def restrictAnswers (answers : QueryImpl larger Id) : QueryImpl prim Id :=
+  answers ∘ₛ ⟨fun asked => liftM (prim.query asked)⟩
+
+/-- A computation lifted into a larger primitive, answered as one function, is the computation
+answered by the restriction. -/
+theorem simulateQ_liftComp_restrict (answers : QueryImpl larger Id) {α : Type}
+    (computation : OracleComp prim α) :
+    simulateQ answers (liftComp computation larger) =
+      simulateQ (restrictAnswers answers) computation := by
+  rw [liftComp_def, restrictAnswers, QueryImpl.simulateQ_compose]
+
+end Lift
+
+end
+
+end Demonstrandum
 
 namespace Demonstrandum.Opening
 

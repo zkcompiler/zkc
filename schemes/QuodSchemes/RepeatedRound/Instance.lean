@@ -46,6 +46,9 @@ theorem closes : choices.close QuodLibrary.catalogue.records 1 = some deployment
 theorem carried : QuodLibrary.catalogue.carries choices 1 verifierCode = true := by
   decide +kernel
 
+/-- The function that the deployment names is known. -/
+theorem named : HashRule.known choices = true := by decide +kernel
+
 /-- **The instance is made from the choices that the scheme names**, at blocks of one coin. -/
 theorem deployment_choices : deployment.choices = choices ∧ deployment.capacity = 1 := by
   decide +kernel
@@ -65,7 +68,7 @@ theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.cap
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
-    DeploymentChoices.closed_of_close closes, deployment_choices, carried]
+    DeploymentChoices.closed_of_close closes, deployment_choices, carried, named]
 
 /-- The generated verifier and prover, and the types of a claim, of a proof and of a witness, at
 every count of rounds and every top value. -/

@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.SumOracle
+public import Demonstrandum.Theory.Oracle.Ideal
 public import Demonstrandum.Bridge.World.RandomOracle
 public import Demonstrandum.Bridge.World.Services
 

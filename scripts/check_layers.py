@@ -10,8 +10,13 @@ proved:
 - what a goal states imports the data, the descriptions that its verifier and prover are
   generated from, the meaning that is read and the games, and nothing of the theory, the laws
   or the bridges;
+- the rule by which an operation is asked of a hash, and what the hash answers
+  (`Demonstrandum.Statement.Rule`), import the data, the canonical bytes of code and the meaning
+  with its laws, and no game. They say how a program is run and not what a goal states, so no
+  statement of a goal imports them;
 - what is published of a scheme (`Demonstrandum.Statement.Published`) names a scheme's programs by
-  digest, so it imports the canonical bytes besides what a goal states, and nothing of the theory,
+  digest and asks that each function which its deployment names is known, so it imports the
+  canonical bytes and what a hash answers besides what a goal states, and nothing of the theory,
   the laws or the bridges. The rest of a scheme, its tests and those of the formal library import
   it; the statement of a goal, a bridge and a unit do not;
 - the passage from the statement of a goal to what is published (`Demonstrandum.Publication`)
@@ -104,6 +109,7 @@ PREFIXES = (
     ("Demonstrandum.Game", "games"),
     ("Demonstrandum.Semantics.Spec", "meaning, read"),
     ("Demonstrandum.Semantics", "meaning, laws"),
+    ("Demonstrandum.Statement.Rule", "inputs of a hash"),
     ("Demonstrandum.Statement.Published", "published"),
     ("Demonstrandum.Statement", "statements"),
     ("Demonstrandum.Theory", "theory"),
@@ -144,8 +150,11 @@ ALLOWED: dict[str, frozenset[str]] = {
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
     "statements": frozenset({"datum", "description", "meaning, read", "statements"}) | BASE,
+    "inputs of a hash": frozenset({
+        "datum", "bytes", "codec", "meaning, read", "meaning, laws", "inputs of a hash"}),
     "published": frozenset({
-        "datum", "bytes", "codec", "meaning, read", "statements", "published"}) | BASE,
+        "datum", "bytes", "codec", "meaning, read", "statements", "inputs of a hash",
+        "published"}) | BASE,
     "theory, definitions": frozenset({"datum", "theory, definitions", "requirement"}) | BASE,
     "theory, proofs": frozenset({
         "datum", "theory, definitions", "theory, proofs", "requirement"}) | BASE,
@@ -160,7 +169,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "frontend", "metaprogram", "gate", "published", "publication", "sources",
+        "codec", "frontend", "metaprogram", "gate", "inputs of a hash", "published",
+        "publication", "sources",
         "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
@@ -184,9 +194,10 @@ ALLOWED: dict[str, frozenset[str]] = {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "codec", "metaprogram", "published", "publication", "sources", "unit, data",
-        "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read", "challenge",
-        "scheme", "tests of the compiler", "tests of the formal library", "tests of the units",
+        "codec", "metaprogram", "inputs of a hash", "published", "publication", "sources",
+        "unit, data", "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read",
+        "challenge", "scheme", "tests of the compiler", "tests of the formal library",
+        "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
         "datum", "description", "frontend", "unit, data", "scheme, data", "scheme, read",
@@ -613,6 +624,12 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a statement imports the theory",
      {"Demonstrandum.Statement.Model": [("Demonstrandum.Theory.Route", False)]},
      "which its layer does not"),
+    ("a statement imports the rule of a hash's input",
+     {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Statement.Rule", False)]},
+     "which its layer does not"),
+    ("the rule of a hash's input imports a game",
+     {"Demonstrandum.Statement.Rule": [("Demonstrandum.Game", False)]},
+     "which its layer does not"),
     ("the statement of a goal imports what is published",
      {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Statement.Published", False)]},
      "which its layer does not"),
@@ -776,7 +793,8 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
     "Demonstrandum.Statement.Published": [
-        ("Quod.Codec.Instance", False), ("Demonstrandum.Statement.Registry", False)],
+        ("Quod.Codec.Instance", False), ("Demonstrandum.Statement.Registry", False),
+        ("Demonstrandum.Statement.Rule.Answer", False)],
     "Demonstrandum.Statement.Published.Laws": [("Demonstrandum.Statement.Published", False)],
     "Demonstrandum.Publication": [
         ("Demonstrandum.Statement.Published", False),
@@ -788,6 +806,10 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Theory.Line", False), ("Demonstrandum.Game", False)],
     "Demonstrandum.Construction.Fork": [
         ("Demonstrandum.Theory.Interaction", False), ("Demonstrandum.Statement.Model", False)],
+    "Demonstrandum.Statement.Rule": [
+        ("Quod.Codec.Key", False), ("Demonstrandum.Semantics.Spec.Format", False)],
+    "Demonstrandum.Statement.Rule.Answer": [
+        ("Demonstrandum.Statement.Rule", False), ("Quod.Bytes.Digest", False)],
     "QuodSchemes.Example.Spec": [
         ("QuodLibrary.Hash.Spec", False), ("QuodSchemes.Example.Datum", False),
         ("Demonstrandum.Statement.Registry", False)],

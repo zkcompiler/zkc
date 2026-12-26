@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Theory.Provider.Wire
+public import Demonstrandum.Theory.Interaction.Through
+public import Demonstrandum.Theory.Oracle.Kinds
 public import DemonstrandumTests.Theory.Provider
 
 /-!

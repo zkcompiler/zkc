@@ -1,8 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Compose.Inside
-public import Demonstrandum.Theory.Provider.Ideal
-import Demonstrandum.Theory.Provider.Referee
+public import Demonstrandum.Theory.Interaction.Along
 
 /-!
 # The game of state restoration of two interactions that agree

@@ -2,7 +2,7 @@ module
 
 public import QuodSchemes.OpenedEntry.Generated
 public import QuodSchemes.OpenedEntry.Relation
-public import Demonstrandum.Theory.Provider.Route
+public import Demonstrandum.Theory.Oracle.Ideal
 import VCVio.EvalDist.ProbabilityBounds
 
 /-!

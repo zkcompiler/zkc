@@ -1,4 +1,6 @@
-//! The hash functions that a deployment can name.
+//! The hash functions that a deployment can name. In Lean they are
+//! `Demonstrandum.HashRule.functions`. That the two are one is not proved: the cases have the names
+//! that Lean knows, and compare the functions at each input that a run asks.
 
 use erat_code::Key;
 use erat_run::Refused;
@@ -14,7 +16,7 @@ pub struct Hash {
 }
 
 /// The hash functions that are known.
-pub static HASHES: [Hash; 1] = [Hash {
+pub static HASHES: &[Hash] = &[Hash {
     name: "sha2-256.mgf1",
     expand: sha256_mgf1,
 }];

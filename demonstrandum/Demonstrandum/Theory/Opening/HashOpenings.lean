@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.HashBound
+public import Demonstrandum.Theory.Hash.Paths
 
 /-!
 # Hash openings of flat payloads and of binary trees at any length
@@ -22,14 +23,14 @@ The tree hash (`Tree.hash`) commits a vector of replies at a layout (`Tree.Layou
 and a depth at each label, with the length at most two to the depth and no other condition on
 the length; `Tree.layout` takes the least such depth. The vector is padded to the leaves of the
 depth with the default leaf past the length (`Tree.padded`) and committed as the root of the
-binary tree over them (`Tree.prover`, by `buildTree` in `Provider.Tree`). Its evidence is the
+binary tree over them (`Tree.prover`, by `buildTree` in `Hash.Tree`). Its evidence is the
 siblings along the path; the position and the reply come from the query and the reply, and the
 test is the check of the path, its length included, at the position's slot among the leaves
-(`Tree.Layout.slot`, and `checkOpening` in `Provider.Tree`). Each opening costs the depth and
+(`Tree.Layout.slot`, and `checkOpening` in `Hash.Tree`). Each opening costs the depth and
 one more query, and the weight is three. Extraction reads the leaf at the slot off the log
-(`extractLeaves`, in `Provider.Tree`). `Tree.sound` follows from the path that a passed check
-logs (`checkOpening_logged` and `extractLeaves_of_logged`, in `Provider.TreePaths`), and
-`Tree.opens` from `checkOpening_passes` (in `Provider.Tree`).
+(`extractLeaves`, in `Hash.Tree`). `Tree.sound` follows from the path that a passed check
+logs (`checkOpening_logged` and `extractLeaves_of_logged`, in `Hash.Paths`), and
+`Tree.opens` from `checkOpening_passes` (in `Hash.Tree`).
 
 SKELETON: real.
 -/

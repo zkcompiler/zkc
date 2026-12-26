@@ -49,8 +49,14 @@ writes.
 | `Publication` | what does the statement of a goal say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
-definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory, a law
-of the meaning or a bridge.
+definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
+bridge, and nothing there but `Statement/Rule` a law of the meaning.
+
+Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
+deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
+another and that each reply is given by one string of bytes. `Statement/Rule/Answer` says which
+function the name of a hash stands for, and so what a use of a unit answers to an operation of the
+unit. What is published of a scheme asks that each function which its deployment names is known.
 
 `Bridge` is divided by what is joined:
 
@@ -83,7 +89,8 @@ Each is the statement of a goal of the scheme, carried to an instance by one of 
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
 scheme with no setup. `Publishes` is what the instance and the scheme have in common:
 
-- the language is this one, the deployment is closed, and its line carries the verifier;
+- the language is this one, the deployment is closed, each function that it names is known, and its
+  line carries the verifier;
 - the catalogue means the scheme's model by the deployment;
 - the verifier is the generated one, runs alone, and reads no message by a name that was not issued;
 - the naturals are the scheme's, and the published relation is what the scheme's relation computes.

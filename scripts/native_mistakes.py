@@ -285,6 +285,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the tags of a tuple and a variant are exchanged as they are written",
          "out.byte(6)?;…out.byte(7)?;", "out.byte(7)?;…out.byte(6)?;"),
         ("the number of the types is not written", "out.count(types.len())?;\n", "\n"),
+        ("a handle is written with the tag of no type", "out.byte(9)?;", "out.byte(10)?;"),
+        ("the kind of a handle is not written", "out.string(&label.kind.0.0)?;\n", "\n"),
+        ("the naturals of a handle are not written", "out.naturals(&label.naturals)?;\n", "\n"),
+        ("the types of a handle are not written", "Self::write_all(&label.types, out)", "Ok(())"),
         ("a tuple is taken to hold no handle",
          "Self::Tuple(types) | Self::Variant(types) => {\n                for ty in types {\n"
          "                    if ty.holds_handle()?",

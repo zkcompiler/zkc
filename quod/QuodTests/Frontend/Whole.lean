@@ -1,50 +1,45 @@
 module
 
-import Quod.Frontend.File
-meta import Quod.Frontend.File
-import QuodTests.Description.Calls
-import QuodTests.Description.Folding
-import QuodTests.Description.Sumcheck
-import QuodTests.Description.Thread
-meta import QuodTests.Description.Calls
-meta import QuodTests.Description.Folding
-meta import QuodTests.Description.Sumcheck
-meta import QuodTests.Description.Thread
-import QuodTests.Frontend.Schemes
-meta import QuodTests.Frontend.Schemes
-import QuodTests.Frontend.Units
-meta import QuodTests.Frontend.Units
-import QuodTests.Support.ModuleEquality
-meta import QuodTests.Support.ModuleEquality
+public meta import Quod.Frontend.File
+public meta import QuodTests.Description.Calls
+public meta import QuodTests.Description.Folding
+public meta import QuodTests.Description.Sumcheck
+public meta import QuodTests.Description.Thread
+public meta import QuodTests.Frontend.Schemes
+public meta import QuodTests.Frontend.Units
+public meta import QuodTests.Support.ModuleEquality
 import QuodTests.Support.SourceText
-import QuodTests.Support.SourceTexts
-meta import QuodTests.Support.SourceTexts
+public meta import QuodTests.Support.SourceTexts
 
 /-!
 # Nothing in a text is ignored
 
 Two accepted texts that mean different things give different results, and nothing that is written
-is dropped. Here each token of an accepted text is left out in turn, and then each is replaced in
-turn: a name by each other name of the text, a path by each other path, a number by the next one, a
-string by each other string and by a longer one, an operator or a word by the others of its place.
-What comes out is refused, or it gives another
-result, where a result is everything that the text gives (`Module`). Then pairs of texts that say
-two things are compared, where one line differs.
+is dropped. Each token of an accepted text is left out in turn, here, and then each is replaced in
+turn, in the modules under this one: a name by each other name of the text, a path by each other
+path, a number by the next one, a string by each other string and by a longer one, an operator or a
+word by the others of its place. What comes out is refused, or it gives another result, where a
+result is everything that the text gives (`Module`). Last, pairs of texts are compared where one
+line differs.
 
-This is computed by the compiled frontend, for the texts here: it is a test and no proof.
+This is computed by the compiled frontend, for the texts here: it is a test and no proof. Another
+text can keep its result where a token is replaced, if it says the same with the other token. Some
+of the pairs are of this sort.
 -/
 
 namespace QuodTests.Frontend.Whole
 
 open Quod.Datum Quod.Frontend
 
+public meta section
+
 /-- What a list of tokens gives, at a vocabulary, beside the units of the tests of units and the
 records of the tests of schemes. -/
-meta def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
+def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
   (treeOf tokens >>= elaborateFile vocabulary Units.units Schemes.records).toOption
 
 /-- The places of the tokens without which a text gives the same, as far as `read` sees. -/
-meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)
+def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)
     (text : List Nat) : Option (List Position) := do
   let tokens ← (tokensOf text).toOption
   let whole ← given vocabulary tokens
@@ -54,14 +49,14 @@ meta def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabula
     else none
 
 /-- The words and the symbols that can stand in one place. -/
-meta def alike : List (List Tok) := [
+def alike : List (List Tok) := [
   [.word key% "true", .word key% "false"],
   [.word key% "and", .word key% "or"],
   [.symbol key% "+", .symbol key% "-", .symbol key% "*", .symbol key% "/", .symbol key% "^"],
   [.symbol key% "==", .symbol key% "<", .symbol key% "<="]]
 
 /-- What a token of a text is replaced by. -/
-meta def others (text : List Tok) (tok : Tok) : List Tok :=
+def others (text : List Tok) (tok : Tok) : List Tok :=
   let names := text.filter fun other => match tok, other with
     | .name _, .name _ | .path _, .path _ | .string _, .string _ => true
     | _, _ => false
@@ -72,7 +67,7 @@ meta def others (text : List Tok) (tok : Tok) : List Tok :=
   (names ++ changed ++ (alike.filter (·.contains tok)).flatten).eraseDups.filter (· ≠ tok)
 
 /-- The replacements after which a text gives the same: the place of the token, and the other. -/
-meta def silent (vocabulary : Vocabulary) (text : List Nat) : Option (List (Position × Tok)) := do
+def silent (vocabulary : Vocabulary) (text : List Nat) : Option (List (Position × Tok)) := do
   let tokens ← (tokensOf text).toOption
   let whole ← given vocabulary tokens
   return tokens.zipIdx.flatMap fun (token, place) =>
@@ -82,7 +77,7 @@ meta def silent (vocabulary : Vocabulary) (text : List Nat) : Option (List (Posi
 
 /-- Definitions whose bodies are elsewhere, and code that calls them. Which one is called, and
 with what, is seen in what the text gives. -/
-meta def calls : List Nat := characters% "module calls
+def calls : List Nat := characters% "module calls
 
 type Pair<n: nat, k: nat> = (index<n>, index<k>)
 
@@ -97,7 +92,7 @@ def ends<n: nat>(p: Pair<n, n>) -> (index<n>, index<n>): (high<n, n>(p), low<n, 
 
 /-- Two protocols of one signature, and one that calls the first, tells definitions whose bodies are
 elsewhere, and writes a choice and two checks in place. -/
-meta def checks : List Nat := characters% "module checks
+def checks : List Nat := characters% "module checks
 
 def g(x: field) -> field = given
 def h(x: field) -> field = given
@@ -126,7 +121,7 @@ protocol both roles(P, public V)(y: field @all, x: field @P) -> (last: field @al
 
 /-- A text that uses units and their operators, with two protocols of the same ports and a relation
 of one of them. -/
-meta def related : List Nat := characters% "module related
+def related : List Nat := characters% "module related
 use arithmetic 1
 use group 2
 
@@ -145,7 +140,7 @@ pub relation Known of once: x * g == y * g and x + y == y + x
 
 /-- Two schemes of one protocol, with two relations, two carriers and goals. It is read at a
 vocabulary with two kinds of messages. -/
-meta def deployed : List Nat := characters% "module deployed
+def deployed : List Nat := characters% "module deployed
 
 protocol asked<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: nat @P):
     a <- send x to V
@@ -167,6 +162,8 @@ pub scheme full of asked:
     goal soundness <= (line::queries + n) * (17 / 16 * (1 / (m + 1))) + openings::leaves / 2
     goal completeness <= 0
 "
+
+end
 
 /-! ## Leaving out a token -/
 
@@ -190,34 +187,12 @@ pub scheme full of asked:
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m
 pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨2, 1⟩]
 
-/-! ## Replacing a token -/
-
-#guard silent Description.Thread.vocabulary Texts.schnorr = some []
-#guard silent Description.Thread.halve.vocabulary Texts.halving = some []
-#guard silent Description.Folding.vocabulary Texts.folding = some []
-#guard silent Description.Sumcheck.vocabulary calls = some []
-#guard silent Description.Thread.vocabulary Texts.threeMoves = some []
-#guard silent Description.Thread.rounds.vocabulary Texts.rounds = some []
-#guard silent Description.Sumcheck.vocabulary Texts.sumcheckRounds = some []
-#guard silent Description.Sumcheck.vocabulary checks = some []
-#guard silent ⟨[], [], [], []⟩ related = some []
-#guard silent Schemes.vocabulary deployed = some []
-
--- The test sees a replacement that makes no difference: a name in a body that nothing reads.
-#guard silent Description.Sumcheck.vocabulary (characters% "module m
-def f(x: field) -> field:
-    y = field::mul(x, x)
-    return x") = some [(⟨3, 5⟩, .name key% "m")]
-
--- In this text those are the names of two messages and of a coin that nothing reads.
-#guard (silent ⟨[], [], [], []⟩ Texts.dealing).map (fun found => (found.map (·.1)).eraseDups) =
-  some [⟨17, 5⟩, ⟨23, 5⟩, ⟨24, 5⟩]
-
 /-! ## Two texts -/
 
 /-- Whether both texts are accepted and give the same, or `none` where one is refused. -/
 meta def same (first second : List Nat) : Option Bool := do
-  let read := fun text => (elaborate Description.Sumcheck.vocabulary text).toOption
+  let read := fun text =>
+    (elaborate Description.Sumcheck.vocabulary text Schemes.records).toOption
   return (← read first) == (← read second)
 
 -- Two definitions of one signature whose bodies are elsewhere are two callees.
@@ -307,6 +282,8 @@ protocol t roles(P, public V)(x: field @P):
 protocol t roles(Q, public V)(x: field @Q):
     a <- send x to V") = some false
 
+/-! ## Two texts that say one thing -/
+
 -- A name that a body gives is bound in the body: which name it is makes no difference.
 #guard same (characters% "module m
 def f(x: field) -> field:
@@ -315,5 +292,46 @@ def f(x: field) -> field:
 def f(x: field) -> field:
     z = field::mul(x, x)
     return z") = some true
+
+-- The name of the round of a loop is one of these.
+#guard same (characters% "module m
+def f<n: nat>(xs: [field; n]) -> field:
+    mut y = field::ofNat(0)
+    for i in 0..n:
+        y := field::add(y, xs[i])
+    return y") (characters% "module m
+def f<n: nat>(xs: [field; n]) -> field:
+    mut y = field::ofNat(0)
+    for k in 0..n:
+        y := field::add(y, xs[k])
+    return y") = some true
+
+-- With two roles, `to V` and `to all` say who hears the message of `P`.
+#guard same (characters% "module m
+protocol t roles(P, public V)(x: field @P):
+    a <- send x to V") (characters% "module m
+protocol t roles(P, public V)(x: field @P):
+    a <- send x to all") = some true
+
+/-- A scheme with this bound. -/
+meta def bounded (bound : List Nat) : List Nat := (characters% "module m
+protocol asked<n: nat> roles(P, public V)(claim: bool @all, x: nat @P):
+    a <- send x to V
+    guard @V claim or a == n
+relation known of asked: claim
+scheme plain of asked:
+    relation = known
+    deployment = line(purpose = \"\", format = 0):
+        line = transport 1 (slot = 1)
+    goal soundness <= ") ++ bound
+
+-- `/ 1` and `* 1` of a class of queries are one error, and so are `n / 1` and `n`.
+#guard same (bounded (characters% "line::queries / 1"))
+  (bounded (characters% "line::queries * 1")) = some true
+
+#guard same (bounded (characters% "n / 1")) (bounded (characters% "n")) = some true
+
+#guard same (bounded (characters% "line::queries / 2"))
+  (bounded (characters% "line::queries * 2")) = some false
 
 end QuodTests.Frontend.Whole

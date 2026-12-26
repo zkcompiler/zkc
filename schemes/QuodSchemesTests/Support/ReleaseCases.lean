@@ -13,6 +13,8 @@ public meta import QuodSchemesTests.Support.RunSchemes
 
 * `units.txt`: the units of the library, each with its version, its part, the number of functions
   that it leaves open and the digest of its meaning, as its record has them;
+* `names.txt`: the names of the functions of a hash that are known
+  (`Demonstrandum.HashRule.functions`);
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the library, and its words;
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round. The items are the
@@ -202,6 +204,7 @@ def write (folder : System.FilePath) : IO Unit := do
   let release := folder / "release"
   IO.FS.createDirAll release
   ReaderCases.writeLines (folder / "units.txt") (QuodLibrary.records.map unitLine)
+  ReaderCases.writeLines (folder / "names.txt") (HashRule.functions.map (keyName ·.1))
   ReaderCases.writeLines (folder / "deployments.txt")
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
   ReaderCases.writeLines (release / "items.txt") (items instances)

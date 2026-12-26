@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Statement.Rule.Answer
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
@@ -157,18 +158,21 @@ info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axio
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
 
-/-! The number of the language with a digest of what gives code its meaning and a published
-statement its content: every declaration of the language and of the semantics that the two published
-forms and the units of the catalogue are stated over. Where a change gives a program or a statement
-another meaning, `Quod.Datum.languageVersion` takes the next value. Where it says the same in other
-words, the digest alone moves here. -/
+/-! The number of the language with a digest of what gives code its meaning, a hash its answers and
+a published statement its content: every declaration of the language and of the semantics that the
+two published forms, the units of the catalogue and the answer of a hash
+(`Demonstrandum.HashRule.answer`) are stated over. Where a change gives a program or a statement
+another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes the next value. Where
+it says the same in other words, the digest alone moves here. So it does before the first release
+where every published statement says of its instance what it said. -/
 
 /--
-info: language 0: 0xa6a9818a1ec93b155876b3839f904af3f9fd1bbe19910a76abc69d6a6c80a761,
-over 2487 declarations
+info: language 0: 0x87f8801c01cbb04a41e082e706a988ff2febaa9cee95ddb319086f090aeb106c,
+over 2525 declarations
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
+#language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer
+  QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
 of steps, and are the scheme's own, rests on no hole. -/

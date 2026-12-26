@@ -183,7 +183,7 @@ theorem _root_.Quod.Datum.Instance.pinned (formed : deployed.wellFormed catalogu
   obtain ⟨placed, places, declared⟩ := Catalogue.placed_of_assembly meant
   simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, Bool.and_eq_true,
     beq_iff_eq] at formed
-  obtain ⟨found, finds, same⟩ := DeploymentChoices.found_of_close formed.1.2
+  obtain ⟨found, finds, same⟩ := DeploymentChoices.found_of_close formed.1.1.2
   have equal := Catalogue.found_placed _ finds places
   rw [same, declared, ← equal]
   simp only [List.map_map]

@@ -6,7 +6,7 @@ public import Demonstrandum.Theory.Opening.PrivateHandlers
 # Budgets and advantages of the two reductions with private caches
 
 Rules over the first of two primitives are extended to the sum of the primitives by the first side
-of the log (`leftLog`, in `Theory.Provider`), and the game of the extension is counted at the joined
+of the log (`leftLog`, in `Composition`), and the game of the extension is counted at the joined
 classes (`twoClasses`, in `Opening.Composition`). A player of that game, translated by
 `LeftPrimitive.handler` (in `Opening.PrivateHandlers`) from an empty cache (`translated`, in
 `Route.Carried`), is a player of the game of the rules over the first primitive, counted at the

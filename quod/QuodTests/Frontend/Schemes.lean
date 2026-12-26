@@ -84,21 +84,24 @@ example : schemes (fun made => (made.name, made.exported, made.protocol, made.re
 
 /-- The transport is in the carrier, the tree is a commitment, and the unit of the protocol stands
 by itself. -/
-example : schemes (·.deployment) full = some [{
-    format := 1
-    carrier := .line [2, 32, 97]
-      ⟨key% "line", ⟨key% "transport", 1⟩, [16], [.named key% "other"]⟩
-    commitments := [
-      ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
-    uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩] }] := by
-  kernel_rfl
+def fullDeployment : DeploymentChoices where
+  format := 1
+  carrier := .line [2, 32, 97]
+    ⟨key% "line", ⟨key% "transport", 1⟩, [16], [.named key% "other"]⟩
+  commitments := [
+    ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
+  uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩]
+
+example : schemes (·.deployment) full = some [fullDeployment] := by kernel_rfl
+
+/-- The error of the goal of soundness. -/
+def fullError : Error :=
+  .mul (.add (.count key% "line.queries") (.ratio (.parameter 0) (.literal 1)))
+    (.mul (.ratio (.literal 17) (.literal 16))
+      (.ratio (.literal 1) (.add (.parameter 1) (.literal 1))))
 
 example : schemes (·.goals) full = some [[
-    { property := Property.soundness
-      construction := none
-      error := .mul (.add (.count key% "line.queries") (.ratio (.parameter 0) (.literal 1)))
-        (.mul (.ratio (.literal 17) (.literal 16))
-          (.ratio (.literal 1) (.add (.parameter 1) (.literal 1)))) },
+    { property := Property.soundness, construction := none, error := fullError },
     { property := Property.completeness
       construction := none
       error := .ratio (.literal 0) (.literal 1) }]] := by
@@ -140,6 +143,19 @@ example : schemes (·.deployment.uses) (plain ++ characters% "transcript(format 
     some [[⟨key% "a", ⟨key% "entries", 1⟩, [], []⟩, ⟨key% "b", ⟨key% "entries", 1⟩, [], []⟩,
       ⟨key% "c", ⟨key% "pair", 1⟩, [], [.named key% "one", .named key% "two"]⟩]] := by
   kernel_rfl
+
+-- The key of a use is a name of the deployment alone: here it is that of a static natural, and in
+-- `Full` that of a kind. In a bound a class is a path and a natural a name.
+example : schemes (·.goals.map (·.error)) (plain ++ characters% "line(purpose = \"\", format = 0):
+        n = transport 1 (slot = 1)
+    goal soundness <= n::queries + n") =
+    some [[.add (.count key% "n.queries") (.ratio (.parameter 0) (.literal 1))]] := by kernel_rfl
+
+-- The reader asks no range of a number.
+example : schemes (·.deployment.all.map (·.arguments))
+      (plain ++ characters% "line(purpose = \"\", format = 0):
+        line = transport 1 (slot = 0)") =
+    some [[[0]]] := by kernel_rfl
 
 -- The commitments and the units of the protocol stand in the order of their keys, a shorter one
 -- first, whatever the order of the lines.
@@ -184,6 +200,11 @@ example : error (characters% "1 / 2 / 3 + 1") = some [[.add
     (.mul (.ratio (.literal 1) (.literal 2)) (.ratio (.literal 1) (.literal 3)))
     (.ratio (.literal 1) (.literal 1))]] := by kernel_rfl
 
+-- Whether a divisor is zero is not asked, and such a bound has no value.
+example : error (characters% "1 / 0 + 1 / (0 * n)") = some [[.add
+    (.ratio (.literal 1) (.literal 0))
+    (.ratio (.literal 1) (.mul (.literal 0) (.parameter 0)))]] := by kernel_rfl
+
 -- Classes of queries, of the transport and of another use.
 example : error (characters% "2 * line::queries / n + openings::leaves") = some [[.add
     (.mul (.mul (.ratio (.literal 2) (.literal 1)) queries) (.ratio (.literal 1) (.parameter 0)))
@@ -204,6 +225,17 @@ example : refused .name .used (characters% "scheme ¶Known of Ask:
 -- The name of a scheme is taken after it.
 example : refused .name .used (plain ++ characters% "transcript(format = 0)
 type ¶S = bool") := by kernel_rfl
+
+-- A name stands for one thing: neither the scheme nor a declaration before it has the name of a
+-- static natural of the protocol, wherever that declaration stands.
+example : refused .name .used (characters% "scheme n of ¶Ask:
+    relation = Known
+    deployment = transcript(format = 0)") := by kernel_rfl
+
+example : refused .name .used (characters% "def m() -> bool: true
+scheme S of ¶Ask:
+    relation = Known
+    deployment = transcript(format = 0)") := by kernel_rfl
 
 example : refused .name (.unknown .protocol) (characters% "scheme S of ¶Known:
     relation = Known
@@ -373,6 +405,16 @@ example : refusedIn (elaborateWith [] · records) .name (.unknown .kind)
 example : refusedDeployment .scheme .property (characters% "transcript(format = 0)
     goal ¶knowledge <= 0") := by kernel_rfl
 
+-- A scheme has one goal of a property, whatever the two bounds are.
+example : refusedDeployment .tree .twice (characters% "transcript(format = 0)
+    goal soundness <= 0
+    goal completeness <= 0
+    goal ¶soundness <= 1") := by kernel_rfl
+
+example : refusedDeployment .tree .twice (characters% "transcript(format = 0)
+    goal completeness <= 0
+    goal ¶completeness <= 0") := by kernel_rfl
+
 /-- The same for the bound of a goal, where the deployment has a line and a tree. -/
 def refusedBound (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
   refused stage rule (goal ++ marked)
@@ -427,5 +469,131 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
   obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
     .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
   exact ⟨record, fits.found, fits.part, fits.arguments⟩
+
+/-- `said_of_elaborateWith` read at one use: where an accepted text deploys the tree with two
+numbers and one name, a line of the text says the first number as `digest`, the second as `slot` and
+the name as `hash`. -/
+theorem tree_said {units : List TextUnit} {text : List Nat} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
+    (found : scheme ∈ made.schemes) {key hash : Key} {digest slot : Nat}
+    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :
+    ∃ file item line, parse text = .ok file ∧ .scheme item ∈ file.items ∧
+      line ∈ item.deployment.uses ∧ line.key.key = key ∧ line.settings.map Setting.held =
+        [(key% "digest", .inl digest), (key% "slot", .inl slot), (key% "hash", .inr hash)] := by
+  obtain ⟨file, tree, said, -⟩ := said_of_elaborateWith accepted
+  obtain ⟨item, there, says⟩ := said scheme found
+  obtain ⟨line, inside, says⟩ := says.uses _ used
+  obtain ⟨record, known, -, -, settings⟩ := says.settings
+  cases (show UnitRecord.find? records ⟨key% "tree", 2⟩ = some records[1] from rfl).symm.trans known
+  exact ⟨file, item, line, tree, there, inside, says.key, settings⟩
+
+/-! ### At one text -/
+
+/-- What a reading gives where the kernel finds its value. -/
+theorem exists_of_valueOf {α β : Type} {read : α → β} {result : Except Refusal α} {value : β}
+    (found : valueOf read result = some value) : ∃ made, result = .ok made ∧ read made = value := by
+  cases result with
+  | error => nomatch found
+  | ok made => exact ⟨made, rfl, Option.some.inj found⟩
+
+/-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
+from this one. -/
+theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary records ∧
+    scheme.naturals.length = 2 ∧ scheme.deployment = fullDeployment ∧
+      scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
+  obtain ⟨made, accepted, values⟩ := exists_of_valueOf
+    (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
+    (read := (·.schemes.map fun scheme =>
+      (scheme.naturals.length, scheme.deployment, scheme.goals.map (·.error))))
+    (value := [(2, fullDeployment, [fullError, .ratio (.literal 0) (.literal 1)])])
+    (by kernel_rfl)
+  obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp values
+  obtain ⟨naturals, rest⟩ := Prod.mk.inj value
+  obtain ⟨deployment, goals⟩ := Prod.mk.inj rest
+  have checked := (checked_of_elaborate accepted).schemes scheme (only ▸ List.mem_singleton_self _)
+  rw [vocabulary_of_elaborate accepted] at checked
+  exact ⟨scheme, checked, naturals, deployment, goals⟩
+
+/-- So the error of its goal has a value wherever `m + 1` is not zero: it counts the class `queries`
+of the line, and no class that the deployment does not have. -/
+example : Bound 2 (fullDeployment.counts records ·) fullError := by
+  obtain ⟨scheme, checked, naturals, deployment, goals⟩ := full_checked
+  obtain ⟨goal, there, error⟩ := List.mem_map.mp (goals ▸ List.mem_cons_self :
+    fullError ∈ scheme.goals.map (·.error))
+  have bound := (checked.goals goal there).2.2
+  rwa [naturals, deployment, error] at bound
+
+/-! ### Schemes that are not so
+
+A scheme of a text with one thing changed fails the statement. -/
+
+example : fullDeployment.counts records key% "line.queries" = true ∧
+    fullDeployment.counts records key% "openings.leaves" = true ∧
+    fullDeployment.counts records key% "line.leaves" = false ∧
+    fullDeployment.counts records key% "tree.queries" = false := by
+  decide +kernel
+
+theorem counted_of_bound {naturals : Nat} {counted : Key → Prop} {queries : Key} :
+    Bound naturals counted (.count queries) → counted queries
+  | .count known => known
+
+/-- A goal over a class that the deployment does not count. -/
+example : ¬ Bound 2 (fullDeployment.counts records ·) (.count key% "tree.queries") :=
+  fun bound => absurd (counted_of_bound bound) (by decide +kernel)
+
+/-- A goal over a third static natural, and over a difference. -/
+example : ¬ Bound 2 (fullDeployment.counts records ·) (.ratio (.parameter 2) (.literal 1))
+  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] rfl; nomatch none
+
+example : ¬ Bound 2 (fullDeployment.counts records ·)
+    (.ratio (.sub (.parameter 0) (.literal 1)) (.literal 1))
+  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] rfl; nomatch none
+
+/-- Two goals of one property, and a scheme without a stage. -/
+example (scheme : SchemeDefinition) (goal : Goal Resolved) :
+    ¬ { scheme with goals := [goal, goal] }.Checked vocabulary records :=
+  fun checked => by simpa using checked.properties
+
+example (scheme : SchemeDefinition) (protocols : List ProtocolDefinition)
+    (relations : List Relation) : ¬ { scheme with stages := [] }.Of protocols relations :=
+  fun of => by
+    obtain ⟨_, -, -, -, _, -, none⟩ := of.protocol
+    nomatch none
+
+/-- The line `openings = tree 2 (digest = 32, slot = 8)`. -/
+def line : DeploymentUse where
+  key := ⟨⟨1, 1⟩, key% "openings", false⟩
+  unit := ⟨⟨⟨1, 1⟩, key% "tree", false⟩, 2⟩
+  settings := [⟨⟨⟨1, 1⟩, key% "digest", false⟩, .number 32⟩,
+    ⟨⟨⟨1, 1⟩, key% "slot", false⟩, .number 8⟩]
+
+theorem line_says : line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], []⟩ :=
+  ⟨rfl, rfl, records[1], rfl, rfl, .inl rfl, rfl⟩
+
+/-- The two numbers exchanged are another use, and this line does not say it. As a use alone it fits
+the record as well as the first. -/
+example : ¬ line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ :=
+  fun says => absurd (says.eq line_says) (by decide)
+
+/-- Nor does it say a number more than its own. -/
+example : ¬ line.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8, 99], []⟩ :=
+  fun says => absurd (says.eq line_says) (by decide)
+
+/-- The line `openings = tree 2 (digest = 32, slot = 8, hash = "a")`. -/
+def named : DeploymentUse :=
+  { line with settings := line.settings ++ [⟨⟨⟨1, 1⟩, key% "hash", false⟩, .string [97]⟩] }
+
+theorem named_says :
+    named.Says records ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "a"]⟩ :=
+  ⟨rfl, rfl, records[1], rfl, rfl, .inr rfl, rfl⟩
+
+/-- It does not say a second name: the unit leaves one function open. -/
+example : ¬ named.Says records
+    ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "a", .named key% "b"]⟩ :=
+  fun says => absurd (says.eq named_says) (by decide)
+
+example : Fitting [key% "openings"] records .commitment
+    ⟨key% "openings", ⟨key% "tree", 2⟩, [8, 32], []⟩ records[1] :=
+  ⟨rfl, rfl, fun _ => List.mem_singleton_self _, rfl, .inl rfl⟩
 
 end QuodTests.Frontend.Schemes

@@ -115,11 +115,15 @@ theorem carried (wide : 0 < width) : QuodLibrary.catalogue.carries (choices widt
   rw [line_placed wide]
   exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 linkedHearer linkedDecision _ _ _
 
+/-- The function that the deployment names is known. -/
+theorem named (width modulus bytes : Nat) : HashRule.known (choices width modulus bytes) = true :=
+  rfl
+
 theorem formed (decided : Decided width) (wide : 0 < width) (takes : Takes modulus bytes) :
     (deployed width modulus bytes).wellFormed QuodLibrary.catalogue = true := by
   simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
-    DeploymentChoices.closed_of_close (closes decided wide takes)]
-  exact carried wide
+    DeploymentChoices.closed_of_close (closes decided wide takes), Bool.and_eq_true]
+  exact ⟨named width modulus bytes, carried wide⟩
 
 /-! ## What the deployment means -/
 

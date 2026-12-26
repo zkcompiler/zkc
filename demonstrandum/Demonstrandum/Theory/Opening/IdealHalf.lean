@@ -1,12 +1,13 @@
 module
 
 public import Demonstrandum.Theory.Opening.Replay
+public import Demonstrandum.Theory.Interaction.Along
 
 /-!
 # The ideal half of the transfer of rules all of whose labels extract
 
 The built player of the ideal game (`Provider.extractingIdeal`, in
-`Provider.Extracting.Players`), taken at the read of the rules, runs the given player, resolves
+`Opening.Players`), taken at the read of the rules, runs the given player, resolves
 each commitment among the first `messages` heard values to the payload extracted at the log at
 which it was first seen (`resolvingPackage`, in the same module), and walks the ideal
 interaction along the resolved values to its end. Its advantage in the ideal game
@@ -23,7 +24,7 @@ chance (`Rules.accepted_le_of_extracts`). Heard values beyond the bound of the c
 give no transcript (`splitAtEnd_bind_eq_none_of_heardAtMost`). Within it the event is bounded
 by the walk of the interaction alone, the opening phase forgotten; the walks of the interaction
 at commitments and at salted payloads are coupled under the resolution of commitments
-(`splitAtEnd_coupled`, in `Provider.Split`); and the replay of the values up to the end of a
+(`splitAtEnd_coupled`, in `Interaction.Split`); and the replay of the values up to the end of a
 walk gives the walk's transcript (`replay_of_splitAtEnd`).
 
 So, over the whole play, the ideal event after `walkThenReplay` is no more often than the built
@@ -31,8 +32,84 @@ player wins the ideal game (`Rules.extracting_accepted_le`); the relation of tra
 at the start and is kept by every query (`cellsSeen_empty`, `cellsSeen_query`). The opening phase is
 not asked to hear first here.
 
+The walk to the end of a hearing in a world that keeps another state beside the table of a game is
+the walk over the table alone (`splitAtEnd_tableWorld`). An event after a computation over a state
+is compared with an event after the computation and a continuation by one comparison at each value
+and state that the computation may give (`prEvent_run'_bind_le`).
+
 SKELETON: real.
 -/
+
+namespace Demonstrandum
+
+open OracleSpec OracleComp
+
+@[expose] public section
+
+/-! ## The walk of a game with a table, and events after a computation over a state -/
+
+section Walk
+
+variable {CoinType : Type} {Coin : CoinType → Type} {Claim : Type} [DecidableEq Claim]
+
+/-- The walk of a game with a table, whose world keeps another state beside the table, is the
+walk over the table alone, and keeps the other state. -/
+theorem splitAtEnd_tableWorld {Message Transcript Seed κ σ : Type} [DecidableEq Message]
+    [SampleableType Seed] {others : OracleSpec.{0, 0} κ}
+    (world : QueryImpl others (StateT σ ProbComp))
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (claim : Claim)
+    (hearing : Hearing Message CoinType Coin Transcript) (before heard : List Message)
+    (state : σ) (cache : (Cells Claim Message Seed).QueryCache) :
+    (splitAtEnd draw (fun before => tableWorld world (fun _ (state : σ) => state)
+        (.inr (claim, before))) hearing before heard).run (state, cache) =
+      (fun result => (result.1, (state, result.2))) <$>
+        (splitAtEnd draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
+          hearing before heard).run cache := by
+  let beside : {α : Type} → StateT (Cells Claim Message Seed).QueryCache ProbComp α →
+      StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp α := fun computation =>
+    StateT.mk fun state => (fun result => (result.1, (state.1, result.2))) <$>
+      computation.run state.2
+  have cells : (fun before => tableWorld world (fun _ (state : σ) => state)
+      (.inr (claim, before))) = fun before =>
+        beside ((Cells Claim Message Seed).randomOracle (claim, before)) := by
+    funext before
+    refine StateT.ext fun state => ?_
+    simp [tableWorld, beside]
+  rw [cells, splitAtEnd_of_monad_map (m := StateT (Cells Claim Message Seed).QueryCache ProbComp)
+    (n := StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp) beside ?_ ?_ draw
+    (fun before => (Cells Claim Message Seed).randomOracle (claim, before))]
+  · simp [beside]
+  · intro α value
+    refine StateT.ext fun state => ?_
+    simp [beside]
+  · intro α β first rest
+    refine StateT.ext fun state => ?_
+    simp [beside]
+
+end Walk
+
+/-- An event after a computation over a state is compared with an event after the computation
+and a continuation over the state by one comparison at each value and state that the
+computation may give. -/
+theorem prEvent_run'_bind_le {σ α : Type} (computation : StateT σ ProbComp α) (state : σ)
+    (first : α → ProbComp Bool) (second : α → StateT σ ProbComp Bool)
+    (compared : ∀ result ∈ support (computation.run state),
+      Pr{let outcome ← first result.1}[outcome = true] ≤
+        Pr{let outcome ← (second result.1).run' result.2}[outcome = true]) :
+    Pr{let outcome ← computation.run' state >>= first}[outcome = true] ≤
+      Pr{let outcome ← (computation >>= second).run' state}[outcome = true] := by
+  have left : computation.run' state >>= first =
+      computation.run state >>= fun result => first result.1 := by
+    simp [StateT.run'_eq]
+  have right : (computation >>= second).run' state =
+      computation.run state >>= fun result => (second result.1).run' result.2 := by
+    simp [StateT.run'_eq]
+  rw [left, right]
+  exact prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ compared
+
+end
+
+end Demonstrandum
 
 namespace Demonstrandum.Opening
 
@@ -51,8 +128,8 @@ variable [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
 
 open Classical
 
-/- The built player of the ideal game and its coupling of cells are those of
-`Provider.Extracting.Accepted`. Only the read function describes its ideal run. -/
+/- The built player of the ideal game is `Provider.extractingIdeal`, of `Opening.Players`. Only the
+read function describes its ideal run. -/
 /-- The advantage of `Provider.extractingIdeal` in the ideal game, after one play of the given
 player: the chance that the walk and the replay of the resolved values over the ideal cells give
 a transcript that the ideal interaction accepts at a claim that is not valid. -/

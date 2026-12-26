@@ -20,14 +20,15 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- The number of the language: which meaning code has, and what a published statement says of it. A
-change of either takes the next number. No theorem ties the number to them: an audit reports it with
-a digest of the declarations that say them. -/
+/-- The number of the language: which meaning code has, at which bytes an operation asks a hash and
+which function the name of a hash stands for, and what a published statement says of code. A change
+of one of them takes the next number, from the first release on. No theorem ties the number to them:
+an audit reports it with a digest of the declarations that say them. -/
 def languageVersion : Nat := 0
 
-/-- **All that a verdict depends on.** -/
+/-- **All that a verdict on a claim and a proof depends on.** -/
 structure Instance where
-  /-- The number of the language that the code is read in. -/
+  /-- The number of the language that the code is read in and that its hashes are asked in. -/
   language : Nat
   deployment : ClosedDeployment
   naturals : List Nat

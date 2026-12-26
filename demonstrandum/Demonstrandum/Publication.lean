@@ -12,10 +12,11 @@ import Demonstrandum.Bridge.World.Total
 
 The statement of a goal is about a scheme at an assembly, and what is published is about an instance
 at a catalogue. `Publishes` is what the two have in common. The instance is one that a statement can
-be about: it is in this language, its deployment is closed at the records of the catalogue, and its
-line carries its verifier for the purpose that the line has. The catalogue means by the deployment
-the model that the scheme is stated at. The instance has the generated verifier and the scheme's
-naturals, and the published relation is what the scheme's relation computes.
+be about: it is in this language, its deployment is closed at the records of the catalogue, each
+function that the deployment names is known, and its line carries its verifier for the purpose that
+the line has. The catalogue means by the deployment the model that the scheme is stated at. The
+instance has the generated verifier and the scheme's naturals, and the published relation is what
+the scheme's relation computes.
 
 Two things are asked of the verifier's code beside: that it runs alone, and that it reads no message
 by a name that was not issued. Each is decided on the code. That every run of the verifier ends with
@@ -156,7 +157,7 @@ structure Publishes (a : Assembly v) (scheme : CheckedScheme) (catalogue : Catal
     (deployed : Instance) {types : Carriers} {claim witness : GroundTy}
     (relation : Relates types claim witness) : Prop where
   /-- The instance is one that a statement can be about: it is in this language, its deployment is
-  closed, and the line carries its verifier. -/
+  closed, each function that the deployment names is known, and the line carries its verifier. -/
   formed : deployed.wellFormed catalogue = true
   /-- The catalogue means by its deployment the model that the scheme is stated at. -/
   meant : ∃ b : Assembly v, catalogue.assembly deployed.deployment.choices
