@@ -38,7 +38,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 def lineUnit : CatalogueUnit where
   record := { Transport.record with
     name := ⟨key% "transport.commitments", 1⟩
-    meaning := 0x9e74a5b95f2e899580b59928d6ea4d1e3fd6576cffbabfe35c3e1a8c4abe66f8 }
+    meaning := 0xe62272fac7de94571f33bee37b691441f6e4332cd493e02f04d4f1e3e75178f9 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means

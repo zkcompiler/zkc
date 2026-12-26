@@ -153,9 +153,10 @@ by name is in it by name alone. A declaration of any other library is refused, a
 definition whose body the audit does not see, since its module keeps the body to itself and the
 audit does not open the module (`import all`). The number of the language
 (`Quod.Datum.languageVersion`) stands for the semantics, and no command compares that number with
-them. A change that gives the unit another meaning takes another version of the unit. A change that
-says the same in other words takes the new digest in the record, and moves the digests of the
-instances that use it.
+them. A version counts from the first release that names the unit: from then on a change that gives
+the unit another meaning takes another version of the unit. A change before that release, and one
+that says the same in other words, takes the new digest in the record under the same version, and
+moves the digests of the instances that use the unit.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside

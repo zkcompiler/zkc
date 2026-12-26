@@ -97,18 +97,18 @@ theorem chosen (count top : Nat) :
 
 /-- The digest of the verifier, as `QuodSchemesTests.RepeatedRound.Digest` pins it. -/
 theorem verifier_number : Programs.verifier.number =
-    ⟨0xc245418de9b4520d0c2b0be05f766323ff9c00ce2e8aaec816f3823461003001, by decide⟩ :=
+    ⟨0xacf5f9c375057e1cbfd7ea7a9c1b160ff4fd2d1d4a062e3e6fbaaf26eb3b2e99, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_met : (placed deployment 1 3).digest =
-    0x01e8b76c5d5dd85efe39f6ddec9b607846832c1d112baa0cfa18da8069f85d67 := by
+    0x3ac96afbb02bc84c3060a4fa9aec21c79f79e230bc9643d2313c14b58111706b := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges of a whole byte. -/
 theorem digest_wide : (placed deployment 2 255).digest =
-    0x684e6419822a13b0031b4bb8c17e715adaa7d7f0c35e4292162e68c2674fe2dd := by
+    0xc9ef6ef2a6b993f870441944cc684fcfddcbe800959ee3913c85b7b338a0b013 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, placed, verifier_number]
   decide +kernel
 

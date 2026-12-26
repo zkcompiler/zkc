@@ -80,7 +80,7 @@ def verifier (g h u v a b z : F) : Process (view F formats) (Val (carrier F)) :=
 
 /-- What the decision has in hand: the check of a proof in its slot. -/
 def environment : Environment (view F formats) :=
-  ⟨[], meanings (view F formats) [] [(linkedCheckProof, [])],
+  ⟨[], meanings (view F formats) [] [(heldCheckProof, [])],
     packageMeanings (view F formats) [] []⟩
 
 /-- The decision from its branch on, at the values that it has computed by then. -/

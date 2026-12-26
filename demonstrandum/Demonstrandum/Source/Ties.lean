@@ -401,13 +401,11 @@ theorem hearing_code {Message : Type} (read : Reader I Message) {root : Resolved
     (sized : sizes.length = naturalsOf root) (claim : Val I.carrier) :
     hearingOfBy I read (meaning I hearer sizes [claim]) =
       publicHearing I read root sizes claim := by
-  obtain ⟨_, live, program, built, checked⟩ := ResolvedDescription.hearer_spec found
+  obtain ⟨_, live, program, built, -⟩ := ResolvedDescription.hearer_spec found
   obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp program
-  have linked := Resolved.linked_of_checked full
-    (ResolvedDescription.program_spec.mp projected).2
   have run := fun given values =>
-    (congrFun (congrFun (meaning_restrict_of_linked (I := I) full linked) given) values).trans
-      (ResolvedDescription.program_run (I := I) projected given values)
+    (congrFun (congrFun (meaning_restrict I (ResolvedDescription.program_spec.mp projected).2)
+      given) values).trans (ResolvedDescription.program_run (I := I) projected given values)
   obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
   have signature := (Resolved.restrict_signature full).trans
     (ResolvedDescription.program_signature projected)
@@ -429,14 +427,17 @@ theorem hearing_code {Message : Type} (read : Reader I Message) {root : Resolved
       simp only [naturalsOf] at sized
       omega
     have held : v.holds full.restrict.source.vocabulary = true := by
-      simp only [Resolved.checked, Bool.and_eq_true] at checked
-      exact checked.1.1.1.1
+      obtain ⟨code, _, _, _, _, _⟩ := full
+      have own := (ResolvedDescription.program_spec.mp projected).2
+      simp only [Resolved.checked, Bool.and_eq_true] at own
+      exact Vocabulary.holds_mentioned own.1.1.1.1 _
     rw [meaning_mk, publicHearing_eq]
     simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero,
       ResolvedDescription.source]
     simp only [ResolvedDescription.source] at run
-    rw [eval_hearerCode _ (fun given values => meaning I full.restrict given values) []
-      rfl _ held _ _ _ _ _ sizes fits claim]
+    rw [eval_least I _ (code := hearerCode _ _ _ _ _ _) held,
+      eval_hearerCode _ (fun given values => meaning I full.restrict given values) []
+        rfl _ held _ _ _ _ _ sizes fits claim]
     rw [run, count, List.map_const',
       ResolvedDescription.run_bind_congr _ _ _ _ _ (fun value => pure (wireOf value))
         fun _ _ _ => rfl]

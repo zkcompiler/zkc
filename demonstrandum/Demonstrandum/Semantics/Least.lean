@@ -52,6 +52,13 @@ theorem evalPackage_withVocabulary (environment : Environment I) (code : Package
   simp only [evalPackage, held, holds]
   rfl
 
+/-- The meaning of a definition stays with its least vocabulary, where the vocabulary of the
+interpretation holds its own. -/
+theorem eval_least (environment : Environment I) {code : Def}
+    (held : vocabulary.holds code.vocabulary = true) :
+    eval I environment code.least = eval I environment code :=
+  eval_withVocabulary I environment code held (Vocabulary.holds_mentioned held _)
+
 /-- Other vocabularies for the headers of definitions and packages, computed from the item, that
 the vocabulary of the interpretation holds wherever it holds the header's own. -/
 structure StaysHeld (vocabulary : Vocabulary) (ofDef : Def → Vocabulary)

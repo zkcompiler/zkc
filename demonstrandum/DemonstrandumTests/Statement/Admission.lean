@@ -637,7 +637,7 @@ example : install.model.covers (setupBy afterSetup) { withSetup with goals := [k
 /-- The registry whose reader gives the verifier and no prover. -/
 def noProver : Deployments :=
   .ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
-    prover := fun _ _ _ _ _ => none }]
+    prover := fun _ _ _ _ _ _ => none }]
 
 example : proper.admitted vocabulary noProver = true := by decide +kernel
 example : ((completeness (vocabulary := vocabulary)).prepare noProver proper none).isNone =

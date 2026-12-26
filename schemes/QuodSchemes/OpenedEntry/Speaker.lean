@@ -46,7 +46,7 @@ def spokenType : Ty := .tuple [transcript, unit, .tuple [unit]]
 message, hears two positions and a natural below the size, and gives the transcript of the handle
 and the three coins, the empty output and the empty result of the prover. -/
 def speakerWritten : Resolved :=
-  .mk { vocabulary := vocabulary
+  .mk { vocabulary := header
         families := []
         interfaces := []
         slots := []
@@ -140,7 +140,7 @@ theorem speaker_meaning (claim : Bool) (known : El I.carrier witnessType) :
       (encode I.carrier _ <$> perform positionDraw) >>= fun second =>
       (encode I.carrier _ <$> perform targetDraw) >>= fun drawn =>
       pure (.tuple [.tuple [name, first, second, drawn], .tuple [], .tuple [.tuple []]]) := by
-  have holds : vocabulary.holds vocabulary = true := by decide +kernel
+  have holds : vocabulary.holds header = true := by decide +kernel
   unfold speakerWritten
   rw [meaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, meanings_nil,

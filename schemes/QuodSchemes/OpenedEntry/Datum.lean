@@ -26,10 +26,10 @@ The check compares the answer with the natural drawn by the core's comparison of
 a value below a bound (`Core.boundedIs`), and tests the answer for zero by the core's equality
 of data at the naturals (`Core.dataEq`).
 
-The descriptions are over the vocabulary of the transport unit at one slot of one byte and a
-capacity of three coins, so that one block of three coins fits a line, of the hashes of a tree
-under the key of the kind at digests of one byte, so that the scheme can be deployed over the line
-with the vector committed by a tree, and of the kind.
+The protocol and its check declare the kind, and nothing of a deployment (`header`). The vocabulary
+of the scheme is what the units of its deployment declare together: the transport unit at one slot
+of one byte and a capacity of three coins, so that one block of three coins fits a line, and the
+hashes of a tree under the key of the kind at digests of one byte, which commits to the vector.
 -/
 namespace QuodSchemes.OpenedEntry
 
@@ -54,8 +54,11 @@ def entries : KindDecl where
   read := Core.sequenceItem.key
   readArgs := ⟨[.literal length], [.nat]⟩
 
-/-- The vocabulary: the transport unit's at one slot of one byte and three coins, the tree's
-hashes under the key of the kind at digests of one byte, and the kind. -/
+/-- The header of the protocol and of its check: the kind. -/
+def header : Vocabulary := ⟨[], [], [], [entries]⟩
+
+/-- The vocabulary of the scheme: the transport unit's at one slot of one byte and three coins, the
+tree's hashes under the key of the kind at digests of one byte, and the kind. -/
 def vocabulary : Vocabulary :=
   ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
     [QuodLibrary.Transport.hash 1 3, QuodLibrary.HashTree.leafHash entries.key 1,
@@ -85,7 +88,7 @@ sum of the two positions drawn; the answer of the vector there; and then whether
 the natural drawn, or else the claim and whether the answer is zero. Its parameters are the
 handle, the two positions, the natural drawn and the claim, the last nearest. -/
 def accepts : Def where
-  vocabulary := ⟨[], [], [], [entries]⟩
+  vocabulary := header
   families := []
   interfaces := []
   slots := []
@@ -120,7 +123,7 @@ def transcript : Ty := .tuple [handle, position, position, target]
 /-- **The protocol**: the prover commits to the vector, the verifier draws two positions and a
 natural below the size in one block, and the check is told. -/
 def opening : Description where
-  vocabulary := vocabulary
+  vocabulary := header
   families := []
   interfaces := []
   slots := [accepts.signature]
