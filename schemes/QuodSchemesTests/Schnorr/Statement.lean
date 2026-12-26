@@ -3,10 +3,9 @@ module
 import QuodSchemes.Schnorr.Spec
 import QuodSchemesTests.Schnorr.Programs
 import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Steps
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Replay
 
@@ -200,35 +199,6 @@ example (publicKey commitment : G) (message : ByteArray) (response : F) :
         pure (.bool (decide (response • generator = commitment + challenged • publicKey)))) :=
   rfl
 
-/-- The decision of the signing from its branch on, where the check of the signature gave this
-value. -/
-noncomputable def decides (publicKey commitment : G) (message : ByteArray) (response : F)
-    (passes : Bool) :
-    Process (interpretation F G generator) (Val (QuodLibrary.Group.carrier F G)) :=
-  evalStatements (interpretation F G generator)
-    ⟨[], meanings (interpretation F G generator) [] [(check_signature.linked, [])],
-      packageMeanings (interpretation F G generator) [] []⟩ [] [
-    .branch Core.unit .boolean 0 [
-      .mk [.exit .reject, .branch Core.unit .variant 0 []] 0,
-      .mk [.compute Core.unit (.tuple [])] 0],
-    .compute Core.unit (.tuple [])] 0 []
-    [.bool passes, signatureValue F G commitment response,
-      .tuple [signatureValue F G commitment response],
-      .tuple [groupValue F G publicKey, .bytes message]]
-
-theorem decides_eq (publicKey commitment : G) (message : ByteArray) (response : F)
-    (passes : Bool) :
-    decides F G generator publicKey commitment message response passes =
-      if passes then pure (.tuple []) else exit .reject := by
-  unfold decides
-  rw [evalStatements_cons, evalStatement_branch_boolean (interpretation F G generator) _ _ _ _ _ _ _
-    passes rfl]
-  cases passes
-  · show ((exit .reject : Process (interpretation F G generator) _) >>= _) >>= _ = _
-    simp
-    rfl
-  · rfl
-
 /-- **The generated verifier**, at every public key, message and signature `(R, z)`: it asks the
 challenge `c` at `R` and the message, and accepts where `z * G = R + c * X`. -/
 theorem meaning_verify (tag message : ByteArray) (publicKey commitment : G) (response : F) :
@@ -243,11 +213,16 @@ theorem meaning_verify (tag message : ByteArray) (publicKey commitment : G) (res
         [.bytes tag, groupValue F G publicKey, .bytes message,
           .tuple [signatureValue F G commitment response]] =
       (perform (asks F G generator commitment message) >>= fun challenged : F =>
-        decides F G generator publicKey commitment message response
-          (decide (response • generator = commitment + challenged • publicKey))) >>= pure := by
+        afterCheck (interpretation F G generator)
+          ⟨[], meanings (interpretation F G generator) [] [(check_signature.linked, [])],
+            packageMeanings (interpretation F G generator) [] []⟩ [] []
+          (.bool (decide (response • generator = commitment + challenged • publicKey)))
+          [signatureValue F G commitment response, .tuple [signatureValue F G commitment response],
+            .tuple [groupValue F G publicKey, .bytes message]]) >>= pure := by
     kernel_rfl
   rw [opened, bind_pure]
-  exact bind_congr fun challenged => (decides_eq ..).trans (if_congr decide_eq_true_iff rfl rfl)
+  exact bind_congr fun challenged =>
+    (afterCheck_boolean ..).trans (if_congr decide_eq_true_iff rfl rfl)
 
 /-- **The verifier accepts a signature `(r * G, r + c * x)`**, as the prover says it at a nonce `r`
 where the challenge was `c` (`meaning_prove`): it asks the challenge at `r * G` and the message,
@@ -426,6 +401,15 @@ theorem goal_false (order : Nat) :
     (fun _ => pure (ByteArray.empty, ByteArray.empty, (((0 : G), (0 : F), ()), ()), ()))
     (fun _ _ _ => isQueryBoundP_pure _ _ _)
   simp [scheme, goal, first, unsolved] at built
+
+/-- **So the statement of the scheme is false**, at every generator whose multiples are the elements
+of the group, each once, and whatever names are asked for: no model covers the goal. -/
+theorem statement_false [Fintype F] (asked : ModelRequest)
+    (once : Function.Bijective (fun scalar : F => scalar • generator)) :
+    ¬ statement F G generator asked (first (Fintype.card F)) := fun stated => by
+  have covered := ((Assembly.statement_iff (a := assembly F G generator)
+    (show request.units.Nodup by decide)).mp (stated once)).2.2.2.1
+  exact Bool.false_ne_true ((uncovered _ _).symm.trans covered)
 
 /-- **The replay of a signature wins nothing** in the game of forgery of the scheme. -/
 example (tag other message : ByteArray)

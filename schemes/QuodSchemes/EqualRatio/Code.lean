@@ -2,8 +2,6 @@ module
 
 public import QuodSchemes.EqualRatio.Generated
 public import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
 import Demonstrandum.Bridge.Program.Restrict
 
 /-!
@@ -91,29 +89,6 @@ def verifier (g h u v a b z : F) : Process (view F formats) (Val (carrier F)) :=
   let coin : F ← perform (asks F formats g h u v a b)
   if passes F g h u v a b coin z then pure (.tuple []) else exit .reject
 
-/-- What the decision goes on with after the check, at an outcome of it and the values that it has
-computed by then: its branch. It calls nothing there, so what it has in hand is of no account. -/
-def decides (inHand : Environment (view F formats)) (outcome : Val (carrier F))
-    (values : List (Val (carrier F))) : Process (view F formats) (Val (carrier F)) :=
-  evalStatements (view F formats) inHand [] [
-    .branch Core.unit .boolean 0 [
-      .mk [.exit .reject, .branch Core.unit .variant 0 []] 0,
-      .mk [.compute Core.unit (.tuple [])] 0],
-    .compute Core.unit (.tuple [])] 0 [] (outcome :: values)
-
-/-- The branch, by the law of a branch on a value that is not known. -/
-theorem decides_eq (inHand : Environment (view F formats)) (passes : Bool)
-    (values : List (Val (carrier F))) :
-    decides F formats inHand (.bool passes) values =
-      if passes then pure (.tuple []) else exit .reject := by
-  unfold decides
-  rw [evalStatements_cons, evalStatement_branch_boolean (view F formats) _ _ _ _ _ _ _ passes rfl]
-  cases passes
-  · show ((exit .reject : Process (view F formats) _) >>= _) >>= _ = _
-    simp
-    rfl
-  · rfl
-
 /-- The check of a proof with the header that the decision has it with: it asks the challenge at the
 claim and the commitment, and gives whether the check passes. -/
 theorem meaning_check_proof (g h u v a b z : F) :
@@ -125,14 +100,14 @@ theorem meaning_check_proof (g h u v a b z : F) :
   rfl
 
 /-- The generated decision takes the proof out of the transcript, calls the check of a proof on the
-claim and the proof, and goes on to its branch, whatever program it has for the check. -/
+claim and the proof, and goes on as after a check, whatever program it has for the check. -/
 theorem decision_calls : ∃ code : Def,
     decision = .mk code 0 [] [] [(check_proof.linked.restrict, [])] [] ∧
       ∀ (check : Resolved) (g h u v a b z : F), ∃ inHand,
         meaning (view F formats) (.mk code 0 [] [] [(check, [])] []) []
             [ofClaim F g h u v, ofTranscript F a b z] =
           meaning (view F formats) check [] [ofClaim F g h u v, ofProof F a b z] >>= fun outcome =>
-            decides F formats inHand outcome
+            afterCheck (view F formats) inHand [] [] outcome
               [ofProof F a b z, ofTranscript F a b z, ofClaim F g h u v] := by
   rw [show decision = _ by cbv, show check_proof.linked.restrict = _ by cbv]
   exact ⟨_, rfl, fun _ _ _ _ _ _ _ _ => ⟨_, rfl⟩⟩
@@ -152,7 +127,8 @@ theorem meaning_verify (tag : ByteArray) (g h u v a b z : F) :
   obtain ⟨inHand, called⟩ := calls check_proof.linked.restrict g h u v a b z
   rw [meaning_verify_decision, same, called, meaning_check_proof]
   exact (bind_assoc _ _ _).trans
-    (bind_congr fun coin : F => decides_eq F formats inHand (passes F g h u v a b coin z) _)
+    (bind_congr fun coin : F =>
+      afterCheck_boolean _ inHand [] [] (passes F g h u v a b coin z) _)
 
 end WithFormats
 
