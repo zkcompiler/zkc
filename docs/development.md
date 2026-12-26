@@ -540,8 +540,8 @@ new digest. In this order:
 5. Run `just test-schemes`, which builds what the steps before it left out.
 
 The digest of an instance moves also with the pins of its deployment: with what a unit declares, and
-with the digest of a unit's meaning. Then the third step and the last are needed. A published theorem
-at the digest that was is a theorem about the instance that was.
+with the digest of a unit's meaning. Then the third step and the last are needed. A published
+theorem at the digest that was is a theorem about the instance that was.
 
 ## Tests
 
